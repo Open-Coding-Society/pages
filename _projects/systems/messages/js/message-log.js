@@ -433,6 +433,8 @@ export function createMessageLog(element, {
     clear, showEmpty, append, updateBody, markDeleted, note, reveal, destroy,
     has: key => messages.has(key),
     get: key => messages.get(key),
+    // The newest message drawn, or null: what "Seen" sits under.
+    last: () => [...messages.values()].at(-1) ?? null,
     // For tests and a host that wants to close the viewer itself.
     isViewerOpen: () => Boolean(viewer) && !viewer.classList.contains('hidden'),
     closeViewer,

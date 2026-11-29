@@ -109,6 +109,7 @@ the open conversation each start with a bar of the same height.
       </div>
 
       <div class="dm__log" id="messagesLog" role="log" aria-live="polite" tabindex="0"></div>
+      <p class="dm__live" id="messagesLiveStatus" aria-live="polite" hidden></p>
 
       <div class="dm__attach-preview hidden" id="messagesImagePreview">
         <img id="messagesImageThumb" alt="Image attached to your next message">
