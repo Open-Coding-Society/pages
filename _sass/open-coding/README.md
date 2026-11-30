@@ -165,6 +165,7 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__file`, `ocs__file-preview` | `surface`; `accent-tint` on a row that opens something; `.ocs__truncate` for the name and details |
 | `ocs__menu` | `surface` with a stronger ring; `kicker` for headings; `accent-tint` without a ring on the highlighted item; `.ocs__truncate` for names and hints |
 | `ocs__badge`, `ocs__status`, `ocs__progress` | `$radius-pill` |
+| `ocs__rating`, `ocs__rating-step` | `surface` ringed in `--field-border` for each square; `accent-tint` when hovered; the steps mix the accent into the panel, and a step's count is a `$radius-pill` chip |
 
 Start a new element from these. See [`mixins/README.md`](mixins/README.md).
 

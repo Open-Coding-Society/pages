@@ -69,7 +69,7 @@ const summaryFrom = responseCount => ({
 test('the dialog loads the clicked lesson\'s summary and reuses itself', async () => {
   const root = stubDocument('dark');
   globalThis.document = root;
-  const { openLessonSummary, isLightTheme } = await import('../js/lesson-feedback-teacher.js');
+  const { openLessonSummary } = await import('../js/lesson-feedback-teacher.js');
   const requested = [];
   const api = { loadSummary: async id => { requested.push(id); return summaryFrom(2); } };
 
@@ -81,9 +81,9 @@ test('the dialog loads the clicked lesson\'s summary and reuses itself', async (
   assert.equal(dialogs.length, 1, 'one dialog, reused');
   assert.equal(dialogs[0].querySelector('.ocs__modal-title').textContent, 'Lesson Summary · Loops');
   assert.equal(dialogs[0].getAttribute('aria-hidden'), 'false');
-  const card = findAll(dialogs[0], node => /\blesson-summary\b/.test(node.className))[0];
-  assert.doesNotMatch(card.className, /--light/, 'the default site theme is dark');
-  assert.equal(isLightTheme({ theme: 'base' }), true);
+  const summaries = findAll(dialogs[0], node => (node.className || '').split(' ').includes('lesson-summary'));
+  assert.deepEqual(summaries.map(node => node.className), ['lesson-summary'],
+    'no card inside the dialog, and no light or dark variant: the theme colors it');
 });
 
 test('a slow first lesson never shows under the second lesson\'s title', async () => {
