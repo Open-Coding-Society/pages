@@ -14,12 +14,6 @@ const DIALOG_ID = 'lesson-summary-modal';
 // that opened it (focus goes back there when the dialog closes).
 const dialogState = new WeakMap();
 
-// user-preferences.js sets --theme to 'base' on light backgrounds; the default site
-// theme is dark.
-export function isLightTheme(root = document.documentElement) {
-  return getComputedStyle(root).getPropertyValue('--theme').trim() === 'base';
-}
-
 function dialog(root) {
   let modal = root.getElementById(DIALOG_ID);
   if (modal) return modal;
@@ -86,7 +80,7 @@ export async function openLessonSummary({
   try {
     const summary = await api.loadSummary(assignment.id);
     // The dialog's own header already names the summary.
-    content = createLessonSummary(summary, { light: isLightTheme(root.documentElement), titled: false });
+    content = createLessonSummary(summary, { titled: false });
   } catch (error) {
     content = `Couldn't load the Lesson Summary: ${error.message}`;
   }

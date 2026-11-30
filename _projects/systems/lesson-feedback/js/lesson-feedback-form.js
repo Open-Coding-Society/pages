@@ -5,10 +5,10 @@
 // with saved ones locked and the rest required, embedded in the assignment form,
 // so it has no button or <form> of its own (forms cannot nest).
 //
-// The ratings reuse the paused self-assessment's .rating-* classes in
-// _sass/open-coding/lesson-player.scss (restyled for the green microblog panel in
-// sass/main.scss); everything else is OCS grammar. All text is set with
-// textContent. The caller saves: this module never fetches.
+// The ratings are the grammar's ocs__rating element
+// (_sass/open-coding/elements/ratings/), in the student's theme colors; everything
+// else is OCS grammar too. All text is set with textContent. The caller saves: this
+// module never fetches.
 import {
   FeedbackError, MAX_RATING, MAX_TEXT_LENGTH, MIN_RATING, RATINGS, SCALE_HINT, formFields, mergeStep,
 } from './lesson-feedback-model.js';
@@ -25,18 +25,18 @@ function element(tag, className, text) {
 }
 
 function ratingGroup(rating, idPrefix) {
-  const group = element('fieldset', 'rating-group');
-  group.append(element('legend', 'rating-label', rating.label));
-  group.append(element('p', 'rating-question', rating.question));
+  const group = element('fieldset', 'ocs__rating');
+  group.append(element('legend', 'ocs__rating-label', rating.label));
+  group.append(element('p', 'ocs__rating-question', rating.question));
 
-  const scale = element('div', 'rating-scale');
+  const scale = element('div', 'ocs__rating-scale');
   scale.setAttribute('role', 'radiogroup');
   scale.setAttribute('aria-label', `${rating.label} rating`);
   const inputs = [];
   for (let value = MIN_RATING; value <= MAX_RATING; value += 1) {
     // The number goes straight in the label, not a <span>: theme presets recolor
     // spans and would hide it on the selected (accent-filled) option.
-    const option = element('label', 'rating-option');
+    const option = element('label', 'ocs__rating-option');
     const input = element('input');
     input.type = 'radio';
     input.name = `${idPrefix}-${rating.key}`;
@@ -49,9 +49,9 @@ function ratingGroup(rating, idPrefix) {
     inputs.push(input);
   }
   group.append(scale);
-  group.append(element('div', 'rating-scale-hint', SCALE_HINT));
+  group.append(element('div', 'ocs__rating-hint', SCALE_HINT));
   if (rating.locked) {
-    group.append(element('small', 'rating-locked-note', 'Saved at the lesson. Saved ratings can\'t be changed.'));
+    group.append(element('small', 'ocs__rating-note', 'Saved at the lesson. Saved ratings can\'t be changed.'));
   }
   return { group, inputs };
 }
