@@ -47,18 +47,23 @@ lessons/ds2
 # Systems
 systems/ai-ab-engine
 systems/calendar
+systems/class_manage:dev
+systems/onboarding:dev
 systems/profile:dev
 systems/login:dev
+systems/microblog:dev
 systems/grades:dev
 systems/blogs:dev
 systems/topics:dev
 systems/capstone:dev
+systems/events:dev
 systems/courses:dev
 systems/gamebuilder:dev
 systems/auto-generator
 systems/auto-generator-ui
 systems/scraper
 systems/messages:dev
+systems/calls:dev
 systems/ui-builder
 systems/lesson-feedback:dev
 systems/test-project

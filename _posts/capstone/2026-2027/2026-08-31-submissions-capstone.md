@@ -5,8 +5,6 @@ layout: post
 title: OCS Assignments System
 description: Students are making OCS grading faster and more reliable. The work includes AI grading with a key each user supplies, out of 1 point per assignment, student grades that sit alongside AI grades instead of overwriting them, and admin tools to correct bad submission records. Other pieces are lessons standardized through CRUD operations, data collection for a reworked self-assessment, and teacher and grader screens on the Pages frontend so teachers never need to use the Spring admin views.
 permalink: /capstone/submissions/
-type: capstone
-categories: Capstone
 capstone_project:
   course: CSA
   school_year: "2026-2027"
@@ -26,6 +24,12 @@ capstone_project:
     <h1 class="submissions-title">{{ data.Title }}</h1>
     <p class="submissions-description">{{ data.Description }}</p>
   </div>
+
+  <section class="submissions-card" aria-labelledby="submissions-mentorship">
+    <h2 id="submissions-mentorship" class="submissions-project-title">{{ data.Mentorship.title }}</h2>
+    <p><strong>{{ data.Mentorship.mentor }}</strong></p>
+    <p class="submissions-about">{{ data.Mentorship.description }}</p>
+  </section>
 
   <!-- Sprint Board: live from the team's GitHub project -->
   {% if data.Board %}

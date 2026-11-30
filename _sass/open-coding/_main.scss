@@ -1,7 +1,9 @@
 @import "theme/legacy/root-color-map";
 @import "mixins/variables";
+@import "mixins/panel"; // surface, accent-tint and kicker, which the elements build on
 @import "base/code";
 @import "base/tables";
+@import "elements/viewer";
 @import "bathroom";
 @import "blogs";
 @import "projects/all";  // Auto-generated project imports
@@ -23,8 +25,8 @@
 @import "hacks";
 @import "hacks_lxd";
 @import "hallpass";
-@import "microblog";
-@import "microblog-review";
+@import "projects/microblog/microblog";
+@import "projects/microblog/microblog-review";
 @import "grading";
 @import "navbar";
 @import "platformer-game";
@@ -44,8 +46,7 @@
 @import "lesson-player";
 @import "documentation";
 @import "api-documentation";
-@import "migration-runbook";
-@import "submissions";
+@import "projects/grades/submissions";
 @import "open-coding/pixel-submit-widget";
 @import "open-coding/grading_modules";
 
@@ -57,16 +58,16 @@ textarea,
 select {
     background-color: $background;
 }
-@import "profile-gist-connection";
+@import "projects/profile/profile-gist-connection";
 @import "dashboard-v2";
 @import "preferences";
-@import "analytics-dashboard-v2";
+@import "projects/grades/analytics-dashboard";
 @import "calendar-v2";
-@import "submissions-v2";
 @import "bathroom-pass-v2";
-@import "view-grades-v2";
+@import "projects/grades/view-grades";
+@import "opencsplus-shell";
 
-// Shared by every ocs__<page>-v2 partial above: several of them toggle the
+// Shared by page partials above: several of them toggle the
 // literal class "hidden" from JS (a Tailwind-style utility, not a grammar
 // element) to show/hide panels, modals, and form fields. Declared once
 // here, after every page partial, instead of each page redeclaring it --

@@ -2,9 +2,17 @@
 layout: post
 title: UI Builder Architecture
 description: How the UI Builder stores, checks, renders and publishes student pages, what each module does, and how it's tested.
+categories: [Systems]
 permalink: /systems/ui-builder/architecture/
 show_reading_time: false
 ---
+
+## View and data source
+
+UI Builder provides an editor with an iframe preview and code view, a published
+page viewer and a gallery. The editor uses project YAML registries for blocks
+and text; page documents are stored in the browser on Flask-only sites or in
+Spring when enabled. Live blocks use their respective backend APIs.
 
 ## What it is
 
@@ -123,6 +131,24 @@ add a renderer to `blocks-content.js` (and a mount to `blocks-live.js` or `block
 if it is live), follow the key convention, and add it to the shared fixture `all-blocks.json`
 in both repos.
 
+## The Studio
+
+The Studio makes the builder work like a site builder such as Squarespace, for the pages this
+class makes (capstone pages, N@tM booths, sprint reviews). Everything it makes is an ordinary
+page of existing blocks, so the page model's rules, the renderer's safety, the stores and Spring
+are unchanged.
+
+- **Section style.** Both frames have a `style` field (Plain, Card, Tinted, Accent outline).
+  `render.js` adds the grammar's `ocs__band ocs__band--<style>` for any style the frame's field
+  lists. The band element (`_sass/open-coding/elements/bands`) mixes its colors from theme
+  variables. In every preset theme, text on every band stays above 6:1 and links above 4.5:1
+  (lowest: a link on Light's card, 4.6:1, the same as on any panel).
+- **Editing on the page.** The canvas puts an Add section pill above each section (and one after
+  the last) and a toolbar on each section (Edit, Move up, Move down, Duplicate, Remove), shown on
+  hover, selection or focus, and only while the page can be edited (`render(spec, {editable})`).
+  They only report: `onAddSection({index})` and `onSectionAction({sectionId, action})` through
+  `canvas-bridge.js`, which drops anything but the five actions.
+
 ## Rendering and safety
 
 - `render.js` → a **vnode** tree (`vnode.js`). `toDOM` builds it with `createElement`,
@@ -210,16 +236,16 @@ in both repos.
 |---|---|---|
 | Group chat | Messages `conversation-embed.js` `mountGroupChat` | Spring group chat: REST to send, STOMP to receive |
 | Class announcements | the same, read-only, on `<course>-announcements`, with Courses' `calendar-model.js` `extractEventMarkers` | Spring group chat |
-| Message us | `SpringPageStore.messageOwner(slug)` → `/dm?dm=<id>` | Spring DMs, owner resolved on the server |
+| Message us | `SpringPageStore.messageOwner(slug)` → `/dm?dm=<id>` | Spring DMs, owner resolved on the server; refused (`mentor_no_direct_messages`) when the owner or the visitor is a mentor |
 | Team members | `SpringPageStore.members(slug, blockId)` | names only, from the published page's group |
 | Class calendar | Courses `calendar-card.js` `createCalendarCardSection` + `mountCalendarCard` | Spring calendar; the school week when signed out |
 | Kanban board | `assets/js/kanban-board.js` `createKanbanSection` + `mountKanbanBoard` | GitHub (60 requests an hour per network, so it loads on click) |
-| Visitor feedback | `assets/js/api/microblog.js` `createPost`, and Flask's public `GET /api/microblog/page/<key>` | Flask microblog, filed under the published address |
+| Visitor feedback | `assets/js/projects/microblog/microblog.js` `createPost`, and Flask's public `GET /api/microblog/page/<key>` through `microblog-topic.js` `MicroblogTopic.latest` | Flask microblog, filed under the published address |
 | Data from your API | `api-data.js` `fetchJson` | the student's own API, without cookies |
 
 Other systems' modules load by address, and only when a page has their block: the viewer passes
-the addresses in (`conversationEmbed`, `kanban`, `calendarCard`, `calendarModel`, `microblog`),
-so no module imports across systems.
+the addresses in (`conversationEmbed`, `kanban`, `calendarCard`, `calendarModel`, `microblog`,
+`microblogTopic`), so no module imports across systems.
 
 - **Kanban and calendar.** Their owners draw a whole card with its own title and Open link. On a
   live page the block's own title waits in a plain wrapper and steps aside once the owner's card
@@ -230,9 +256,11 @@ so no module imports across systems.
   `extractEventMarkers` takes the calendar's event markers out of each message and adds one short
   line per event. An empty channel has its own words, since visitors can't post there.
 - **Visitor feedback** reads Flask's public `GET /api/microblog/page/<key>` for the topic
-  `/ui-builder/view/?page=<slug>` (`<key>` is that path turned into a key the way Flask's
-  microblog does it) and posts with `microblog.js` `createPost`. Anyone signed in to Flask can
-  post, showcase guests included; posts show first names only.
+  `/ui-builder/view/?page=<slug>` through the Microblog's `MicroblogTopic.latest` (`<key>` is that
+  path turned into a key the way Flask's microblog does it) and posts with `microblog.js`
+  `createPost`. Anyone signed in to Flask can post, showcase guests included; posts show first
+  names only, by `MicroblogTopic.firstName`, with times by `timeOf` and `timeLabel`. The list
+  loads `microblog-topic.js` itself, so if that fails only the list says so and the form works.
 - **Data from your API** reads the API once per block per view and reuses the answer from
   sessionStorage for five minutes. The viewer never reads an API on the team's own computer, even
   when the site itself runs on localhost: its saved copy shows instead. Any other API that doesn't
@@ -435,4 +463,6 @@ such as `bad_url`). For example, Spring's `bad_path` is the editor's `bad_api_pa
 - A new block or frame: its `code_note`. A renderer that uses a new `ocs__` class: its line in
   `text.code_classes` (`tests/editor-code.test.mjs` checks both).
 - A new test file: add it to `tests/ui_builder.test.mjs` too.
+- A new frame setting (like `style`): `all-blocks.json` gains it once normalized, so Spring's
+  byte-for-byte copy of that fixture needs the same edit.
 - AGENTS.md and AGENTS_MD_DOCUMENTATION.md together when these rules change.

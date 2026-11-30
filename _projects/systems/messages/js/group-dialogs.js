@@ -1,10 +1,12 @@
-// The group dialogs: find a group to join or make a new one, see and change a group's
-// members, and share files with a group. Leaving a group is a button in the conversation
-// header (messages-page.js). Deleting one starts at the bottom of Members, for site
-// admins only, and is confirmed in delete-group.js.
-import { button, cell, createDialog, saveFile } from './dialogs.js';
+// The group dialogs: find a group to join or make a new one, and see and change a group's
+// members. Leaving a group is a button in the conversation header (messages-page.js).
+// Deleting one starts at the bottom of Members, for site admins only, and is confirmed in
+// delete-group.js. Shared files are the Shared panel's (conversation-panel.js).
+import { Allowances } from './allowances.js';
+import { button, cell, createDialog } from './dialogs.js';
 import {
-  canDeleteGroup, deleteGroupWarning, groupSubtitle, isClassGroup, isCourseChannel, isGroupMember, sortGroups,
+  canChangeMembers, canDeleteGroup, deleteGroupWarning, groupSubtitle, isClassGroup, isCourseChannel, isGroupMember,
+  sortGroups,
 } from './messages-model.js';
 
 const byName = (a, b) => String(a.name).localeCompare(String(b.name));
@@ -133,7 +135,18 @@ export function initFindGroup({ elements, api, me, onJoined }) {
   });
 }
 
-export function initMembers({ elements, api, me, onChanged, onDelete }) {
+// canManage comes from the page's Allowances: without it the dialog lists the members with no Remove and
+// no add search, because Spring would refuse both.
+// Which words a member change Spring refuses shows, by the reason Spring gives (MentorRules). Any other
+// failure says to try again.
+const MEMBER_REFUSALS = Object.freeze({
+  mentor_team_too_small: 'A group needs at least 2 members who aren’t mentors before it can have a mentor.',
+  mentor_class_group: 'Mentors can’t be in class groups.',
+  team_manages_mentors: 'Only the group’s members or a teacher can add or remove its mentor.',
+  mentor_cannot_manage: 'Mentors can’t add or remove people.',
+});
+
+export function initMembers({ elements, api, me, onChanged, onDelete, canManage = true }) {
   let group = null;
   let lastResults = [];
   let searchCount = 0;
@@ -145,10 +158,10 @@ export function initMembers({ elements, api, me, onChanged, onDelete }) {
     onChanged(updated);
   }
 
-  function memberRow(member) {
+  function memberRow(member, changeable) {
     const row = document.createElement('tr');
     const action = document.createElement('td');
-    if (member.id !== me.id) {
+    if (changeable && member.id !== me.id) {
       action.appendChild(button('Remove', 'ocs__btn small alert-red', async control => {
         if (!window.confirm(`Remove ${member.name} from ${group.name}?`)) return;
         control.disabled = true;
@@ -157,17 +170,29 @@ export function initMembers({ elements, api, me, onChanged, onDelete }) {
         } catch (error) {
           console.warn('Messages: could not remove the member', error);
           control.disabled = false;
-          elements.status.textContent = `Could not remove ${member.name}. Try again.`;
+          elements.status.textContent = MEMBER_REFUSALS[error?.reason] || `Could not remove ${member.name}. Try again.`;
         }
       }));
     }
-    row.append(cell(member.id === me.id ? `${member.name} (you)` : member.name), cell(`@${member.uid}`), action);
+    row.append(cell(memberLabel(member)), cell(`@${member.uid}`));
+    if (changeable) row.appendChild(action);
     return row;
+  }
+
+  // Spring marks each member who is a mentor, so everyone in the group can see who is.
+  function memberLabel(member) {
+    if (member.id === me.id) return `${member.name} (you)`;
+    const tag = Allowances.memberTag(member);
+    return tag ? `${member.name} (${tag})` : member.name;
   }
 
   function render() {
     elements.title.textContent = `Members of ${group.name}`;
-    elements.list.replaceChildren(...[...(group.members || [])].sort(byName).map(memberRow));
+    // With no Add or Remove, the search and the Action column go too.
+    const changeable = canManage && canChangeMembers(me, group);
+    elements.searchField.classList.toggle('hidden', !changeable);
+    elements.actionHeader.classList.toggle('hidden', !changeable);
+    elements.list.replaceChildren(...[...(group.members || [])].sort(byName).map(member => memberRow(member, changeable)));
     const deletable = canDeleteGroup(me, group);
     elements.deleteSection.classList.toggle('hidden', !deletable);
     if (deletable) elements.deleteWarning.textContent = deleteGroupWarning(group);
@@ -183,7 +208,7 @@ export function initMembers({ elements, api, me, onChanged, onDelete }) {
       } catch (error) {
         console.warn('Messages: could not add the member', error);
         control.disabled = false;
-        elements.status.textContent = `Could not add ${person.name}. Try again.`;
+        elements.status.textContent = MEMBER_REFUSALS[error?.reason] || `Could not add ${person.name}. Try again.`;
       }
     })));
     if (people.length && !addable.length) elements.status.textContent = 'Everyone who matches is already in the group.';
@@ -241,98 +266,6 @@ export function initMembers({ elements, api, me, onChanged, onDelete }) {
       reset();
       render();
       dialog.open(opener);
-    },
-  };
-}
-
-function readAsBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
-
-export function initFiles({ elements, api }) {
-  let group = null;
-  let loadCount = 0;
-
-  function fileRow(file) {
-    const row = document.createElement('tr');
-    const action = document.createElement('td');
-    action.appendChild(button('Download', 'ocs__btn small', () => {
-      try {
-        saveFile(file);
-      } catch (error) {
-        console.warn('Messages: could not read the shared file', error);
-        elements.status.textContent = `Could not download ${file.filename}.`;
-      }
-    }));
-    // Files shared before uploads were attributed have no uploadedBy, so they say so
-    // rather than showing a blank cell.
-    row.append(cell(file.filename), cell(file.uploadedBy || 'Unknown'), action);
-    return row;
-  }
-
-  async function load() {
-    const ticket = ++loadCount;
-    elements.status.textContent = 'Loading files…';
-    try {
-      const files = await api.groupFiles(group.id) || [];
-      if (ticket !== loadCount) return;
-      elements.list.replaceChildren(...files.map(fileRow));
-      elements.table.classList.toggle('hidden', files.length === 0);
-      elements.status.textContent = files.length ? '' : 'No files shared yet.';
-    } catch (error) {
-      if (ticket !== loadCount) return;
-      console.warn('Messages: could not load the shared files', error);
-      elements.table.classList.add('hidden');
-      elements.status.textContent = 'Could not load the files. Try again.';
-    }
-  }
-
-  const dialog = createDialog(elements.dialog, {
-    onClose: () => {
-      loadCount += 1;
-      elements.form.reset();
-    },
-  });
-
-  elements.form.addEventListener('submit', async event => {
-    event.preventDefault();
-    const file = elements.input.files?.[0];
-    if (!file) {
-      elements.status.textContent = 'Choose a file first.';
-      return;
-    }
-    elements.upload.disabled = true;
-    elements.status.textContent = `Sharing ${file.name}…`;
-    try {
-      await api.uploadGroupFile(group.id, file.name, await readAsBase64(file));
-      elements.form.reset();
-      await load();
-      elements.status.textContent = `Shared ${file.name}.`;
-    } catch (error) {
-      console.warn('Messages: could not share the file', error);
-      elements.status.textContent = `Could not share ${file.name}. Try again.`;
-    } finally {
-      elements.upload.disabled = false;
-    }
-  });
-
-  return {
-    open(current, opener) {
-      group = current;
-      elements.title.textContent = `Files in ${group.name}`;
-      elements.list.replaceChildren();
-      elements.table.classList.add('hidden');
-      dialog.open(opener);
-      load();
-    },
-    // Someone shared a file while the dialog shows this group's files.
-    refreshIfShowing(groupId) {
-      if (dialog.isOpen() && group?.id === groupId) load();
     },
   };
 }
