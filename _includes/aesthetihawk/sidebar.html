@@ -1,3 +1,6 @@
+{% if page.sidebar_project == "grades" and page.sidebar == "grades_sidebar" %}
+  {% include projects/grades/navigation.html id_prefix=include.id_prefix %}
+{% else %}
 {% comment %}
   A page picks its sidebar with `sidebar: <data file>` and optional
   `sidebar_project: <project>`; without them, the Profile sidebar shows.
@@ -37,3 +40,5 @@
     }
   } catch (e) { /* localStorage unavailable; default sidebar stays visible */ }
 </script>
+
+{% endif %}
