@@ -155,6 +155,7 @@ export async function startMessagesPage({ config, richText, push, calls = null }
     },
     elements: {
       title: byId('messagesThreadTitle'), subtitle: byId('messagesThreadSubtitle'), messages: byId('messagesLog'),
+      liveStatus: byId('messagesLiveStatus'),
       form: byId('messagesForm'), send: byId('messagesSend'), cancelEdit: byId('messagesCancelEdit'),
       formStatus: byId('messagesFormStatus'),
       imageInput: byId('messagesImage'), imagePreview: byId('messagesImagePreview'), imageThumb: byId('messagesImageThumb'),

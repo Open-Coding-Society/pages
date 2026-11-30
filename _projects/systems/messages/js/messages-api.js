@@ -105,6 +105,10 @@ export function createMessagesApi({
     setDmReaction: (id, messageId, reaction, on) => spring(
       `/api/dm/conversations/${part(id)}/messages/${part(messageId)}/reactions/${part(reaction)}`, on ? 'PUT' : 'DELETE',
     ),
+    // "I'm typing" (Spring throttles it and stores nothing), and what everyone else in the
+    // chat has read so far: [{ uid, name, lastReadMessageId, readAt }], nulls if nothing.
+    dmTyping: id => spring(`/api/dm/conversations/${part(id)}/typing`, 'POST'),
+    dmReadState: id => spring(`/api/dm/conversations/${part(id)}/read-state`),
     // Messages in your own conversations whose text contains the query, newest first.
     // With a conversation id, only that conversation is searched.
     searchDms: (query, conversationId) => spring(
