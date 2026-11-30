@@ -13,7 +13,7 @@ same way they reach a direct message.
 | `js/messages-page.js` | Starts the page: who is signed in, the two lists, opening a conversation, the group header buttons, the keyboard shortcuts, the socket. |
 | `js/conversation-embed.js` | One group chat or direct message inside another page, such as a UI Builder page. See [Embedding a conversation](#embedding-a-conversation). |
 | `js/thread.js` | The open conversation: loads it, follows its socket topic, sends, edits and deletes, and keeps DM read state. An embed's pane can also be read-only, use the host's wording and be destroyed. |
-| `js/live-status.js` | The line between the log and the composer of a direct message: "Grace is typing…" (gone ~6 s after the last signal, or when their message arrives) and "Seen 7:42 PM" under your newest message ("Seen by Grace, Alan" in a group). Sends your own typing signal, at most every 2.5 s. Drawn with `textContent` only. |
+| `js/live-status.js` | `LiveStatus`, the line between the log and the composer of a direct message: "Grace is typing…" (gone ~6 s after the last signal, or when their message arrives) and "Seen 7:42 PM" under your newest message, pin notes aside ("Seen by Grace, Alan" in a group). Sends your own typing signal, at most every 2.5 s. Drawn with `textContent` only. |
 | `js/message-log.js` | Draws the messages: day dividers, avatars, edit and delete buttons, and the image viewer; the files a message shares come from `file-rows.js`. Also the small text helpers the pane and the embed share. |
 | `js/sidebar.js` | The Groups and Direct messages lists, as `ocs__nav-card` links, each starting with an `ocs__avatar` of the name's initials. |
 | `js/new-chat.js` | The New chat dialog. |
@@ -89,8 +89,9 @@ import them by name, like the UI Builder's chat block with `mountGroupChat`.
   before an edit or delete, so the page matches your group messages by your name.
 - **Read state:** opening a DM, or a message arriving while the tab is visible, posts
   `/read` and fires `dm:refresh-unread` for the navbar bell
-  (`assets/js/api/dm-notifications.js`). The bell's `dm:unread` summary keeps the
-  sidebar's DM counts current. Groups have their own counts
+  (`assets/js/api/dm-notifications.js`). A DM that loads in a hidden tab is marked read
+  only when the tab shows, since the other person sees a read as "Seen". The bell's
+  `dm:unread` summary keeps the sidebar's DM counts current. Groups have their own counts
   (`GET /api/groups/chat/unread`): opening a group, or a message arriving while it is
   open, posts `/api/groups/chat/{id}/read` and fires `dm:group-read` for the bell.
 - **Calls**, when the site runs Spring and `_config.yml` has `enabled: true` under `calls:`: dm.md
@@ -364,7 +365,8 @@ Spring:
   sends `type: "reactions"` frames, each with the message's reactions after the change.
 - STOMP over SockJS at `/ws-chat` (port 8589 on localhost): `/topic/dm/{id}` (messages),
   `/topic/dm/{id}/status` (`typing` and `read` frames, never messages: the page treats every
-  frame on the message topic as a message, so status has its own topic), `/topic/group/{id}`
+  frame on the message topic as a message, so status has its own topic; Spring's
+  `DirectMessageTopicGuard` lets only participants follow either), `/topic/group/{id}`
 - Gists: `GET /api/grades/read-gist/{id}` (a gist's card) and `POST /api/grades/create-gist`
   (`{files, description}`, saved with the sender's GitHub Gist connection)
 - `POST /run/java` (`{code}`, answers `{output}`)

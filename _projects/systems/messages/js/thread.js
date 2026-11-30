@@ -22,7 +22,7 @@ import { FileViewer } from './file-viewer.js';
 import { FilesMarker } from './files-model.js';
 import { createMessageLog, withTexts } from './message-log.js';
 import { Reactions } from './reactions.js';
-import { createLiveStatus } from './live-status.js';
+import { LiveStatus } from './live-status.js';
 
 // What the pane says, worded for /dm. A host passes its own wording for any of these in
 // `texts`.
@@ -213,7 +213,7 @@ export function createThread({
 
   // Only a host that has the line's element and the api calls gets it; embeds and older hosts don't.
   const live = elements.liveStatus && typeof api.dmTyping === 'function'
-    ? createLiveStatus({ element: elements.liveStatus, api, me, lastMessage: () => log.last(), texts })
+    ? new LiveStatus({ element: elements.liveStatus, api, me, lastMessage: () => log.last(), texts })
     : null;
 
   const isOpen = (kind, id) => current?.kind === kind && current.id === id;
@@ -358,6 +358,8 @@ export function createThread({
       const messages = await kinds[kind].load(id);
       if (!isOpen(kind, id)) return;
       messages.forEach(message => log.append(message, isMine(kind, message)));
+      // What was missed may now be the newest message, so "Seen" is worked out again.
+      live?.refresh();
     } catch (error) {
       console.warn('Messages: could not fetch new messages', error);
     }
@@ -746,7 +748,11 @@ export function createThread({
     refreshComposer();
     if (current.catchUp) loadNew(kind, id).then(() => loadReactions(kind, id, ticket));
     else loadReactions(kind, id, ticket);
-    if (kind === 'dm') markRead(id);
+    // Loaded in a hidden tab, nobody has seen it: onVisibilityChange marks it when the tab shows.
+    if (kind === 'dm') {
+      if (document.visibilityState === 'visible') markRead(id);
+      else unseenWhileHidden = true;
+    }
     if (current.reveal) log.reveal(current.reveal);
   }
 

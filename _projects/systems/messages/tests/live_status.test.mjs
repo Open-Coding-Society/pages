@@ -9,10 +9,12 @@ import { fakeEvent, installFakeDom, settle } from './fake-dom.mjs';
 
 const { document } = installFakeDom();
 
-const {
-  LIVE_TEXTS, TYPING_SEND_INTERVAL_MS, TYPING_VISIBLE_MS, createLiveStatus, formatSeenTime,
-} = await import('../js/live-status.js');
+const { LiveStatus } = await import('../js/live-status.js');
 const { createThread } = await import('../js/thread.js');
+const { Conversation } = await import('../js/conversation-model.js');
+const {
+  TEXTS: LIVE_TEXTS, TYPING_SEND_INTERVAL_MS, TYPING_VISIBLE_MS, formatSeenTime,
+} = LiveStatus;
 
 const me = { id: 1, uid: 'ada', name: 'Ada Lovelace', pfp: null };
 
@@ -62,7 +64,7 @@ function makeLive({ readState = [], lastMessage = null, texts = {} } = {}) {
   };
   const element = document.createElement('p');
   element.hidden = true;
-  const live = createLiveStatus({
+  const live = new LiveStatus({
     element, api, me, texts, lastMessage: () => state.lastMessage,
     now: time.now, setTimer: time.setTimer, clearTimer: time.clearTimer,
   });
@@ -714,4 +716,68 @@ test('opening a group after a DM removes the DM\'s line', async () => {
   thread.open('group', 7, { title: 'Team', subtitle: '' });
   assert.equal(elements.liveStatus.hidden, true);
   thread.destroy();
+});
+
+// ── What counts as read, and what Seen sits under ──────────────────────────────
+
+test('a conversation loaded in a hidden tab is marked read only once the tab shows', async () => {
+  const api = paneApi({ dmMessages: [savedDm(1, 'grace', 'Grace')] });
+  const { thread } = makePane({ api });
+  const marked = () => api.calls.filter(call => call[0] === 'markDmRead').length;
+  document.visibilityState = 'hidden';
+  try {
+    thread.open('dm', 5, { title: 'Grace', subtitle: '' });
+    await settle();
+    assert.equal(marked(), 0, 'nobody has seen it yet');
+
+    document.visibilityState = 'visible';
+    document.dispatchEvent(fakeEvent('visibilitychange'));
+    await settle();
+    assert.equal(marked(), 1);
+  } finally {
+    document.visibilityState = 'visible';
+    thread.destroy();
+  }
+});
+
+test('messages fetched after a reconnect move Seen, even when the read state answers first', async () => {
+  const mine = savedDm(2, 'ada', 'Ada Lovelace', 'mine');
+  const late = deferred();
+  const api = paneApi({
+    dmMessages: [mine],
+    readState: [{ uid: 'grace', name: 'Grace', lastReadMessageId: 2, readAt: new Date().toISOString() }],
+  });
+  const { thread, elements } = makePane({ api });
+  thread.open('dm', 5, { title: 'Grace', subtitle: '' });
+  await settle();
+  assert.match(elements.liveStatus.textContent, /^Seen /);
+
+  api.dmMessages = () => late.promise;
+  thread.resume();
+  await settle(); // the read state is back; the missed message is not yet
+  late.resolve([mine, savedDm(3, 'grace', 'Grace', 'sent while you were offline')]);
+  await settle();
+
+  assert.match(elements.messages.textContent, /sent while you were offline/);
+  assert.equal(elements.liveStatus.hidden, true, 'the newest message is hers');
+  thread.destroy();
+});
+
+['grace', 'ada'].forEach(pinner => {
+  test(`a pin note from ${pinner} leaves Seen under my newest message`, async () => {
+    const api = paneApi({
+      dmMessages: [
+        savedDm(2, 'ada', 'Ada Lovelace', 'mine'),
+        savedDm(3, pinner, pinner, Conversation.pinMarker('2')),
+      ],
+      readState: [{ uid: 'grace', name: 'Grace', lastReadMessageId: 2, readAt: new Date().toISOString() }],
+    });
+    const { thread, elements } = makePane({ api });
+    thread.open('dm', 5, { title: 'Grace', subtitle: '' });
+    await settle();
+
+    assert.match(elements.messages.textContent, /pinned a message/);
+    assert.match(elements.liveStatus.textContent, /^Seen /);
+    thread.destroy();
+  });
 });
