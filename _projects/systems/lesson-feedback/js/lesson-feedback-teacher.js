@@ -9,6 +9,11 @@ import { createLessonSummary } from './lesson-feedback-summary.js';
 
 const DIALOG_ID = 'lesson-summary-modal';
 
+// Per dialog: the latest request (an older answer that arrives late is dropped, so
+// one lesson's numbers never appear under another lesson's title) and the button
+// that opened it (focus goes back there when the dialog closes).
+const dialogState = new WeakMap();
+
 // user-preferences.js sets --theme to 'base' on light backgrounds; the default site
 // theme is dark.
 export function isLightTheme(root = document.documentElement) {
@@ -42,10 +47,15 @@ function dialog(root) {
   body.dataset.summaryBody = '';
   card.append(header, body);
   modal.append(card);
+  const state = { request: 0, opener: null };
+  dialogState.set(modal, state);
 
   const hide = () => {
     modal.classList.add('hidden');
     modal.setAttribute('aria-hidden', 'true');
+    const opener = state.opener;
+    state.opener = null;
+    if (opener?.isConnected) opener.focus();
   };
   modal.addEventListener('click', event => {
     if (event.target === modal || event.target.closest('[data-close-summary]')) hide();
@@ -62,17 +72,25 @@ export async function openLessonSummary({
   javaURI, fetchOptions, assignment, root = document, api = createLessonFeedbackApi({ javaURI, fetchOptions }),
 }) {
   const modal = dialog(root);
+  const state = dialogState.get(modal);
+  const request = ++state.request;
+  // Kept from the first open while the dialog stays open, so it is the dashboard button.
+  if (modal.classList.contains('hidden')) state.opener = root.activeElement ?? null;
   modal.querySelector('.ocs__modal-title').textContent = `Lesson Summary · ${assignment.name || 'Lesson'}`;
   const body = modal.querySelector('[data-summary-body]');
   body.textContent = 'Loading…';
   modal.classList.remove('hidden');
   modal.setAttribute('aria-hidden', 'false');
   modal.querySelector('[data-close-summary]').focus();
+  let content;
   try {
     const summary = await api.loadSummary(assignment.id);
     // The dialog's own header already names the summary.
-    body.replaceChildren(createLessonSummary(summary, { light: isLightTheme(root.documentElement), titled: false }));
+    content = createLessonSummary(summary, { light: isLightTheme(root.documentElement), titled: false });
   } catch (error) {
-    body.textContent = `Couldn't load the Lesson Summary: ${error.message}`;
+    content = `Couldn't load the Lesson Summary: ${error.message}`;
   }
+  if (request !== state.request) return; // a newer open owns the dialog now
+  if (typeof content === 'string') body.textContent = content;
+  else body.replaceChildren(content);
 }

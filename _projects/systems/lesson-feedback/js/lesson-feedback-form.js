@@ -127,6 +127,26 @@ export function createLessonFeedbackForm({ step, saved = null, idPrefix = 'lesso
     return input;
   }
 
+  const initial = readInput();
+
+  // What the student changed since the form was drawn, so a redraw can keep it.
+  function edits() {
+    const now = readInput();
+    return Object.fromEntries(Object.entries(now).filter(([field, value]) => value !== initial[field]));
+  }
+
+  // Puts edits() from an earlier copy of this form back. Fields that are locked now
+  // keep their saved value.
+  function restoreEdits(changed = {}) {
+    for (const [field, value] of Object.entries(changed)) {
+      if (field === 'pros' || field === 'grows') {
+        (field === 'pros' ? pros : grows).textarea.value = value;
+      } else if (ratingInputs[field]) {
+        for (const radio of ratingInputs[field]) radio.checked = value !== null && Number(radio.value) === value;
+      }
+    }
+  }
+
   function markInvalid(invalidFields) {
     for (const [field, node] of Object.entries(groups)) {
       if (invalidFields.includes(field)) node.setAttribute('aria-invalid', 'true');
@@ -181,5 +201,5 @@ export function createLessonFeedbackForm({ step, saved = null, idPrefix = 'lesso
     });
   }
 
-  return { element: root, readInput, validate, showStatus, focusFirstInvalid };
+  return { element: root, readInput, edits, restoreEdits, validate, showStatus, focusFirstInvalid };
 }
