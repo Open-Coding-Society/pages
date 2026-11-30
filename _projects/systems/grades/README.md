@@ -7,6 +7,9 @@ beside Topics) and its own sidebar, so it is separate from Profile.
 See [Grades architecture](docs/ARCHITECTURE.md) for how the pages, tab links and
 sidebar fit together and which shared files other systems load.
 
+The [overnight grading proposal](OVERNIGHT_GRADING_PLAN.md) reviews the current
+flow and priorities for moving to local AI with durable background grading.
+
 ## Pages
 
 | Page | Address | Sidebar item |
