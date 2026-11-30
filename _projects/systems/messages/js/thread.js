@@ -19,6 +19,7 @@ import { FileActions } from './file-actions.js';
 import { FileViewer } from './file-viewer.js';
 import { FilesMarker } from './files-model.js';
 import { createMessageLog, withTexts } from './message-log.js';
+import { MentionMenu } from './mentions.js';
 import { Reactions } from './reactions.js';
 
 // What the pane says, worded for /dm. A host passes its own wording for any of these in
@@ -69,12 +70,20 @@ export const EMPTY_STATES = Object.freeze({
 // groupFiles(id) is that group's GroupFiles (group-files.js): with it, shared files under a
 // message open and download, and a composer with an Attach button can share files and
 // folders. onOpenFolder(groupId, path) opens a shared folder in the Shared panel's Files tab.
+//
+// /dm's Slack-style extras, all optional (an embed passes none): onOpenThread(message) opens a
+// message's thread (thread-panel.js) and onThreadChange(parentId) says a thread's replies or
+// reactions changed; mentionPeople() gives who "@" can mention in the open conversation
+// (mentions.js); onSave(message, saved) / isSaved(message) are Save for later; onCopyLink(message)
+// copies a link to a message.
 export function createThread({
   elements, api, socket, richText, me,
   onDmRead = () => {}, onGroupRead = () => {}, onFileShared = () => {}, onCall = () => {},
   readOnly = false, onSchedule = null, emptyState = null, texts = {}, formatBody = null,
   groupFiles = null, onOpenFolder = null, viewer: sharedViewer = null, linkCards = null,
   runCode = null, onCommand = () => {}, profileUrl = '/profile', onChanged = () => {},
+  onOpenThread = null, onThreadChange = () => {}, mentionPeople = null, onSave = null, isSaved = () => false,
+  onCopyLink = null,
 }) {
   if (emptyState !== null && (typeof emptyState !== 'object' || typeof emptyState.title !== 'string')) {
     throw new TypeError('createThread: emptyState must be null or { title, hint }');
@@ -154,6 +163,12 @@ export function createThread({
     onPin: readOnly ? null : (message, pinned) => togglePin(message, pinned),
     onReact: reactionsOn ? (message, reaction, on) => react(message, reaction, on) : null,
     onChange: () => noteChange(),
+    onOpenThread: readOnly ? null : onOpenThread,
+    onThreadChange: parentId => onThreadChange(parentId),
+    mentionNames: mentionPeople ? () => (mentionPeople() || []).flatMap(person => [person.name, person.uid]) : null,
+    onSave: readOnly ? null : onSave,
+    isSaved,
+    onCopyLink,
     // Any code block in the chat can be saved to your own gists (commands is made below).
     saveGist: readOnly || !api.createGist ? null
       : (language, code) => commands.saveGist(language, code, `snippet.${CodeBlocks.languageOf(language)?.extension || 'txt'}`),
@@ -193,6 +208,14 @@ export function createThread({
     host: elements.commandHost,
     kindOf: () => (current?.loaded && !editing ? current.kind : null),
     onRun: (command, args) => commands.run(command, args),
+  }) : null;
+  // "@" opens a menu of the people in the conversation (mentions.js); @here only in a group.
+  const mentionMenu = composer && mentionPeople && elements.commandHost ? new MentionMenu({
+    composer,
+    host: elements.commandHost,
+    people: () => (current?.loaded ? mentionPeople() : []),
+    me,
+    wholeGroup: () => current?.kind === 'group',
   }) : null;
   // What the slash commands do (chat-commands.js).
   const commands = composer ? new ChatCommands({
@@ -554,10 +577,40 @@ export function createThread({
       if (changedSince(message.key, startedAt)) return;
       markReactionChange(message.key);
       log.setReactions(message.key, saved?.reactions ?? []);
+      threadTouched(message.key);
     } catch (error) {
       console.warn('Messages: could not save the reaction', error);
       if (!destroyed && isOpen(kind, id)) showFormMessage(text.reactFailed);
     }
+  }
+
+  // A message's reactions changed: if it is in a thread, or has one, the thread panel redraws.
+  function threadTouched(key) {
+    const stored = log.get(key);
+    if (stored) onThreadChange(stored.threadOf || String(stored.id));
+  }
+
+  // The thread panel's own sending and editing (thread-panel.js): the body already carries its
+  // [[thread:…]] marker. Rejects like a send from the composer does; a too-long DM rejects with
+  // tooLong set.
+  async function sendRaw(body, image = null) {
+    if (!current?.loaded) throw new Error('No conversation is open');
+    const { kind, id } = current;
+    if (kind === 'dm' && body.length > ChatCommands.DM_MAX_LENGTH) {
+      throw Object.assign(new Error(text.tooLongForDm), { tooLong: true });
+    }
+    const saved = await kinds[kind].send(id, body, image);
+    if (destroyed || !isOpen(kind, id)) return;
+    showSaved(kind, id, saved);
+    if (!socket.isConnected()) loadNew(kind, id);
+  }
+
+  async function editRaw(message, body) {
+    if (!current?.loaded || !message?.id) throw new Error('No conversation is open');
+    const { kind, id } = current;
+    await kinds[kind].edit(id, message.id, body);
+    if (destroyed || !isOpen(kind, id)) return;
+    log.updateBody(message.key, body);
   }
 
   function showSaved(kind, id, saved) {
@@ -623,6 +676,7 @@ export function createThread({
         if (!reactionsOn) break;
         markReactionChange(change.id);
         log.setReactions(change.id, change.reactions);
+        threadTouched(change.id);
         break;
       // A file went up. The message that shares it lists it, so the log adds nothing; the
       // group's file list is just out of date.
@@ -722,14 +776,22 @@ export function createThread({
     if (current.catchUp) loadNew(kind, id).then(() => loadReactions(kind, id, ticket));
     else loadReactions(kind, id, ticket);
     if (kind === 'dm') markRead(id);
-    if (current.reveal) log.reveal(current.reveal);
+    if (current.reveal) revealOrOpenThread(current.reveal);
+  }
+
+  // A link to a message (Copy link) shows it; a reply inside a thread opens its thread instead.
+  function revealOrOpenThread(key) {
+    if (log.reveal(key)) return;
+    const stored = log.get(key);
+    const parent = stored?.threadOf ? log.get(stored.threadOf) : null;
+    if (parent && onOpenThread) onOpenThread(parent);
   }
 
   // Scrolls the open conversation to one message and marks it: what a search result
   // asks for. Asked while the history is still loading, it happens once that arrives.
   function showMessage(key) {
     if (!current) return;
-    if (current.loaded) log.reveal(key);
+    if (current.loaded) revealOrOpenThread(key);
     else current.reveal = key;
   }
 
@@ -763,6 +825,7 @@ export function createThread({
     composer?.destroy();
     composerFiles?.destroy();
     commandMenu?.destroy();
+    mentionMenu?.destroy();
     codeBox?.destroy();
     fileActions?.clear();
     // A viewer the page handed in is the page's to keep.
@@ -838,5 +901,16 @@ export function createThread({
     // Ctrl or Cmd+/ (shortcuts.js) opens the commands as if / had been typed. With a draft
     // in the box the menu would replace it, so /help lists the commands instead.
     showCommands: () => commandMenu?.open() || onCommand('help'),
+    // For the thread panel: the open conversation's kind and id, its replies and messages by key,
+    // sending, editing, deleting and reacting as the main composer and log do.
+    kind: () => current?.kind ?? null,
+    repliesOf: parentId => log.repliesOf(parentId),
+    find: key => log.get(key),
+    sendRaw,
+    editRaw,
+    removeMessage: (message, button) => deleteMessage(message, button),
+    react: reactionsOn ? (message, reaction, on) => react(message, reaction, on) : null,
+    setSaved: (key, saved) => log.setSaved(key, saved),
+    refreshThread: parentId => log.refreshThread(parentId),
   };
 }

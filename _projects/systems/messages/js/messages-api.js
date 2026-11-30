@@ -164,6 +164,32 @@ export function createMessagesApi({
       `/api/groups/chat/${part(groupId)}/files`, { filename, base64Data }, options,
     ),
 
+    // Email and text alerts (Spring's mvc/notifications): the Email and Text buttons at the top of
+    // /dm, the phone /login saved, pausing notifications, chat statuses and a test on each channel.
+    // Each answers with the person's settings as they are after the change.
+    notificationPreferences: () => spring('/api/notifications/preferences'),
+    setNotificationChannels: channels => spring('/api/notifications/preferences', 'PUT', channels),
+    smsCarriers: () => spring('/api/notifications/carriers'),
+    setPhone: (phone, carrier) => spring('/api/notifications/phone', 'PUT', { phone, carrier }),
+    clearPhone: () => spring('/api/notifications/phone', 'DELETE'),
+    snoozeNotifications: minutes => spring('/api/notifications/snooze', 'PUT', { minutes }),
+    resumeNotifications: () => spring('/api/notifications/snooze', 'DELETE'),
+    setStatus: (emoji, text, minutes) => spring('/api/notifications/status', 'PUT', { emoji, text, minutes }),
+    clearStatus: () => spring('/api/notifications/status', 'DELETE'),
+    // { uid: { emoji, text, expiresAt } } for the people who have a status now.
+    statuses: uids => spring(`/api/notifications/statuses?uids=${part(uids.join(','))}`),
+    testNotification: channel => spring('/api/notifications/test', 'POST', { channel }),
+
+    // Saved for later (Spring's mvc/savedmessages): your saved messages, newest first, and saving
+    // or un-saving one. kind is 'dm' or 'group'.
+    savedMessages: () => spring('/api/chat/saved'),
+    saveMessage: (kind, chatId, messageId, details) => spring(
+      `/api/chat/saved/${part(kind)}/${part(chatId)}/${part(messageId)}`, 'PUT', details,
+    ),
+    unsaveMessage: (kind, chatId, messageId) => spring(
+      `/api/chat/saved/${part(kind)}/${part(chatId)}/${part(messageId)}`, 'DELETE',
+    ),
+
     personaCoverage: userUids => flask('/api/persona/evaluate-group', 'POST', { user_uids: userUids }),
     formGroups: (userUids, groupSize, feedbackRows = []) => flask('/api/persona/form-groups', 'POST', {
       user_uids: userUids,

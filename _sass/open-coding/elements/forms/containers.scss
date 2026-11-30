@@ -76,3 +76,39 @@ $login-form-group-margin: 1.5rem !default;
     color: #757575;
   }
 }
+// /login's optional "Text me when I get a message" fields (Login's js/phone-alerts.js): a quiet,
+// clearly optional box under the password, so it never reads as required to sign in.
+.phone-alerts {
+  margin: 0 0 $login-form-group-margin;
+  padding: 0.75rem 1rem 1rem;
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+
+  input,
+  select {
+    margin-bottom: 0.6rem;
+  }
+}
+
+.phone-alerts__title {
+  padding: 0 0.35rem;
+  font-weight: 600;
+
+  small {
+    font-weight: 400;
+    opacity: 0.75;
+  }
+}
+
+.phone-alerts__label {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.phone-alerts__hint {
+  display: block;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  opacity: 0.8;
+}

@@ -1,4 +1,4 @@
-// Reactions on a message: the six emoji, what Spring sends read into the shape the message log
+// Reactions on a message: the sixteen emoji, what Spring sends read into the shape the message log
 // draws, and the chips under a message. Spring keeps the key, never the emoji, and its Reaction
 // enum (mvc/reactions/Reaction.java) lists the same keys in the same order: change both together.
 
@@ -7,7 +7,7 @@
 const fill = (template, values) => String(template).replace(/\{(\w+)\}/g, (slot, key) => (key in values ? String(values[key]) : slot));
 
 /**
- * The six reaction kinds, and the readers for Spring's reaction lists.
+ * The reaction kinds, and the readers for Spring's reaction lists.
  */
 export class Reactions {
   /**
@@ -21,6 +21,17 @@ export class Reactions {
     Object.freeze({ key: 'wow', emoji: '😮', textKey: 'reactionWow' }),
     Object.freeze({ key: 'sad', emoji: '😢', textKey: 'reactionSad' }),
     Object.freeze({ key: 'celebrate', emoji: '🎉', textKey: 'reactionCelebrate' }),
+    // The bigger picker's ten (spring's Reaction enum lists them after the first six, in this order).
+    Object.freeze({ key: 'thumbsdown', emoji: '👎', textKey: 'reactionThumbsdown' }),
+    Object.freeze({ key: 'fire', emoji: '🔥', textKey: 'reactionFire' }),
+    Object.freeze({ key: 'eyes', emoji: '👀', textKey: 'reactionEyes' }),
+    Object.freeze({ key: 'check', emoji: '✅', textKey: 'reactionCheck' }),
+    Object.freeze({ key: 'pray', emoji: '🙏', textKey: 'reactionPray' }),
+    Object.freeze({ key: 'clap', emoji: '👏', textKey: 'reactionClap' }),
+    Object.freeze({ key: 'hundred', emoji: '💯', textKey: 'reactionHundred' }),
+    Object.freeze({ key: 'rocket', emoji: '🚀', textKey: 'reactionRocket' }),
+    Object.freeze({ key: 'thinking', emoji: '🤔', textKey: 'reactionThinking' }),
+    Object.freeze({ key: 'party', emoji: '🥳', textKey: 'reactionParty' }),
   ]);
 
   /**

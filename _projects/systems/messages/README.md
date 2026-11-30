@@ -8,7 +8,7 @@ same way they reach a direct message.
 
 | File | What it does |
 | --- | --- |
-| `navigation/dm.md` | The page (`/dm`) and its eight dialogs, styled by `sass/` under `.dm`. It fills the window under the site header: `full_width: true` widens the layout, and a few lines of inline script measure the header into `--dm-top` and, on a phone, swap the list for the open conversation. The message list keeps the `chat-*` class names the course chats use, but none of their `.announcement-chat` rules. |
+| `navigation/dm.md` | The page (`/dm`) and its ten dialogs, styled by `sass/` under `.dm`. It fills the window under the site header: `full_width: true` widens the layout, and a few lines of inline script measure the header into `--dm-top` and, on a phone, swap the list for the open conversation. The message list keeps the `chat-*` class names the course chats use, but none of their `.announcement-chat` rules. |
 | `navigation/groups-redirect.md`, `navigation/group-dashboard-redirect.md` | `/student/groups/` and `/student/groups/dashboard/` send people to `/dm`. |
 | `js/messages-page.js` | Starts the page: who is signed in, the two lists, opening a conversation, the group header buttons, the keyboard shortcuts, the socket. |
 | `js/conversation-embed.js` | One group chat or direct message inside another page, such as a UI Builder page. See [Embedding a conversation](#embedding-a-conversation). |
@@ -27,7 +27,7 @@ same way they reach a direct message.
 | `js/file-actions.js`, `js/file-viewer.js` | `FileActions` and `FileViewer`: what a shared file's buttons do (download, preview, open a folder, .zip), and the preview: an image, video, sound, PDF or the start of a text file. |
 | `js/zip-store.js` | `ZipStore`, static: a stored (uncompressed) ZIP writer, so a shared folder downloads as one file. |
 | `js/popup-menu.js` | `PopupMenu`: a menu a button opens (`ocs__menu`), with the arrow keys, Escape and click-away. |
-| `js/reactions.js` | `Reactions` (the six reaction kinds, in the order Spring's `Reaction` enum lists them, and the readers for Spring's reaction lists) and `ReactionChips` (the chips under a message). |
+| `js/reactions.js` | `Reactions` (the sixteen reaction kinds, in the order Spring's `Reaction` enum lists them, and the readers for Spring's reaction lists) and `ReactionChips` (the chips under a message). |
 | `js/file-rows.js` | `FileRows`: the files a message shares, as `ocs__file` rows with their buttons, and small previews for a few images. |
 | `js/delete-group.js` | The Delete group dialog: says what deleting takes away, and waits for the group's name. |
 | `js/group-formation.js` | Form groups for a class: teachers and admins only. |
@@ -47,6 +47,10 @@ same way they reach a direct message.
 | `js/message-search.js` | The search box in a direct message's header: debounced query for that chat, matches listed under the header with the match marked, and jumping to the one picked. |
 | `js/schedule-model.js` | "Add to calendar" without the page: the plain text of a message, the date and time it mentions (today, Friday, Nov 20, 3pm...), a starting title, and the request Spring's calendar takes. A message is turned into text once, and the description it writes holds no raw `<`, because `/student/calendar` shows a description as HTML. |
 | `js/schedule-dialog.js` | The dialog opened by the calendar button on a message: title, day and optional time, then saves one event to your own calendar. A reply's `[[reply:...]]` marker is left out of the text (`richText.stripChatMarkers`). |
+| `js/notification-settings.js` | `NotificationSettings` and `NotificationText`: the **Email alerts** and **Text alerts** switches and **Pause** in the top bar, and the Notification settings dialog (phone and carrier, a test email or text, your status). See [Email and text alerts](#email-and-text-alerts). |
+| `js/thread-model.js`, `js/thread-panel.js` | `ThreadMarker` (the `[[thread:<id>]]` marker and a thread's summary) and `ThreadPanel`, the thread pane beside the conversation. See [Threads](#threads). |
+| `js/mentions.js` | `Mentions` (what is being typed after "@", who matches, marking mentions in a message) and `MentionMenu`, the composer's "@" menu. |
+| `js/saved-items.js` | `SavedItems`: Save for later on each message, and the Saved dialog. |
 | `js/chat-socket.js` | The STOMP-over-SockJS connection to Spring's `/ws-chat`, one for `/dm` and one for each embed. |
 | `js/messages-model.js` | Pure functions: one message shape for DMs and groups, labels, roles. |
 | `js/formation-model.js` | Pure functions: the steps of forming groups. |
@@ -110,6 +114,61 @@ import them by name, like the UI Builder's chat block with `mountGroupChat`.
   them from there instead of asking Spring again. `/dm` asks once itself, when the
   groups load.
 
+## The Slack-style workspace
+
+- **The top bar** runs across the page: how to find a conversation (Ctrl/Cmd+K) on the left, and on
+  the right **Email alerts**, **Text alerts**, **Pause**, Notify my phone (Web Push), **Saved** and the
+  settings gear. On a phone the switches keep their icon and On/Off and drop their words.
+- **Messages group by sender**, as Slack's do: the same person again within five minutes, on the same
+  day, joins their last message without its own avatar and name (`.is-continuation`); its time shows
+  in the avatar's column on hover.
+- **Bigger controls**: the bar over a message, the composer's formatting buttons and Send, and the
+  reaction chips are all larger targets. The reaction picker has sixteen emoji in two rows.
+- **Statuses**: your status shows under the Messages title (press it to change it), and a one-to-one
+  DM shows the other person's status under their name in the list and in the conversation's header.
+  Statuses are read when the page loads and every five minutes.
+
+### Email and text alerts
+
+Spring sends them (`docs/notifications-architecture.md` in spring); this page only says what you want.
+
+- **What sends one**: a direct message to you, a group message that `@mentions` you (or `@here` in a
+  group of up to 50), and a reply in a thread you're part of. A pin or a reaction doesn't.
+- **Where they go**: an email to the address you sign in with, and a text to the phone you gave on
+  `/login` (or in Notification settings). A burst of messages in one conversation is one alert: one
+  email per conversation every five minutes, one text every two, and at most 20 an hour.
+- **Email alerts** and **Text alerts** turn each channel on or off (`PUT /api/notifications/preferences`).
+  With no phone saved, Text alerts says "Add phone" and opens Notification settings at the phone field.
+- **Pause** holds every alert, push included, for 30 minutes, an hour, two hours, until 8 AM tomorrow or
+  until Monday; it then says until when, and offers Resume.
+- **Notification settings** saves or removes the phone and its carrier (the carrier is only asked for
+  when the server has no Twilio account, since texts then go through the carrier's email gateway),
+  sends a test email or text, and sets your status (a preset, or an emoji, words and when it clears).
+
+### Threads
+
+- **Reply in thread** on a message (or its "N replies" line) opens the thread panel beside the
+  conversation: the message, how many replies, each reply, and a composer of its own (text, an
+  image, @mentions). Reactions, Save, Copy link, Edit and Delete work there as in the chat. On a
+  narrower screen the panel takes the conversation's place, and on a phone it covers the page.
+- **A reply is a message** whose body starts with `[[thread:<message id>]]` (`ThreadMarker`), before any
+  other marker, so Spring stores it like any message and everyone sees the same threads. The main log
+  keeps replies but doesn't draw them; their message shows who replied, how many, and when the last
+  came. An embedded chat, which has no thread panel, shows replies in line.
+- Opening another conversation closes the panel. A copied link to a reply (`&msg=<id>`) opens its thread.
+
+### Mentions, Save for later and Copy link
+
+- **@mentions**: typing "@" opens a menu of the conversation's people (a group's members, a DM's
+  participants), and `@here` in a group; ↑/↓ move, Enter or Tab pick, Esc closes. A mention of
+  someone in the chat is marked in the message, and one of you is marked more strongly, with a band
+  down the message's edge.
+- **Save for later** (the bookmark on a message) keeps it in Spring's saved list (`/api/chat/saved`);
+  the Saved button at the top lists them, newest first, with Open and Remove. A saved message has an
+  accent line down its left edge.
+- **Copy link** copies `/dm?group=<id>&msg=<message id>` (or `?dm=`), which opens the conversation at
+  that message.
+
 ## Sharing files and folders
 
 In a group chat, Attach (or dropping anything on the conversation) adds files or a whole
@@ -166,8 +225,8 @@ direct message only an image can be attached: Spring stores shared files for gro
 
 ## Reactions
 
-- Each message in a DM or a group has React, first in its action bar. It opens a menu of six
-  reactions: 👍 Like, ❤️ Love, 😂 Haha, 😮 Wow, 😢 Sad and 🎉 Celebrate. The message then shows a
+- Each message in a DM or a group has React, first in its action bar. It opens a menu of sixteen
+  reactions: 👍 Like, ❤️ Love, 😂 Haha, 😮 Wow, 😢 Sad, 🎉 Celebrate, 👎, 🔥, 👀, ✅, 🙏, 👏, 💯, 🚀, 🤔 and 🥳. The message then shows a
   chip for each reaction it has, with the emoji, how many people left it and their names in
   the chip's title. Your own chips are filled; clicking one, or picking that reaction again,
   takes yours back. While a change is saving, that message's chips and React button wait.
@@ -175,7 +234,7 @@ direct message only an image can be attached: Spring stores shared files for gro
   history, and again after the socket reconnects. A reactions frame on the conversation's
   topic redraws one message's chips, and a message that a frame or your own change redrew
   since the load began keeps that newer state.
-- Spring stores the key (`like`, `love`, `haha`, `wow`, `sad`, `celebrate`), never the emoji.
+- Spring stores the key (`like`, `love`, … `thinking`, `party`), never the emoji.
   `Reactions.KINDS` in `js/reactions.js` and Spring's `Reaction` enum list the same keys in the
   same order, so change them together.
 - Whether a chip is yours is decided by uid, since two people in a group can share a name. A
@@ -358,6 +417,12 @@ Spring:
   `PUT` or `DELETE` `…/messages/{messageId}/reactions/{reaction}` to add or take back yours, which
   answers `{messageId, reactions}`. Live, a group's topic sends `reactionsServer` frames and a DM's
   sends `type: "reactions"` frames, each with the message's reactions after the change.
+- Alerts and statuses (spring `mvc/notifications`): `GET`/`PUT /api/notifications/preferences`,
+  `GET /api/notifications/carriers`, `PUT`/`DELETE /api/notifications/phone`, `PUT`/`DELETE
+  /api/notifications/snooze`, `PUT`/`DELETE /api/notifications/status`, `GET
+  /api/notifications/statuses?uids=`, `POST /api/notifications/test` (`{channel: "email" | "sms"}`)
+- Saved for later (spring `mvc/savedmessages`): `GET /api/chat/saved`, `PUT` and `DELETE
+  /api/chat/saved/{dm|group}/{chatId}/{messageId}`
 - STOMP over SockJS at `/ws-chat` (port 8589 on localhost)
 - Gists: `GET /api/grades/read-gist/{id}` (a gist's card) and `POST /api/grades/create-gist`
   (`{files, description}`, saved with the sender's GitHub Gist connection)

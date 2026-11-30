@@ -48,6 +48,50 @@ the open conversation each start with a bar of the same height.
 
 <div class="dm">
 
+  {%- comment -%}
+    The bar across the top of Messages, as Slack has one: how to find a conversation on the
+    left, and on the right the notification controls. Email alerts and Text alerts are the two
+    switches (js/notification-settings.js): with them on, Spring emails the address you sign in
+    with and texts the phone you gave on /login whenever someone messages you, @mentions you or
+    replies in your thread. Pause holds every alert for a while, Notify my phone is Web Push
+    (js/notify-button.js), Saved lists the messages you saved for later (js/saved-items.js), and
+    the gear opens Notification settings (phone, carrier, tests and your status).
+  {%- endcomment -%}
+  <header class="dm__topbar">
+    <p class="dm__topbar-hint">
+      <i class="fas fa-comments" aria-hidden="true"></i>
+      <b>Messages</b>
+      <small class="dm__topbar-keys">Find a conversation: <kbd>Ctrl</kbd> <kbd>K</kbd></small>
+    </p>
+    <div class="dm__topbar-actions" role="group" aria-label="Notifications and saved messages">
+      <button type="button" class="dm__toggle" id="messagesEmailToggle" aria-pressed="false" disabled>
+        <i class="fas fa-envelope" aria-hidden="true"></i>
+        <b class="dm__toggle-label">Email alerts</b>
+        <small class="dm__toggle-state" id="messagesEmailState">…</small>
+      </button>
+      <button type="button" class="dm__toggle" id="messagesSmsToggle" aria-pressed="false" disabled>
+        <i class="fas fa-comment-sms" aria-hidden="true"></i>
+        <b class="dm__toggle-label">Text alerts</b>
+        <small class="dm__toggle-state" id="messagesSmsState">…</small>
+      </button>
+      <div class="dm__menu-host" id="messagesPauseHost">
+        <button type="button" class="dm__toggle dm__toggle--pause" id="messagesPause" aria-pressed="false" disabled>
+          <i class="fas fa-moon" aria-hidden="true"></i>
+          <b class="dm__toggle-label" id="messagesPauseState">Pause</b>
+        </button>
+      </div>
+      <button type="button" class="dm__toggle hidden" id="messagesNotify" aria-pressed="false">Notify my phone</button>
+      <button type="button" class="dm__toggle" id="messagesSavedButton" disabled>
+        <i class="fas fa-bookmark" aria-hidden="true"></i>
+        <b class="dm__toggle-label">Saved</b>
+        <small class="dm__toggle-count" id="messagesSavedCount" hidden></small>
+      </button>
+      <button type="button" class="dm__icon-button" id="messagesSettings" aria-label="Notification settings" title="Notification settings" disabled>
+        <i class="fas fa-gear" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+
   <p class="dm__notice" id="messagesSignedOut" hidden>Sign in to see your groups and send messages.</p>
   <p class="dm__notice" id="messagesNotice" role="status"></p>
 
@@ -55,8 +99,11 @@ the open conversation each start with a bar of the same height.
 
     <nav class="dm__aside" aria-label="Conversations">
       <header class="dm__masthead">
-        <h1 class="dm__title" id="messagesTitle">Messages</h1>
-        <button type="button" class="ocs__btn small hidden" id="messagesNotify" aria-pressed="false">Notify my phone</button>
+        <div class="dm__masthead-name">
+          <h1 class="dm__title" id="messagesTitle">Messages</h1>
+          {%- comment -%} Your chat status; pressing it opens Notification settings at Your status. {%- endcomment -%}
+          <button type="button" class="dm__my-status is-empty" id="messagesMyStatus">Set a status</button>
+        </div>
         <span class="dm__status" id="messagesStatusPill">
           <span class="dm__status-dot" aria-hidden="true"></span>
           <span id="messagesStatus">loading…</span>
@@ -175,6 +222,110 @@ the open conversation each start with a bar of the same height.
       <p class="dm__form-status" id="messagesFormStatus" role="alert" hidden></p>
     </section>
 
+    {%- comment -%}
+      The thread panel (js/thread-panel.js), as Slack has it: one message and its replies, beside
+      the conversation, with a composer of its own. "Reply in thread" on a message, or its
+      "N replies" line, opens it. On a phone it covers the conversation.
+    {%- endcomment -%}
+    <aside class="dm__side" id="messagesThreadPanel" aria-labelledby="messagesThreadPanelTitle" hidden>
+      <header class="dm__side-head">
+        <div class="dm__thread-heading">
+          <h2 class="dm__thread-title" id="messagesThreadPanelTitle">Thread</h2>
+          <small class="dm__thread-subtitle" id="messagesThreadPanelSubtitle"></small>
+        </div>
+        <button type="button" class="dm__icon-button" id="messagesThreadPanelClose" aria-label="Close thread" title="Close thread">
+          <i class="fas fa-xmark" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="dm__log dm__side-log" id="messagesThreadPanelLog" role="log" aria-live="polite" tabindex="0"></div>
+      <div class="dm__attach-preview hidden" id="messagesThreadPanelPreview">
+        <img id="messagesThreadPanelThumb" alt="Image attached to your reply">
+        <button type="button" class="dm__action" id="messagesThreadPanelImageRemove">Remove</button>
+      </div>
+      <form class="dm__composer dm__side-composer" id="messagesThreadPanelForm" autocomplete="off">
+        <div class="dm__command-host" id="messagesThreadPanelMenuHost"></div>
+        <button class="dm__action" id="messagesThreadPanelCancel" type="button" hidden>Cancel</button>
+        <input class="dm__file-input" id="messagesThreadPanelImage" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
+        <button class="dm__action" id="messagesThreadPanelImageButton" type="button" aria-label="Attach an image" title="Attach an image">
+          <i class="fas fa-image" aria-hidden="true"></i>
+        </button>
+        <button class="dm__send" id="messagesThreadPanelSend" type="submit">Reply</button>
+      </form>
+      <p class="dm__form-status" id="messagesThreadPanelStatus" role="alert" hidden></p>
+    </aside>
+
+  </div>
+
+  {%- comment -%}
+    Notification settings (js/notification-settings.js): where alerts go, the phone texts go to
+    (the one /login saved, or a new one), a test on each channel, and your status.
+  {%- endcomment -%}
+  <div class="ocs__modal hidden" id="notifySettingsDialog" role="dialog" aria-modal="true" aria-labelledby="notifySettingsTitle">
+    <div class="ocs__modal-card ocs__stack">
+      <div class="ocs__modal-header">
+        <h3 class="ocs__modal-title" id="notifySettingsTitle">Notification settings</h3>
+        <button type="button" class="ocs__btn small" data-close aria-label="Close">&times;</button>
+      </div>
+      <p class="ocs__text">When someone sends you a direct message, @mentions you in a group, or replies in your thread, Messages emails <strong id="notifyEmail">you</strong> and texts your phone. A burst of messages sends one alert. Turn either off any time with <strong>Email alerts</strong> and <strong>Text alerts</strong> at the top of Messages.</p>
+      <form class="ocs__stack" id="notifyPhoneForm" autocomplete="on">
+        <h4 class="ocs__section-title">Text alerts</h4>
+        <div class="ocs__grid--col2">
+          <div class="ocs__field">
+            <label class="ocs__label" for="notifyPhone">Mobile number</label>
+            <input class="ocs__input" id="notifyPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="858-555-0123" data-focus>
+          </div>
+          <div class="ocs__field" id="notifyCarrierField">
+            <label class="ocs__label" for="notifyCarrier">Carrier</label>
+            <select class="ocs__input" id="notifyCarrier">
+              <option value="">Choose your carrier</option>
+            </select>
+          </div>
+        </div>
+        <small class="dm__fine-print">Only the last four digits are ever shown. Message and data rates may apply.</small>
+        <div class="ocs__links">
+          <button type="submit" class="ocs__btn accent fill">Save phone</button>
+          <button type="button" class="ocs__btn" id="notifyTestSms">Send a test text</button>
+          <button type="button" class="ocs__btn" id="notifyTestEmail">Send a test email</button>
+          <button type="button" class="ocs__btn alert-red" id="notifyPhoneRemove" hidden>Remove phone</button>
+        </div>
+        <p class="ocs__text" id="notifyPhoneStatus" role="status"></p>
+      </form>
+      <form class="ocs__stack" id="notifyStatusForm" autocomplete="off">
+        <h4 class="ocs__section-title">Your status</h4>
+        <div class="ocs__links" id="notifyStatusPresets"></div>
+        <div class="dm__status-fields">
+          <div class="ocs__field dm__status-emoji">
+            <label class="ocs__label" for="notifyStatusEmoji">Emoji</label>
+            <input class="ocs__input" id="notifyStatusEmoji" type="text" maxlength="16" placeholder="💬">
+          </div>
+          <div class="ocs__field">
+            <label class="ocs__label" for="notifyStatusText">What are you up to?</label>
+            <input class="ocs__input" id="notifyStatusText" type="text" maxlength="100" placeholder="Working on the team project">
+          </div>
+          <div class="ocs__field">
+            <label class="ocs__label" for="notifyStatusLength">Clear after</label>
+            <select class="ocs__input" id="notifyStatusLength"></select>
+          </div>
+        </div>
+        <div class="ocs__links">
+          <button type="submit" class="ocs__btn accent fill">Set status</button>
+          <button type="button" class="ocs__btn" id="notifyStatusClear">Clear status</button>
+        </div>
+        <p class="ocs__text" id="notifyStatusStatus" role="status"></p>
+      </form>
+    </div>
+  </div>
+
+  {%- comment -%} Saved for later (js/saved-items.js): your saved messages, newest first. {%- endcomment -%}
+  <div class="ocs__modal hidden" id="savedDialog" role="dialog" aria-modal="true" aria-labelledby="savedTitle">
+    <div class="ocs__modal-card ocs__modal-card--wide ocs__stack">
+      <div class="ocs__modal-header">
+        <h3 class="ocs__modal-title" id="savedTitle">Saved for later</h3>
+        <button type="button" class="ocs__btn small" data-close aria-label="Close" data-focus>&times;</button>
+      </div>
+      <p class="ocs__text" id="savedStatus" role="status"></p>
+      <ul class="dm__saved-list" id="savedList"></ul>
+    </div>
   </div>
 
   <div class="ocs__modal hidden" id="newChatDialog" role="dialog" aria-modal="true" aria-labelledby="newChatTitle">

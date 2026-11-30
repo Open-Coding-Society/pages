@@ -20,11 +20,14 @@ import {
   canFormGroups, conversationLabel, groupSubtitle, isClassGroup, isCourseChannel, sortGroups,
 } from './messages-model.js';
 import { initNewChat } from './new-chat.js';
+import { NotificationSettings } from './notification-settings.js';
 import { initNotifyButton } from './notify-button.js';
+import { SavedItems } from './saved-items.js';
 import { initScheduleDialog } from './schedule-dialog.js';
 import { Shortcuts } from './shortcuts.js';
 import { conversationHref, createSidebar } from './sidebar.js';
 import { createThread } from './thread.js';
+import { ThreadPanel } from './thread-panel.js';
 
 const byId = id => document.getElementById(id);
 
@@ -67,7 +70,7 @@ export async function startMessagesPage({ config, richText, push, calls = null }
   if (!me) return;
   // What Spring lets this account do here (Allowances mirrors its rules): the page offers nothing else.
   const allowed = Allowances.for(me);
-  const state = { groups: [], conversations: [], active: null, query: '' };
+  const state = { groups: [], conversations: [], active: null, query: '', statuses: {} };
   let messageSearch = null; // set once the search box is wired up, below
   // The search box in the chat header searches the open direct message, so it is told which.
   const syncSearchScope = () => {
@@ -125,6 +128,43 @@ export async function startMessagesPage({ config, richText, push, calls = null }
     isMac: /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || ''),
   });
   let scheduleDialog = null; // wired up below, once the thread exists
+  let threadPanel = null; // the thread panel, made once the thread exists (it reads the thread)
+  let savedItems = null; // Saved for later, made below
+  // Who "@" can mention in the open conversation: a group's members, or a DM's people.
+  const mentionPeople = () => {
+    if (!state.active) return [];
+    const item = findItem(state.active.kind, state.active.id);
+    return (state.active.kind === 'group' ? item?.members : item?.participants) || [];
+  };
+  const activeName = () => {
+    const item = state.active ? findItem(state.active.kind, state.active.id) : null;
+    if (!item) return '';
+    return state.active.kind === 'group' ? item.name : conversationLabel(item);
+  };
+  // Save for later and Copy link, for the chat's messages and the thread panel's alike.
+  const saveMessage = async (message, save) => {
+    if (!state.active || !savedItems || !message?.id) return;
+    const { kind, id } = state.active;
+    const saved = await savedItems.toggle(kind, id, message, {
+      chatName: activeName(),
+      senderName: message.isSelf ? me.name : message.senderName,
+      strip: typeof richText.stripChatMarkers === 'function' ? richText.stripChatMarkers : undefined,
+    }, save);
+    thread.setSaved(message.key, saved);
+  };
+  const isSavedMessage = message => Boolean(state.active && savedItems?.has(state.active.kind, state.active.id, message?.id));
+  const copyMessageLink = async message => {
+    if (!state.active || !message?.id) return;
+    const link = new URL(window.location.href);
+    link.search = `${conversationHref(state.active.kind, state.active.id)}&msg=${encodeURIComponent(message.id)}`;
+    link.hash = '';
+    try {
+      await navigator.clipboard.writeText(link.href);
+      notice.textContent = 'Link to the message copied.';
+    } catch {
+      notice.textContent = `Copy this link: ${link.href}`;
+    }
+  };
   const thread = createThread({
     api,
     onSchedule: (message, opener) => scheduleDialog?.open(message, opener),
@@ -173,6 +213,34 @@ export async function startMessagesPage({ config, richText, push, calls = null }
     onGroupRead: id => markGroupRead(findItem('group', id)),
     onFileShared: id => files.refreshIfShowing(id),
     onCall: (kind, id, change) => calls?.frame(kind, id, change),
+    // Slack-style threads, @mentions, Save for later and Copy link.
+    onOpenThread: message => {
+      threadPanel?.open(message);
+      document.querySelector('.dm')?.setAttribute('data-dm-view', 'thread');
+    },
+    onThreadChange: parentId => threadPanel?.refresh(parentId),
+    mentionPeople,
+    onSave: saveMessage,
+    isSaved: isSavedMessage,
+    onCopyLink: copyMessageLink,
+  });
+  threadPanel = new ThreadPanel({
+    elements: {
+      panel: byId('messagesThreadPanel'), title: byId('messagesThreadPanelTitle'), subtitle: byId('messagesThreadPanelSubtitle'),
+      close: byId('messagesThreadPanelClose'), log: byId('messagesThreadPanelLog'), form: byId('messagesThreadPanelForm'),
+      send: byId('messagesThreadPanelSend'), cancel: byId('messagesThreadPanelCancel'), status: byId('messagesThreadPanelStatus'),
+      menuHost: byId('messagesThreadPanelMenuHost'), imageButton: byId('messagesThreadPanelImageButton'),
+      imageInput: byId('messagesThreadPanelImage'), imagePreview: byId('messagesThreadPanelPreview'),
+      imageThumb: byId('messagesThreadPanelThumb'), imageRemove: byId('messagesThreadPanelImageRemove'),
+    },
+    thread,
+    richText,
+    me,
+    mentionPeople,
+    onSave: saveMessage,
+    isSaved: isSavedMessage,
+    onCopyLink: copyMessageLink,
+    subtitle: activeName,
   });
   calls?.attach({ link: byId('messagesCall'), notice: byId('messagesCallNotice') });
 
@@ -235,8 +303,11 @@ export async function startMessagesPage({ config, richText, push, calls = null }
     if (!item) return false;
     const heading = kind === 'group'
       ? { title: item.name, subtitle: groupSubtitle(item) }
-      : { title: conversationLabel(item), subtitle: 'Direct message' };
+      : { title: conversationLabel(item), subtitle: dmSubtitle(item) };
+    const switching = !(state.active?.kind === kind && state.active.id === id);
     if (!thread.open(kind, id, heading)) return false;
+    // A thread belongs to its conversation, so opening another one closes it.
+    if (switching) threadPanel?.close();
     state.active = { kind, id };
     notice.textContent = '';
     // Opening a group clears its badge. Done here rather than in thread.js so it
@@ -280,7 +351,45 @@ export async function startMessagesPage({ config, richText, push, calls = null }
     });
   }
 
+  // A DM's line under its name, with the other person's status when they set one.
+  function dmSubtitle(conversation) {
+    const people = conversation.participants || [];
+    const status = people.length === 1 ? state.statuses[people[0].uid] : null;
+    const words = status ? [status.emoji, status.text].filter(Boolean).join(' ') : '';
+    return words ? `Direct message · ${words}` : 'Direct message';
+  }
+
+  // Everyone in your one-to-one DMs: their statuses show beside their names. Best effort.
+  async function loadStatuses() {
+    const uids = [...new Set(state.conversations
+      .filter(conversation => (conversation.participants || []).length === 1)
+      .map(conversation => conversation.participants[0].uid)
+      .filter(Boolean))];
+    if (!uids.length || typeof api.statuses !== 'function') return;
+    try {
+      state.statuses = (await api.statuses(uids)) || {};
+    } catch (error) {
+      console.warn('Messages: could not load statuses', error);
+      return;
+    }
+    render();
+    if (state.active?.kind === 'dm') {
+      const open = findItem('dm', state.active.id);
+      if (open) thread.setHeading(conversationLabel(open), dmSubtitle(open));
+    }
+  }
+
+  // Your own status, under the page's title.
+  function showMyStatus(status) {
+    const line = byId('messagesMyStatus');
+    if (!line) return;
+    const words = status ? [status.emoji, status.text].filter(Boolean).join(' ') : '';
+    line.textContent = words || 'Set a status';
+    line.classList.toggle('is-empty', !words);
+  }
+
   function closeConversation() {
+    threadPanel?.close();
     thread.close();
     state.active = null;
     syncSearchScope();
@@ -350,7 +459,11 @@ export async function startMessagesPage({ config, richText, push, calls = null }
     const params = new URLSearchParams(window.location.search);
     for (const kind of ['group', 'dm']) {
       const id = Number(params.get(kind));
-      if (params.has(kind) && Number.isInteger(id) && openConversation(kind, id)) return;
+      if (params.has(kind) && Number.isInteger(id) && openConversation(kind, id)) {
+        // A copied link to one message (&msg=<id>) scrolls to it, or opens its thread.
+        if (params.get('msg')) thread.showMessage(params.get('msg'));
+        return;
+      }
     }
   }
 
@@ -469,6 +582,45 @@ export async function startMessagesPage({ config, richText, push, calls = null }
   Allowances.offer(byId('messagesFindGroup'), allowed.findGroups);
   Allowances.offer(byId('messagesNewChat'), allowed.directMessages);
   initNotifyButton({ push, button: byId('messagesNotify'), notice });
+  // Email alerts and Text alerts at the top of the page, Pause, and Notification settings.
+  const notificationSettings = new NotificationSettings({
+    api,
+    notice,
+    onStatusChange: showMyStatus,
+    elements: {
+      emailToggle: byId('messagesEmailToggle'), emailState: byId('messagesEmailState'),
+      smsToggle: byId('messagesSmsToggle'), smsState: byId('messagesSmsState'),
+      pauseButton: byId('messagesPause'), pauseState: byId('messagesPauseState'), pauseHost: byId('messagesPauseHost'),
+      settingsButton: byId('messagesSettings'), dialog: byId('notifySettingsDialog'),
+      phoneForm: byId('notifyPhoneForm'), phone: byId('notifyPhone'), carrier: byId('notifyCarrier'),
+      carrierField: byId('notifyCarrierField'), phoneRemove: byId('notifyPhoneRemove'), phoneStatus: byId('notifyPhoneStatus'),
+      email: byId('notifyEmail'), testEmail: byId('notifyTestEmail'), testSms: byId('notifyTestSms'),
+      statusForm: byId('notifyStatusForm'), statusEmoji: byId('notifyStatusEmoji'), statusText: byId('notifyStatusText'),
+      statusLength: byId('notifyStatusLength'), statusClear: byId('notifyStatusClear'), statusPresets: byId('notifyStatusPresets'),
+      statusStatus: byId('notifyStatusStatus'),
+    },
+  });
+  byId('messagesMyStatus')?.addEventListener('click', event => notificationSettings.openSettings(event.currentTarget));
+  notificationSettings.load().then(() => showMyStatus(notificationSettings.preferences()?.status));
+  // Saved for later: the Saved button at the top lists them; Open goes to the message.
+  savedItems = new SavedItems({
+    api,
+    notice,
+    elements: {
+      button: byId('messagesSavedButton'), count: byId('messagesSavedCount'), dialog: byId('savedDialog'),
+      list: byId('savedList'), status: byId('savedStatus'),
+    },
+    onOpen: (kind, chatId, messageId) => {
+      if (!openConversation(kind, chatId)) return false;
+      document.querySelector('.dm')?.setAttribute('data-dm-view', 'thread');
+      thread.showMessage(messageId);
+      return true;
+    },
+    onChange: (kind, chatId, messageId, saved) => {
+      if (state.active?.kind === kind && state.active.id === chatId) thread.setSaved(messageId, saved);
+    },
+  });
+  savedItems.load();
   if (conversationSearch) conversationSearch.disabled = false;
   startShortcuts();
 
@@ -499,6 +651,11 @@ export async function startMessagesPage({ config, richText, push, calls = null }
 
   await Promise.all([loadGroups(), loadConversations()]);
   openFromUrl();
+  loadStatuses();
+  // Statuses change through the day ("In class" until the bell); look again every few minutes.
+  setInterval(() => {
+    if (document.visibilityState === 'visible') loadStatuses();
+  }, 5 * 60 * 1000);
   const connected = await socket.connect();
   setStatus(connected ? 'connected' : 'offline', connected ? 'is-live' : 'is-error');
   thread.resume();

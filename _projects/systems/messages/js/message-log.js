@@ -9,9 +9,15 @@ import { CodeBlocks } from './code-model.js';
 import { Conversation } from './conversation-model.js';
 import { FileRows } from './file-rows.js';
 import { FilesMarker } from './files-model.js';
+import { Mentions } from './mentions.js';
 import { dayKey, dayLabel, initialsFor, pfpSrc, tintFor } from './messages-model.js';
 import { PopupMenu } from './popup-menu.js';
 import { ReactionChips, Reactions } from './reactions.js';
+import { ThreadMarker } from './thread-model.js';
+
+// Slack's grouping: a message from the same person within this long of their last one, on the
+// same day, joins it, without its own avatar and name.
+const GROUP_WINDOW_MS = 5 * 60 * 1000;
 
 // What the log says, worded for /dm. A host passes its own wording for any of these in
 // `texts`; {name} is filled in.
@@ -57,8 +63,26 @@ export const LOG_TEXTS = Object.freeze({
   reactionWow: 'Wow',
   reactionSad: 'Sad',
   reactionCelebrate: 'Celebrate',
+  reactionThumbsdown: 'Thumbs down',
+  reactionFire: 'Fire',
+  reactionEyes: 'Looking',
+  reactionCheck: 'Done',
+  reactionPray: 'Thanks',
+  reactionClap: 'Clap',
+  reactionHundred: '100',
+  reactionRocket: 'Ship it',
+  reactionThinking: 'Thinking',
+  reactionParty: 'Party',
   reactionPeople: '{reaction}: {names}',
   reactionCount: '{reaction}, {count}: {names}',
+  replyInThread: 'Reply in thread',
+  threadReplies: '{count} replies',
+  threadReply: '1 reply',
+  lastReply: 'Last reply {time}',
+  openThread: 'Open the thread: {summary}',
+  saveMessage: 'Save for later',
+  unsaveMessage: 'Remove from saved',
+  copyLink: 'Copy link to message',
 });
 
 // Fills a text's {slot}s, the way the UI Builder's registry text marks them. A slot with
@@ -113,10 +137,19 @@ function splitReply(richText, body) {
 // makes its chips clickable; it returns a Promise, and the message's reaction controls wait
 // for it. setReactions(key, list) draws a message's chips from Spring's list.
 // onChange() is called after each append, edit and delete (the Shared panel redraws).
+//
+// Threads ([[thread:<id>]], thread-model.js): a thread reply is kept but not drawn in the main
+// log; its message shows "N replies" instead, which calls onOpenThread(message), and
+// onThreadChange(parentId) is called whenever a thread's replies change. showThreadReplies draws
+// them like any message (the thread panel's own log). mentionNames() gives the names and uids
+// an "@" can mark in a message (mentions.js). onSave(message, saved) and isSaved(message) add
+// Save for later; onCopyLink(message) adds Copy link. Without onEdit, your messages have Delete
+// but no Edit.
 export function createMessageLog(element, {
   richText, me, onEdit, onDelete, onReply = null, onSchedule = null, readOnly = false, texts = {}, formatBody = null,
   onFile = null, thumbnail = null, linkCards = null, runCode = null, saveGist = null, onPin = null, onReact = null,
-  onChange = () => {},
+  onChange = () => {}, onOpenThread = null, onThreadChange = () => {}, showThreadReplies = false, mentionNames = null,
+  onSave = null, isSaved = () => false, onCopyLink = null,
 }) {
   if (formatBody !== null && typeof formatBody !== 'function') {
     throw new TypeError('createMessageLog: formatBody must be a function or null');
@@ -126,6 +159,7 @@ export function createMessageLog(element, {
   const keyById = new Map(); // a message's id → its key, for its pin mark
   let pinnedIds = new Set();
   let lastDay = null;
+  let lastRow = null; // { senderKey, isSelf, at, day } of the last message drawn, for grouping
   const fileRows = new FileRows({ onFile, thumbnail, text });
   const pickers = new Map(); // a message's key → its React button's menu
   const chipRows = new Map(); // a message's key → its ReactionChips
@@ -148,6 +182,7 @@ export function createMessageLog(element, {
     keyById.clear();
     pinnedIds = new Set();
     lastDay = null;
+    lastRow = null;
   }
 
   // Clicking a sent image opens it over the conversation instead of in a new tab. The
@@ -321,7 +356,9 @@ export function createMessageLog(element, {
   // it showed (after formatBody), without the quote's, the files' and the code's markers,
   // which is what the cards are made from: a link inside code makes no card.
   function renderBody(body, stored) {
-    const { reply, html: withFiles } = splitReply(richText, stored.body);
+    // A thread reply's marker comes first; the thread panel draws the reply without it.
+    const { html: unthreaded } = ThreadMarker.extract(stored.body);
+    const { reply, html: withFiles } = splitReply(richText, unthreaded);
     const { items, html: withCode } = FilesMarker.extract(withFiles);
     const { language, code, html } = CodeBlocks.extractMarker(withCode);
     const main = body.parentNode;
@@ -333,6 +370,7 @@ export function createMessageLog(element, {
     body.replaceChildren();
     const shown = shownBody({ ...stored, body: html }, formatBody);
     richText.renderRichMessage(body, shown);
+    if (mentionNames) Mentions.highlight(body, mentionNames(), [me?.name, me?.uid]);
     let after = body;
     if (code !== null) {
       after = new CodeBlock(language, code, { runCode, saveGist, text }).element;
@@ -537,14 +575,93 @@ export function createMessageLog(element, {
     element.appendChild(row);
   }
 
+  // ── Threads ────────────────────────────────────────────────────────────────────────────
+  // A thread's replies, oldest first, as the log holds them (deleted ones included).
+  const repliesOf = parentId => [...messages.values()].filter(stored => stored.threadOf === String(parentId));
+
+  function threadSummaryText(summary) {
+    const count = summary.count === 1 ? text.threadReply : fillText(text.threadReplies, { count: summary.count });
+    return count;
+  }
+
+  // The "3 replies · Last reply 2:31 PM" button under a message with a thread.
+  function refreshThreadSummary(parentId) {
+    if (!onOpenThread || showThreadReplies) return;
+    const key = keyById.get(String(parentId));
+    const row = key === undefined ? null : rowFor(key);
+    const main = row?.querySelector('.chat-msg-main');
+    if (!main) return;
+    main.querySelector('.chat-thread-summary')?.remove();
+    const summary = ThreadMarker.summary(repliesOf(parentId));
+    if (!summary.count) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'chat-thread-summary';
+    const faces = document.createElement('b');
+    faces.className = 'chat-thread-faces';
+    faces.setAttribute('aria-hidden', 'true');
+    summary.names.forEach(name => {
+      const face = document.createElement('abbr');
+      face.className = `chat-thread-face ${tintFor(name)}`;
+      face.textContent = initialsFor(name);
+      faces.appendChild(face);
+    });
+    const count = document.createElement('strong');
+    count.className = 'chat-thread-count';
+    count.textContent = threadSummaryText(summary);
+    button.append(faces, count);
+    if (summary.lastAt) {
+      const last = document.createElement('small');
+      last.className = 'chat-thread-last';
+      last.textContent = fillText(text.lastReply, {
+        time: `${dayText(summary.lastAt).toLowerCase()} ${summary.lastAt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`,
+      });
+      button.appendChild(last);
+    }
+    button.setAttribute('aria-label', fillText(text.openThread, { summary: threadSummaryText(summary) }));
+    button.addEventListener('click', () => onOpenThread(messages.get(key)));
+    const next = main.querySelector('.chat-reactions') || main.querySelector('.chat-msg-actions');
+    if (next) main.insertBefore(button, next);
+    else main.appendChild(button);
+  }
+
+  // A thread reply is kept, so its message can count it and the thread panel can draw it, but
+  // the main log doesn't show it.
+  function holdThreadReply(message, isSelf, parentId) {
+    messages.set(message.key, { ...message, isSelf, threadOf: parentId });
+    if (message.id !== undefined && message.id !== null) keyById.set(String(message.id), message.key);
+    refreshThreadSummary(parentId);
+    onThreadChange(parentId);
+    onChange();
+  }
+
+  // Your saved state on a message's Save button.
+  function setSaved(key, saved) {
+    const button = rowFor(key)?.querySelector('[data-action="save"]');
+    if (!button) return;
+    const label = saved ? text.unsaveMessage : text.saveMessage;
+    button.setAttribute('aria-pressed', String(saved));
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    rowFor(key)?.classList.toggle('is-saved', saved);
+  }
+
   function append(message, isSelf) {
     if (messages.has(message.key)) return;
+    // Held under its message only where a thread can be opened: an embedded chat has no thread
+    // panel, so there a reply shows in line like any message (its marker left out).
+    const threadParent = showThreadReplies || !onOpenThread || message.deleted ? null : ThreadMarker.extract(message.body).parentId;
+    if (threadParent) {
+      holdThreadReply(message, isSelf, threadParent);
+      return;
+    }
     element.querySelector('[data-empty]')?.remove();
     const stickToBottom = isNearBottom();
     messages.set(message.key, { ...message, isSelf });
 
     const sentAt = message.sentAt ? new Date(message.sentAt) : null;
     const when = sentAt && !Number.isNaN(sentAt.getTime()) ? sentAt : null;
+    const previous = lastRow;
     if (when && dayKey(when) !== lastDay) {
       lastDay = dayKey(when);
       const divider = document.createElement('div');
@@ -557,6 +674,7 @@ export function createMessageLog(element, {
     // An edited message is never a pin (Conversation.currentPins), so it draws as text.
     const pin = message.deleted || message.edited ? null : Conversation.extractPinMarker(message.body);
     if (pin?.action) {
+      lastRow = null;
       appendPinNote(message, pin, isSelf);
       refreshPins();
       if (stickToBottom) element.scrollTop = element.scrollHeight;
@@ -568,6 +686,15 @@ export function createMessageLog(element, {
     const row = document.createElement('div');
     row.className = isSelf ? 'chat-msg is-self' : 'chat-msg';
     row.dataset.key = message.key;
+    // Slack's grouping: the same person again within a few minutes, on the same day, reads as
+    // one block; sass/_thread.scss hides the second row's avatar and name, and shows its time
+    // on hover.
+    const at = when ? when.getTime() : null;
+    if (previous && at !== null && previous.at !== null && previous.senderKey === message.senderKey
+      && previous.isSelf === isSelf && previous.day === lastDay && at - previous.at >= 0 && at - previous.at < GROUP_WINDOW_MS) {
+      row.classList.add('is-continuation');
+    }
+    lastRow = { senderKey: message.senderKey, isSelf, at, day: lastDay };
     const main = document.createElement('div');
     main.className = 'chat-msg-main';
     const meta = document.createElement('div');
@@ -640,7 +767,20 @@ export function createMessageLog(element, {
         reactButton.dataset.action = 'react';
         buttons.push(reactButton);
       }
+      if (onOpenThread && !showThreadReplies) {
+        const threadButton = actionButton('fa-comment-dots', text.replyInThread, () => onOpenThread(messages.get(message.key)));
+        threadButton.dataset.action = 'thread';
+        buttons.push(threadButton);
+      }
       if (onReply) buttons.push(actionButton('fa-reply', text.replyMessage, () => onReply(messages.get(message.key))));
+      if (onSave) {
+        const saveButton = actionButton('fa-bookmark', text.saveMessage, button => {
+          onSave(messages.get(message.key), button.getAttribute('aria-pressed') !== 'true');
+        });
+        saveButton.dataset.action = 'save';
+        saveButton.setAttribute('aria-pressed', 'false');
+        buttons.push(saveButton);
+      }
       if (onPin) {
         const pinButton = actionButton('fa-thumbtack', text.pinMessage, () => onPin(messages.get(message.key), pinnedIds.has(String(message.id))));
         pinButton.dataset.action = 'pin';
@@ -648,11 +788,10 @@ export function createMessageLog(element, {
         buttons.push(pinButton);
       }
       if (onSchedule) buttons.push(actionButton('fa-calendar-plus', text.addToCalendar, button => onSchedule(messages.get(message.key), button)));
+      if (onCopyLink) buttons.push(actionButton('fa-link', text.copyLink, button => onCopyLink(messages.get(message.key), button)));
       if (isSelf) {
-        buttons.push(
-          actionButton('fa-pen', text.editMessage, () => onEdit(messages.get(message.key))),
-          actionButton('fa-trash', text.deleteMessage, button => onDelete(messages.get(message.key), button)),
-        );
+        if (onEdit) buttons.push(actionButton('fa-pen', text.editMessage, () => onEdit(messages.get(message.key))));
+        buttons.push(actionButton('fa-trash', text.deleteMessage, button => onDelete(messages.get(message.key), button)));
       }
       if (buttons.length) {
         const actions = document.createElement('div');
@@ -666,6 +805,9 @@ export function createMessageLog(element, {
     row.append(avatarFor(message, isSelf), main);
     element.appendChild(row);
     if (message.id !== undefined && message.id !== null && pinnedIds.has(String(message.id))) showPinned(String(message.id));
+    if (onSave && message.id && !message.deleted && isSaved(messages.get(message.key))) setSaved(message.key, true);
+    // Replies that came before their message (a frame out of order) are counted now.
+    if (message.id !== undefined && message.id !== null) refreshThreadSummary(String(message.id));
     if (stickToBottom) element.scrollTop = element.scrollHeight;
     onChange();
   }
@@ -676,6 +818,11 @@ export function createMessageLog(element, {
     if (!stored || stored.deleted || stored.pinNote) return;
     stored.body = body;
     stored.edited = true;
+    if (stored.threadOf) {
+      onThreadChange(stored.threadOf);
+      onChange();
+      return;
+    }
     refreshPins();
     const row = rowFor(key);
     if (row) {
@@ -707,6 +854,12 @@ export function createMessageLog(element, {
     pickers.delete(key);
     chipRows.delete(key);
     refreshPins(); // a deleted message is no longer pinned
+    if (stored?.threadOf) {
+      refreshThreadSummary(stored.threadOf);
+      onThreadChange(stored.threadOf);
+      onChange();
+      return;
+    }
     const row = rowFor(key);
     if (!row) return;
     showDeleted(row.querySelector('.chat-msg-body'));
@@ -729,6 +882,7 @@ export function createMessageLog(element, {
   // into a control: { label, onClick }, a button rather than an anchor.
   function note(message, link) {
     element.querySelector('[data-empty]')?.remove();
+    lastRow = null;
     const stickToBottom = isNearBottom();
     const line = document.createElement('p');
     line.className = 'chat-system';
@@ -746,7 +900,8 @@ export function createMessageLog(element, {
   }
 
   return {
-    clear, showEmpty, append, updateBody, markDeleted, note, reveal, destroy, setReactions,
+    clear, showEmpty, append, updateBody, markDeleted, note, reveal, destroy, setReactions, setSaved, repliesOf,
+    refreshThread: parentId => refreshThreadSummary(String(parentId)),
     has: key => messages.has(key),
     get: key => messages.get(key),
     // The messages as loaded, oldest first, pin notes included (the Shared panel reads them).

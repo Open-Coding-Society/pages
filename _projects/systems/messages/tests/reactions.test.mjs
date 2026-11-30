@@ -28,9 +28,11 @@ function drawChips(list, { uid = 'ada', before = null } = {}) {
 
 const chipsIn = main => main.querySelector('.chat-reactions')?.querySelectorAll('button') ?? [];
 
-test('the six kinds are listed in order', () => {
-  assert.deepEqual(Reactions.KINDS.map(kind => kind.key), ['like', 'love', 'haha', 'wow', 'sad', 'celebrate']);
-  assert.deepEqual(Reactions.KINDS.map(kind => kind.emoji), ['👍', '❤️', '😂', '😮', '😢', '🎉']);
+test('the sixteen kinds are listed in Spring\'s order', () => {
+  assert.deepEqual(Reactions.KINDS.map(kind => kind.key), ['like', 'love', 'haha', 'wow', 'sad', 'celebrate',
+    'thumbsdown', 'fire', 'eyes', 'check', 'pray', 'clap', 'hundred', 'rocket', 'thinking', 'party']);
+  assert.deepEqual(Reactions.KINDS.slice(0, 6).map(kind => kind.emoji), ['👍', '❤️', '😂', '😮', '😢', '🎉']);
+  assert.equal(new Set(Reactions.KINDS.map(kind => kind.emoji)).size, Reactions.KINDS.length, 'every emoji once');
   assert.ok(Object.isFrozen(Reactions.KINDS));
 });
 
@@ -38,7 +40,7 @@ test('normalize keeps the table order and drops what it cannot show', () => {
   const shown = Reactions.normalize([
     { reaction: 'wow', people: [person('ben', 'Ben')] },
     like(person('ada', 'Ada')),
-    { reaction: 'thumbsdown', people: [person('x')] },
+    { reaction: 'notareaction', people: [person('x')] },
     { reaction: 'sad', people: [] },
     null,
     { reaction: 'love', people: [{ name: 'no uid' }] },

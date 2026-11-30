@@ -36,6 +36,8 @@ export function createSidebar({ groupList, dmList, onOpen, emptyDmText = 'No dir
       link.appendChild(subtitle);
     }
     if (note) {
+      // Slack's bold row for a conversation with something new in it.
+      link.classList.add('has-unread');
       const unread = document.createElement('small');
       unread.className = 'ocs__nav-card-cta';
       unread.textContent = note;
@@ -69,7 +71,16 @@ export function createSidebar({ groupList, dmList, onOpen, emptyDmText = 'No dir
   const unreadFirst = rows => [...rows]
     .sort((a, b) => Number(Boolean(b.unreadCount)) - Number(Boolean(a.unreadCount)));
 
-  function render({ groups, conversations, active, query = '' }) {
+  // A one-to-one chat shows the other person's status ("🏫 In class") under their name, when
+  // they set one (statuses is { uid: { emoji, text } }, from Spring's /api/notifications/statuses).
+  function statusLine(conversation, statuses) {
+    const people = conversation.participants || [];
+    if (people.length !== 1) return '';
+    const status = statuses?.[people[0].uid];
+    return status ? [status.emoji, status.text].filter(Boolean).join(' ') : '';
+  }
+
+  function render({ groups, conversations, active, query = '', statuses = {} }) {
     const shownGroups = groups.filter(group => matchesConversationSearch('group', group, query));
     const shownConversations = conversations.filter(conversation => matchesConversationSearch('dm', conversation, query));
     // An empty list says why: nothing yet, or nothing that matches the search.
@@ -78,7 +89,8 @@ export function createSidebar({ groupList, dmList, onOpen, emptyDmText = 'No dir
         unreadNote(group.unreadCount), active))
       : [emptyLine(query ? 'No groups match your search.' : 'No groups yet. Find one to join, or make one.')]));
     dmList.replaceChildren(...(shownConversations.length
-      ? unreadFirst(shownConversations).map(conversation => row('dm', conversation.id, conversationLabel(conversation), '',
+      ? unreadFirst(shownConversations).map(conversation => row('dm', conversation.id, conversationLabel(conversation),
+        statusLine(conversation, statuses),
         unreadNote(conversation.unreadCount), active))
       : [emptyLine(query ? 'No direct messages match your search.' : emptyDmText)]));
   }

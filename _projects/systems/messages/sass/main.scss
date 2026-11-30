@@ -21,6 +21,8 @@
 @import "thread";
 @import "composer";
 @import "dialogs";
+// The Slack-style workspace (top bar, thread panel, grouping, mentions): after the parts it builds on.
+@import "workspace";
 
 // Last on purpose. The page's JS shows and hides panels by toggling the global
 // `.hidden` class, which is a single class and loses to any two-class rule above.

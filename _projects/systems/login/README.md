@@ -58,6 +58,7 @@ git-ignored, and `make` (or `make dev`) writes them again from here.
 | `pages/guestlogin.md` | `navigation/authentication/guestlogin.md` | `/guestlogin`, sign-in and guest sign-up |
 | `pages/logout.md` | `navigation/authentication/logout.md` | `/logout` |
 | `js/login-page.js` | `assets/js/login/login-page.js` | the `/login` page's script, `startLoginPage` |
+| `js/phone-alerts.js` | `assets/js/login/phone-alerts.js` | `/login`'s optional "Text me when I get a message" phone and carrier, saved to Spring (`PUT /api/notifications/phone`) right after a sign-in that reached Spring. Blank changes nothing; Messages' top bar turns texts off |
 | `js/navbar-login.js` | `assets/js/login/navbar-login.js` | the navbar's signed-in state, `startNavbarLogin`, started by the site header |
 | `js/session.js` | `assets/js/login/session.js` | `FlaskSession`, `SpringSession` and `createSession` |
 | `js/backend.js` | `assets/js/login/backend.js` | `Backend`, `BackendError` and `createBackends` |

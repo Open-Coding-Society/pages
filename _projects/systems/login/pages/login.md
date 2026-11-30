@@ -21,6 +21,29 @@ show_reading_time: false
             <div class="form-group">
                 <input type="password" id="password" placeholder="Password" required>
             </div>
+            <!-- Optional: text alerts for new messages. Saved to Spring after sign-in (js/phone-alerts.js);
+                 left blank, nothing changes. Texts are switched off from the top of Messages (/dm). -->
+            <fieldset class="form-group phone-alerts" id="phoneAlerts">
+                <legend class="phone-alerts__title">📱 Text me when I get a message <small>(optional)</small></legend>
+                <label class="phone-alerts__label" for="loginPhone">Mobile number</label>
+                <input type="tel" id="loginPhone" placeholder="858-555-0123" autocomplete="tel" inputmode="tel" maxlength="20" aria-describedby="loginPhoneHint">
+                <label class="phone-alerts__label" for="loginCarrier">Carrier</label>
+                <select id="loginCarrier">
+                    <option value="">Choose your carrier</option>
+                    <option value="verizon">Verizon</option>
+                    <option value="att">AT&amp;T</option>
+                    <option value="tmobile">T-Mobile</option>
+                    <option value="uscellular">US Cellular</option>
+                    <option value="cricket">Cricket</option>
+                    <option value="boost">Boost Mobile</option>
+                    <option value="metro">Metro by T-Mobile</option>
+                    <option value="mint">Mint Mobile</option>
+                    <option value="visible">Visible</option>
+                    <option value="googlefi">Google Fi</option>
+                    <option value="other">Other / not sure</option>
+                </select>
+                <small class="phone-alerts__hint" id="loginPhoneHint">You'll get a text, and an email, when someone messages you. Leave it blank to keep what you saved before. Turn either off any time at the top of Messages.</small>
+            </fieldset>
             <p>
                 <button type="submit" class="large primary submit-button">Login</button>
             </p>
@@ -146,13 +169,14 @@ show_reading_time: false
     import { createBackends } from '{{site.baseurl}}/assets/js/login/backend.js';
     import { createSession } from '{{site.baseurl}}/assets/js/login/session.js';
     import { startLoginPage } from '{{site.baseurl}}/assets/js/login/login-page.js';
+    import * as phoneAlerts from '{{site.baseurl}}/assets/js/login/phone-alerts.js';
 
     startLoginPage({
         session: createSession(createBackends({ pythonURI, javaURI, fetchOptions, springEnabled })),
         pythonURI, javaURI, fetchOptions, GOOGLE_CLIENT_ID, loginReturnPath,
         reverifyNeeded, staffMustVerify, reverify,
         SPRING_PASSWORD_RULES, meetsSpringPasswordRules, attachPasswordChecklist,
-        baseurl,
+        baseurl, phoneAlerts,
     });
 </script>
 

@@ -2,11 +2,13 @@
 // SpringSession on a site that also runs Spring, so the page asks the session (usesSpring,
 // createsSpringAccount) and never reads the site's spring setting itself.
 // It is published to assets/js/login/, so the page's starter passes in every shared helper.
+// phoneAlerts is phone-alerts.js: the optional phone for text alerts, saved once a sign-in
+// reaches Spring. A starter without it shows the fields but saves nothing.
 export function startLoginPage({
     session, pythonURI, javaURI, fetchOptions, GOOGLE_CLIENT_ID, loginReturnPath,
     reverifyNeeded, staffMustVerify, reverify,
     SPRING_PASSWORD_RULES, meetsSpringPasswordRules, attachPasswordChecklist,
-    baseurl,
+    baseurl, phoneAlerts = null,
 }) {
 
     // Capture once so failed attempts and verification steps retain the destination.
@@ -160,6 +162,9 @@ export function startLoginPage({
 
     // A Flask-only site has no Spring account, so sign-up shows only Flask's status.
     if (!session.usesSpring) document.getElementById('springStatus').style.display = 'none';
+    // Text alerts come from Spring, so a Flask-only site doesn't ask for a phone.
+    const phoneFieldset = document.getElementById('phoneAlerts');
+    if (phoneFieldset && !session.usesSpring) phoneFieldset.hidden = true;
 
     // The schools to choose from are Flask's data (GET /api/signup-options). The list in the markup stays
     // as what is offered when Flask cannot be asked, such as a Flask that has not been updated yet.
@@ -374,9 +379,21 @@ export function startLoginPage({
         messageEl.textContent = '';
         const uid = document.getElementById('uid').value;
         const password = document.getElementById('password').value;
-        session.signIn(uid, password).then(({ flask: flaskBody, spring }) => {
+        // A phone typed for text alerts is checked before anything is sent, so a typo is fixed now.
+        const phoneFields = phoneAlerts && session.usesSpring ? phoneAlerts.readPhoneFields(document) : null;
+        if (phoneFields && !phoneAlerts.phoneLooksValid(phoneFields.phone)) {
+            stayOnPage();
+            messageEl.textContent = 'That phone number doesn’t look right. Try 858-555-0123, or leave it blank.';
+            document.getElementById('loginPhone')?.focus();
+            return;
+        }
+        session.signIn(uid, password).then(async ({ flask: flaskBody, spring }) => {
             // A Flask-only site has no Spring sign-in, so only an answer of false means Spring refused.
             const springLoggedIn = spring !== false;
+            // Signed in to Spring: save the phone for text alerts before the page moves on.
+            if (phoneFields && springLoggedIn) {
+                await phoneAlerts.savePhoneForAlerts({ javaURI, fetchOptions, ...phoneFields });
+            }
             const finish = () => {
                 // Guests have no profile; direct logins fall back to the home page.
                 if (flaskBody && flaskBody.user && flaskBody.user.limited) {

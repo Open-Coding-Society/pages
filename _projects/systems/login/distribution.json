@@ -11,6 +11,7 @@
     { "source": "js/login-page.js", "destination": "assets/js/login/login-page.js" },
     { "source": "js/navbar-login.js", "destination": "assets/js/login/navbar-login.js" },
     { "source": "js/backend.js", "destination": "assets/js/login/backend.js" },
-    { "source": "js/session.js", "destination": "assets/js/login/session.js" }
+    { "source": "js/session.js", "destination": "assets/js/login/session.js" },
+    { "source": "js/phone-alerts.js", "destination": "assets/js/login/phone-alerts.js" }
   ]
 }
