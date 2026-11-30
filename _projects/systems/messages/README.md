@@ -13,6 +13,7 @@ same way they reach a direct message.
 | `js/messages-page.js` | Starts the page: who is signed in, the two lists, opening a conversation, the group header buttons, the keyboard shortcuts, the socket. |
 | `js/conversation-embed.js` | One group chat or direct message inside another page, such as a UI Builder page. See [Embedding a conversation](#embedding-a-conversation). |
 | `js/thread.js` | The open conversation: loads it, follows its socket topic, sends, edits and deletes, and keeps DM read state. An embed's pane can also be read-only, use the host's wording and be destroyed. |
+| `js/live-status.js` | The line between the log and the composer of a direct message: "Grace is typing…" (gone ~6 s after the last signal, or when their message arrives) and "Seen 7:42 PM" under your newest message ("Seen by Grace, Alan" in a group). Sends your own typing signal, at most every 2.5 s. Drawn with `textContent` only. |
 | `js/message-log.js` | Draws the messages: day dividers, avatars, edit and delete buttons, and the image viewer; the files a message shares come from `file-rows.js`. Also the small text helpers the pane and the embed share. |
 | `js/sidebar.js` | The Groups and Direct messages lists, as `ocs__nav-card` links, each starting with an `ocs__avatar` of the name's initials. |
 | `js/new-chat.js` | The New chat dialog. |
@@ -337,6 +338,9 @@ Spring:
 - `GET /api/person/get`, `GET /api/people/search?query=`
 - `/api/dm/conversations` (list, start), `/api/dm/conversations/{id}/messages` (read,
   send, edit, delete), `POST /api/dm/conversations/{id}/read`,
+  `POST /api/dm/conversations/{id}/typing` (204; "I'm typing", throttled by Spring, nothing stored),
+  `GET /api/dm/conversations/{id}/read-state` (what everyone else has read:
+  `[{ uid, name, lastReadMessageId, readAt }]`, nulls if nothing; participants only),
   `GET /api/dm/search?q=` (your direct messages only, 2-100 characters, newest 50;
   add `&conversationId=` for one chat, which is what the page does; group chats are
   not searched)
@@ -358,7 +362,9 @@ Spring:
   `PUT` or `DELETE` `…/messages/{messageId}/reactions/{reaction}` to add or take back yours, which
   answers `{messageId, reactions}`. Live, a group's topic sends `reactionsServer` frames and a DM's
   sends `type: "reactions"` frames, each with the message's reactions after the change.
-- STOMP over SockJS at `/ws-chat` (port 8589 on localhost)
+- STOMP over SockJS at `/ws-chat` (port 8589 on localhost): `/topic/dm/{id}` (messages),
+  `/topic/dm/{id}/status` (`typing` and `read` frames, never messages: the page treats every
+  frame on the message topic as a message, so status has its own topic), `/topic/group/{id}`
 - Gists: `GET /api/grades/read-gist/{id}` (a gist's card) and `POST /api/grades/create-gist`
   (`{files, description}`, saved with the sender's GitHub Gist connection)
 - `POST /run/java` (`{code}`, answers `{output}`)

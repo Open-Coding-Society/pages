@@ -123,6 +123,7 @@ the open conversation each start with a bar of the same height.
       {%- endif %}
 
       <div class="dm__log" id="messagesLog" role="log" aria-live="polite" tabindex="0"></div>
+      <p class="dm__live" id="messagesLiveStatus" aria-live="polite" hidden></p>
 
       {%- comment -%}
         Dropping files or folders anywhere on the open conversation shares them (a group

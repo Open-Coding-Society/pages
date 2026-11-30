@@ -752,6 +752,8 @@ export function createMessageLog(element, {
     // The messages as loaded, oldest first, pin notes included (the Shared panel reads them).
     list: () => [...messages.values()],
     isPinned: id => pinnedIds.has(String(id)),
+    // The newest message drawn, or null: what "Seen" sits under.
+    last: () => [...messages.values()].at(-1) ?? null,
     // For tests and a host that wants to close the viewer itself.
     isViewerOpen: () => Boolean(viewer) && !viewer.classList.contains('hidden'),
     closeViewer,

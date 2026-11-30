@@ -79,6 +79,35 @@
   @include dm-focus-ring(-2px);
 }
 
+// "Grace is typing…" or "Seen 7:42 PM", between the log and the composer. Hidden when empty.
+.dm__live {
+  flex: none;
+  margin: 0;
+  padding: 0 var(--dm-gutter) var(--dm-space-xs);
+  font-size: $text-sm;
+  color: var(--dm-muted);
+
+  &[hidden] {
+    display: none;
+  }
+
+  &.is-typing {
+    font-style: italic;
+    animation: dm-typing-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes dm-typing-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.55;
+  }
+}
+
 // A new day: its name between two lines.
 .dm .chat-day {
   display: flex;
@@ -703,7 +732,8 @@
 @media (prefers-reduced-motion: reduce) {
   .dm .chat-msg,
   .dm .chat-msg.is-found,
-  .dm .chat-empty {
+  .dm .chat-empty,
+  .dm__live.is-typing {
     animation: none;
   }
 
