@@ -1,0 +1,72 @@
+MAC MINI  /  SIX-BAY DESKTOP RACK
+Late 2014  |  A1347, EMC 2840  |  Rev 1
+
+WHAT TO PRINT
+One six-Mac rack: 3 x Two_Bay_Module.stl.
+Four independent racks: 12 x Two_Bay_Module.stl.
+Print Fit_Test.stl once before the production modules. Both STLs use mm.
+MiniRack.scad is the editable OpenSCAD source. Select part, render (F6)
+and export an STL. The assembly setting is for viewing the joined rack.
+
+HARDWARE
+Per six-Mac rack: 4 x M4 x 30 mm socket-head screws, 4 x M4 hex nuts
+and 8 x M4 flat washers. For four racks: 16 screws, 16 nuts, 32 washers.
+Each joint clamps two 11 mm cheeks. Use a 3 mm hex key for standard M4
+socket-head screws and a 7 mm wrench for standard M4 hex nuts.
+Optional: thin nonslip rubber feet or strips of equal thickness.
+
+FIRST PRINT
+Use PETG, a 0.4 mm nozzle, 0.20 mm layers, 4 perimeters, 5 top and bottom
+layers and 25% gyroid infill as starting settings. Use the filament
+maker's profile. Load in the supplied flat-base orientation, scale 100%,
+supports off. Module footprint 119 x 180 mm, height 76 mm. Allow extra
+plate space for skirt, brim or printer exclusion zones.
+
+Hold one Mac upright with the narrow front facing you. While supporting
+the Mac, slide the test piece onto its lower side edge, at about 44 mm
+and again at 152 mm back from the front. Check both guide positions:
+the case should seat on the crossbar, lift free and resist excessive
+side-to-side tilt. The small test piece is a gauge; keep holding the Mac.
+Try more than one machine if the fleet has different shells or labels.
+If tight, check the print's actual gap against 37.5 mm. To revise the
+design, change bay in the SCAD source and reprint the gauge. If loose,
+reduce bay. Keep the STL scale at 100% so the hardware holes stay sized.
+
+ASSEMBLY AND CABLES
+1. Place three empty modules side by side on a level desk. Point all
+   small front bumpers toward the operator. Align the two bolt holes in
+   each pair of adjoining side rails.
+2. Through each joint, install two screws, with a washer under each head
+   and nut. Reach down through the open bays. Tighten just until the
+   rails meet firmly. Check the assembled base sits flat.
+3. Lower each Mac on its solid side edge with the front against the small
+   bumper and every port panel facing the open rear. Use the same
+   orientation across all six bays. Each Mac lifts out individually.
+4. Connect power and Ethernet from behind. Support the chassis while
+   mating or unplugging connectors. Leave a service loop per Mac and
+   anchor the bundle to the desk so its weight cannot pull the rack.
+   Keep the circular cover area and rear exhaust clear of cable bundles.
+   Check your largest plug and cable bend against the actual desk/wall.
+5. Move the rack empty. The open guides locate each Mac by gravity.
+
+DEPLOYMENT
+Empty rack: 357 mm wide x 180 mm deep x 76 mm high. Loaded height is
+about 213 mm and loaded depth is about 205 mm before connectors. Nominal
+bay pitch is 59.5 mm. With centered 36 mm devices the nominal clear
+gap is 23.5 mm. Real gaps depend on case shape, labels and tilt.
+Four racks in a single row occupy 1428 mm of bare frame width before
+adding clearance at the ends or between racks.
+
+Before printing all twelve modules, load one module with two Macs.
+Check for stable seating, access to the power button, plug clearance and
+rack motion when servicing cables. Then populate one six-bay rack and
+run a typical sustained cluster workload. Compare interior vs. end
+machines' temperatures, fan speeds and clock behavior with their
+standalone baseline under the same load. Inspect the printed guides
+for softening, leaning or unexpected contact after they warm up.
+
+VERIFICATION
+Both STL meshes checked digitally: each has one connected component,
+zero open edges and zero nonmanifold edges. Fit, connector access,
+long-term strength and cooling still need checking on the actual fleet.
+Nominal chassis data: https://support.apple.com/en-us/111931
