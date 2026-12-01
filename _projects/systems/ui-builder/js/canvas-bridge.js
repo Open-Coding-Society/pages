@@ -63,16 +63,19 @@ export function waitForCanvas(iframe, { nonce, timeoutMs = 10000, win = globalTh
 
 // The section toolbar's actions the editor runs; anything else from the canvas is ignored.
 export const SECTION_ACTIONS = Object.freeze(['edit', 'move_up', 'move_down', 'duplicate', 'remove']);
+const FIELD_ID = /^[a-z][a-z0-9_]{0,31}$/;
+// Spring caps every spec string at 20 000 characters; no edited text may be longer.
+const TEXT_CAP = 20000;
 
 // Owns the iframe: loads it, handshakes on every load and re-sends the last render. Callbacks:
 // onSelect(id|null), onHover(id|null), onAddRequest({sectionId, cellIndex}), onSectionAction(
 // {sectionId, action}) from a section's toolbar, onAddSection({index}) from an Add section pill,
-// onKey(keyEvent: the key fields plus nodeId, the part with focus), onStatus('loading'|'ready'|
-// 'failed', error?).
+// onKey(keyEvent: the key fields plus nodeId, the part with focus), onEditText({blockId, field,
+// value}) from text edited in place, onStatus('loading'|'ready'|'failed', error?).
 export function createCanvasBridge({
   iframe, baseurl = '', win = globalThis.window, timeoutMs = 10000, nonceOf = makeNonce,
   onSelect = () => {}, onHover = () => {}, onAddRequest = () => {}, onSectionAction = () => {}, onAddSection = () => {},
-  onKey = () => {}, onStatus = () => {},
+  onKey = () => {}, onEditText = () => {}, onStatus = () => {},
 } = {}) {
   let nonce = null;
   let canvas = null;
@@ -103,6 +106,15 @@ export function createCanvasBridge({
       if (destroyed || !request || typeof request !== 'object') return;
       if (Number.isInteger(request.index) && request.index >= 0) onAddSection({ index: request.index });
     },
+    // The editor's updateSettings keeps only the block type's own fields and their limits; this
+    // only checks the shape.
+    editText: (request) => {
+      if (destroyed || !request || typeof request !== 'object') return;
+      const blockId = idOf(request.blockId);
+      const field = typeof request.field === 'string' && FIELD_ID.test(request.field) ? request.field : null;
+      const { value } = request;
+      if (blockId && field && typeof value === 'string' && value.length <= TEXT_CAP) onEditText({ blockId, field, value });
+    },
   };
 
   function send(target) {
@@ -125,6 +137,7 @@ export function createCanvasBridge({
       // A canvas from before the Studio has no section toolbar to listen to.
       if (typeof found.onSectionAction === 'function') found.onSectionAction(callbacks.sectionAction);
       if (typeof found.onAddSection === 'function') found.onAddSection(callbacks.addSection);
+      if (typeof found.onEditText === 'function') found.onEditText(callbacks.editText);
       canvas = found;
       await send(found);
       if (mine === attempt && !destroyed) onStatus('ready');

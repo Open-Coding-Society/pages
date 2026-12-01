@@ -61,6 +61,22 @@
   outline-offset: 3px;
 }
 
+// Text a double-click edits in place (canvas-text-edit.js) shows a text cursor, only while the
+// page can be edited.
+.ui-builder-canvas[data-ui-editable] [data-ui-field] {
+  cursor: text;
+}
+
+// The text being typed: a solid ring in the accent, and room for the caret when it is empty.
+// No white-space: pre-wrap, or Enter in rich text types a "\n" (lost on the page), not a <br>.
+.ui-builder-canvas [data-ui-editing] {
+  min-height: 1.5em;
+  outline: 2px solid var(--pref-accent-color);
+  outline-offset: 4px;
+  border-radius: 0.25rem;
+  cursor: text;
+}
+
 // A block with nothing to show yet keeps a visible, selectable box.
 .ui-builder-canvas [data-ui-empty] {
   padding: 0.75rem;

@@ -354,8 +354,45 @@ test('hidden sections and blocks show only in the canvas, marked data-ui-hidden'
     assert.ok(!markup.includes('Secret') && !markup.includes('data-ui-hidden'), mode);
   }
   const canvas = pageHTML(doc, registry, 'canvas');
-  assert.match(canvas, /<div data-ui-node="b-\d+" data-ui-kind="block" data-ui-type="heading" data-ui-hidden><h2 class="ocs__section-title">Secret block/);
+  assert.match(canvas, /<div data-ui-node="b-\d+" data-ui-kind="block" data-ui-type="heading" data-ui-hidden><h2 class="ocs__section-title" data-ui-field="text">Secret block/);
   assert.match(canvas, /<section class="ocs__stack" data-ui-node="s-\d+" data-ui-kind="section" data-ui-type="stack" data-ui-hidden>/);
+});
+
+test('the canvas marks the text a double-click edits in place; published pages never carry it', needsRuby, () => {
+  const registry = loadRegistry();
+  const { block, stack, page } = builder();
+  const doc = page([stack([
+    block('hero', { badge: 'CSP', title: 'Flood Watch', lead: 'Our app' }),
+    block('heading', { text: 'Plan', subtitle: 'Week 3' }),
+    block('text', { body: 'Hi <b>team</b>' }),
+    block('callout', { body: 'Note' }),
+    block('card', { title: 'Card', body: 'Body' }),
+    block('image', { src: 'https://example.com/a.png', alt: 'A map', caption: 'The map' }),
+  ])]);
+  for (const mode of ['view', 'export']) assert.ok(!pageHTML(doc, registry, mode).includes('data-ui-field'), mode);
+  const canvas = pageHTML(doc, registry, 'canvas');
+  for (const snippet of [
+    '<strong class="ocs__badge" data-ui-field="badge">CSP</strong>',
+    '<h1 data-ui-field="title">Flood Watch</h1>',
+    '<p class="ocs__text ocs__lead" data-ui-field="lead">Our app</p>',
+    '<h2 class="ocs__section-title" data-ui-field="text">Plan</h2>',
+    '<p class="ocs__text" data-ui-field="subtitle">Week 3</p>',
+    '<div class="ocs__text" data-ui-field="body">Hi &lt;b&gt;team&lt;/b&gt;</div>',
+    '<div class="ocs__callout" data-ui-field="body">Note</div>',
+    '<h3 class="ocs__section-title" data-ui-field="title">Card</h3>',
+    '<figcaption data-ui-field="caption">The map</figcaption>',
+  ]) assert.ok(canvas.includes(snippet), snippet);
+});
+
+test('an empty block\'s placeholder edits its first field only when that field is required text', needsRuby, () => {
+  const registry = loadRegistry();
+  const { block, stack, page } = builder();
+  const doc = page([stack([block('text', { body: '' }), block('heading', { text: '' }), block('image', {}), block('code', { code: '' })])]);
+  const canvas = pageHTML(doc, registry, 'canvas');
+  assert.match(canvas, /data-ui-type="text" data-ui-empty><p class="ocs__text" data-ui-field="body">Text<\/p>/);
+  assert.match(canvas, /data-ui-type="heading" data-ui-empty><p class="ocs__text" data-ui-field="text">Heading<\/p>/);
+  assert.match(canvas, /data-ui-type="image" data-ui-empty><p class="ocs__text">Image<\/p>/, 'an image is a picture, not words');
+  assert.match(canvas, /data-ui-type="code" data-ui-empty><p class="ocs__text">Code<\/p>/, 'its first field is the language, not the code');
 });
 
 test('a failing block shows a notice in the canvas and is left out of published pages', needsRuby, () => {
