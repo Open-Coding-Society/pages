@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import { CHALLENGES, viewerPath } from '../js/onboarding-data.js';
+import { CHALLENGES, challengeById, challengeStatus, viewerPath } from '../js/onboarding-data.js';
 import { OnboardingStore } from '../js/onboarding-store.js';
 import { FlaskProfile } from '../../profile/js/profile-backend.js';
 
@@ -44,6 +44,14 @@ test('builders open directly while games use the viewer', () => {
   assert.equal(viewerPath('ui-builder', '/pages'), '/pages/ui-builder/');
   assert.equal(viewerPath('game-workbench', '/pages'), '/pages/gamebuilder/v2/');
   assert.equal(viewerPath('identity-forge', '/pages'), '/pages/onboarding/view/?onboarding_view=1&challenge=identity-forge');
+});
+
+test('card labels say "unlock" only for games with a gate', () => {
+  const label = (id, unlocked = []) => challengeStatus(challengeById(id), unlocked);
+  assert.equal(label('identity-forge'), 'Play to unlock');
+  assert.equal(label('identity-forge', ['identity-forge']), 'Unlocked');
+  assert.equal(label('wayfinding-world'), 'Open game');
+  assert.equal(label('ui-builder'), 'Open builder');
 });
 
 test('home redirects to onboarding while retaining the special host destination', () => {

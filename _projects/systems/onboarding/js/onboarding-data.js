@@ -12,6 +12,13 @@ export function challengeById(id) {
   return CHALLENGES.find(challenge => challenge.id === id);
 }
 
+/** The card's label. A game without a gate opens directly, so it has nothing to unlock. */
+export function challengeStatus(challenge, unlocked) {
+  if (challenge.direct) return 'Open builder';
+  if (!challenge.gate) return 'Open game';
+  return unlocked.includes(challenge.id) ? 'Unlocked' : 'Play to unlock';
+}
+
 export function viewerPath(id, baseurl = '') {
   const challenge = challengeById(id);
   if (challenge?.direct) return `${baseurl}${challenge.url}`;
