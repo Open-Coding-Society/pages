@@ -1,7 +1,7 @@
 import { pythonURI, fetchOptions } from '@assets/js/api/config.js';
 import { Backend } from '@assets/js/login/backend.js';
 import { FlaskProfile } from '@assets/js/projects/profile/profile-backend.js';
-import { CHALLENGES, viewerPath } from './onboarding-data.js';
+import { CHALLENGES, challengeStatus, viewerPath } from './onboarding-data.js';
 import { courseMenus } from './onboarding-courses.js';
 import { renderCourses } from './onboarding-course-view.js';
 import { OnboardingStore } from './onboarding-store.js';
@@ -47,7 +47,7 @@ function render(unlocked) {
     description.textContent = challenge.description;
     const progress = document.createElement('p');
     progress.className = 'ocs__status';
-    progress.textContent = challenge.direct ? 'Open builder' : unlocked.includes(challenge.id) ? 'Unlocked' : 'Play to unlock';
+    progress.textContent = challengeStatus(challenge, unlocked);
     card.append(link, heading, description, progress);
     grid.append(card);
   }
