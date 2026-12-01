@@ -39,7 +39,8 @@ test('builders open directly while games use the viewer', () => {
   assert.equal(new Set(CHALLENGES.map(item => item.id)).size, 7);
   assert.equal(CHALLENGES.find(item => item.id === 'identity-forge').gate, 'identity-cookie');
   assert.equal(CHALLENGES.find(item => item.id === 'toolchain-trail').gate, 'toolchain-snake');
-  assert.equal(CHALLENGES.find(item => item.id === 'wayfinding-world').gate, undefined);
+  assert.equal(CHALLENGES.find(item => item.id === 'wayfinding-world').gate, 'wayfinding-signposts');
+  assert.equal(CHALLENGES.find(item => item.id === 'mission-tools').gate, undefined);
   assert.equal(viewerPath('ui-builder', '/pages'), '/pages/ui-builder/');
   assert.equal(viewerPath('game-workbench', '/pages'), '/pages/gamebuilder/v2/');
   assert.equal(viewerPath('identity-forge', '/pages'), '/pages/onboarding/view/?onboarding_view=1&challenge=identity-forge');
@@ -93,6 +94,19 @@ test('replay clears only the selected unlock and preserves identity and other un
   await env.store.unlock('identity-forge');
   await env.store.unlock('toolchain-trail');
   assert.deepEqual((await env.store.reset('identity-forge')).unlocked, ['toolchain-trail']);
+});
+
+test('replaying Wayfinding World clears only its unlock', async () => {
+  const env = setup();
+  await env.store.unlock('identity-forge');
+  await env.store.unlock('wayfinding-world');
+  assert.deepEqual((await env.store.reset('wayfinding-world')).unlocked, ['identity-forge']);
+  env.signIn('first');
+  await env.store.read();
+  await env.store.unlock('wayfinding-world');
+  assert.deepEqual((await env.store.reset('wayfinding-world')).unlocked, ['identity-forge']);
+  assert.equal(env.profiles.get('first')['onboarding_unlock_identity-forge'], true);
+  assert.equal(env.profiles.get('first')['onboarding_unlock_wayfinding-world'], false);
 });
 
 test('a failed account replay keeps the saved and guest unlocks', async () => {

@@ -44,6 +44,13 @@ export function createOnboardingGame(level, gate) {
           counter: activeSession.counter,
           errorMessage: activeSession.error,
         };
+      } else if (activeSession.challenge.gate === 'wayfinding-signposts') {
+        game.environment.wayfindingSignpostGate = {
+          challenge: activeSession.challenge,
+          save: () => activeSession.save(),
+          counter: activeSession.counter,
+          errorMessage: activeSession.error,
+        };
       }
       activeSession.onStart?.();
     }
