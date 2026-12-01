@@ -72,9 +72,8 @@ Each child links to `url#section`, and the hub links the same way
    passes `name !== "all-submissions" || isAdmin` after its admin check, so
    `/submissions#all-submissions` leaves a student on My Submissions.
 3. The sidebar include puts `data-sidebar-section` only on the current page's
-   links, so `markSidebarSection` sets `aria-current` on the shown one, in both
-   the side column and the phone menu. SASS in `sass/hub.scss`
-   highlights it.
+   links, so `markSidebarSection` sets `aria-current` on the shown one.
+   Navigation uses the shared OCS tree and card classes.
 
 The old `assets/js/grades/page-sections.js` URL re-exports these functions for
 cached pages. Navigation between different pages remains ordinary links; the
@@ -86,14 +85,11 @@ teacher links (`audience`). For teachers, `creator-dashboard.js` renames the
 
 ## Phones
 
-`_layouts/opencsplus.html` uses a two-column `ocs-workspace` grid, styled in
-`_sass/open-coding/opencsplus-shell.scss`. Its sidebar stays in document flow and
-uses only sticky positioning, with a viewport-bounded height and its own overflow.
-It no longer inherits the conflicting `.lesson-sidebar` rules or overlaps the footer.
-At 768px and below, the layout switches to one column and puts a second copy of
-the navigation in a native disclosure above the page. The copy passes
-`id_prefix="phone-"` so IDs remain unique. All new shell, hub and navigation
-styling lives in SASS; expansion uses native HTML.
+`_layouts/opencsplus.html` uses the existing OCS-SASS `ocs__split--aside`
+layout. A single native disclosure contains the navigation, starts open, and can
+be collapsed. The shared layout stacks it above the content at 768px and below.
+The hub uses shared cards, navigation cards, stacks and trees, with native HTML
+expansion. There are no custom hub or navigation style rules.
 
 ## Spring links
 
