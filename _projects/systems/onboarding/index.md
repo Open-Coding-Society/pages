@@ -19,10 +19,12 @@ hide: true
   <div data-onboarding-intro hidden>
     <h2>Start your course</h2>
     <p>Play a short game to open each course menu. Already know where you're going? Show all the links.</p>
-    <div class="ocs__links">
-      <button type="button" class="ocs__btn medium" data-onboarding-show-all aria-pressed="false">Show all links</button>
+    <div class="ocs__stack">
+      <div class="ocs__links">
+        <button type="button" class="ocs__btn medium" data-onboarding-show-all aria-pressed="false">Show all links</button>
+      </div>
+      <div class="ocs__stack" data-onboarding-courses></div>
     </div>
-    <div class="ocs__stack" data-onboarding-courses></div>
   </div>
   <h2>Play</h2>
   <p>Explore the CS Pathway one game at a time.</p>
