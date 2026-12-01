@@ -1,0 +1,130 @@
+---
+layout: post
+title: Lesson Builder
+description: Build a lesson with code runners that the AI grader can score. Pick a template, then follow the parts, runners, submission types and checks here.
+categories: [Lesson-Building]
+permalink: /lesson-builder/
+author: Sathwik
+date: 2026-12-01
+---
+
+Lesson Building is the next step after Wayfinding and tool setup. You write a lesson as a Jupyter notebook, and the site turns its marked cells into runners: code that runs on the page, an MCQ, a reflection box or a game. A lesson built this way can be graded by the AI grader, because students turn in their runners or a link that it can read.
+
+Start from a template. Each one is a short working lesson, so you can see every part run before you replace it with your own topic.
+
+<div class="ocs__grid ocs__grid--standard cols-3">
+  <div class="ocs__grid-cell">
+    <h3>JavaScript lesson</h3>
+    <p>Code runners, a popcorn hack, an MCQ, a homework hack with PASS checks, and a reflection. Turned in as one Gist. Use it for Teaching JavaScript, or switch the cells to Python or Java.</p>
+    <div class="ocs__links">
+      <a class="ocs__btn pill accent fill" href="{{ site.baseurl }}/lesson-builder/templates/javascript/">Preview</a>
+      <a class="ocs__btn pill" href="https://github.com/{{ site.github_username }}/{{ site.github_repo }}/blob/main/_projects/lessons/lesson-builder/notebooks/2026-12-01-template-javascript-lesson.ipynb">Notebook</a>
+    </div>
+  </div>
+</div>
+
+## Make a lesson from a template
+
+1. Open a template's **Notebook** link on GitHub and click **Download raw file** above the notebook.
+2. Put it in the lesson folder for your language, renamed `YYYY-MM-DD-your-topic.ipynb`: `_projects/lessons/javascript/notebooks/`, `python/`, `java/` or `sass/`.
+3. Follow the **Start here** box at the top of the notebook: change the front matter, replace every part marked ✏️, and delete the box.
+4. Build and check it (see [Before you open a PR](#before-you-open-a-pr)), then open a pull request with just your notebook.
+
+## The parts of a lesson
+
+Every template follows the layout of the site's current lessons, such as [1.09 Method Signatures]({{ site.baseurl }}/csa/unit_01/1_9):
+
+1. **Reference Guide**: the words and syntax, one example each.
+2. **Lesson Plan**: one learning objective, its success criteria, and a five-minute tech talk.
+3. **Code Examples**: runners students read, run, then change.
+4. **Hacks & Practice Tasks**: the grading plan, how to submit, then the popcorn hack, MCQ, homework hack and reflection.
+5. **Lesson Revisions**: what you changed after teaching it.
+6. **Feedback Evidence**: the feedback that led to those changes.
+7. **LxD Cycle Process**: empathize, define, ideate, prototype and test, for your topic.
+8. **References**: every source, in APA style.
+
+## The runners
+
+A runner is a cell whose first lines mark it. The converter (`scripts/convert_notebooks.py`) replaces the cell with that runner when the site builds.
+
+<div class="ocs__table-wrap">
+  <table class="ocs__table">
+    <thead>
+      <tr><th>Runner</th><th>Cell</th><th>First lines</th><th>Graded in a <code>code</code> lesson</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>JavaScript code</td><td>code</td><td><code>%%js</code>, then <code>// CODE_RUNNER: challenge</code></td><td>Yes</td></tr>
+      <tr><td>Python code</td><td>code</td><td><code># CODE_RUNNER: challenge</code></td><td>Yes</td></tr>
+      <tr><td>Java code</td><td>code</td><td><code>// CODE_RUNNER: challenge</code>, and the last line is <code>Main.main(null);</code></td><td>Yes</td></tr>
+      <tr><td>HTML code</td><td>code</td><td><code>%%html</code>, then <code>&lt;!-- CODE_RUNNER: challenge --&gt;</code></td><td>Yes</td></tr>
+      <tr><td>MCQ</td><td>markdown</td><td><code>&lt;!-- MCQ_RUNNER: title --&gt;</code>, then the questions as JSON</td><td>Yes</td></tr>
+      <tr><td>Reflection</td><td>markdown</td><td><code>&lt;!-- REFLECTION_RUNNER: question --&gt;</code></td><td>Yes</td></tr>
+      <tr><td>UI</td><td>code</td><td><code>%%html</code>, then <code>&lt;!-- UI_RUNNER: notes --&gt;</code></td><td>No: a live demo</td></tr>
+      <tr><td>Game</td><td>code</td><td><code>%%js</code>, then <code>// GAME_RUNNER: challenge</code></td><td>No: grade it with a link</td></tr>
+    </tbody>
+  </table>
+</div>
+
+Options go after a `|` on the same line, separated by commas. Give each MCQ and reflection an `id`: it becomes the answer's file name in the Gist.
+
+```text
+// CODE_RUNNER: Run it, then change the score | output_height: 200px
+<!-- CODE_RUNNER: Restyle the buttons | autostart: true, output_height: 300px -->
+<!-- MCQ_RUNNER: MCQ: let and const | id: let-const-mcq -->
+<!-- REFLECTION_RUNNER: Why use const here? | id: const-why -->
+// GAME_RUNNER: Move with WASD | output_height: 320px
+```
+
+Game runners have more options (pairing a game with a UI panel, hiding the editor) on the [Game Runner examples]({{ site.baseurl }}/rpg/game) page.
+
+### Python or Java instead of JavaScript
+
+Use the JavaScript template and change its code cells. The code runner detects the language from the cell:
+
+```python
+# CODE_RUNNER: Run it, then change the score
+score = 0
+score += 10
+print("Score:", score)
+```
+
+```java
+// CODE_RUNNER: Run it, then change the score
+public class Main {
+    public static void main(String[] args) {
+        int score = 0;
+        score += 10;
+        System.out.println("Score: " + score);
+    }
+}
+Main.main(null);
+```
+
+Then set `lesson_language` to `Python` or `Java`, and move the notebook to `_projects/lessons/python/notebooks/` or `java/notebooks/`.
+
+## Submissions and AI grading
+
+A lesson becomes an assignment when its front matter has `assignment: true`. Merging that page creates the assignment, so the templates ship with `assignment: false`. Turn it on when your lesson is ready, and put your GitHub ID under `assignment_creator_uids`.
+
+`assignment_submission_type` decides what students turn in:
+
+- **`code`**: students click **➕ Add to submission** on the runners they want graded (code, HTML, MCQ and reflection runners), then **Submit Code**. The runners are saved as one Gist, and the AI grader reads the Gist. The JavaScript template uses this.
+- **`link`**: students paste a link. The AI grader only reads a **GitHub file link** (`https://github.com/you/repo/blob/main/file.js`) or a **GitHub issue link**. A github.io page link is not graded, so everything graded goes in that one file. An issue link is a good way to grade planning work: students write their plan as an issue and submit its link.
+
+The grader also reads the lesson page itself:
+
+- **Weighted hacks.** A heading worded `Hack #1 (Weight: 20%)` gives that hack its weight, and the grader scores it against the instructions right under the heading (the first 600 characters). It needs at least two weighted hacks. Keep the headings the templates use, and keep each set of instructions short and checkable.
+- **The rubric.** The backend writes each assignment's rubric from the lesson page. Until it has one, the grader uses a default rubric and regrades later. A clear objective, grading plan and hack instructions make a better rubric.
+
+## Before you open a PR
+
+- **Front matter.** Delete `hide: true` and `lesson_status: draft`, add `courses`, and set a unique `permalink`. Leave `assignment: false` until the lesson is ready to grade.
+- **One runner per cell.** Put each runner in its own cell, with its marker on the first line (after `%%js` or `%%html`).
+- **Liquid.** Don't write double curly braces or curly-brace-percent tags in a notebook, except the site's base URL.
+- **Runners.** Build the site and run every runner. Starter code should fail its checks, and your solution should pass them.
+- **Themes.** Save the Light and Midnight themes under Preferences, then check that the page still reads well.
+- **Small PR.** Your notebook only: no screenshots or unrelated files.
+
+## Next: Teaching JavaScript
+
+In Sprint 2, CSSE students teach JavaScript lessons to each other. Each student owns part of a lesson, a popcorn hack and the homework. Start from the JavaScript template, and read the [Lesson Planning]({{ site.baseurl }}/csse/sprint2/outline) guide for the teaching day.
