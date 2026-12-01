@@ -19,6 +19,7 @@ if (!challenge) {
   root.dataset.challengeId = challenge.id;
   root.querySelector('[data-challenge-title]').textContent = challenge.title;
   root.querySelector('[data-challenge-description]').textContent = challenge.description;
+  root.querySelector('[data-gate-instructions]').textContent = challenge.instructions || '';
 
   const shell = root.querySelector('[data-runner-shell]');
   // Toasts and hints appear where the action is: over the top of the game area.
@@ -89,7 +90,7 @@ if (!challenge) {
       : next.user ? (unlocked ? 'Unlocked and saved to your account.' : 'Play the unlock game to begin.')
       : (unlocked ? 'Unlocked on this browser. Sign in to save it to your account.' : 'Guest play: your unlock will transfer when you sign in.');
     gate.hidden = !gated || unlocked;
-    gateInstructions.hidden = challenge.gate !== 'toolchain-snake' || unlocked;
+    gateInstructions.hidden = !challenge.instructions || unlocked;
     reset.hidden = !gated;
     reset.disabled = next.offline === true || busy || saving;
   }

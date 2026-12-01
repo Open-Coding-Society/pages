@@ -31,8 +31,9 @@ the viewer reports this and disables replay until account progress is available.
 Each `<challenge>-game.js` combines that challenge's level with its optional
 gate through `onboarding-game.js`. Identity Forge has a cookie gate; Toolchain
 Trail uses a Snake gate with GameEngine Player and NPC classes. Five apples
-complete it; wall or self-collision resets the score. The other games run
-without a gate. The GameRunner hides
+complete it; wall or self-collision resets the score. Wayfinding World has a
+signpost maze drawn by one Player subclass; five signposts in order complete it
+and a wrong one resets the score. The other games run without a gate. The GameRunner hides
 its level and engine selectors. Toolchain runs on a 1600-by-900 stage scaled to
 fit the available space.
 
