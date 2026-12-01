@@ -24,7 +24,12 @@ hide: true
     </div>
     <div class="ocs__stack" data-onboarding-courses></div>
   </div>
-  <div class="ocs__grid ocs__grid--card cols-3" data-onboarding-cards></div>
+  <h2>Play</h2>
+  <p>Explore the CS Pathway one game at a time.</p>
+  <div class="ocs__grid ocs__grid--card cols-3" data-onboarding-cards="play"></div>
+  <h2>Build</h2>
+  <p>Make your own games and pages.</p>
+  <div class="ocs__grid ocs__grid--card cols-3" data-onboarding-cards="build"></div>
   <noscript><p>JavaScript is required to play the onboarding prototype.</p></noscript>
 </section>
 <!-- Every course whose data file lists onboarding_menus; a course without them has no menus here. -->

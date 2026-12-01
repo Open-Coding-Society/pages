@@ -9,7 +9,8 @@ import { OnboardingStore } from './onboarding-store.js';
 const root = document.querySelector('[data-onboarding]');
 const baseurl = root.dataset.baseurl;
 const status = root.querySelector('[data-onboarding-status]');
-const grid = root.querySelector('[data-onboarding-cards]');
+const playGrid = root.querySelector('[data-onboarding-cards="play"]');
+const buildGrid = root.querySelector('[data-onboarding-cards="build"]');
 const intro = root.querySelector('[data-onboarding-intro]');
 const courseList = root.querySelector('[data-onboarding-courses]');
 const showAllButton = root.querySelector('[data-onboarding-show-all]');
@@ -24,7 +25,8 @@ function showCourses(unlocked, showAll = false) {
 }
 
 function render(unlocked) {
-  grid.replaceChildren();
+  playGrid.replaceChildren();
+  buildGrid.replaceChildren();
   for (const challenge of CHALLENGES) {
     const card = document.createElement('article');
     card.className = 'ocs__grid-cell';
@@ -37,7 +39,7 @@ function render(unlocked) {
     image.alt = '';
     image.loading = 'lazy';
     link.append(image);
-    const heading = document.createElement('h2');
+    const heading = document.createElement('h3');
     const title = document.createElement('a');
     title.href = link.href;
     title.textContent = challenge.title;
@@ -49,7 +51,7 @@ function render(unlocked) {
     progress.className = 'ocs__status';
     progress.textContent = challengeStatus(challenge, unlocked);
     card.append(link, heading, description, progress);
-    grid.append(card);
+    (challenge.direct ? buildGrid : playGrid).append(card);
   }
 }
 
