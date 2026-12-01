@@ -115,7 +115,8 @@ class GradesHubTest < Minitest::Test
       FileUtils.mkdir_p(File.join(source, "_includes/themes/minima"))
       FileUtils.mkdir_p(File.join(source, "_includes/projects/grades/submissions"))
       FileUtils.mkdir_p(File.join(source, "_data/projects/grades"))
-      FileUtils.cp(File.join(SYSTEM, "data/grades_sidebar.yml"), File.join(source, "_data/projects/grades"))
+      FileUtils.cp_r(Dir[File.join(SYSTEM, "data/*.yml")], File.join(source, "_data/projects/grades"))
+      FileUtils.cp(File.join(SYSTEM, "_includes/navigation.html"), File.join(source, "_includes/projects/grades/navigation.html"))
       FileUtils.mkdir_p(File.join(source, "_data/projects/profile"))
       FileUtils.cp_r(Dir[File.join(ROOT, "_projects/systems/profile/data/*.yml")], File.join(source, "_data/projects/profile"))
       FileUtils.cp(File.join(ROOT, "_layouts/opencsplus.html"), File.join(source, "_layouts"))
@@ -131,7 +132,7 @@ class GradesHubTest < Minitest::Test
       File.write(File.join(source, "_includes/themes/minima/footer.html"), "<footer>Footer</footer>")
       File.write(File.join(source, "_includes/mermaid.html"), "")
       File.write(File.join(source, "_layouts/profile.html"), "---\nlayout: opencsplus\n---\n<p>Profile layout</p>{{ content }}")
-      File.write(File.join(source, "grades.html"), "---\nlayout: opencsplus\ntitle: Grades\nsidebar: grades_sidebar\nsidebar_project: grades\n---\n<p>Grades content</p>\n")
+      File.write(File.join(source, "grades.html"), File.read(File.join(SYSTEM, "index.md")))
       File.write(File.join(source, "profile.html"), "---\nlayout: profile\ntitle: Profile\nopencsplus: true\n---\n<p>Profile content</p>\n")
       File.write(File.join(source, "legacy.html"), "---\nlayout: aesthetihawk\ntitle: Legacy\n---\n<p>Legacy content</p>\n")
       FileUtils.cp(File.join(ROOT, "navigation/toolkit/bathroom_pass.md"), File.join(source, "bathroom_pass.md"))
@@ -146,7 +147,7 @@ class GradesHubTest < Minitest::Test
         "config" => [], "plugins_dir" => [], "quiet" => true
       ))
       site.process
-      grades = File.read(File.join(source, "_site/grades.html"))
+      grades = site.pages.find { |page| page.name == "grades.html" }.output
       profile = File.read(File.join(source, "_site/profile.html"))
       legacy = File.read(File.join(source, "_site/legacy.html"))
       bathroom = site.pages.find { |page| page.name == "bathroom_pass.md" }.output
@@ -162,7 +163,25 @@ class GradesHubTest < Minitest::Test
       assert document.at_css("#created-assignments-loading .ocs__spinner[aria-hidden='true']")
       [grades, profile, legacy, bathroom, bathroom_queue].each { |page| refute_includes page, "Got thoughts on a project?" }
       assert_includes grades, '<h1 class="ocs__hub-viewer-title">Grades</h1>'
-      assert_includes grades, 'data-sidebar-role="default"'
+      grades_document = Nokogiri::HTML(grades)
+      categories = grades_document.css("details.grades-category")
+      assert_equal %w[Grade Reflect Submissions], categories.map { |node| node.at_css("summary strong").text }
+      assert categories.all? { |node| !node.key?("open") }, "Hub tools start collapsed"
+      assert_equal LINKS.size, grades_document.css(".grades-category__link").size
+      grades_document.css(".grades-nav").each do |nav|
+        assert_equal %w[Grade Reflect Submissions], nav.css("details > summary").map { |node| node.text.strip }
+        assert_empty nav.css("details[open]"), "No sidebar group opens on the hub"
+      end
+      retro_document = Nokogiri::HTML(retrospective)
+      retro_document.css(".grades-nav").each do |nav|
+        assert_equal ["Reflect"], nav.css("details[open] > summary").map { |node| node.text.strip }
+        assert_equal 3, nav.css("[data-sidebar-section]").size
+      end
+      ids = document.css("[id]").map { |node| node["id"] }
+      assert_equal ids.uniq, ids, "Desktop and mobile navigation must have unique ids"
+      assert grades_document.at_css(".ocs-workspace > aside.ocs-workspace__sidebar")
+      assert grades_document.at_css(".ocs-workspace__main > details.ocs-workspace__mobile-nav")
+      assert_empty grades_document.css(".lesson-sidebar"), "The hub must not inherit lesson sidebar positioning"
       assert_includes grades, "View Grades"
       assert_includes grades, '<footer>Footer</footer>'
       assert_includes grades, "opencsplus-page"

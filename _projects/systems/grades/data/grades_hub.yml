@@ -9,6 +9,15 @@
     - title: View Grades
       url: /student/view-grades
       description: Grade, feedback and status for each assignment.
+    - title: OCS Analytics
+      url: /analytics-dashboard#ocs-analytics
+      description: Review your activity and assignment progress.
+    - title: GitHub Analytics
+      url: /analytics-dashboard#github
+      description: Explore your commits and repository activity.
+    - title: Skill Passport
+      url: /analytics-dashboard#skill-passport
+      description: Review your technical and professional skills.
     - title: Grade Predictor
       url: /analytics-dashboard#grade
       description: Predict a grade and try what-if scores.
