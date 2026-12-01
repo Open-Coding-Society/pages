@@ -15,6 +15,15 @@ JavaScript; guest unlocks live in browser storage and signed-in unlocks in the
 Flask game profile through Profile's backend. Game Workbench and UI Builder open
 directly without a gate, occupying the full page.
 
+## Course menus
+
+The page collects every course data file that has `onboarding_menus`.
+`courseMenus()` combines them with the unlocks from `OnboardingStore` and rejects
+a challenge without a gate, because its menu could never open.
+`renderCourses()` draws the result. Show all links changes only the current page
+view, and a failed progress load opens every menu. Menus guide navigation; they
+don't block pages.
+
 ## Boundaries
 
 Onboarding owns its pages, styles, unlock game, progress store and Profile
