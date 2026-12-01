@@ -64,11 +64,18 @@ export class MazeWalker extends Player {
   }
 
   update() {
+    // The game box can shrink without the engine updating its size, so refit when it changes.
+    const box = this.canvas?.parentElement;
+    if (box && `${box.clientWidth}x${box.clientHeight}` !== this.fitted) this.resize();
     this.draw();
   }
 
   resize() {
-    const { innerWidth, innerHeight } = this.gameEnv;
+    // Fit inside the visible box; the engine's own size can be wider than the page shows.
+    const box = this.canvas.parentElement;
+    if (box) this.fitted = `${box.clientWidth}x${box.clientHeight}`;
+    const innerWidth = box?.clientWidth || this.gameEnv.innerWidth;
+    const innerHeight = box?.clientHeight || this.gameEnv.innerHeight;
     const size = Math.floor(Math.min(innerWidth / COLUMNS, innerHeight / ROWS) * 0.9);
     this.canvas.width = COLUMNS * size;
     this.canvas.height = ROWS * size;

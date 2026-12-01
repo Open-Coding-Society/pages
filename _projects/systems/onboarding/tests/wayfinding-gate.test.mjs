@@ -95,6 +95,19 @@ test('WASD and arrow keys walk, while walls, pause and typing block movement', (
   assert.deepEqual(walker.cell, START);
 });
 
+test('the maze stays inside the visible game box when it shrinks', () => {
+  const { walker } = fixture();
+  const box = { clientWidth: 800, clientHeight: 580 };
+  Object.assign(walker.gameEnv, { innerWidth: 800, innerHeight: 580 });
+  Object.assign(walker, { canvas: { style: {}, parentElement: box }, draw() {} });
+  walker.update();
+  assert.ok(walker.canvas.width <= 800);
+  box.clientWidth = 534;
+  walker.update();
+  const left = parseFloat(walker.canvas.style.left);
+  assert.ok(left >= 0 && left + walker.canvas.width <= 534);
+});
+
 test('Wayfinding gate retries a failed save without replaying, then is skipped', async t => {
   const originalCreate = GameLevel.prototype.create;
   const originalDestroy = GameLevel.prototype.destroy;
