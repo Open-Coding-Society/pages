@@ -1,16 +1,7 @@
-# The Grades sidebar, shown with `sidebar: grades_sidebar` and `sidebar_project: grades`
-# (the grading pages in this system). Profile and the toolkit keep
-# _data/projects/profile/profile_sidebar.yml. Each id matches a page's active_tab.
-# `children` are sections of that page, listed under it; each `section` is a
-# data-section the page defines, opened with url#section (js/page-sections.js).
-- section: Grades
+# Three expandable navigation groups. Item ids match page.active_tab; children open existing page sections.
+- id: grade
+  section: Grade
   items:
-    - id: grades-home
-      title: Grades
-      url: /grades/
-      icon: |
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-              d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
     - id: grades
       title: View Grades
       url: /student/view-grades
@@ -32,6 +23,9 @@
           title: Grade Predictor
         - section: skill-passport
           title: Skill Passport
+- id: reflect
+  section: Reflect
+  items:
     - id: retrospective
       title: Retrospective
       url: /retrospective
@@ -45,6 +39,9 @@
           title: Growth Over Time
         - section: forecast
           title: Forecast Retrospective
+- id: submissions
+  section: Submissions
+  items:
     - id: submissions
       title: Submissions
       url: /submissions

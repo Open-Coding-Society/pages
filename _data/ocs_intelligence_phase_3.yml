@@ -1,52 +1,160 @@
-# Phase 3 architecture update — November 17, 2026
-introduction: "Our November 12–17 work makes the future orchestrator machines repeatable to set up: one Ansible baseline, stable node identities, and a shared download cache. The inventory now counts 33 Mac minis. Silver, node 25, is the first fully configured and checked machine; the remaining fleet still needs the setup rollout. The Minis are not yet in the student request path."
-diagram: |
-  flowchart TD
-    A[FIX stick and serial-to-number table] --> B[Local bootstrap service]
-    B --> C[Shared Ansible baseline]
-    D[Silver: wired download cache] -->|apt packages and locked Python wheels| C
-    C --> E[Named Ubuntu node with NetBird and pinned Python and Ray]
-    E --> F[Local Ray smoke test]
-    F -. next .-> G[Multi-node Ray and Mini orchestrator]
-sections:
-  - title: "1. Set up each Mini from the same playbook"
-    body: "The FIX stick restores the wired network, copies the setup kit onto the Mini, and starts a local service. That service runs the same Ansible playbook we can also run over SSH. Setup can continue after the stick is removed, without depending on an operator laptop staying connected."
+# Phase 3: the Mac mini pool, provisioned. Updated December 1, 2026 (first written November 17).
+# Rendered by _posts/capstone/Intelligence/2026-11-17-ocs-intelligence-phase-3.md.
+# Sources: OCS-Intelligence evidence/pending-playbook.md and docs/operations/ at commit 217e25e.
+
+updated: "December 1, 2026"
+introduction: "Between November 17 and December 1 the Mac mini pool went from one hand-built node to a fleet. Every machine in use (#0–#28) is installed, named, joined to NetBird, and carries the same pinned Python and Ray. #1–#28 run Ubuntu 26.04 on Wi-Fi at fixed addresses; the mastermac (#0) is upgrading itself to 26.04 and moves to its reserved address when that upgrade reboots. Each one was set up by two USB sticks and an Ansible playbook that runs on the machine itself. No compute runs on the Minis yet, and they are not in the student request path. That comes next."
+
+stats:
+  - value: "29"
+    label: "Mac minis set up (#0–#28)"
+  - value: "~17 min"
+    label: "Per machine, stick to DONE"
+  - value: "~12 min"
+    label: "Before the cable can come out"
+  - value: "58"
+    label: "Router reservations, all verified"
+  - value: "5×"
+    label: "Faster package downloads from the LAN cache"
+  - value: "0"
+    label: "Compute jobs on the pool so far"
+
+# The two-stick flow. Each stage is one column of the step rail.
+# hands: true marks a step done by a person at the machine.
+flow:
+  - kicker: "USB 1 · Autoinstall stick"
+    name: "Wipe and install, no network"
+    where: "Each Mac mini, once. Flashed by the team on October 28–29."
     steps:
-      - "Install the common baseline: fan control, power-on after power loss, zram, Docker, NetBird, and a uv-managed Python 3.12 environment with Ray 2.60.0 and locked dependencies."
-      - "Download Python packages and install NetBird while the first-run wired connection is still active; configure the Wi-Fi driver afterwards."
-      - "Resume after a kernel reboot, bound retries and reboot attempts, and remove the copied setup secrets when setup succeeds."
-    evidence: "The Ansible baseline completed on silver on November 13; a rerun changed nothing, and reboot and power-cut recovery worked over Wi-Fi alone. The current unattended stick workflow has offline checks, but its first complete run on a fresh Mini is still pending."
-    source:
-      label: "November 13 setup commit"
-      url: "https://github.com/Open-Coding-Society/OCS-Intelligence/commit/0eb456a88c6a3cf073f465033a94ec52c2a6bac7"
-  - title: "2. Give each node a stable identity and network path"
-    body: "Each Mini is named from its firmware serial and the team's numbered inventory. Discovery finds our machines again when DHCP addresses move, and router reservations give wired and Wi-Fi interfaces predictable addresses. Silver is node 25; the mastermac is a separate machine, node 0."
+      - text: "Power on holding <b>Option</b> and pick the <b>EFI Boot</b> stick."
+        hands: true
+      - text: "Ubuntu Server 26.04 installs offline from the stick: user <code>ocs</code>, key-only SSH, the internal disk wiped."
+      - text: "The hostname is the firmware serial, unique without a network. The machine powers off when it is done."
+  - kicker: "USB 2 · FIX stick"
+    name: "One command, then pull the stick"
+    where: "At the machine, Ethernet plugged in. A keyboard, and a monitor for the first few."
     steps:
-      - "Discover only machines with our SSH key, expected Mac mini model, and OCS names. Remember SSH host keys by machine name so an address change does not erase the machine's identity."
-      - "Generate router reservations with clash checks, backup, and verification. The first reservations were applied to silver; the rest follow as machines come online."
-      - "Prefer Ethernet on silver so cache replies leave over the cable. Other nodes currently prefer Wi-Fi after setup; wired-versus-Wi-Fi performance for Ray still needs measurement."
-    evidence: "Silver's reserved addresses and recovery were checked on November 13. Its wired-first route was verified again on November 17. These are checks on one node, not proof that the full fleet is configured."
-    source:
-      label: "November 13 addressing commit"
-      url: "https://github.com/Open-Coding-Society/OCS-Intelligence/commit/151d4e037dfc5caa7a6fb0c74c2bc2bc4e466e04"
-  - title: "3. Fetch setup packages from one local cache"
-    body: "Every Mini downloading the same packages would compete for the lab's shared internet link. Silver now runs apt-cacher-ng and serves the pinned uv binary and all 89 locked Python wheels locally. This cache accelerates provisioning; it does not store student conversations or model context."
+      - text: "Log in and run <code>sudo mount -L FIX /mnt; sudo sh /mnt/f</code>."
+        hands: true
+      - text: "The wired port comes up. Every kit file's SHA-256 is checked, and the stick is refused if anything is damaged."
+      - text: "The serial is looked up in the team's private table to get the Post-it number. The kit is copied to a root-only folder and <code>ocs-bootstrap.service</code> starts."
+      - text: "The screen says <i>setup started, you can pull the stick</i>. The stick moves to the next machine."
+        hands: true
+  - kicker: "Ansible · on the Mac mini"
+    name: "The same playbook, run locally"
+    where: "<code>ocs-bootstrap</code> runs <code>site.yml</code> against itself. No laptop needed; it retries up to 5 times."
     steps:
-      - "Keep silver wired-first and fetch repeated packages over the LAN. HTTP apt repositories use the proxy; HTTPS repositories such as NetBird's still go directly to the internet."
-      - "Publish the wheelhouse READY marker only after the download completes. A client uses that wheelhouse only when the marker matches the SHA-256 of its own requirements lock; otherwise it uses PyPI."
-      - "Resume interrupted cache population by checking for missing wheels, rather than assuming a copied requirements file means the cache is finished."
-    evidence: "On November 17, silver held all 89 wheels, its READY marker matched the lock, and both cache services were active. A 79 MB Ray wheel reached the operator's Wi-Fi laptop at 48 MB/s from silver versus 9.8 MB/s from PyPI, about five times faster. A second wired Mini and concurrent fleet setup have not yet been measured."
-    source:
-      label: "November 17 cache results"
-      url: "https://github.com/Open-Coding-Society/OCS-Intelligence/blob/45246ff2a0c3baf032c52b26db6dc9f3dafd3a5f/evidence/pending-playbook.md#week-of-2026-11-16"
-  - title: "4. Connect the pool only after the baseline works"
-    body: "Ray currently passes a local smoke test on silver. The next architecture step is a head node on the mastermac and worker services on the other Minis, followed by the Mini orchestrator. Installing Ray on one machine does not establish a distributed cluster or move API traffic onto it."
+      - text: "Upgrade through silver's apt cache. Build the Broadcom <code>wl</code> Wi-Fi driver. Fans, power-on after an outage, zram, Docker."
+      - text: "Reboot into the new kernel. The service picks the playbook back up after boot."
+      - text: "Rename to <code>ocs-intelligence-macmini-N</code>. Wi-Fi becomes the main link, with wired as the backup."
+      - text: "About 12 minutes in, the screen says <i>Wi-Fi is up, you can unplug the Ethernet cable now</i>."
+        hands: true
+      - text: "Python 3.12 and Ray 2.60.0 from silver's wheelhouse, a NetBird join, and a 10-task Ray check. Then <b>DONE</b> and the setup secrets are deleted."
+  - kicker: "Laptop · fleet checks"
+    name: "Find, pin, check"
+    where: "The operator's laptop on the OCS LAN."
     steps:
-      - "Run the current FIX stick on one fresh Mini with a monitor through reboot to completion, then expand in batches and verify naming, networking, and package consistency."
-      - "Measure wired and Wi-Fi paths between nodes before choosing how distributed compute traffic should travel."
-      - "Add Ray head and worker services, then demonstrate work crossing machines and recovery when a worker disappears."
-      - "Design and test the Mini router before inserting it into the API path. The larger Redis/RDS session broker remains a future proposal; the deployed gateway still holds its wait lines in process memory."
-    evidence: "The next milestone is two independently provisioned Minis completing a distributed task, followed by a measured routing and recovery demonstration. Fleet capacity, session recovery, and classroom reliability remain to be proven."
-    source:
-      label: "Rollout evidence and remaining work"
-      url: "https://github.com/Open-Coding-Society/OCS-Intelligence/blob/45246ff2a0c3baf032c52b26db6dc9f3dafd3a5f/evidence/pending-playbook.md#week-of-2026-11-09"
+      - text: "<code>inventory.py</code> scans the LAN and keeps only machines with our key, the Mac mini model and an OCS name."
+      - text: "<code>reservations.py --apply</code> pins each machine on the router: wired <code>.10+N</code>, Wi-Fi <code>.50+N</code>. It takes a backup, checks for clashes and verifies every entry."
+      - text: "<code>health.py</code> prints one line per machine covering Wi-Fi, addresses, route, services, clock and NetBird. <code>--fix-wifi</code> restarts a stuck Wi-Fi."
+
+# One machine's clock, from #27's run on November 17 and the reordered playbook of November 19.
+clock:
+  - label: "0 min"
+    text: "Run the stick, pull it"
+    span: 2
+    kind: "cable"
+  - label: "Cable · to ~10 min"
+    text: "Upgrade from the cache, Wi-Fi driver build"
+    span: 8
+    kind: "cable"
+  - label: "~12 min"
+    text: "Reboot, Wi-Fi up: unplug"
+    span: 2.5
+    kind: "switch"
+  - label: "Wi-Fi · DONE ~17 min"
+    text: "Python, Ray, NetBird, check"
+    span: 4.5
+    kind: "wifi"
+
+# Post-it board. state: master | cache | ready | spare | out
+fleet:
+  - { n: 0, state: master, note: "master" }
+  - { n: 1, state: ready }
+  - { n: 2, state: ready }
+  - { n: 3, state: ready }
+  - { n: 4, state: ready }
+  - { n: 5, state: ready }
+  - { n: 6, state: ready }
+  - { n: 7, state: ready }
+  - { n: 8, state: ready }
+  - { n: 9, state: ready }
+  - { n: 10, state: ready }
+  - { n: 11, state: spare, note: "was 32" }
+  - { n: 12, state: ready }
+  - { n: 13, state: ready }
+  - { n: 14, state: ready }
+  - { n: 15, state: ready }
+  - { n: 16, state: ready }
+  - { n: 17, state: ready }
+  - { n: 18, state: ready }
+  - { n: 19, state: ready }
+  - { n: 20, state: ready }
+  - { n: 21, state: ready }
+  - { n: 22, state: ready }
+  - { n: 23, state: ready }
+  - { n: 24, state: ready }
+  - { n: 25, state: cache, note: "silver" }
+  - { n: 26, state: spare, note: "was 31" }
+  - { n: 27, state: ready }
+  - { n: 28, state: ready }
+  - { n: 29, state: out, note: "no cable" }
+  - { n: 30, state: out, note: "no cable" }
+
+# What went wrong during the rollout, and what fixed it.
+fixes:
+  - problem: "A stick's copy of <code>uv</code> was corrupted: right size, wrong hash. It was pulled before Windows finished writing."
+    fix: "<code>make_stick.py</code> writes <code>SHA256SUMS</code> and <code>bootstrap.sh</code> refuses a damaged stick. <code>copy_to_stick.ps1</code> writes only to a small removable USB drive, verifies 24 of 24 files and ejects."
+  - problem: "Wi-Fi came up last, so each machine held a switch port for its whole ~17-minute run."
+    fix: "The network step moved to right after the reboot. The screen now says when to unplug (about 12 minutes), so the 8-port switch rotates machines."
+  - problem: "Two originals died: #26 stopped booting, and #11's installer found no disk."
+    fix: "Spare Post-its 31 and 32 took over as #26 and #11. Their NetBird peers, the private table and the Post-its were all relabelled to match."
+  - problem: "The Mac minis' <code>wl</code> Wi-Fi got stuck on four machines: either no rejoin, or associated with no route to the router."
+    fix: "Restarting <code>wpa_supplicant</code> fixed every case. <code>health.py --fix-wifi</code> does it fleet-wide. A watchdog is planned."
+  - problem: "The stick's NetBird setup key expired after 19 of its 33 uses."
+    fix: "A new 12-use key went in and the sticks were re-copied. Two machines were finished from the laptop with the non-expiring key."
+  - problem: "The router dropped the 13 KB reservation script sent as one SSH command."
+    fix: "The script now goes in on stdin, with <code>set -e</code> before the commit. 58 of 58 entries were verified, and all 28 nodes moved to their fixed addresses. The mastermac moves to its reservation when its upgrade reboots."
+  - problem: "No clock on the fleet ever synced: the school network blocks NTS, and Ubuntu 26.04's chrony required it."
+    fix: "Plain NTP sources went in through the playbook, and every machine synced. #1 had been 41 s fast."
+  - problem: "Some Post-it serials were misread (all of them end in the same model code)."
+    fix: "Unsure readings get alternate rows in the private table, and misnamed machines were renamed in place."
+  - problem: "The repo is public, and hardware serials nearly leaked into it."
+    fix: "Git hooks now block anything serial-shaped in commits and commit messages."
+
+racks:
+  - image: "capstone/ocs-intelligence-six-bay-rack.png"
+    alt: "Render of a 3D-printed desktop rack: three two-bay modules bolted side by side, holding six Mac minis upright, ports facing the open rear."
+    caption: "Six-bay desktop rack: three printed two-bay modules joined with M4 bolts. A small fit-test piece is printed first."
+  - image: "capstone/ocs-intelligence-solo-holder.png"
+    alt: "Render of a single 3D-printed Mac mini holder with guide posts and side tabs that clip to a second holder."
+    caption: "Solo holder: one Mac mini per print, and two holders clip together side by side."
+
+next:
+  - "Start a Ray head on the mastermac and Ray workers on the other Minis, then run one task that really crosses machines."
+  - "Measure node-to-node Wi-Fi against wired before choosing how compute traffic should travel."
+  - "Add a Wi-Fi watchdog that checks the router answers, not just that Wi-Fi is associated."
+  - "Design and test the Mini router before it goes anywhere near the API path. The deployed gateway still keeps its wait line in memory."
+  - "Finish the mastermac's unattended upgrade to 26.04, then re-run the playbook on it."
+
+sources:
+  - label: "Rollout log (pending playbook)"
+    url: "https://github.com/Open-Coding-Society/OCS-Intelligence/blob/217e25e/evidence/pending-playbook.md"
+  - label: "Set up the Mac minis (FIX stick, Ansible, health check)"
+    url: "https://github.com/Open-Coding-Society/OCS-Intelligence/blob/217e25e/docs/operations/set-up-mac-minis.md"
+  - label: "Flash the Mac minis (autoinstall stick)"
+    url: "https://github.com/Open-Coding-Society/OCS-Intelligence/blob/217e25e/docs/operations/flash-mac-minis.md"
+  - label: "Ansible playbook"
+    url: "https://github.com/Open-Coding-Society/OCS-Intelligence/blob/217e25e/infra/macmini/ansible/site.yml"
+  - label: "Rack and holder print files"
+    url: "https://github.com/Open-Coding-Society/OCS-Intelligence/tree/217e25e/hardware"

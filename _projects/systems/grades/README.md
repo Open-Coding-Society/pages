@@ -7,11 +7,14 @@ beside Topics) and its own sidebar, so it is separate from Profile.
 See [Grades architecture](docs/ARCHITECTURE.md) for how the pages, section links and
 sidebar fit together and which shared files other systems load.
 
+The [overnight grading proposal](OVERNIGHT_GRADING_PLAN.md) reviews the current
+flow and priorities for moving to local AI with durable background grading.
+
 ## Pages
 
 | Page | Address | Sidebar item |
 |---|---|---|
-| Grades hub: links to every page and section below | `/grades/` | Grades |
+| Grades hub: expandable Grade, Reflect and Submissions groups | `/grades/` | Grading hub |
 | View Grades | `/student/view-grades` | View Grades |
 | Analytics Dashboard: OCS Analytics, GitHub Analytics, Grade Predictor, Skill Passport | `/analytics-dashboard` | Analytics Dashboard |
 | Retrospective: Sprint Reflection, Growth Over Time, Forecast Retrospective | `/retrospective` | Retrospective |
@@ -24,10 +27,12 @@ Every page above sets `sidebar: grades_sidebar` and `sidebar_project: grades`, s
 keep the Profile sidebar (`_data/projects/profile/profile_sidebar.yml`), which no longer lists
 grading pages. The shared include `_includes/aesthetihawk/sidebar.html` picks the
 file named by the page's `sidebar:` and falls back to the Profile sidebar. Each
-item's `id` matches the `active_tab` of the page it highlights.
+item's `id` matches the `active_tab` of the page it highlights. The sidebar starts
+with only Grade, Reflect and Submissions; native disclosures reveal the pages and
+sections below them. Only the current page's group starts open.
 
 Analytics Dashboard, Retrospective and Submissions have no tab bar. The sidebar
-lists each one's sections under it, indented as an `ocs__tree` (`children` in
+lists each one's sections inside its expandable group (`children` in
 `data/grades_sidebar.yml`), and each links to `page#section`. The page shows the
 section the hash names and marks its link using the shared
 `assets/js/pages/viewer/section-navigation.js`. All Submissions
@@ -36,7 +41,7 @@ is marked for teachers; anyone else who opens it stays on My Submissions.
 ## Phones
 
 At 768px and below the side column is hidden, and the same links fold into a
-**Menu** at the top of the page (`_layouts/opencsplus.html`), so the Profile pages
+**Grades navigation** at the top of the page (`_layouts/opencsplus.html`), so the Profile pages
 get it too.
 
 ## Files

@@ -1,14 +1,14 @@
 ---
 layout: opencs
 ---
-<div class="min-h-screen flex flex-col flex-auto flex-shrink-0 transition-colors theme-inner page-{{ page.active_tab | default: 'opencsplus' | slugify }}">
-    <div class="fixed left-0 top-[53px] w-64 h-full border-r flex flex-col max-[768px]:hidden lesson-sidebar">
-        <div class="overflow-y-auto flex-grow">
+<div class="ocs-workspace theme-inner page-{{ page.active_tab | default: 'opencsplus' | slugify }}">
+    <aside class="ocs-workspace__sidebar" aria-label="Page navigation">
+        <div class="ocs-workspace__menu">
             {%- include aesthetihawk/sidebar.html -%}
         </div>
-    </div>
+    </aside>
 
-    <div class="p-4 min-[769px]:ml-64 min-[769px]:p-8 lesson-main">
+    <div class="ocs-workspace__main">
         <div id="role-bar" class="ocs__callout mb-6" hidden>
             <b id="role-bar-badge" class="ocs__status-pill ocs__status-pill--good">Mentor</b>
             <span id="role-bar-text">You are signed in with a mentor account.</span>
@@ -19,8 +19,8 @@ layout: opencs
         </script>
         {%- include aesthetihawk/header-shared.html minima_header=false -%}
 
-        <details class="ocs__card mb-6 min-[769px]:hidden">
-            <summary class="cursor-pointer font-medium">Menu</summary>
+        <details class="ocs-workspace__mobile-nav">
+            <summary>{% if page.sidebar_project == "grades" %}Grades navigation{% else %}Menu{% endif %}</summary>
             {%- include aesthetihawk/sidebar.html id_prefix="phone-" -%}
         </details>
 

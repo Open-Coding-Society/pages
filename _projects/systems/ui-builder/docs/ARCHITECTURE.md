@@ -148,6 +148,25 @@ are unchanged.
   hover, selection or focus, and only while the page can be edited (`render(spec, {editable})`).
   They only report: `onAddSection({index})` and `onSectionAction({sectionId, action})` through
   `canvas-bridge.js`, which drops anything but the five actions.
+- **Editing text in place.** In canvas mode the renderers mark the element that shows a block's
+  own text field with `data-ui-field="<field id>"`: the page header's label, title and intro, a
+  heading and its line, the Text, Callout and Card text, a card title and an image caption. An
+  empty block's placeholder carries its first field when that field is required text (Text,
+  Heading, Callout, Card). Published and exported pages never carry the mark. A double-click on a
+  marked element (`canvas-text-edit.js`) makes it editable there, starting from the stored value,
+  not the drawn one (an empty title shows "Untitled", and drawn rich text has had its links
+  re-checked). Single-line fields are `contenteditable="plaintext-only"` and keep one line; rich
+  text keeps the composer's subset (Ctrl/Cmd+B and the like work, Enter adds a `<br>`, paste is
+  plain text) and is read back through `rich-text.js` `sanitizeRichText`, as the settings panel's
+  composer does. The editing outline has no `white-space: pre-wrap`: with it, Chrome types Enter as a `"\n"` that the published page
+  collapses. A redraw reads the canvas's scroll position before it moves unchanged blocks into
+  the new tree; read after, it was already 0 and every redraw jumped to the top. Enter (Ctrl/Cmd+Enter in multi-line fields) or
+  clicking away keeps the change, Escape drops it. The canvas only reports
+  `onEditText({blockId, field, value})`; the bridge checks its shape and the editor saves it with
+  `updateSettings`, so only the block type's own fields are written, within their limits, as one
+  undo step. Only top-level text fields are edited this way: list items (buttons, key points,
+  stats) and every other field stay in the settings panel. Read-only pages (someone else holds
+  the edit lease) open no editor.
 
 ## Rendering and safety
 

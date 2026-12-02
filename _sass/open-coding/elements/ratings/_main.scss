@@ -1,0 +1,134 @@
+// A rating from 1 to 5: a row of numbered squares on native radio buttons, and the
+// steps that draw how a group answered (a chart's bars and its legend).
+//
+// Every color is a theme token, so it follows the student's theme:
+// - a square is a surface ringed in --field-border (3:1 on panels and the page); a
+//   chosen square is the accent with page-colored text (4.5:1 in every theme);
+// - the steps go from a faint accent tint (1) to the full accent (5), so more color
+//   means a better rating, and each has an accent edge (4.5:1 on panels) so the
+//   faintest still shows;
+// - a count drawn on a step sits in a panel-colored chip, so it reads at 4.5:1 on
+//   every step in every theme.
+//
+//   <fieldset class="ocs__rating">
+//     <legend class="ocs__rating-label">Lesson Quality</legend>
+//     <p class="ocs__rating-question">How clear was the lesson?</p>
+//     <div class="ocs__rating-scale" role="radiogroup" aria-label="Lesson Quality rating">
+//       <label class="ocs__rating-option"><input type="radio" name="quality" value="1">1</label>
+//       …
+//     </div>
+//     <div class="ocs__rating-hint">1 Poor · 2 Fair · 3 Good · 4 Very good · 5 Excellent</div>
+//     <small class="ocs__rating-note">Saved ratings can't be changed.</small>
+//   </fieldset>
+//
+//   <div class="ocs__rating-step ocs__rating-step--4"><b>12</b></div>
+//
+// Put the number straight in the <label> and a count in a <b>: theme presets recolor
+// every span and div to the text color with !important.
+
+$rating-ring: var(--field-border, color-mix(in srgb, var(--pref-text-color) 45%, var(--panel)));
+// How much accent each step mixes into the panel; tests/theme_contrast.test.mjs reads these.
+$rating-steps: (1: 20%, 2: 40%, 3: 60%, 4: 80%, 5: 100%);
+
+.ocs__rating {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  &[aria-invalid="true"] {
+    outline: 2px solid var(--pref-accent-color);
+    outline-offset: 4px;
+    border-radius: $radius-sm;
+  }
+}
+
+.ocs__rating-label {
+  padding: 0;
+  color: var(--pref-text-color);
+  font-weight: 700;
+}
+
+.ocs__rating-question,
+.ocs__rating-hint,
+.ocs__rating-note {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.ocs__rating-hint,
+.ocs__rating-note {
+  font-size: 0.8rem;
+}
+
+.ocs__rating-scale {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ocs__rating-option {
+  @include surface($border: $rating-ring);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+
+  input {
+    position: absolute;
+    width: 0;
+    height: 0;
+    margin: 0;
+    opacity: 0;
+  }
+
+  &:hover {
+    @include accent-tint;
+  }
+
+  // A saved rating keeps its colors (no fading, which would cost contrast); only
+  // the pointer and the missing hover say it can't change.
+  &:has(input:disabled) {
+    border-color: $rating-ring;
+    background: $panel-bg;
+    cursor: not-allowed;
+  }
+
+  &:has(input:checked) {
+    border-color: var(--pref-accent-color);
+    background: var(--pref-accent-color);
+    color: var(--pref-bg-color);
+  }
+
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--pref-accent-color);
+    outline-offset: 2px;
+  }
+}
+
+.ocs__rating-step {
+  box-shadow: inset 0 0 0 1px var(--pref-accent-color);
+
+  > b {
+    padding: 0 0.35em;
+    border-radius: $radius-pill;
+    background: var(--panel);
+    color: var(--pref-text-color);
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+}
+
+@each $step, $share in $rating-steps {
+  .ocs__rating-step--#{$step} {
+    background: color-mix(in srgb, var(--pref-accent-color) #{$share}, var(--panel));
+  }
+}

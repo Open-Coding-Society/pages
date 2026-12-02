@@ -87,7 +87,11 @@ export function startLessonFeedback({
       form.showStatus(`Couldn't save your feedback: ${error.message}`);
       return;
     }
+    // The redraw locks what was just saved; anything typed but not yet sent in
+    // Submit Assignment is carried over instead of lost.
+    const unsent = submissionForm?.edits();
     render();
+    submissionForm?.restoreEdits(unsent);
     lessonForm?.showStatus(MESSAGES.saved);
   }
 

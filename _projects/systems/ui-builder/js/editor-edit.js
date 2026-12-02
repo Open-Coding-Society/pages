@@ -113,6 +113,7 @@ export class EditSession {
       onSectionAction: ({ sectionId, action }) => (action === 'edit' ? this.editNode(sectionId) : this.nodeAction(action, sectionId)),
       onAddSection: ({ index }) => this.openSections(index),
       onKey: (event) => this.shortcuts.handle(event, { fromCanvas: true }),
+      onEditText: ({ blockId, field, value }) => this.editText(blockId, field, value),
       onStatus: (status) => {
         shell.failed.hidden = status !== 'failed';
         shell.canvasStatus.textContent = status === 'loading' ? say('canvas_loading') : '';
@@ -361,6 +362,14 @@ export class EditSession {
   focusInspector() {
     if (!this.shell.paneOpen('inspector')) this.shell.setPane('inspector', true);
     this.inspector.focusFirst();
+  }
+
+  // Text typed in place on the canvas: saved like the same field in the settings panel (one undo
+  // step), and the block stays selected so the panel shows the new words.
+  editText(blockId, field, value) {
+    const loc = findNode(this.page, blockId);
+    if (!loc || loc.kind !== 'block') return false;
+    return this.commit(updateSettings(this.page, this.registry, blockId, { [field]: value }), { selectedId: blockId });
   }
 
   // A section toolbar's Edit: that section in the settings panel, its first field focused.

@@ -155,6 +155,37 @@ test('signed out: both mounts say to sign in, and the homework waits', async () 
   assert.deepEqual(await feedback.beforeSubmit(), { ok: false, message: MESSAGES.signIn });
 });
 
+test('saving the Ratings tab keeps what the student typed in Submit Assignment', async () => {
+  const api = stubApi();
+  const { mounts, feedback } = start(api);
+  await feedback.ready;
+  choose(mounts.submission, 'lesson-feedback-submission', 'homework', 4);
+  choose(mounts.submission, 'lesson-feedback-submission', 'popcorn', 1);
+  textarea(mounts.submission, 'lesson-feedback-submission-grows').value = 'More examples';
+  choose(mounts.lesson, 'lesson-feedback-lesson', 'popcorn', 3);
+
+  form(mounts.lesson).listeners.submit({ preventDefault() {} });
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  assert.equal(radios(mounts.submission, 'lesson-feedback-submission', 'homework')[3].checked, true, 'unsent rating kept');
+  assert.equal(textarea(mounts.submission, 'lesson-feedback-submission-grows').value, 'More examples', 'unsent text kept');
+  const popcorn = radios(mounts.submission, 'lesson-feedback-submission', 'popcorn');
+  assert.ok(popcorn.every(radio => radio.disabled), 'the rating just saved is locked');
+  assert.equal(popcorn[2].checked, true, 'and shows the saved value, not the unsent one');
+});
+
+test('signed out before the assignment resolves: both mounts say to sign in', async () => {
+  // What post.html and course-document-player.html throw when Spring answered 401/403.
+  const resolveAssignmentId = async () => {
+    throw Object.assign(new Error('Could not resolve backend assignment ID. Please log in and refresh.'), { status: 401 });
+  };
+  const { mounts, feedback } = start(stubApi(), resolveAssignmentId);
+  await feedback.ready;
+
+  assert.deepEqual(texts(mounts.lesson), [MESSAGES.signIn]);
+  assert.deepEqual(texts(mounts.submission), [MESSAGES.signIn]);
+});
+
 test('a failed first load is retried at submit time', async () => {
   let attempts = 0;
   const resolveAssignmentId = async () => {
