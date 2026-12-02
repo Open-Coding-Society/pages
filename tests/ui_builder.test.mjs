@@ -12,6 +12,7 @@ import '../_projects/systems/ui-builder/tests/export.test.mjs';
 import '../_projects/systems/ui-builder/tests/blocks-live.test.mjs';
 import '../_projects/systems/ui-builder/tests/blocks-project.test.mjs';
 import '../_projects/systems/ui-builder/tests/canvas-bridge.test.mjs';
+import '../_projects/systems/ui-builder/tests/canvas-text-edit.test.mjs';
 import '../_projects/systems/ui-builder/tests/canvas.test.mjs';
 import '../_projects/systems/ui-builder/tests/draft-store.test.mjs';
 import '../_projects/systems/ui-builder/tests/editor-app.test.mjs';

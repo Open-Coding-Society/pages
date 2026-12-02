@@ -21,7 +21,7 @@ Dir.mktmpdir("course-landing-") do |source|
   FileUtils.cp(File.join(ROOT, "_includes/themes/minima/header.html"),
                File.join(source, "_includes/themes/minima/header.html"))
   FileUtils.mkdir_p(File.join(source, "_includes/player-pages"))
-  %w[course-document-player.html course-lessons.html course-nav.html course-title.html lesson-sidebar-nav.html lesson-topbar.html lesson-modals.html announcement_chat.html].each do |name|
+  %w[course-document-player.html course-lessons.html course-nav.html course-title.html lesson-sidebar-nav.html lesson-topbar.html lesson-modals.html announcement_chat.html ocs_calendar_ticker.html ocs_calendar_card_data.html].each do |name|
     FileUtils.cp(File.join(PROJECT, "_includes", name), File.join(source, "_includes"))
   end
   %w[blog-catalog.html post_list_image_card.html blog-reader.html].each do |name|
@@ -98,6 +98,17 @@ Dir.mktmpdir("course-landing-") do |source|
     assert(home.scan('id="announcementChat"').size == 1, "#{course} has exactly one announcement chat")
     assert(home.include?("data-course=\"#{course}\"") && home.include?('data-hook="calendar"'),
            "#{course} retains its course-specific announcements and calendar")
+    ticker = home.index("data-ocs-calendar-ticker data-course=\"#{course}\"")
+    assert(ticker && ticker < home.index('id="announcementChat"'),
+           "#{course} shows its own calendar ticker above the announcements")
+    chat = Nokogiri::HTML(home).at_css("#announcementChat")
+    assert(chat.at_css(".chat-header").nil?, "#{course} has no announcements header box")
+    assert(chat["aria-label"] == "#{course.upcase} Announcements",
+           "#{course} announcements keep their name for screen readers")
+    tools = chat.at_css('[data-hook="calendar-tools"]')
+    assert(tools&.at_css('a.ocs__btn[href="/preview/student/calendar"] > i.fa-calendar') &&
+           tools.at_css("#announcementChatStatusPill"),
+           "#{course} hands its calendar button and connection pill to the week calendar's row")
     assert(!home.include?('class="timeline-container"'), "#{course} has no duplicate sprint timeline")
     assert(!home.include?('id="lesson-pager"'), "#{course} home has no lesson pager")
     assert(home.scan('data-course-entry ').size == 1 &&

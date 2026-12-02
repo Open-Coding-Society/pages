@@ -1,9 +1,11 @@
 @import "open-coding/mixins/variables";
 @import "open-coding/elements/buttons/tokens";
+@import "open-coding/mixins/viewer";
 
 .document-reader {
   position: fixed;
   inset: 80px 0 0;
+  top: var(--page-viewer-top, 80px);
   z-index: 900;
   display: flex;
   flex-direction: column;
@@ -13,17 +15,13 @@
   [hidden] { display: none !important; }
 
   &__toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.5rem 1rem;
-    background: var(--panel);
-    border-bottom: 1px solid var(--ui-border);
+    @include viewer-toolbar;
     .ocs__input { width: auto; min-width: 8rem; }
     .ocs__links { gap: 0.25rem; }
     p { margin: 0; }
   }
+  &__toolbar-label { font-weight: 600; }
+  &__microblog { margin-left: auto; }
   // Review circle: in front of the current document in navigation.
   .document-reader__complete.ocs__btn {
     width: 2rem;
@@ -66,6 +64,10 @@
     min-height: 0;
     background: var(--panel);
     border-right: 1px solid var(--ui-border);
+  }
+  &--viewer-focused {
+    .document-reader__toolbar, .document-reader__sidebar, .ocs__pager[data-reader-pager] { display: none; }
+    .document-reader__panes { grid-template-columns: minmax(0, 1fr); }
   }
   // Collapsed navigation still names the current document, with its review circle.
   &__current {
@@ -170,10 +172,10 @@
       width: 100%;
       // OCS small controls have a fixed height; lesson titles must wrap.
       height: auto;
-      min-height: 28px;
+      min-height: 24px;
       white-space: normal;
       text-align: left;
-      padding: 0.5rem;
+      padding: 0.2rem 0.4rem;
     }
     .document-reader__check { font-size: 0.75rem; }
     .document-reader__active {
@@ -215,6 +217,8 @@
       border-bottom: 1px solid var(--ui-border);
     }
     &__main { flex: 1; padding: 0.75rem; }
-    &__toolbar { padding: 0.5rem; font-size: 0.9rem; }
+    &__toolbar { justify-content: center; padding: 0.5rem; font-size: 0.9rem; }
+    &__toolbar-label { display: none; }
+    &__microblog { margin-left: 0; }
   }
 }

@@ -49,3 +49,18 @@ test('imageFromClipboard finds a pasted image among other clipboard items', () =
   assert.equal(imageFromClipboard({ files: [png] }), png);
   assert.equal(imageFromClipboard(null), null);
 });
+
+test('excerpts and search results leave out /dm’s file markers too', () => {
+  assert.equal(stripChatMarkers('[[files:f~plan.pdf~5]] here it is'), 'here it is');
+  assert.equal(replyExcerpt('[[files:f~plan.pdf~5;d~site~3~120]] see this'), 'see this');
+});
+
+test('excerpts and search results leave out /dm’s code blocks', () => {
+  assert.equal(stripChatMarkers('[[code:python|print(%22hi%22)%0A]] try this'), 'try this');
+  assert.equal(replyExcerpt('[[reply:9|Bob|hey]] [[code:java|int x = 1;]] like this?'), 'like this?');
+});
+
+test('excerpts and search results leave out /dm’s pin and unpin messages', () => {
+  assert.equal(stripChatMarkers('[[pin:401]]'), '');
+  assert.equal(replyExcerpt('[[unpin:g7]] '), '');
+});

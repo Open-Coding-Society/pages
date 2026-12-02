@@ -2,7 +2,7 @@
 layout: post
 microblog: true
 title: OCS Intelligence LLM
-description:
+description: A live, OpenAI-compatible coding API for every OCS student, served from donated GTX 1070s, with a 29-node Mac mini pool ready to become the next layer.
 permalink: "/capstone/ocs-intelligence/"
 year: 2026-2027
 capstone_project:
@@ -10,7 +10,7 @@ capstone_project:
   school_year: "2026-2027"
   title: "OCS Intelligence LLM"
   image: "/images/capstone/ocs-intelligence.png"
-  description: "A generously donated 8× GTX 1070 rack becomes a shared open-weight LLM for OCS: live access from student harnesses, every student in mind, electricity as the only ongoing cost."
+  description: "Donated GTX 1070 rigs serve open-weight coding models to every OCS student through one OpenAI-compatible API, and a 29-node Mac mini pool is set up for what comes next."
   team: "Nikhil Maturi, Adi Katre, Mihir Bapat, Yash Parikh, Anvay Vahia, Yash Patil"
 ---
 <!-- markdownlint-capture -->
@@ -18,68 +18,163 @@ capstone_project:
 {% assign data = site.data.ocs_intelligence_infograph %}
 {% assign topic = data.Topics[0] %}
 {% assign gift = data.donation %}
+{% assign now = data.current %}
 
 <div class="ocs-intelligence-infograph">
   <div class="ocs-intelligence-header">
-    <div class="ocs__badge">Design-Based Research Capstone</div>
+    <div class="ocs__badge">Design-Based Research Capstone · updated {{ now.asOf }}</div>
     <h1 class="ocs-intelligence-title">{{ data.Title }}</h1>
     <p class="ocs__description">{{ data.Description }}</p>
   </div>
 
-  {% assign current_stage = page.ocs_stage | default: "" %}
-{% assign overview_url = "/capstone/ocs-intelligence/" %}
+  <nav class="ocs__nav-grid" aria-label="OCS Intelligence LLM implementation phases">
+    <a href="{{ site.baseurl }}/capstone/ocs-intelligence/" class="ocs__nav-card is-active" aria-current="page">
+      <span class="ocs__nav-card-kicker">Story</span>
+      <span class="ocs__nav-card-title">Overview</span>
+    </a>
+    {% for stage in data.stages %}
+    <a href="{{ site.baseurl }}/capstone/ocs-intelligence/{{ stage.slug }}/" class="ocs__nav-card">
+      <span class="ocs__nav-card-kicker">{{ stage.navKicker }}</span>
+      <span class="ocs__nav-card-title">{{ stage.navLabel }}</span>
+    </a>
+    {% endfor %}
+  </nav>
 
+  <section class="ocs__card" aria-labelledby="ocs-now">
+    <p class="ocs-intelligence-gift-kicker">Where it stands · {{ now.asOf }}</p>
+    <h2 id="ocs-now" class="ocs__section-title">A live API, and a pool ready for what's next</h2>
+    <p class="ocs__text ocs__lead">{{ now.lead }}</p>
+    <div class="ocs__stats">
+      {% for stat in now.stats %}
+      <div class="ocs__stat">
+        <span class="ocs__stat-value">{{ stat.value }}</span>
+        <span class="ocs__stat-label">{{ stat.label }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="ocs-intelligence-tech-stack" aria-label="Phase status">
+      {% for phase in now.phases %}
+      <span class="ocs__status-pill ocs__status-pill--{{ phase.tone }}">{{ phase.name }}: {{ phase.state }}</span>
+      {% endfor %}
+    </div>
+    <h3 class="ocs__diagram-title">Still open</h3>
+    <ul class="ocs__text">
+      {% for item in now.open %}
+      <li>{{ item }}</li>
+      {% endfor %}
+    </ul>
+  </section>
 
-<nav class="ocs__nav-grid" aria-label="OCS Intelligence LLM implementation phases">
-  <a
-    href="{{ site.baseurl }}{{ overview_url }}"
-    class="ocs__nav-card{% if current_stage == '' %} is-active{% endif %}"
-    {% if current_stage == '' %}aria-current="page"{% endif %}
-  >
-    <span class="ocs__nav-card-kicker">Story</span>
-    <span class="ocs__nav-card-title">Overview</span>
-  </a>
-  {% for stage in data.stages %}
-  <a
-    href="{{ site.baseurl }}/capstone/ocs-intelligence/{{ stage.slug }}/"
-    class="ocs__nav-card{% if current_stage == stage.slug %} is-active{% endif %}"
-    {% if current_stage == stage.slug %}aria-current="page"{% endif %}
-  >
-    <span class="ocs__nav-card-kicker">{{ stage.navKicker }}</span>
-    <span class="ocs__nav-card-title">{{ stage.navLabel }}</span>
-  </a>
-  {% endfor %}
-</nav>
+  <section class="ocs__card" aria-labelledby="ocs-path">
+    <h2 id="ocs-path" class="ocs__section-title">How a request travels today</h2>
+    <p class="ocs__text">One base URL and one key. The EC2 gateway checks the key and holds a short wait line for each model, so a GPU only receives work it can start right away. Requests then cross NetBird to whichever rig serves that model, and tokens stream back the same way. The Mac mini pool (dashed) is set up but not yet in this path.</p>
+    <div class="ocs-intelligence-scroll">
+      <svg class="ocs-intelligence-svg" viewBox="0 0 780 430" role="img" aria-labelledby="ocs-path-svg-title ocs-path-svg-desc">
+        <title id="ocs-path-svg-title">OCS Intelligence request path, December 2026</title>
+        <desc id="ocs-path-svg-desc">Students' coding tools send HTTPS requests to the EC2 gateway at ai.opencodingsociety.com, which checks the key and queues per model, then forwards over NetBird to Rig 1 (qwen3.8 on four GPUs and Bonsai on one GPU) or Rig 2 (qwen3.6 mixture of experts on nine GPUs). The 29-node Mac mini pool is provisioned but not yet in the path.</desc>
+        <defs>
+          <marker id="ocs-path-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="svg-arrowhead" d="M0 0 L10 5 L0 10 z"/></marker>
+          <marker id="ocs-path-arrow-soft" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="svg-arrowhead--soft" d="M0 0 L10 5 L0 10 z"/></marker>
+        </defs>
 
+        <rect class="svg-box" x="20" y="34" width="170" height="196" rx="14"/>
+        <text class="svg-kicker" x="36" y="58">STUDENTS · ANYWHERE</text>
+        <text class="svg-strong" x="36" y="80">Their own tools</text>
+        <text class="svg-muted" x="36" y="104">VS Code + Copilot</text>
+        <text class="svg-muted" x="36" y="124">Copilot CLI · Aider</text>
+        <text class="svg-muted" x="36" y="144">Open WebUI (browser)</text>
+        <text class="svg-muted" x="36" y="164">any OpenAI client</text>
+        <text class="svg-muted" x="36" y="208">one shared student key</text>
+
+        <path class="svg-line" d="M190 100 H238" marker-end="url(#ocs-path-arrow)"/>
+        <text class="svg-muted" x="194" y="92">HTTPS</text>
+        <path class="svg-line svg-line--soft" d="M240 170 H192" marker-end="url(#ocs-path-arrow-soft)"/>
+        <text class="svg-muted" x="196" y="188">stream</text>
+
+        <rect class="svg-box svg-box--accent" x="240" y="34" width="200" height="196" rx="14"/>
+        <text class="svg-kicker" x="256" y="58">AWS EC2 · PUBLIC</text>
+        <text class="svg-strong" x="256" y="80">ai.opencodingsociety.com</text>
+        <text class="svg-muted" x="256" y="104">Nginx: TLS, /v1 split</text>
+        <text class="svg-muted" x="256" y="128">Admission gateway:</text>
+        <text class="svg-muted" x="256" y="148">· checks the key</text>
+        <text class="svg-muted" x="256" y="168">· one wait line per model</text>
+        <text class="svg-muted" x="256" y="188">· 429 + retry time when full</text>
+        <text class="svg-muted" x="256" y="208">· keep-alives while waiting</text>
+
+        <rect class="svg-zone" x="466" y="12" width="304" height="290" rx="16"/>
+        <text class="svg-kicker" x="480" y="30">NETBIRD · PRIVATE OVERLAY</text>
+
+        <path class="svg-line" d="M440 100 H488" marker-end="url(#ocs-path-arrow)"/>
+        <path class="svg-line" d="M440 196 H462 V236 H488" marker-end="url(#ocs-path-arrow)"/>
+
+        <rect class="svg-box svg-box--accent" x="490" y="42" width="268" height="138" rx="14"/>
+        <text class="svg-kicker" x="506" y="64">RIG 1 · DONATED · 8× GTX 1070</text>
+        <text class="svg-strong" x="506" y="86">Orchestrator: model → worker</text>
+        <text class="svg-muted" x="506" y="110">qwen3.8:27b · 4 GPUs</text>
+        <text class="svg-muted" x="506" y="130">bonsai2.5:27b · 1 GPU · 81,920 ctx</text>
+        <text class="svg-muted" x="506" y="150">llama.cpp workers, GPUs pinned</text>
+        <text class="svg-muted" x="506" y="170">3 GPUs free</text>
+
+        <rect class="svg-box" x="490" y="196" width="268" height="94" rx="14"/>
+        <text class="svg-kicker" x="506" y="218">RIG 2 · 9× GTX 1070</text>
+        <text class="svg-strong" x="506" y="240">qwen3.6:35b-a3b</text>
+        <text class="svg-muted" x="506" y="262">mixture of experts on all 9 GPUs</text>
+        <text class="svg-muted" x="506" y="280">~27.7 tokens/s</text>
+
+        <rect class="svg-box svg-box--planned" x="240" y="330" width="530" height="86" rx="14"/>
+        <text class="svg-kicker" x="256" y="354">MAC MINI POOL · 29 NODES · READY</text>
+        <text class="svg-strong" x="256" y="376">Provisioned December 1. Not in the request path yet.</text>
+        <text class="svg-muted" x="256" y="398">Next: a Ray cluster across the Minis, then a routing and context layer</text>
+        <path class="svg-line svg-line--soft" d="M624 330 V296" marker-end="url(#ocs-path-arrow-soft)"/>
+        <text class="svg-muted" x="632" y="318">next</text>
+      </svg>
+    </div>
+    <p class="ocs-intelligence-scroll-hint">Scroll sideways to see the whole diagram.</p>
+    <p class="ocs__text">Measured on November 30: a public Bonsai request generated at about 15 tokens/s (before its context was expanded), and on the expanded profile a 20,512-token prompt streamed back correctly after a prefill of about 74 tokens/s. qwen3.8:27b generates at 8.7 tokens/s, slower than our baseline; that is the main open performance issue.</p>
+  </section>
+
+  <section class="ocs__card" aria-labelledby="ocs-since">
+    <h2 id="ocs-since" class="ocs__section-title">{{ data.since.title }}</h2>
+    <ol class="ocs-intelligence-log">
+      {% for item in data.since.items %}
+      <li>
+        <span class="ocs-intelligence-log-date">{{ item.date }}</span>
+        <p class="ocs-intelligence-log-body"><strong>{{ item.title }}</strong>{{ item.body }}</p>
+      </li>
+      {% endfor %}
+    </ol>
+    <div class="ocs__links ocs__links--wide">
+      <a class="ocs__btn accent fill" href="{{ site.baseurl }}/capstone/ocs-intelligence/phase-3/">Phase 3: the Mac mini pool</a>
+      <a class="ocs__btn" href="{{ site.baseurl }}/capstone/ocs-intelligence/phase-2/updates/2026-11-30/">Phase 2 update: Bonsai and coding agents</a>
+    </div>
+  </section>
 
   <div class="ocs__card">
     <p class="ocs-intelligence-gift-kicker">{{ data.problemStatement.kicker }}</p>
     <h3 class="ocs__section-title">{{ data.problemStatement.title }}</h3>
     <p class="ocs__text ocs__lead">{{ data.problemStatement.body }}</p>
-    <div class="ocs__diagram" role="img" aria-label="Comparison: a paid AI subscription serves one seat, versus OCS Intelligence LLM which serves every student off donated hardware.">
-      <svg viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font-family:inherit;">
-        <rect x="8" y="8" width="270" height="204" rx="14" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.14)"/>
-        <text x="143" y="34" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">Paid subscription</text>
-        <rect x="125" y="70" width="36" height="30" rx="4" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="2"/>
-        <path d="M132 70 v-14 a11 11 0 0 1 22 0 v14" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="2"/>
-        <circle cx="143" cy="85" r="3" fill="rgba(255,255,255,0.65)"/>
-        <text x="143" y="138" text-anchor="middle" fill="#fff" font-size="20" font-weight="800">~$20/mo</text>
-        <text x="143" y="160" text-anchor="middle" fill="rgba(255,255,255,0.65)" font-size="12">one seat</text>
-        <text x="143" y="196" text-anchor="middle" fill="rgba(255,255,255,0.55)" font-size="12">Can't pay? No help.</text>
+    <svg class="ocs-intelligence-svg" viewBox="0 0 640 220" role="img" aria-label="Comparison: a paid AI subscription serves one seat, versus OCS Intelligence LLM which serves every student off donated hardware.">
+      <rect class="svg-box" x="8" y="8" width="270" height="204" rx="14"/>
+      <text class="svg-strong" x="143" y="34" text-anchor="middle">Paid subscription</text>
+      <rect class="svg-icon" x="125" y="70" width="36" height="30" rx="4"/>
+      <path class="svg-icon" d="M132 70 v-14 a11 11 0 0 1 22 0 v14"/>
+      <circle class="svg-icon-fill" cx="143" cy="85" r="3"/>
+      <text class="svg-big" x="143" y="138" text-anchor="middle">~$20/mo</text>
+      <text class="svg-muted" x="143" y="160" text-anchor="middle">one seat</text>
+      <text class="svg-muted" x="143" y="196" text-anchor="middle">Can't pay? No help.</text>
 
-        <text x="320" y="93" text-anchor="middle" fill="rgba(255,255,255,0.5)" font-size="22">→</text>
+      <text class="svg-muted" x="320" y="93" text-anchor="middle">→</text>
 
-        <rect x="362" y="8" width="270" height="204" rx="14" fill="rgba(255,255,255,0.07)" stroke="rgba(255,255,255,0.28)"/>
-        <text x="497" y="34" text-anchor="middle" fill="#fff" font-size="15" font-weight="700">OCS Intelligence LLM</text>
-        <rect x="468" y="70" width="10" height="30" rx="2" fill="rgba(255,255,255,0.65)"/>
-        <rect x="484" y="70" width="10" height="30" rx="2" fill="rgba(255,255,255,0.65)"/>
-        <rect x="500" y="70" width="10" height="30" rx="2" fill="rgba(255,255,255,0.65)"/>
-        <rect x="516" y="70" width="10" height="30" rx="2" fill="rgba(255,255,255,0.65)"/>
-        <text x="497" y="138" text-anchor="middle" fill="#fff" font-size="20" font-weight="800">Shared compute</text>
-        <text x="497" y="160" text-anchor="middle" fill="rgba(255,255,255,0.65)" font-size="12">every student</text>
-        <text x="497" y="196" text-anchor="middle" fill="rgba(255,255,255,0.55)" font-size="12">Donated GPUs, shared.</text>
-      </svg>
-    </div>
+      <rect class="svg-box svg-box--accent" x="362" y="8" width="270" height="204" rx="14"/>
+      <text class="svg-strong" x="497" y="34" text-anchor="middle">OCS Intelligence LLM</text>
+      <rect class="svg-icon-fill" x="468" y="70" width="10" height="30" rx="2"/>
+      <rect class="svg-icon-fill" x="484" y="70" width="10" height="30" rx="2"/>
+      <rect class="svg-icon-fill" x="500" y="70" width="10" height="30" rx="2"/>
+      <rect class="svg-icon-fill" x="516" y="70" width="10" height="30" rx="2"/>
+      <text class="svg-big" x="497" y="138" text-anchor="middle">Shared compute</text>
+      <text class="svg-muted" x="497" y="160" text-anchor="middle">every student</text>
+      <text class="svg-muted" x="497" y="196" text-anchor="middle">Donated GPUs, shared.</text>
+    </svg>
   </div>
 
   <div class="ocs__card ocs-intelligence-gift">
@@ -98,48 +193,17 @@ capstone_project:
   </div>
 
   <div class="ocs__card">
-    <h3 class="ocs__section-title">How this works</h3>
-    <p class="ocs__text">Two pictures: the path from gift to classroom service, and how a student actually reaches it.</p>
-    <div class="ocs__diagram-stack">
-      <div class="ocs__diagram-block">
-        <h4 class="ocs__diagram-title">From donation to implementation phases</h4>
-        <div class="ocs__diagram">
-          <pre class="mermaid">flowchart TD
-          A[8x GTX 1070 rack] --> P0[Phase 0]
-          P0 --> P01[Problem and RQs]
-          P0 --> P02[Literature review]
-          P0 --> P03[Pick a model]
-          P01 --> H0[Phase 0 handoff]
-          P02 --> H0
-          P03 --> H0
-          H0 --> P1[Phase 1]
-          P1 --> P11[Build rack]
-          P1 --> P12[Ollama llama.cpp]
-          P1 --> P13[Stream and keys]
-          P11 --> H1[Phase 1 service]
-          P12 --> H1
-          P13 --> H1
-          H1 --> P2[Phase 2]
-          P2 --> P21[Deploy service]
-          P2 --> P22[Monitor load]
-          P2 --> P23[Every student in]
-          P2 --> P3[Phase 3]
-          P3 --> P31[Mac mini provisioning]
-          P3 --> P32[Node identity and networking]
-          P3 --> P33[Shared package cache]</pre>
-        </div>
-      </div>
-      <div class="ocs__diagram-block">
-        <h4 class="ocs__diagram-title">How a student reaches the model</h4>
-        <div class="ocs__diagram">
-          <pre class="mermaid">flowchart TD
-          A[Student at school or home] --> B[Authenticated OCS API]
-          B --> C[Broker and request queue]
-          C --> D[Mini prepares session context]
-          D --> E[GPU worker generates answer]
-          E --> F[Stream returned to student]</pre>
-        </div>
-      </div>
+    <h3 class="ocs__section-title">{{ data.stages | size }} phases, one promise</h3>
+    <p class="ocs__text">The tabs are the implementation path. First we named the problem and picked a direction. Then the gift became a live service, and that service now has to hold up for a whole class. Phase 3 set up the Mac mini pool that will carry the next layer of the system.</p>
+    <div class="ocs__nav-grid ocs__nav-grid--in-card">
+      {% for stage in data.stages %}
+      <a href="{{ site.baseurl }}/capstone/ocs-intelligence/{{ stage.slug }}/" class="ocs__nav-card">
+        <span class="ocs__status">{{ stage.navKicker }} · {{ stage.status }}</span>
+        <h2 class="ocs__nav-card-title">{{ stage.title }}</h2>
+        <p class="ocs__text">{{ stage.summary }}</p>
+        <span class="ocs__nav-card-cta">Open this phase</span>
+      </a>
+      {% endfor %}
     </div>
   </div>
 
@@ -149,6 +213,25 @@ capstone_project:
       <p class="ocs__text ocs__lead">{{ data.implementation.introduction }}</p>
       <div class="ocs__diagram">
         <pre class="mermaid">{{ data.implementation.diagram | escape }}</pre>
+      </div>
+    </div>
+    <div class="ocs__card">
+      <h3 class="ocs__section-title">{{ data.visionProgress.title }}</h3>
+      <p class="ocs__text">{{ data.visionProgress.note }}</p>
+      <div class="ocs__table-wrap">
+        <table class="ocs__table ocs-intelligence-prose-table">
+          <thead>
+            <tr><th scope="col">Part of the vision</th><th scope="col">Where it is</th></tr>
+          </thead>
+          <tbody>
+            {% for row in data.visionProgress.rows %}
+            <tr>
+              <td>{{ row.part }}</td>
+              <td><span class="ocs__status-pill ocs__status-pill--{{ row.tone }}">{{ row.state }}</span> {{ row.detail }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
     </div>
     {% for section in data.implementation.sections %}
@@ -184,21 +267,6 @@ capstone_project:
     {% endif %}
   </div>
   {% endfor %}
-
-  <div class="ocs__card">
-    <h3 class="ocs__section-title">{{ data.stages | size }} phases, one promise</h3>
-    <p class="ocs__text">The tabs are the implementation path. First we name the problem and pick a direction. Then the gift becomes a live service. Then that service has to survive a class. Phase 3 records our recent architecture work preparing the Mac mini pool.</p>
-    <div class="ocs__nav-grid ocs__nav-grid--in-card">
-      {% for stage in data.stages %}
-      <a href="{{ site.baseurl }}/capstone/ocs-intelligence/{{ stage.slug }}/" class="ocs__nav-card">
-        <span class="ocs__status">{{ stage.navKicker }} · {{ stage.status }}</span>
-        <h2 class="ocs__nav-card-title">{{ stage.title }}</h2>
-        <p class="ocs__text">{{ stage.summary }}</p>
-        <span class="ocs__nav-card-cta">Open this phase</span>
-      </a>
-      {% endfor %}
-    </div>
-  </div>
 
   <div class="ocs__card">
     <h3 class="ocs__section-title">Team split</h3>
@@ -298,7 +366,7 @@ capstone_project:
 
   <div class="ocs__card">
     <h3 class="ocs__section-title">Two rigs</h3>
-    <p class="ocs__text">The donated production rack is the student-facing gift. A second box holds experiments so the class path stays calm.</p>
+    <p class="ocs__text">The donated production rack carries the student-facing models. The second rig is where experiments run, and since October 29 it also serves one public model through the same gateway.</p>
     <div class="ocs__split">
       {% for rig in data.rigs %}
       <div class="ocs__visual">
