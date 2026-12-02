@@ -54,6 +54,26 @@ test('microblog writes enforce cooldown, persistence, pending requests, and serv
     }
 });
 
+test('microblog write errors include the server validation message', async () => {
+    const limiter = await load();
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+        getItem: () => null,
+        setItem() {}
+    } });
+    try {
+        await assert.rejects(
+            limiter.withMicroblogRateLimit(async () => ({
+                status: 400,
+                ok: false,
+                text: async () => JSON.stringify({ message: 'Content is limited to 280 characters.' })
+            })),
+            /HTTP error! status: 400 — Content is limited to 280 characters\./
+        );
+    } finally {
+        delete globalThis.localStorage;
+    }
+});
+
 test('all API writes share the limiter while reads remain available', async () => {
     const limiterUrl = `data:text/javascript;base64,${Buffer.from(source).toString('base64')}#api`;
     const apiSource = (await readFile(new URL('../assets/js/api/microblog.js', import.meta.url), 'utf8'))

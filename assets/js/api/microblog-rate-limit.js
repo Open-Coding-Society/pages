@@ -28,6 +28,22 @@ export class MicroblogRateLimitError extends Error {
     }
 }
 
+async function errorMessage(response) {
+    const text = await response.text();
+    if (!text) return `HTTP error! status: ${response.status}`;
+
+    try {
+        const body = JSON.parse(text);
+        const detail = body?.message || body?.error || body?.detail
+            || (typeof body === 'string' ? body : '');
+        return detail
+            ? `HTTP error! status: ${response.status} — ${detail}`
+            : `HTTP error! status: ${response.status}`;
+    } catch {
+        return `HTTP error! status: ${response.status} — ${text}`;
+    }
+}
+
 export async function withMicroblogRateLimit(write) {
     const attempt = async () => {
         const stored = Number(useStorage(storage => storage.getItem(storageKey)));
@@ -50,7 +66,7 @@ export async function withMicroblogRateLimit(write) {
                 if (Number.isFinite(deadline)) rememberDeadline(deadline);
                 throw new MicroblogRateLimitError(Math.max(1, Math.ceil((nextWriteAt - Date.now()) / 1000)));
             }
-            if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+            if (!response.ok) throw new Error(await errorMessage(response));
             return await response.json();
         } finally {
             pending = false;

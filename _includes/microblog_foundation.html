@@ -203,7 +203,8 @@ window.handleGuestSignup = async function(event) {
       </div>
       <div class="microblog-form-group">
         <label for="content" class="microblog-form-label"><span id="content-label-text">Content</span> <span class="required">*</span></label>
-        <textarea id="content" name="content" required></textarea>
+        <textarea id="content" name="content" maxlength="280" aria-describedby="microblog-content-count" required></textarea>
+        <small id="microblog-content-count" class="microblog-character-count" aria-live="polite">0 / 280 characters</small>
       </div>
       <!-- Survey builder: new posts only (votes point at choices by position, so
            choices can't change once people vote) -->
@@ -270,7 +271,7 @@ window.handleGuestSignup = async function(event) {
 // Imports for APIs used on this page
 import { fetchPosts, createPost, updatePost, deletePost, createReply, fetchReplies, fetchCurrentUser, setPostResolved, setReplyResolved, isStatusMarker, getResolution, getReplyResolution, normalizeAuthorUids, postChannel, matchesViewFilter, matchesSearch, normalizeSurveyOptions, getSurveyResults, voteInSurvey, SURVEY_LIMITS } from '/assets/js/api/microblog.js';
 import { markMicroblogSeen } from '/assets/js/api/microblog-notifications.js';
-import { buildReviewUrl } from '/assets/js/api/microblog-review.js';
+import { buildReviewUrl, POST_LIMIT } from '/assets/js/api/microblog-review.js';
 
 // Default Key for New MicroBlog Posts
 const pagePermalink = '{{page.permalink}}';
@@ -454,11 +455,21 @@ function openModal({ mode, post = {} }) {
   document.getElementById('post-id').value = post.id || '';
   document.getElementById('topic-id').value = post.topicPath || pagePermalink;
   document.getElementById('content').value = post.content || '';
+  updatePostCharacterCount();
   // Surveys are added when a post is created; editing keeps the post's survey as is
   setSurveyOpen(false);
   document.getElementById('survey-builder').hidden = mode === 'edit';
   document.getElementById('content').focus();
 }
+const postContentInput = document.getElementById('content');
+const postContentCount = document.getElementById('microblog-content-count');
+function updatePostCharacterCount() {
+  const length = postContentInput.value.length;
+  postContentCount.textContent = `${length} / ${POST_LIMIT} characters`;
+  postContentCount.classList.toggle('is-over-limit', length > POST_LIMIT);
+}
+postContentInput.addEventListener('input', updatePostCharacterCount);
+
 function closeModal() {
   document.getElementById('microblog-modal').classList.add('hidden');
 }
@@ -622,13 +633,18 @@ function surveyHtml(post, user) {
 // Save Button Listner for Update and Create
 document.getElementById('microblog-form').onsubmit = async function(e) {
   e.preventDefault();
+  const id = document.getElementById('post-id').value;
+  const topicPath = document.getElementById('topic-id').value;
+  const content = document.getElementById('content').value;
+  if (content.length > POST_LIMIT) {
+    alert(`Microblog posts are limited to ${POST_LIMIT} characters. Shorten your post before saving.`);
+    postContentInput.focus();
+    return;
+  }
   const submitButton = this.querySelector('button[type="submit"]');
   if (submitButton.disabled) return;
   submitButton.disabled = true;
   submitButton.textContent = 'Saving...';
-  const id = document.getElementById('post-id').value;
-  const topicPath = document.getElementById('topic-id').value;
-  const content = document.getElementById('content').value;
   try {
     // API calls to Update and Create Posts
     if (id) {

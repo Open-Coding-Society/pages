@@ -76,7 +76,7 @@ checks permissions, and constructs a response.
 | Method | Read for These Decisions |
 | --- | --- |
 | GET | `limit`, `search`, `topicId`, `pagePath`, and `userId` select a retrieval path; the response contains `microblogs` and `count`. |
-| POST | `content` is required and limited to 280 characters; `topicId`, `topicPath`, and `data` are optional. |
+| POST | `content` is required and limited to 280 characters (not words); the Microblog editor shows this limit and blocks longer posts before sending. `topicId`, `topicPath`, and `data` are optional. |
 | PUT | An `id` is required; the post must exist, and the caller must own it or have Admin permissions. |
 | DELETE | An `id` is required; existence and ownership/Admin checks precede deletion. |
 

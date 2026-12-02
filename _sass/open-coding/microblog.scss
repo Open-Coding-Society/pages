@@ -5,6 +5,17 @@
   flex-direction: column;
 }
 
+.microblog-character-count {
+  margin-top: 0.25rem;
+  color: #cbd5e1;
+  font-size: 0.8rem;
+  text-align: right;
+}
+
+.microblog-character-count.is-over-limit {
+  color: #fca5a5;
+}
+
 .microblog-form-label {
   font-size: 1rem;
   font-weight: 500;

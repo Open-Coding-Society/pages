@@ -26,6 +26,7 @@ for (const formId of ['microblog-form', 'reply-form']) {
             await new Promise(resolve => { finish = resolve; });
         };
         vm.runInNewContext(handler, {
+            POST_LIMIT: 280,
             document: { getElementById: id => elements[id] },
             pagePermalink: '/microblog',
             createPost: write, updatePost: write, createReply: write,
@@ -79,6 +80,7 @@ test('microblog-form: saves an open survey\'s choices with a new post, and keeps
     const alerts = [];
     let surveyOptions = () => ['Monday', 'Friday'];
     vm.runInNewContext(handler, {
+        POST_LIMIT: 280,
         document: { getElementById: id => elements[id] },
         createPost: async payload => { saved.push(payload); }, updatePost: async () => {},
         activeChannel: 'chat', pageAuthors: [],
@@ -96,6 +98,42 @@ test('microblog-form: saves an open survey\'s choices with a new post, and keeps
     assert.match(alerts[0], /at least 2 choices/);
     assert.equal(elements.content.value, 'Best day?');
     assert.equal(button.disabled, false);
+});
+
+test('microblog posts longer than the API limit are rejected before sending', async () => {
+    const start = html.indexOf("document.getElementById('microblog-form').onsubmit");
+    const handler = html.slice(start, html.indexOf('\n};', start) + 3);
+    const content = { value: 'a'.repeat(281), focus() { this.focused = true; } };
+    const button = { disabled: false, textContent: 'Save' };
+    const elements = Object.fromEntries(['microblog-form', 'post-id', 'topic-id', 'content']
+        .map(id => [id, { value: id === 'content' ? content.value : '', querySelector: () => button }]));
+    let writes = 0;
+    const alerts = [];
+    vm.runInNewContext(handler, {
+        POST_LIMIT: 280,
+        postContentInput: content,
+        document: { getElementById: id => elements[id] },
+        createPost: async () => { writes++; },
+        updatePost: async () => { writes++; },
+        pagePermalink: '/microblog',
+        activeChannel: 'chat',
+        pageAuthors: [],
+        readSurveyOptions: () => null,
+        closeModal() {},
+        renderMicroblogTable() {},
+        alert: message => alerts.push(message)
+    });
+
+    await elements['microblog-form'].onsubmit({ preventDefault() {} });
+    assert.equal(writes, 0);
+    assert.match(alerts[0], /limited to 280 characters/);
+    assert.equal(content.focused, true);
+});
+
+test('the post editor shows a live counter matching the API character limit', () => {
+    assert.match(html, /id="content" name="content" maxlength="280" aria-describedby="microblog-content-count"/);
+    assert.match(html, /id="microblog-content-count"[^>]*>0 \/ 280 characters/);
+    assert.match(html, /postContentCount\.textContent = `\$\{length\} \/ \$\{POST_LIMIT\} characters`/);
 });
 
 test('surveyHtml escapes survey choices and the post id before they join the markup', () => {
