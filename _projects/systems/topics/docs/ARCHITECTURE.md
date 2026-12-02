@@ -243,7 +243,7 @@ and Jekyll build/serve. Runtime copies and converted posts are generated outputs
 not authoring locations.
 
 Lunr is a shared vendor asset. Layout, cards, buttons, chips and trees use
-shared `ocs__` grammar; the local indented SASS covers only the sticky sidebar,
+shared `ocs__` grammar; the local indented SASS covers only the sidebar filter box,
 the in-field search clear and wrapping long result text, using shared variables
 and mixins. The normal project
 build does not require a separate npm installation.

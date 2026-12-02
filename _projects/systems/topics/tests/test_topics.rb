@@ -119,22 +119,22 @@ class TopicsTest < Minitest::Test
       refute_includes browser, '<h3>Topic Filters</h3>'
       refute_includes browser, 'OR matches any selected key topic'
       refute_includes browser, 'data-topics-overview'
-      assert_includes browser, '<summary><h3 class="ocs__section-title">Topic Filter</h3></summary>'
-      assert_includes browser, '<summary><h3 class="ocs__section-title">More Categories</h3></summary>'
+      assert_includes browser, '<summary><h3>Topic Filter</h3></summary>'
+      assert_includes browser, '<summary><h3>More Categories</h3></summary>'
       primary = browser.split('<legend class="topics-browser__accessible-label">Topic Filter</legend>', 2).last.split('</fieldset>', 2).first
       secondary = browser.split('<legend class="topics-browser__accessible-label">More Categories</legend>', 2).last.split('</fieldset>', 2).first
       assert_match(/<details[^>]*data-topics-primary[^>]*\bopen\b/, browser)
       assert_match(/<details[^>]*data-topics-secondary[^>]*\bopen\b/, browser)
       refute_includes browser, 'data-topics-nav'
       refute_includes browser, 'data-topics-shortcuts'
-      assert_includes primary, 'class="ocs__btn small accent"'
-      assert_includes secondary, 'class="ocs__btn small accent"'
+      refute_includes primary, 'class="ocs__btn'
+      refute_includes secondary, 'class="ocs__btn'
       match = browser.split('data-topics-match', 2).last.split('</p>', 2).first
       assert_match(/<button[^>]*class="ocs__btn small accent fill"[^>]*value="or"[^>]*aria-pressed="true"[^>]*disabled/, match)
       assert_match(/<button[^>]*class="ocs__btn small accent"[^>]*value="and"[^>]*aria-pressed="false"[^>]*disabled/, match)
-      assert_match(/<button[^>]*data-topics-clear[^>]*disabled[^>]*>Clear<\/button>/, match)
-      assert_match(/value="or"[^>]*>Any<\/button>/, match)
-      assert_match(/value="and"[^>]*>All<\/button>/, match)
+      assert_match(/<button[^>]*data-topics-clear[^>]*disabled[^>]*>CLEAR<\/button>/, match)
+      assert_match(/value="or"[^>]*>OR<\/button>/, match)
+      assert_match(/value="and"[^>]*>AND<\/button>/, match)
       assert_operator browser.index('data-topics-primary'), :<, browser.index('data-topics-match')
       assert_operator browser.index('data-topics-match'), :<, browser.index('<legend class="topics-browser__accessible-label">Topic Filter</legend>')
       refute_includes primary, 'data-topics-match'

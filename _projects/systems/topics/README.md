@@ -36,13 +36,14 @@ and lays out with `ocs__split ocs__split--aside`, one column on phones:
 
 - **Search:** a large `ocs__input large` bar across the top of the results
   column, with an in-field clear button.
-- **Sidebar:** a sticky `ocs__stack` (a `div`, not an `aside`) with a view
-  selector beside Topics and an `ocs__card` holding the Topic Filter with
-  Any/All (OR/AND) controls and More Categories.
+- **Sidebar:** the original `aside`: a view selector beside Topics and a
+  bordered filter box holding the Topic Filter (with OR/AND/CLEAR controls)
+  and More Categories, both the same outlined checklist.
 - **Intro:** a short "New to coding?" line on the landing view only; it hides
   while searching or filtering.
-- **Landing and filtered browsing:** a row of jump buttons, one per section,
-  then topic sections of `ocs__card` unit cards, two across (`ocs__grid--col2`),
+- **Landing and filtered browsing:** a row of tabs, one per section, pinned
+  under the search bar with it; choosing a tab swaps in that one section of
+  `ocs__card` unit cards, two across (`ocs__grid--col2`),
   or full width when a section has one card. Sections are the primary topics in
   YAML order, then each More Categories collection (FRQ - APCSA, CSP, DevOps…)
   by size; only documents in none of them go to Other references. A document
@@ -68,13 +69,13 @@ hidden so they do not flash before the grouped view. If loading fails, or
 JavaScript is disabled, the original document links remain available.
 
 Topic Filters keeps the original controls. Topic Filter, expanded by default,
-holds the primary topics with Any, All and Clear buttons (OR and AND); More Categories, also expanded
+holds the primary topics with OR, AND and CLEAR buttons; More Categories, also expanded
 by default, lists remaining categories with at least five documents, ordered by
 count with alphabetical ties. An already-selected category below five stays
 visible so a shared or older filter link can be cleared. Both groups are
 multi-select with document counts; search also indexes category names, so
 documents in less common categories remain discoverable.
-Clear clears only topic/category selections, not the Any/All choice;
+CLEAR clears only topic/category selections, not the OR/AND choice;
 the search X clears only the query. Each clear button is dimmed and disabled when
 its corresponding selection is empty. The View selector (Compact list, the
 default, or Cards; `?view=cards`) picks lesson dropdowns or cards inside units.

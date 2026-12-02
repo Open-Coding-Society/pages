@@ -17,49 +17,53 @@
     })(document.currentScript.parentElement);
   </script>
   <div class="ocs__split ocs__split--aside">
-    <div class="ocs__stack topics-browser__sidebar" role="region" aria-label="Browse topics">
-      <header class="ocs__links">
+    <aside class="ocs__stack" aria-label="Browse topics">
+      <header class="topics-browser__header">
         <h2>Topics</h2>
         <label class="topics-browser__accessible-label" for="topics-view">View</label>
         <select class="ocs__input" id="topics-view"><option value="list">Compact list</option><option value="cards">Cards</option></select>
       </header>
-      <div class="ocs__card ocs__stack" id="topics-filters" role="group" aria-label="Topic and category filters">
-          <details data-topics-primary open>
-            <summary><h3 class="ocs__section-title">Topic Filter</h3></summary>
+      <section aria-label="Topic filters">
+        <div class="topics-browser__filters" id="topics-filters" role="group" aria-label="Topic and category filters">
+          <details class="topics-browser__category-disclosure" data-topics-primary open>
+            <summary><h3>Topic Filter</h3></summary>
             <p class="ocs__links" role="group" aria-label="Topic and category filter controls" data-topics-match>
-              <button type="button" class="ocs__btn small accent fill" value="or" aria-pressed="true" title="Show lessons in any checked topic or category" disabled>Any</button>
-              <button type="button" class="ocs__btn small accent" value="and" aria-pressed="false" title="Show only lessons in every checked topic and category" disabled>All</button>
-              <button type="button" class="ocs__btn small accent" data-topics-clear aria-label="Clear topic and category filters" aria-controls="topics-filters" disabled>Clear</button>
+              <button type="button" class="ocs__btn small accent fill" value="or" aria-pressed="true" title="Show documents in any checked topic or category" disabled>OR</button>
+              <button type="button" class="ocs__btn small accent" value="and" aria-pressed="false" title="Show only documents in every checked topic and category" disabled>AND</button>
+              <button type="button" class="ocs__btn small accent" data-topics-clear aria-label="Clear topic and category filters" aria-controls="topics-filters" disabled>CLEAR</button>
             </p>
-            <fieldset class="ocs__links topics-browser__chips">
+            <fieldset class="topics-browser__categories topics-browser__checklist">
               <legend class="topics-browser__accessible-label">Topic Filter</legend>
               {% for category in site.data.topics_primary_categories %}
-              <label class="ocs__btn small accent" data-topics-label="{{ category[1] | escape }}"><input type="checkbox" value="{{ category[0] | escape }}"> {{ category[1] | escape }}</label>
+              <label data-topics-label="{{ category[1] | escape }}"><input type="checkbox" value="{{ category[0] | escape }}"> {{ category[1] | escape }}</label>
               {% endfor %}
             </fieldset>
           </details>
-          <details data-topics-secondary open>
-            <summary><h3 class="ocs__section-title">More Categories</h3></summary>
-            <fieldset class="ocs__links topics-browser__chips">
+          <details class="topics-browser__category-disclosure" data-topics-secondary open>
+            <summary><h3>More Categories</h3></summary>
+            <fieldset class="topics-browser__categories topics-browser__checklist">
               <legend class="topics-browser__accessible-label">More Categories</legend>
               {% for category in site.data.topics_secondary_categories %}
-              <label class="ocs__btn small accent" data-topics-label="{{ category[1] | escape }}"><input type="checkbox" value="{{ category[0] | escape }}"> {{ category[1] | escape }}</label>
+              <label data-topics-label="{{ category[1] | escape }}"><input type="checkbox" value="{{ category[0] | escape }}"> {{ category[1] | escape }}</label>
               {% endfor %}
             </fieldset>
           </details>
-      </div>
-    </div>
+        </div>
+      </section>
+    </aside>
     <div class="ocs__stack">
+      <div class="ocs__stack topics-browser__toolbar">
       <div class="topics-browser__search-input" role="search">
         <label class="topics-browser__accessible-label" for="topics-query">Search</label>
         <input class="ocs__input large" id="topics-query" type="search" placeholder="Search every lesson, topic or keyword" autocomplete="off" disabled>
         <button type="button" class="ocs__btn topics-browser__search-clear" data-topics-search-clear aria-label="Clear search" aria-controls="topics-query" disabled>&#215;</button>
       </div>
+      <div class="ocs__links" role="tablist" aria-label="Topics" data-topics-jump hidden></div>
+      </div>
       <header>
         <h2 data-topics-heading>All topics</h2>
         <p class="ocs__lead" data-topics-intro>New to coding? Start with <strong>Python</strong> or <strong>JavaScript</strong>, open a unit, and work through its lessons in number order. Practice buttons under each unit check what you learned.</p>
         <p class="ocs__lead" role="status" aria-live="polite" data-topics-status>Loading full-text search…</p>
-        <nav class="ocs__links" aria-label="Jump to a topic" data-topics-jump hidden></nav>
       </header>
       <h2 data-topics-title-heading hidden>Title matches <span data-topics-title-count></span></h2>
       <div class="ocs__stack" data-topics-results>

@@ -36,6 +36,8 @@ if (root) {
   let counts = new Map();
   // More Categories big enough to get their own section, largest first.
   let collections = [];
+  // The section whose tab is chosen; only that section is drawn.
+  let activeTab = '';
   let index;
   // A shared ?match=and link shows AND while the index loads (the buttons stay disabled).
   showMatch();
@@ -161,7 +163,7 @@ if (root) {
   // lone card takes the full width rather than half a two-column grid.
   function topicSection({ key, documents: members }, titled) {
     const section = element('section', 'ocs__stack');
-    section.id = `topic-${key.replace(/[^a-z0-9]+/g, '-')}`;
+    section.id = sectionId(key);
     if (titled) {
       const title = element('h2', 'ocs__card-header', topicName(key));
       title.append(element('span', 'ocs__status', `${members.length} lessons`));
@@ -174,15 +176,37 @@ if (root) {
     return section;
   }
 
-  // A row of buttons that jump to each section, so the landing reads as a
-  // table of contents before the long list.
-  function showJump(topics) {
+  function sectionId(key) {
+    return `topic-${key.replace(/[^a-z0-9]+/g, '-')}`;
+  }
+
+  // Tabs under the search bar, one per section: choosing one swaps the
+  // section in place instead of scrolling down a long page. The chosen tab is
+  // filled; a tab that no longer exists falls back to the first.
+  function showTabs(topics) {
+    const keys = topics.map((topic) => topic.key);
+    if (!keys.includes(activeTab)) activeTab = keys[0] || '';
     jump.hidden = topics.length < 2;
     jump.replaceChildren(...topics.map(({ key, documents: members }) => {
-      const link = element('a', 'ocs__btn small accent', `${topicName(key)} (${members.length})`);
-      link.href = `#topic-${key.replace(/[^a-z0-9]+/g, '-')}`;
-      return link;
+      const active = key === activeTab;
+      const tab = element('button', `ocs__btn small accent${active ? ' fill' : ''}`, `${topicName(key)} (${members.length})`);
+      tab.type = 'button';
+      tab.id = `${sectionId(key)}-tab`;
+      tab.value = key;
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', String(active));
+      tab.setAttribute('aria-controls', sectionId(key));
+      tab.tabIndex = active ? 0 : -1;
+      return tab;
     }));
+  }
+
+  function chooseTab(key, focus = false) {
+    activeTab = key;
+    render();
+    if (focus) jump.querySelector('[aria-selected="true"]')?.focus();
+    // Back to the top of the new section if the old one was scrolled far down.
+    if (groupList.getBoundingClientRect().top < 0) root.scrollIntoView({ block: 'start' });
   }
 
   function showFilterCounts() {
@@ -198,11 +222,7 @@ if (root) {
   function render() {
     query.value = state.query;
     view.value = state.view;
-    // A checked filter chip is filled, the grammar's chosen state.
-    filters.forEach((filter) => {
-      filter.checked = state.categories.includes(filter.value);
-      filter.closest('label').classList.toggle('fill', filter.checked);
-    });
+    filters.forEach((filter) => { filter.checked = state.categories.includes(filter.value); });
     secondaryFilters.forEach((filter) => {
       filter.closest('label').hidden = !showMoreCategory(counts.get(filter.value) || 0, filter.checked);
     });
@@ -236,10 +256,18 @@ if (root) {
       jump.hidden = true;
     } else {
       const topics = topicGroups(selected, state.categories, primary, OTHER, collections);
-      showJump(topics);
+      showTabs(topics);
       // A single chosen category is already the page heading.
       const titled = topics.length > 1 || !chosenCategory();
-      groupList.replaceChildren(...topics.map((topic) => topicSection(topic, titled)));
+      const shown = topics.filter((topic) => topic.key === activeTab);
+      groupList.replaceChildren(...shown.map((topic) => {
+        const section = topicSection(topic, titled);
+        if (topics.length > 1) {
+          section.setAttribute('role', 'tabpanel');
+          section.setAttribute('aria-labelledby', `${sectionId(topic.key)}-tab`);
+        }
+        return section;
+      }));
     }
     titleHeading.hidden = !searching || !groups.title.length;
     bodySection.hidden = !searching || !groups.body.length;
@@ -281,7 +309,7 @@ if (root) {
     const ordered = orderedDocuments(root.querySelectorAll('a[data-topics-document]'), documents);
     try {
       window.sessionStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
-        state: writeState(state), documents: ordered, scrollY: window.scrollY,
+        state: writeState(state), documents: ordered, scrollY: window.scrollY, tab: activeTab,
         openLessons: [...root.querySelectorAll('details[data-topics-lesson][open]')].map((lesson) => lesson.dataset.topicsLesson),
       }));
     } catch (error) {
@@ -296,6 +324,10 @@ if (root) {
     history.replaceState(history.state, '', url);
     const snapshot = readSnapshot(url.search);
     if (snapshot && Number.isFinite(snapshot.scrollY)) {
+      if (typeof snapshot.tab === 'string' && snapshot.tab !== activeTab) {
+        activeTab = snapshot.tab;
+        render();
+      }
       window.requestAnimationFrame(() => {
         if (Array.isArray(snapshot.openLessons)) {
           const open = new Set(snapshot.openLessons);
@@ -354,6 +386,19 @@ if (root) {
         });
       });
       view.addEventListener('change', update);
+      jump.addEventListener('click', (event) => {
+        const tab = event.target.closest('[role="tab"]');
+        if (tab) chooseTab(tab.value);
+      });
+      // Arrow keys, Home and End move between tabs, as in any tab list.
+      jump.addEventListener('keydown', (event) => {
+        const tabs = [...jump.querySelectorAll('[role="tab"]')];
+        const at = tabs.findIndex((tab) => tab.value === activeTab);
+        const next = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[event.key];
+        if (next === undefined || !tabs.length) return;
+        event.preventDefault();
+        chooseTab(tabs[(next + tabs.length) % tabs.length].value, true);
+      });
       filterClear.addEventListener('click', () => {
         filters.forEach((filter) => { filter.checked = false; });
         update();

@@ -10,84 +10,83 @@
   &--loading [data-topics-flat]
     display: none
 
-  // The filters stay beside a long list instead of scrolling away.
-  &__sidebar
-    position: sticky
-    top: $spacing-lg
-    align-self: start
-    max-height: calc(100vh - #{2 * $spacing-lg})
-    overflow-y: auto
+  // The sidebar: Topics heading and View, then the bordered filter box with
+  // the Topic Filter checklist and the More Categories chips.
+  &__header
+    display: flex
+    align-items: center
+    flex-wrap: wrap
+    gap: $spacing-sm
 
-    @media (max-width: $breakpoint-mobile)
-      position: static
-      max-height: none
-
-    > header
-      align-items: center
-
-      h2
-        margin: 0
-
-      select
-        flex: 1 1 8rem
-        width: auto
-        min-width: 0
-
-  summary
-    margin-bottom: $spacing-xs
-    cursor: pointer
-
-    h3
-      display: inline
+    h2
       margin: 0
 
-  fieldset
+    select
+      flex: 1 1 8rem
+      width: auto
+      min-width: 0
+
+  &__filters
     min-width: 0
-    margin: 0
-    padding: 0
-    border: 0
+    padding: $spacing-sm
+    border: 1px solid var(--ui-border)
+    border-radius: $radius-lg
+
+  &__category-disclosure
+    summary
+      padding: $spacing-xxs 0
+      cursor: pointer
+
+      h3
+        display: inline
+        margin: 0
+
+  &__categories
+    display: flex
+    flex-wrap: wrap
+    gap: $spacing-sm
+    min-width: 0
+    max-height: 12rem
+    padding: $spacing-sm
+    overflow-y: auto
+
+    label
+      max-width: 100%
+      overflow-wrap: break-word
+
+  // Topic Filter and More Categories share one look: an outlined box of
+  // bold checkbox labels.
+  &__checklist
+    max-height: none
+    border: 2px solid var(--ui-border)
+    border-radius: $radius-lg
+
+    label
+      padding: $spacing-xxxs
+      font-weight: 600
 
   // One font on the whole page: buttons and inputs follow the site's page
   // font (JetBrains Mono, or a student's saved theme font) instead of the
-  // grammar's own preference font, so chips and headings never mix fonts.
+  // grammar's own preference font.
   .ocs__btn,
   .ocs__input
     font-family: inherit
 
-  // Small buttons (filters, Any/All/Clear, jump row, practice) get the same
-  // slightly rounded corners as the search box and View select, not the
-  // round ends the shared small size has. Three classes, because the shared
-  // size rules are emitted after project styles.
-  .ocs__btn.small
+  // Small buttons in the results column (jump row, practice, Open lesson) get
+  // the same slightly rounded corners as the search box. Three classes,
+  // because the shared size rules are emitted after project styles.
+  [data-topics-jump] .ocs__btn.small,
+  [data-topics-results] .ocs__btn.small
     border-radius: $radius-sm
 
-  // Filters are chips: the checkbox stays for keyboards and screen readers but
-  // is not drawn, and a checked chip is filled (browser.js adds `fill`).
-  &__chips
-    gap: $spacing-xxs
-
-    label.ocs__btn
-      position: relative
-      display: inline-flex
-      align-items: center
-      height: auto
-      cursor: pointer
-
-      // Beats the display above, so low-count categories really stay hidden.
-      &[hidden]
-        display: none
-
-      &:has(input:focus-visible)
-        outline: 2px solid var(--pref-accent-color)
-        outline-offset: 2px
-
-    input
-      position: absolute
-      width: 1px
-      height: 1px
-      margin: 0
-      opacity: 0
-      pointer-events: none
+  // Search and the topic tabs stay pinned to the top of the results column,
+  // so another topic is always one click away.
+  &__toolbar
+    position: sticky
+    top: 0
+    z-index: 2
+    padding-block: $spacing-xs
+    background: var(--pref-bg-color)
 
   &__accessible-label
     position: absolute
