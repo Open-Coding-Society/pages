@@ -10,6 +10,9 @@ CSS. Start with the existing classes and composition patterns. Add project CSS
 only for an exceptional visual or interaction that the shared grammar cannot
 express yet.
 
+Use `ocs__frame` to give a grid or a `<pre>` data preview a visible dashed
+boundary. Combine it with `ocs__grid ocs__grid--card` for a framed card grid.
+
 The examples are demonstrated in [`buttons.md`](../../_projects/lessons/sass/navigation/buttons.md) for buttons,
 [`grids.md`](../../_projects/lessons/sass/navigation/grids.md) for grids, and
 [`containers.md`](../../_projects/lessons/sass/navigation/containers.md) for container composition.

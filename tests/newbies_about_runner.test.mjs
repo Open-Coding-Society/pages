@@ -52,6 +52,7 @@ test('Step 1 keeps the notebook stylesheet inside its output', async () => {
 
   const host = {
     childNodes: [],
+    style: {},
     appendChild(child) { this.childNodes.push(child); },
     attachShadow() {
       this.shadowRoot = {
@@ -74,8 +75,41 @@ test('Step 1 keeps the notebook stylesheet inside its output', async () => {
   const [stylesheet, grid] = host.shadowRoot.childNodes;
   assert.equal(stylesheet.rel, 'stylesheet');
   assert.equal(stylesheet.href, 'https://pages.opencodingsociety.com/assets/css/style.css');
-  assert.equal(grid.className, 'ocs__grid ocs__grid--card');
+  assert.equal(grid.className, 'ocs__frame');
   assert.equal(grid.textContent, 'Container for grid created!');
+});
+
+test('Step 4 puts the complete grid inside the notebook shadow root', async () => {
+  const notebook = JSON.parse(await readFile(
+    new URL('../_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb', import.meta.url)
+  ));
+  const source = notebook.cells.filter((cell) => cell.cell_type === 'code')[3].source.join('');
+  const scripts = [...source.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length, 2);
+
+  const document = {
+    createElement(tag) {
+      return {
+        tagName: tag,
+        style: {},
+        children: [],
+        appendChild(child) { this.children.push(child); },
+        attachShadow() {
+          this.shadowRoot = { children: [], append(...children) { this.children.push(...children); } };
+          return this.shadowRoot;
+        }
+      };
+    },
+    getElementById(id) { return id === 'grid_container' ? grid : null; }
+  };
+  const grid = document.createElement('div');
+  grid.before = (host) => { document.host = host; };
+  for (const script of scripts) new Function('document', script[1])(document);
+
+  assert.equal(grid.children.length, 4);
+  const [stylesheet, shadowGrid] = document.host.shadowRoot.children;
+  assert.equal(stylesheet.rel, 'stylesheet');
+  assert.equal(shadowGrid, grid);
 });
 
 for (const [lesson, filename] of [
@@ -123,10 +157,10 @@ test(`${lesson} About HTML challenges render and rerun their examples`, async ()
         } else {
           assert.equal(output.root.children.length, 4);
           if (lesson === 'OCS') {
-            assert.equal(output.root.className, 'ocs__grid ocs__grid--card');
+            assert.equal(output.root.className, 'ocs__frame ocs__grid ocs__grid--card');
           } else {
             assert.equal(output.root.style.display, 'grid');
-            assert.equal(output.root.style.gridTemplateColumns, 'repeat(auto-fill, minmax(150px, 1fr))');
+            assert.equal(output.root.style.gridTemplateColumns, 'repeat(auto-fill, minmax(200px, 1fr))');
             assert.equal(output.root.children[0].children[0].style.objectFit, 'contain');
           }
           assert.equal(output.root.children[0].children[0].src,

@@ -74,7 +74,7 @@ class CodeRunnerPlacementTest(unittest.TestCase):
         markdown = inject_code_runners(markdown, notebook, {"permalink": "/github/pages/aboutcss/"})
         self.assertEqual(4, markdown.count("{% include runners/html.html"))
         self.assertNotIn("{% include runners/ui.html", markdown)
-        self.assertIn("container.style.gridTemplateColumns = 'repeat(auto-fill, minmax(150px, 1fr))'", markdown)
+        self.assertIn("container.style.gridTemplateColumns = 'repeat(auto-fill, minmax(200px, 1fr))'", markdown)
 
     def test_a_fence_in_a_markdown_cell_stays_a_snippet_and_takes_no_runner(self):
         markdown = convert([
