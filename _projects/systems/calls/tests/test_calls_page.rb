@@ -7,7 +7,7 @@ require "tmpdir"
 # The /calls/ page from its source, rendered by Jekyll's Liquid in strict mode for each way
 # _config.yml can set it. The scripts load only when the site runs Spring and calls.enabled is
 # true; otherwise the page says calls are off and loads nothing. The strings handed to
-# CallPage are data/calls.yml, unchanged.
+# CallPage are data/calls.yml are unchanged.
 class CallsPageTest < Minitest::Test
   ROOT = File.expand_path("../../../..", __dir__)
   PROJECT = File.expand_path("..", __dir__)
