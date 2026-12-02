@@ -2,6 +2,8 @@
 // topic on the socket, and sends, edits and deletes through REST. For a direct message
 // it also keeps read state current: opening it, or a message arriving while the tab is
 // visible, marks it read and tells the navbar bell (assets/js/api/dm-notifications.js).
+// A direct message also shows a live line ("Grace is typing…", "Seen 7:42 PM"; js/live-status.js)
+// when the host provides `elements.liveStatus` and an api with `dmTyping`.
 // /dm makes one pane for the page. conversation-embed.js makes one per embedded chat,
 // which is why a pane can be read-only, use its host's wording and be destroyed.
 // Replies carry a [[reply:...]] marker at the start of their body (chat-reply.js,
@@ -20,6 +22,7 @@ import { FileViewer } from './file-viewer.js';
 import { FilesMarker } from './files-model.js';
 import { createMessageLog, withTexts } from './message-log.js';
 import { Reactions } from './reactions.js';
+import { LiveStatus } from './live-status.js';
 
 // What the pane says, worded for /dm. A host passes its own wording for any of these in
 // `texts`.
@@ -208,6 +211,11 @@ export function createThread({
     else elements.form.insertBefore(replyBar.element, elements.form.firstChild);
   }
 
+  // Only a host that has the line's element and the api calls gets it; embeds and older hosts don't.
+  const live = elements.liveStatus && typeof api.dmTyping === 'function'
+    ? new LiveStatus({ element: elements.liveStatus, api, me, lastMessage: () => log.last(), texts })
+    : null;
+
   const isOpen = (kind, id) => current?.kind === kind && current.id === id;
   const isMine = (kind, message) => message.senderKey === kinds[kind].selfKey;
 
@@ -350,6 +358,8 @@ export function createThread({
       const messages = await kinds[kind].load(id);
       if (!isOpen(kind, id)) return;
       messages.forEach(message => log.append(message, isMine(kind, message)));
+      // What was missed may now be the newest message, so "Seen" is worked out again.
+      live?.refresh();
     } catch (error) {
       console.warn('Messages: could not fetch new messages', error);
     }
@@ -480,6 +490,7 @@ export function createThread({
     pending = null;
     if (target) {
       log.updateBody(target.key, outgoing);
+      live?.refresh();
       resetEdit();
       if (hadFocus) composer.focus();
       return;
@@ -494,6 +505,8 @@ export function createThread({
     // it, so what the send answered goes on screen too (the log skips messages it has). Offline
     // nothing comes back, so fetch it.
     showSaved(kind, id, saved);
+    live?.noteSent();
+    live?.refresh();
     if (!socket.isConnected()) loadNew(kind, id);
   }
 
@@ -577,6 +590,7 @@ export function createThread({
     try {
       await kinds[kind].remove(id, message.id);
       log.markDeleted(message.key);
+      live?.refresh();
       if (editing?.key === message.key) resetEdit();
       if (kind === 'dm') {
         window.dispatchEvent(new CustomEvent('dm:message-deleted', { detail: { conversationId: id, messageId: message.id } }));
@@ -598,6 +612,8 @@ export function createThread({
     switch (change.type) {
       case 'message':
         log.append(change.message, isMine(kind, change.message));
+        // A message from someone ends their "typing…"; any message moves "Seen".
+        if (kind === 'dm') live?.messageArrived(change.message);
         if (isMine(kind, change.message)) break;
         // Arriving in the conversation you are looking at means you have read it. A
         // group advances its read marker the same way a DM does, or a message received
@@ -611,9 +627,11 @@ export function createThread({
         break;
       case 'edit':
         log.updateBody(change.id, change.body);
+        live?.refresh();
         break;
       case 'delete':
         log.markDeleted(change.id);
+        live?.refresh();
         if (editing?.key === change.id && pending !== 'edit') resetEdit();
         // Someone else deleting a message can change your unread count.
         if (kind === 'dm' && change.senderUid !== me.uid) window.dispatchEvent(new Event('dm:refresh-unread'));
@@ -647,7 +665,12 @@ export function createThread({
   function follow() {
     if (!current) return;
     const { kind, id } = current;
-    socket.follow(kinds[kind].topic(id), event => handleEvent(kind, id, event));
+    const topic = kinds[kind].topic(id);
+    // A DM's typing and read frames come on their own topic, never mixed in with messages.
+    const status = kind === 'dm' && live
+      ? { topic: `${topic}/status`, onEvent: event => { if (isOpen(kind, id)) live.handle(event); } }
+      : null;
+    socket.follow(topic, event => handleEvent(kind, id, event), status);
   }
 
   // Called once the socket connects. A conversation opened before then asked for its
@@ -655,6 +678,7 @@ export function createThread({
   function resume() {
     if (!current) return;
     follow();
+    if (current.kind === 'dm') live?.reload();
     if (current.loaded) {
       // Reactions left or taken back while offline come after the messages that were missed.
       const { kind, id } = current;
@@ -691,6 +715,8 @@ export function createThread({
     setHeading(title, subtitle);
     resetEdit();
     follow();
+    if (kind === 'dm') live?.open(id);
+    else live?.close();
     log.showEmpty(text.loading);
     load(kind, id, ticket);
     return true;
@@ -714,6 +740,7 @@ export function createThread({
       log.showEmpty(empty.title, empty.hint);
     }
     messages.forEach(message => log.append(message, isMine(kind, message)));
+    live?.refresh();
     // The log skips any early frame whose message the history already drew.
     const waiting = early;
     early = [];
@@ -721,7 +748,11 @@ export function createThread({
     refreshComposer();
     if (current.catchUp) loadNew(kind, id).then(() => loadReactions(kind, id, ticket));
     else loadReactions(kind, id, ticket);
-    if (kind === 'dm') markRead(id);
+    // Loaded in a hidden tab, nobody has seen it: onVisibilityChange marks it when the tab shows.
+    if (kind === 'dm') {
+      if (document.visibilityState === 'visible') markRead(id);
+      else unseenWhileHidden = true;
+    }
     if (current.reveal) log.reveal(current.reveal);
   }
 
@@ -738,6 +769,7 @@ export function createThread({
     current = null;
     early = [];
     socket.unfollow();
+    live?.close();
     setHeading(text.idleTitle, '');
     log.showEmpty(text.idleTitle, text.idleHint);
     resetEdit();
@@ -759,6 +791,7 @@ export function createThread({
     current = null;
     early = [];
     socket.unfollow();
+    live?.close();
     document.removeEventListener('visibilitychange', onVisibilityChange);
     composer?.destroy();
     composerFiles?.destroy();
@@ -814,6 +847,10 @@ export function createThread({
     elements.imageRemove?.addEventListener('click', () => {
       clearImage();
       refreshComposer();
+    });
+    // Typing in a loaded DM, not an edit and not an empty box, tells the other person.
+    composer.element.addEventListener('input', () => {
+      if (current?.kind === 'dm' && current.loaded && !editing && !composer.isEmpty()) live?.noteTyping();
     });
     composer.element.addEventListener('keydown', event => {
       if (event.key === 'Escape' && editing && pending !== 'edit') {
