@@ -1,110 +1,143 @@
-# OCS Assignments System (Submissions) Capstone Infographic
+# OCS Assignments System (Submissions) Capstone
+# Page: _posts/capstone/2026-2027/2026-08-31-submissions-capstone.md
+# Built only from shared ocs__ grammar, so all text lives here.
+# Issue statuses below are a snapshot of the board (BoardSnapshot); the live
+# board on the page is always current.
+
 Badge: "OCS Capstones › Submissions"
-Title: "OCS Assignments System"
-Description: "The goal right now is to make grading faster and more trustworthy, and to let teachers do everything they need from the Pages frontend without digging into the Spring admin views. Below are the six things we're focused on, who's working on what, and the design notes we're working from."
+Tagline: "One place to submit, grade, and review work in OCS, graded by the classroom's own AI models."
+Description: "We're making OCS grading faster, fairer, and cheaper to run. Submissions are graded by AI, first with each student's own key and then by the AI models hosted in the classroom, and teachers and graders do their review from the Pages frontend instead of the Spring admin views."
 
-# The team's GitHub project board, shown live under the header (_includes/ocs_kanban_board.html)
+Links:
+  - label: "Project board"
+    url: "https://github.com/orgs/AAApages/projects/2/views/1"
+  - label: "Team issues"
+    url: "https://github.com/AAApages/AAApages/issues"
+
+# The team's GitHub project board (_includes/ocs_kanban_board.html)
 Board:
-  url: "https://github.com/orgs/AAApages/projects/1/views/1"
+  url: "https://github.com/orgs/AAApages/projects/2/views/1"
+  title: "OCS Grade Hub, Tri 2"
 
-# Numbered in order; the workstream tags below refer to these numbers
-Priorities:
-  title: "Current priorities"
-  items:
-    - title: "Faster grading with your own AI key"
-      description: "Graders add their own Gemini key so AI grading isn't stuck waiting on one shared key."
-      owner: "Owner: <b>Aditya</b>"
-    - title: "Fix, build, and standardize lessons with CRUD"
-      description: "Add and delete operations so lessons can be cleaned up and kept consistent, instead of being patched one by one."
-      owner: "Owners: <b>Rishabh</b> (CSSE lesson) &middot; <b>Aneesh</b> (Units 1 + 2)"
-    - title: "Grading corrections from the admin page"
-      description: "Example: a CSSE object literals lesson had a nested conditionals permalink, and that wrong link got saved in the database. Resubmitting doesn't fix the record because the submission process never updates it, so admins need a way to correct it from the admin page."
-      owner: "Owners: <b>William + Nick</b> &middot; <b>Katherine + Bridget</b>"
-    - title: "Data collection for self-assessment"
-      description: "Collecting the data that self-assessment will be built on before it goes back into OCS."
-      owner: "Owner: <b>Jacob</b>"
-    - title: "Using OCS AI"
-      description: "Deciding whether grading goes through an OCS AI API or another option."
-      owner: "Owner: <b>Whole team</b> &middot; approach still being decided"
-    - title: "Aaryav's <code>omake</code>"
-      description: "Speeding up make run time. This is on the agenda for the second mentor meeting."
-      owner: "Owner: <b>Aaryav</b>"
+BoardSnapshot: "November 30, 2026"
 
-# Who's working on what
-Topics:
-  - title: "AI Grading with Your Own Key"
-    team:
-      - "Aditya"
-    tech:
-      - "#1 Faster grading"
-      - "#5 OCS AI"
-    description: "Letting each assignment be AI-graded with a key the user uploads from Gemini or Claude. Every assignment's AI grade is out of 1 point."
-    link: "/capstone/work-submission-grading/"
-    linkLabel: "View project →"
+# From the OCS team contact sheet (OCS Learning Systems (AI) row)
+Group:
+  name: "OCS Learning Systems (AI)"
+  internal: "Grades menu, Teacher Dashboard"
+  external: "Qikr, CS learning"
+  partner:
+    name: "OCS Intelligence"
+    note: "hosts them in the classroom"
+    url: "/capstone/ocs-intelligence/"
 
-  - title: "Student Grades Alongside AI Grades + Make Run Time"
-    team:
-      - "Aaryav"
-    tech:
-      - "#6 omake"
-    description: "Letting a student grade go in next to the AI grade without overwriting it. Separately, cutting down make run time with <code>omake</code>."
+Mentorship:
+  mentors: ["Mohan", "Dan Rivas"]
+  former_mentors: ["Bhargav Joshi"]
+  description: "Our mentors keep the system realistic and production-minded. Bhargav Joshi, our former mentor, helped us build a submissions system that stays reliable and is easy to use. His advice shaped how we handle AI that may not be available, keep grading workflows clear, write feedback that helps, and test before anything reaches production."
 
-  - title: "Kanban, Admin Dashboard + Student Success Insights"
-    team:
-      - "Katherine"
-      - "Bridget"
-    tech:
-      - "#3 Corrections"
-    description: "Keeping the Kanban board and this capstone page up to date, organizing the admin dashboard and the Spring backend behind it, and building Student Success Insights."
+# Current members; role comes from the contact sheet, focus is one short phrase
+Team:
+  - name: "Katherine"
+    role: "Product Owner"
+    focus: "Retrospective page, board upkeep"
+  - name: "Aditya"
+    role: "Scrum Master"
+    focus: "Personal AI keys, school AI fallback"
+  - name: "William"
+    role: "Architecture Lead"
+    focus: "House AI night grading, AI grading, admin UI"
+  - name: "Arnav"
+    role: "Architecture Lead"
+    focus: "School AI fallback plan"
+  - name: "Leon"
+    role: "Education Lead"
+    focus: "Lessons and CS learning"
+  - name: "Akshaj"
+    focus: "Grading UI and Grading Hub"
+  - name: "Jacob"
+    focus: "Grading Hub, self-assessment"
+  - name: "Bridget"
+    focus: "Lessons on the new submission setup"
+  - name: "Avantika"
+    focus: "Lesson frontmatter and submission testing"
+
+# Credited for earlier work; not tied to a current task
+PastMembers:
+  - "Aaryav"
+  - "Nick"
+  - "Aneesh"
+  - "Rishabh"
+
+# The three things the team is focused on. status is the board column at BoardSnapshot.
+Focus:
+  - title: "OCS house AI models"
+    lead: "Grade with the AI models hosted in the classroom so grading doesn't depend on paid shared keys."
+    team: ["William", "Aditya", "Arnav"]
+    points:
+      - "The OCS Intelligence team runs the classroom models and hands their output to us. We connect those models to grading."
+      - "Fallback order: <b>personal Gemini → personal Groq → school GPU model</b>. If none of them can grade a submission, it is saved for manual review."
+      - "Night grading runs from 10 PM to 6 AM. The house models are slow, so ungraded work goes through them one submission at a time, with Qwen as the main model and Gemma 4 as the backup."
+      - "No paid AI calls happen during the night window. Admins set the window and the model server, and can test the connection, from the AI Grading Queue page."
+    issues:
+      - { number: 80, title: "Night-time grading with house models", status: "In review" }
+      - { number: 72, title: "Free AI plan: school GPU fallback", status: "Ready" }
+      - { number: 77, title: "Integrate QIKR AI features", status: "Backlog" }
+
+  - title: "AI grading"
+    lead: "Make AI grades fair, consistent, and safe to rely on."
+    team: ["William", "Aditya"]
+    points:
+      - "Graders and students can connect their own AI key, so grading isn't stuck waiting on one shared key."
+      - "We made grading less harsh, and code submissions only need the code runners a student actually selects."
+      - "An AI grade and a human grade sit side by side, and neither one overwrites the other. Closed assignments stay closed."
+      - "Changes are tested before they reach students, using a pre-production copy of the system."
+    issues:
+      - { number: 83, title: "Make grading less harsh", status: "In review" }
+      - { number: 75, title: "Test AI grading features", status: "In progress" }
+      - { number: 71, title: "Code submissions: submit selected code runners", status: "Done" }
+      - { number: 76, title: "Pre-production copy of the system", status: "Backlog" }
+
+  - title: "UI for grading"
+    lead: "Teachers, graders, and students do everything from the Pages frontend."
+    team: ["Akshaj", "Jacob", "William", "Katherine"]
+    points:
+      - "The Grading Hub is one Grades section with three parts: Grade (view and predict grades), Reflect (sprint retrospectives), and Submissions (manage and grade work)."
+      - "The grading page loses its redundant widget, and its tabs are grouped and expandable so there are fewer menus to dig through."
+      - "Every slow action shows a progress bar or loader, and submission links can be clicked."
+    issues:
+      - { number: 67, title: "Grading Hub", status: "Ready" }
+      - { number: 84, title: "Fix the grading UI", status: "Ready" }
+      - { number: 69, title: "Retrospective page", status: "In progress" }
+      - { number: 79, title: "Admin UI: mentor feedback", status: "Done" }
+
+# Work that supports the three focus areas
+Supporting:
+  - title: "Lessons on the new setup"
+    team: ["Bridget", "Avantika", "Leon"]
+    description: "Moving older lessons to the new frontmatter and checking that submissions work on them. Units 1 to 4 are being revised on the new setup."
+    issues: [73, 78]
+  - title: "Self-assessment"
+    team: ["Jacob", "Katherine"]
+    description: "Collecting data for a reworked self-assessment and Sprint Reflection, before it goes back into OCS."
+    issues: [69, 81]
     link: "/capstone/analytics_selfassessment/"
-    linkLabel: "View project →"
+    linkLabel: "View project"
 
-  - title: "Admin Dashboard: Assignments by Year"
-    team:
-      - "William"
-      - "Nick"
-    tech:
-      - "#3 Corrections"
-    description: "Organizing assignments by year in the admin dashboard. There are about 20 pages of assignments from several years, so the focus is on making them easy to find and fix."
-
-  - title: "Unit 1 + 2 Teaching"
-    team:
-      - "Aneesh"
-    tech:
-      - "#2 Lessons"
-    description: "Units 1 and 2 still need to be taught. This means working out the schedule and trying a new way of teaching lessons to get more engagement. Right now the focus is the homework for Mort's data structures lesson."
-
-  - title: "Self-Assessment Rework"
-    team:
-      - "Jacob"
-    tech:
-      - "#4 Self-assessment"
-    description: "Taking self-grading out for now and reworking it, using the data being collected, before it goes back into OCS."
-    link: "/capstone/analytics_selfassessment/"
-    linkLabel: "View project →"
-
-# Design notes
-Sections:
-  - title: "Spring backend"
-    subtitle: "Design notes"
+# Design notes, mostly from mentor meetings
+Notes:
+  - title: "Grading"
     items:
-      - "The \"view grades\" page in Spring has gotten huge. Teachers would be better served by a teacher view on the frontend."
-      - "Leave the legacy pages in place rather than ripping them out."
-      - "Grading still needs a proper design before more gets built on it."
-      - "The assignment tracker spans about 20 pages across several years. Starting from scratch would be cleaner but is too much work, so we're improving what's there."
-      - "AI grading uses a rubric out of 1 point."
-      - "Add only the CRUD operations admins actually need, not every possible one."
-
-  - title: "Pages frontend"
-    subtitle: "Design notes"
+      - "Assignments move through set states: submitted, graded, in review, petition, closed. Work never moves back to an earlier state."
+      - "AI grading uses a rubric worth 1 point."
+      - "A submission is saved even when no AI model can grade it."
+  - title: "Frontend"
     items:
-      - "Submission screens for both graders and teachers."
-      - "Teachers should only ever need the frontend to do their work."
-      - "That includes starting AI grading from the frontend."
-
-  - title: "How we're working"
-    subtitle: "Design notes"
+      - "Teachers should only ever need the frontend, and that includes starting AI grading."
+      - "When someone is waiting on the system, show them progress instead of a grey button."
+      - "Show revision history the way GitHub shows changes."
+  - title: "How we work"
     items:
-      - "PRs should remove sharp edges, not add band-aids."
-      - "An AI grade and a student or grader grade should sit side by side. Neither one overwrites the other."
-      - "Fix bad data at the source. If a record is wrong, there should be an admin way to correct it."
+      - "PRs remove sharp edges instead of adding band-aids."
+      - "Fix bad data at the source, with an admin way to correct a record."
+      - "Keep production stable and test in pre-production first."

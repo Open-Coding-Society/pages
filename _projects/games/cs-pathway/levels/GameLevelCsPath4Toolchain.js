@@ -53,12 +53,15 @@ import StationVerificationTrial from './StationVerificationTrial.js';
 import { javaURI, fetchOptions } from '@assets/js/api/config.js';
 import TrailPath from './TrailPath.js';
 import PathwayScoreboard from './PathwayScoreboard.js';
+import { profilePanelOptions, scoreboardOptions } from './PathwayHud.js';
+import Present from './Present.js';
 import MacSetupCheck from './MacSetupCheck.js';
 import SystemSetupCheck from './SystemSetupCheck.js';
 import ChatHelper from './ChatHelper.js';
 import { buildChatProgress } from '../model/chatContext.js';
 import { sampleSpline, resolveCircle, clampToCorridor, roundedLoop } from '../model/splineBarriers.js';
 import { recordLevelRatio } from '../model/pathwayScores.js';
+import { stationLogosFor } from '../data/toolchainTrailLogos.js';
 import {
   STATION_STATUS,
   formatStationGlyph,
@@ -262,6 +265,7 @@ class GameLevelCsPath4Toolchain {
     this._failureBannerEl = null;
     this._panelFailureAlertEl = null;
     this._lockOverlays = {};
+    this._logoBadges = {};
     this._openTrialStationId = null;
     this._lastPastedOutput = '';
 
@@ -806,63 +810,29 @@ class GameLevelCsPath4Toolchain {
     };
 
     /**
-     * Section: toast + zone alert (self-contained, same visual language as Level 1).
+     * Section: toast + zone alert, through the shared Present helper (the
+     * Identity Forge standard): the viewer's presentation host when embedded,
+     * floating overlays only standalone. The standalone interaction prompt
+     * keeps its bottom placement, away from the top-right scoreboard.
      */
-    const createNotificationStyle = (top, zIndex) => `
-      position: fixed; top: ${top}; right: 20px;
-      z-index: ${zIndex}; pointer-events: none;
-      background: ${uiTheme.background};
-      border: 2px solid ${uiTheme.borderColor};
-      color: ${uiTheme.accentColor};
-      font-family: "Courier New", monospace;
-      font-size: 13px;
-      padding: 10px 16px; border-radius: 8px; letter-spacing: 0.6px;
-      box-shadow: ${uiTheme.boxShadow};
-      width: min(360px, 32vw); text-align: left;
-    `;
-
-    this.showToast = function (message) {
-      if (message === 'Press E to interact') return;
-      const isActiveLevel = this.gameEnv?.currentLevel === this || this.gameEnv?.gameLevel === this;
-      if (!isActiveLevel) return;
-
-      if (this._toastEl?.parentNode) this._toastEl.parentNode.removeChild(this._toastEl);
-      if (this._toastTimer) clearTimeout(this._toastTimer);
-
-      const toast = document.createElement('div');
-      toast.style.cssText = createNotificationStyle('20px', 100020);
-      toast.textContent = message;
-      document.body.appendChild(toast);
-
-      this._toastEl = toast;
-      this._toastTimer = setTimeout(() => {
-        if (toast.parentNode) toast.parentNode.removeChild(toast);
-        if (this._toastEl === toast) this._toastEl = null;
-      }, 2200);
-    };
-
-    this.setZoneAlert = function (message) {
-      const isActiveLevel = this.gameEnv?.currentLevel === this || this.gameEnv?.gameLevel === this;
-      if (!isActiveLevel) return;
-      if (!this._zoneAlertEl) {
-        const zoneAlert = document.createElement('div');
-        zoneAlert.style.cssText = createNotificationStyle('auto', 100010);
-        // Keep the interaction prompt completely away from the top-right scoreboard.
-        zoneAlert.style.bottom = '16px';
-        zoneAlert.style.right = 'auto';
-        zoneAlert.style.left = '20px';
-        zoneAlert.style.width = 'min(360px, calc(100vw - 40px))';
-        zoneAlert.style.textAlign = 'center';
-        document.body.appendChild(zoneAlert);
-        this._zoneAlertEl = zoneAlert;
-      }
-      this._zoneAlertEl.textContent = message;
-    };
-
-    this.clearZoneAlert = function () {
-      if (this._zoneAlertEl?.parentNode) this._zoneAlertEl.parentNode.removeChild(this._zoneAlertEl);
-      this._zoneAlertEl = null;
-    };
+    this.present = new Present(this, {
+      toastDuration: 2200,
+      ignoreToasts: ['Press E to interact'],
+      isActiveLevel: () => this.gameEnv?.currentLevel === this || this.gameEnv?.gameLevel === this,
+      placements: {
+        alerts: {
+          top: 'auto',
+          bottom: '16px',
+          right: 'auto',
+          left: '20px',
+          width: 'min(360px, calc(100vw - 40px))',
+          textAlign: 'center',
+        },
+      },
+    });
+    this.showToast = (message) => this.present.toast(message);
+    this.setZoneAlert = (message) => this.present.alerts(message);
+    this.clearZoneAlert = () => this.present.clearAlerts();
 
     /**
      * Section: sidebar (PLAYER PROFILE carried over + new Toolchain Trail block).
@@ -923,11 +893,12 @@ class GameLevelCsPath4Toolchain {
         },
       ],
       theme: uiTheme,
+      ...profilePanelOptions(this.gameEnv),
     };
 
     this.profilePanelView = new StatusPanel(panelConfig);
     this.profilePanelView.render();
-    this.scoreboard = new PathwayScoreboard({ currentLevelKey: 'toolchain-trail', basePath: this.gameEnv.path, mountTo: hudMount });
+    this.scoreboard = new PathwayScoreboard({ currentLevelKey: 'toolchain-trail', basePath: this.gameEnv.path, mountTo: hudMount, ...scoreboardOptions(this.gameEnv) });
     this.scoreboard.show();
     // Mac setup agent trigger: only offered when macOS is the selected OS.
     this.macSetupCheck = new MacSetupCheck();
@@ -1392,6 +1363,7 @@ class GameLevelCsPath4Toolchain {
    * Per-frame proximity detection for zone alerts (same pattern as Level 1).
    */
   update() {
+    this._syncLogoBadges();
     // Keep the padlocks glued to the stations and hide the banner while a
     // station panel is open (so it doesn't cover the panel's controls).
     if (this.failureState) {
@@ -1538,7 +1510,7 @@ class GameLevelCsPath4Toolchain {
     const out = [];
     ids.forEach((id) => {
       const el = document.getElementById(id);
-      if (!el) return;
+      if (!el || !container.contains(el)) return;
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) return;
       const l = (r.left - origin.left) / screenScale - pad, t = (r.top - origin.top) / screenScale - pad;
@@ -2043,6 +2015,60 @@ class GameLevelCsPath4Toolchain {
     this._lockOverlays = {};
   }
 
+  // Tool logos floating above each station (data/toolchainTrailLogos.js).
+  // Runs every frame: rebuilds a badge only when the selected OS changes its
+  // logos, and only writes positions that moved (e.g. after a resize).
+  _syncLogoBadges() {
+    const container = this.gameEnv?.container;
+    if (!container) return;
+    const objects = this.gameEnv.gameObjects || [];
+
+    this.STATIONS.forEach((station) => {
+      const logos = stationLogosFor(station.id, this.selectedOS);
+      const key = logos.map((logo) => logo.id).join(',');
+      let badge = this._logoBadges[station.id];
+      if (badge && badge.dataset.logos !== key) {
+        badge.remove();
+        badge = null;
+        delete this._logoBadges[station.id];
+      }
+      if (!logos.length) return;
+      if (!badge) {
+        badge = this._createLogoBadge(logos, key);
+        container.appendChild(badge);
+        this._logoBadges[station.id] = badge;
+      }
+
+      const obj = objects.find((o) => o?.spriteData?.id === station.id || o?.data?.id === station.id);
+      const canvas = obj?.canvas;
+      badge.hidden = !canvas || canvas.style.display === 'none';
+      if (badge.hidden) return;
+      const left = `${canvas.offsetLeft + canvas.offsetWidth / 2}px`;
+      const top = `${canvas.offsetTop}px`;
+      if (badge.style.left !== left) badge.style.left = left;
+      if (badge.style.top !== top) badge.style.top = top;
+    });
+  }
+
+  _createLogoBadge(logos, key) {
+    const badge = document.createElement('div');
+    badge.className = 'tt-station-logos';
+    badge.dataset.logos = key;
+    logos.forEach((logo) => {
+      const img = document.createElement('img');
+      img.src = `${this._path}/images/projects/cs-pathway/logos/${logo.file}`;
+      img.alt = logo.label;
+      img.title = logo.label;
+      badge.appendChild(img);
+    });
+    return badge;
+  }
+
+  _removeLogoBadges() {
+    Object.values(this._logoBadges || {}).forEach((el) => el.remove());
+    this._logoBadges = {};
+  }
+
   markLevelComplete() {
     // Hook for whatever cross-level "completion" bookkeeping Level 1 uses
     // elsewhere in the codebase (e.g. cs_pathway_completion key). Left as a
@@ -2067,10 +2093,10 @@ class GameLevelCsPath4Toolchain {
     this._audioCtx?.close?.().catch?.(() => {});
     this._audioCtx = null;
     this._removeLockOverlays();
+    this._removeLogoBadges();
     if (this._onTerminalTextInput) document.removeEventListener('input', this._onTerminalTextInput, true);
     if (this._onTerminalPaste) document.removeEventListener('paste', this._onTerminalPaste, true);
-    this.clearZoneAlert?.();
-    if (this._toastEl?.parentNode) this._toastEl.parentNode.removeChild(this._toastEl);
+    this.present?.destroy();
     if (this.levelDialogueSystem) {
       if (typeof this.levelDialogueSystem.destroy === 'function') {
         this.levelDialogueSystem.destroy();

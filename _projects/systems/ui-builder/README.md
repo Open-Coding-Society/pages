@@ -54,7 +54,7 @@ The modules, by job:
 | Modules | Job |
 |---|---|
 | `editor-*.js` | the editor at `/ui-builder/`. `editor-app.js` starts it and opens the start screen or a page; the others are the start screen, the editing shell, the outline, the inspector and its fields, the block menu, the dialogs, the shortcuts and saving |
-| `canvas.js`, `canvas-bridge.js` | the preview inside the editor: the page drawn in its iframe, and the editor's side of the connection |
+| `canvas.js`, `canvas-bridge.js`, `canvas-text-edit.js` | the preview inside the editor: the page drawn in its iframe, the editor's side of the connection, and text edited in place by double-clicking it |
 | `editor-code.js`, `pretty-html.js` | the code view in the preview's place: the page-file HTML block by block, indented and colored like lesson code, with what each block's markup does and the `ocs__` classes it uses |
 | `page-store.js`, `spring-page-store.js`, `draft-store.js` | the stores: pages kept in this browser or in Spring, and the crash copy of the page being edited |
 | `render.js`, `vnode.js`, `rich-content.js` | turning a page into `ocs__` markup through an allowlist (a fixed list of allowed tags and attributes) |
@@ -74,9 +74,9 @@ Edit the sources here, never the published copies. The modules import each other
 | Messages | `conversation-embed.js` `mountGroupChat` (group chat, and class announcements read-only); `messages-model.js` `isClassGroup` / `isCourseChannel` |
 | Courses | `calendar-card.js` `createCalendarCardSection` / `mountCalendarCard`, `ocs_calendar_card.html template=true`, `ocs_calendar_card_data.html`; `calendar-model.js` `extractEventMarkers` (events in announcements) |
 | Kanban (root) | `kanban-board.js` `createKanbanSection` / `mountKanbanBoard` / `parseBoardUrl`, `ocs_kanban_board.html template=true`, `ocs_kanban_board_data.html` |
-| Flask microblog | `microblog.js` `createPost` to post feedback; Flask's public `GET /api/microblog/page/<key>` to read it |
+| Flask microblog | `microblog.js` `createPost` to post feedback; Flask's public `GET /api/microblog/page/<key>` to read it, through `microblog-topic.js` `MicroblogTopic.latest` (with `firstName`, `timeOf` and `timeLabel` to show each post) |
 | Chat rich text | `rich-text.js` `createRichComposer({enterKey: 'newline'})`, `renderRichMessage` |
-| Grammar | `ocs__split--aside-end` and `ocs__embed` (added for this system) |
+| Grammar | `ocs__split--aside-end`, `ocs__embed` and `ocs__band` (added for this system) |
 
 ## A page presents a project; it isn't the project
 
