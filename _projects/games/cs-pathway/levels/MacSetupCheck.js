@@ -17,23 +17,27 @@ const REPORT_POLL_INTERVAL_MS = 4000;
 // Scripts are committed without the execute bit, so run them with bash.
 const SETUP_STEPS = Object.freeze([
   {
-    title: 'Turn on the Mac setup agent',
-    command: 'source scripts/mac_setup_agent.zsh',
-    detail: 'From now on, when a setup command fails in this Terminal, the agent prints a 💡 tip with the fix.',
+    icon: '🧰',
+    label: 'Prepare and install',
+    title: 'Start the helper, then install your tools',
+    commands: [
+      'source scripts/mac_setup_agent.zsh',
+      'bash scripts/activate_macos.sh',
+    ],
+    detail: 'First, turn on the setup agent so it can suggest fixes if a command fails. Then install Python, Ruby, and the class Ruby gems with Homebrew (install Homebrew from brew.sh first). This can take several minutes.',
   },
   {
-    title: 'Install your tools',
-    command: 'bash scripts/activate_macos.sh',
-    detail: 'Installs Python, Ruby, and the class Ruby gems with Homebrew (install Homebrew from brew.sh first). This can take several minutes.',
-  },
-  {
+    icon: '🔄',
+    label: 'Refresh Terminal',
     title: 'Load the new tools',
-    command: 'source ~/.zshrc',
+    commands: ['source ~/.zshrc'],
     detail: 'The install script adds the tools to your shell settings; this makes this Terminal use them.',
   },
   {
+    icon: '✅',
+    label: 'Verify setup',
     title: 'Verify your tools',
-    command: `${VERIFY_SCRIPT} | tee /dev/tty | pbcopy`,
+    commands: [`${VERIFY_SCRIPT} | tee /dev/tty | pbcopy`],
     detail: 'Prints PASS, WARN, or FAIL for each check and copies the results to your clipboard.',
   },
 ]);
@@ -51,6 +55,8 @@ class MacSetupCheck {
     this.overlay = null;
     this.reportPollTimer = null;
     this.shownReportedAt = null;
+    this.stepIndex = 0;
+    this.stepItems = [];
   }
 
   setVisible(visible) {
@@ -70,6 +76,7 @@ class MacSetupCheck {
 
   open() {
     if (this.overlay) return;
+    this.stepIndex = 0;
     this.overlay = document.createElement('div');
     this.overlay.className = 'cs-pathway-mac-check';
     this.overlay.innerHTML = `
@@ -77,20 +84,34 @@ class MacSetupCheck {
         <button type="button" class="cs-pathway-mac-check__close" aria-label="Close">×</button>
         <h2 id="mac-check-title">Set up &amp; check my Mac</h2>
         <p>Open <strong>Terminal</strong> on your Mac and <code>cd</code> into your <code>blueprints_pages</code> folder.
-          Then copy each command below into that Terminal, in order.</p>
-        <ol class="cs-pathway-mac-check__steps"></ol>
-        <p class="cs-pathway-mac-check__status" aria-live="polite"><strong>Last step:</strong> paste the verification results here.</p>
-        <textarea rows="7" spellcheck="false" placeholder="Environment verification for ..."></textarea>
-        <button type="button" class="cs-pathway-mac-check__submit">Check my results</button>
-        <div class="cs-pathway-mac-check__results" aria-live="polite"></div>
+          Follow the steps in order. Each step keeps its command and explanation together.</p>
+        <div class="cs-pathway-mac-check__progress">
+          <span class="cs-pathway-mac-check__count" aria-live="polite"></span>
+          <span class="cs-pathway-mac-check__progress-track" role="progressbar" aria-label="Mac setup progress" aria-valuemin="0" aria-valuemax="${SETUP_STEPS.length}" aria-valuenow="1">
+            <span class="cs-pathway-mac-check__progress-fill"></span>
+          </span>
+        </div>
+        <div class="cs-pathway-mac-check__current-step" aria-live="polite"></div>
+        <div class="cs-pathway-mac-check__navigation">
+          <button type="button" class="cs-pathway-mac-check__previous">← Previous</button>
+          <button type="button" class="cs-pathway-mac-check__next">Next step →</button>
+        </div>
+        <section class="cs-pathway-mac-check__verification" hidden>
+          <p class="cs-pathway-mac-check__status" aria-live="polite">After running the verify command, paste its results here.</p>
+          <textarea rows="7" spellcheck="false" placeholder="Environment verification for ..."></textarea>
+          <button type="button" class="cs-pathway-mac-check__submit">Check my results</button>
+          <div class="cs-pathway-mac-check__results" aria-live="polite"></div>
+        </section>
       </div>`;
 
-    const stepList = this.overlay.querySelector('.cs-pathway-mac-check__steps');
-    SETUP_STEPS.forEach((step) => stepList.appendChild(this.renderStep(step)));
-    this.startAutomaticReport(stepList.lastElementChild);
+    this.stepItems = SETUP_STEPS.map((step) => this.renderStep(step));
+    this.startAutomaticReport(this.stepItems[this.stepItems.length - 1]);
+    this.renderCurrentStep();
 
     this.overlay.querySelector('.cs-pathway-mac-check__close').addEventListener('click', () => this.close());
     this.overlay.querySelector('.cs-pathway-mac-check__submit').addEventListener('click', () => this.showResults());
+    this.overlay.querySelector('.cs-pathway-mac-check__previous').addEventListener('click', () => this.moveStep(-1));
+    this.overlay.querySelector('.cs-pathway-mac-check__next').addEventListener('click', () => this.moveStep(1));
     this.overlay.addEventListener('click', (event) => {
       if (event.target === this.overlay) this.close();
     });
@@ -105,30 +126,76 @@ class MacSetupCheck {
   }
 
   renderStep(step) {
-    const item = document.createElement('li');
+    const item = document.createElement('article');
     item.className = 'cs-pathway-mac-check__step';
 
+    const visual = document.createElement('div');
+    visual.className = 'cs-pathway-mac-check__visual';
+    const icon = document.createElement('span');
+    icon.className = 'cs-pathway-mac-check__visual-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = step.icon;
+    const label = document.createElement('span');
+    label.className = 'cs-pathway-mac-check__visual-label';
+    label.textContent = step.label;
+    visual.append(icon, label);
+
+    const content = document.createElement('div');
+    content.className = 'cs-pathway-mac-check__step-content';
     const title = document.createElement('strong');
     title.textContent = step.title;
 
-    const commandRow = document.createElement('div');
-    commandRow.className = 'cs-pathway-mac-check__command';
-    const command = document.createElement('code');
-    command.textContent = step.command;
-    const copyButton = document.createElement('button');
-    copyButton.type = 'button';
-    copyButton.className = 'cs-pathway-mac-check__copy';
-    copyButton.textContent = 'Copy';
-    // Read the command when clicked: the verify step's command changes once a report code arrives.
-    copyButton.addEventListener('click', () => copyToClipboard(command.textContent, copyButton));
-    commandRow.append(command, copyButton);
+    const commandRows = step.commands.map((commandText) => {
+      const commandRow = document.createElement('div');
+      commandRow.className = 'cs-pathway-mac-check__command';
+      const command = document.createElement('code');
+      command.textContent = commandText;
+      const copyButton = document.createElement('button');
+      copyButton.type = 'button';
+      copyButton.className = 'cs-pathway-mac-check__copy';
+      copyButton.textContent = 'Copy';
+      // Read the command when clicked: the verify step's command changes once a report code arrives.
+      copyButton.addEventListener('click', () => copyToClipboard(command.textContent, copyButton));
+      commandRow.append(command, copyButton);
+      return commandRow;
+    });
 
     const detail = document.createElement('p');
     detail.className = 'cs-pathway-mac-check__note';
     detail.textContent = step.detail;
 
-    item.append(title, commandRow, detail);
+    content.append(title, ...commandRows, detail);
+    item.append(visual, content);
     return item;
+  }
+
+  renderCurrentStep() {
+    if (!this.overlay) return;
+    const total = this.stepItems.length;
+    const current = this.stepIndex + 1;
+    const isLastStep = current === total;
+    const progress = this.overlay.querySelector('.cs-pathway-mac-check__progress-track');
+    const count = this.overlay.querySelector('.cs-pathway-mac-check__count');
+
+    count.textContent = `STEP ${current} OF ${total}`;
+    progress.setAttribute('aria-valuenow', String(current));
+    progress.setAttribute('aria-valuetext', `Step ${current} of ${total}`);
+    progress.querySelector('.cs-pathway-mac-check__progress-fill').style.width = `${(current / total) * 100}%`;
+    this.overlay.querySelector('.cs-pathway-mac-check__current-step').replaceChildren(this.stepItems[this.stepIndex]);
+    this.overlay.querySelector('.cs-pathway-mac-check__verification').hidden = !isLastStep;
+
+    const previous = this.overlay.querySelector('.cs-pathway-mac-check__previous');
+    previous.disabled = this.stepIndex === 0;
+    const next = this.overlay.querySelector('.cs-pathway-mac-check__next');
+    next.disabled = isLastStep;
+    next.textContent = isLastStep ? 'Final step ✓' : 'Next step →';
+  }
+
+  moveStep(direction) {
+    const nextIndex = this.stepIndex + direction;
+    if (nextIndex < 0 || nextIndex >= this.stepItems.length) return;
+    this.stepIndex = nextIndex;
+    this.renderCurrentStep();
   }
 
 

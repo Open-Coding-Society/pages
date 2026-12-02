@@ -1,6 +1,5 @@
 // Shared setup-agent button and report panel for every supported operating system:
-// MacSetupCheck.js (macOS: step-by-step Terminal flow) and SystemSetupCheck.js
-// (Linux/Windows). Buttons sit above the game canvas but below station
+// MacSetupCheck.js (macOS) and SystemSetupCheck.js (Linux/Windows). Buttons sit above the game canvas but below station
 // panels (1200+); panels match the OS picker (z-index 100060) to cover dialogues.
 $setup-check-accent: #38bdf8;
 $setup-check-pass: #4ecca3;
@@ -200,10 +199,150 @@ $setup-check-font: "Courier New", monospace;
   }
 }
 
+.cs-pathway-mac-check__progress,
+.cs-pathway-system-check__progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 12px;
+  color: #bae6fd;
+  font-size: 0.78em;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+}
+
+.cs-pathway-mac-check__progress-track,
+.cs-pathway-system-check__progress-track {
+  display: block;
+  flex: 1;
+  height: 7px;
+  overflow: hidden;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.15);
+}
+
+.cs-pathway-mac-check__progress-fill,
+.cs-pathway-system-check__progress-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #38bdf8, #a78bfa);
+  transition: width 180ms ease;
+}
+
+.cs-pathway-mac-check__step,
+.cs-pathway-system-check__step {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  min-height: 150px;
+  padding: 14px;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 10px;
+  background: linear-gradient(145deg, rgba(14, 30, 60, 0.95), rgba(15, 23, 42, 0.82));
+}
+
+.cs-pathway-mac-check__step[hidden],
+.cs-pathway-system-check__step[hidden],
+.cs-pathway-mac-check__verification[hidden] {
+  display: none;
+}
+
+.cs-pathway-mac-check__visual,
+.cs-pathway-system-check__visual {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 8px 4px;
+  color: #bae6fd;
+  text-align: center;
+}
+
+.cs-pathway-mac-check__visual-icon,
+.cs-pathway-system-check__visual {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border: 1px solid rgba(125, 211, 252, 0.48);
+  border-radius: 16px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.24), rgba(56, 189, 248, 0.04));
+  font-size: 26px;
+}
+
+.cs-pathway-mac-check__visual-label {
+  font-size: 0.72em;
+  line-height: 1.25;
+}
+
+.cs-pathway-mac-check__step-content,
+.cs-pathway-system-check__step > div:last-child {
+  min-width: 0;
+}
+
+.cs-pathway-mac-check__step strong,
+.cs-pathway-system-check__step h3 {
+  display: block;
+  margin: 0 0 8px;
+  color: $setup-check-accent;
+  font-size: 1em;
+}
+
+.cs-pathway-mac-check__navigation,
+.cs-pathway-system-check__navigation {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cs-pathway-mac-check__previous,
+.cs-pathway-mac-check__next,
+.cs-pathway-system-check__previous,
+.cs-pathway-system-check__next {
+  padding: 8px 14px;
+  border: 1px solid $setup-check-accent;
+  border-radius: 6px;
+  background: #0b1026;
+  color: $setup-check-text;
+  font-family: $setup-check-font;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: $setup-check-accent;
+    color: $setup-check-bg;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.cs-pathway-system-check__results {
+  margin-top: 12px;
+}
+
 @media (max-width: 520px) {
   .cs-pathway-mac-check__dialog,
   .cs-pathway-system-check__dialog {
     padding: 20px 16px;
+  }
+
+  .cs-pathway-mac-check__step,
+  .cs-pathway-system-check__step {
+    grid-template-columns: 1fr;
+  }
+
+  .cs-pathway-mac-check__visual,
+  .cs-pathway-system-check__visual {
+    justify-items: start;
+    grid-auto-flow: column;
+    align-items: center;
   }
 
   .cs-pathway-mac-check__command,

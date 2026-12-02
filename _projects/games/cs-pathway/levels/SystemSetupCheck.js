@@ -17,6 +17,7 @@ class SystemSetupCheck {
     this.command = '';
     this.reportPollTimer = null;
     this.shownReportedAt = null;
+    this.stepIndex = 0;
   }
 
   setOS(os) {
@@ -44,6 +45,7 @@ class SystemSetupCheck {
     if (this.overlay || !this.os) return;
     const config = getSystemSetupConfig(this.os);
     if (!config) return;
+    this.stepIndex = 0;
 
     this.overlay = document.createElement('div');
     this.overlay.className = 'cs-pathway-system-check';
@@ -51,16 +53,39 @@ class SystemSetupCheck {
       <div class="cs-pathway-system-check__dialog" role="dialog" aria-modal="true" aria-labelledby="system-check-title">
         <button type="button" class="cs-pathway-system-check__close" aria-label="Close">×</button>
         <h2 id="system-check-title">${config.icon} Check my ${this._escape(config.label)} setup</h2>
-        <p><strong>1.</strong> In your ${this._escape(config.terminalName)}, go to your pages folder (<code>cd ~/opencs/pages</code>) and run:</p>
-        <div class="cs-pathway-system-check__command">
-          <code></code>
-          <button type="button" class="cs-pathway-system-check__copy">Copy command</button>
+        <p>Follow these two steps to check your setup. The check only reads tool versions and settings.</p>
+        <div class="cs-pathway-system-check__progress">
+          <span class="cs-pathway-system-check__count" aria-live="polite"></span>
+          <span class="cs-pathway-system-check__progress-track" role="progressbar" aria-label="Setup check progress" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1">
+            <span class="cs-pathway-system-check__progress-fill"></span>
+          </span>
         </div>
-        <p class="cs-pathway-system-check__note">The agent only reads versions and settings; it does not install or change anything.
-          ${this.os === 'windows' ? 'Run this inside WSL Ubuntu. The report is also copied to the Windows clipboard when <code>clip.exe</code> is available.' : ''}</p>
-        <p class="cs-pathway-system-check__status" aria-live="polite"><strong>2.</strong> Paste the report here:</p>
-        <textarea rows="7" spellcheck="false" placeholder="=== ${config.reportSystem} SETUP CHECK v1 === ..."></textarea>
-        <button type="button" class="cs-pathway-system-check__submit">Check my setup</button>
+        <section class="cs-pathway-system-check__step" data-step="0" aria-live="polite">
+          <div class="cs-pathway-system-check__visual" aria-hidden="true">${config.icon}</div>
+          <div>
+            <h3>Run the setup check</h3>
+            <p>In your ${this._escape(config.terminalName)}, go to your pages folder (<code>cd ~/opencs/pages</code>) and run:</p>
+            <div class="cs-pathway-system-check__command">
+              <code></code>
+              <button type="button" class="cs-pathway-system-check__copy">Copy command</button>
+            </div>
+            <p class="cs-pathway-system-check__note">The agent only reads versions and settings; it does not install or change anything.
+              ${this.os === 'windows' ? 'Run this inside WSL Ubuntu. The report is also copied to the Windows clipboard when <code>clip.exe</code> is available.' : ''}</p>
+          </div>
+        </section>
+        <section class="cs-pathway-system-check__step" data-step="1" aria-live="polite" hidden>
+          <div class="cs-pathway-system-check__visual" aria-hidden="true">📋</div>
+          <div>
+            <h3>Review the report</h3>
+            <p class="cs-pathway-system-check__status" aria-live="polite">After running the command, paste the complete report here.</p>
+            <textarea rows="7" spellcheck="false" placeholder="=== ${config.reportSystem} SETUP CHECK v1 === ..."></textarea>
+            <button type="button" class="cs-pathway-system-check__submit">Check my setup</button>
+          </div>
+        </section>
+        <div class="cs-pathway-system-check__navigation">
+          <button type="button" class="cs-pathway-system-check__previous">← Previous</button>
+          <button type="button" class="cs-pathway-system-check__next">Next step →</button>
+        </div>
         <div class="cs-pathway-system-check__results" aria-live="polite"></div>
       </div>`;
 
@@ -69,6 +94,8 @@ class SystemSetupCheck {
     this.overlay.querySelector('.cs-pathway-system-check__close').addEventListener('click', () => this.close());
     this.overlay.querySelector('.cs-pathway-system-check__copy').addEventListener('click', (event) => copyToClipboard(this.command, event.currentTarget));
     this.overlay.querySelector('.cs-pathway-system-check__submit').addEventListener('click', () => this.showResults());
+    this.overlay.querySelector('.cs-pathway-system-check__previous').addEventListener('click', () => this.moveStep(-1));
+    this.overlay.querySelector('.cs-pathway-system-check__next').addEventListener('click', () => this.moveStep(1));
     this.overlay.addEventListener('click', (event) => {
       if (event.target === this.overlay) this.close();
     });
@@ -78,8 +105,37 @@ class SystemSetupCheck {
     });
 
     document.body.appendChild(this.overlay);
-    this.overlay.querySelector('textarea').focus();
+    this.renderCurrentStep();
+    this.overlay.querySelector('.cs-pathway-system-check__copy').focus();
     this.startAutomaticReport();
+  }
+
+  renderCurrentStep() {
+    if (!this.overlay) return;
+    const steps = this.overlay.querySelectorAll('.cs-pathway-system-check__step');
+    steps.forEach((step, index) => {
+      step.hidden = index !== this.stepIndex;
+    });
+
+    const current = this.stepIndex + 1;
+    const isLastStep = current === steps.length;
+    const progress = this.overlay.querySelector('.cs-pathway-system-check__progress-track');
+    this.overlay.querySelector('.cs-pathway-system-check__count').textContent = `STEP ${current} OF ${steps.length}`;
+    progress.setAttribute('aria-valuenow', String(current));
+    progress.setAttribute('aria-valuetext', `Step ${current} of ${steps.length}`);
+    progress.querySelector('.cs-pathway-system-check__progress-fill').style.width = `${(current / steps.length) * 100}%`;
+    this.overlay.querySelector('.cs-pathway-system-check__previous').disabled = this.stepIndex === 0;
+    const next = this.overlay.querySelector('.cs-pathway-system-check__next');
+    next.disabled = isLastStep;
+    next.textContent = isLastStep ? 'Final step ✓' : 'Next step →';
+  }
+
+  moveStep(direction) {
+    const nextIndex = this.stepIndex + direction;
+    const total = this.overlay?.querySelectorAll('.cs-pathway-system-check__step').length || 0;
+    if (nextIndex < 0 || nextIndex >= total) return;
+    this.stepIndex = nextIndex;
+    this.renderCurrentStep();
   }
 
   // Switches to the command that uploads its report, then watches for it.
