@@ -2,7 +2,7 @@ import { readerContext, readerLink, courseWeeks } from './model.js';
 
 export async function startDocumentReader(root, tools) {
   if (!root) return;
-  const { readState, writeState, selectedDocuments, createNavigationState, COURSE_ORDER, courseEntryUrl, rememberCourse } = tools;
+  const { readState, writeState, selectedDocuments, createNavigationState, COURSE_ORDER, courseEntryUrl, rememberCourse, setViewerLink } = tools;
   const membership = JSON.parse(root.dataset.membership);
   const base = root.dataset.baseurl;
   const identity = root.dataset.documentUrl;
@@ -23,11 +23,13 @@ export async function startDocumentReader(root, tools) {
     sprint: Number(root.dataset.overviewSprint),
     week: Number(root.dataset.overviewWeek),
   };
-  const panel = matchMedia('(max-width: 768px)').matches ? 'mobile' : 'desktop';
+  const mobileViewport = matchMedia('(max-width: 768px)');
+  let panel = mobileViewport.matches ? 'mobile' : 'desktop';
   if (panel === 'mobile') sidebar.open = false;
   let context = readerContext(location.search, membership, root.dataset.defaultCourse);
   let topics = readState(location.search);
   let navigation;
+  let courseSections = [];
   let payload;
   const originalLinks = new WeakMap();
 
@@ -263,16 +265,16 @@ export async function startDocumentReader(root, tools) {
       order.push(...group.lessons);
       tree.append(section);
     });
-    navigation = createNavigationState(sidebar, context.course, panel, sections);
+    courseSections = sections;
+    navigation = createNavigationState(sidebar, context.course, panel, courseSections);
     navigation.restore();
     if (panel === 'desktop') scrollCurrentNearTop();
     return order;
   }
 
   function topicsTree() {
-    const primary = payload.primary || [];
     const selected = selectedDocuments(payload.documents.filter(document => document.topics !== false), topics.categories, null,
-      { primary, match: topics.match }).filter(document => {
+      { match: topics.match }).filter(document => {
       const text = `${document.title} ${document.description}`.toLowerCase();
       return topics.query.toLowerCase().trim().split(/\s+/).every(word => text.includes(word));
     });
@@ -296,6 +298,7 @@ export async function startDocumentReader(root, tools) {
   function render() {
     navigation?.destroy();
     navigation = null;
+    courseSections = [];
     tree.replaceChildren();
     selector.value = context.course || 'topics';
     status.textContent = context.issue;
@@ -328,7 +331,6 @@ export async function startDocumentReader(root, tools) {
       const button = root.querySelector(`[data-reader-toolbar-${hook}]`);
       const available = Boolean(document);
       link.hidden = !available;
-      button.hidden = !available;
       if (available) {
         const href = document.href || readerLink(document.url, base, context, context.course ? '' : writeState(topics));
         link.replaceChildren(...(hook === 'previous'
@@ -337,11 +339,9 @@ export async function startDocumentReader(root, tools) {
         const description = document.resume ? `Continue reading: ${document.title}` : `${label} document: ${document.title}`;
         link.setAttribute('aria-label', description);
         link.href = href;
-        button.href = href;
-        button.setAttribute('aria-label', description);
-        button.title = `${label}: ${document.title}`;
+        setViewerLink(button, { href, label: description, title: `${label}: ${document.title}` }, { hideWhenUnavailable: true });
       } else {
-        button.removeAttribute('href');
+        setViewerLink(button, null, { hideWhenUnavailable: true });
       }
     }
     updateCompletion();
@@ -396,6 +396,13 @@ export async function startDocumentReader(root, tools) {
     selector.disabled = true;
     return;
   }
+  mobileViewport.addEventListener('change', event => {
+    navigation?.destroy();
+    panel = event.matches ? 'mobile' : 'desktop';
+    sidebar.open = panel === 'desktop';
+    navigation = context.course ? createNavigationState(sidebar, context.course, panel, courseSections) : null;
+    navigation?.restore();
+  });
   selector.addEventListener('change', () => {
     if (selector.value !== 'topics' && !Object.hasOwn(membership, selector.value)) {
       navigation?.destroy();

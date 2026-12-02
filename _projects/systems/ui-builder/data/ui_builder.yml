@@ -254,10 +254,11 @@ blocks:
   link_cards:
     label: Link cards
     help: Clickable cards that link to your app, your repo or a lesson.
-    code_note: "A nav with ocs__nav-grid. Each card is one big link (ocs__nav-card) with a small kicker, a title and a line of text."
+    code_note: "A nav with ocs__nav-grid, and the group name as its aria-label when you give one. Each card is one big link (ocs__nav-card) with a small kicker, a title and a line of text."
     icon: fa-grip
     category: content
     fields:
+      - { id: label, type: text, label: Group name, max: 60, placeholder: Ways to help, help: "Screen readers read this name for the group of cards. Give each group on a page its own name." }
       - id: items
         type: items
         label: Cards
@@ -755,6 +756,7 @@ text:
     api_saved_copy: Saved copy
     message_me_opening: Opening Messages…
     message_me_failed: "Couldn't start a message. Try again."
+    message_me_mentor: "This message would include a mentor, and mentors don't use direct messages."
     message_me_unpublished: The button works once this page is published.
     members_unpublished: Team members show once this page is published.
     members_unavailable: "This group's members can't be shown."
@@ -820,6 +822,7 @@ text:
     save: Save
     cancel: Cancel
     sendFailed: Could not send the message. Try again.
+    refusedNoDirectMessages: "This conversation includes a mentor, and mentors don’t use direct messages. Talk in your team’s group instead."
     editFailed: Could not save your edit. Try again.
     editOfDeleted: That message was deleted, so your edit was not saved.
     deleteFailed: Could not delete the message. Try again.
@@ -830,6 +833,7 @@ text:
     editMessage: Edit message
     deleteMessage: Delete message
     replyMessage: Reply
+    addToCalendar: Add to calendar
     imageFrom: "Image from {name}"
     openImage: "View image from {name} larger"
     closeImage: Close image
@@ -839,9 +843,48 @@ text:
     imageMessage: Image
     today: Today
     yesterday: Yesterday
-    fileShared: "{sender} shared a file:"
-    fileSharedBySomeone: "A file was shared:"
-    fileGone: "{filename} is no longer shared with this group."
-    fileFailed: "Could not download {filename}. Try again."
+    filesMessage: Files
+    sharedButNotSent: "Your files are shared, but the message didn't send. Press Send to try again."
+    folderFiles: "{files} · {size}"
+    previewFile: "Preview {name}"
+    downloadFile: "Download {name}"
+    openFolder: "Open {name} in Files"
+    zipFolder: "Download {name} as a .zip"
+    imagePreview: "{name}, shared by {sender}"
+    copyCode: Copy
+    copied: Copied
+    copyFailed: Select and copy it
+    runCode: Run
+    running: Running…
+    output: Output
+    runFailed: "Could not run it: {reason}"
+    noOutput: (no output)
+    saveGist: Save as gist
+    savedGist: "Saved to your gists:"
+    codeMessage: Code
+    badGitHubRef: Write it like owner/repo#12, owner/repo@abc1234 or owner/repo, or paste a GitHub link.
+    newIssueNeedsRepo: "Say which repository first: /newissue owner/repo What went wrong"
+    newIssueBody: "From the OCS chat “{chat}”: {link}"
+    tooLongForDm: "That's too long for a direct message. Save it as a gist instead (/gist)."
+    gistConnect: "Connect GitHub on your Profile to save gists:"
+    gistConnectLink: GitHub Gist connection
+    gistFailed: Could not save the gist. Try again.
+    pinMessage: Pin
+    unpinMessage: Unpin
+    pinned: Pinned
+    pinnedNote: "{name} pinned a message:"
+    unpinnedNote: "{name} unpinned a message:"
+    aMessage: a message
+    pinFailed: Could not change the pin. Try again.
+    addReaction: Add reaction
+    reactionLike: Like
+    reactionLove: Love
+    reactionHaha: Haha
+    reactionWow: Wow
+    reactionSad: Sad
+    reactionCelebrate: Celebrate
+    reactionPeople: "{reaction}: {names}"
+    reactionCount: "{reaction}, {count}: {names}"
+    reactFailed: Could not save your reaction. Try again.
     idleTitle: Pick a conversation
     idleHint: Or start a new chat, or find a group to join.

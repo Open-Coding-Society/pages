@@ -47,7 +47,7 @@ button to teachers only.
 | `js/lesson-feedback-page.js` | Wires a lesson page: loads your feedback, fills the mounts, saves the lesson step, and `beforeSubmit()` for the homework. |
 | `js/lesson-feedback-summary.js` | The Lesson Summary card: a diverging bar chart per rating, a table view, and the Pros and Grows without names. |
 | `js/lesson-feedback-teacher.js` | The Teacher Dashboard's dialog: loads one lesson's summary and draws it, in the site theme's colors. |
-| `sass/main.scss` | The Ratings tab on the green microblog panel, and the summary chart's colors. |
+| `sass/main.scss` | Layout only: spacing for the two forms and the summary chart. The colors come from the student's theme through the grammar's `ocs__rating` element (`_sass/open-coding/elements/ratings/`). |
 | `navigation/lesson-feedback-ratings.html` | The microblog Ratings tab's content: the lesson-step mount (published to `_includes/projects/lesson-feedback/`). |
 | `navigation/lesson-feedback-submission.html` | The submission-step mount inside Submit Assignment (published alongside). |
 | `docs/DESIGN.md` | Wireframes, states, styling, accessibility, and the data in Spring. |
@@ -63,7 +63,7 @@ are the sources `_projects/systems/courses/_includes/course-document-player.html
 their `/topics/view/` copies), with the submission mount in
 `_projects/systems/blogs/_includes/lesson-submission-form.html`. The Teacher Dashboard
 (`_projects/systems/grades/js/submissions/creator-dashboard.js`) gets `openLessonSummary`
-from `_projects/systems/grades/layouts/submissions-v2.html`, which imports the dialog only when it is opened. All
+from `_projects/systems/grades/pages/submissions.md`, which imports the dialog only when it is opened. All
 student text is set with `textContent`.
 
 ## Tests

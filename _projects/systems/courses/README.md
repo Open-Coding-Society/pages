@@ -21,11 +21,11 @@ and browser paths. Do not edit those generated copies.
 | `_includes/player-pages/` | Home, sprint, week, and Blogs page bodies | `_includes/player-pages/` |
 | `_includes/sprint-*.html` | Sprint cards, week cards, and progression modal | `_includes/` |
 | `_includes/{announcement_chat,lesson_chat}.html` | Course and document chat | `_includes/` |
-| `_includes/{calendar,ocs_calendar_card,announcement_calendar_demo}.html` | Calendar integration and preview interfaces | `_includes/` |
+| `_includes/{calendar,ocs_calendar_card,ocs_calendar_ticker,announcement_calendar_demo}.html` | Calendar integration and preview interfaces | `_includes/` |
 | `plugins/lesson_player_pages.rb` | Generates course player pages from schedule data | `_plugins/lesson_player_pages.rb` |
 | `data/{cs,csa,csp,csse,csh}.yml` | Shared sprint definitions and course schedules | `_data/` |
 | `js/player/` | Direct course entry and navigation state | Existing `assets/js/` filenames |
-| `js/announcement-calendar/` | Calendar cards, commands, data, feeds, and composer | `assets/js/chat/calendar/` |
+| `js/announcement-calendar/` | Calendar cards, ticker, commands, data, feeds, and composer | `assets/js/chat/calendar/` |
 | `js/courses.js` | Legacy sprint progression and certificates | `assets/js/projects/courses/courses.js` |
 | `sass/main.scss` | Registered project's legacy sprint styling | `_sass/projects/courses/main.scss` |
 | `sass/viewing/` | Timeline and announcement-calendar styling | Existing `_sass/open-coding/` filenames |
@@ -55,7 +55,9 @@ Both viewer toolbars start with the Home icon and course/context selector above
 the two panes. Course titles live in the scrolling navigation pane; course home
 pages omit the duplicate body heading. The document reader labels its navigation
 with the course title, not the current lesson week. Lesson titles and identities
-remain unchanged.
+remain unchanged. Its toolbar shares the viewer link helper in
+`assets/js/pages/viewer/toolbar.js` and the viewer toolbar mixin; course ordering
+and reader state remain owned by Courses.
 
 In the legacy fallback player, course overview pages switch courses through the
 OCS dropdown in the breadcrumb bar. It opens the selected course's home,
@@ -260,6 +262,10 @@ This is a reusable frontend kit, not a standalone backend or complete theme:
   `assets/js/projects/calendar/` modules. This kit owns the consuming interfaces.
   `_data/school_calendar.yml` stays shared. Calendar sync requires calendar to
   be built; courses being `:dev` does not itself enable calendar's whole dashboard.
+  The calendar ticker links events to their linked docs with calendar's
+  `CalendarDocLinks.js`, imported only when calendar is built (`site.static_files`);
+  without it every item opens `/student/calendar`. A doc on another site opens the
+  calendar too, because any signed-in account can add an event.
 - **Curriculum reporting:** college topic maps, report templates, reference
   navigation, and curriculum-specific tests remain with the curriculum system.
 - **Backend contracts:** enrollment, calendar, announcements/chat, and assignment
@@ -279,6 +285,31 @@ This is a reusable frontend kit, not a standalone backend or complete theme:
   enrolled course in CSSE/CSP/CSA/CSH order.
 - Course homes remain `/navigation/courses/<course>/` and render their
   announcements/calendar inside the reader shell (legacy player as fallback). Legacy chooser/catalog routes remain available.
+- The announcements have no header box: the chat's calendar button and
+  connection pill sit in the week calendar's header row. `mountWeekView({ tools })`
+  hands them to `WeekRowTools.place` (`js/announcement-calendar/calendar-feed.js`),
+  which puts `start` nodes before `<` `>` and wraps the row in `ocs__card-header`
+  with `end` at the far right (the row wraps on a phone). The chat finds them
+  once in `[data-hook="calendar-tools"]`; each new week view (live, then preview
+  if the connection fails) moves them into its row. Without `tools` the week view
+  is unchanged (the calendar card). The week view, and the ticker's check of whether
+  it fits, run for a new width on the next animation frame (`WidthWatcher` in
+  `js/announcement-calendar/width-watcher.js`): a redraw inside the ResizeObserver
+  callback changes the element's own size while the observer is still reporting, and the browser then fires the error "ResizeObserver
+  loop completed with undelivered notifications" (Safari shows it in its console).
+  Tests: `node --test tests/week_row_tools.test.mjs tests/width_watcher.test.mjs tests/calendar_ticker.test.mjs`,
+  `bundle exec ruby scripts/test_course_landing_pages.rb`.
+- Above the announcements, a calendar ticker (`ocs_calendar_ticker.html`,
+  `CalendarTicker` in `js/announcement-calendar/calendar-ticker.js`) shows the
+  course's events from today through the look-ahead in `_config.yml`'s
+  `calendar_ticker` (`school_days_ahead` school days, or `days_ahead` days without
+  school weeks; 5 and 7 when unset), each linking to its linked doc on this site or
+  else the calendar. An event's own Ticker alert (the Calendar system's
+  `CalendarAlerts.js`) shows it that many days before its date instead, at most
+  `alert_limit_days` ahead (30 when unset). Spring's calendar answers only signed-in
+  visitors, so signed out, with nothing coming up, or on `spring: false` there is
+  no bar. Tests: `node --test tests/calendar_ticker.test.mjs`,
+  `bundle exec ruby scripts/test_calendar_ticker.rb`.
 - The generator creates sprint and Blogs pages, and week pages only for weeks
   with lessons. Sidebar links and generated URLs must stay aligned.
 - Desktop and mobile panels put course buttons first, X at upper-right, and the

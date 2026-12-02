@@ -38,6 +38,13 @@ the open conversation each start with a bar of the same height.
 {%- capture period_options -%}
 {%- for period in (1..5) -%}<option value="{{ period }}">Period {{ period }}</option>{%- endfor -%}
 {%- endcapture -%}
+{%- comment -%}
+  Calls (_projects/systems/calls/): a Call link in the thread header and a line while a call is
+  on, through the calls system's CallEntry. Only on a site that runs Spring with _config.yml's
+  calls.enabled set to true; otherwise none of it is on the page.
+{%- endcomment -%}
+{%- assign calls_text = nil -%}
+{%- if site.spring != false and site.calls.enabled == true -%}{%- assign calls_text = site.data.projects.calls.calls.text -%}{%- endif -%}
 
 <div class="dm">
 
@@ -49,6 +56,7 @@ the open conversation each start with a bar of the same height.
     <nav class="dm__aside" aria-label="Conversations">
       <header class="dm__masthead">
         <h1 class="dm__title" id="messagesTitle">Messages</h1>
+        <button type="button" class="ocs__btn small hidden" id="messagesNotify" aria-pressed="false">Notify my phone</button>
         <span class="dm__status" id="messagesStatusPill">
           <span class="dm__status-dot" aria-hidden="true"></span>
           <span id="messagesStatus">loading…</span>
@@ -96,9 +104,12 @@ the open conversation each start with a bar of the same height.
         <form class="dm__search" id="messagesSearchForm" role="search" autocomplete="off" hidden>
           <input class="ocs__input" id="messagesSearch" type="search" placeholder="Search this chat" aria-label="Search this chat" disabled>
         </form>
+        {%- if calls_text %}
+        <a class="dm__action hidden" id="messagesCall"></a>
+        {%- endif %}
         <div class="dm__thread-actions hidden" id="messagesGroupActions">
           <button type="button" class="dm__action" id="messagesMembers">Members</button>
-          <button type="button" class="dm__action" id="messagesFiles">Files</button>
+          <button type="button" class="dm__action" id="messagesSharedButton" title="Files, media, links and pins"><i class="fas fa-folder-open" aria-hidden="true"></i> Shared</button>
           <button type="button" class="dm__action" id="messagesLeaveGroup">Leave</button>
         </div>
       </header>
@@ -107,8 +118,29 @@ the open conversation each start with a bar of the same height.
         <p class="dm__search-status" id="messagesSearchStatus" role="status"></p>
         <div class="dm__list dm__search-results" id="messagesSearchResults"></div>
       </div>
+      {%- if calls_text %}
+      <p class="dm__notice" id="messagesCallNotice" role="status"></p>
+      {%- endif %}
 
       <div class="dm__log" id="messagesLog" role="log" aria-live="polite" tabindex="0"></div>
+
+      {%- comment -%}
+        Dropping files or folders anywhere on the open conversation shares them (a group
+        chat) or attaches an image (any chat); js/composer-files.js shows this over the pane
+        while something is dragged over it and words it for the conversation.
+      {%- endcomment -%}
+      <p class="dm__drop-hint" id="messagesDropHint" aria-hidden="true"></p>
+
+      {%- comment -%}
+        Files waiting to be shared with the next message (js/attachments.js), and their
+        upload progress once Send is pressed.
+      {%- endcomment -%}
+      <div class="dm__tray" id="messagesAttachTray" hidden></div>
+
+      {%- comment -%}
+        The code box /code and /gist open (js/code-composer.js).
+      {%- endcomment -%}
+      <div class="dm__code-host" id="messagesCodeHost"></div>
 
       <div class="dm__attach-preview hidden" id="messagesImagePreview">
         <img id="messagesImageThumb" alt="Image attached to your next message">
@@ -118,29 +150,26 @@ the open conversation each start with a bar of the same height.
       {%- comment -%}
         The form is the composer's box. thread.js inserts the rich composer before the
         Cancel button; sass/_composer.scss gives it the box's whole first row and lines the
-        controls up on the right beneath it, whatever order they come in here. The attach
-        control is a <label> for a
-        visually hidden file input -- a file input cannot be restyled, and a label for it
-        is operable by keyboard and screen reader on its own. thread.js shows it only in
-        conversations that can store an image.
+        controls up on the right beneath it, whatever order they come in here. Attach opens
+        a menu (js/composer-files.js, the ocs__menu grammar) whose choices click one of the
+        visually hidden file inputs: an image in any chat, and files or a folder in a group.
+        The inputs are out of the tab order because the menu is how they are reached.
       {%- endcomment -%}
       <form class="dm__composer" id="messagesForm" autocomplete="off">
-        <span class="dm__drop-hint" id="messagesDropHint" aria-hidden="true">
-          <i class="fas fa-cloud-arrow-up" aria-hidden="true"></i>
-          Drop screenshot or image here
-        </span>
+        {%- comment -%}
+          The slash-command menu (js/command-menu.js) opens here, over the composer, when a
+          message starts with "/".
+        {%- endcomment -%}
+        <div class="dm__command-host" id="messagesCommandHost"></div>
         <button class="dm__action dm-cancel-edit" id="messagesCancelEdit" type="button" hidden>Cancel</button>
-        <span class="dm__attach hidden" id="messagesImageAttach">
-          {%- comment -%}
-            Input before label, not after: focus lands on the hidden input, and the ring
-            is drawn on the label with an adjacent-sibling selector, which only reaches
-            forwards.
-          {%- endcomment -%}
-          <input class="dm__file-input" id="messagesImage" type="file" accept="image/*">
-          <label class="dm__action dm__image-action" for="messagesImage">
-            <i class="fas fa-image" aria-hidden="true"></i> Add image
-          </label>
-        </span>
+        <div class="dm__attach" id="messagesAttach">
+          <input class="dm__file-input" id="messagesImage" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
+          <input class="dm__file-input" id="messagesFilesInput" type="file" multiple tabindex="-1" aria-hidden="true">
+          <input class="dm__file-input" id="messagesFolder" type="file" webkitdirectory multiple tabindex="-1" aria-hidden="true">
+          <button class="dm__action" id="messagesAttachButton" type="button" disabled>
+            <i class="fas fa-paperclip" aria-hidden="true"></i> Attach
+          </button>
+        </div>
         <button class="dm__send" id="messagesSend" type="submit" disabled>Send</button>
       </form>
       <p class="dm__form-status" id="messagesFormStatus" role="alert" hidden></p>
@@ -164,6 +193,34 @@ the open conversation each start with a bar of the same height.
       <div class="ocs__modal-actions">
         <button type="button" class="ocs__btn" data-close>Cancel</button>
         <button type="submit" class="ocs__btn accent fill" id="newChatStart" disabled>Start chat</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="ocs__modal hidden" id="scheduleDialog" role="dialog" aria-modal="true" aria-labelledby="scheduleHeading">
+    <form class="ocs__modal-card ocs__stack" id="scheduleForm">
+      <div class="ocs__modal-header">
+        <h3 class="ocs__modal-title" id="scheduleHeading">Add to calendar</h3>
+        <button type="button" class="ocs__btn small" data-close aria-label="Close">&times;</button>
+      </div>
+      <div class="ocs__field">
+        <label class="ocs__label" for="scheduleTitle">Title</label>
+        <input class="ocs__input" id="scheduleTitle" type="text" autocomplete="off" required data-focus>
+      </div>
+      <div class="dm__schedule-when">
+        <div class="ocs__field">
+          <label class="ocs__label" for="scheduleDate">Day</label>
+          <input class="ocs__input" id="scheduleDate" type="date" required>
+        </div>
+        <div class="ocs__field">
+          <label class="ocs__label" for="scheduleTime">Time (optional)</label>
+          <input class="ocs__input" id="scheduleTime" type="time">
+        </div>
+      </div>
+      <p class="ocs__text" id="scheduleStatus" role="status"></p>
+      <div class="ocs__modal-actions">
+        <button type="button" class="ocs__btn" data-close>Cancel</button>
+        <button type="submit" class="ocs__btn accent fill" id="scheduleSave">Add event</button>
       </div>
     </form>
   </div>
@@ -234,11 +291,11 @@ the open conversation each start with a bar of the same height.
       </div>
       <div class="ocs__table-wrap">
         <table class="ocs__table">
-          <thead><tr><th>Name</th><th>User ID</th><th>Action</th></tr></thead>
+          <thead><tr><th>Name</th><th>User ID</th><th id="membersActionHeader">Action</th></tr></thead>
           <tbody id="membersList"></tbody>
         </table>
       </div>
-      <div class="ocs__field">
+      <div class="ocs__field" id="membersAddField">
         <label class="ocs__label" for="membersSearch">Add a classmate</label>
         <input class="ocs__input" id="membersSearch" type="search" autocomplete="off" placeholder="Name or email" data-focus>
       </div>
@@ -273,28 +330,40 @@ the open conversation each start with a bar of the same height.
     </form>
   </div>
 
-  <div class="ocs__modal hidden" id="filesDialog" role="dialog" aria-modal="true" aria-labelledby="filesTitle">
-    <div class="ocs__modal-card ocs__stack">
+  {%- comment -%}
+    The Shared panel (js/conversation-panel.js): a group's Files (js/files-panel.js), and
+    any conversation's Media, Links and Pinned, in the grammar's tabs. The script fills the
+    tab bar.
+  {%- endcomment -%}
+  <div class="ocs__modal hidden" id="conversationPanel" role="dialog" aria-modal="true" aria-labelledby="conversationPanelTitle">
+    <div class="ocs__modal-card ocs__modal-card--wide ocs__stack">
       <div class="ocs__modal-header">
-        <h3 class="ocs__modal-title" id="filesTitle">Files</h3>
+        <h3 class="ocs__modal-title" id="conversationPanelTitle">Shared</h3>
         <button type="button" class="ocs__btn small" data-close aria-label="Close" data-focus>&times;</button>
       </div>
-      <div class="ocs__table-wrap hidden" id="filesTable">
-        <table class="ocs__table">
-          <thead><tr><th>File</th><th>Shared by</th><th>Action</th></tr></thead>
-          <tbody id="filesList"></tbody>
-        </table>
+      <div class="ocs__tabs">
+        <ul class="ocs__tabs-list" id="conversationPanelTabs"></ul>
       </div>
-      <form class="ocs__stack" id="filesForm">
-        <div class="ocs__field">
-          <label class="ocs__label" for="filesInput">Share a file with the group</label>
-          <input class="ocs__input" id="filesInput" type="file">
-        </div>
-        <div class="ocs__links">
-          <button type="submit" class="ocs__btn accent fill" id="filesUpload">Share file</button>
-        </div>
-      </form>
-      <p class="ocs__text" id="filesStatus" role="status"></p>
+      <div class="ocs__tabs-panels">
+        <div class="ocs__tabs-panel ocs__stack" id="conversationPanelFiles"></div>
+        <div class="ocs__tabs-panel hidden" id="conversationPanelMedia"></div>
+        <div class="ocs__tabs-panel hidden" id="conversationPanelLinks"></div>
+        <div class="ocs__tabs-panel hidden" id="conversationPanelPinned"></div>
+      </div>
+      <p class="ocs__text" id="conversationPanelStatus" role="status"></p>
+    </div>
+  </div>
+
+  {%- comment -%}
+    /help (js/help-dialog.js): the keyboard shortcuts and every slash command.
+  {%- endcomment -%}
+  <div class="ocs__modal hidden" id="helpDialog" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="ocs__modal-card ocs__modal-card--wide ocs__stack">
+      <div class="ocs__modal-header">
+        <h3 class="ocs__modal-title" id="helpTitle">Commands and keys</h3>
+        <button type="button" class="ocs__btn small" data-close aria-label="Close" data-focus>&times;</button>
+      </div>
+      <div class="ocs__stack dm__help" id="helpBody"></div>
     </div>
   </div>
 
@@ -426,7 +495,11 @@ the open conversation each start with a bar of the same height.
 <script type="module">
   import { javaURI, javaWebSocketURI, pythonURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
   import * as richText from '{{ site.baseurl }}/assets/js/chat/rich-text.js';
+  import * as push from '{{ site.baseurl }}/assets/js/api/push-notifications.js';
   import { startMessagesPage } from '{{ site.baseurl }}/assets/js/projects/messages/messages-page.js';
+  {%- if calls_text %}
+  import { CallEntry } from '{{ site.baseurl }}/assets/js/projects/calls/call-entry.js';
+  {%- endif %}
 
-  startMessagesPage({ config: { javaURI, javaWebSocketURI, pythonURI, fetchOptions }, richText });
+  startMessagesPage({ config: { javaURI, javaWebSocketURI, pythonURI, fetchOptions }, richText, push{% if calls_text %}, calls: new CallEntry({ javaURI, fetchOptions, baseurl: {{ site.baseurl | jsonify }}, text: {{ calls_text | jsonify }} }){% endif %} });
 </script>

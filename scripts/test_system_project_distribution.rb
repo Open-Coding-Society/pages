@@ -2,6 +2,8 @@ require "minitest/autorun"
 require "tmpdir"
 require "fileutils"
 require "json"
+require "jekyll"
+require "nokogiri"
 require "open3"
 require "rbconfig"
 require_relative "publish_project"
@@ -48,13 +50,431 @@ class SystemProjectDistributionTest < Minitest::Test
     source = File.join(ROOT, "_projects/systems", name)
     project = File.join(workspace, "_projects/systems", name)
     FileUtils.mkdir_p(project)
+    unless File.file?(File.join(source, "distribution.json"))
+      %w[navigation pages js sass].each do |directory|
+        FileUtils.cp_r(File.join(source, directory), project) if File.directory?(File.join(source, directory))
+      end
+
+      return project
+    end
     manifest = File.read(File.join(source, "distribution.json"))
+    if JSON.parse(manifest)["standard"]
+      ProjectPublisher::STANDARD_DIRECTORIES.each_key do |directory|
+        FileUtils.cp_r(File.join(source, directory), project) if File.directory?(File.join(source, directory))
+      end
+    end
     JSON.parse(manifest).fetch("files").map { |entry| entry.fetch("source") }.uniq.each do |relative|
+      next if File.exist?(File.join(project, relative))
+
       FileUtils.mkdir_p(File.dirname(File.join(project, relative)))
       FileUtils.cp_r(File.join(source, relative), File.join(project, relative))
     end
     File.write(File.join(project, "distribution.json"), manifest)
     project
+  end
+
+  def test_onboarding_index_replaces_old_page_without_duplicate_permalink
+    in_workspace do |workspace|
+      project = project_copy(workspace, "onboarding")
+      manifest = File.join(project, "distribution.json")
+      current = File.read(manifest)
+      index = File.join(project, "index.md")
+      previous_source = File.join(project, "pages/onboarding.md")
+      FileUtils.mv(index, previous_source)
+      File.write(manifest, JSON.generate("standard" => true, "files" => []))
+      ProjectPublisher.run("publish", project, workspace)
+      previous_page = File.join(workspace, "navigation/projects/onboarding/onboarding.md")
+      assert File.file?(previous_page)
+
+      FileUtils.mv(previous_source, index)
+      File.write(manifest, current)
+      command("make", "-f", TEMPLATE, "-C", project, "index", "WORKSPACE_ROOT=#{workspace}")
+      page = File.join(workspace, "navigation/projects/onboarding/index.md")
+      refute File.exist?(previous_page)
+      assert_equal File.binread(index), File.binread(page)
+      assert File.file?(File.join(workspace, "navigation/projects/onboarding/onboarding-view.md"))
+      refute File.exist?(File.join(workspace, "_posts/projects/2026-04-15-onboarding.md"))
+      assert_match(/^permalink: \/onboarding\/$/, File.read(page))
+    end
+  end
+
+  def test_onboarding_removes_retired_game_outputs_from_existing_checkouts
+    in_workspace do |workspace|
+      project = project_copy(workspace, "onboarding")
+      old_files = {
+        "js/identity-forge-driver.js" => "assets/js/projects/onboarding/identity-forge-driver.js",
+        "js/identity-cookie-gate-runner.js" => "assets/js/projects/onboarding/identity-cookie-gate-runner.js",
+        "js/toolchain-cookie-gate-runner.js" => "assets/js/projects/onboarding/toolchain-cookie-gate-runner.js",
+        "js/identity-cookie-gate-level.js" => "assets/js/projects/onboarding/identity-cookie-gate-level.js",
+        "js/toolchain-cookie-gate-level.js" => "assets/js/projects/onboarding/toolchain-cookie-gate-level.js",
+        "js/game-bridge.js" => "assets/js/projects/onboarding/game-bridge.js",
+        "pages/onboarding-identity-game.md" => "navigation/projects/onboarding/onboarding-identity-game.md",
+        "pages/toolchain-cookie-gate.md" => "navigation/projects/onboarding/toolchain-cookie-gate.md"
+      }
+      old_files.each_key { |source| File.write(File.join(project, source), "retired") }
+      ProjectPublisher.run("publish", project, workspace)
+      old_files.each_value { |destination| assert File.file?(File.join(workspace, destination)) }
+
+      old_files.each_key { |source| FileUtils.rm(File.join(project, source)) }
+      ProjectPublisher.run("publish", project, workspace)
+      old_files.each_value { |destination| refute File.exist?(File.join(workspace, destination)) }
+      assert File.file?(File.join(workspace, "assets/js/projects/onboarding/identity-forge-game.js"))
+      assert File.file?(File.join(workspace, "assets/js/projects/onboarding/identity-forge-gate.js"))
+      assert File.file?(File.join(workspace, "assets/js/projects/onboarding/toolchain-trail-gate.js"))
+      assert File.file?(File.join(workspace, "navigation/projects/onboarding/onboarding-view.md"))
+    end
+  end
+
+  def test_grades_index_migrates_from_old_page_and_remains_in_top_navigation
+    in_workspace do |workspace|
+      project = project_copy(workspace, "grades")
+      manifest = File.join(project, "distribution.json")
+      current = File.read(manifest)
+      legacy = JSON.parse(current)
+      legacy.fetch("files").find { |entry| entry["source"] == "index.md" }["destination"] = "navigation/grades.html"
+      File.write(manifest, JSON.generate(legacy))
+      ProjectPublisher.run("publish", project, workspace)
+      old_page = File.join(workspace, "navigation/grades.html")
+      assert File.file?(old_page)
+
+      File.write(manifest, current)
+      command("make", "-f", TEMPLATE, "-C", project, "index", "WORKSPACE_ROOT=#{workspace}")
+      page = File.join(workspace, "navigation/projects/grades/index.md")
+      refute File.exist?(old_page)
+      assert_equal File.binread(File.join(project, "index.md")), File.binread(page)
+      refute File.exist?(File.join(workspace, "_posts/projects/2026-04-15-grades.md"))
+
+      Dir.mktmpdir("grades-nav-") do |source|
+        FileUtils.mkdir_p(File.join(source, "navigation/projects/grades"))
+        FileUtils.cp(page, File.join(source, "navigation/projects/grades/index.md"))
+        FileUtils.mkdir_p(File.join(source, "_data/projects/grades"))
+        FileUtils.cp(File.join(project, "data/grades_hub.yml"), File.join(source, "_data/projects/grades"))
+        FileUtils.mkdir_p(File.join(source, "_layouts"))
+        FileUtils.mkdir_p(File.join(source, "_includes/themes/minima"))
+        FileUtils.cp(File.join(ROOT, "_includes/themes/minima/header.html"), File.join(source, "_includes/themes/minima"))
+        File.write(File.join(source, "_layouts/opencsplus.html"), "{% include themes/minima/header.html %}{{ content }}")
+        site = Jekyll::Site.new(Jekyll.configuration(
+          "source" => source, "destination" => File.join(source, "_site"), "config" => [],
+          "layouts_dir" => File.join(source, "_layouts"), "includes_dir" => File.join(source, "_includes"),
+          "plugins_dir" => [], "quiet" => true,
+          "minima" => { "nav_pages" => ["navigation/projects/grades/index.md"] }
+        ))
+        site.process
+        matching = site.pages.select { |item| item.url == "/grades/" }
+        assert_equal 1, matching.size
+        assert_empty site.posts.docs.select { |item| item.url == "/grades/" }
+        document = Nokogiri::HTML(matching.first.output)
+        assert_equal ["Grades"], document.css("a.page-link[href='/grades/']").map(&:text)
+        assert document.at_css("a[href='/submissions#my-submissions']")
+      end
+    end
+  end
+
+  def test_profile_migrates_to_project_paths_and_keeps_shared_sidebars
+    in_workspace do |workspace|
+      project = project_copy(workspace, "profile")
+      manifest = File.join(project, "distribution.json")
+      current = File.read(manifest)
+      legacy = [
+        ["index.md", "navigation/authentication/profile.md"],
+        ["_includes", "_includes"],
+        ["js", "assets/js/profile"],
+        ["sass/profile-gist-connection.scss", "_sass/open-coding/profile-gist-connection.scss"]
+      ]
+      FileUtils.mkdir_p(File.join(project, "old"))
+      File.write(File.join(project, "old/profile.html"), "old layout")
+      File.write(File.join(project, "old/profile-v2.md"), "old redirect")
+      legacy += [["old/profile.html", "_layouts/profile.html"], ["old/profile-v2.md", "navigation/authentication/profile-v2.md"]]
+      File.write(manifest, JSON.generate("files" => legacy.map { |source, destination| { "source" => source, "destination" => destination } }))
+      ProjectPublisher.run("publish", project, workspace)
+      old_paths = ProjectPublisher.files(project, workspace).map(&:last)
+      File.write(manifest, current)
+      command("make", "-f", TEMPLATE, "-C", project, "index", "WORKSPACE_ROOT=#{workspace}")
+      new_paths = ProjectPublisher.files(project, workspace).map(&:last)
+      (old_paths - new_paths).each { |path| refute File.exist?(path), path }
+      assert_equal File.read(File.join(project, "js/profile-page.js")),
+                   File.read(File.join(workspace, "assets/js/profile/profile-page.js"))
+      ProjectPublisher.files(project, workspace).each do |source, destination|
+        assert_equal File.binread(source), File.binread(destination)
+        command("git", "-C", workspace, "check-ignore", "-q", "--", destination)
+      end
+
+      FileUtils.mkdir_p(File.join(workspace, "_layouts"))
+      FileUtils.mkdir_p(File.join(workspace, "_includes/aesthetihawk"))
+      %w[sidebar.html sidebar-list.html].each do |name|
+        FileUtils.cp(File.join(ROOT, "_includes/aesthetihawk", name), File.join(workspace, "_includes/aesthetihawk"))
+      end
+      File.write(File.join(workspace, "_layouts/opencsplus.html"),
+                 "---\n---\n{% include aesthetihawk/sidebar.html %}{% include aesthetihawk/sidebar.html id_prefix='phone-' %}{{ content }}")
+      File.write(File.join(workspace, "toolkit.md"), "---\nlayout: opencsplus\npermalink: /toolkit/\n---\nToolkit\n")
+      [true, false].each do |spring|
+        site = Jekyll::Site.new(Jekyll.configuration(
+          "source" => workspace, "destination" => File.join(workspace, "_site"), "config" => [],
+          "plugins_dir" => [], "quiet" => true, "baseurl" => "/preview", "spring" => spring,
+          "incremental" => false, "layouts_dir" => File.join(workspace, "_layouts"),
+          "includes_dir" => File.join(workspace, "_includes")
+        ))
+        site.process
+        matches = site.pages.select { |page| page.url == "/profile" }
+        assert_equal 1, matches.size
+        assert_empty site.posts.docs.select { |post| post.url == "/profile" }
+        profile = Nokogiri::HTML(matches.first.output)
+        assert_equal 1, profile.css("#profileSettingsForm").size
+        assert_empty profile.css("#pathwayEvidence")
+        assert_equal spring ? 1 : 0, profile.css("#ai-connections").size
+        assert_equal spring ? 1 : 0, profile.css(".gist-connection").size
+        [profile, Nokogiri::HTML(site.pages.find { |page| page.url == "/toolkit/" }.output)].each do |document|
+          assert_equal 2, document.css('[data-sidebar-role="default"] a[href="/preview/profile"]').size
+          assert_equal 2, document.css('[data-sidebar-role="mentor"] a[href="/preview/capstone/"]').size
+          assert_empty document.css('[data-sidebar-role="mentor"] a[href="/preview/student/bathroom_pass"]')
+        end
+      end
+      onboarding = project_copy(workspace, "onboarding")
+      ProjectPublisher.run("publish", onboarding, workspace)
+      FileUtils.mkdir_p(File.join(workspace, "_includes/runners"))
+      FileUtils.cp(File.join(ROOT, "_includes/runners/game.html"), File.join(workspace, "_includes/runners"))
+      site = Jekyll::Site.new(Jekyll.configuration(
+        "source" => workspace, "destination" => File.join(workspace, "_site"), "config" => [],
+        "plugins_dir" => [], "quiet" => true, "baseurl" => "/preview", "spring" => false,
+        "incremental" => false, "layouts_dir" => File.join(workspace, "_layouts"),
+        "includes_dir" => File.join(workspace, "_includes")
+      ))
+      site.process
+      profile = Nokogiri::HTML(site.pages.find { |page| page.url == "/profile" }.output)
+      assert_equal 1, profile.css("#pathwayEvidence").size
+      assert_includes profile.to_html, "/preview/assets/js/projects/onboarding/profile-evidence.js"
+      assert_equal 1, site.pages.count { |page| page.url == "/onboarding/" }
+      command("make", "-f", TEMPLATE, "-C", project, "clean", "WORKSPACE_ROOT=#{workspace}")
+      refute File.exist?(File.join(workspace, "navigation/projects/profile/index.md"))
+      refute File.exist?(File.join(workspace, "_data/projects/profile/profile_sidebar.yml"))
+      command("make", "-f", TEMPLATE, "-C", project, "index", "WORKSPACE_ROOT=#{workspace}")
+      assert File.file?(File.join(workspace, "_data/projects/profile/profile_sidebar.yml"))
+    end
+  end
+
+  def test_index_publication_preserves_unmanaged_projects_and_modified_old_posts
+    in_workspace do |workspace|
+      project = File.join(workspace, "_projects/systems/example")
+      FileUtils.mkdir_p(project)
+      File.write(File.join(project, "index.md"), "---\npermalink: /example/\n---\nExample\n")
+      command("make", "-f", TEMPLATE, "-C", project, "index", "WORKSPACE_ROOT=#{workspace}")
+      post = File.join(workspace, "_posts/projects/2026-04-15-example.md")
+      assert_equal File.binread(File.join(project, "index.md")), File.binread(post)
+
+      File.write(File.join(project, "distribution.json"), JSON.generate("files" => [
+        { "source" => "index.md", "destination" => "navigation/projects/example/index.md" }
+      ]))
+      File.write(post, "edited output")
+      stdout, stderr, status = Open3.capture3("make", "-f", TEMPLATE, "-C", project, "index", "WORKSPACE_ROOT=#{workspace}")
+      refute status.success?, "#{stdout}\n#{stderr}"
+      assert_includes stderr, "Refusing to remove tracked or modified old index"
+      assert_equal "edited output", File.read(post)
+
+      FileUtils.cp(File.join(project, "index.md"), post)
+      command("make", "-f", TEMPLATE, "-C", project, "index", "WORKSPACE_ROOT=#{workspace}")
+      refute File.exist?(post)
+      assert File.file?(File.join(workspace, "navigation/projects/example/index.md"))
+    end
+  end
+
+  def test_class_management_publishes_moved_posts_with_original_routes
+    expected = {
+      "class_manage" => {
+        "2025-08-01-ClassroomManagement.md" => "/student/classrooms",
+        "2025-04-04-TeamTeachToolkit_Signup.md" => "/student/TeamTeachToolkit/signup"
+      }
+    }
+    registry = File.readlines(File.join(ROOT, "_projects/.makeprojects"), chomp: true)
+    assert_includes registry, "systems/class_manage:dev"
+
+    in_workspace do |workspace|
+      expected.each do |name, pages|
+        project = project_copy(workspace, name)
+        ProjectPublisher.run("publish", project, workspace)
+        pages.each do |filename, permalink|
+          source = File.join(project, "pages", filename)
+          published = File.join(workspace, "_posts/projects", name, filename)
+          assert_equal File.binread(source), File.binread(published)
+          frontmatter = File.read(published)[/\A---\s*\n(.*?)\n---/m, 1]
+          assert_equal permalink, YAML.safe_load(frontmatter).fetch("permalink")
+          command("git", "-C", workspace, "check-ignore", "-q", "--", published)
+        end
+      end
+    end
+  end
+
+  def test_legacy_grades_pages_migrate_from_posts_without_changing_routes_or_content
+    in_workspace do |workspace|
+      project = project_copy(workspace, "grades")
+      manifest = File.join(project, "distribution.json")
+      current = File.read(manifest)
+      legacy = { "files" => [] }
+      pages = {
+        "stu-submissions.md" => ["2024-10-29-submissions.md", "/student/submissions"],
+        "assign-grades.md" => ["2025-01-21-grader_view.md", "/student/assign-grades"]
+      }
+      pages.each do |name, (old_name, _)|
+        legacy.fetch("files") << { "source" => "pages/#{name}", "destination" => "_posts/projects/grades/#{old_name}" }
+      end
+      File.write(manifest, JSON.generate(legacy))
+      ProjectPublisher.run("publish", project, workspace)
+
+      FileUtils.mkdir_p(File.join(workspace, "_layouts"))
+      File.write(File.join(workspace, "_layouts/opencsplus.html"), "<main>{{ content }}</main>")
+      config = {
+        "source" => workspace, "destination" => File.join(workspace, "_site"), "config" => [],
+        "plugins_dir" => [], "quiet" => true, "future" => true
+      }
+      old_site = Jekyll::Site.new(Jekyll.configuration(config))
+      old_site.process
+      old_outputs = pages.transform_values do |(_, url)|
+        matches = old_site.posts.docs.select { |post| post.url == url }
+        assert_equal 1, matches.size, "old post for #{url}"
+        matches.first.output
+      end
+
+      File.write(manifest, current)
+      ProjectPublisher.run("publish", project, workspace)
+      pages.each do |name, (old_name, _)|
+        refute File.exist?(File.join(workspace, "_posts/projects/grades", old_name))
+        published = File.join(workspace, "navigation/projects/grades", name)
+        assert_equal File.binread(File.join(project, "pages", name)), File.binread(published)
+        command("git", "-C", workspace, "check-ignore", "-q", "--", published)
+      end
+
+      site = Jekyll::Site.new(Jekyll.configuration(config))
+      site.process
+      pages.each do |name, (_, url)|
+        matches = site.pages.select { |page| page.url == url }
+        assert_equal 1, matches.size, "page for #{url}"
+        assert_empty site.posts.docs.select { |post| post.url == url }
+        assert_equal old_outputs.fetch(name), matches.first.output, "#{url} content"
+      end
+    end
+  end
+
+  def test_class_management_notebooks_keep_their_routes
+    expected = {
+      "2024-10-31-bathroom" => "/hallpass_queue",
+      "2024-10-31-reporting_issues" => "/bathroom/issues",
+      "2024-12-17-statistics" => "/bathroom/statistics",
+      "2024-12-18-hallpass" => "/hallpass_queue/hallpass",
+      "2025-01-25-request_pass" => "/hallpass/requestpass"
+    }
+    expected.each do |name, permalink|
+      source = File.join(ROOT, "_projects/systems/class_manage/notebooks", "#{name}.ipynb")
+      first_cell = JSON.parse(File.read(source)).fetch("cells").first.fetch("source").join
+      frontmatter = first_cell[/\A---\s*\n(.*?)\n---/m, 1]
+      assert_equal permalink, YAML.safe_load(frontmatter).fetch("permalink")
+      refute File.exist?(File.join(ROOT, "_notebooks/student_toolkit/BathroomPass", "#{name}.ipynb"))
+    end
+  end
+
+  def test_grades_publication_removes_old_cached_v2_redirects
+    in_workspace do |workspace|
+      project = project_copy(workspace, "grades")
+      manifest = File.join(project, "distribution.json")
+      current = File.read(manifest)
+      legacy = JSON.parse(current)
+      old_outputs = {
+        "view-grades-v2.md" => "_posts/student_toolkit/assignments/2025-01-21-gradeviewer-v2.md",
+        "analytics-dashboard-v2.md" => "navigation/authentication/analytics-dashboard-v2.md",
+        "submissions-v2.md" => "navigation/authentication/submissions-v2.md"
+      }
+      old_outputs.each do |name, destination|
+        File.write(File.join(project, "pages", name), "old redirect")
+        legacy.fetch("files") << { "source" => "pages/#{name}", "destination" => destination }
+      end
+      File.write(manifest, JSON.generate(legacy))
+      ProjectPublisher.run("publish", project, workspace)
+      old_outputs.each_value { |path| assert File.file?(File.join(workspace, path)) }
+
+      File.write(manifest, current)
+      old_outputs.each_key { |name| FileUtils.rm(File.join(project, "pages", name)) }
+      ProjectPublisher.run("publish", project, workspace)
+      old_outputs.each_value { |path| refute File.exist?(File.join(workspace, path)) }
+      assert File.file?(File.join(workspace, "navigation/projects/grades/submissions.md"))
+    end
+  end
+
+  def test_grades_publication_replaces_cached_v2_stylesheets
+    in_workspace do |workspace|
+      project = project_copy(workspace, "grades")
+      manifest = File.join(project, "distribution.json")
+      current = File.read(manifest)
+      legacy = JSON.parse(current)
+      old_names = %w[analytics-dashboard-v2.scss submissions-v2.scss view-grades-v2.scss]
+      old_names.each do |name|
+        File.write(File.join(project, "sass", name), "old stylesheet")
+        legacy.fetch("files") << { "source" => "sass/#{name}", "destination" => "_sass/open-coding/#{name}" }
+      end
+      File.write(manifest, JSON.generate(legacy))
+      ProjectPublisher.run("publish", project, workspace)
+      old_names.each { |name| assert File.file?(File.join(workspace, "_sass/open-coding", name)) }
+
+      File.write(manifest, current)
+      old_names.each { |name| FileUtils.rm(File.join(project, "sass", name)) }
+      ProjectPublisher.run("publish", project, workspace)
+      old_names.each { |name| refute File.exist?(File.join(workspace, "_sass/open-coding", name)) }
+      %w[analytics-dashboard.scss submissions.scss view-grades.scss].each do |name|
+        published = File.join(workspace, "_sass/projects/grades", name)
+        assert_equal File.binread(File.join(project, "sass", name)), File.binread(published)
+        command("git", "-C", workspace, "check-ignore", "-q", "--", published)
+      end
+    end
+  end
+
+  def test_grades_standard_directories_migrate_and_track_additions_and_deletions
+    in_workspace do |workspace|
+      project = project_copy(workspace, "grades")
+      manifest = File.join(project, "distribution.json")
+      current = File.read(manifest)
+      old = [
+        ["pages/view-grades.md", "_posts/student_toolkit/assignments/2025-01-21-gradeviewer.md"],
+        ["pages/retrospective.md", "navigation/authentication/retrospective.md"],
+        ["pages/analytics-dashboard.md", "navigation/authentication/analytics-dashboard.md"],
+        ["pages/submissions.md", "navigation/authentication/submissions.md"],
+        ["data/grades_sidebar.yml", "_data/grades_sidebar.yml"],
+        ["data/grades_hub.yml", "_data/grades_hub.yml"],
+        ["_includes/submissions/creator-dashboard.html", "_includes/submissions/creator-dashboard.html"],
+        ["sass/submissions.scss", "_sass/open-coding/submissions.scss"],
+        ["js/analytics/grade-calculator.js", "assets/js/analytics/grade-calculator.js"]
+      ]
+      File.write(manifest, JSON.generate("files" => old.map { |source, destination| { "source" => source, "destination" => destination } }))
+      ProjectPublisher.run("publish", project, workspace)
+      File.write(manifest, current)
+      extras = {
+        "pages/new-page.md" => "navigation/projects/grades/new-page.md",
+        "js/new.js" => "assets/js/projects/grades/new.js",
+        "sass/new.scss" => "_sass/projects/grades/new.scss",
+        "_includes/new.html" => "_includes/projects/grades/new.html",
+        "data/new.yml" => "_data/projects/grades/new.yml"
+      }
+      before = command("ruby", File.join(workspace, "scripts/publish_project.rb"), "fingerprint", project, workspace)
+      extras.each_key { |source| File.write(File.join(project, source), "new file") }
+      after = command("ruby", File.join(workspace, "scripts/publish_project.rb"), "fingerprint", project, workspace)
+      refute_equal before, after
+      command("make", "-f", TEMPLATE, "-C", project, "assets", "WORKSPACE_ROOT=#{workspace}")
+      old.each do |_, destination|
+        next if destination == "assets/js/analytics/grade-calculator.js"
+        refute File.exist?(File.join(workspace, destination)), destination
+      end
+      ProjectPublisher.files(project, workspace).each do |source, destination|
+        assert_equal File.binread(source), File.binread(destination)
+        command("git", "-C", workspace, "check-ignore", "-q", "--", destination)
+      end
+      extras.each do |source, destination|
+        assert_equal "new file", File.read(File.join(workspace, destination))
+        FileUtils.rm(File.join(project, source))
+      end
+      assert_equal before, command("ruby", File.join(workspace, "scripts/publish_project.rb"), "fingerprint", project, workspace)
+      command("make", "-f", TEMPLATE, "-C", project, "assets", "WORKSPACE_ROOT=#{workspace}")
+      extras.each_value { |destination| refute File.exist?(File.join(workspace, destination)) }
+      command("make", "-f", TEMPLATE, "-C", project, "clean", "WORKSPACE_ROOT=#{workspace}")
+      refute File.exist?(File.join(workspace, "_data/projects/grades/grades_hub.yml"))
+      command("make", "-f", TEMPLATE, "-C", project, "assets", "WORKSPACE_ROOT=#{workspace}")
+      assert File.file?(File.join(workspace, "_data/projects/grades/grades_hub.yml"))
+    end
   end
 
   def test_topics_and_capstone_migrate_clean_and_republish_only_ignored_outputs
@@ -100,6 +520,115 @@ class SystemProjectDistributionTest < Minitest::Test
       end
       command("make", "-f", TEMPLATE, "-C", project, "clean", "WORKSPACE_ROOT=#{workspace}")
       paths.each { |path| refute File.exist?(path), path }
+    end
+  end
+
+  def test_microblog_migrates_to_project_paths_and_republishes_after_clean
+    in_workspace do |workspace|
+      project = project_copy(workspace, "microblog")
+      manifest = File.join(project, "distribution.json")
+      legacy = [
+        { "source" => "js/microblog.js", "destination" => "assets/js/api/microblog.js" },
+        { "source" => "pages/review.md", "destination" => "navigation/review.md" }
+      ]
+      File.write(manifest, JSON.generate("files" => legacy))
+      ProjectPublisher.run("publish", project, workspace)
+      FileUtils.rm(manifest)
+      command("make", "-f", TEMPLATE, "-C", project, "assets", "WORKSPACE_ROOT=#{workspace}")
+      legacy.each { |entry| refute File.exist?(File.join(workspace, entry.fetch("destination"))) }
+      mappings = {
+        "navigation/microblog_foundation.html" => "_includes/projects/microblog/microblog_foundation.html",
+        "pages/review.md" => "navigation/projects/microblog/review.md"
+      }
+      %w[microblog.scss microblog-review.scss].each do |name|
+        mappings["sass/#{name}"] = "_sass/projects/microblog/#{name}"
+      end
+      %w[microblog.js microblog-rate-limit.js microblog-notifications.js microblog-review.js
+         quick-access.js capstone-microblog-badges.js microblog-authors.json].each do |name|
+        mappings["js/#{name}"] = "assets/js/projects/microblog/#{name}"
+      end
+      paths = mappings.values
+      mappings.each { |source, destination| assert_equal File.binread(File.join(project, source)), File.binread(File.join(workspace, destination)) }
+      ignored = command("git", "-C", workspace, "check-ignore", "--", *paths).lines.map(&:strip)
+      assert_equal paths.sort, ignored.sort
+      command("make", "-f", TEMPLATE, "-C", project, "clean", "WORKSPACE_ROOT=#{workspace}")
+      paths.each { |path| refute File.exist?(File.join(workspace, path)), path }
+      command("make", "-f", TEMPLATE, "-C", project, "assets", "WORKSPACE_ROOT=#{workspace}")
+      mappings.each { |source, destination| assert_equal File.binread(File.join(project, source)), File.binread(File.join(workspace, destination)) }
+    end
+  end
+
+  def test_microblog_published_files_render_in_jekyll
+    in_workspace do |workspace|
+      project = project_copy(workspace, "microblog")
+      command("make", "-f", TEMPLATE, "-C", project, "assets", "WORKSPACE_ROOT=#{workspace}")
+      reader = File.join(workspace, "_includes/projects/courses/reader/start.html")
+      FileUtils.mkdir_p(File.dirname(reader))
+      FileUtils.cp(File.join(ROOT, "_projects/systems/courses/reader/start.html"), reader)
+      ratings = File.join(workspace, "_includes/projects/lesson-feedback/lesson-feedback-ratings.html")
+      FileUtils.mkdir_p(File.dirname(ratings))
+      File.write(ratings, "Ratings form")
+      FileUtils.mkdir_p(File.join(workspace, "_layouts"))
+      File.write(File.join(workspace, "_layouts/page.html"), <<~LIQUID)
+        {% if page.microblog or page.team_teach and page.assignment %}{% include projects/microblog/microblog_foundation.html %}{% endif %}
+        {% if page.document_reader %}{% include projects/courses/reader/start.html %}</div></div></div>{% endif %}
+        {{ content }}
+      LIQUID
+      {
+        "ordinary" => "microblog: true\nauthors: [author1]",
+        "reader" => "microblog: true\ndocument_reader: {courses: {}, default_course: csp}",
+        "team" => "team_teach: true\nassignment: true\ndocument_reader: {courses: {}, default_course: csp}",
+        "disabled" => "microblog: false\ndocument_reader: {courses: {}, default_course: csp}"
+      }.each do |name, frontmatter|
+        File.write(File.join(workspace, "#{name}.md"), "---\nlayout: page\n#{frontmatter}\n---\n#{name}\n")
+      end
+      FileUtils.mkdir_p(File.join(workspace, "assets/css"))
+      %w[mixins/_variables.scss mixins/_panel.scss mixins/_forms.scss elements/tables/_main.scss dm-bell.scss].each do |path|
+        destination = File.join(workspace, "_sass/open-coding", path)
+        FileUtils.mkdir_p(File.dirname(destination))
+        FileUtils.cp(File.join(ROOT, "_sass/open-coding", path), destination)
+      end
+      File.write(File.join(workspace, "assets/css/microblog.scss"), "---\n---\n$red: #e53e3e;\n@import 'open-coding/mixins/variables';\n@import 'open-coding/mixins/panel';\n@import 'open-coding/mixins/forms';\n@import 'projects/microblog/microblog';\n@import 'projects/microblog/microblog-review';\n@import 'open-coding/elements/tables/main';\n@import 'open-coding/dm-bell';\n")
+      site = Jekyll::Site.new(Jekyll.configuration(
+        "source" => workspace, "destination" => File.join(workspace, "_site"),
+        "layouts_dir" => File.join(workspace, "_layouts"), "includes_dir" => File.join(workspace, "_includes"),
+        "config" => [], "plugins_dir" => [], "quiet" => true, "baseurl" => "/preview"
+      ))
+      site.process
+      %w[ordinary reader team disabled].each do |name|
+        document = Nokogiri::HTML(File.read(File.join(site.dest, "#{name}.html")))
+        enabled = name != "disabled"
+        assert_equal enabled ? 1 : 0, document.css("#microblog-toggle-btn").size, name
+        assert_equal enabled ? 1 : 0, document.css("#microblog-panel").size
+        assert_equal %w[reader team].include?(name) ? 1 : 0, document.css(".document-reader__toolbar #microblog-toggle-btn").size
+        assert_equal name == "team" ? 1 : 0, document.css("#microblog-ratings-panel").size
+      end
+      assert File.file?(File.join(site.dest, "review.html"))
+      ordinary = File.read(File.join(site.dest, "ordinary.html"))
+      assert_includes ordinary, "/preview/assets/js/projects/microblog/microblog.js"
+      assert_includes ordinary, "/preview/assets/js/projects/microblog/quick-access.js"
+      assert_includes ordinary, 'class="ocs__table ocs__table--list microblog-table"'
+      assert_includes File.read(File.join(site.dest, "review.html")), "/preview/assets/js/projects/microblog/microblog-review.js"
+      document = Nokogiri::HTML(ordinary)
+      assert_equal 1, document.css("#microblog-panel .ocs__card-header.microblog-panel-header .ocs__truncate.microblog-panel-title").size
+      %w[microblog-modal microblog-qr-modal reply-modal].each do |id|
+        assert_equal 1, document.css("##{id}.ocs__modal.hidden .ocs__modal-card").size
+      end
+      authors = JSON.parse(File.read(File.join(site.dest, "assets/js/projects/microblog/microblog-authors.json")))
+      assert authors.any? { |entry| entry["authors"] == ["author1"] && entry["path"].end_with?("ordinary.html") }
+      css = File.read(File.join(site.dest, "assets/css/microblog.css"))
+      assert_includes css, ".microblog-panel"
+      assert_includes css, ".review-page"
+      assert_match(/^\s*\.ocs__table\.ocs__table--list\s*\{[^}]*background:\s*transparent/m, css)
+      assert_match(/^\s*\.ocs__table\.ocs__table--list tbody tr:nth-child\(even\):hover\s*\{\s*background:\s*transparent/m, css)
+      assert_match(/\.microblog-modal\.ocs__modal\.hidden\s*\{\s*display:\s*none/, css)
+      assert_match(/\.microblog-panel\s*\{[^}]*border:\s*1px solid var\(--field-border, var\(--ui-border\)\);[^}]*box-shadow:/m, css)
+      assert_match(/box-shadow:\s*0 0 20px 4px color-mix\(in srgb, var\(--pref-text-color\) 25%, transparent\)/, css)
+      assert_match(/\.user-theme-active \.microblog-panel\s*\{\s*border-color:\s*var\(--field-border, var\(--ui-border\)\) !important/, css)
+      assert_match(/\.microblog-panel:not\(\.open\)\s*\{\s*box-shadow:\s*none/, css)
+      %w[microblog-filter-page microblog-filter-many microblog-icon-btn].each do |name|
+        assert_match(/\.#{name}\.ocs__btn\.small[^{]*\{[^}]*padding:\s*0;/, css)
+      end
     end
   end
 

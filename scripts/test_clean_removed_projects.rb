@@ -75,6 +75,72 @@ class RemovedProjectCleanupTest < Minitest::Test
     refute exist?("_projects/systems/student-management-groups"), "The emptied project folder goes too"
   end
 
+  def test_removes_only_ignored_outputs_of_moved_class_management_notebooks
+    name = "2024-10-31-bathroom"
+    old_source = "_notebooks/student_toolkit/BathroomPass/#{name}.ipynb"
+    new_source = "_projects/systems/class_manage/notebooks/#{name}.ipynb"
+    output = "_posts/student_toolkit/BathroomPass/#{name}_IPYNB_2_.md"
+    write(output)
+    clean
+    assert exist?(output), "An output is kept until the new source exists"
+    write(new_source, "{}")
+    write(old_source, "{}")
+    clean
+    assert exist?(output), "A notebook still at the old location keeps its output"
+
+    File.delete(File.join(@workspace, old_source))
+    clean
+    refute exist?(output)
+
+    write(output)
+    git("add", "-f", output)
+    clean
+    assert exist?(output), "Tracked files are never removed"
+  end
+
+  def test_cleans_old_about_notebook_outputs_after_both_sources_move
+    write("_projects/lessons/newbies/index.md", "Newbies")
+    sources = [
+      "_projects/lessons/newbies/notebooks/2025-12-30-aboutcss-builder-lesson.ipynb",
+      "_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb"
+    ]
+    outputs = [
+      "_posts/Foundation/C-github_pages/2025-12-30-about-builder-lesson_IPYNB_2_.md",
+      "_posts/Foundation/C-github_pages/2025-12-30-about-builder-lesson_csse_IPYNB_2_.md",
+      "_posts/projects/newbies/2025-12-30-about-builder-lesson_IPYNB_2_.md",
+      "_posts/projects/newbies/2025-12-30-about-builder-lesson_IPYNB_2__csp.md"
+    ]
+    outputs.each { |output| write(output) }
+    clean
+    outputs.each { |output| assert exist?(output), "Keep output without its replacement: #{output}" }
+
+    sources.each { |source| write(source, "{}") }
+    clean
+    outputs.each { |output| refute exist?(output), "Remove obsolete output: #{output}" }
+
+    write(outputs.first)
+    git("add", "-f", outputs.first)
+    clean
+    assert exist?(outputs.first), "Tracked files are never removed"
+  end
+
+  def test_cleans_jokes_output_and_intro_redirects_after_their_sources_move
+    old_intro = "_posts/Foundation/C-github_pages/2023-08-23-github_pages-intro.md"
+    new_intro = "_projects/lessons/newbies/index.md"
+    old_jokes = "_notebooks/Foundation/C-github_pages/2025-08-21-github_pages_jokes.ipynb"
+    new_jokes = "_projects/lessons/newbies/notebooks/2025-08-21-github_pages_jokes.ipynb"
+    redirects = %w[csa csp csse].map { |course| "_posts/Foundation/C-github_pages/2023-08-23-github_pages-intro_#{course}.md" }
+    output = "_posts/Foundation/C-github_pages/2025-08-21-github_pages_jokes_IPYNB_2_.md"
+    [old_intro, new_intro, old_jokes, new_jokes, *redirects, output].each { |path| write(path) }
+    clean
+    (redirects + [output]).each { |path| assert exist?(path), "Keep output while its old source exists: #{path}" }
+
+    File.delete(File.join(@workspace, old_intro))
+    File.delete(File.join(@workspace, old_jokes))
+    clean
+    (redirects + [output]).each { |path| refute exist?(path), "Remove obsolete output: #{path}" }
+  end
+
   def test_keeps_what_current_and_uncommitted_projects_built
     outputs = %w[
       _posts/projects/messages/2026-09-12-dm.md
