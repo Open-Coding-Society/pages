@@ -130,7 +130,7 @@ capstone_project:
       </svg>
     </div>
     <p class="ocs-intelligence-scroll-hint">Scroll sideways to see the whole diagram.</p>
-    <p class="ocs__text">Measured on November 30: a public Bonsai request generated at about 15 tokens/s, and a 20,512-token prompt streamed back correctly after a prefill of about 74 tokens/s. qwen3.8:27b generates at 8.7 tokens/s, slower than our baseline; that is the main open performance issue.</p>
+    <p class="ocs__text">Measured on November 30: a public Bonsai request generated at about 15 tokens/s (before its context was expanded), and on the expanded profile a 20,512-token prompt streamed back correctly after a prefill of about 74 tokens/s. qwen3.8:27b generates at 8.7 tokens/s, slower than our baseline; that is the main open performance issue.</p>
   </section>
 
   <section class="ocs__card" aria-labelledby="ocs-since">

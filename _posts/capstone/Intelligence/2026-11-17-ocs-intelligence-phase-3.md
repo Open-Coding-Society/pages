@@ -170,7 +170,7 @@ year: 2026-2027
 
         <rect class="svg-box svg-box--accent" x="20" y="292" width="730" height="78" rx="14"/>
         <text class="svg-kicker" x="40" y="316">MAC MINI POOL · #0–#28</text>
-        <text class="svg-strong" x="40" y="337">29 nodes: Ubuntu 26.04, Docker, uv, Python 3.12, Ray 2.60.0, NetBird</text>
+        <text class="svg-strong" x="40" y="337">29 nodes: Ubuntu 26.04 (#0 upgrading), Docker, uv, Python 3.12, Ray, NetBird</text>
         <text class="svg-muted" x="40" y="356">Wi-Fi is the main link to the router, with wired as the backup. Silver and the mastermac prefer the cable.</text>
       </svg>
     </div>

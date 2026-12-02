@@ -3,7 +3,7 @@
 # Sources: OCS-Intelligence evidence/pending-playbook.md and docs/operations/ at commit 217e25e.
 
 updated: "December 1, 2026"
-introduction: "Between November 17 and December 1 the Mac mini pool went from one hand-built node to a fleet. Every machine in use (#0–#28) is installed, named, on Wi-Fi with a fixed address, joined to NetBird, and carries the same pinned Python and Ray. Each one was set up by two USB sticks and an Ansible playbook that runs on the machine itself. No compute runs on the Minis yet, and they are not in the student request path. That comes next."
+introduction: "Between November 17 and December 1 the Mac mini pool went from one hand-built node to a fleet. Every machine in use (#0–#28) is installed, named, joined to NetBird, and carries the same pinned Python and Ray. #1–#28 run Ubuntu 26.04 on Wi-Fi at fixed addresses; the mastermac (#0) is upgrading itself to 26.04 and moves to its reserved address when that upgrade reboots. Each one was set up by two USB sticks and an Ansible playbook that runs on the machine itself. No compute runs on the Minis yet, and they are not in the student request path. That comes next."
 
 stats:
   - value: "29"
@@ -124,7 +124,7 @@ fixes:
   - problem: "The stick's NetBird setup key expired after 19 of its 33 uses."
     fix: "A new 12-use key went in and the sticks were re-copied. Two machines were finished from the laptop with the non-expiring key."
   - problem: "The router dropped the 13 KB reservation script sent as one SSH command."
-    fix: "The script now goes in on stdin, with <code>set -e</code> before the commit. 58 of 58 entries were verified and all 29 machines moved to their fixed addresses."
+    fix: "The script now goes in on stdin, with <code>set -e</code> before the commit. 58 of 58 entries were verified, and all 28 nodes moved to their fixed addresses. The mastermac moves to its reservation when its upgrade reboots."
   - problem: "No clock on the fleet ever synced: the school network blocks NTS, and Ubuntu 26.04's chrony required it."
     fix: "Plain NTP sources went in through the playbook, and every machine synced. #1 had been 41 s fast."
   - problem: "Some Post-it serials were misread (all of them end in the same model code)."

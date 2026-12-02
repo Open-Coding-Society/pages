@@ -13,7 +13,7 @@ stats:
   - value: "81,920"
     label: "Token context, one slot"
   - value: "~15 tok/s"
-    label: "Generation, public request"
+    label: "Generation, before the context expansion"
   - value: "3"
     label: "Coding clients tested end to end"
 
