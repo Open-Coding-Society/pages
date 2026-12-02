@@ -13,6 +13,23 @@ course:
     - "Sprite Animation Studio"
     - "WASD Maze Navigator"
   zone_title: "CSSE Zone - Software Engineering Foundation"
+  # Menus on /onboarding/. Winning the challenge's unlock game opens its links;
+  # the challenge must have a gate in onboarding-data.js.
+  onboarding_menus:
+    - title: "Start CSSE"
+      challenge: identity-forge
+      links:
+        - title: "Course home"
+          url: /navigation/courses/csse/
+        - title: "Sprint 1: Onboarding"
+          url: /csse/sprint-1/
+    - title: "Code and games"
+      challenge: toolchain-trail
+      links:
+        - title: "Sprint 2: JavaScript"
+          url: /csse/sprint-2/
+        - title: "CSSE student games"
+          url: /capstone/?course=CSSE
 
 Sprint1:
   shared: "Onboarding"

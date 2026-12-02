@@ -158,13 +158,15 @@ test('diverging segments put 1-2 left of the centre, split 3 across it, and 4-5 
 test('the summary charts every rating, with a table view and comments as plain text', () => {
   const records = Array.from({ length: 5 }, (_, i) =>
     ({ lesson: 4, engage: 5, popcorn: 3, homework: i === 0 ? 1 : 4, pros: `<script>alert(${i})</script>`, grows: `grow ${i}` }));
-  const card = createLessonSummary(summarize(records, () => 0), { light: true });
+  const card = createLessonSummary(summarize(records, () => 0));
 
-  assert.match(card.className, /lesson-summary--light/);
   const rows = findAll(card, node => node.className === 'lesson-summary__row');
   assert.equal(rows.length, 4);
   const homework = findAll(rows[3], node => /lesson-summary__segment/.test(node.className));
-  assert.deepEqual(homework.map(node => node.className.split('--v')[1]), ['1', '4']);
+  assert.deepEqual(homework.map(node => node.className), [
+    'lesson-summary__segment ocs__rating-step ocs__rating-step--1',
+    'lesson-summary__segment ocs__rating-step ocs__rating-step--4',
+  ], 'segments are the grammar\'s rating steps, so they take the theme\'s accent');
   assert.equal(homework[0].dataset.tip, 'Homework Hacks · 1 Poor: 1 student (20%)');
   assert.equal(homework[1].style.width, '40%');
 
@@ -174,4 +176,39 @@ test('the summary charts every rating, with a table view and comments as plain t
   const comments = findAll(card, node => node.tag === 'li' && !node.children.length).map(node => node.textContent);
   assert.equal(comments.length, 10);
   assert.ok(comments.includes('<script>alert(0)</script>'));
+});
+
+test('the legend has one swatch per step, and the card has no light or dark variant', () => {
+  const card = createLessonSummary(summarize([{ lesson: 4, engage: 4, popcorn: 4, homework: 4, pros: 'a', grows: 'b' }], () => 0));
+
+  assert.equal(card.className, 'ocs__card lesson-summary');
+  const swatches = findAll(card, node => /lesson-summary__swatch/.test(node.className)).map(node => node.className);
+  assert.deepEqual(swatches, [1, 2, 3, 4, 5].map(step => `lesson-summary__swatch ocs__rating-step ocs__rating-step--${step}`));
+});
+
+test('the stylesheet sets no colors of its own: they come from the theme and the grammar', async () => {
+  const { readFileSync } = await import('node:fs');
+  const sass = readFileSync(new URL('../sass/main.scss', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+
+  assert.doesNotMatch(sass, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i, 'no fixed colors');
+  assert.doesNotMatch(sass, /rating-(group|option|scale|label|question)|lesson-summary--/, 'no old rating or chart color classes');
+});
+
+test('the stylesheet imports the mixins it uses, since the project Makefile also compiles it on its own', async () => {
+  const { readFileSync } = await import('node:fs');
+  const sass = readFileSync(new URL('../sass/main.scss', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+
+  if (/@include\s/.test(sass)) {
+    assert.match(sass, /@import "open-coding\/mixins\/variables";/);
+    assert.match(sass, /@import "open-coding\/mixins\/panel";/);
+  }
+});
+
+test('the forms use the grammar\'s ocs__rating classes', () => {
+  const form = createLessonFeedbackForm({ step: 'submission', saved: { ...EMPTY_FEEDBACK, lesson: 4 } });
+  const classes = new Set(findAll(form.element, node => /ocs__rating/.test(node.className || '')).map(node => node.className));
+
+  ['ocs__rating', 'ocs__rating-label', 'ocs__rating-question', 'ocs__rating-scale', 'ocs__rating-option', 'ocs__rating-hint', 'ocs__rating-note']
+    .forEach(name => assert.ok(classes.has(name), `uses ${name}`));
+  assert.equal(findAll(form.element, node => /(^|\s)rating-/.test(node.className || '')).length, 0, 'none of the old .rating-* classes');
 });

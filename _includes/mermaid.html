@@ -1,6 +1,15 @@
-<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 <script>
+(function() {
+    // Mermaid is about 1 MB over the network, so only a page with a diagram loads it.
     document.addEventListener('DOMContentLoaded', function() {
+        if (!document.querySelector('pre code.language-mermaid, .mermaid')) return;
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js';
+        script.onload = drawDiagrams;
+        document.head.appendChild(script);
+    });
+
+    function drawDiagrams() {
         const style = getComputedStyle(document.documentElement);
         const theme = style.getPropertyValue('--theme').trim() || "dark";
         // --panel is var(--pref-bg-color). Mermaid needs a resolved color, not a var() alias.
@@ -39,5 +48,6 @@
         });
         
         mermaid.run();
-    });
+    }
+})();
 </script>

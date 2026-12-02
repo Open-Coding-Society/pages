@@ -459,6 +459,9 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
       let CURRENT_ASSIGNMENT_ID_BLOG = FRONTMATTER_ASSIGNMENT_ID_BLOG;
       let CURRENT_ASSIGNMENT_NAME_BLOG = FRONTMATTER_ASSIGNMENT_NAME_BLOG;
       let ASSIGNMENT_RESOLVE_PROMISE_BLOG = null;
+      // Set when Spring refused the auto-create for lack of a login (401/403), so the
+      // "could not resolve" error can say why with an HTTP status (lesson feedback reads it).
+      let ASSIGNMENT_NEEDS_SIGN_IN_BLOG = false;
 
       // Text for a refused submission, e.g. one to a closed assignment.
       async function submissionErrorBlog(response) {
@@ -506,6 +509,7 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
               console.log('Assignment resolved with ID:', result.id);
             }
           } else if (createRes.status === 401 || createRes.status === 403) {
+            ASSIGNMENT_NEEDS_SIGN_IN_BLOG = true;
             console.warn('Assignment creation requires an active Spring login session. Please log in and refresh the page.');
           } else if (createRes.status === 400) {
             const error = await createRes.json();
@@ -564,7 +568,9 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
         await ASSIGNMENT_RESOLVE_PROMISE_BLOG;
 
         if (!CURRENT_ASSIGNMENT_ID_BLOG) {
-          throw new Error('Could not resolve backend assignment ID. Please log in and refresh.');
+          const error = new Error('Could not resolve backend assignment ID. Please log in and refresh.');
+          if (ASSIGNMENT_NEEDS_SIGN_IN_BLOG) error.status = 401;
+          throw error;
         }
         return CURRENT_ASSIGNMENT_ID_BLOG;
       }

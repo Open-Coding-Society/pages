@@ -15,6 +15,15 @@ JavaScript; guest unlocks live in browser storage and signed-in unlocks in the
 Flask game profile through Profile's backend. Game Workbench and UI Builder open
 directly without a gate, occupying the full page.
 
+## Course menus
+
+The page collects every course data file that has `onboarding_menus`.
+`courseMenus()` combines them with the unlocks from `OnboardingStore` and rejects
+a challenge without a gate, because its menu could never open.
+`renderCourses()` draws the result. Show all links changes only the current page
+view, and a failed progress load opens every menu. Menus guide navigation; they
+don't block pages.
+
 ## Boundaries
 
 Onboarding owns its pages, styles, unlock game, progress store and Profile
@@ -31,8 +40,9 @@ the viewer reports this and disables replay until account progress is available.
 Each `<challenge>-game.js` combines that challenge's level with its optional
 gate through `onboarding-game.js`. Identity Forge has a cookie gate; Toolchain
 Trail uses a Snake gate with GameEngine Player and NPC classes. Five apples
-complete it; wall or self-collision resets the score. The other games run
-without a gate. The GameRunner hides
+complete it; wall or self-collision resets the score. Wayfinding World has a
+signpost maze drawn by one Player subclass; five signposts in order complete it
+and a wrong one resets the score. The other games run without a gate. The GameRunner hides
 its level and engine selectors. Toolchain runs on a 1600-by-900 stage scaled to
 fit the available space.
 

@@ -1,6 +1,7 @@
 // The canvas (DESIGN §7.4): runs inside the editor's same-origin iframe at /ui-builder/canvas/ and
 // draws the page the editor sends it. window.OCSUiCanvas = {nonce, render, select, scrollTo,
-// onSelect, onHover, onAddRequest, onSectionAction, onAddSection, onKey}. Each section gets the
+// onSelect, onHover, onAddRequest, onSectionAction, onAddSection, onKey, onEditText}. A
+// double-click on a block's text edits it in place (canvas-text-edit.js). Each section gets the
 // Studio's hover toolbar (Edit, Move up, Move down, Duplicate, Remove) and an Add section pill
 // above it, with one more after the last section. It keeps no state the editor can't resend: every
 // render gets the whole page as a JSON string, parsed here in this window's own realm. Blocks
@@ -16,6 +17,7 @@ import { createRichHooks } from './rich-content.js';
 import { doctor, fetchJson, listIn, mapItems } from './api-data.js';
 import { isMacPlatform, isTypingTarget, keyEventOf, shortcutOf } from './editor-shortcuts.js';
 import { READY_EVENT } from './canvas-bridge.js';
+import { createInlineTextEditor } from './canvas-text-edit.js';
 
 const NONCE = /^[a-z0-9]{16,64}$/;
 const FETCH_DELAY_MS = 1000;
@@ -63,16 +65,21 @@ export function contextKey(page, realData) {
   return JSON.stringify([own(page, 'page'), realData === true]);
 }
 
-export function apiBlocksOf(page) {
+function blocksOf(page) {
   const out = [];
   for (const section of listOf(own(page, 'sections'))) {
-    for (const cell of listOf(own(section, 'cells'))) {
-      for (const block of listOf(own(cell, 'blocks'))) {
-        if (own(block, 'type') === 'api_data' && typeof own(block, 'id') === 'string') out.push(block);
-      }
-    }
+    for (const cell of listOf(own(section, 'cells'))) out.push(...listOf(own(cell, 'blocks')).filter(isObject));
   }
   return out;
+}
+
+export function apiBlocksOf(page) {
+  return blocksOf(page).filter((block) => own(block, 'type') === 'api_data' && typeof own(block, 'id') === 'string');
+}
+
+// The block with this id as last drawn (the first, if a hostile page repeats an id).
+export function blockById(page, id) {
+  return (typeof id === 'string' && id && blocksOf(page).find((block) => own(block, 'id') === id)) || null;
 }
 
 // What "Real data while editing" shows for one Data from your API block, from its fetchJson
@@ -143,7 +150,7 @@ export function startCanvas({ root, richText, baseurl = '', win = globalThis.win
   const limits = registry.limits || {};
   const hooks = createRichHooks({ richText, baseurl, pageOrigin, doc });
   const ctx = { registry, mode: 'canvas', baseurl, pageOrigin, renderers: contentRenderers };
-  const handlers = { select: null, hover: null, add: null, key: null, sectionAction: null, addSection: null };
+  const handlers = { select: null, hover: null, add: null, key: null, sectionAction: null, addSection: null, editText: null };
   const emit = (name, value) => {
     const fn = handlers[name];
     if (typeof fn !== 'function') return;
@@ -153,10 +160,27 @@ export function startCanvas({ root, richText, baseurl = '', win = globalThis.win
       console.error('UI Builder canvas: the editor callback failed', error);
     }
   };
-  let state = { key: null, hashes: new Map(), blocks: new Map(), page: null, realData: false };
+  let state = { key: null, hashes: new Map(), blocks: new Map(), page: null, realData: false, editable: false };
   let selectedId = null;
   let hoverId = null;
+  let last = null; // {specJson, options} of the newest render, to redraw a block after an edit
+  let renders = 0;
   const real = { results: new Map(), timers: new Map(), wanted: new Map() };
+
+  // After an edit the block shows its words as drawn from the page again. The editor redraws it
+  // when the value changed; otherwise (no change, Escape, a refused save) it is redrawn here. The
+  // report waits a tick, because a blur can happen in the middle of a render.
+  const textEditor = createInlineTextEditor({
+    doc, registry, richText, blockOf: (id) => blockById(state.page, id),
+    onFinish: ({ blockId, field, value, changed }) => {
+      state.blocks.delete(blockId);
+      win.setTimeout(() => {
+        const before = renders;
+        if (changed) emit('editText', { blockId, field, value });
+        if (renders === before && last) render(last.specJson, last.options);
+      }, 0);
+    },
+  });
 
   function mark(attribute, id) {
     for (const element of root.querySelectorAll(`[${attribute}]`)) element.removeAttribute(attribute);
@@ -300,6 +324,8 @@ export function startCanvas({ root, richText, baseurl = '', win = globalThis.win
   }
 
   function render(specJson, options = {}) {
+    renders += 1;
+    last = { specJson, options };
     let page;
     try {
       page = typeof specJson === 'string' ? JSON.parse(specJson) : null;
@@ -326,6 +352,10 @@ export function startCanvas({ root, richText, baseurl = '', win = globalThis.win
       state = { ...state, key: null, blocks: new Map(), page: null };
       return Promise.resolve();
     }
+    // Read before unchanged blocks move into the new tree: taking them out of the page shortens
+    // it, and the browser has already pulled the scroll back to the top by the time it is read.
+    const scroller = doc.scrollingElement || doc.documentElement;
+    const top = scroller.scrollTop;
     if (key === state.key && fresh.querySelectorAll) {
       const used = new Set();
       for (const element of fresh.querySelectorAll('[data-ui-kind="block"][data-ui-node]')) {
@@ -337,8 +367,6 @@ export function startCanvas({ root, richText, baseurl = '', win = globalThis.win
         }
       }
     }
-    const scroller = doc.scrollingElement || doc.documentElement;
-    const top = scroller.scrollTop;
     root.replaceChildren(fresh);
     scroller.scrollTop = top;
     const blocks = new Map();
@@ -346,9 +374,13 @@ export function startCanvas({ root, richText, baseurl = '', win = globalThis.win
       const id = element.getAttribute('data-ui-node');
       if (id && !blocks.has(id)) blocks.set(id, element);
     }
-    state = { key, hashes, blocks, page, realData };
-    // Read only (someone else holds the page): no toolbars or add buttons that would do nothing.
-    decorate({ editable: own(options, 'editable') !== false });
+    const editable = own(options, 'editable') !== false;
+    state = { key, hashes, blocks, page, realData, editable };
+    textEditor.forgetIfGone();
+    // Read only (someone else holds the page): no toolbars, add buttons or text editing.
+    if (editable) root.setAttribute('data-ui-editable', '');
+    else root.removeAttribute('data-ui-editable');
+    decorate({ editable });
     if (realData) paintRealData();
     return Promise.resolve();
   }
@@ -395,8 +427,16 @@ export function startCanvas({ root, richText, baseurl = '', win = globalThis.win
     emit('key', { ...keyEventOf(event), nodeId: keyPartOf(event.target) });
   }
 
+  // Only while the page can be edited, and only for an editor that takes the new text.
+  function onDoubleClick(event) {
+    if (!state.editable || typeof handlers.editText !== 'function') return;
+    const target = event.target && event.target.nodeType === 1 ? event.target : event.target && event.target.parentElement;
+    if (textEditor.start(target, { x: event.clientX, y: event.clientY })) event.preventDefault();
+  }
+
   const stop = (event) => event.preventDefault();
   doc.addEventListener('click', onClick, true);
+  doc.addEventListener('dblclick', onDoubleClick, true);
   doc.addEventListener('auxclick', stop, true);
   doc.addEventListener('dragstart', stop, true);
   doc.addEventListener('submit', stop, true);
@@ -422,6 +462,7 @@ export function startCanvas({ root, richText, baseurl = '', win = globalThis.win
     onSectionAction(fn) { handlers.sectionAction = fn; },
     onAddSection(fn) { handlers.addSection = fn; },
     onKey(fn) { handlers.key = fn; },
+    onEditText(fn) { handlers.editText = fn; },
   });
   win.OCSUiCanvas = api;
   const parent = win.parent;

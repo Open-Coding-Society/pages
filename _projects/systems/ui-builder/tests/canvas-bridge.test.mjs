@@ -127,3 +127,26 @@ test('section toolbar actions and Add section pills reach the editor only when w
   canvas.sectionFn({ sectionId: 's-000001', action: 'edit' });
   assert.equal(actions.length, 1, 'nothing after destroy');
 });
+
+test('text edited in place reaches the editor only when well formed', async () => {
+  const win = fakeWindow();
+  const listeners = {};
+  const iframe = { contentWindow: {}, addEventListener: (type, fn) => { listeners[type] = fn; }, removeEventListener: () => {}, src: '' };
+  const edits = [];
+  const bridge = createCanvasBridge({ iframe, win, nonceOf: () => NONCE, onEditText: (request) => edits.push(request) });
+  const { canvas } = fakeCanvas();
+  canvas.onEditText = (fn) => { canvas.editFn = fn; };
+  iframe.contentWindow.OCSUiCanvas = canvas;
+  await listeners.load();
+  canvas.editFn({ blockId: 'b-000001', field: 'body', value: 'Hello <b>team</b>', extra: 'dropped' });
+  canvas.editFn({ blockId: 'b-000001', field: '__proto__', value: 'x' });
+  canvas.editFn({ blockId: 'b-000001', field: 'Body', value: 'x' });
+  canvas.editFn({ blockId: 'b-000001', field: 'title', value: 7 });
+  canvas.editFn({ blockId: 'b-000001', field: 'title', value: 'x'.repeat(20001) });
+  canvas.editFn({ blockId: '', field: 'title', value: 'x' });
+  canvas.editFn(null);
+  assert.deepEqual(edits, [{ blockId: 'b-000001', field: 'body', value: 'Hello <b>team</b>' }]);
+  bridge.destroy();
+  canvas.editFn({ blockId: 'b-000001', field: 'title', value: 'late' });
+  assert.equal(edits.length, 1, 'nothing after destroy');
+});

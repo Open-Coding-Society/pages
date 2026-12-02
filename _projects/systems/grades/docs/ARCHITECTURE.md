@@ -18,8 +18,10 @@ views load their live data from Spring APIs.
 
 The top nav's **Grades** link (`navigation/projects/grades/index.md` in `_config.yml`'s
 `nav_pages`) opens `/grades/`. That hub page loops over `data/grades_hub.yml`
-and shows three cards, Grade, Reflect and Submissions, of links to the pages and
-sections that already exist. It builds no page of its own for any of them.
+and shows three native `<details>` cards: Grade, Reflect and Submissions. All start
+collapsed; opening a card reveals links to existing pages and sections. Their
+shared `name` lets supporting browsers keep one card open at a time. No extra
+JavaScript is needed for disclosure.
 
 ## Sidebar
 
@@ -38,10 +40,16 @@ sidebar. The `sidebar:` must be in the page's own front matter, not its layout's
 because Liquid's `page` doesn't see layout front matter. The same goes for
 `active_tab`, which is why `pages/retrospective.md` sets it itself.
 
+The Grades include (`_includes/navigation.html` in this project) renders exactly
+three expandable sidebar groups from `data/grades_sidebar.yml`. On the hub all
+are closed; on another grading page only its current group starts open. Grades
+navigation is shared by all account roles; each destination still enforces its
+own access checks. The Profile/toolkit role-specific menus are unchanged.
+
 ## Sections
 
 Analytics Dashboard, Retrospective and Submissions show one section at a time and
-have no tab bar. The sidebar lists an item's `children` under it as an `ocs__tree`:
+have no tab bar. The sidebar lists an item's `children` inside its expandable group:
 
 ```yaml
 - id: retrospective
@@ -65,8 +73,8 @@ Each child links to `url#section`, and the hub links the same way
    `/submissions#all-submissions` leaves a student on My Submissions.
 3. The sidebar include puts `data-sidebar-section` only on the current page's
    links, so `markSidebarSection` sets `aria-current` on the shown one, in both
-   the side column and the phone menu. Tailwind's `aria-[current=true]:` classes
-   highlight it.
+   the side column and the phone menu. SASS in `sass/hub.scss`
+   highlights it.
 
 The old `assets/js/grades/page-sections.js` URL re-exports these functions for
 cached pages. Navigation between different pages remains ordinary links; the
@@ -78,10 +86,14 @@ teacher links (`audience`). For teachers, `creator-dashboard.js` renames the
 
 ## Phones
 
-`_layouts/opencsplus.html` uses the viewport from the shared `opencs` layout. At 768px and below it hides the
-side column (`max-[768px]:hidden`) and drops its 16rem margin, and a `<details>`
-**Menu** above the page holds a second copy of the sidebar include. That copy
-passes `id_prefix="phone-"`, so no link id repeats.
+`_layouts/opencsplus.html` uses a two-column `ocs-workspace` grid, styled in
+`_sass/open-coding/opencsplus-shell.scss`. Its sidebar stays in document flow and
+uses only sticky positioning, with a viewport-bounded height and its own overflow.
+It no longer inherits the conflicting `.lesson-sidebar` rules or overlaps the footer.
+At 768px and below, the layout switches to one column and puts a second copy of
+the navigation in a native disclosure above the page. The copy passes
+`id_prefix="phone-"` so IDs remain unique. All new shell, hub and navigation
+styling lives in SASS; expansion uses native HTML.
 
 ## Spring links
 

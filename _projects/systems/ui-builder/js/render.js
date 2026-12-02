@@ -13,6 +13,8 @@ const MODES = new Set(['view', 'canvas', 'export']);
 const NODE_ID = /^[sb]-[a-z0-9]{6,12}$/;
 const TYPE_NAME = /^[a-z][a-z0-9_]{1,31}$/;
 const READY = new WeakSet();
+// The field types the canvas edits in place (canvas-text-edit.js INLINE_FIELD_TYPES).
+const INLINE_TYPES = new Set(['text', 'textarea', 'richtext']);
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const own = (object, key) => (isObject(object) && Object.prototype.hasOwnProperty.call(object, key) ? object[key] : undefined);
@@ -74,7 +76,15 @@ function blockBody(block, type, ctx) {
   const settings = isObject(own(block, 'settings')) ? block.settings : {};
   const content = renderer(settings, ctx, block);
   if (!isEmpty(content)) return { content };
-  return canvas ? { flag: 'data-ui-empty', content: h('p', { class: 'ocs__text' }, def.label) } : null;
+  return canvas ? { flag: 'data-ui-empty', content: h('p', { class: 'ocs__text', ...placeholderField(def) }, def.label) } : null;
+}
+
+// An empty Text, Heading, Callout or Card block: a double-click on its placeholder types its
+// first field (required and drawn as text) in place. Other empty blocks open no editor there.
+function placeholderField(def) {
+  const [first] = Array.isArray(def.fields) ? def.fields : [];
+  const inline = isObject(first) && first.required === true && INLINE_TYPES.has(first.type) && typeof first.id === 'string';
+  return inline ? { 'data-ui-field': first.id } : null;
 }
 
 function blockNode(block, ctx) {
