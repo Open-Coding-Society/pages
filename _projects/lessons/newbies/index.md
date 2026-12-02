@@ -7,6 +7,7 @@ title: GitHub Pages (index.md)
 description: An interactive series for learning Frontend programming, GitHub Pages, and Jupyter Notebooks through hands-on editing.  Link and then read for your understanding.
 permalink: /github/pages/
 author: John Mortensen
+date: 2023-08-23
 ---
 
 ## GitHub Pages Task
@@ -24,6 +25,7 @@ graph TD
     C --> D[Markdown]
     D --> E[Jekyll]
     E --> F[Hacks]
+    F --> G[About]
     linkStyle default stroke:#1e90ff,stroke-width:3px;
 </div>
 
@@ -43,6 +45,7 @@ Review the following menus, observe all the menu styles.  They all do navigation
     <th><a href="{{site.baseurl}}/github/pages/markdown">Markdown</a></th>
     <th><a href="{{site.baseurl}}/github/pages/jekyll">Jekyll</a></th>
     <th><a href="{{site.baseurl}}/github/pages/hacks">Hacks</a></th>
+    <th><a href="{{site.baseurl}}/github/pages/about/">About</a></th>
   </tr>
   <tr>
     <td>Fun with JavaScript and Jupyter Notebooks</td>
@@ -51,6 +54,7 @@ Review the following menus, observe all the menu styles.  They all do navigation
     <td>Master Markdown for content creation</td>
     <td>Understand Jekyll static site generation</td>
     <td>Apply your knowledge with hands-on challenges</td>
+    <td>Personalize your About page with JavaScript and OCS grammar</td>
   </tr>
 </table>
 
@@ -87,6 +91,10 @@ Review the following menus, observe all the menu styles.  They all do navigation
     <td><a href="{{site.baseurl}}/github/pages/hacks">Hacks</a></td>
     <td>Apply your knowledge with hands-on challenges</td>
   </tr>
+  <tr>
+    <td><a href="{{site.baseurl}}/github/pages/about/">About</a></td>
+    <td>Personalize your About page with JavaScript and OCS grammar</td>
+  </tr>
 </table>
 
 ---
@@ -105,6 +113,8 @@ Review the following menus, observe all the menu styles.  They all do navigation
   - Master Markdown for content creation
 - [Jekyll]({{site.baseurl}}/github/pages/jekyll)
   - Understand Jekyll static site generation
+- [About]({{site.baseurl}}/github/pages/about/)
+  - Personalize your About page with JavaScript and OCS grammar
 
 ---
 
@@ -116,6 +126,7 @@ Review the following menus, observe all the menu styles.  They all do navigation
 - [Markdown]({{site.baseurl}}/github/pages/markdown): Master Markdown for content creation
 - [Jekyll]({{site.baseurl}}/github/pages/jekyll): Understand Jekyll static site generation
 - [Hacks]({{site.baseurl}}/github/pages/hacks): Apply your knowledge with hands-on challenges
+- [About]({{site.baseurl}}/github/pages/about/): Personalize your About page with JavaScript and OCS grammar
 
 ---
 
@@ -151,6 +162,11 @@ Review the following menus, observe all the menu styles.  They all do navigation
   <div class="bg-pink-600 shadow-md rounded-lg p-6 w-72 flex flex-col items-center hover:shadow-xl transition">
     <a href="{{site.baseurl}}/github/pages/hacks" class="text-xl font-bold text-blue-600 hover:underline mb-2">Hacks</a>
     <p class="text-gray-700 text-center">Apply your knowledge with hands-on challenges</p>
+  </div>
+  <!-- About Card -->
+  <div class="bg-gray-400 shadow-md rounded-lg p-6 w-72 flex flex-col items-center hover:shadow-xl transition">
+    <a href="{{site.baseurl}}/github/pages/about/" class="text-xl font-bold text-blue-600 hover:underline mb-2">About</a>
+    <p class="text-gray-700 text-center">Personalize your About page with JavaScript and OCS grammar</p>
   </div>
 </div>
 

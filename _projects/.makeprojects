@@ -30,20 +30,21 @@ games/racing-game:dev
 # Lessons
 lessons/ap-frq-simulator
 lessons/cpt-concepts
-lessons/flask:dev
 lessons/game-lessons
+lessons/lesson-builder
 lessons/parallelAndComputinglesson
 lessons/robot-logic-game
+lessons/newbies
 lessons/sass
-lessons/python
 lessons/javascript
+lessons/python
+lessons/flask
 lessons/java
-lessons/cs112
-lessons/cs113
 lessons/csa1
 lessons/csa2
+lessons/cs112
+lessons/cs113
 lessons/ds2
-lessons/lesson-builder
 
 # Systems
 systems/ai-ab-engine
