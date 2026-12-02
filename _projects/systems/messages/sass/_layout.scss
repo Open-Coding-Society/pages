@@ -144,8 +144,25 @@
   display: none; // shown only in the single-column layout
 }
 
+// A thread open beside the conversation takes a third column (js/thread-panel.js).
+.dm[data-thread-open] .dm__shell {
+  grid-template-columns: var(--dm-aside-width) minmax(0, 1fr) var(--dm-side-width);
+}
+
+// Between a phone and a wide screen there is no room for three: the list makes way.
+@include dm-below($breakpoint-tablet) {
+  .dm[data-thread-open] .dm__shell {
+    grid-template-columns: minmax(0, 1fr) var(--dm-side-width);
+  }
+
+  .dm[data-thread-open] .dm__aside {
+    display: none;
+  }
+}
+
 @include dm-below($breakpoint-mobile) {
-  .dm__shell {
+  .dm__shell,
+  .dm[data-thread-open] .dm__shell {
     grid-template-columns: minmax(0, 1fr);
   }
 

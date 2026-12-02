@@ -2,7 +2,6 @@ require "minitest/autorun"
 require "jekyll"
 require "json"
 require "nokogiri"
-require "open3"
 require "tmpdir"
 
 # The /calls/ page from its source, rendered by Jekyll's Liquid in strict mode for each way
@@ -14,8 +13,6 @@ class CallsPageTest < Minitest::Test
   PROJECT = File.expand_path("..", __dir__)
   PAGE = File.join(PROJECT, "pages/calls.md")
   DM = "_projects/systems/messages/navigation/dm.md".freeze
-  # /dm just before calls' hook was merged in: the merge of #2081 in the combined Messages and calls branch.
-  BEFORE = "e78b2063234a397352a20a88ab9d1e038c710ddc".freeze
   STRINGS = SafeYAML.load_file(File.join(PROJECT, "data/calls.yml"))
   SCRIPTS = %w[
     /preview/assets/js/api/config.js
@@ -91,16 +88,21 @@ class CallsPageTest < Minitest::Test
     end
   end
 
-  def dm_before
-    text, _, status = Open3.capture3("git", "-C", ROOT, "show", "#{BEFORE}:#{DM}")
-    skip "#{BEFORE[0, 9]} isn't in this clone, so there is no earlier /dm to compare with" unless status.success?
-    text
-  end
-
-  def test_dm_with_calls_off_is_byte_for_byte_what_it_was
+  # With calls off (or on a Flask-only site) /dm carries nothing of the calls hook: no Call
+  # link, no call notice, no CallEntry import and no `calls:` handed to startMessagesPage.
+  # (This compared /dm byte for byte with the commit before the hook, which broke on every
+  # later change to the Messages page; what it guarded is this.)
+  def test_dm_with_calls_off_has_no_trace_of_calls
     dm = File.read(File.join(ROOT, DM))
     [{}, { "calls" => { "enabled" => false } }, { "calls" => { "enabled" => true }, "spring" => false }].each do |config|
-      assert_equal render(config, dm_before), render(config, dm), config.inspect
+      html = render(config, dm)
+      fragment = Nokogiri::HTML.fragment(html)
+      assert_nil fragment.at_css("#messagesCall"), config.inspect
+      assert_nil fragment.at_css("#messagesCallNotice"), config.inspect
+      script = fragment.css("script[type=module]").last.text
+      refute_includes script, "CallEntry", config.inspect
+      assert_includes script, "startMessagesPage({ config: { javaURI, javaWebSocketURI, pythonURI, fetchOptions }, richText, push });", config.inspect
+      refute_includes html, "/calls/", config.inspect
     end
   end
 

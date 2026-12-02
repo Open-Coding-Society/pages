@@ -120,14 +120,14 @@
 
 .dm .rt-btn {
   display: grid;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2rem;
+  height: 2rem;
   place-items: center;
   padding: 0;
   border: 0;
   border-radius: var(--dm-radius-sm);
   background: none;
-  font-size: $text-sm;
+  font-size: $text-md;
   color: var(--dm-muted);
   cursor: pointer;
   transition: color $transition-fast ease, background-color $transition-fast ease;
@@ -192,7 +192,6 @@
 // ── Attach ──────────────────────────────────────────────────────────────────────
 // The button, its hidden inputs, and the ocs__menu it opens, which rises above the composer.
 .dm__attach {
-  order: 2;
   position: relative;
   display: inline-flex;
   flex: none;
@@ -236,12 +235,12 @@
   align-items: center;
   gap: 0.4rem;
   flex: none;
-  padding: 0.4rem 0.9rem;
+  padding: 0.5rem 1.1rem;
   border: 1px solid var(--dm-accent);
   border-radius: var(--dm-radius);
   background: var(--dm-accent);
   font-family: var(--dm-font);
-  font-size: $text-sm;
+  font-size: $text-md;
   font-weight: 700;
   line-height: 1.45;
   // !important: a user theme sets `color: inherit !important` on every button
@@ -252,7 +251,7 @@
   transition: opacity $transition-fast ease;
 
   i {
-    font-size: $text-xs;
+    font-size: $text-sm;
   }
 
   &:hover:not(:disabled) {
