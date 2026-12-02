@@ -143,11 +143,15 @@ test(`${lesson} About HTML challenges render and rerun their examples`, async ()
         executor.run();
         if (index === 0) {
           assert.equal(output.root.children[0].textContent, 'Container for grid created!');
+          if (lesson === 'OCS') {
+            assert.equal(output.root.children[0].className, 'ocs__frame');
+          }
         } else if (index === 1) {
           assert.deepEqual(output.root.children[0].children.map((item) => item.textContent),
             ['Grid Item 1', 'Grid Item 2', 'Grid Item 3', 'Grid Item 4']);
         } else if (index === 2) {
           if (lesson === 'OCS') {
+            assert.equal(output.root.children[0].className, 'ocs__frame');
             assert.match(output.root.children[0].textContent, /commons\/\n\n\[/);
           } else {
             assert.equal(JSON.parse(output.root.children[0].textContent).length, 4);
