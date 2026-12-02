@@ -293,6 +293,22 @@ blocks:
     fields:
       - { id: language, type: text, label: Language, max: 20, placeholder: python }
       - { id: code, type: textarea, label: Code, required: true, max: 6000 }
+  code_runner:
+    label: Code runner
+    help: Code that visitors can edit and run on the published page, like the code runners in lessons.
+    code_note: "Only your code as text in the page file. On the live page, the viewer turns it into the site's code runner: visitors edit the code, and Run sends it to the backend (Flask for Python, Spring for Java) and shows what it prints."
+    icon: fa-play
+    category: content
+    fields:
+      - { id: title, type: text, label: Title, max: 80 }
+      - id: language
+        type: choice
+        label: Language
+        default: python
+        options:
+          - { value: python, label: Python }
+          - { value: java, label: Java }
+      - { id: code, type: textarea, label: Starting code, required: true, max: 6000 }
   divider:
     label: Divider
     help: A line between parts of the page.
@@ -585,6 +601,19 @@ text:
     embed_ocs_host: "Apps on {host} open in a new tab, because they would receive visitors' OCS sign-in cookies inside this page."
     embed_blocked: "This link can't be shown inside the page. Use the button to open it."
     code_label: "Code ({language})"
+    runner_sample: Visitors can edit and run this code on the published page.
+    runner_export_note: "{label}: visitors can run this code on the live page. Here it is text."
+    runner_run: Run
+    runner_copy: Copy code
+    runner_save: Save code
+    runner_reset: Reset code
+    runner_copy_output: Copy output
+    runner_editor: "{language} code"
+    runner_output: Output
+    runner_hint: Press Run to see what the code prints.
+    runner_reset_done: The code is back to how the page started it.
+    runner_needs_spring: Java code runs only on a site with the OCS Spring backend, so here it is text.
+    runner_failed: "The code runner couldn't load, so here the code is text."
     table_empty: This table is empty.
     team_role_none: Team member
     sample_chat: "Live chat for {group} shows here on the published page."

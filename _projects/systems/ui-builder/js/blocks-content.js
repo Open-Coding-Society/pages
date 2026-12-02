@@ -309,6 +309,26 @@ function code(settings, ctx) {
   return language ? h('figure', null, h('figcaption', null, say(ctx, 'blocks.code_label', { language })), block) : block;
 }
 
+// The block's language when the registry offers it, else the field's default.
+export function runnerLanguage(settings, ctx) {
+  const field = fieldOf(ctx, 'code_runner', 'language');
+  const options = Array.isArray(field.options) ? field.options.map((option) => option && option.value) : [];
+  const language = lineOf(settings, 'language');
+  return options.includes(language) ? language : (typeof field.default === 'string' ? field.default : '');
+}
+
+// The code runner: a card (ocs__card) with the code as text, like the Code block. On a published
+// page blocks-runner.js swaps the text in [data-ui-runner-mount] for the site's code runner; the
+// canvas, the page file and a browser without scripts keep the text, so nothing ever runs here.
+function codeRunner(settings, ctx) {
+  const source = textValue(ownValue(settings, 'code'));
+  if (!source.trim()) return null;
+  return h('section', { class: 'ocs__card', 'data-ui-runner': runnerLanguage(settings, ctx) },
+    cardHeader(lineOf(settings, 'title') || labelOf(ctx, 'code_runner'), null),
+    h('div', { 'data-ui-runner-status': '', role: 'status' }, ctx.mode === 'canvas' ? say(ctx, 'blocks.runner_sample') : null),
+    h('div', { 'data-ui-runner-mount': '' }, h('pre', null, h('code', null, source))));
+}
+
 /* ---------- video and embed: click-to-load ---------- */
 
 // The placeholder card (ocs__card + the ocs__card-header row of profile-ai-connections.html + an
@@ -460,6 +480,7 @@ export const contentRenderers = Object.freeze({
   link_cards: linkCards,
   team,
   code,
+  code_runner: codeRunner,
   divider: () => h('hr'),
   embed,
   ...Object.fromEntries(LIVE_TYPES.map((type) => [type, (settings, ctx, node) => liveCard(type, settings, ctx, node)])),
