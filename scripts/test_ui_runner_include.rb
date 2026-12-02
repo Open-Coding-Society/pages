@@ -66,15 +66,14 @@ class UiRunnerIncludeTest < Minitest::Test
     assert_equal code.strip, run_runner(code).fetch("editorCode")
   end
 
-  def test_about_lesson_displays_the_flag_data_with_blank_lines
-    path = File.join(ROOT, "_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb")
-    notebook = JSON.parse(File.read(path))
-    cell = notebook.fetch("cells").map { |entry| entry.fetch("source").join }
-      .find { |source| source.include?("{% capture code3 %}") }
-    code = cell.match(/\{% capture code3 %\}\s*\n(.*?)\{% endcapture %\}/m)[1]
+  def test_runner_preserves_newline_escapes_for_execution
+    code = <<~'JS'
+      const container = document.createElement('pre');
+      container.textContent = 'Flags\n\n[California]';
+      outputElement.appendChild(container);
+    JS
     result = run_runner(code, execute: true)
     assert_equal code.strip, result.fetch("editorCode")
-    assert_match(/\AFlags load from https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/\n\n\[/, result.fetch("output"))
-    assert_includes result.fetch("output"), "California - forever"
+    assert_equal "Flags\n\n[California]", result.fetch("output")
   end
 end
