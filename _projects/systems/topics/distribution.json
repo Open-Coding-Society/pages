@@ -5,6 +5,6 @@
     { "source": "plugins", "destination": "_plugins/projects/topics" },
     { "source": "data", "destination": "_data/projects/topics" },
     { "source": "js", "destination": "assets/js/projects/topics" },
-    { "source": "sass/main.scss", "destination": "_sass/projects/topics/main.scss" }
+    { "source": "sass/main.sass", "destination": "_sass/projects/topics/main.sass" }
   ]
 }

@@ -19,7 +19,7 @@ class SystemProjectDistributionTest < Minitest::Test
       ["plugins", "_plugins"],
       ["data", "_data"],
       ["js", "assets/js/topics"],
-      ["sass/main.scss", "_sass/projects/topics/main.scss"]
+      ["sass/main.sass", "_sass/projects/topics/main.scss"]
     ],
     "capstone" => [
       ["pages/capstone.md", "navigation/capstone.md"],

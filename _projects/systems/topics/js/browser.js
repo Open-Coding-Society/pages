@@ -1,4 +1,4 @@
-import { selectedDocuments, readState, writeState, groupedMatches, highlightedParts, resultDetails, wrappableParts, topicGroups, categoryCounts, categoriesByCount, showMoreCategory, resultHeading, createSearchIndex, unitGroups } from './model.js';
+import { selectedDocuments, readState, writeState, groupedMatches, highlightedParts, resultDetails, wrappableParts, topicGroups, categoryCounts, categoriesByCount, showMoreCategory, resultHeading, createSearchIndex, unitGroups, categoryLabels } from './model.js';
 import { SNAPSHOT_KEY, readSnapshot, orderedDocuments } from './viewer-model.js';
 
 const root = document.querySelector('[data-topics-browser]');
@@ -15,6 +15,8 @@ if (root) {
   const cards = [...root.querySelectorAll('[data-topic-url]')];
   const flat = root.querySelector('[data-topics-flat]');
   const flatGrid = flat.querySelector('.topics-browser__results');
+  const jump = root.querySelector('[data-topics-jump]');
+  const intro = root.querySelector('[data-topics-intro]');
   const groupList = root.querySelector('[data-topics-groups]');
   const titleHeading = root.querySelector('[data-topics-title-heading]');
   const bodySection = root.querySelector('[data-topics-body-section]');
@@ -32,6 +34,8 @@ if (root) {
   }
   let documents = [];
   let counts = new Map();
+  // More Categories big enough to get their own section, largest first.
+  let collections = [];
   let index;
   // A shared ?match=and link shows AND while the index loads (the buttons stay disabled).
   showMatch();
@@ -64,7 +68,7 @@ if (root) {
   }
 
   function contextLink(document) {
-    const original = cardByUrl.get(document.url).querySelector('h2 a');
+    const original = cardByUrl.get(document.url).querySelector('h3 a');
     const url = new URL(original.href);
     if (root.dataset.courseContext !== 'true') {
       url.search = writeState(state);
@@ -90,13 +94,13 @@ if (root) {
   // One dropdown per lesson: the number and full title; opening it shows the
   // whole description and a link to the lesson.
   function lessonRow(document) {
-    const item = element('details', 'topics-browser__category-disclosure');
+    const item = element('details', 'ocs__tree-item');
     item.dataset.topicsLesson = document.url;
     const number = document.title.match(/^\d+\.\d+/)?.[0];
     const summary = element('summary');
-    summary.append(element('span', 'ocs__check', number || '›'), ' ',
-      element('strong', '', number ? document.title.slice(number.length).trim() : document.title));
-    const body = element('div', 'ocs__tree ocs__tree-item');
+    if (number) summary.append(element('span', 'ocs__check', number), ' ');
+    summary.append(element('strong', '', number ? document.title.slice(number.length).trim() : document.title));
+    const body = element('div', 'ocs__tree');
     const description = (document.description || '').trim();
     body.append(element('p', 'ocs__text', description || 'No description yet.'));
     const actions = element('p', 'ocs__links');
@@ -109,23 +113,29 @@ if (root) {
     return item;
   }
 
-  function unitTitle(topic, unit) {
-    if (unit === null) return 'More lessons';
+  function unitTitle(topic, { unit, frq, frqName, collection }) {
+    if (frq !== null && frq !== undefined) return `FRQ ${frq}: ${frqName}`;
+    if (collection) return labels.get(collection) || collection;
+    if (unit === null) return 'Other lessons';
     const name = unitNames[topic]?.[unit];
     return name ? `Unit ${unit}: ${name}` : `Unit ${unit}`;
   }
 
-  // A card per unit: its lessons, then its quizzes and FRQ practice as buttons.
-  // Units sit two across so a big topic fits on one screen.
-  function unitCard(topic, { unit, lessons, practice }) {
-    const card = element('section', 'ocs__grid-cell ocs__stack');
-    const header = element('header');
-    header.append(element('h3', '', `${unitTitle(topic, unit)} (${lessons.length + practice.length})`));
-    card.append(header);
+  // A card per unit or subtopic: its lessons, then its quizzes and FRQ
+  // practice as buttons. Cards sit two across so a big topic fits on a screen.
+  // A section's only card needs no title: the section heading says it.
+  function unitCard(topic, group, titled = true) {
+    const { lessons, practice } = group;
+    const title = unitTitle(topic, group);
+    const card = element('section', 'ocs__card ocs__stack');
+    if (titled) {
+      const header = element('header', 'ocs__card-header');
+      header.append(element('h3', 'ocs__section-title', title), element('span', 'ocs__status', `${lessons.length + practice.length}`));
+      card.append(header);
+    }
     if (lessons.length) {
-      const list = element('div', `topics-browser__unit-lessons ${state.view === 'cards' ? 'topics-browser__results' : 'ocs__stack'}`);
-      list.tabIndex = 0;
-      list.setAttribute('aria-label', `${unitTitle(topic, unit)} lessons`);
+      const list = element('div', state.view === 'cards' ? 'topics-browser__results' : 'ocs__tree');
+      list.setAttribute('aria-label', `${title} lessons`);
       lessons.forEach((lesson) => list.append(state.view === 'cards' ? cardByUrl.get(lesson.url) : lessonRow(lesson)));
       card.append(list);
     }
@@ -143,17 +153,36 @@ if (root) {
     return card;
   }
 
+  function topicName(key) {
+    return key === OTHER ? 'Other references' : labels.get(key) || key;
+  }
+
+  // One section per topic: its heading, then its unit and subtopic cards. A
+  // lone card takes the full width rather than half a two-column grid.
   function topicSection({ key, documents: members }, titled) {
     const section = element('section', 'ocs__stack');
+    section.id = `topic-${key.replace(/[^a-z0-9]+/g, '-')}`;
     if (titled) {
-      const title = element('h2', '', `${labels.get(key) || 'Other references'} `);
-      title.append(element('span', 'topics-browser__count', `(${members.length})`));
+      const title = element('h2', 'ocs__card-header', topicName(key));
+      title.append(element('span', 'ocs__status', `${members.length} lessons`));
       section.append(title);
     }
-    const units = element('div', 'ocs__grid ocs__grid--col2');
-    units.append(...unitGroups(members).map((group) => unitCard(key, group)));
+    const groups = unitGroups(members, key, primary);
+    const units = element('div', groups.length > 1 ? 'ocs__grid--col2' : 'ocs__stack');
+    units.append(...groups.map((group) => unitCard(key, group, groups.length > 1 || group.unit !== null || group.frq !== null)));
     section.append(units);
     return section;
+  }
+
+  // A row of buttons that jump to each section, so the landing reads as a
+  // table of contents before the long list.
+  function showJump(topics) {
+    jump.hidden = topics.length < 2;
+    jump.replaceChildren(...topics.map(({ key, documents: members }) => {
+      const link = element('a', 'ocs__btn small accent', `${topicName(key)} (${members.length})`);
+      link.href = `#topic-${key.replace(/[^a-z0-9]+/g, '-')}`;
+      return link;
+    }));
   }
 
   function showFilterCounts() {
@@ -169,13 +198,19 @@ if (root) {
   function render() {
     query.value = state.query;
     view.value = state.view;
-    filters.forEach((filter) => { filter.checked = state.categories.includes(filter.value); });
+    // A checked filter chip is filled, the grammar's chosen state.
+    filters.forEach((filter) => {
+      filter.checked = state.categories.includes(filter.value);
+      filter.closest('label').classList.toggle('fill', filter.checked);
+    });
     secondaryFilters.forEach((filter) => {
       filter.closest('label').hidden = !showMoreCategory(counts.get(filter.value) || 0, filter.checked);
     });
     showMatch();
     const rule = { match: state.match };
     const searching = Boolean(state.query.trim());
+    // The beginner intro is for the landing view, not a search or a filter.
+    intro.hidden = searching || state.categories.length > 0;
     const matches = searching && index ? index.query((search) => {
       const tokens = window.lunr.tokenizer(state.query);
       search.term(tokens, { boost: 10 });
@@ -188,7 +223,7 @@ if (root) {
     cards.forEach((card) => { card.hidden = !visible.has(card.dataset.topicUrl); });
     const titlePositions = new Map(groups.title.map((match) => [match.document.url, match.positions]));
     documents.forEach((document) => {
-      const link = cardByUrl.get(document.url).querySelector('h2 a');
+      const link = cardByUrl.get(document.url).querySelector('h3 a');
       highlight(link, document.title, titlePositions.get(document.url) || []);
       link.href = contextLink(document);
     });
@@ -198,8 +233,10 @@ if (root) {
     if (searching) {
       selected.forEach((document) => flatGrid.append(cardByUrl.get(document.url)));
       groupList.replaceChildren();
+      jump.hidden = true;
     } else {
-      const topics = topicGroups(selected, state.categories, primary, OTHER);
+      const topics = topicGroups(selected, state.categories, primary, OTHER, collections);
+      showJump(topics);
       // A single chosen category is already the page heading.
       const titled = topics.length > 1 || !chosenCategory();
       groupList.replaceChildren(...topics.map((topic) => topicSection(topic, titled)));
@@ -245,7 +282,6 @@ if (root) {
     try {
       window.sessionStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
         state: writeState(state), documents: ordered, scrollY: window.scrollY,
-        unitScrolls: [...root.querySelectorAll('.topics-browser__unit-lessons')].map((list) => list.scrollTop),
         openLessons: [...root.querySelectorAll('details[data-topics-lesson][open]')].map((lesson) => lesson.dataset.topicsLesson),
       }));
     } catch (error) {
@@ -265,11 +301,6 @@ if (root) {
           const open = new Set(snapshot.openLessons);
           root.querySelectorAll('details[data-topics-lesson]').forEach((lesson) => {
             lesson.open = open.has(lesson.dataset.topicsLesson);
-          });
-        }
-        if (Array.isArray(snapshot.unitScrolls)) {
-          root.querySelectorAll('.topics-browser__unit-lessons').forEach((list, index) => {
-            if (Number.isFinite(snapshot.unitScrolls[index])) list.scrollTop = snapshot.unitScrolls[index];
           });
         }
         window.scrollTo(0, snapshot.scrollY);
@@ -298,6 +329,9 @@ if (root) {
       if (!window.lunr) throw new Error('Lunr is unavailable');
       index = createSearchIndex(window.lunr, documents);
       counts = categoryCounts(documents);
+      categoryLabels(documents).forEach((label, key) => { if (!labels.has(key)) labels.set(key, label); });
+      collections = categoriesByCount(secondaryFilters.map((filter) => filter.value), counts)
+        .filter((category) => showMoreCategory(counts.get(category) || 0, false));
       query.disabled = false;
       showFilterCounts();
       render();
@@ -336,6 +370,7 @@ if (root) {
       cards.forEach((card) => { card.hidden = false; });
       flat.hidden = false;
       groupList.replaceChildren();
+      jump.hidden = true;
       titleHeading.hidden = true;
       bodySection.hidden = true;
       root.classList.remove('topics-browser--loading');

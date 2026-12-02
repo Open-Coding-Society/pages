@@ -1,0 +1,154 @@
+// Topics: only what the shared OCS grammar cannot say yet. Layout, cards,
+// buttons, chips and trees come from ocs__ classes in the markup; values come
+// from the shared variables and mixins.
+@import "open-coding/mixins/grid"
+
+.topics-browser
+  // Hidden fallback cards, empty sections and filtered-out chips stay hidden
+  // even when a grammar class (ocs__links, ocs__btn) sets their display.
+  [hidden],
+  &--loading [data-topics-flat]
+    display: none
+
+  // The filters stay beside a long list instead of scrolling away.
+  &__sidebar
+    position: sticky
+    top: $spacing-lg
+    align-self: start
+    max-height: calc(100vh - #{2 * $spacing-lg})
+    overflow-y: auto
+
+    @media (max-width: $breakpoint-mobile)
+      position: static
+      max-height: none
+
+    > header
+      align-items: center
+
+      h2
+        margin: 0
+
+      select
+        flex: 1 1 8rem
+        width: auto
+        min-width: 0
+
+  summary
+    margin-bottom: $spacing-xs
+    cursor: pointer
+
+    h3
+      display: inline
+      margin: 0
+
+  fieldset
+    min-width: 0
+    margin: 0
+    padding: 0
+    border: 0
+
+  // One font on the whole page: buttons and inputs follow the site's page
+  // font (JetBrains Mono, or a student's saved theme font) instead of the
+  // grammar's own preference font, so chips and headings never mix fonts.
+  .ocs__btn,
+  .ocs__input
+    font-family: inherit
+
+  // Small buttons (filters, Any/All/Clear, jump row, practice) get the same
+  // slightly rounded corners as the search box and View select, not the
+  // round ends the shared small size has. Three classes, because the shared
+  // size rules are emitted after project styles.
+  .ocs__btn.small
+    border-radius: $radius-sm
+
+  // Filters are chips: the checkbox stays for keyboards and screen readers but
+  // is not drawn, and a checked chip is filled (browser.js adds `fill`).
+  &__chips
+    gap: $spacing-xxs
+
+    label.ocs__btn
+      position: relative
+      display: inline-flex
+      align-items: center
+      height: auto
+      cursor: pointer
+
+      // Beats the display above, so low-count categories really stay hidden.
+      &[hidden]
+        display: none
+
+      &:has(input:focus-visible)
+        outline: 2px solid var(--pref-accent-color)
+        outline-offset: 2px
+
+    input
+      position: absolute
+      width: 1px
+      height: 1px
+      margin: 0
+      opacity: 0
+      pointer-events: none
+
+  &__accessible-label
+    position: absolute
+    width: 1px
+    height: 1px
+    padding: 0
+    overflow: hidden
+    clip: rect(0, 0, 0, 0)
+    white-space: nowrap
+
+  &__search-input
+    position: relative
+
+    // The main search spans the results column, with room for the X.
+    input.ocs__input
+      width: 100%
+      min-width: 0
+      padding-right: 3.5rem
+
+    input::-webkit-search-cancel-button
+      -webkit-appearance: none
+
+  &__search-clear.ocs__btn
+    position: absolute
+    inset: 0 $spacing-xxxs 0 auto
+    width: 2.5rem
+    height: 2.5rem
+    margin: auto 0
+    padding: 0
+    border: 0
+    background: transparent
+    color: var(--pref-text-color)
+    font-size: $text-xxl
+    line-height: 1
+
+    &:hover
+      transform: none
+
+  &__results
+    +card-grid(16rem, $spacing-md)
+
+  // Practice titles are long ("Unit 2 FRQ Practice"): at least two lines tall,
+  // and free to grow. Shared size rules come later, so this needs the specificity.
+  &__practice .ocs__btn.small
+    max-width: 100%
+    height: auto
+    min-height: calc(2.7em + 0.7rem + 2px)
+    white-space: normal
+    overflow-wrap: anywhere
+
+  // A long category or URL in a text match wraps instead of widening the card.
+  [data-topics-body-results]
+    .ocs__nav-card > span
+      max-width: 100%
+      min-width: 0
+
+    .ocs__status
+      max-width: 100%
+      white-space: normal
+      overflow-wrap: anywhere
+
+  mark
+    +accent-tint(35%, null)
+    color: var(--pref-text-color)

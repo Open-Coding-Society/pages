@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Auto-generate _sass/projects/_all.scss with imports for all project SASS files.
-Scans _sass/projects/**/main.scss and creates import statements.
+Scans _sass/projects/**/main.sass or main.scss and creates import statements.
 """
 
 import os
@@ -20,7 +20,7 @@ def generate_sass_imports():
 // DO NOT EDIT MANUALLY - it will be overwritten
 //
 // To add a project's styles:
-// 1. Create sass/main.scss in your project directory
+// 1. Create sass/main.sass (indented OCS SASS) in your project directory
 // 2. Build will automatically detect and import it here
 
 // Dynamic imports will be inserted below this line
@@ -28,13 +28,13 @@ def generate_sass_imports():
 
 """
     
-    # Find all project main.scss files
+    # Find all project main.sass and main.scss files
     imports = []
     if SASS_PROJECTS_DIR.exists():
         for project_dir in sorted(SASS_PROJECTS_DIR.iterdir()):
             if project_dir.is_dir() and project_dir.name != "__pycache__":
-                main_scss = project_dir / "main.scss"
-                if main_scss.exists():
+                # Sass resolves either syntax from the same import path.
+                if (project_dir / "main.sass").exists() or (project_dir / "main.scss").exists():
                     # Generate relative import path
                     rel_path = f"{project_dir.name}/main"
                     imports.append(f'@import "{rel_path}";')

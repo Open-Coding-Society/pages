@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { filterGroups, selectedDocuments, readState, writeState, groupedMatches, highlightedParts, resultDetails, wrappableParts, topicGroups, categoryCounts, categoriesByCount, showMoreCategory, resultHeading, createSearchIndex, unitOf, unitGroups, isPractice } from '../js/model.js';
+import { filterGroups, selectedDocuments, readState, writeState, groupedMatches, highlightedParts, resultDetails, wrappableParts, topicGroups, categoryCounts, categoriesByCount, showMoreCategory, resultHeading, createSearchIndex, unitOf, unitGroups, isPractice, categoryLabels, frqOf } from '../js/model.js';
 
 const require = createRequire(import.meta.url);
 const lunr = require('../../../../assets/js/vendor/lunr.min.js');
@@ -208,6 +208,20 @@ test('browsing groups each document once under its first topic, checked topics f
   assert.deepEqual(categoryCounts(documents), new Map([['java', 2], ['algorithms', 2], ['python', 1]]));
 });
 
+test('documents without a primary topic get a section for their collection, not one other list', () => {
+  const shared = [
+    ...documents,
+    { url: '/frq/', title: '2016 FRQ 3', categories: ['frq'] },
+    { url: '/csp/', title: 'Big Idea 1', categories: ['csp', 'frq'] },
+    { url: '/misc/', title: 'Misc', categories: ['english'] },
+  ];
+  const summary = (groups) => groups.map((group) => [group.key, group.documents.map((doc) => doc.url)]);
+  assert.deepEqual(summary(topicGroups(shared, [], topics, 'other', ['frq', 'csp'])),
+    [['java', ['/java/', '/objects/']], ['python', ['/python/']], ['frq', ['/frq/', '/csp/']], ['other', ['/misc/']]]);
+  assert.deepEqual(summary(topicGroups(shared, ['csp'], topics, 'other', ['frq', 'csp'])),
+    [['csp', ['/csp/']], ['other', ['/java/', '/python/', '/objects/', '/frq/', '/misc/']]]);
+});
+
 test('lessons group by the unit in their title, with unnumbered lessons last', () => {
   assert.equal(unitOf('1.10 Calling Class Methods'), 1);
   assert.equal(unitOf('Unit 2 Quiz'), 2);
@@ -221,4 +235,44 @@ test('lessons group by the unit in their title, with unnumbered lessons last', (
   const [, unit3] = unitGroups(lessons);
   assert.deepEqual([unit3.lessons.map((doc) => doc.title), unit3.practice.map((doc) => doc.title)],
     [['3.10 Lists'], ['Unit 3 Quiz']]);
+});
+
+test('lessons without a unit number group by a subtopic they share, for every language', () => {
+  const doc = (title, ...categories) => ({ title, categories, labels: categories.map((c) => c.toUpperCase()) });
+  const python = [
+    doc('Anatomy of Flask', 'python', 'flask'), doc('User API', 'python', 'flask', 'apis'),
+    doc('Jokes API', 'python', 'flask', 'apis'), doc('3.01 Variables', 'python'),
+    doc('Pandas', 'python', 'data'), doc('Lists', 'python'),
+  ];
+  const groups = unitGroups(python, 'python', ['python', 'flask']);
+  assert.deepEqual(groups.map((group) => [group.unit, group.collection, group.documents.map((d) => d.title)]), [
+    [3, null, ['3.01 Variables']],
+    [null, 'flask', ['Anatomy of Flask', 'Jokes API', 'User API']],
+    [null, null, ['Lists', 'Pandas']],
+  ]);
+  const csp = [
+    doc('Feed', 'csp', 'submodule', 'microblogging'), doc('Posts', 'csp', 'submodule', 'microblogging'),
+    doc('Admin', 'csp', 'submodule', 'analytics'), doc('Charts', 'csp', 'submodule', 'analytics'),
+    doc('Intro', 'csp'),
+  ];
+  assert.deepEqual(unitGroups(csp, 'csp').map((group) => [group.collection, group.documents.length]),
+    [['analytics', 2], ['microblogging', 2], [null, 1]]);
+  assert.equal(categoryLabels(csp).get('microblogging'), 'MICROBLOGGING');
+});
+
+test('AP FRQ categories become numbered groups after units, in number order', () => {
+  assert.deepEqual(frqOf('FRQ 3 - Array or ArrayList Manipulation - 2017 Exam Q1 - CS112'),
+    { number: 3, name: 'Array or ArrayList Manipulation' });
+  assert.equal(frqOf('2016 FRQ 3 - 2D Array Operations'), null);
+  const titles = ['FRQ 4 - 2D Array Operations - 2015 Exam Q1', 'FRQ 1 - Methods and Control Structures - 2019 Exam Q1',
+    '2016 FRQ 3 - 2D Array Operations', 'FRQ 2 - Class Writing and Design - 2014 Exam Q2',
+    'FRQ 2 - Class Writing and Design - 2013 Exam Q2'];
+  const groups = unitGroups(titles.map((title) => ({ title, categories: ['frq'] })), 'frq');
+  assert.deepEqual(groups.map((group) => [group.frq, group.frqName, group.lessons.length, group.practice.length]), [
+    [1, 'Methods and Control Structures', 1, 0],
+    [2, 'Class Writing and Design', 2, 0],
+    [4, '2D Array Operations', 1, 0],
+    [null, null, 1, 0],
+  ]);
+  assert.deepEqual(groups[1].lessons.map((doc) => doc.title.match(/\d{4}/)[0]), ['2013', '2014']);
 });

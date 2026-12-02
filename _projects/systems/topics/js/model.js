@@ -107,12 +107,16 @@ export function wrappableParts(text, longest = 20) {
 }
 
 // Browsing groups each document under one topic so the page reads as sections,
-// not one long grid. Checked topics (in Topic Filter order) take precedence,
-// otherwise every primary topic does; a document joins the first topic it has,
-// and documents with none go to `other`. Empty groups are left out.
-export function topicGroups(documents, categories, primary = [], other = 'other') {
-  const checked = primary.filter((topic) => categories.includes(topic));
-  const order = checked.length ? checked : primary;
+// not one long grid. Checked categories (primary topics first, then
+// collections) take precedence; otherwise every primary topic, then every
+// collection, does. A document joins the first one it has, and documents with
+// none go to `other`. Collections are the More Categories boxes, so FRQ, CSP
+// or DevOps material gets a section of its own instead of one long "other"
+// list. Empty groups are left out.
+export function topicGroups(documents, categories, primary = [], other = 'other', collections = []) {
+  const all = [...primary, ...collections.filter((key) => !primary.includes(key))];
+  const checked = all.filter((topic) => categories.includes(topic));
+  const order = checked.length ? checked : all;
   const groups = new Map([...order, other].map((key) => [key, []]));
   for (const document of documents) {
     const key = order.find((topic) => document.categories.includes(topic)) || other;
@@ -124,7 +128,7 @@ export function topicGroups(documents, categories, primary = [], other = 'other'
 
 export function categoryCounts(documents) {
   const counts = new Map();
-  documents.forEach((document) => document.categories.forEach((category) =>
+  documents.forEach((document) => (document.categories || []).forEach((category) =>
     counts.set(category, (counts.get(category) || 0) + 1)));
   return counts;
 }
@@ -165,29 +169,73 @@ export function unitOf(title) {
   return match ? Number(match[1]) : null;
 }
 
+// AP FRQ categories lead their titles: "FRQ 3 - Array or ArrayList Manipulation
+// - 2017 Exam Q1". A year first ("2016 FRQ 3") is the old exam question number,
+// not the category, so it does not count.
+export function frqOf(title) {
+  const match = title.match(/^FRQ\s+(\d+)\s+-\s+([^-]+?)\s+(?:-|$)/i);
+  return match ? { number: Number(match[1]), name: match[2].trim() } : null;
+}
+
 // Quizzes and FRQ practice sit apart from the lessons that teach.
 export function isPractice(title) {
   return /\b(quiz|frq|mcq\d*)\b|practice/i.test(title);
 }
 
-// Units in number order, then lessons without a unit. Each unit lists its
+// The card a lesson without a unit number goes in, inside one topic section:
+// a primary topic it also has (Flask inside Python, Spring inside Java),
+// otherwise its most specific category that at least one other lesson in the
+// section shares (Microblogging inside CSP). Categories every lesson in the
+// section has say nothing, so they are skipped. null means Other lessons.
+export function collectionOf(document, sectionCounts, size, section, primary = []) {
+  const shared = (document.categories || []).filter((category) => category !== section &&
+    (sectionCounts.get(category) || 0) >= 2 && sectionCounts.get(category) < size);
+  const topic = primary.find((key) => shared.includes(key));
+  if (topic) return topic;
+  return shared.sort((a, b) => sectionCounts.get(a) - sectionCounts.get(b) || a.localeCompare(b))[0] ?? null;
+}
+
+// Cards for one topic section, so every language and course reads the same
+// way: numbered groups first, in number order (units "1.01 ...", "Unit 2 Quiz",
+// then AP FRQ categories "FRQ 1 - ..."), then subtopic collections, largest
+// first, then Other lessons. Each card lists its
 // lessons (titles sort naturally, so 1.02 comes before 1.10) and its practice.
-export function unitGroups(documents) {
+export function unitGroups(documents, section = '', primary = []) {
+  const sectionCounts = categoryCounts(documents);
   const groups = new Map();
   for (const document of documents) {
     const unit = unitOf(document.title);
-    if (!groups.has(unit)) groups.set(unit, []);
-    groups.get(unit).push(document);
+    const frq = unit === null ? frqOf(document.title) : null;
+    const collection = unit === null && !frq ? collectionOf(document, sectionCounts, documents.length, section, primary) : null;
+    const key = unit !== null ? `unit:${unit}` : frq ? `frq:${frq.number}` : collection ? `collection:${collection}` : 'other';
+    if (!groups.has(key)) groups.set(key, { unit, frq: frq?.number ?? null, frqName: frq?.name ?? null, collection, documents: [] });
+    groups.get(key).documents.push(document);
   }
+  const rank = (group) => (group.unit !== null ? [0, group.unit] : group.frq !== null ? [1, group.frq] :
+    group.collection ? [2, -group.documents.length] : [3, 0]);
   const byTitle = (a, b) => a.title.localeCompare(b.title, undefined, { numeric: true });
-  return [...groups].sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
-    .map(([unit, members]) => {
-      const sorted = members.sort(byTitle);
-      return {
-        unit,
-        documents: sorted,
-        lessons: sorted.filter((document) => !isPractice(document.title)),
-        practice: sorted.filter((document) => isPractice(document.title)),
-      };
-    });
+  return [...groups.values()].sort((a, b) => {
+    const [ra, rb] = [rank(a), rank(b)];
+    return ra[0] - rb[0] || ra[1] - rb[1] || (a.collection || '').localeCompare(b.collection || '');
+  }).map((group) => {
+    const sorted = group.documents.sort(byTitle);
+    // A group of nothing but practice (an FRQ category) lists it as lessons:
+    // Practice buttons only make sense beside lessons that teach.
+    const teaches = sorted.some((document) => !isPractice(document.title));
+    return {
+      ...group,
+      documents: sorted,
+      lessons: teaches ? sorted.filter((document) => !isPractice(document.title)) : sorted,
+      practice: teaches ? sorted.filter((document) => isPractice(document.title)) : [],
+    };
+  });
+}
+
+// Display names for category keys, from the documents' own labels.
+export function categoryLabels(documents) {
+  const labels = new Map();
+  documents.forEach((document) => document.categories.forEach((category, index) => {
+    if (!labels.has(category)) labels.set(category, document.labels?.[index] || category);
+  }));
+  return labels;
 }

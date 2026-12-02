@@ -78,7 +78,7 @@ Java OR Algorithms includes documents in either collection, while Java AND
 Algorithms includes only documents in both.
 
 The [primary topics configuration](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/data/topics_primary.yml) orders prominent
-categories: SASS, Python, Java, JavaScript, Flask, Spring, Systems, CS111, CS112 and CS113.
+categories: Python, JavaScript, Java, SASS, Flask, Spring, Systems, CS111, CS112 and CS113.
 This YAML controls visibility and order, not membership. Primary categories
 remain selectable even when their collection is empty. Remaining discovered
 categories appear in the secondary group.
@@ -120,16 +120,21 @@ with a sidebar (`ocs__split--aside`): Search and the two visible checkbox
 groups, Topic Filter and More Categories. More Categories shows categories with
 at least five documents, ordered by count with alphabetical ties. An already
 selected category below the threshold remains visible for clearing; search
-indexes category names as well as document text. The landing shows topic
-sections with unit cards and scrollable lesson lists; each lesson is a dropdown with its full
+indexes category names as well as document text. The landing starts with jump
+buttons to each section. Sections are the primary topics, then each More
+Categories collection, so FRQ, CSP or DevOps material is not lost in one
+Other references list. Inside a section, cards are numbered units from lesson
+titles, then subtopics (a primary topic such as Flask inside Python, or the most
+specific shared category), then Other lessons; this works for any language or
+course without per-course configuration. Each lesson is a dropdown with its full
 description and an Open lesson link, and quizzes and FRQ practice sit in the
-unit's Practice row. Units come from lesson titles; their optional names come
+card's Practice row. Optional unit names come
 from [`topics_units.yml`](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/data/topics_units.yml). Layout details are in the
 [README](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/README.md#page-layout).
 
-Topic Filters holds the two disclosures, both open by default. Topic Filter starts with OR, AND and CLEAR:
+Topic Filters holds the two disclosures, both open by default. Topic Filter starts with Any (OR), All (AND) and Clear:
 `ocs__btn` buttons in an `ocs__links` group, the current choice filled and
-`aria-pressed`, disabled until the search index loads. CLEAR clears only category
+`aria-pressed`, disabled until the search index loads. Clear clears only category
 selections. Search has an in-field clear control.
 Each clear button is dimmed and disabled when its corresponding state is empty.
 
@@ -166,7 +171,7 @@ different viewer such as Capstone. Only the first matching viewer activates.
 The Topics adapter hides the reader toolbar and sidebar when present, moves the
 existing Microblog action into the shared toolbar, and leaves content in place.
 On selection the browser saves the displayed, deduplicated order, expanded
-lessons, and page and unit-list scroll positions in session storage. Previous/next use this snapshot, including practice
+lessons, and page scroll position in session storage. Previous/next use this snapshot, including practice
 and full-text results. The return link restores URL filters and session scroll;
 without a matching snapshot the viewer reports that stepping is unavailable.
 The [shared reader](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/courses/reader/reader.rb) renders one document with a
@@ -226,7 +231,7 @@ own authentication and backend requirements.
 | [Generator](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/plugins/topics.rb) | Catalog, category collections and generated views |
 | [Primary-topic YAML](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/data/topics_primary.yml) | Prominent category labels and order |
 | [JavaScript](https://github.com/Open-Coding-Society/pages/tree/main/_projects/systems/topics/js) | Browser state, search and document link context |
-| [SCSS](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/sass/main.scss) | Topics layout and component styling |
+| [SASS](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/sass/main.sass) | The few Topics rules the shared grammar lacks, in indented OCS SASS |
 | [Tests](https://github.com/Open-Coding-Society/pages/tree/main/_projects/systems/topics/tests) | Discovery, rendering, filtering, search and identity contracts |
 | [Distribution manifest](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/distribution.json) | Stable Jekyll and browser publication destinations |
 
@@ -237,8 +242,10 @@ The root [Makefile](https://github.com/Open-Coding-Society/pages/blob/main/Makef
 and Jekyll build/serve. Runtime copies and converted posts are generated outputs,
 not authoring locations.
 
-Lunr is a shared vendor asset. Inputs and buttons use shared OCS styling; local
-SCSS handles disclosure layout and result presentation. The normal project
+Lunr is a shared vendor asset. Layout, cards, buttons, chips and trees use
+shared `ocs__` grammar; the local indented SASS covers only the sticky sidebar,
+the in-field search clear and wrapping long result text, using shared variables
+and mixins. The normal project
 build does not require a separate npm installation.
 
 ## Validation
