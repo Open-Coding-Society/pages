@@ -42,6 +42,42 @@ class Output {
   dispatchEvent() {}
 }
 
+test('Step 1 keeps the notebook stylesheet inside its output', async () => {
+  const notebook = JSON.parse(await readFile(
+    new URL('../_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb', import.meta.url)
+  ));
+  const source = notebook.cells.find((cell) => cell.cell_type === 'code').source.join('');
+  const scripts = [...source.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length, 2);
+
+  const host = {
+    childNodes: [],
+    appendChild(child) { this.childNodes.push(child); },
+    attachShadow() {
+      this.shadowRoot = {
+        childNodes: [],
+        append: (...children) => {
+          this.childNodes = this.childNodes.filter((child) => !children.includes(child));
+          this.shadowRoot.childNodes.push(...children);
+        }
+      };
+      return this.shadowRoot;
+    }
+  };
+  const document = {
+    getElementById(id) { return id === 'about-step1-output' ? host : null; },
+    createElement(tag) { return { tagName: tag }; }
+  };
+  for (const script of scripts) new Function('document', script[1])(document);
+
+  assert.equal(host.childNodes.length, 0);
+  const [stylesheet, grid] = host.shadowRoot.childNodes;
+  assert.equal(stylesheet.rel, 'stylesheet');
+  assert.equal(stylesheet.href, 'https://pages.opencodingsociety.com/assets/css/style.css');
+  assert.equal(grid.className, 'ocs__grid ocs__grid--card');
+  assert.equal(grid.textContent, 'Container for grid created!');
+});
+
 for (const [lesson, filename] of [
   ['OCS', '2026-12-02-about-builder-lesson.ipynb'],
   ['CSS', '2025-12-30-aboutcss-builder-lesson.ipynb']
