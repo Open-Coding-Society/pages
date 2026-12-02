@@ -194,6 +194,16 @@ test('the stylesheet sets no colors of its own: they come from the theme and the
   assert.doesNotMatch(sass, /rating-(group|option|scale|label|question)|lesson-summary--/, 'no old rating or chart color classes');
 });
 
+test('the stylesheet imports the mixins it uses, since the project Makefile also compiles it on its own', async () => {
+  const { readFileSync } = await import('node:fs');
+  const sass = readFileSync(new URL('../sass/main.scss', import.meta.url), 'utf8').replace(/\/\/.*$/gm, '');
+
+  if (/@include\s/.test(sass)) {
+    assert.match(sass, /@import "open-coding\/mixins\/variables";/);
+    assert.match(sass, /@import "open-coding\/mixins\/panel";/);
+  }
+});
+
 test('the forms use the grammar\'s ocs__rating classes', () => {
   const form = createLessonFeedbackForm({ step: 'submission', saved: { ...EMPTY_FEEDBACK, lesson: 4 } });
   const classes = new Set(findAll(form.element, node => /ocs__rating/.test(node.className || '')).map(node => node.className));

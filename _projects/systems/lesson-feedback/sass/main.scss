@@ -7,6 +7,13 @@
 // _sass/projects/_all.scss pulls it into the site-wide stylesheet, so every
 // selector is scoped: the forms under [data-lesson-feedback], the Teacher
 // Dashboard's summary under .lesson-summary.
+//
+// The project Makefile also compiles this file on its own, as
+// assets/css/projects/lesson-feedback/main.scss, without the site stylesheet's
+// imports, so it imports the mixins it uses (surface) itself.
+
+@import "open-coding/mixins/variables";
+@import "open-coding/mixins/panel";
 
 // ---- The lesson step (Ratings tab) and the submission step (Submit Assignment)
 
