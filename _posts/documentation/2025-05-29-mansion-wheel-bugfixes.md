@@ -12,6 +12,11 @@ author: Aryan Malik
 
 This post covers the bugs I found and fixed while building the Wheel of Fortune minigame for Level 5 of the Mansion Game, plus two bugs that are still open.
 
+The code lives in `_projects/games/mansionGame/levels/`:
+
+- `WheelOfFortune.js` holds the minigame itself: `startGame()`, `spinWheel()`, `guessConsonant()`, `buyVowel()`, `solvePhrase()`, `render()` and `close()`.
+- `mansionLevel5.js` is the level that opens the wheel from the Wheel Table and handles the win: `winLevel()` and `spawnFinishDoor()`.
+
 ---
 
 ## Fixed Bugs
