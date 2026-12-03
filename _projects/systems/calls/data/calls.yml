@@ -15,16 +15,18 @@ purposes:
     camera: true
 
 # While someone waits for a teacher, the lobby looks at the room every wait_retry_seconds and
-# asks for a token again when someone has come or gone, or after wait_looks_per_try looks.
+# asks for a token again when someone has come or gone, or after wait_looks_per_try looks. While a
+# teacher has paused them, it looks every pause_retry_seconds and goes back in once they are resumed.
 wait_retry_seconds: 10
 wait_looks_per_try: 6
+pause_retry_seconds: 3
 
 # A call of up to this many shows big cells, two a row (one on a phone); a bigger call uses
 # the card grid's smaller cells.
 large_cells_up_to: 4
 
-# Labels for the roles a join token carries (Spring's calls.policy.* role lists). Roles
-# without a label, such as ROLE_STUDENT, show no pill.
+# Labels for the roles Spring lists for each person in the call (its calls.policy.* role lists).
+# Roles without a label, such as ROLE_STUDENT, show no pill.
 roles:
   ROLE_TEACHER: Teacher
   ROLE_ADMIN: Admin
@@ -46,6 +48,7 @@ text:
   removed: You were removed from this call.
   waiting_supervisor: Waiting for a teacher to join. You’ll go in as soon as one does.
   waiting_second_adult: Waiting for a second adult to join. You’ll go in as soon as one does.
+  paused_by_teacher: A teacher paused you. You’ll go back in when they let you.
   refused: That didn’t work. Try again.
   not_a_moderator: Only a teacher can do that.
   participant_gone: They already left the call.
@@ -73,7 +76,6 @@ text:
   speaking: Speaking
   muted: Muted
   paused: Paused
-  paused_notice: You’re paused until a teacher is in the call.
   screen_of: "{name}’s screen"
 
   people: People

@@ -1,17 +1,18 @@
-// The whole call page on the Messages system's fake DOM, with a fake LiveKit and a scripted
-// Spring: what it shows for each answer, the lobby, the call, the moderator's tools, and that
-// leaving the page takes back everything it started.
+// The whole call page on the Messages system's fake DOM, with a fake Galène and a scripted Spring:
+// what it shows for each answer, the lobby, the call, a pause and the way back in, the moderator's
+// tools, and that leaving the page takes back everything it started.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
 import { CallPage } from '../js/call-page.js';
-import { DisconnectReason, createFakeLiveKit, mediaError } from './fake-livekit.mjs';
+import { allowPlayback, createFakeGalene, mediaError } from './fake-galene.mjs';
 import { CONFIG, answer, readStrings, scriptedFetch } from './helpers.mjs';
 
-const ROOM = Object.freeze({ id: 7, state: 'IDLE', title: 'Team Turing', contextType: 'GROUP', contextKey: '12', purpose: 'meeting', participantCount: 0 });
-const TOKEN = Object.freeze({ url: 'ws://localhost:7880', token: 'jwt', expiresIn: 600, canModerate: false });
-const TEACHER = '{"roles":["ROLE_STUDENT","ROLE_TEACHER"]}';
+const ROOM = Object.freeze({ id: 7, state: 'IDLE', title: 'Team Turing', contextType: 'GROUP', contextKey: '12', purpose: 'meeting', participantCount: 0, paused: false });
+const TOKEN = Object.freeze({ url: 'ws://localhost:8443/ws', group: 'ocs/call-7', token: 'pass', expiresIn: 60, canModerate: false });
+const TEACHER = ['ROLE_TEACHER'];
+const ME = Object.freeze({ 'me-id': { name: 'Me Myself', roles: [], paused: false } });
 
 // Each answer in a list is used once, then the last one repeats.
 function spring(overrides = {}) {
@@ -29,6 +30,8 @@ function spring(overrides = {}) {
     return answer(404, { reason: 'CALL_NOT_FOUND' });
   };
 }
+
+const moderator = (overrides = {}) => spring({ 'POST /api/calls/7/token': answer(200, { ...TOKEN, canModerate: true }), ...overrides });
 
 function fakeEmbed() {
   const mounts = [];
@@ -53,6 +56,7 @@ function manualTimers() {
       pending.clear();
       due.forEach(([, { fn }]) => fn());
       await settle();
+      await settle();
     },
   };
 }
@@ -61,12 +65,14 @@ async function open({
   search = '?group=12', springEnabled = true, failures, holdDevices = false, routes = spring(), canShare = true, embed = fakeEmbed(), strings = readStrings(),
 } = {}) {
   const { document } = installFakeDom();
-  const livekit = createFakeLiveKit({ failures, holdDevices });
+  const kit = createFakeGalene({ failures, holdDevices });
+  allowPlayback(document, kit.galene);
   const root = document.createElement('div');
   document.body.appendChild(root);
   const scripted = scriptedFetch(CONFIG.javaURI, routes);
   const timers = manualTimers();
   let loads = 0;
+  const mediaDevices = canShare ? kit.devices : { getUserMedia: kit.devices.getUserMedia };
   const page = new CallPage({
     root,
     strings,
@@ -74,8 +80,9 @@ async function open({
     richText: { renderRichMessage() {}, createRichComposer() {} },
     embed,
     search,
-    navigator: canShare ? { mediaDevices: { getDisplayMedia() {} } } : { mediaDevices: {} },
-    loadLiveKit: async () => { loads += 1; return livekit; },
+    navigator: { mediaDevices },
+    loadGalene: async () => { loads += 1; return kit.ServerConnection; },
+    MediaStream: kit.MediaStream,
     fetch: scripted.fetch,
     timers,
   });
@@ -84,28 +91,36 @@ async function open({
   const begun = page.begin();
   if (!holdDevices) await begun;
   await settle();
-  return { page, begun, root, livekit, calls: scripted.calls, loads: () => loads, embed, timers, t: strings.text, strings };
+  return { page, begun, root, galene: kit.galene, calls: scripted.calls, loads: () => loads, embed, timers, t: strings.text, strings };
 }
 
 const hook = (root, name) => root.querySelector(`[data-call="${name}"]`);
-const lkRoom = (env) => env.livekit.lk.rooms.at(-1);
+const sc = (env) => env.galene.connections.at(-1);
+const cameraUp = (env) => Object.values(sc(env).up).find((c) => c.label === 'camera');
 
 async function click(element) {
   assert.ok(element, 'the button is on the page');
   element.click();
   await settle();
+  await settle();
 }
 
+// Join, and Spring names you, as CallDirectory does once Galène lets you in.
 async function joinCall(options = {}) {
   const env = await open(options);
   await click(hook(env.root, 'join'));
+  sc(env).list({ ...ME });
+  await settle();
   return env;
 }
 
 const cells = (root) => root.querySelectorAll('.ocs__grid-cell');
-const cellOf = (root, identity) => root.querySelector(`[data-identity="${identity}"]`);
+// A person's cell on the stage (People's buttons carry data-identity too).
+const cellOf = (root, identity) => hook(root, 'cells')?.querySelector(`[data-identity="${identity}"]`) ?? null;
 const pills = (element) => element.querySelectorAll('.ocs__status-pill').map((pill) => pill.textContent);
 const callouts = (root) => root.querySelectorAll('.ocs__callout').map((callout) => callout.textContent);
+const roomWith = (participantCount, paused = false) => answer(200, { ...ROOM, state: 'LIVE', participantCount, paused });
+const tokenAsks = (env) => env.calls.filter((c) => c.path === '/api/calls/7/token').length;
 
 test('a Flask-only site sends nothing to Spring and says calls are off', async () => {
   const env = await open({ springEnabled: false });
@@ -122,7 +137,7 @@ test('a link to no group or DM says where calls start', async () => {
   assert.equal(env.root.querySelector('a.ocs__btn').getAttribute('href'), '/dm');
 });
 
-test('signed out shows the sign-in link and never loads LiveKit', async () => {
+test('signed out shows the sign-in link and never loads Galène', async () => {
   const env = await open({ routes: spring({ 'POST /api/calls': answer(401, { reason: 'unauthorized' }) }) });
   assert.equal(env.page.state, 'signed-out');
   assert.equal(env.root.querySelector('a.ocs__btn').getAttribute('href'), '/login');
@@ -144,18 +159,20 @@ test('someone outside the group is told only members can join', async () => {
 test('the lobby opens the group\'s room, names it and previews the camera', async () => {
   const env = await open({ search: '?group=12&purpose=standup' });
   assert.equal(env.page.state, 'lobby');
+  assert.equal(env.loads(), 1);
   assert.deepEqual(env.calls[0].body, { contextType: 'GROUP', contextKey: '12', purpose: 'standup' });
   assert.equal(env.root.querySelector('h1').textContent, 'Team Turing');
   const preview = env.root.querySelector('video');
   assert.ok(preview.classList.contains('ocs__embed--video'));
-  assert.equal(preview.srcObject, env.livekit.lk.previews.find((track) => track.kind === 'video'));
+  assert.equal(preview.srcObject.getVideoTracks()[0], env.galene.previews.find((track) => track.kind === 'video'));
   assert.equal(preview.getAttribute('playsinline'), '');
   assert.equal(hook(env.root, 'join').textContent, env.t.join);
+  assert.equal(env.galene.connections.length, 0, 'nothing connects before Join');
 });
 
 test('turning the camera off in the lobby stops it and says so', async () => {
   const env = await open();
-  const video = env.livekit.lk.previews.find((track) => track.kind === 'video');
+  const video = env.galene.previews.find((track) => track.kind === 'video');
   await click(hook(env.root, 'lobby-camera'));
   assert.equal(video.stopped, true);
   assert.equal(env.root.querySelector('video'), null);
@@ -170,7 +187,7 @@ test('deniedCameraStillJoinsListenOnly', async () => {
   const denied = mediaError('NotAllowedError');
   const env = await joinCall({ failures: { camera: denied, microphone: denied } });
   assert.equal(env.page.state, 'ready');
-  assert.deepEqual(lkRoom(env).localParticipant.published, []);
+  assert.equal(cameraUp(env), undefined, 'nothing to send');
   assert.equal(hook(env.root, 'mic').getAttribute('aria-pressed'), 'false');
 });
 
@@ -180,8 +197,16 @@ test('the lobby says when there is no camera or microphone', async () => {
   assert.ok(env.root.textContent.includes(env.t.lobby_no_devices));
 });
 
-const roomWith = (participantCount) => answer(200, { ...ROOM, state: 'LIVE', participantCount });
-const tokenAsks = (env) => env.calls.filter((c) => c.path === '/api/calls/7/token').length;
+test('Join connects to Galène with Spring\'s pass and sends the lobby\'s camera and microphone', async () => {
+  const env = await joinCall();
+  assert.equal(env.page.state, 'ready');
+  const join = sc(env).sent.find((m) => m.type === 'join');
+  assert.equal(sc(env).url, TOKEN.url);
+  assert.deepEqual([join.group, join.token], [TOKEN.group, TOKEN.token]);
+  const [audio, video] = env.galene.previews;
+  assert.deepEqual(cameraUp(env).stream.getTracks(), [audio, video]);
+  assert.equal(hook(env.root, 'lobby'), null, 'the lobby is gone');
+});
 
 test('waitingRetriesUntilAllowed', async () => {
   const env = await open({
@@ -233,7 +258,7 @@ test('someone removed from the call can\'t come back in', async () => {
   await click(hook(env.root, 'join'));
   assert.equal(env.page.state, 'refused');
   assert.ok(callouts(env.root).includes(env.t.removed));
-  assert.ok(env.livekit.lk.previews.every((track) => track.stopped));
+  assert.ok(env.galene.previews.every((track) => track.stopped));
 });
 
 test('a 503 for the token says try again, and Join works again', async () => {
@@ -250,63 +275,65 @@ test('a 503 for the token says try again, and Join works again', async () => {
 
 test('in the call, each person has a cell; you come last', async () => {
   const env = await joinCall();
-  lkRoom(env).join({ identity: 'ada-id', name: 'Ada Lovelace', metadata: TEACHER });
+  const ada = sc(env).someoneJoins({ identity: 'ada-id', name: 'Ada Lovelace', roles: TEACHER });
   await settle();
   const all = cells(env.root);
   assert.equal(all.length, 2);
   assert.equal(all[0].dataset.identity, 'ada-id');
   assert.equal(all[1].dataset.identity, 'me-id');
   const video = cellOf(env.root, 'ada-id').querySelector('video');
-  assert.equal(video.srcObject, lkRoom(env).remoteParticipants.get('ada-id').getTrackPublication('camera').track);
+  assert.equal(video.srcObject, sc(env).streamsOf(ada, 'camera')[0].stream);
   assert.ok(pills(cellOf(env.root, 'ada-id')).includes('Teacher'));
-  assert.ok(env.root.textContent.includes(env.t.you));
+  assert.ok(cellOf(env.root, 'me-id').textContent.includes(`Me Myself (${env.t.you})`));
   assert.equal(hook(env.root, 'status').textContent, '2 in the call');
 });
 
 test('a person without a camera shows initials, and leaving takes their cell', async () => {
   const env = await joinCall();
-  lkRoom(env).join({ identity: 'bo-id', name: 'Bo Diddley', camera: false });
+  const bo = sc(env).someoneJoins({ identity: 'bo-id', name: 'Bo Diddley', camera: false });
   await settle();
   const avatar = cellOf(env.root, 'bo-id').querySelector('abbr');
   assert.equal(avatar.textContent, 'BD');
   assert.equal(avatar.getAttribute('title'), 'Bo Diddley');
-  lkRoom(env).leave('bo-id');
+  sc(env).leaves(bo);
   await settle();
   assert.equal(cellOf(env.root, 'bo-id'), null);
 });
 
 test('a cell keeps its video element while people come and go', async () => {
   const env = await joinCall();
-  lkRoom(env).join({ identity: 'ada-id', name: 'Ada' });
+  sc(env).someoneJoins({ identity: 'ada-id', name: 'Ada' });
   await settle();
   const first = cellOf(env.root, 'ada-id').querySelector('video');
-  lkRoom(env).join({ identity: 'cy-id', name: 'Cy' });
-  lkRoom(env).speak(['cy-id']);
+  const cy = sc(env).someoneJoins({ identity: 'cy-id', name: 'Cy' });
+  sc(env).speak(cy, 0.5);
   await settle();
   assert.equal(cellOf(env.root, 'ada-id').querySelector('video'), first);
 });
 
 test('speaking and muted show as words', async () => {
   const env = await joinCall();
-  lkRoom(env).join({ identity: 'ada-id', name: 'Ada', microphone: false });
-  lkRoom(env).speak(['me-id']);
+  const ada = sc(env).someoneJoins({ identity: 'ada-id', name: 'Ada' });
+  sc(env).someoneJoins({ identity: 'bo-id', name: 'Bo', muted: true });
+  sc(env).speak(ada, 0.5);
   await settle();
-  assert.ok(pills(cellOf(env.root, 'me-id')).includes(env.t.speaking));
-  assert.ok(pills(cellOf(env.root, 'ada-id')).includes(env.t.muted));
+  assert.ok(pills(cellOf(env.root, 'ada-id')).includes(env.t.speaking));
+  assert.ok(pills(cellOf(env.root, 'bo-id')).includes(env.t.muted));
 });
 
 test('the mic button keeps its label and reports its state', async () => {
   const env = await joinCall();
+  const [audio] = env.galene.previews;
   const mic = hook(env.root, 'mic');
   assert.equal(mic.getAttribute('aria-pressed'), 'true');
   assert.equal(mic.textContent, env.t.mic);
   await click(mic);
   assert.equal(hook(env.root, 'mic').getAttribute('aria-pressed'), 'false');
   assert.equal(hook(env.root, 'mic').textContent, env.t.mic);
-  assert.equal(lkRoom(env).localParticipant.isMicrophoneEnabled, false);
+  assert.equal(audio.enabled, false);
   await click(hook(env.root, 'camera'));
   assert.equal(hook(env.root, 'camera').getAttribute('aria-pressed'), 'false');
-  assert.equal(lkRoom(env).localParticipant.isCameraEnabled, false);
+  assert.equal(cameraUp(env).stream.getVideoTracks().length, 0);
 });
 
 test('noDisplayMediaHidesShare', async () => {
@@ -318,11 +345,11 @@ test('noDisplayMediaHidesShare', async () => {
 
 test('a shared screen shows above the cells with whose it is', async () => {
   const env = await joinCall();
-  const ada = lkRoom(env).join({ identity: 'ada-id', name: 'Ada' });
-  lkRoom(env).subscribe('ada-id', 'screen_share');
+  const ada = sc(env).someoneJoins({ identity: 'ada-id', name: 'Ada' });
+  const share = sc(env).offer(ada, 'screenshare', ['video']);
   await settle();
   const screen = hook(env.root, 'screens').querySelector('video');
-  assert.equal(screen.srcObject, ada.getTrackPublication('screen_share').track);
+  assert.equal(screen.srcObject, share.stream);
   assert.ok(hook(env.root, 'screens').textContent.includes('Ada’s screen'));
 });
 
@@ -333,6 +360,7 @@ test('sharing your screen and stopping', async () => {
   assert.equal(hook(env.root, 'share').textContent, env.t.share);
   await click(hook(env.root, 'share'));
   assert.equal(hook(env.root, 'share').getAttribute('aria-pressed'), 'false');
+  assert.ok(env.galene.screens.every((track) => track.stopped));
 });
 
 test('a refused screen share says so', async () => {
@@ -341,30 +369,81 @@ test('a refused screen share says so', async () => {
   assert.ok(callouts(env.root).includes(env.t.share_failed));
 });
 
-test('paused by the safety rules: a notice, and the buttons wait', async () => {
-  const env = await joinCall();
-  lkRoom(env).pauseSelf(true);
+test('a teacher\'s Pause sends you back to the lobby, which goes back in once you are resumed', async () => {
+  const env = await joinCall({
+    routes: spring({ 'GET /api/calls/7': [roomWith(1, true), roomWith(1, true), roomWith(1, false)] }),
+  });
+  const first = sc(env);
+  first.kick('PAUSED');
   await settle();
-  assert.ok(callouts(env.root).includes(env.t.paused_notice));
-  assert.equal(hook(env.root, 'mic').disabled, true);
-  lkRoom(env).pauseSelf(false);
   await settle();
-  assert.ok(!callouts(env.root).includes(env.t.paused_notice));
-  assert.equal(hook(env.root, 'mic').disabled, false);
+  assert.equal(env.page.state, 'waiting');
+  assert.ok(hook(env.root, 'lobby'), 'the lobby is back');
+  assert.equal(hook(env.root, 'mic'), null, 'the call\'s toolbar is gone');
+  assert.ok(env.root.textContent.includes(env.t.paused_by_teacher));
+  assert.ok(env.root.querySelector('video'), 'your preview is back, as you had it');
+  assert.equal([...env.timers.pending.values()][0].ms, env.strings.pause_retry_seconds * 1000);
+  await env.timers.runAll();
+  assert.equal(env.page.state, 'waiting', 'still paused');
+  assert.equal(tokenAsks(env), 1, 'no token is asked for while Spring says you are paused');
+  await env.timers.runAll();
+  assert.equal(env.page.state, 'ready', 'back in once a teacher resumed you');
+  assert.equal(tokenAsks(env), 2);
+  assert.notEqual(sc(env), first, 'a new connection with a new pass');
+});
+
+test('someone who turned their camera off goes back to the lobby with it still off', async () => {
+  const env = await joinCall({ routes: spring({ 'GET /api/calls/7': roomWith(1, true) }) });
+  await click(hook(env.root, 'camera'));
+  const asked = env.galene.asked.length;
+  sc(env).kick('PAUSED');
+  await settle();
+  await settle();
+  assert.equal(env.page.state, 'waiting');
+  assert.ok(env.root.querySelector('video') === null, 'no preview: the camera stays off');
+  assert.equal(hook(env.root, 'lobby-camera').getAttribute('aria-pressed'), 'false');
+  assert.deepEqual(env.galene.asked.slice(asked), [{ audio: true }], 'only the microphone is opened again');
+});
+
+test('a Join while you are paused waits for a Resume', async () => {
+  const env = await open({
+    routes: spring({
+      'POST /api/calls/7/token': [answer(403, { reason: 'PAUSED' }), answer(200, TOKEN)],
+      'GET /api/calls/7': [roomWith(2, true), roomWith(3, true), roomWith(3, false)],
+    }),
+  });
+  await click(hook(env.root, 'join'));
+  assert.equal(env.page.state, 'waiting');
+  assert.ok(env.root.textContent.includes(env.t.paused_by_teacher));
+  await env.timers.runAll();
+  assert.equal(tokenAsks(env), 1, 'someone coming in doesn\'t end a pause');
+  await env.timers.runAll();
+  assert.equal(env.page.state, 'ready');
+});
+
+test('when the last teacher leaves, a mentor goes back to the lobby to wait for one', async () => {
+  const env = await joinCall({ routes: spring({ 'GET /api/calls/7': roomWith(1) }) });
+  sc(env).kick('WAITING_FOR_SUPERVISOR');
+  await settle();
+  await settle();
+  assert.equal(env.page.state, 'waiting');
+  assert.ok(env.root.textContent.includes(env.t.waiting_supervisor));
+  assert.equal([...env.timers.pending.values()][0].ms, env.strings.wait_retry_seconds * 1000);
 });
 
 test('sound the browser holds back gets a button', async () => {
-  const env = await joinCall();
-  lkRoom(env).blockAudio();
+  const env = await joinCall({ failures: { audio: mediaError('NotAllowedError') } });
+  sc(env).someoneJoins({ identity: 'ada-id', name: 'Ada' });
   await settle();
+  assert.ok(hook(env.root, 'start-audio'));
+  env.galene.failures.audio = null;
   await click(hook(env.root, 'start-audio'));
-  assert.equal(lkRoom(env).audioStarts, 1);
   assert.equal(hook(env.root, 'start-audio'), null);
 });
 
 test('removed during the call: a notice and no way back in', async () => {
   const env = await joinCall();
-  lkRoom(env).end(DisconnectReason.PARTICIPANT_REMOVED);
+  sc(env).kick('REMOVED');
   await settle();
   assert.equal(env.page.state, 'ended');
   assert.ok(callouts(env.root).includes(env.t.removed));
@@ -373,12 +452,12 @@ test('removed during the call: a notice and no way back in', async () => {
 
 test('a call that drops offers Rejoin; one a teacher ends does not', async () => {
   const lost = await joinCall();
-  lkRoom(lost).end(DisconnectReason.UNKNOWN_REASON);
+  sc(lost).drop();
   await settle();
   assert.ok(callouts(lost.root).includes(lost.t.disconnected));
   assert.ok(hook(lost.root, 'rejoin'));
   const ended = await joinCall();
-  lkRoom(ended).end(DisconnectReason.ROOM_DELETED);
+  sc(ended).kick('ENDED');
   await settle();
   assert.ok(callouts(ended.root).includes(ended.t.ended));
   assert.equal(hook(ended.root, 'rejoin'), null);
@@ -390,55 +469,54 @@ test('Leave ends your part of the call', async () => {
   assert.equal(env.page.state, 'ended');
   assert.ok(callouts(env.root).includes(env.t.left));
   assert.ok(hook(env.root, 'rejoin'));
+  assert.equal(sc(env).socket, null);
 });
 
 test('only moderators get Pause, Remove and End', async () => {
   const student = await joinCall();
-  lkRoom(student).join({ identity: 'ada-id', name: 'Ada' });
+  sc(student).someoneJoins({ identity: 'ada-id', name: 'Ada' });
   await settle();
   assert.equal(hook(student.root, 'end'), null);
   assert.equal(student.root.querySelector('[data-action="remove"]'), null);
 
-  const teacher = await joinCall({ routes: spring({ 'POST /api/calls/7/token': answer(200, { ...TOKEN, canModerate: true }) }) });
-  lkRoom(teacher).join({ identity: 'ada-id', name: 'Ada' });
+  const teacher = await joinCall({ routes: moderator() });
+  sc(teacher).someoneJoins({ identity: 'ada-id', name: 'Ada' });
   await settle();
   assert.ok(hook(teacher.root, 'end'));
   assert.ok(teacher.root.querySelector('[data-action="pause"][data-identity="ada-id"]'));
   assert.equal(teacher.root.querySelector('[data-action="pause"][data-identity="me-id"]'), null, 'no tools on yourself');
 });
 
-test('Pause asks Spring; a paused person gets Resume', async () => {
-  const env = await joinCall({ routes: spring({ 'POST /api/calls/7/token': answer(200, { ...TOKEN, canModerate: true }) }) });
-  lkRoom(env).join({ identity: 'ada-id', name: 'Ada' });
+test('Pause asks Spring; the paused person leaves the stage and stays in People with Resume', async () => {
+  const env = await joinCall({ routes: moderator() });
+  const ada = sc(env).someoneJoins({ identity: 'ada-id', name: 'Ada' });
   await settle();
   await click(env.root.querySelector('[data-action="pause"][data-identity="ada-id"]'));
   assert.ok(env.calls.some((c) => c.method === 'POST' && c.path === '/api/calls/7/participants/ada-id/pause'));
-  const ada = lkRoom(env).remoteParticipants.get('ada-id');
-  ada.permissions = { canPublish: false, canSubscribe: false, canPublishData: false };
-  lkRoom(env).emit('participantPermissionsChanged', {}, ada);
+  // Spring sends Ada out and lists her as paused.
+  sc(env).leaves(ada);
+  sc(env).list({ ...ME, 'ada-id': { name: 'Ada', roles: [], paused: true } });
   await settle();
-  assert.ok(env.root.querySelector('[data-action="resume"][data-identity="ada-id"]'));
-  assert.ok(pills(cellOf(env.root, 'ada-id')).includes(env.t.paused));
+  assert.ok(cellOf(env.root, 'ada-id') === null, 'not on the stage');
+  const row = hook(env.root, 'people').querySelector('[data-person="ada-id"]');
+  assert.ok(pills(row).includes(env.t.paused));
+  assert.ok(row.querySelector('[data-action="resume"][data-identity="ada-id"]'));
+  assert.equal(hook(env.root, 'status').textContent, '1 in the call');
+  await click(row.querySelector('[data-action="resume"]'));
+  assert.ok(env.calls.some((c) => c.method === 'POST' && c.path === '/api/calls/7/participants/ada-id/resume'));
 });
 
 test('a refused Resume says why', async () => {
-  const env = await joinCall({
-    routes: spring({
-      'POST /api/calls/7/token': answer(200, { ...TOKEN, canModerate: true }),
-      'POST /api/calls/7/participants/ada-id/resume': answer(409, { reason: 'WAITING_FOR_SUPERVISOR' }),
-    }),
-  });
-  const ada = lkRoom(env).join({ identity: 'ada-id', name: 'Ada' });
-  ada.permissions = { canPublish: false, canSubscribe: false, canPublishData: false };
-  lkRoom(env).emit('participantPermissionsChanged', {}, ada);
+  const env = await joinCall({ routes: moderator({ 'POST /api/calls/7/participants/ada-id/resume': answer(409, { reason: 'WAITING_FOR_SUPERVISOR' }) }) });
+  sc(env).list({ ...ME, 'ada-id': { name: 'Ada', roles: [], paused: true } });
   await settle();
   await click(env.root.querySelector('[data-action="resume"][data-identity="ada-id"]'));
   assert.ok(callouts(env.root).includes(env.t.stays_paused), 'the teacher hears that Ada stays paused, not that they wait');
 });
 
 test('Remove asks first, and Cancel sends nothing', async () => {
-  const env = await joinCall({ routes: spring({ 'POST /api/calls/7/token': answer(200, { ...TOKEN, canModerate: true }) }) });
-  lkRoom(env).join({ identity: 'ada-id', name: 'Ada' });
+  const env = await joinCall({ routes: moderator() });
+  sc(env).someoneJoins({ identity: 'ada-id', name: 'Ada' });
   await settle();
   await click(env.root.querySelector('[data-action="remove"][data-identity="ada-id"]'));
   const dialog = env.root.querySelector('[role="dialog"]');
@@ -453,7 +531,7 @@ test('Remove asks first, and Cancel sends nothing', async () => {
 });
 
 test('End for everyone asks first, then ends the room', async () => {
-  const env = await joinCall({ routes: spring({ 'POST /api/calls/7/token': answer(200, { ...TOKEN, canModerate: true }) }) });
+  const env = await joinCall({ routes: moderator() });
   await click(hook(env.root, 'end'));
   assert.ok(env.root.querySelector('[role="dialog"]').textContent.includes(env.t.end_title));
   await click(hook(env.root, 'confirm'));
@@ -490,14 +568,14 @@ test('a course call has no chat beside it', async () => {
 
 test('destroyStopsTracksAndListeners', async () => {
   const env = await joinCall();
-  lkRoom(env).join({ identity: 'ada-id', name: 'Ada' });
+  sc(env).someoneJoins({ identity: 'ada-id', name: 'Ada' });
   await settle();
-  const room = lkRoom(env);
+  const connection = sc(env);
   env.page.destroy();
   await settle();
-  assert.equal(room.connected, false);
-  assert.equal(room.listenerCount(), 0);
-  assert.ok(env.livekit.lk.previews.every((track) => track.stopped));
+  assert.equal(connection.socket, null);
+  ['onjoined', 'onuser', 'ondownstream', 'onusermessage', 'onclose'].forEach((name) => assert.equal(connection[name], null, name));
+  assert.ok(env.galene.previews.every((track) => track.stopped));
   assert.ok(env.embed.mounts.every((mount) => mount.destroyed));
   assert.equal(env.root.childNodes.length, 0);
 });
@@ -508,17 +586,18 @@ test('leaving the lobby before joining stops the preview and the retries', async
   assert.equal(env.timers.pending.size, 1);
   env.page.destroy();
   assert.equal(env.timers.pending.size, 0);
-  assert.ok(env.livekit.lk.previews.every((track) => track.stopped));
-  assert.equal(env.livekit.lk.rooms.length, 0, 'never connected');
+  assert.ok(env.galene.previews.every((track) => track.stopped));
+  assert.equal(env.galene.connections.length, 0, 'never connected');
 });
 
 test('CallPage.start resolves with the page once the lobby is ready', async () => {
   const { document } = installFakeDom();
+  const kit = createFakeGalene();
   const root = document.createElement('div');
   const scripted = scriptedFetch(CONFIG.javaURI, spring());
   const page = await CallPage.start({
-    root, strings: readStrings(), config: CONFIG, embed: fakeEmbed(), search: '?group=12', navigator: { mediaDevices: {} },
-    loadLiveKit: async () => createFakeLiveKit(), fetch: scripted.fetch, timers: manualTimers(),
+    root, strings: readStrings(), config: CONFIG, embed: fakeEmbed(), search: '?group=12', navigator: { mediaDevices: kit.devices },
+    loadGalene: async () => kit.ServerConnection, MediaStream: kit.MediaStream, fetch: scripted.fetch, timers: manualTimers(),
   });
   assert.equal(page.state, 'lobby');
   page.destroy();
@@ -528,19 +607,20 @@ test('a Join pressed while the camera and microphone are still opening waits for
   const env = await open({ holdDevices: true });
   assert.ok(hook(env.root, 'join'), 'the lobby is up while the browser asks for the devices');
   await click(hook(env.root, 'join'));
-  assert.equal(lkRoom(env), undefined, 'nothing connects before the devices answer');
-  env.livekit.lk.release();
+  assert.equal(env.galene.connections.length, 0, 'nothing connects before the devices answer');
+  env.galene.release();
   await env.begun;
   await settle();
+  await settle();
   assert.equal(env.page.state, 'ready');
-  assert.deepEqual(lkRoom(env).localParticipant.published.map((track) => track.kind), ['audio', 'video']);
+  assert.deepEqual(cameraUp(env).stream.getTracks().map((track) => track.kind), ['audio', 'video']);
 });
 
 test('the lobby\'s toggles wait while a device is still opening', async () => {
   const env = await open({ holdDevices: true });
   assert.equal(hook(env.root, 'lobby-camera').disabled, true);
   assert.equal(hook(env.root, 'lobby-mic').disabled, true);
-  env.livekit.lk.release();
+  env.galene.release();
   await env.begun;
   await settle();
   assert.equal(hook(env.root, 'lobby-camera').disabled, false);
@@ -550,11 +630,11 @@ test('the lobby\'s toggles wait while a device is still opening', async () => {
 test('leaving while the camera is still opening stops it when it arrives', async () => {
   const env = await open({ holdDevices: true });
   env.page.destroy();
-  env.livekit.lk.release();
+  env.galene.release();
   await env.begun;
   await settle();
-  assert.equal(env.livekit.lk.previews.length, 2);
-  assert.ok(env.livekit.lk.previews.every((track) => track.stopped), 'a track that arrives after the page is gone is stopped');
+  assert.equal(env.galene.previews.length, 2);
+  assert.ok(env.galene.previews.every((track) => track.stopped), 'a track that arrives after the page is gone is stopped');
   assert.equal(env.root.childNodes.length, 0);
 });
 
@@ -562,11 +642,11 @@ test('a call of up to four shows big cells, two a row; a bigger one uses the car
   const env = await joinCall();
   const grid = hook(env.root, 'cells');
   assert.ok(grid.classList.contains('ocs__grid--col2'), 'just you');
-  ['a', 'b', 'c'].forEach((name) => lkRoom(env).join({ identity: `${name}-id`, name }));
+  ['a', 'b', 'c'].forEach((name) => sc(env).someoneJoins({ identity: `${name}-id`, name }));
   await settle();
   assert.ok(grid.classList.contains('ocs__grid--col2'), `${env.strings.large_cells_up_to} people`);
   assert.ok(!grid.classList.contains('ocs__grid--card'));
-  lkRoom(env).join({ identity: 'd-id', name: 'd' });
+  sc(env).someoneJoins({ identity: 'd-id', name: 'd' });
   await settle();
   assert.ok(grid.classList.contains('ocs__grid--card'), 'five people');
   assert.ok(!grid.classList.contains('ocs__grid--col2'));
@@ -574,8 +654,8 @@ test('a call of up to four shows big cells, two a row; a bigger one uses the car
 });
 
 test('a teacher\'s Manage sits on the person\'s own row', async () => {
-  const env = await joinCall({ routes: spring({ 'POST /api/calls/7/token': answer(200, { ...TOKEN, canModerate: true }) }) });
-  lkRoom(env).join({ identity: 'ada-id', name: 'Ada' });
+  const env = await joinCall({ routes: moderator() });
+  sc(env).someoneJoins({ identity: 'ada-id', name: 'Ada' });
   await settle();
   const row = hook(env.root, 'people').querySelector('[data-person="ada-id"]');
   assert.ok(row.textContent.startsWith('Ada'));
@@ -583,14 +663,25 @@ test('a teacher\'s Manage sits on the person\'s own row', async () => {
 });
 
 test('a connection that fails keeps the lobby, its camera and Join', async () => {
-  const env = await open({ failures: { connect: new Error('could not establish pc connection') } });
+  const env = await open({ failures: { connect: new Error('refused') } });
   await click(hook(env.root, 'join'));
   assert.equal(env.page.state, 'lobby');
   assert.ok(hook(env.root, 'lobby'), 'the lobby is still on the page');
   assert.ok(env.root.textContent.includes(env.t.unavailable));
   assert.equal(hook(env.root, 'join').disabled, false);
   assert.equal(hook(env.root, 'rejoin'), null);
-  assert.ok(env.livekit.lk.previews.every((track) => !track.stopped), 'the preview keeps running for the next try');
+  assert.ok(env.galene.previews.every((track) => !track.stopped), 'the preview keeps running for the next try');
+});
+
+test('a pass Galène refuses keeps the lobby and lets Join try again', async () => {
+  const env = await open({ failures: { join: 'token expired' } });
+  await click(hook(env.root, 'join'));
+  assert.equal(env.page.state, 'lobby');
+  assert.ok(env.root.textContent.includes(env.t.unavailable));
+  env.galene.failures.join = null;
+  await click(hook(env.root, 'join'));
+  assert.equal(env.page.state, 'ready');
+  assert.equal(tokenAsks(env), 2, 'a fresh pass for the second try');
 });
 
 test('the lobby\'s toggles wait while a join is on its way', async () => {
@@ -608,29 +699,26 @@ test('a refused join gives the toggles back', async () => {
 });
 
 test('a sound button that fails can be pressed again', async () => {
-  const env = await joinCall();
-  env.livekit.lk.failures.audio = new Error('NotAllowedError');
-  lkRoom(env).blockAudio();
+  const env = await joinCall({ failures: { audio: mediaError('NotAllowedError') } });
+  sc(env).someoneJoins({ identity: 'ada-id', name: 'Ada' });
   await settle();
   await click(hook(env.root, 'start-audio'));
   assert.ok(hook(env.root, 'start-audio'), 'still there after a failed try');
-  env.livekit.lk.failures.audio = null;
+  env.galene.failures.audio = null;
   await click(hook(env.root, 'start-audio'));
-  assert.equal(lkRoom(env).audioStarts, 2);
   assert.equal(hook(env.root, 'start-audio'), null);
 });
 
 test('an open Manage stays open while people talk and come and go', async () => {
-  const env = await joinCall({ routes: spring({ 'POST /api/calls/7/token': answer(200, { ...TOKEN, canModerate: true }) }) });
-  lkRoom(env).join({ identity: 'ada-id', name: 'Ada' });
+  const env = await joinCall({ routes: moderator() });
+  const ada = sc(env).someoneJoins({ identity: 'ada-id', name: 'Ada' });
   await settle();
   const manage = () => hook(env.root, 'people').querySelector('[data-person="ada-id"]').querySelector('details');
   manage().open = true;
-  lkRoom(env).speak(['ada-id']);
-  lkRoom(env).speak(['me-id']);
+  sc(env).speak(ada, 0.5);
   await settle();
   assert.equal(manage().open, true, 'still open after people talk');
-  lkRoom(env).join({ identity: 'bo-id', name: 'Bo' });
+  sc(env).someoneJoins({ identity: 'bo-id', name: 'Bo' });
   await settle();
   assert.equal(manage().open, true, 'still open after someone joins');
 });
@@ -652,37 +740,37 @@ test('pressing Join while waiting asks again now and keeps a single watch on the
 
 test('a Join pressed while the camera toggle is still opening the camera waits for it', async () => {
   const env = await open({ holdDevices: true });
-  env.livekit.lk.release();
+  env.galene.release();
   await env.begun;
   await settle();
   await click(hook(env.root, 'lobby-camera')); // off
   await click(hook(env.root, 'lobby-camera')); // on again: the browser is asked, and holds
   await click(hook(env.root, 'join'));
-  assert.equal(lkRoom(env), undefined, 'nothing connects before the camera answers');
-  env.livekit.lk.release();
+  assert.equal(env.galene.connections.length, 0, 'nothing connects before the camera answers');
+  env.galene.release();
   await settle();
   await settle();
   assert.equal(env.page.state, 'ready');
-  assert.deepEqual(lkRoom(env).localParticipant.published.map((track) => track.kind).sort(), ['audio', 'video']);
+  assert.deepEqual(cameraUp(env).stream.getTracks().map((track) => track.kind).sort(), ['audio', 'video']);
 });
 
 test('the no-devices line goes once a device works', async () => {
   const denied = mediaError('NotAllowedError');
   const env = await open({ failures: { camera: denied, microphone: denied } });
   assert.ok(env.root.textContent.includes(env.t.lobby_no_devices));
-  env.livekit.lk.failures.camera = null;
+  env.galene.failures.camera = null;
   await click(hook(env.root, 'lobby-camera'));
   assert.ok(env.root.querySelector('video'), 'the camera works now');
   assert.ok(!env.root.textContent.includes(env.t.lobby_no_devices));
 });
 
 test('keyboard focus stays on a teacher\'s Manage when the people list changes', async () => {
-  const env = await joinCall({ routes: spring({ 'POST /api/calls/7/token': answer(200, { ...TOKEN, canModerate: true }) }) });
-  lkRoom(env).join({ identity: 'ada-id', name: 'Ada' });
+  const env = await joinCall({ routes: moderator() });
+  sc(env).someoneJoins({ identity: 'ada-id', name: 'Ada' });
   await settle();
   const summary = () => hook(env.root, 'people').querySelector('[data-person="ada-id"]').querySelector('summary');
   summary().focus();
-  lkRoom(env).join({ identity: 'bo-id', name: 'Bo' });
+  sc(env).someoneJoins({ identity: 'bo-id', name: 'Bo' });
   await settle();
   // A boolean, not the elements: a failure here carries the whole fake page, which stalls the runner.
   assert.ok(document.activeElement === summary(), 'focus moved to Ada\'s new Manage');
@@ -698,18 +786,3 @@ test('the lobby\'s status sits right under its heading, above the preview', asyn
   assert.equal(heading.tagName, 'H2');
   assert.equal(status.textContent, env.t.waiting_supervisor);
 });
-
-test('while you\'re paused, everyone else shows as initials, since nothing reaches you', async () => {
-  const env = await joinCall();
-  lkRoom(env).join({ identity: 'ada-id', name: 'Ada Lovelace' });
-  await settle();
-  assert.ok(cellOf(env.root, 'ada-id').querySelector('video'));
-  lkRoom(env).pauseSelf(true);
-  await settle();
-  assert.ok(cellOf(env.root, 'ada-id').querySelector('video') === null, 'no video while paused');
-  assert.equal(cellOf(env.root, 'ada-id').querySelector('abbr').textContent, 'AL');
-  lkRoom(env).pauseSelf(false);
-  await settle();
-  assert.ok(cellOf(env.root, 'ada-id').querySelector('video'), 'back once you are');
-});
-

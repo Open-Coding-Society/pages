@@ -1,8 +1,9 @@
 // How the calls system is put together: where its files publish, that its modules only import
 // each other, that every string they show is in data/calls.yml (and nothing there is unused),
-// and that LiveKit loads from one pinned, integrity-checked address.
+// and that Galène's client loads only from its vendored copy, unchanged from the 1.2.2 release.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
@@ -14,7 +15,7 @@ const root = new URL('../../../../', import.meta.url);
 const read = (relative) => readFileSync(new URL(relative, system), 'utf8');
 const modules = readdirSync(new URL('js/', system)).filter((name) => name.endsWith('.js'));
 const sources = Object.fromEntries(modules.map((name) => [name, read(`js/${name}`)]));
-// The code without its comments, which name config.js and LivekitClient to explain them.
+// The code without its comments, which name config.js and ServerConnection to explain them.
 const code = (name) => sources[name].replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 test('the system publishes its page, data and scripts to the generic project roots', () => {
@@ -73,7 +74,8 @@ const DYNAMIC = [
   // CallPeople's Pause or Resume
   'pause', 'resume',
   // CallModel's REASON_KEYS and its fallback
-  'waiting_supervisor', 'waiting_second_adult', 'not_a_member', 'not_found', 'unavailable', 'not_a_moderator', 'participant_gone', 'refused',
+  'waiting_supervisor', 'waiting_second_adult', 'paused_by_teacher', 'not_a_member', 'not_found', 'unavailable', 'not_a_moderator',
+  'participant_gone', 'refused',
 ];
 
 test('every string the modules ask for is in data/calls.yml, and every one there is used', () => {
@@ -96,12 +98,21 @@ test('the purposes in data/calls.yml are the ones Spring allows by default', () 
   assert.deepEqual(Object.keys(purposes), ['meeting', 'standup']);
 });
 
-test('LiveKit loads from one pinned cdnjs address with its integrity hash, only in livekit-script.js', () => {
-  const loader = sources['livekit-script.js'];
-  assert.match(loader, /static VERSION = '2\.23\.0';/);
-  assert.match(loader, /https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/livekit-client\/\$\{LiveKitScript\.VERSION\}\/livekit-client\.umd\.min\.js/);
-  assert.match(loader, /static INTEGRITY = 'sha512-[A-Za-z0-9+/]{86}==';/);
-  assert.match(loader, /script\.crossOrigin = 'anonymous'/);
-  modules.filter((name) => name !== 'livekit-script.js')
-    .forEach((name) => assert.doesNotMatch(code(name), /cdnjs|LivekitClient/, `${name} loads LiveKit itself`));
+// sha256 of static/protocol.js and LICENCE at Galène's galene-1.2.2 tag.
+const PROTOCOL_SHA256 = 'cf3103ca7028d54d7245bac87672ce8baf2b2b51e2be187132dead35860c0ae7';
+const LICENSE_SHA256 = '581f8dbfdd3b2a95ac6d3751e9ba2a13c67602abd86b78cc41728937e99519fb';
+const sha256 = (relative) => createHash('sha256').update(readFileSync(new URL(relative, root))).digest('hex');
+
+test('Galène\'s client is its 1.2.2 protocol.js, unchanged, with its license beside it', () => {
+  assert.equal(sha256('assets/js/vendor/galene-protocol.js'), PROTOCOL_SHA256);
+  assert.equal(sha256('assets/js/vendor/galene-LICENSE'), LICENSE_SHA256);
+  const notes = readFileSync(new URL('assets/js/vendor/README.md', root), 'utf8');
+  assert.match(notes, /## Galène[\s\S]*\*\*1\.2\.2\*\*[\s\S]*galene-protocol\.js[\s\S]*galene-LICENSE/);
+});
+
+test('Galène\'s client loads from the vendored copy, only in galene-script.js', () => {
+  const loader = sources['galene-script.js'];
+  assert.match(loader, /static PATH = '\/assets\/js\/vendor\/galene-protocol\.js';/);
+  modules.filter((name) => name !== 'galene-script.js')
+    .forEach((name) => assert.doesNotMatch(code(name), /galene-protocol|window\.ServerConnection|cdnjs/, `${name} loads Galène itself`));
 });
