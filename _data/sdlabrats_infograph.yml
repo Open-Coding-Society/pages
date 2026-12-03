@@ -3,7 +3,7 @@
 # theme-aware capstone infograph SASS (_sass/capstone/infograph.scss), so there is no
 # page-specific CSS.
 Title: "San Diego Lab Rats"
-Description: "Lab Rats teaches hands-on science to grades K through 8 with real scientists in Carlsbad. Their programs are strong, but the site repeats itself and hides what parents need most. We are rebuilding its structure, navigation, and styling so programs, pricing, and support are easy to find."
+Description: "Lab Rats teaches hands-on science to grades K through 8 with real scientists in Carlsbad. Their programs are strong, but the site repeats itself and hides what parents need most. We rebuilt its structure, navigation, and styling so programs, pricing, and support are easy to find. The new site has been live since Nov 12, 2026."
 
 # The team's GitHub project board, shown live under the header (_includes/ocs_kanban_board.html)
 Board:
@@ -100,6 +100,13 @@ Topics:
       - "Pranay"
 
 Sections:
+  - title: "Where It Stands"
+    subtitle: "Live since Nov 12, 2026"
+    items:
+      - "The site is live at sdlabrats.opencodingsociety.com, over HTTPS."
+      - "Its API runs at sdlabrats-api.opencodingsociety.com, also over HTTPS, and stores the website form submissions."
+      - "The code moved to the SDLabRats-Team GitHub organization: sdlabrats_frontend and sdlabrats_backend."
+
   - title: "Strengths vs Problems"
     subtitle: "What already works, and what gets in a parent's way"
     items:
