@@ -155,7 +155,15 @@ export class CallRoom {
       this.tracks.video.stop(); // the camera's light goes off
       this.tracks.video = null;
     }
-    this.sendCamera();
+    try {
+      this.sendCamera();
+    } catch (error) {
+      if (on) {
+        this.tracks.video.stop(); // it isn't being sent, so the camera's light goes off
+        this.tracks.video = null;
+      }
+      throw error;
+    }
     this.changed('people');
   }
 
@@ -257,10 +265,12 @@ export class CallRoom {
       camera?.close();
       return;
     }
+    const previous = this.camera;
     try {
       this.camera = this.publish('camera', tracks, CAMERA_ID);
     } catch (error) {
-      this.camera = null; // the stream it would have replaced is closed
+      // protocol.js closes the stream being replaced only once the new one exists, so it may still be up.
+      this.camera = previous && this.sc.up[previous.id] === previous ? previous : null;
       throw error;
     }
   }

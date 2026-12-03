@@ -234,6 +234,18 @@ test('a camera stream Galène can\'t take leaves nothing half made and shows not
   assert.equal(camera(sc).stream.getAudioTracks().length, 1, 'the mic button sends it again');
 });
 
+test('a camera Galène can\'t make a stream for leaves the microphone going and shown, and the camera off', async () => {
+  const { sc, room, galene } = await joined({ video: false });
+  const sending = camera(sc);
+  // protocol.js makes the new stream's connection before it closes the one being replaced.
+  galene.failures.upstream = new Error('no peer connection');
+  await assert.rejects(room.setCamera(true), /no peer connection/);
+  assert.equal(camera(sc), sending, 'the microphone\'s stream is still up');
+  assert.equal(self(room).micOn, true, 'so the mic shows on, and the mic button mutes it');
+  assert.equal(self(room).cameraOn, false);
+  assert.equal(galene.previews.at(-1).stopped, true, 'the camera light goes off');
+});
+
 test('a device the browser refuses rejects, and nothing changes', async () => {
   const { room } = await joined({ failures: { camera: mediaError('NotAllowedError') }, video: false });
   await assert.rejects(room.setCamera(true), /NotAllowedError/);
