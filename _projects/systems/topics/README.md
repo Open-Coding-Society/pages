@@ -24,8 +24,8 @@ YAML topic inventory is required.
 Document membership is discovered at build time from posts/pages.
 Hidden, draft and search-excluded documents are omitted.
 
-[Primary topics YAML](data/topics_primary.yml) orders SASS, Python, Java,
-JavaScript, Flask, Spring, Systems, CS111, CS112 and CS113. The Systems filter
+[Primary topics YAML](data/topics_primary.yml) orders Python, JavaScript, Java,
+SASS, Flask, Spring, Systems, CS111, CS112 and CS113. The Systems filter
 includes the architecture documents in registered systems' `docs/` directories,
 including this system's own architecture.
 
@@ -34,16 +34,34 @@ including this system's own architecture.
 `/topics/` sets `full_width: true` (the base layout's existing full-width rule)
 and lays out with `ocs__split ocs__split--aside`, one column on phones:
 
-- **Sidebar:** a view selector beside Topics, Search with an in-field clear
-  button, the key Topic Filter with OR/AND controls, and More Categories.
-- **Landing and filtered browsing:** topic sections containing an
-  `ocs__grid--col2` of unit cards with scrollable lesson lists. A lesson's
-  unit comes from its title ("1.01 …", "Unit 2 Quiz"); lessons without one go to
-  More lessons. [Unit names](data/topics_units.yml) are optional per topic. Each
-  lesson is a `<details>` dropdown: number and title, then the full description
-  and an Open lesson link. Quizzes, MCQs and FRQ practice become buttons in the
-  unit's Practice row. Several topics get one heading each,
-  and a document appears once, under its first topic in YAML order.
+- **Search:** a large `ocs__input large` bar across the top of the results
+  column, with an in-field clear button.
+- **Sidebar:** the original `aside`: a view selector beside Topics and a
+  bordered filter box holding the Topic Filter (with OR/AND/CLEAR controls)
+  and More Categories, both the same outlined checklist.
+- **Intro:** a short "New to coding?" line on the landing view only; it hides
+  while searching or filtering.
+- **Landing and filtered browsing:** a row of tabs, one per section, pinned
+  under the search bar with it; choosing a tab swaps in that one section of
+  `ocs__card` unit cards, two across (`ocs__grid--col2`),
+  or full width when a section has one card. Sections are the primary topics in
+  YAML order, then each More Categories collection (FRQ - APCSA, CSP, DevOps…)
+  by size; only documents in none of them go to Other references. A document
+  appears once, under its first section.
+- **Cards inside a section** work the same for every language and course:
+  1. Numbered groups, in number order: units from the title ("1.01 …",
+     "Unit 2 Quiz"), then AP FRQ categories from a leading "FRQ 3 - …" (a title
+     starting with a year, "2016 FRQ 3", is the old exam question, not the
+     category). [Unit names](data/topics_units.yml) are optional per topic.
+     A group of nothing but practice, like an FRQ category, lists it as lessons.
+  2. Subtopics for lessons without a number: a primary topic they also have
+     (Flask inside Python, Spring inside Java), otherwise their most specific
+     category shared with another lesson in the section (Microblogging inside CSP).
+  3. Other lessons.
+
+  Each lesson is a `<details>` dropdown in an `ocs__tree`: number and title,
+  then the full description and an Open lesson link. Quizzes, MCQs and FRQ
+  practice become buttons in the card's Practice row.
 - **Search:** title-match cards, then text matches, both within the filters.
 
 While the browser loads its index, the server-rendered fallback cards stay
@@ -93,7 +111,7 @@ Topics opens the original document permalink with `?context=topics&topics_view=1
 not a copy of its content. The shared viewer shows Topic Filters, previous and
 next, and Microblog when available. It hides the Courses reader's sidebar while
 viewing Topics; bespoke layouts retain their own content. The exact displayed
-result order, expanded lessons, and page and unit-list scroll positions are saved in session storage, so the return
+result order, expanded lessons, and page scroll position are saved in session storage, so the return
 link restores the filters and position. A shared link without that session keeps
 the filter URL but reports that previous/next are unavailable. Runners,
 Submissions and lesson feedback retain the original document identity. Former `/topics/view/` routes are
@@ -122,7 +140,7 @@ shared reader; categorized `layout: opencs` reference pages also receive that sh
 | `data/topics_units.yml` | `_data/projects/topics/topics_units.yml`; optional unit names per topic |
 | `_includes/` | `_includes/projects/topics/`; shared browser and document navigation |
 | `js/` | `assets/js/projects/topics/`; search, filters, view and link context |
-| `sass/main.scss` | Registered project style import |
+| `sass/main.scss` | Registered project style import (shared variables and mixins) |
 | `tests/` | Category, search, rendering and submission-identity regressions |
 
 The project is registered as `systems/topics:dev` and uses the shared generated

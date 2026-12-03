@@ -127,7 +127,8 @@ class TopicsTest < Minitest::Test
       assert_match(/<details[^>]*data-topics-secondary[^>]*\bopen\b/, browser)
       refute_includes browser, 'data-topics-nav'
       refute_includes browser, 'data-topics-shortcuts'
-      assert_includes secondary, 'class="ocs__btn small accent"'
+      refute_includes primary, 'class="ocs__btn'
+      refute_includes secondary, 'class="ocs__btn'
       match = browser.split('data-topics-match', 2).last.split('</p>', 2).first
       assert_match(/<button[^>]*class="ocs__btn small accent fill"[^>]*value="or"[^>]*aria-pressed="true"[^>]*disabled/, match)
       assert_match(/<button[^>]*class="ocs__btn small accent"[^>]*value="and"[^>]*aria-pressed="false"[^>]*disabled/, match)

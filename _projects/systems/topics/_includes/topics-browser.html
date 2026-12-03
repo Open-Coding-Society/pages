@@ -23,11 +23,6 @@
         <label class="topics-browser__accessible-label" for="topics-view">View</label>
         <select class="ocs__input" id="topics-view"><option value="list">Compact list</option><option value="cards">Cards</option></select>
       </header>
-      <div class="topics-browser__search-input">
-        <label class="topics-browser__accessible-label" for="topics-query">Search</label>
-        <input class="ocs__input" id="topics-query" type="search" placeholder="Search every lesson" autocomplete="off" disabled>
-        <button type="button" class="ocs__btn topics-browser__search-clear" data-topics-search-clear aria-label="Clear search" aria-controls="topics-query" disabled>&#215;</button>
-      </div>
       <section aria-label="Topic filters">
         <div class="topics-browser__filters" id="topics-filters" role="group" aria-label="Topic and category filters">
           <details class="topics-browser__category-disclosure" data-topics-primary open>
@@ -37,7 +32,7 @@
               <button type="button" class="ocs__btn small accent" value="and" aria-pressed="false" title="Show only documents in every checked topic and category" disabled>AND</button>
               <button type="button" class="ocs__btn small accent" data-topics-clear aria-label="Clear topic and category filters" aria-controls="topics-filters" disabled>CLEAR</button>
             </p>
-            <fieldset class="topics-browser__categories topics-browser__primary">
+            <fieldset class="topics-browser__categories topics-browser__checklist">
               <legend class="topics-browser__accessible-label">Topic Filter</legend>
               {% for category in site.data.topics_primary_categories %}
               <label data-topics-label="{{ category[1] | escape }}"><input type="checkbox" value="{{ category[0] | escape }}"> {{ category[1] | escape }}</label>
@@ -46,10 +41,10 @@
           </details>
           <details class="topics-browser__category-disclosure" data-topics-secondary open>
             <summary><h3>More Categories</h3></summary>
-            <fieldset class="topics-browser__categories topics-browser__category-chips">
+            <fieldset class="topics-browser__categories topics-browser__checklist">
               <legend class="topics-browser__accessible-label">More Categories</legend>
               {% for category in site.data.topics_secondary_categories %}
-              <label class="ocs__btn small accent" data-topics-label="{{ category[1] | escape }}"><input type="checkbox" value="{{ category[0] | escape }}"> {{ category[1] | escape }}</label>
+              <label data-topics-label="{{ category[1] | escape }}"><input type="checkbox" value="{{ category[0] | escape }}"> {{ category[1] | escape }}</label>
               {% endfor %}
             </fieldset>
           </details>
@@ -57,21 +52,30 @@
       </section>
     </aside>
     <div class="ocs__stack">
+      <div class="ocs__stack topics-browser__toolbar">
+      <div class="topics-browser__search-input" role="search">
+        <label class="topics-browser__accessible-label" for="topics-query">Search</label>
+        <input class="ocs__input large" id="topics-query" type="search" placeholder="Search every lesson, topic or keyword" autocomplete="off" disabled>
+        <button type="button" class="ocs__btn topics-browser__search-clear" data-topics-search-clear aria-label="Clear search" aria-controls="topics-query" disabled>&#215;</button>
+      </div>
+      <div class="ocs__links" role="tablist" aria-label="Topics" data-topics-jump hidden></div>
+      </div>
       <header>
         <h2 data-topics-heading>All topics</h2>
+        <p class="ocs__lead" data-topics-intro>New to coding? Start with <strong>Python</strong> or <strong>JavaScript</strong>, open a unit, and work through its lessons in number order. Practice buttons under each unit check what you learned.</p>
         <p class="ocs__lead" role="status" aria-live="polite" data-topics-status>Loading full-text search…</p>
       </header>
-      <h2 data-topics-title-heading hidden>Title matches <span class="topics-browser__count" data-topics-title-count></span></h2>
+      <h2 data-topics-title-heading hidden>Title matches <span data-topics-title-count></span></h2>
       <div class="ocs__stack" data-topics-results>
         <div data-topics-flat>
           <div class="topics-browser__results">
             {% for document in site.data.topics_catalog %}
-            <article class="topics-browser__card" data-topic-url="{{ document.url | escape }}">
-              <h2><a data-topics-document="{{ document.url | escape }}" href="{% if topics_course_context %}{{ document.url | relative_url }}{% else %}{{ document.viewUrl | relative_url }}{% endif %}">{{ document.title | escape }}</a></h2>
+            <article class="ocs__card" data-topic-url="{{ document.url | escape }}">
+              <h3><a data-topics-document="{{ document.url | escape }}" href="{% if topics_course_context %}{{ document.url | relative_url }}{% else %}{{ document.viewUrl | relative_url }}{% endif %}">{{ document.title | escape }}</a></h3>
               {% if document.description != empty %}<p>{{ document.description | escape }}</p>{% endif %}
-              <p class="topics-browser__metadata">{{ document.categories | join: ' · ' | escape }}</p>
+              <p class="ocs__text">{{ document.categories | join: ' · ' | escape }}</p>
               {% if topics_course_context and document.weeks.size > 0 %}
-              <p class="topics-browser__metadata">{{ document.weeks | join: ' · ' | escape }}</p>
+              <p class="ocs__text">{{ document.weeks | join: ' · ' | escape }}</p>
               {% endif %}
             </article>
             {% endfor %}
@@ -80,7 +84,7 @@
         <div class="ocs__stack" data-topics-groups></div>
       </div>
       <section data-topics-body-section hidden>
-        <h2>Text matches <span class="topics-browser__count" data-topics-body-count></span></h2>
+        <h2>Text matches <span data-topics-body-count></span></h2>
         <div class="ocs__nav-grid ocs__nav-grid--in-card" data-topics-body-results></div>
       </section>
     </div>
