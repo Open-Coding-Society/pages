@@ -3,6 +3,7 @@ comments: true
 toc: true
 layout: post
 title: Player | Student
+description: Add a dash ability to the platformer player with a facing direction, a color invert effect and a timed cooldown.
 authors: Maryam Abdul-Aziz, Zidane Ahmed, Abi Besufekad, Gavin Ireland
 ---
 
@@ -10,13 +11,15 @@ authors: Maryam Abdul-Aziz, Zidane Ahmed, Abi Besufekad, Gavin Ireland
 
 Add different features to your Mario game to make it appear more like an RPG (role-playing game).
 
+<p class="ocs__callout">Heads up: this lesson was written in 2023 for the original <code>Player.js</code>. In the current platformer (<code>assets/js/platformer3x/</code>) the player is <code>PlayerBase.js</code>. It has no <code>isAnimation()</code> or <code>this.movement</code>; it tracks <code>this.state.direction</code> and <code>this.state.animation</code>, and already has a <code>this.runSpeed</code> dash speed (3 times the walk speed) used in <code>updateMovement()</code>. Read the steps below for the idea, then add the dash to <code>updateMovement()</code> and <code>handleKeyDown()</code> in <code>PlayerBase.js</code> (or a subclass) instead of copying the snippets exactly.</p>
+
 ## Part 1: Dash function
 
 We are going to tie a function to the 's' key to utilize all four WASD keys by increasing the speed of the key down.
 
 ### Step 1
 
-First, we need to be able to check if the player is facing left or right to ensure that it dashes in the correct direction. Go to `Player.js` then `update`()` and add the following code
+First, we need to be able to check if the player is facing left or right to ensure that it dashes in the correct direction. Go to `Player.js` then `update()` and add the following code
 
 ````js
 
