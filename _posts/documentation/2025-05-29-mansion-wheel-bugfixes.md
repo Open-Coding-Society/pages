@@ -37,7 +37,7 @@ startGame() {
 
 ### Bug 2: Double-Clicking Continue Spawned Multiple Doors
 
-Clicking Continue more than once in the win dialogue spawned multiple Level 6 door NPCs stacked in the same spot. Each door registered its own keypress listener, so pressing E fired the level transition multiple times and crashed the game.
+At the time, clicking Continue more than once in the win dialogue spawned multiple finish door NPCs stacked in the same spot. Each door registered its own keypress listener, so pressing E fired the level transition multiple times and crashed the game.
 
 `spawnFinishDoor()` had no guard, it just created a new NPC every single call. A simple check at the top stopped that.
 
@@ -48,6 +48,8 @@ spawnFinishDoor() {
   this.gameEnv.gameObjects.push(this.finishDoor);
 }
 ```
+
+**Current behavior:** `winLevel()` no longer builds a door. The Continue button closes the dialogue and sends you straight back to the main mansion level through `transitionToLevel()`. `spawnFinishDoor()` and its guard are still in `mansionLevel5.js`, but nothing calls them now. If you bring the door back, keep the guard.
 
 ---
 
