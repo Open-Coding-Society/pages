@@ -139,10 +139,10 @@ Client Code Sample: JavaScript
 
 ```javascript
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/3.0.3/socket.io.js"></script>
+// Client-side using JavaScript and Socket.IO (same ES module import as Multiplayer.js)
+import { io } from "https://cdn.socket.io/4.7.2/socket.io.esm.min.js";
 
-// Client-side using JavaScript and Socket.IO
-const socket = io.connect('http://localhost:5000');   // change to server for multi player
+const socket = io('http://localhost:5000');   // change to server for multi player
 
 socket.on('gameState', (updatedGameState) => {
   // Update the local game state based on the server updates
@@ -169,15 +169,18 @@ socketio = SocketIO(app)
 def index():
     return render_template('index.html')
 
+game_state = {}  # authoritative state kept on the server
+
 @socketio.on('connect')
 def handle_connect():
     # Handle new player connection
+    pass
 
 @socketio.on('playerAction')
 def handle_player_action(action):
     # Handle player actions and update the game state
     # Broadcast the updated state to all connected clients
-    socketio.emit('gameState', updated_game_state)
+    socketio.emit('gameState', game_state)
 
 if __name__ == '__main__':
     socketio.run(app)
