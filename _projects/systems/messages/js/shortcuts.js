@@ -22,6 +22,8 @@ export class Shortcuts {
     { keys: ['Shift', 'Enter'], mac: ['Shift', 'Enter'], does: 'A new line (in a list, the next item)' },
     { keys: ['Ctrl', 'Enter'], mac: ['⌘', 'Enter'], does: 'Send from the code box' },
     { keys: ['Esc'], mac: ['Esc'], does: 'Close a menu, a reply or an edit' },
+    { keys: ['↑'], mac: ['↑'], does: 'In an empty message box: edit your last message' },
+    { keys: ['@'], mac: ['@'], does: 'Mention someone in the conversation' },
   ]);
 
   #order;
