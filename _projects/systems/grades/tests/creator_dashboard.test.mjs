@@ -122,6 +122,7 @@ function stubElement(id) {
     },
     addEventListener(type, handler) { this.listeners[type] = handler; },
     setAttribute(name, value) { this.attributes[name] = value; },
+    removeAttribute(name) { delete this.attributes[name]; },
     querySelectorAll: () => [],
     querySelector: () => null,
     contains: () => false,
@@ -286,4 +287,73 @@ test("the Lessons tab ignores Incoming's status filter and searches lesson names
   elements.get("creator-filter-search").listeners.input({ target: { value: "var" } });
   assert.match(lessons(), /Variables/);
   assert.doesNotMatch(lessons(), /Loops/);
+});
+
+/** Clicks a button carrying `attribute`, as the container's click handler sees it. */
+function clickData(container, attribute, dataset) {
+  container.listeners.click({ target: { closest: (selector) => (selector === `[${attribute}]` ? { dataset } : null) } });
+}
+
+const creatorLessons = [
+  { id: 7, name: "Variables", creatorUids: ["psai"], contentUrl: "/java/variables/" },
+  { id: 8, name: "Loops", creatorUids: ["psai"], contentUrl: "/java/loops/" },
+  { id: 9, name: "Lists", creatorUids: ["tristan"], contentUrl: "/python/lists/" },
+];
+const creatorSubmissions = [
+  { id: 1, assignmentId: 7, assignmentName: "Variables", submitterName: "Ana" },
+  { id: 2, assignmentId: 9, assignmentName: "Lists", submitterName: "Ben" },
+  { id: 3, assignmentId: 9, assignmentName: "Lists", submitterName: "Cy" },
+  { id: 4, assignmentId: 9, assignmentName: "Lists", submitterName: "Dee" },
+];
+
+test("the Created by search counts submissions on Incoming and lessons on Lessons", async () => {
+  const elements = await loadDashboard({ isTeacher: true, assignments: creatorLessons, submissions: creatorSubmissions });
+  const input = elements.get("creator-filter-creator");
+  const list = elements.get("creator-filter-creator-list");
+  input.listeners.focus();
+  assert.equal(list.hidden, false);
+  assert.match(list.innerHTML, /tristan[\s\S]*3 submissions[\s\S]*psai[\s\S]*1 submission</);
+
+  input.value = "psa";
+  input.listeners.input();
+  assert.doesNotMatch(list.innerHTML, /tristan/);
+  input.listeners.keydown({ key: "Enter", preventDefault() {}, stopPropagation() {} });
+  assert.equal(list.hidden, true);
+  assert.doesNotMatch(elements.get("creator-submissions-container").innerHTML, /Ben/);
+  assert.match(elements.get("creator-submissions-container").innerHTML, /Ana/);
+
+  openTab(elements, "lessons");
+  input.value = "";
+  input.listeners.input();
+  assert.match(list.innerHTML, /psai[\s\S]*2 lessons[\s\S]*tristan[\s\S]*1 lesson</);
+  assert.match(elements.get("created-assignments-container").innerHTML, /Lists/, "emptying the box clears the filter");
+});
+
+test("Analytics hides the filter bar, covers every lesson and its rows open the other tabs", async () => {
+  const elements = await loadDashboard({
+    isTeacher: true, assignments: creatorLessons, submissions: creatorSubmissions,
+    manifest: creatorLessons.map((lesson) => ({ contentUrl: lesson.contentUrl, topics: [lesson.contentUrl.split("/")[1]] })),
+    topics: { primaryTopics: ["Java", "Python"] },
+  });
+  const filters = elements.get("creator-filters");
+  clickData(filters, "data-status", { status: "graded" });
+  assert.equal(elements.get("creator-tab-count-incoming").textContent, "(0)");
+
+  openTab(elements, "analytics");
+  const analytics = elements.get("creator-analytics-container");
+  assert.equal(filters.hidden, true);
+  assert.match(analytics.innerHTML, /ocs__stat-value">4</, "the status filter does not reach Analytics");
+  assert.equal(elements.get("creator-tab-count-incoming").textContent, "(0)", "other tabs keep their own counts");
+
+  clickData(analytics, "data-analytics-topic", { analyticsTopic: "python" });
+  assert.equal(filters.hidden, false);
+  assert.equal(elements.get("creator-panel-lessons").hidden, false);
+  assert.match(elements.get("created-assignments-container").innerHTML, /Lists/);
+  assert.doesNotMatch(elements.get("created-assignments-container").innerHTML, /Variables/);
+
+  openTab(elements, "analytics");
+  clickData(analytics, "data-show-lesson", { showLesson: "9" });
+  const incoming = elements.get("creator-submissions-container").innerHTML;
+  assert.match(incoming, /Ben/, "starting from Analytics clears the earlier status filter");
+  assert.doesNotMatch(incoming, /Ana/);
 });

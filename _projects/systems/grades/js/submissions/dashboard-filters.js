@@ -1,9 +1,9 @@
 // Teacher Dashboard filter state. Pure functions only, no DOM.
 // Lesson filters (topics, units, lessons, creator, lesson course, team-taught, week) choose
-// lessons on every tab. Submission filters (status, student course, quality, grade source,
-// final) only apply on the Incoming tab; "activity" (needs grading, no submissions, all graded)
-// only on the Lessons and Analytics tabs. See filtersForView. The state round-trips through
-// the URL query, like Topics.
+// lessons on the Incoming and Lessons tabs. Submission filters (status, student course, quality,
+// grade source, final) only apply on Incoming; "activity" (needs grading, no submissions, all
+// graded) only on Lessons. Analytics always shows the whole class, so it uses no filters.
+// See filtersForView. The state round-trips through the URL query, like Topics.
 import { isFinal } from "./grading.js";
 
 export const UNASSIGNED_COURSE = "__unassigned__";
@@ -34,10 +34,11 @@ export function emptyFilters() {
 }
 
 /**
- * The filters the open tab uses: Incoming drops "activity", the Lessons and Analytics tabs drop
- * the submission filters. Hidden filters stay in the state, so switching back restores them.
+ * The filters the open tab uses: Incoming drops "activity", Lessons drops the submission filters
+ * and Analytics drops them all. Hidden filters stay in the state, so switching back restores them.
  */
 export function filtersForView(state) {
+  if (state.view === "analytics") return { ...emptyFilters(), sort: state.sort, view: state.view };
   const unused = state.view === "incoming" ? LESSON_TAB_FILTERS : SUBMISSION_FILTERS;
   return { ...state, ...Object.fromEntries(unused.map((key) => [key, ""])) };
 }
@@ -204,6 +205,42 @@ export function unitTree(lessons, { primaryTopics = [], unitNames = {}, topics =
       loose: sortLessons(members.filter((member) => member.unit == null)),
     };
   }).filter((group) => group.units.length || group.loose.length);
+}
+
+/** "Unit 2 · Using Objects" as the picker and its search show it. */
+export function unitLabel(unit) {
+  return `Unit ${unit.unit}${unit.name ? ` · ${unit.name}` : ""}`;
+}
+
+/**
+ * The unit tree narrowed to a search: a topic or unit whose name matches keeps all its lessons,
+ * otherwise only matching lessons stay. Topics and units left empty are dropped.
+ */
+export function searchUnitTree(tree, query) {
+  const wanted = lower(query);
+  if (!wanted) return tree;
+  const has = (value) => lower(value).includes(wanted);
+  const lessonMatches = (lesson) => has(lesson.title || lesson.name);
+  return tree.map((group) => {
+    if (has(group.label)) return group;
+    return {
+      ...group,
+      units: group.units
+        .map((unit) => (has(unitLabel(unit)) ? unit : { ...unit, lessons: unit.lessons.filter(lessonMatches) }))
+        .filter((unit) => unit.lessons.length),
+      loose: group.loose.filter(lessonMatches),
+    };
+  }).filter((group) => group.units.length || group.loose.length);
+}
+
+/**
+ * Creators whose uid contains the search, busiest first, for the "Created by" search box.
+ * @param {{ uid: string, count: number }[]} creators
+ */
+export function matchingCreators(creators, query) {
+  const wanted = lower(query);
+  return creators.filter((creator) => !wanted || lower(creator.uid).includes(wanted))
+    .sort((left, right) => right.count - left.count || byText(left.uid, right.uid));
 }
 
 /** Checking a unit picks all of its lessons, so lessons picked one by one inside it are dropped. */

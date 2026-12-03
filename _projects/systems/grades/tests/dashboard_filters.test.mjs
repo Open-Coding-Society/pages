@@ -3,9 +3,10 @@ import test from "node:test";
 
 import {
   activeFilterChips, clearedFilters, describeLessons, emptyFilters, filterLessons, filterSubmissions, filtersForView,
-  matchesActivity, readFilterState, removeFilter, sortSubmissions, toggleLesson, toggleUnit, unitTree, writeFilterState,
+  matchesActivity, matchingCreators, readFilterState, removeFilter, searchUnitTree, sortSubmissions, toggleLesson,
+  toggleUnit, unitTree, writeFilterState,
 } from "../js/submissions/dashboard-filters.js";
-import { dashboardStats, lessonCounts } from "../js/submissions/dashboard-analytics.js";
+import { RANK_LIMIT, dashboardStats, lessonCounts, renderAnalytics, renderRankList } from "../js/submissions/dashboard-analytics.js";
 import { queuePosition, renderDetailBody } from "../js/submissions/submission-detail.js";
 
 // The Topics rule: "1.15 …" or "Unit 2 Quiz" names the unit.
@@ -82,8 +83,8 @@ test("filter state round-trips through the URL and keeps the page's other parame
 });
 
 test("clearing filters keeps the tab and sort; chips remove one filter each", () => {
-  const busy = state({ topics: ["java"], creator: "psai", view: "analytics", sort: "student" });
-  assert.deepEqual(clearedFilters(busy), state({ view: "analytics", sort: "student" }));
+  const busy = state({ topics: ["java"], creator: "psai", view: "lessons", sort: "student" });
+  assert.deepEqual(clearedFilters(busy), state({ view: "lessons", sort: "student" }));
   const chips = activeFilterChips(busy, { topics: new Map([["java", "Java"]]) });
   assert.deepEqual(chips.map((chip) => chip.label), ["Java", "Created by psai"]);
   assert.deepEqual(removeFilter(busy, chips[1]).creator, "");
@@ -124,7 +125,11 @@ test("analytics count the filtered work, grade averages and each creator's lesso
     [stats.lessons, stats.submissions, stats.pending, stats.late, stats.graded, stats.averagePercent, stats.overrides, stats.aiGraded],
     [6, 4, 1, 1, 2, 75, 1, 1]);
   assert.deepEqual(stats.byCreator.map((row) => [row.key, row.lessons, row.submissions]), [["psai", 2, 3], ["tristan", 2, 1]]);
-  assert.deepEqual(stats.needsAttention.map((row) => row.lesson.id), [4]);
+  // Late work is still waiting to be graded, so it needs attention too.
+  assert.deepEqual(stats.needsAttention.map((row) => row.lesson.id), [1, 4]);
+  assert.equal(stats.gradedPercent, 50);
+  // 4/4 = 100% and 1/2 = 50%.
+  assert.deepEqual(stats.gradeBands.map((band) => band.count), [1, 0, 0, 0, 1]);
   assert.deepEqual(lessonCounts(submissions, statusOf).get("1"), { submissions: 2, pending: 0, late: 1, graded: 1 });
 });
 
@@ -170,4 +175,51 @@ test("activity sorts lessons into needs grading, no submissions and all graded",
 test("the lesson course filter uses the lesson's own courses", () => {
   const withCourses = describeLessons([{ id: 1, name: "A", courseCodes: ["CSA"] }, { id: 2, name: "B", courseCodes: ["CSP"] }]);
   assert.deepEqual(ids(filterLessons(withCourses, state({ lessonCourse: "CSP" }))), [2]);
+});
+
+test("Analytics uses no filters, so no chips show there", () => {
+  const busy = state({ status: "graded", topics: ["java"], creator: "psai", activity: "none", view: "analytics", sort: "student" });
+  assert.deepEqual(filtersForView(busy), state({ view: "analytics", sort: "student" }));
+  assert.deepEqual(activeFilterChips(busy), []);
+  // The filters stay in the state, so the other tabs keep them.
+  assert.deepEqual(filtersForView({ ...busy, view: "lessons" }).topics, ["java"]);
+});
+
+test("the unit picker's search keeps matching topics, units and lessons", () => {
+  const tree = unitTree(lessons, { primaryTopics, unitNames: { java: { 1: "Using Objects" } } });
+  const titles = (groups) => groups.map((group) => [group.key,
+    ...group.units.map((unit) => `${unit.key}:${ids(unit.lessons)}`), ...ids(group.loose)]);
+  assert.deepEqual(titles(searchUnitTree(tree, "while")), [["java", "java:2:3"]]);
+  assert.deepEqual(titles(searchUnitTree(tree, "objects")), [["java", "java:1:2,1"]]);
+  assert.deepEqual(titles(searchUnitTree(tree, "PYTHON")), [["python", 4]]);
+  assert.deepEqual(searchUnitTree(tree, "nothing here"), []);
+  assert.equal(searchUnitTree(tree, "  "), tree);
+});
+
+test("the Created by search matches part of a name and puts the busiest creator first", () => {
+  const creators = [{ uid: "psai", count: 2 }, { uid: "tristan", count: 9 }, { uid: "sai-k", count: 2 }];
+  assert.deepEqual(matchingCreators(creators, "").map((row) => row.uid), ["tristan", "psai", "sai-k"]);
+  assert.deepEqual(matchingCreators(creators, "SAI").map((row) => row.uid), ["psai", "sai-k"]);
+});
+
+test("Analytics lists show the top rows, then all of them or a search's matches", () => {
+  const many = describeLessons(Array.from({ length: 12 }, (_, index) => ({
+    id: index + 1, name: `Lesson ${index + 1}`, creatorUids: [`creator${index + 1}`],
+  })));
+  const work = many.map((lesson) => ({ assignmentId: lesson.id }));
+  const stats = dashboardStats(many, work, { getFilterStatus: () => "pending", pointsFor: () => null });
+  const helpers = { escapeHtml: (value) => String(value), topicLabel: (key) => key };
+  const rows = (html) => (html.match(/data-creator=/g) || []).length;
+
+  assert.equal(rows(renderRankList(stats, "creators", helpers)), RANK_LIMIT);
+  assert.match(renderRankList(stats, "creators", helpers), /data-analytics-more="creators" aria-expanded="false">Show all 12/);
+  assert.equal(rows(renderRankList(stats, "creators", helpers, { expanded: true })), 12);
+  assert.equal(rows(renderRankList(stats, "creators", helpers, { query: "creator1" })), 4);
+  assert.match(renderRankList(stats, "creators", helpers, { query: "zzz" }), /Nothing matches/);
+
+  const page = renderAnalytics(stats, helpers);
+  assert.match(page, /data-analytics-filter="creators"/);
+  assert.match(page, /Needs grading <b>\(12\)<\/b>/);
+  // Lessons without a primary topic can't be picked by a topic filter, so that row is not a button.
+  assert.doesNotMatch(page, /data-analytics-topic="other"/);
 });

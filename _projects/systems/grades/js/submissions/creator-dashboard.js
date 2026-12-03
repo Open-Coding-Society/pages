@@ -1,14 +1,15 @@
 // Teacher Dashboard (/submissions#created-assignments): teachers see every lesson, creators and
-// graders see the lessons they own. Three tabs share one filter bar: Incoming submissions,
-// Lessons and Analytics. This module loads the data, owns the filter state and wires the parts:
-// dashboard-filters.js (pure filtering), dashboard-filter-panel.js (the bar), dashboard-incoming.js,
+// graders see the lessons they own. Three tabs: Incoming submissions and Lessons share one filter
+// bar; Analytics always covers every lesson, and its rows open the other tabs. This module loads
+// the data, owns the filter state and wires the parts: dashboard-filters.js (pure filtering),
+// dashboard-filter-panel.js (the bar, with dashboard-creator-picker.js), dashboard-incoming.js,
 // dashboard-lessons.js, dashboard-analytics.js (tab bodies) and submission-detail.js (View modal).
 import { applyGradingState, hasManualOverride, isFinal, requestAiRegrade } from "./grading.js";
 import {
-  UNASSIGNED_COURSE, VIEWS, describeLessons, filterLessons, filterSubmissions, filtersForView, matchesActivity,
-  readFilterState, sortSubmissions, unitTree, weekKeys, writeFilterState,
+  UNASSIGNED_COURSE, VIEWS, clearedFilters, describeLessons, filterLessons, filterSubmissions, filtersForView,
+  matchesActivity, readFilterState, sortSubmissions, unitTree, weekKeys, writeFilterState,
 } from "./dashboard-filters.js";
-import { countsFor, dashboardStats, lessonCounts, renderAnalytics } from "./dashboard-analytics.js";
+import { countsFor, dashboardStats, lessonCounts, renderAnalytics, renderRankList } from "./dashboard-analytics.js";
 import { lessonKicker, renderLessonsTable } from "./dashboard-lessons.js";
 import { pageOf, renderIncomingTable, renderPagination } from "./dashboard-incoming.js";
 import { createFilterPanel } from "./dashboard-filter-panel.js";
@@ -120,6 +121,9 @@ export function createCreatorDashboard(options) {
   let state = readFilterState(globalThis.location?.search || "");
   let currentPage = 1;
   let shown = { lessons: [], scoped: [], incoming: [] };
+  // Analytics lists' "Show all" and search, by list key; page-only, not in the URL.
+  const analyticsViews = {};
+  let analyticsStats = null;
   // Lowercase category → its frontmatter spelling, for pills and chips.
   let categoryLabels = new Map();
   const topicLabels = new Map(primaryTopics.map((topic) => [String(topic).toLowerCase(), String(topic)]));
@@ -159,12 +163,11 @@ export function createCreatorDashboard(options) {
 
   // Lessons and submissions the open tab shows, using only the filters that tab uses
   // (filtersForView). On Incoming, search matches students and lesson names and `scoped` leaves
-  // the status filter out so the status pills can count every status. On Lessons and Analytics,
-  // search matches lesson names only and every submission of the shown lessons counts.
-  function filterAll() {
-    const filters = filtersForView(state);
+  // the status filter out so the status pills can count every status. On Lessons, search matches
+  // lesson names only and every submission of the shown lessons counts. Analytics has no filters.
+  function filterAll(filters = filtersForView(state)) {
     const query = filters.query.trim().toLowerCase();
-    const incomingView = state.view === "incoming";
+    const incomingView = filters.view === "incoming";
     let shownLessons = filterLessons(lessons, filters);
     if (!incomingView && query) {
       shownLessons = shownLessons.filter((lesson) =>
@@ -183,6 +186,21 @@ export function createCreatorDashboard(options) {
       filters.status ? scoped.filter((submission) => getFilterStatus(submission) === filters.status) : scoped,
       state.sort, getFilterStatus);
     return { lessons: shownLessons, scoped, incoming };
+  }
+
+  // Every creator with what choosing them would show on the open tab: submissions on Incoming,
+  // lessons on Lessons. The counts use the other filters, so they match the rows that appear.
+  function creatorOptions() {
+    const counts = new Map(lessons.flatMap((lesson) => lesson.creatorUids || []).map((uid) => [uid, 0]));
+    const facet = filterAll({ ...filtersForView(state), creator: "" });
+    const add = (uids) => (uids || []).forEach((uid) => counts.set(uid, counts.get(uid) + 1));
+    if (state.view === "incoming") {
+      const byId = new Map(lessons.map((lesson) => [String(lesson.id), lesson]));
+      facet.incoming.forEach((submission) => add(byId.get(String(submission.assignmentId))?.creatorUids));
+    } else {
+      facet.lessons.forEach((lesson) => add(lesson.creatorUids));
+    }
+    return [...counts].map(([uid, count]) => ({ uid, count }));
   }
 
   function panelContext() {
@@ -207,7 +225,7 @@ export function createCreatorDashboard(options) {
       topics,
       categories,
       tree,
-      creators: tally(lessons.flatMap((lesson) => lesson.creatorUids || [])).map(({ key, count }) => ({ uid: key, count })),
+      creators: state.view === "analytics" ? [] : creatorOptions(),
       courses,
       lessonCourses: [...new Set(lessons.flatMap((lesson) => lesson.courseCodes || []))].sort(),
       hasUnassigned: submissions.some((submission) => !(submission.submitterCourseCodes || []).length),
@@ -223,8 +241,10 @@ export function createCreatorDashboard(options) {
     };
   }
 
+  // Each tab's count uses that tab's own filters, so it doesn't change with the open tab.
   function renderTabs() {
-    const counts = { incoming: shown.incoming.length, lessons: shown.lessons.length };
+    const rowsOf = (view) => (state.view === view ? shown : filterAll(filtersForView({ ...state, view })));
+    const counts = { incoming: rowsOf("incoming").incoming.length, lessons: rowsOf("lessons").lessons.length };
     VIEWS.forEach((view) => {
       const tab = element(`creator-tab-${view}`);
       const selected = state.view === view;
@@ -263,9 +283,25 @@ export function createCreatorDashboard(options) {
     });
   }
 
+  const analyticsHelpers = { escapeHtml, topicLabel };
+
   function renderAnalyticsTab() {
-    const stats = dashboardStats(shown.lessons, shown.scoped, { getFilterStatus, pointsFor });
-    element("creator-analytics-container").innerHTML = renderAnalytics(stats, { escapeHtml, topicLabel });
+    analyticsStats = dashboardStats(shown.lessons, shown.scoped, { getFilterStatus, pointsFor });
+    element("creator-analytics-container").innerHTML = renderAnalytics(analyticsStats, analyticsHelpers, analyticsViews);
+  }
+
+  // Redraws one Analytics list after its search or "Show all" changes, leaving its search box
+  // (and the keyboard focus in it) alone.
+  function renderAnalyticsList(key) {
+    const list = element("creator-analytics-container").querySelector(`[data-analytics-list="${key}"]`);
+    if (list && analyticsStats) list.innerHTML = renderRankList(analyticsStats, key, analyticsHelpers, analyticsViews[key]);
+  }
+
+  function onAnalyticsInput(event) {
+    const key = event.target.dataset?.analyticsFilter;
+    if (!key) return;
+    analyticsViews[key] = { ...analyticsViews[key], query: event.target.value };
+    renderAnalyticsList(key);
   }
 
   function writeUrl() {
@@ -321,19 +357,33 @@ export function createCreatorDashboard(options) {
     button.disabled = false;
   }
 
-  // Shortcuts in the Lessons and Analytics tabs: a lesson's count opens its submissions,
-  // a creator's name shows the lessons that person made.
-  function onShortcut(event) {
-    const summary = event.target.closest("[data-lesson-summary]");
-    const showLesson = event.target.closest("[data-show-lesson]");
-    const creator = event.target.closest("[data-creator]");
+  // Shortcuts in the Lessons and Analytics tabs: a lesson's count opens its submissions, a
+  // creator's name or a topic shows those lessons. Analytics uses no filters, so its shortcuts
+  // start from cleared filters; the Lessons tab keeps the teacher's other filters.
+  function onShortcut(event, { fromAnalytics = false } = {}) {
+    const closest = (selector) => event.target.closest(selector);
+    const summary = closest("[data-lesson-summary]");
+    const showLesson = closest("[data-show-lesson]");
+    const creator = closest("[data-creator]");
+    const topic = closest("[data-analytics-topic]");
+    const more = closest("[data-analytics-more]");
+    const base = fromAnalytics ? clearedFilters(state) : state;
     if (summary) {
       const lesson = lessonById(summary.dataset.lessonSummary);
       if (lesson && openLessonSummary) openLessonSummary(lesson);
     } else if (showLesson) {
-      setState({ ...state, lessons: [showLesson.dataset.showLesson], units: [], status: "", view: "incoming" });
+      setState({ ...base, lessons: [showLesson.dataset.showLesson], units: [], status: "", view: "incoming" });
     } else if (creator) {
-      setState({ ...state, creator: creator.dataset.creator, view: "lessons" });
+      setState({ ...base, creator: creator.dataset.creator, view: "lessons" });
+    } else if (topic) {
+      setState({ ...base, topics: [topic.dataset.analyticsTopic], view: "lessons" });
+    } else if (closest("[data-show-waiting]")) {
+      setState({ ...base, sort: "pending-first", view: "incoming" });
+    } else if (more) {
+      const key = more.dataset.analyticsMore;
+      analyticsViews[key] = { ...analyticsViews[key], expanded: !analyticsViews[key]?.expanded };
+      renderAnalyticsList(key);
+      element("creator-analytics-container").querySelector(`[data-analytics-more="${key}"]`)?.focus();
     }
   }
 
@@ -373,7 +423,8 @@ export function createCreatorDashboard(options) {
       });
     });
     element("created-assignments-container").addEventListener("click", onShortcut);
-    element("creator-analytics-container").addEventListener("click", onShortcut);
+    element("creator-analytics-container").addEventListener("click", (event) => onShortcut(event, { fromAnalytics: true }));
+    element("creator-analytics-container").addEventListener("input", onAnalyticsInput);
     detail.bind();
   }
 

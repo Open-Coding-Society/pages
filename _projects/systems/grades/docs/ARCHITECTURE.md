@@ -94,13 +94,14 @@ The `created-assignments` section of `/submissions`
 | --- | --- |
 | Incoming submissions | One compact row per submission (student, lesson, status, grade, quality, View) |
 | Lessons | One row per lesson with its submission counts, graded share and creators |
-| Analytics | Totals, needs-grading lessons, and counts by topic and by creator |
+| Analytics | Totals, grading progress, grade spread, and lists of lessons to grade and of topics and creators |
 
 | Module | Responsibility |
 | --- | --- |
 | `creator-dashboard.js` | Loads lessons and submissions, owns the filter state, wires the parts |
 | `dashboard-filters.js` | Pure filtering, unit tree, URL state, filter chips |
-| `dashboard-filter-panel.js` | Draws the filter bar and reports changes |
+| `dashboard-filter-panel.js` | Draws the filter bar (popovers, unit search) and reports changes |
+| `dashboard-creator-picker.js` | The "Created by" search box and its suggestions |
 | `dashboard-incoming.js`, `dashboard-lessons.js`, `dashboard-analytics.js` | Tab bodies (HTML strings) |
 | `submission-detail.js` | The View modal: content, AI summary, grading, Save & next |
 
@@ -110,12 +111,23 @@ Data sources: Spring's `/api/assignments/managed` and `/api/assignment-submissio
 `unitOf(title)`, imported in `pages/submissions.md`. Lesson filters (topics, units, lessons,
 created by, team-taught, course week) choose lessons; submission filters (search, status,
 course, quality, grade source, open/final) choose their submissions. Each tab uses only its own
-filters (`filtersForView`): the submission filters apply only on Incoming, so the Lessons and
-Analytics tabs always count every status; those two tabs search lesson names and add the lesson
-course and activity filters. Controls marked `data-views` show only on their tabs. The Units &
-lessons picker shows each topic as its own closed disclosure (Other included), so it stays short
-as lessons are added. The filter
-state is kept in the URL query; the hash still picks the section.
+filters (`filtersForView`): the submission filters apply only on Incoming, so the Lessons tab
+always counts every status, searches lesson names and adds the activity filter. Analytics uses
+no filters: the bar hides there and the tab always covers every lesson, while the other tabs
+keep their filters for when the teacher returns. Controls marked `data-views` show only on
+their tabs. The filter state is kept in the URL query; the hash still picks the section.
+
+Nothing in the bar pushes the page down. Units & lessons and Advanced filters are `<details>`
+popovers anchored to their row, closed by Escape, a click elsewhere or Done; only one is open at
+a time. The unit picker has its own search (`searchUnitTree`), which narrows the list without
+filtering the dashboard. "Created by" is a combobox (`dashboard-creator-picker.js`) that suggests
+creators as the teacher types, each with what picking them would show on the open tab:
+submissions on Incoming, lessons on Lessons, counted with the other filters applied.
+
+Analytics lists (needs grading, by topic, by creator) show their first five rows. A longer list
+gets its own search box and Show all, which scroll inside the card. Rows are shortcuts that
+start from cleared filters: a lesson opens its submissions in Incoming, and a topic or a creator
+shows those lessons in Lessons.
 
 ## Phones
 
