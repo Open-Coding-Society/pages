@@ -12,17 +12,17 @@ with `./` only. The page script imports `config.js`, `rich-text.js` and Messages
 
 | Module | Class | What it does |
 |---|---|---|
-| `call-page.js` | `CallPage` | Starts the page: reads the link, opens the room, runs the lobby, gets the token, then the call, the people and the chat. |
+| `call-page.js` | `CallPage` | Starts the page: reads the link, opens the room, runs the lobby, gets a pass, then the call, the people and the chat. Goes back to the lobby when Spring sends you out to wait. |
 | `calls-api.js` | `CallsApi`, `CallsApiError` | Spring's `/api/calls` routes, with the sign-in cookie and `X-Origin`. A refusal keeps Spring's `{"reason"}` and `Retry-After`. |
-| `call-model.js` | `CallModel` | Pure helpers: the room a link names, the words for each reason, initials, role labels, the order people show in, paused or not. |
-| `call-room.js` | `CallRoom` | One LiveKit room: connects, sends the lobby's tracks, plays everyone's sound, and turns LiveKit's events into a few the page redraws on. |
+| `call-model.js` | `CallModel` | Pure helpers: the room a link names, the words for each reason, initials, role labels, names, the order people show in. |
+| `call-room.js` | `CallRoom` | One Galène call: joins with Spring's pass, sends your camera and microphone as one stream and a shared screen as another, plays everyone's sound, lists only the people Spring names, and says how the call ended. |
 | `call-lobby.js` | `CallLobby` | The preview, the Mic and Camera toggles and Join. It owns the camera and microphone until a join works. |
 | `call-stage.js` | `CallStage` | Shared screens, and one cell per person: two big cells a row while the call is small, the card grid once it grows. Each person keeps one `<video>` for the whole call. |
 | `call-controls.js` | `CallControls` | The toolbar. |
 | `call-people.js` | `CallPeople` | The people list, and a teacher's Pause, Resume, Remove and End. |
 | `call-confirm.js` | `CallConfirm` | The modal that asks before Remove or End. |
 | `call-dom.js` | `CallDom` | The element shapes, all from the grammar; text goes in as text. |
-| `livekit-script.js` | `LiveKitScript` | Loads livekit-client 2.23.0 from cdnjs once, with its integrity hash. Only `/calls/` loads it. |
+| `galene-script.js` | `GaleneScript` | Loads Galène's client once: `protocol.js` from Galène 1.2.2, checked in unchanged at `assets/js/vendor/galene-protocol.js` beside its license. Only `/calls/` loads it. |
 | `call-link.js` | `CallLink` | The address of a group's or DM's call. |
 | `call-entry.js` | `CallEntry` | Calls' hook in Messages: the Call link, and the "call is on" line once Spring confirms it. |
 
@@ -36,8 +36,8 @@ with `./` only. The page script imports `config.js`, `rich-text.js` and Messages
 | `no-room` | the link names no group, DM or course, or two of them | a callout and a link to Messages |
 | `signed-out` | 401 | a callout and Sign in |
 | `refused` | 403 `NOT_A_MEMBER`, 404 `UNKNOWN_CONTEXT`, 403 `REMOVED` | a callout |
-| `lobby` | the room is open; also after a 503 for the token or a failed connection | the lobby |
-| `waiting` | the token is refused with `WAITING_FOR_SUPERVISOR` or `WAITING_FOR_SECOND_ADULT` | the lobby says why and keeps the preview. Every `wait_retry_seconds` it looks at the room (`GET /api/calls/{id}`) and asks for a token again when someone has come or gone, or after `wait_looks_per_try` looks. A refused token is a red 403 line in the browser's console, and the room's 200 isn't. |
+| `lobby` | the room is open; also after a 503 for the pass, or when Galène can't be reached or refuses the pass | the lobby |
+| `waiting` | the pass is refused with `WAITING_FOR_SUPERVISOR`, `WAITING_FOR_SECOND_ADULT` or `PAUSED`, or Spring sends you out of the call for one of them | the lobby says why and keeps the preview, with your mic and camera as you had them. Every `wait_retry_seconds` it looks at the room (`GET /api/calls/{id}`) and asks for a pass again when someone has come or gone, or after `wait_looks_per_try` looks. While the room says a teacher paused you, it looks every `pause_retry_seconds` and asks only once it stops saying so. A refused pass is a red 403 line in the browser's console, and the room's 200 isn't. |
 | `ready` | connected | the toolbar, the stage and the people list |
 | `ended` | you left, were removed, a teacher ended the call, or it dropped | a callout; Rejoin after leaving or a drop |
 
@@ -46,11 +46,28 @@ chat beside it.
 
 ## The safety rules during a call
 
-Spring pauses someone by taking away both publishing and subscribing (`CallGrants.PAUSED`).
-`CallRoom` sees it as a permissions change on your own participant: the page shows a notice and
-turns the toolbar's buttons off. When Spring gives them back, whatever you had on comes back on.
-Someone else being paused shows as a Paused pill. A teacher's Resume can be refused with 409
-`WAITING_FOR_SUPERVISOR`, which reads "They stay paused until a teacher is in the call."
+Spring is the only operator in each Galène group. Everyone else's pass, a teacher's too, only lets
+them send and receive. Spring keeps the list of people in the group's data, with each one's name,
+roles and whether a teacher paused them, and the page shows only the connections on that list:
+Spring's own connection, and anyone Spring is about to send out, stay hidden.
+
+Spring sends someone out of the call with a reason, and the page reads it:
+
+- `PAUSED`: a teacher paused you. The page goes back to the lobby, keeping your mic and camera as
+  you had them, and goes back in once a teacher resumes you.
+- `WAITING_FOR_SUPERVISOR`: the last teacher left a mentor with students. The mentor's page goes
+  back to the lobby and waits for a teacher, the same way.
+- `REMOVED`: a teacher removed you, and Spring gives you no new pass. `ENDED`: a teacher ended the
+  call for everyone.
+- Anything else, and a dropped connection, ends the call with Rejoin.
+
+Only Spring can send someone out: Galène marks those messages as from an operator, and the page
+ignores any that aren't. People a teacher paused are listed after the people in the call, with a
+Paused pill and, for a teacher, Resume. Resume can be refused with 409 `WAITING_FOR_SUPERVISOR`,
+which reads "They stay paused until a teacher is in the call."
+
+Muted is a flag each person sets on themself in Galène, so it only changes the pill others see; the
+microphone itself is turned off in the browser.
 
 ## Messages' hook
 
@@ -64,12 +81,16 @@ someone fakes on a group topic shows nothing.
 
 | File | Covers |
 |---|---|
-| `tests/call_model.test.mjs` | links, purposes, placeholders, reasons, initials, role labels, order, paused |
+| `tests/call_model.test.mjs` | links, purposes, placeholders, reasons, initials, role labels, names, order |
 | `tests/calls_api.test.mjs` | routes, cookie and `X-Origin`, reasons, `Retry-After`, no answer, bad ids and identities |
-| `tests/call_room.test.mjs` | connecting, devices, speakers, screen share, pause and resume, each way a call ends, leaving |
-| `tests/call_page.test.mjs` | the whole page: each state, the lobby, the call, a teacher's tools, the chat beside it, destroy |
+| `tests/call_room.test.mjs` | joining with a pass, devices, who's listed, mute, speakers, camera and screen share, each reason Spring sends you out, leaving, sound the browser holds back |
+| `tests/call_page.test.mjs` | the whole page: each state, the lobby, the call, being paused and resumed, a mentor waiting for a teacher, a teacher's tools, the chat beside it, destroy |
 | `tests/call_entry.test.mjs` | the Call link, the confirmed "call is on" line, faked frames |
 | `tests/call_link.test.mjs` | the link addresses |
 | `tests/module_classes.test.mjs` | every module exports only classes |
-| `tests/system.test.mjs` | published paths, `./` imports, every string in `data/calls.yml` used, the pinned LiveKit build |
+| `tests/system.test.mjs` | published paths, `./` imports, every string in `data/calls.yml` used, the vendored Galène client and its license |
 | `tests/test_calls_page.rb` | `/calls/` and `/dm` rendered by Jekyll for each switch setting |
+
+`tests/fake-galene.mjs` stands in for Galène's client, the camera and the microphone. It follows
+`protocol.js`: the same callbacks in the same order, a stream that can't be closed twice, and
+nothing sent on a closed connection.
