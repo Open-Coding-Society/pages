@@ -15,7 +15,7 @@ with `./` only. The page script imports `config.js`, `rich-text.js` and Messages
 | `call-page.js` | `CallPage` | Starts the page: reads the link, opens the room, runs the lobby, gets a pass, then the call, the people and the chat. Goes back to the lobby when Spring sends you out to wait. |
 | `calls-api.js` | `CallsApi`, `CallsApiError` | Spring's `/api/calls` routes, with the sign-in cookie and `X-Origin`. A refusal keeps Spring's `{"reason"}` and `Retry-After`. |
 | `call-model.js` | `CallModel` | Pure helpers: the room a link names, the words for each reason, initials, role labels, names, the order people show in. |
-| `call-room.js` | `CallRoom` | One Galène call: joins with Spring's pass, sends your camera and microphone as one stream and a shared screen as another, plays everyone's sound, lists only the people Spring names, and says how the call ended. |
+| `call-room.js` | `CallRoom` | One Galène call: joins with Spring's pass, sends your camera and microphone as one stream and a shared screen as another, plays everyone's sound, lists only the people Spring names, and says how the call ended. Your streams go up once Galène has added you as a user, since `protocol.js` counts streams per user. If Galène drops your camera stream, the Mic or Camera button sends it again. |
 | `call-lobby.js` | `CallLobby` | The preview, the Mic and Camera toggles and Join. It owns the camera and microphone until a join works. |
 | `call-stage.js` | `CallStage` | Shared screens, and one cell per person: two big cells a row while the call is small, the card grid once it grows. Each person keeps one `<video>` for the whole call. |
 | `call-controls.js` | `CallControls` | The toolbar. |
@@ -83,8 +83,8 @@ someone fakes on a group topic shows nothing.
 |---|---|
 | `tests/call_model.test.mjs` | links, purposes, placeholders, reasons, initials, role labels, names, order |
 | `tests/calls_api.test.mjs` | routes, cookie and `X-Origin`, reasons, `Retry-After`, no answer, bad ids and identities |
-| `tests/call_room.test.mjs` | joining with a pass, devices, who's listed, mute, speakers, camera and screen share, each reason Spring sends you out, leaving, sound the browser holds back |
-| `tests/call_page.test.mjs` | the whole page: each state, the lobby, the call, being paused and resumed, a mentor waiting for a teacher, a teacher's tools, the chat beside it, destroy |
+| `tests/call_room.test.mjs` | joining with a pass, devices, who's listed, mute, speakers, camera and screen share, a stream Galène drops or can't take, each reason Spring sends you out, leaving, sound the browser holds back |
+| `tests/call_page.test.mjs` | the whole page: each state, the lobby, the call, being paused and resumed, a mentor waiting for a teacher, a teacher's tools, the chat beside it, destroy (also while a join is on its way) |
 | `tests/call_entry.test.mjs` | the Call link, the confirmed "call is on" line, faked frames |
 | `tests/call_link.test.mjs` | the link addresses |
 | `tests/module_classes.test.mjs` | every module exports only classes |
@@ -92,5 +92,6 @@ someone fakes on a group topic shows nothing.
 | `tests/test_calls_page.rb` | `/calls/` and `/dm` rendered by Jekyll for each switch setting |
 
 `tests/fake-galene.mjs` stands in for Galène's client, the camera and the microphone. It follows
-`protocol.js`: the same callbacks in the same order, a stream that can't be closed twice, and
-nothing sent on a closed connection.
+`protocol.js`: the same callbacks in the same order, a stream that can't be closed twice, a
+warning for a stream whose user it doesn't know yet, a join only with a known kind of credentials,
+and nothing sent on a closed connection.

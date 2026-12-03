@@ -64,6 +64,26 @@ test('joining with no devices still joins, to listen', async () => {
   assert.equal(self(room).cameraOn, false);
 });
 
+test('your camera and microphone go up only once Galène has added you, so protocol.js has nothing to warn about', async () => {
+  const { sc, galene } = await joined();
+  assert.ok(camera(sc), 'the lobby\'s camera and microphone went up');
+  assert.deepEqual(galene.warnings, []);
+});
+
+test('a join whose request can\'t be sent rejects and leaves the lobby its camera and microphone', async () => {
+  const { document } = installFakeDom();
+  const kit = createFakeGalene({ failures: { request: new Error('Connection is not open') } });
+  const events = [];
+  const room = new CallRoom({ ServerConnection: kit.ServerConnection, devices: kit.devices, MediaStream: kit.MediaStream, audioSink: document.createElement('div'), onChange: (event) => events.push(event) });
+  const tracks = await lobbyTracks(kit.devices, { audio: true, video: true });
+  const outcome = room.connect('ws://x/ws', 'ocs/call-7', 'pass', tracks).then(() => 'joined', (error) => error.message);
+  await settle();
+  assert.equal(await Promise.race([outcome, Promise.resolve('still waiting')]), 'Connection is not open');
+  assert.equal(kit.galene.connections[0].socket, null, 'the connection is let go');
+  assert.equal(tracks.video.stopped, false, 'the lobby still owns its preview');
+  assert.equal(events.some((e) => e.type === 'disconnected'), false);
+});
+
 test('someone Spring lists shows with their name, roles and camera, and their voice plays from the sink', async () => {
   const { sc, room, events, sink, galene } = await joined();
   const ada = sc.someoneJoins({ identity: 'ada-id', name: 'Ada Lovelace', roles: TEACHER });
@@ -184,6 +204,36 @@ test('with the camera and microphone both gone, nothing is sent', async () => {
   assert.equal(camera(sc).stream.getAudioTracks().length, 1, 'a microphone the lobby never had is asked for');
 });
 
+test('after Galène drops your camera stream, the camera button sends it again', async () => {
+  const { sc, room, tracks } = await joined();
+  sc.abortUp('camera');
+  assert.equal(self(room).cameraOn, false, 'nothing is sent, so nothing shows as on');
+  assert.equal(self(room).micOn, false);
+  await room.setCamera(true);
+  assert.deepEqual(camera(sc).stream.getTracks(), [tracks.audio, tracks.video]);
+  assert.equal(self(room).cameraOn, true);
+  assert.equal(self(room).micOn, true);
+});
+
+test('after Galène drops your camera stream, the mic button sends it again', async () => {
+  const { sc, room, tracks } = await joined();
+  sc.abortUp('camera');
+  await room.setMicrophone(true);
+  assert.deepEqual(camera(sc).stream.getTracks(), [tracks.audio, tracks.video]);
+  assert.equal(self(room).micOn, true);
+});
+
+test('a camera stream Galène can\'t take leaves nothing half made and shows nothing sent', async () => {
+  const { sc, room, galene } = await joined();
+  galene.failures.transceiver = new Error('no transceiver');
+  await assert.rejects(room.setCamera(false), /no transceiver/);
+  assert.equal(camera(sc), undefined);
+  assert.equal(self(room).micOn, false, 'the microphone isn\'t going anywhere');
+  galene.failures.transceiver = null;
+  await room.setMicrophone(true);
+  assert.equal(camera(sc).stream.getAudioTracks().length, 1, 'the mic button sends it again');
+});
+
 test('a device the browser refuses rejects, and nothing changes', async () => {
   const { room } = await joined({ failures: { camera: mediaError('NotAllowedError') }, video: false });
   await assert.rejects(room.setCamera(true), /NotAllowedError/);
@@ -219,6 +269,15 @@ test('someone else\'s shared screen shows as theirs', async () => {
   const share = sc.offer(ada, 'screenshare', ['video']);
   await settle();
   assert.deepEqual(room.snapshot().screens.map((s) => [s.identity, s.name, s.stream]), [['ada-id', 'Ada', share.stream]]);
+});
+
+test('a screen share Galène can\'t take stops the screen and leaves no stream half made', async () => {
+  const { sc, room, galene } = await joined();
+  galene.failures.transceiver = new Error('no transceiver');
+  await assert.rejects(room.setScreenShare(true), /no transceiver/);
+  assert.equal(galene.screens[0].stopped, true, 'the browser stops sharing the screen');
+  assert.deepEqual(Object.values(sc.up).filter((c) => c.label === 'screenshare'), []);
+  assert.equal(room.snapshot().screens.length, 0);
 });
 
 test('a refused screen share rejects', async () => {

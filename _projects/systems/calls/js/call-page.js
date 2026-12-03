@@ -109,6 +109,7 @@ export class CallPage {
     this.lobby?.destroy();
     this.lobby = null;
     this.teardownCall();
+    this.connecting?.disconnect(); // a join still on its way
     this.call?.disconnect();
     this.chat?.destroy();
     this.chat = null;
@@ -252,8 +253,8 @@ export class CallPage {
     try {
       await call.connect(token.url, token.group, token.token, this.lobby.tracks());
     } catch (error) {
+      if (this.destroyed) return; // the page let go of the join
       console.warn('Calls: could not connect to the call', error);
-      if (this.destroyed) return;
       this.lobby.setStatus(this.t.unavailable);
       this.lobby.setBusy(false);
       this.state = 'lobby';

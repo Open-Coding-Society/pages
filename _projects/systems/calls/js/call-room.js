@@ -73,6 +73,18 @@ export class CallRoom {
         sc.close();
         reject(error);
       };
+      // Galène answers a join with "joined" and then adds you as a user; protocol.js can count your
+      // streams only once you are one, so they go up then.
+      const begin = () => {
+        try {
+          this.start(audio, video);
+        } catch (error) {
+          fail(error);
+          return;
+        }
+        this.connected = true;
+        resolve();
+      };
       sc.onconnected = () => {
         sc.join(group, undefined, { type: 'token', token }).catch(fail);
       };
@@ -86,14 +98,12 @@ export class CallRoom {
           return;
         }
         if (kind === 'join' || kind === 'change') this.listed = CallRoom.peopleIn(data);
-        if (kind === 'join' && !this.connected) {
-          this.connected = true;
-          this.start(audio, video);
-          resolve();
-        }
         this.changed('people');
       };
-      sc.onuser = () => this.changed('people');
+      sc.onuser = (id, kind) => {
+        if (kind === 'add' && id === sc.id && !this.connected) begin();
+        this.changed('people');
+      };
       sc.ondownstream = (c) => this.receive(c);
       sc.onusermessage = (id, dest, username, time, privileged, kind, error, message) => {
         // Only an operator's message counts, and Spring is the room's only operator.
@@ -120,6 +130,7 @@ export class CallRoom {
       this.sendCamera();
     } else if (this.tracks.audio) {
       this.tracks.audio.enabled = on;
+      if (on && !this.camera) this.sendCamera(); // Galène dropped the stream it went in
     }
     this.tellMuted(!on);
     this.changed('people');
@@ -127,7 +138,15 @@ export class CallRoom {
 
   /** Turns the camera on or off; rejects if the browser won't allow it. */
   async setCamera(on) {
-    if (this.busy.has('video') || on === Boolean(this.tracks.video)) return;
+    if (this.busy.has('video')) return;
+    if (on === Boolean(this.tracks.video)) {
+      // The camera is open but Galène dropped its stream: send it again.
+      if (on && !this.camera) {
+        this.sendCamera();
+        this.changed('people');
+      }
+      return;
+    }
     if (on) {
       const track = await this.ask('video');
       if (!track) return;
@@ -156,7 +175,12 @@ export class CallRoom {
       }
       // The browser's own Stop sharing bar ends the track.
       tracks.forEach((track) => { track.onended = () => this.stopScreen(); });
-      this.screen = this.publish('screenshare', tracks);
+      try {
+        this.screen = this.publish('screenshare', tracks);
+      } catch (error) {
+        CallRoom.stopTracks(tracks); // the browser stops sharing the screen
+        throw error;
+      }
       this.changed('people');
     } finally {
       this.busy.delete('screen');
@@ -208,7 +232,8 @@ export class CallRoom {
     return people !== null && typeof people === 'object' && !Array.isArray(people) ? people : {};
   }
 
-  // After the join: ask for everyone's sound and video, then send the lobby's camera and microphone.
+  // Once Galène has added you: ask for everyone's sound and video, then send the lobby's camera and
+  // microphone. It throws only when the request can't be sent, before it takes the lobby's tracks.
   start(audio, video) {
     this.sc.request({ '': ['audio', 'video'] });
     this.tracks = { audio, video };
@@ -232,20 +257,31 @@ export class CallRoom {
       camera?.close();
       return;
     }
-    this.camera = this.publish('camera', tracks, CAMERA_ID);
+    try {
+      this.camera = this.publish('camera', tracks, CAMERA_ID);
+    } catch (error) {
+      this.camera = null; // the stream it would have replaced is closed
+      throw error;
+    }
   }
 
-  // One stream to Galène; protocol.js negotiates it once its tracks are added.
+  // One stream to Galène; protocol.js negotiates it once its tracks are added. A stream that can't
+  // be set up is closed again rather than left half made.
   publish(label, tracks, localId = undefined) {
     const c = this.sc.newUpStream(localId);
-    c.label = label;
-    const stream = new this.MediaStream(tracks);
-    c.setStream(stream);
+    try {
+      c.label = label;
+      const stream = new this.MediaStream(tracks);
+      c.setStream(stream);
+      tracks.forEach((track) => c.pc.addTransceiver(track, { direction: 'sendonly', streams: [stream] }));
+    } catch (error) {
+      c.close();
+      throw error;
+    }
     c.onerror = (error) => console.warn(`Calls: Galène refused your ${label}`, error);
     c.onclose = (replace) => {
       if (!replace) this.upClosed(c);
     };
-    tracks.forEach((track) => c.pc.addTransceiver(track, { direction: 'sendonly', streams: [stream] }));
     return c;
   }
 
@@ -254,7 +290,7 @@ export class CallRoom {
     if (this.camera === c) this.camera = null;
     if (this.screen === c) {
       this.screen = null;
-      CallRoom.stopTracks(c.stream);
+      CallRoom.stopTracks(c.stream.getTracks());
     }
     this.changed('people');
   }
@@ -263,12 +299,12 @@ export class CallRoom {
     const screen = this.screen;
     if (!screen) return;
     this.screen = null;
-    CallRoom.stopTracks(screen.stream);
+    CallRoom.stopTracks(screen.stream.getTracks());
     screen.close();
   }
 
-  static stopTracks(stream) {
-    stream.getTracks().forEach((track) => {
+  static stopTracks(tracks) {
+    tracks.forEach((track) => {
       track.onended = null;
       track.stop();
     });

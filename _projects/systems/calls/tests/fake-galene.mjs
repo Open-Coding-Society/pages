@@ -46,12 +46,14 @@ export class FakeMediaStream {
 }
 
 class FakePeerConnection {
-  constructor() {
+  constructor(galene) {
+    this.galene = galene;
     this.transceivers = [];
     this.closed = false;
   }
 
   addTransceiver(track, init) {
+    if (this.galene.failures.transceiver) throw this.galene.failures.transceiver;
     const transceiver = { sender: { track }, receiver: { track: null }, direction: init.direction, streams: init.streams };
     this.transceivers.push(transceiver);
     return transceiver;
@@ -75,7 +77,7 @@ class FakeStream {
     this.username = null;
     this.stream = null;
     this.replace = null;
-    this.pc = new FakePeerConnection();
+    this.pc = new FakePeerConnection(sc.galene);
     this.statsInterval = 0;
     this.userdata = {};
     this.onclose = null;
@@ -113,24 +115,29 @@ class FakeStream {
 }
 
 /**
- * One fake Galène. `failures` makes devices, the connection, the pass or the sound fail; with
- * `holdDevices`, the camera and microphone open only when the test calls galene.release(), like a
- * browser waiting on its permission prompt. galene.connections lists every ServerConnection made,
- * newest last.
+ * One fake Galène. `failures` makes devices, the connection, the pass, the request, a stream or the
+ * sound fail; with `holdDevices`, the camera and microphone open only when the test calls
+ * galene.release(), like a browser waiting on its permission prompt, and with `holdJoins` Galène
+ * answers a join only when the test calls galene.answerJoins(). galene.connections lists every
+ * ServerConnection made, newest last.
  */
-export function createFakeGalene({ failures = {}, holdDevices = false, identity = 'me-id' } = {}) {
+export function createFakeGalene({ failures = {}, holdDevices = false, holdJoins = false, identity = 'me-id' } = {}) {
   const galene = {
-    failures: { camera: null, microphone: null, screen: null, connect: null, join: null, upstream: null, audio: null, ...failures },
+    failures: {
+      camera: null, microphone: null, screen: null, connect: null, join: null, request: null, upstream: null, transceiver: null, audio: null, ...failures,
+    },
     identity,
     connections: [],
     previews: [], // every camera and microphone track handed out, in order
     screens: [], // every screen track handed out
     asked: [], // what getUserMedia was asked for
     held: [],
+    joins: [], // join answers held back with holdJoins
     plays: 0,
-    warnings: [], // what protocol.js would warn about: closing a stream twice
+    warnings: [], // what protocol.js would warn about: closing a stream twice, a stream for a user it doesn't know
   };
   galene.release = () => { galene.held.splice(0).forEach((open) => open()); };
+  galene.answerJoins = () => { galene.joins.splice(0).forEach((answer) => answer()); };
 
   class ServerConnection {
     constructor() {
@@ -179,8 +186,13 @@ export function createFakeGalene({ failures = {}, holdDevices = false, identity 
 
     // Galène answers a join with "joined", then a "user" add for everyone, this page included.
     async join(group, username, credentials, data) {
-      this.send({ type: 'join', kind: 'join', group, username, token: credentials?.token, data });
-      queueMicrotask(() => {
+      const message = { type: 'join', kind: 'join', group, username, data };
+      if (typeof credentials === 'string') message.password = credentials;
+      else if (credentials?.type === 'password') message.password = credentials.password;
+      else if (credentials?.type === 'token') message.token = credentials.token;
+      else throw new Error(`Unknown credentials type ${credentials?.type}`);
+      this.send(message);
+      const answer = () => {
         if (this.socket !== 'open') return;
         if (galene.failures.join) {
           this.call('onjoined', 'fail', group, [], {}, {}, 'not authorised', galene.failures.join);
@@ -191,10 +203,13 @@ export function createFakeGalene({ failures = {}, holdDevices = false, identity 
         this.permissions = ['present'];
         this.call('onjoined', 'join', group, ['present'], {}, { people: this.people }, null, null);
         this.addUser(this.id, galene.identity);
-      });
+      };
+      if (holdJoins) galene.joins.push(answer);
+      else queueMicrotask(answer);
     }
 
     request(what) {
+      if (galene.failures.request) throw galene.failures.request;
       this.send({ type: 'request', request: what });
     }
 
@@ -247,7 +262,10 @@ export function createFakeGalene({ failures = {}, holdDevices = false, identity 
     // protocol.js's recomputeUserStreams, then onuser 'change' when it changed.
     recompute(id) {
       const user = this.users[id];
-      if (!user) return;
+      if (!user) {
+        galene.warnings.push('recomputing streams for unknown user');
+        return;
+      }
       const streams = {};
       Object.values(id === this.id ? this.up : this.down).forEach((c) => {
         if (!c.stream || (id !== this.id && c.source !== id)) return;
@@ -340,6 +358,11 @@ export function createFakeGalene({ failures = {}, holdDevices = false, identity 
     kick(reason, { privileged = true } = {}) {
       this.call('onusermessage', 'spring-conn', this.id, 'spring', new Date(), privileged, 'kicked', null, reason);
       this.socketClosed(1000, '');
+    }
+
+    /** Galène drops one of this page's streams (an "abort", as when it can't take the offer). */
+    abortUp(label) {
+      Object.values(this.up).filter((c) => c.label === label).forEach((c) => c.close());
     }
 
     /** The network goes. */

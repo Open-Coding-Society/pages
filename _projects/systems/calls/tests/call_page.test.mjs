@@ -62,10 +62,10 @@ function manualTimers() {
 }
 
 async function open({
-  search = '?group=12', springEnabled = true, failures, holdDevices = false, routes = spring(), canShare = true, embed = fakeEmbed(), strings = readStrings(),
+  search = '?group=12', springEnabled = true, failures, holdDevices = false, holdJoins = false, routes = spring(), canShare = true, embed = fakeEmbed(), strings = readStrings(),
 } = {}) {
   const { document } = installFakeDom();
-  const kit = createFakeGalene({ failures, holdDevices });
+  const kit = createFakeGalene({ failures, holdDevices, holdJoins });
   allowPlayback(document, kit.galene);
   const root = document.createElement('div');
   document.body.appendChild(root);
@@ -588,6 +588,21 @@ test('leaving the lobby before joining stops the preview and the retries', async
   assert.equal(env.timers.pending.size, 0);
   assert.ok(env.galene.previews.every((track) => track.stopped));
   assert.equal(env.galene.connections.length, 0, 'never connected');
+});
+
+test('leaving the page while Galène is still answering the join lets go of the connection and sends nothing', async () => {
+  const env = await open({ holdJoins: true });
+  await click(hook(env.root, 'join'));
+  const connection = sc(env);
+  assert.equal(connection.socket, 'open', 'the join is on its way');
+  env.page.destroy();
+  await settle();
+  assert.equal(connection.socket, null, 'the connection closes with the page');
+  assert.ok(env.galene.previews.every((track) => track.stopped));
+  env.galene.answerJoins();
+  await settle();
+  assert.deepEqual(Object.values(connection.up), [], 'nothing goes up after the page is gone');
+  assert.equal(env.root.childNodes.length, 0);
 });
 
 test('CallPage.start resolves with the page once the lobby is ready', async () => {
