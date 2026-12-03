@@ -886,5 +886,16 @@ text:
     reactionPeople: "{reaction}: {names}"
     reactionCount: "{reaction}, {count}: {names}"
     reactFailed: Could not save your reaction. Try again.
+    replyInThread: Reply in thread
+    saveMessage: Save for later
+    unsaveMessage: Remove from saved
+    copyLink: Copy link to message
+    linkCopied: Link copied
+    oneReply: 1 reply
+    manyReplies: "{count} replies"
+    lastReply: "Last reply {time}"
+    viewThread: View thread
+    inThread: "replied to a thread:"
+    guestStorageFull: This browser has no room left for guest messages. Delete a few images, or sign in.
     idleTitle: Pick a conversation
     idleHint: Or start a new chat, or find a group to join.
