@@ -1,0 +1,173 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  activeFilterChips, clearedFilters, describeLessons, emptyFilters, filterLessons, filterSubmissions, filtersForView,
+  matchesActivity, readFilterState, removeFilter, sortSubmissions, toggleLesson, toggleUnit, unitTree, writeFilterState,
+} from "../js/submissions/dashboard-filters.js";
+import { dashboardStats, lessonCounts } from "../js/submissions/dashboard-analytics.js";
+import { queuePosition, renderDetailBody } from "../js/submissions/submission-detail.js";
+
+// The Topics rule: "1.15 …" or "Unit 2 Quiz" names the unit.
+const unitOf = (title) => {
+  const match = title.match(/^(\d+)\.\d+\s/) || title.match(/\bunit\s+(\d+)\b/i);
+  return match ? Number(match[1]) : null;
+};
+const primaryTopics = ["Python", "Java", "SASS"];
+const lessons = describeLessons([
+  { id: 1, name: "1.15 Strings", topics: ["Java", "Strings"], creatorUids: ["psai"], weeks: { csa: 12 }, points: 4 },
+  { id: 2, name: "1.02 Variables", topics: ["Java"], creatorUids: ["tristan"], points: 4 },
+  { id: 3, name: "2.07 while Loops", topics: ["Java", "Loops"], creatorUids: ["psai"], teamTeach: true, points: 2 },
+  { id: 4, name: "Iterations", topics: ["Python", "Loops"], creatorUids: ["tristan"], points: 1 },
+  { id: 5, name: "Buttons", topics: ["SASS"], creatorUids: [] },
+  { id: 6, name: "Retro", topics: ["Agile"] },
+], { primaryTopics, unitOf });
+const ids = (rows) => rows.map((row) => row.id);
+const state = (overrides = {}) => ({ ...emptyFilters(), ...overrides });
+const statusOf = (submission) => (submission.grade != null ? "graded" : submission.isLate ? "late" : "pending");
+
+test("lessons get their first primary topic and Topics unit", () => {
+  assert.deepEqual(lessons.map((lesson) => [lesson.primaryTopic, lesson.unitKey]), [
+    ["java", "java:1"], ["java", "java:1"], ["java", "java:2"], ["python", null], ["sass", null], [null, null],
+  ]);
+});
+
+test("topics combine with OR by default and AND on request, across primary topics and categories", () => {
+  assert.deepEqual(ids(filterLessons(lessons, state({ topics: ["java", "python"] }))), [1, 2, 3, 4]);
+  assert.deepEqual(ids(filterLessons(lessons, state({ topics: ["java"], categories: ["loops"], match: "and" }))), [3]);
+  assert.deepEqual(ids(filterLessons(lessons, state({ categories: ["loops"] }))), [3, 4]);
+});
+
+test("created by, team-taught and course week narrow lessons", () => {
+  assert.deepEqual(ids(filterLessons(lessons, state({ creator: "psai" }))), [1, 3]);
+  assert.deepEqual(ids(filterLessons(lessons, state({ teamTeach: "yes" }))), [3]);
+  assert.deepEqual(ids(filterLessons(lessons, state({ week: "csa:12" }))), [1]);
+});
+
+test("picking units and single lessons shows exactly those lessons", () => {
+  assert.deepEqual(ids(filterLessons(lessons, state({ units: ["java:1"] }))), [1, 2]);
+  assert.deepEqual(ids(filterLessons(lessons, state({ units: ["java:2"], lessons: ["4"] }))), [3, 4]);
+});
+
+test("the unit tree groups each topic's units and keeps unit-less lessons loose", () => {
+  const tree = unitTree(lessons, { primaryTopics, unitNames: { java: { 1: "Using Objects and Methods" } } });
+  assert.deepEqual(tree.map((group) => group.label), ["Python", "Java", "SASS", "Other"]);
+  const java = tree.find((group) => group.key === "java");
+  assert.deepEqual(java.units.map((unit) => [unit.key, unit.name, ids(unit.lessons)]),
+    [["java:1", "Using Objects and Methods", [2, 1]], ["java:2", "", [3]]]);
+  assert.deepEqual(ids(tree.find((group) => group.key === "python").loose), [4]);
+  assert.deepEqual(unitTree(lessons, { primaryTopics, topics: ["sass"] }).map((group) => group.key), ["sass"]);
+});
+
+test("a unit picks all its lessons; unchecking one lesson keeps the others", () => {
+  const unitIds = ["1", "2"];
+  const picked = toggleUnit(state({ lessons: ["2", "4"] }), "java:1", true, unitIds);
+  assert.deepEqual([picked.units, picked.lessons], [["java:1"], ["4"]]);
+  const lessonOne = lessons.find((lesson) => lesson.id === 1);
+  const narrowed = toggleLesson(picked, lessonOne, false, unitIds);
+  assert.deepEqual([narrowed.units, narrowed.lessons], [[], ["4", "2"]]);
+  assert.deepEqual(toggleLesson(narrowed, lessons[3], false).lessons, ["2"]);
+});
+
+test("filter state round-trips through the URL and keeps the page's other parameters", () => {
+  const original = state({
+    query: "ana", status: "pending", topics: ["java"], match: "and", units: ["java:1"], lessons: ["4"], creator: "psai",
+    source: "MANUAL", view: "lessons",
+  });
+  const query = writeFilterState(original, "?keep=1&topic=old");
+  assert.match(query, /keep=1/);
+  assert.doesNotMatch(query, /old/);
+  assert.deepEqual(readFilterState(`?${query}`), original);
+  assert.equal(writeFilterState(emptyFilters()), "");
+});
+
+test("clearing filters keeps the tab and sort; chips remove one filter each", () => {
+  const busy = state({ topics: ["java"], creator: "psai", view: "analytics", sort: "student" });
+  assert.deepEqual(clearedFilters(busy), state({ view: "analytics", sort: "student" }));
+  const chips = activeFilterChips(busy, { topics: new Map([["java", "Java"]]) });
+  assert.deepEqual(chips.map((chip) => chip.label), ["Java", "Created by psai"]);
+  assert.deepEqual(removeFilter(busy, chips[1]).creator, "");
+  assert.deepEqual(removeFilter(busy, chips[0]).topics, []);
+});
+
+const submissions = [
+  { id: 10, assignmentId: 1, assignmentName: "1.15 Strings", submitterName: "Ana", submitterUid: "ana", submitterCourseCodes: ["CSA"], grade: 4, qualityScore: 5, grading: { source: "MANUAL", manualOverride: true } },
+  { id: 11, assignmentId: 1, assignmentName: "1.15 Strings", submitterName: "Ben", submitterUid: "ben", submitterCourseCodes: [], isLate: true },
+  { id: 12, assignmentId: 3, assignmentName: "2.07 while Loops", submitterName: "Casey", submitterUid: "casey", submitterCourseCodes: ["CSA"], grade: 1, qualityScore: 2, grading: { source: "AI", closed: true } },
+  { id: 13, assignmentId: 4, assignmentName: "Iterations", submitterName: "Dee", submitterUid: "dee", submitterCourseCodes: ["CSP"] },
+];
+const allLessons = new Set(lessons.map((lesson) => String(lesson.id)));
+
+test("submission filters: search, status, course, quality, grade source and final", () => {
+  const pick = (overrides) => ids(filterSubmissions(submissions, allLessons, state(overrides), statusOf));
+  assert.deepEqual(pick({ query: "loops" }), [12]);
+  assert.deepEqual(pick({ query: "BEN" }), [11]);
+  assert.deepEqual(pick({ status: "late" }), [11]);
+  assert.deepEqual(pick({ course: "__unassigned__" }), [11]);
+  assert.deepEqual(pick({ quality: "none" }), [11, 13]);
+  assert.deepEqual(pick({ source: "MANUAL" }), [10]);
+  assert.deepEqual(pick({ source: "NONE" }), [11, 13]);
+  assert.deepEqual(pick({ final: "final" }), [12]);
+  assert.deepEqual(ids(filterSubmissions(submissions, new Set(["4"]), state(), statusOf)), [13]);
+  assert.deepEqual(ids(filterSubmissions(submissions, allLessons, state({ status: "late" }), statusOf, { withStatus: false })), [10, 11, 12, 13]);
+});
+
+test("needs-grading-first puts pending, then late, then graded work on top", () => {
+  assert.deepEqual(ids(sortSubmissions(submissions, "pending-first", statusOf)), [13, 11, 10, 12]);
+  assert.deepEqual(ids(sortSubmissions(submissions, "quality", statusOf)).slice(0, 2), [10, 12]);
+});
+
+test("analytics count the filtered work, grade averages and each creator's lessons", () => {
+  const pointsFor = (submission) => lessons.find((lesson) => lesson.id === submission.assignmentId)?.points ?? null;
+  const stats = dashboardStats(lessons, submissions, { getFilterStatus: statusOf, pointsFor });
+  assert.deepEqual(
+    [stats.lessons, stats.submissions, stats.pending, stats.late, stats.graded, stats.averagePercent, stats.overrides, stats.aiGraded],
+    [6, 4, 1, 1, 2, 75, 1, 1]);
+  assert.deepEqual(stats.byCreator.map((row) => [row.key, row.lessons, row.submissions]), [["psai", 2, 3], ["tristan", 2, 1]]);
+  assert.deepEqual(stats.needsAttention.map((row) => row.lesson.id), [4]);
+  assert.deepEqual(lessonCounts(submissions, statusOf).get("1"), { submissions: 2, pending: 0, late: 1, graded: 1 });
+});
+
+test("the View modal walks the filtered queue and keeps final grades read-only", () => {
+  assert.deepEqual(queuePosition(["10", "11", "12"], 11), { index: 1, previous: "10", next: "12" });
+  assert.deepEqual(queuePosition(["10"], "10"), { index: 0, previous: null, next: null });
+
+  const helpers = {
+    escapeHtml: (value) => String(value), renderContent: () => "content", renderAiSummary: () => "summary",
+    renderQualityScore: () => "", getStatusBadge: () => "", lessonLink: () => "lesson",
+    points: 4, position: { previous: null, next: "11" },
+  };
+  const open = renderDetailBody(submissions[0], helpers);
+  assert.match(open, /data-detail-action="save-next"/);
+  assert.match(open, /data-detail-action="clear">Use AI grade/);
+  assert.match(open, /data-detail-action="previous" disabled/);
+  const final = renderDetailBody(submissions[2], helpers);
+  assert.doesNotMatch(final, /save-next|data-detail-action="ai"/);
+  assert.match(final, /grade is final/);
+  assert.match(final, /readonly/);
+});
+
+test("each tab uses its own filters: submission filters on Incoming, activity on Lessons and Analytics", () => {
+  const busy = state({ status: "graded", quality: "5", course: "CSA", activity: "none", creator: "psai", lessonCourse: "CSA" });
+  const incoming = filtersForView({ ...busy, view: "incoming" });
+  assert.deepEqual([incoming.status, incoming.quality, incoming.activity, incoming.creator], ["graded", "5", "", "psai"]);
+  const lessonTab = filtersForView({ ...busy, view: "lessons" });
+  assert.deepEqual([lessonTab.status, lessonTab.quality, lessonTab.course, lessonTab.activity, lessonTab.lessonCourse],
+    ["", "", "", "none", "CSA"]);
+  assert.deepEqual(activeFilterChips({ ...busy, view: "lessons" }).map((chip) => chip.label),
+    ["Created by psai", "Lesson course: CSA", "No submissions yet"]);
+});
+
+test("activity sorts lessons into needs grading, no submissions and all graded", () => {
+  const counts = (submissions, pending, late) => ({ submissions, pending, late, graded: submissions - pending - late });
+  assert.equal(matchesActivity(counts(2, 0, 1), "pending"), true);
+  assert.equal(matchesActivity(counts(0, 0, 0), "none"), true);
+  assert.equal(matchesActivity(counts(3, 0, 0), "graded"), true);
+  assert.equal(matchesActivity(counts(0, 0, 0), "graded"), false);
+  assert.equal(matchesActivity(counts(1, 1, 0), ""), true);
+});
+
+test("the lesson course filter uses the lesson's own courses", () => {
+  const withCourses = describeLessons([{ id: 1, name: "A", courseCodes: ["CSA"] }, { id: 2, name: "B", courseCodes: ["CSP"] }]);
+  assert.deepEqual(ids(filterLessons(withCourses, state({ lessonCourse: "CSP" }))), [2]);
+});

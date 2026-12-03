@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
@@ -111,42 +112,85 @@ test("grade source comes from Spring's grading state, not from guessing at feedb
 
 // Just enough DOM for load(): every id resolves to a stub that records its markup and listeners,
 // and the section's two sidebar links (side column and phone menu) are plain stubs.
-async function loadDashboard({ isTeacher, assignments, openLessonSummary }) {
+function stubElement(id) {
+  const classes = new Set();
+  return {
+    id, innerHTML: "", value: "", textContent: "", hidden: true, tabIndex: 0, listeners: {}, attributes: {},
+    classList: {
+      add: (name) => classes.add(name), remove: (name) => classes.delete(name),
+      contains: (name) => classes.has(name), toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)),
+    },
+    addEventListener(type, handler) { this.listeners[type] = handler; },
+    setAttribute(name, value) { this.attributes[name] = value; },
+    querySelectorAll: () => [],
+    querySelector: () => null,
+    contains: () => false,
+    focus() {},
+    scrollIntoView() {},
+  };
+}
+
+export async function loadDashboard({ isTeacher, assignments, submissions = [], openLessonSummary, manifest = [], topics = {} }) {
   const elements = new Map();
-  const sidebarLinks = [{ textContent: "Assignments You Created" }, { textContent: "Assignments You Created" }];
+  const sidebarLinks = [{ textContent: "Teacher Dashboard" }, { textContent: "Teacher Dashboard" }];
   globalThis.document = {
+    addEventListener() {},
     querySelectorAll(selector) {
       return selector === '[data-sidebar-section="created-assignments"]' ? sidebarLinks : [];
     },
     getElementById(id) {
-      if (!elements.has(id)) {
-        elements.set(id, {
-          id, innerHTML: "", value: "", textContent: "", hidden: true, listeners: {},
-          addEventListener(type, handler) { this.listeners[type] = handler; },
-          scrollIntoView() {},
-        });
-      }
+      if (!elements.has(id)) elements.set(id, stubElement(id));
       return elements.get(id);
     },
   };
-  globalThis.window = { matchMedia: () => ({ matches: true }) };
+  globalThis.window = { matchMedia: () => ({ matches: true }), confirm: () => true };
   const json = (body) => ({ ok: true, json: async () => body });
-  globalThis.fetch = async (url) => json(String(url).includes("assignments") ? assignments : []);
+  globalThis.fetch = async (url) => {
+    if (String(url) === "manifest") return json(manifest);
+    return json(String(url).includes("assignments") ? assignments : submissions);
+  };
   const dashboard = createCreatorDashboard({
     managedAssignmentsUrl: "assignments", managedSubmissionsUrl: "submissions", courseManifestUrl: "manifest",
-    escapeHtml: (value) => String(value), cellTitle: () => "", openLessonSummary,
+    escapeHtml: (value) => String(value), openLessonSummary,
+    getFilterStatus: (submission) => (submission.grade != null ? "graded" : submission.isLate ? "late" : "pending"),
+    getStatusBadge: () => "", renderQualityScore: () => "", renderContent: () => "", renderAiSummary: () => "",
+    ...topics,
   });
   await dashboard.load("mort", { isTeacher });
+  assert.equal(document.getElementById("created-assignments-error").textContent, "", "the dashboard loaded without an error");
   elements.sidebarLinks = sidebarLinks;
   return elements;
 }
 
-test("teachers see the section named Teacher Dashboard in the sidebar; creators keep their name", async () => {
+/** Clicks a dashboard tab, as the tab list's click handler sees it. */
+export function openTab(elements, view) {
+  elements.get("creator-tabs").listeners.click({
+    target: { closest: (selector) => (selector === "[data-dashboard-view]" ? { dataset: { dashboardView: view } } : null) },
+  });
+}
+
+test("the sidebar names the Teacher Dashboard before any script runs, and the dashboard leaves it alone", async () => {
+  const sidebar = readFileSync(new URL("../data/grades_sidebar.yml", import.meta.url), "utf8");
+  assert.match(sidebar, /section: created-assignments\n\s+title: Teacher Dashboard/);
   const teacher = await loadDashboard({ isTeacher: true, assignments: [] });
   assert.deepEqual(teacher.sidebarLinks.map((link) => link.textContent), ["Teacher Dashboard", "Teacher Dashboard"]);
+  assert.equal(teacher.get("creator-workspace-title").textContent, "All lessons");
+});
 
-  const creator = await loadDashboard({ isTeacher: false, assignments: [] });
-  assert.deepEqual(creator.sidebarLinks.map((link) => link.textContent), ["Assignments You Created", "Assignments You Created"]);
+test("incoming submissions open first; lessons and analytics are their own tabs", async () => {
+  const elements = await loadDashboard({
+    isTeacher: true,
+    assignments: [{ id: 7, name: "Loops", points: 4 }],
+    submissions: [{ id: 1, assignmentId: 7, assignmentName: "Loops", submitterName: "Ana" }],
+  });
+  assert.equal(elements.get("creator-panel-incoming").hidden, false);
+  assert.equal(elements.get("creator-panel-lessons").hidden, true);
+  assert.match(elements.get("creator-submissions-container").innerHTML, /data-view-submission="1"[^>]*>View</);
+  assert.doesNotMatch(elements.get("creator-submissions-container").innerHTML, /textarea|Feedback/);
+
+  openTab(elements, "analytics");
+  assert.equal(elements.get("creator-panel-analytics").hidden, false);
+  assert.match(elements.get("creator-analytics-container").innerHTML, /ocs__stat-value">1</);
 });
 
 test("teachers get a Lesson Summary for team-taught lessons only", async () => {
@@ -156,12 +200,12 @@ test("teachers get a Lesson Summary for team-taught lessons only", async () => {
     assignments: [{ id: 7, name: "1.02 Variables", teamTeach: true }, { id: 8, name: "Loops", teamTeach: false }],
     openLessonSummary: (assignment) => opened.push(assignment.id),
   });
+  openTab(elements, "lessons");
   const container = elements.get("created-assignments-container");
 
   assert.match(container.innerHTML, /<th>Lesson feedback<\/th>/);
   assert.match(container.innerHTML, /data-lesson-summary="7">Lesson Summary</);
   assert.doesNotMatch(container.innerHTML, /data-lesson-summary="8"/);
-  assert.match(container.innerHTML, /Not team-taught/);
 
   const button = { dataset: { lessonSummary: "7" } };
   container.listeners.click({ target: { closest: (selector) => (selector === "[data-lesson-summary]" ? button : null) } });
@@ -174,6 +218,72 @@ test("the teaching team's dashboard has no Lesson Summary", async () => {
     assignments: [{ id: 7, name: "1.02 Variables", teamTeach: true, creatorUids: ["mort"] }],
     openLessonSummary: () => assert.fail("only teachers open the summary"),
   });
+  openTab(elements, "lessons");
 
   assert.doesNotMatch(elements.get("created-assignments-container").innerHTML, /Lesson feedback|data-lesson-summary/);
+});
+
+test("a creator's name in the Lessons tab shows the lessons that person made", async () => {
+  const elements = await loadDashboard({
+    isTeacher: true,
+    assignments: [
+      { id: 7, name: "Variables", creatorUids: ["psai"] },
+      { id: 8, name: "Loops", creatorUids: ["tristan"] },
+    ],
+  });
+  openTab(elements, "lessons");
+  const container = elements.get("created-assignments-container");
+  const creator = { dataset: { creator: "tristan" } };
+  container.listeners.click({ target: { closest: (selector) => (selector === "[data-creator]" ? creator : null) } });
+
+  assert.match(container.innerHTML, /Loops/);
+  assert.doesNotMatch(container.innerHTML, /Variables/);
+});
+
+test("frontmatter titles give lessons their Topics unit", async () => {
+  const elements = await loadDashboard({
+    isTeacher: true,
+    assignments: [{ id: 7, name: "Strings", contentUrl: "/java/strings/" }],
+    manifest: [{ contentUrl: "/java/strings/", title: "1.15 String Manipulation", topics: ["Java"], weeks: { csa: 12 } }],
+    topics: { primaryTopics: ["Java"], unitOf: (title) => Number(title.match(/^(\d+)\./)?.[1] ?? NaN) || null },
+  });
+  openTab(elements, "lessons");
+  assert.match(elements.get("created-assignments-container").innerHTML, /Java · Unit 1/);
+  assert.match(elements.get("creator-filter-unit-tree").innerHTML, /data-unit="java:1"/);
+  assert.match(elements.get("creator-filter-week").innerHTML, /value="csa:12"/);
+});
+
+test("every element id the dashboard scripts look up is in the dashboard markup", () => {
+  const markup = readFileSync(new URL("../_includes/submissions/creator-dashboard.html", import.meta.url), "utf8");
+  const scripts = ["creator-dashboard.js", "dashboard-filter-panel.js", "submission-detail.js"]
+    .map((name) => readFileSync(new URL(`../js/submissions/${name}`, import.meta.url), "utf8")).join("\n");
+  const ids = new Set([...scripts.matchAll(/(?:element|getElementById)\("([\w-]+)"\)/g)].map((match) => match[1]));
+  ["incoming", "lessons", "analytics"].forEach((view) => ids.add(`creator-tab-${view}`).add(`creator-panel-${view}`));
+  ["quality", "source", "final", "teamTeach"].forEach((key) => ids.add(`creator-filter-${key}`));
+  // A modal the grading helpers create themselves, not part of the dashboard markup.
+  ids.delete("grading-history-modal");
+  // The View modal's body renders its own grade and feedback fields.
+  const missing = [...ids].filter((id) => !markup.includes(`id="${id}"`) && !scripts.includes(`id="${id}"`));
+  assert.deepEqual(missing, []);
+});
+
+test("the Lessons tab ignores Incoming's status filter and searches lesson names only", async () => {
+  const elements = await loadDashboard({
+    isTeacher: true,
+    assignments: [{ id: 7, name: "Loops" }, { id: 8, name: "Variables" }],
+    submissions: [{ id: 1, assignmentId: 7, assignmentName: "Loops", submitterName: "Ana", grade: 1 }],
+  });
+  const filters = elements.get("creator-filters");
+  filters.listeners.click({ target: { closest: (selector) => (selector === "[data-status]" ? { dataset: { status: "pending" } } : null) } });
+  assert.doesNotMatch(elements.get("creator-submissions-container").innerHTML, /data-view-submission/);
+
+  openTab(elements, "lessons");
+  const lessons = () => elements.get("created-assignments-container").innerHTML;
+  assert.match(lessons(), /Loops/);
+  assert.match(lessons(), /Variables/);
+  elements.get("creator-filter-search").listeners.input({ target: { value: "ana" } });
+  assert.match(lessons(), /No lessons match/);
+  elements.get("creator-filter-search").listeners.input({ target: { value: "var" } });
+  assert.match(lessons(), /Variables/);
+  assert.doesNotMatch(lessons(), /Loops/);
 });

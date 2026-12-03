@@ -80,8 +80,42 @@ cached pages. Navigation between different pages remains ordinary links; the
 shared module handles sections within a page.
 
 Each page still checks the viewer's role itself; the hub and the sidebar only label
-teacher links (`audience`). For teachers, `creator-dashboard.js` renames the
-"Assignments You Created" sidebar links to "Teacher Dashboard".
+teacher links (`audience`). The `created-assignments` section is labelled
+"Teacher Dashboard" in the data files, so the label never changes after the page loads.
+On `/submissions` with no hash, teachers and admins open it and everyone else opens
+My Submissions. Every section starts hidden until the role is known.
+
+## Teacher Dashboard
+
+The `created-assignments` section of `/submissions`
+(`_includes/submissions/creator-dashboard.html`) has three tabs that share one filter bar:
+
+| Tab | Shows |
+| --- | --- |
+| Incoming submissions | One compact row per submission (student, lesson, status, grade, quality, View) |
+| Lessons | One row per lesson with its submission counts, graded share and creators |
+| Analytics | Totals, needs-grading lessons, and counts by topic and by creator |
+
+| Module | Responsibility |
+| --- | --- |
+| `creator-dashboard.js` | Loads lessons and submissions, owns the filter state, wires the parts |
+| `dashboard-filters.js` | Pure filtering, unit tree, URL state, filter chips |
+| `dashboard-filter-panel.js` | Draws the filter bar and reports changes |
+| `dashboard-incoming.js`, `dashboard-lessons.js`, `dashboard-analytics.js` | Tab bodies (HTML strings) |
+| `submission-detail.js` | The View modal: content, AI summary, grading, Save & next |
+
+Data sources: Spring's `/api/assignments/managed` and `/api/assignment-submission-view/managed`.
+`assets/data/assignment-course-manifest.json` adds each lesson's frontmatter `categories`
+(topics), `title` and course `weeks`. Topics adds its primary topics, unit names and
+`unitOf(title)`, imported in `pages/submissions.md`. Lesson filters (topics, units, lessons,
+created by, team-taught, course week) choose lessons; submission filters (search, status,
+course, quality, grade source, open/final) choose their submissions. Each tab uses only its own
+filters (`filtersForView`): the submission filters apply only on Incoming, so the Lessons and
+Analytics tabs always count every status; those two tabs search lesson names and add the lesson
+course and activity filters. Controls marked `data-views` show only on their tabs. The Units &
+lessons picker shows each topic as its own closed disclosure (Other included), so it stays short
+as lessons are added. The filter
+state is kept in the URL query; the hash still picks the section.
 
 ## Phones
 
