@@ -67,9 +67,9 @@ capstone_project:
 
 <div class="ocs__card">
 <h2 class="ocs__section-title">Build plan</h2>
-<p class="ocs__lead">Laptop first, then the headset, in Mr. Mortensen's order.</p>
+<p class="ocs__lead">{{ data.BuildPlanLead | default: "Laptop first, then the headset, in Mr. Mortensen's order." }}</p>
 <ul class="ocs__checklist">
-{% for item in data.BuildPlan %}<li{% if item.status == "done" %} class="done"{% elsif item.status == "active" %} class="open"{% endif %}><span class="ocs__checklist-box"></span><span><strong>Step {{ item.step }}: {{ item.name }}.</strong> {{ item.detail }} {% if item.status == "done" %}<span class="ocs__status-pill ocs__status-pill--good">Done</span>{% else %}<span class="ocs__status-pill ocs__status-pill--neutral">Next</span>{% endif %}</span></li>
+{% for item in data.BuildPlan %}<li{% if item.status == "done" %} class="done"{% elsif item.status == "active" %} class="open"{% endif %}><span class="ocs__checklist-box"></span><span><strong>Step {{ item.step }}: {{ item.name }}.</strong> {{ item.detail }} {% if item.status == "done" %}<span class="ocs__status-pill ocs__status-pill--good">Done</span>{% elsif item.status == "active" %}<span class="ocs__status-pill ocs__status-pill--warn">{{ item.label | default: "Active" }}</span>{% else %}<span class="ocs__status-pill ocs__status-pill--neutral">{{ item.label | default: "Next" }}</span>{% endif %}</span></li>
 {% endfor %}</ul>
 </div>
 
