@@ -11,7 +11,7 @@ courses: { csse: {week: 18} }
 ## Multiplayer
 This is a dialog on how to make a Multiplayer game. 
 
-It may or may not be consistent with this [Implementation Ticket](https://github.com/open-coding-society/teacher_portfolio/issues/46)
+The old implementation ticket link no longer works. The working version of these ideas is in the platformer: see the `Socket` class in `assets/js/platformer3x/Multiplayer.js` (it wraps Socket.IO with `sendData`, `createListener` and `removeListener`) and the `shouldBeSynced` flag on `PlayerBase.js`. The sections below are the concepts behind that code, so details may differ.
 
 ### Multiplayer Game Loop
 Adjust the game loop to accommodate real-time updates from the server.
