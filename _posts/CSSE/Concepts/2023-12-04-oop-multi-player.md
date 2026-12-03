@@ -189,14 +189,12 @@ An early step to building a multiplayer game requires thinking and structuring c
 
 ### Review Elements and Data
 
-To abstract data to the server, you must 1st study what that data might be.  Then, serializing data into JSON.  Inspecting on the browser enables the developer to see some of the data described in this article, here is Element data ...
+To abstract data to the server, you must 1st study what that data might be.  Then, serializing data into JSON.  Inspecting the page in the browser developer tools (Elements tab) enables the developer to see some of the data described in this article. These are the canvas properties worth serializing, read from each canvas element and its `style` ...
 
-```xml
-<canvas id="background" width="754" height="331" style="width: 754px; height: 331px; position: absolute; left: 0px; top: 60px; filter: none;"></canvas>
-
-<canvas id="platform" width="540" height="160" style="width: 754px; height: 44.6815px; position: absolute; left: 0px; top: 391px; filter: none;"></canvas>
-
-<canvas id="character" width="74" height="74" style="filter: none; width: 74px; height: 74px; position: absolute; left: 0px; top: 316.481px;"></canvas>
+```json
+{ "id": "background", "width": 754, "height": 331, "left": "0px", "top": "60px", "filter": "none" }
+{ "id": "platform",   "width": 540, "height": 160, "left": "0px", "top": "391px", "filter": "none" }
+{ "id": "character",  "width": 74,  "height": 74,  "left": "0px", "top": "316.481px", "filter": "none" }
 ```
 
 ### Serialize Data
