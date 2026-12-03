@@ -3,7 +3,7 @@ microblog: true
 toc: false
 layout: post
 title: San Diego Lab Rats
-description: Lab Rats teaches hands-on science to grades K through 8 with real scientists in Carlsbad. Their programs are strong, but the site repeats itself and hides what parents need most. We are rebuilding its structure, navigation, and styling so programs, pricing, and support are easy to find.
+description: Lab Rats teaches hands-on science to grades K through 8 with real scientists in Carlsbad. Their programs are strong, but the old site repeats itself and hides what parents need most. We rebuilt its structure, navigation, and styling so programs, pricing, and support are easy to find. The new site has been live since Nov 12, 2026.
 permalink: /capstone/sdlabrats/
 capstone_project:
   course: CSP
@@ -12,6 +12,9 @@ capstone_project:
   image: "/images/capstone/sdlabrats.png"
   description: "This capstone project restructures the San Diego Lab Rats website around the parent deciding whether to enroll. It removes the content that currently repeats across three separate blocks, gives each program its own comparable page, and pulls charter school funding and scholarships out of hiding so the families who need them can actually find them."
   team: "Aryan M, Pranay K, Raymond L"
+  links:
+    frontend: https://github.com/SDLabRats-Team/sdlabrats_frontend
+    backend: https://github.com/SDLabRats-Team/sdlabrats_backend
 ---
 
 <!-- markdownlint-capture -->
@@ -135,4 +138,5 @@ capstone_project:
 
 <div class="ocs__links ocs__links--wide">
     <a class="ocs__btn alert-green iridescent" href="https://sdlabrats.opencodingsociety.com" target="_blank" rel="noreferrer noopener">Live Site ↗</a>
+    <a class="ocs__btn" href="https://sdlabrats-api.opencodingsociety.com" target="_blank" rel="noreferrer noopener">API ↗</a>
 </div>
