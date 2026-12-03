@@ -97,9 +97,11 @@ winLevel() {
 
 ### Bug 6: Game Can Become Unwinnable
 
-If all consonants are revealed and you land on Bankrupt, you are stuck. Spinning does nothing since no consonants remain, and vowels cost $250 you no longer have. There is no way out.
+If all consonants are revealed and you land on Bankrupt, you are stuck. Spinning does nothing since no consonants remain, and vowels cost $200 (`vowelCost`) you no longer have, because Bankrupt sets your coins to 0. There is no way out unless you bought a Bankrupt Shield from the shop first.
 
 **To reproduce:** guess every consonant, land on Bankrupt, then try to buy a vowel or spin. Neither works.
+
+**Status:** still open in `WheelOfFortune.js`. `buyVowel()` has no free vowel path yet. Its error message also still says $250 even though `vowelCost` is 200, so the text and the number should be fixed together.
 
 **Planned fix:** In `buyVowel()`, check if any consonants are left. If there are none and you cannot afford a vowel, give it for free.
 
@@ -121,11 +123,11 @@ if (this.coins < this.vowelCost) {
 
 ---
 
-### Bug 7: Guess Button Briefly Accepts Input After Bankrupt
+### Bug 7: Guess Button Stays Enabled After Solving
 
-When Bankrupt lands, there is a short window before the UI updates where the Guess button still looks active. A fast click during that window lets a consonant guess go through with no spin on record.
+I first thought the Guess button stayed active for a moment after landing on Bankrupt. Rereading the code shows that cannot happen: `spinWheel()` sets `currentSpinValue` to `null` and calls `render()` in the same step, and `guessConsonant()` returns early when there is no spin. What is still open is the 900ms after a correct solve. `solved` is already true, but `render()` only looks at the spin value, so the Guess button can still be enabled and a leftover spin can still be used before the overlay closes.
 
-**To reproduce:** land on Bankrupt and click the Guess button as fast as possible before the message renders.
+**To reproduce:** spin a dollar value, then solve the phrase without guessing, and click Guess before the overlay closes.
 
 **Planned fix:** The render logic should also check `this.solved` before enabling the button, not just the spin value.
 
