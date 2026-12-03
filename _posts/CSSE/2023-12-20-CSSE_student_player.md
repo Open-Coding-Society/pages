@@ -108,12 +108,12 @@ if (this.isAnimation("s")) {
 
 ### Step 5
 
-Now add the following to your event listeners
+Now add the following to your event listeners. Check `dashTimer` and `cooldownTimer` first, otherwise holding `s` (key repeat) keeps restarting the dash and the cooldown never applies.
 
 ````js
 handleKeyDown(event) {
 
-if (event.key === "s") {
+if (event.key === "s" && !this.dashTimer && !this.cooldownTimer) {
             //previous code
 
             this.dashTimer = setTimeout(() => {
@@ -137,7 +137,7 @@ if (event.key === "s") {
 
 - Implement all features into your code
 - Fix a bug that comes from conflict with Parallax!
-    - When you dash, the background doesn't move. If you then move left, you reach the edge of the background! How would you fix this? Ask Maryam for help if you are stuck.
+    - When you dash, the background doesn't move. If you then move left, you reach the edge of the background! How would you fix this? Look at how `GameEnv.updateParallaxDirection(key)` is called in `handleKeyDown` and `handleKeyUp` in `PlayerBase.js`, and ask your teacher if you are stuck.
 - Add another ability to the game
 
 ### Challenge
