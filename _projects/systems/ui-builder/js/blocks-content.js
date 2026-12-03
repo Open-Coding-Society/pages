@@ -239,18 +239,19 @@ function quote(settings, ctx) {
     name ? h('small', fieldMark(ctx, 'name'), name) : null);
 }
 
-// Steps in order, built from the key points markup: the number sits in the check mark.
+// Steps in order, built from the key points markup. The number is the order, so a screen reader
+// reads it, and only steps with a title count: a blank one in the middle takes no number.
 function timeline(settings, ctx) {
-  const steps = listOf(settings, 'items', ctx, 'timeline').map((item, index) => {
-    const title = lineOf(item, 'title');
-    if (!title) return null;
-    const when = lineOf(item, 'when');
-    const text = lineOf(item, 'text');
-    return h('div', { class: 'ocs__keypoint' },
-      h('b', { class: 'ocs__check', 'aria-hidden': 'true' }, String(index + 1)),
-      h('span', null, h('strong', null, title), when ? h('small', null, ` · ${when}`) : null,
-        text ? h('br') : null, text));
-  }).filter(Boolean);
+  const steps = listOf(settings, 'items', ctx, 'timeline')
+    .filter((item) => lineOf(item, 'title'))
+    .map((item, index) => {
+      const when = lineOf(item, 'when');
+      const text = lineOf(item, 'text');
+      return h('div', { class: 'ocs__keypoint' },
+        h('b', { class: 'ocs__check' }, String(index + 1)),
+        h('span', null, h('strong', null, lineOf(item, 'title')), when ? h('small', null, ` · ${when}`) : null,
+          text ? h('br') : null, text));
+    });
   return steps.length ? h('div', { class: 'ocs__keypoints' }, steps) : null;
 }
 
