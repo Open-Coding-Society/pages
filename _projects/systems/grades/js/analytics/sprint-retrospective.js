@@ -3,6 +3,9 @@
 // Sprints come from the school calendar (_data/school_calendar.yml, embedded by the layout): when a
 // teacher opens the page, any calendar sprint that is missing or whose dates moved is saved to
 // Spring. Teachers and admins can also add, edit and delete sprints by hand under Manage sprints.
+// A sprint is for every class or for one class (CSA, CSP, CSH or CSSE, Spring's courses.class-groups);
+// a calendar note such as "CSA Sprint 4 Start" makes a sprint for that class only. Students see the
+// sprints for every class and for the classes on their profile; Spring decides which.
 // For each sprint a student ranks the Ground 0 evaluation items
 // (T01-T12 technical, P01-P10 professional, 0 = not entered, 1-5), writes a summary per section,
 // and answers the retrospective questions. The teacher adds their own rank and a comment beside
@@ -10,7 +13,7 @@
 // line each. Growth Over Time charts each item across the year's sprints. Everything is stored in
 // Spring (/api/sprint-retros); the items come from SprintRetroTemplate there, so this file only
 // relies on their ids.
-import { javaURI, fetchOptions } from '../api/config.js';
+import { javaURI, fetchOptions, baseurl } from '../api/config.js';
 
 const api = `${javaURI}/api/sprint-retros`;
 const SPRINT_KEY = 'sprint-retro:sprint';
@@ -20,7 +23,7 @@ const STORY_KEYS = ['techRetro', 'proRetro', 'techGoal', 'commitBehavior'];
 
 class SignedOut extends Error {}
 
-const shared = { loaded: null, template: null, sprints: [], canManage: false, calendarNames: new Set() };
+const shared = { loaded: null, template: null, sprints: [], canManage: false, classes: [], yourClasses: [], calendarKeys: new Set() };
 const ref = { root: null, sprintId: null, mode: 'mine', studentId: null, roster: [], view: null, dirty: false, editingId: null };
 const growth = { root: null, personId: null, progress: null, chart: null, viewKey: 'sections', perspective: 'self' };
 
@@ -39,27 +42,41 @@ async function call(path, options = {}) {
 
 /**
  * The sprints in the school calendar: each starts the Monday of its "Sprint N Start" week and ends
- * the Friday of its "Sprint N Retrospective" week. weeks is the calendar file's weeks map.
+ * the Friday of its "Sprint N Retrospective" week. A note that starts with a class code, such as
+ * "CSA Sprint 4 Start", is for that class only; a code not in classes is skipped. weeks is the
+ * calendar file's weeks map; course is null for every class.
  */
-export function calendarSprints(weeks) {
+export function calendarSprints(weeks, classes = []) {
     const found = new Map();
     Object.keys(weeks || {}).map(Number).sort((a, b) => a - b).forEach((number) => {
         const week = weeks[number];
-        const match = /Sprint (\d+) (Start|Retrospective)/.exec(week.notes || '');
-        if (!match) return;
-        const name = `Sprint ${match[1]}`;
-        const sprint = found.get(name) || { name };
-        if (match[2] === 'Start') sprint.startDate = week.monday;
+        const match = /^(?:([A-Z]+) )?Sprint (\d+) (Start|Retrospective)\b/.exec((week.notes || '').trim());
+        if (!match || (match[1] && !classes.includes(match[1]))) return;
+        const course = match[1] || null;
+        const name = `Sprint ${match[2]}`;
+        const key = sprintKey({ course, name });
+        const sprint = found.get(key) || { name, course };
+        if (match[3] === 'Start') sprint.startDate = week.monday;
         else sprint.endDate = week.friday;
-        found.set(name, sprint);
+        found.set(key, sprint);
     });
     return [...found.values()].filter((sprint) => sprint.startDate && sprint.endDate);
 }
 
-function readCalendar() {
+/** Calendar sprints match stored ones by class and name. */
+function sprintKey(sprint) {
+    return `${sprint.course || ''}|${sprint.name}`;
+}
+
+/** A sprint's name with its class in front when it is for one class, such as "CSA · Sprint 4". */
+function sprintLabel(sprint) {
+    return sprint.course ? `${sprint.course} · ${sprint.name}` : sprint.name;
+}
+
+function readCalendar(classes) {
     const element = document.getElementById('retro-school-calendar');
     try {
-        return calendarSprints(element ? JSON.parse(element.textContent) : {});
+        return calendarSprints(element ? JSON.parse(element.textContent) : {}, classes);
     } catch (e) {
         console.warn('Could not read the school calendar:', e);
         return [];
@@ -71,7 +88,7 @@ function readCalendar() {
  * by name and never deletes, so sprints added by hand are kept. Returns every stored sprint.
  */
 async function syncedSprints(stored, calendar) {
-    const inStep = calendar.every((entry) => stored.some((s) => s.name === entry.name
+    const inStep = calendar.every((entry) => stored.some((s) => sprintKey(s) === sprintKey(entry)
         && s.startDate === entry.startDate && s.endDate === entry.endDate));
     if (inStep) return stored;
     try {
@@ -86,10 +103,12 @@ async function syncedSprints(stored, calendar) {
 async function loadShared(force = false) {
     if (!shared.loaded || force) {
         shared.loaded = Promise.all([call('/template'), call('')]).then(async ([template, list]) => {
-            const calendar = readCalendar();
             shared.template = template;
             shared.canManage = list.canManage;
-            shared.calendarNames = new Set(calendar.map((entry) => entry.name));
+            shared.classes = list.classes || [];
+            shared.yourClasses = list.yourClasses || [];
+            const calendar = readCalendar(shared.classes);
+            shared.calendarKeys = new Set(calendar.map(sprintKey));
             shared.sprints = list.canManage && calendar.length ? await syncedSprints(list.sprints, calendar) : list.sprints;
         });
         shared.loaded.catch(() => { shared.loaded = null; });
@@ -169,6 +188,7 @@ export async function initSprintReflection(root) {
             <div data-sr="manage-list"></div>
             <form class="sr-manage-form" data-sr="manage-form">
               <label class="sr-field"><span class="sr-label">Name</span><input class="sr-input" name="sprintName" maxlength="100" placeholder="Sprint 3" required></label>
+              <label class="sr-field"><span class="sr-label">Class</span><select class="sr-input" name="sprintCourse" data-sr="manage-course"></select></label>
               <label class="sr-field"><span class="sr-label">Start</span><input class="sr-input sr-input--date" type="date" name="startDate" required></label>
               <label class="sr-field"><span class="sr-label">End (optional)</span><input class="sr-input sr-input--date" type="date" name="endDate"></label>
               <div class="sr-row">
@@ -177,8 +197,9 @@ export async function initSprintReflection(root) {
               </div>
               <p class="sr-small" data-sr="manage-status" role="status"></p>
             </form>
-            <p class="sr-muted sr-small">Every sprint uses the Ground 0 items, so students can compare their ranks across the year. A sprint students have reflected on cannot be deleted. Sprints marked School calendar are added from the school calendar each time a teacher opens this page, and their dates follow it; add a sprint by hand for anything the calendar does not list.</p>
+            <p class="sr-muted sr-small">Every sprint uses the Ground 0 items, so students can compare their ranks across the year. A sprint students have reflected on cannot be deleted. Sprints marked School calendar are added from the school calendar each time a teacher opens this page, and their dates follow it; add a sprint by hand for anything the calendar does not list. A sprint for one class is shown only to students with that class on their profile; a calendar note such as "CSA Sprint 4 Start" makes one.</p>
           </details>
+          <p class="sr-hint" data-sr="class-hint" hidden>Your class's own sprints appear once your class is on your <a class="sr-link" href="${baseurl}/profile">profile</a>.</p>
           <div class="sr-card sr-bar">
             <label class="sr-field"><span class="sr-label">Sprint</span><select class="sr-input" data-sr="sprint"></select></label>
             <label class="sr-field" data-sr="student-wrap" hidden><span class="sr-label">Student</span><select class="sr-input" data-sr="student"></select></label>
@@ -205,6 +226,9 @@ export async function initSprintReflection(root) {
     ref.mode = shared.canManage ? 'review' : 'mine';
     root.querySelector('[data-sr="student-wrap"]').hidden = !shared.canManage;
     root.querySelector('[data-sr="manage"]').hidden = !shared.canManage;
+    root.querySelector('[data-sr="class-hint"]').hidden = shared.canManage || shared.yourClasses.length > 0;
+    root.querySelector('[data-sr="manage-course"]').innerHTML = `<option value="">All classes</option>${shared.classes
+        .map((code) => `<option value="${escapeHtml(code)}">${escapeHtml(code)}</option>`).join('')}`;
     ref.sprintId = defaultSprintId();
     renderSprintSelect();
     renderManageList();
@@ -213,7 +237,7 @@ export async function initSprintReflection(root) {
 
 function renderSprintSelect() {
     const select = ref.root.querySelector('[data-sr="sprint"]');
-    select.innerHTML = shared.sprints.map((s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+    select.innerHTML = shared.sprints.map((s) => `<option value="${s.id}">${escapeHtml(sprintLabel(s))}</option>`).join('');
     select.disabled = !shared.sprints.length;
     if (ref.sprintId) select.value = String(ref.sprintId);
     const sprint = shared.sprints.find((s) => s.id === ref.sprintId);
@@ -513,10 +537,11 @@ function renderManageList() {
     const list = ref.root.querySelector('[data-sr="manage-list"]');
     list.innerHTML = !shared.sprints.length ? '<p class="sr-muted sr-small">No sprints yet.</p>' : `
       <div class="sr-table-wrap"><table class="sr-table">
-        <thead><tr><th>Sprint</th><th>Dates</th><th></th></tr></thead>
+        <thead><tr><th>Sprint</th><th>Class</th><th>Dates</th><th></th></tr></thead>
         <tbody>${shared.sprints.map((s) => `
           <tr>
-            <td>${escapeHtml(s.name)}${shared.calendarNames.has(s.name) ? ' <span class="sr-pill">School calendar</span>' : ''}</td>
+            <td>${escapeHtml(s.name)}${shared.calendarKeys.has(sprintKey(s)) ? ' <span class="sr-pill">School calendar</span>' : ''}</td>
+            <td>${s.course ? escapeHtml(s.course) : '<span class="sr-muted">All classes</span>'}</td>
             <td>${sprintDates(s)}</td>
             <td class="sr-actions">
               <button type="button" class="sr-btn sr-btn--ghost sr-btn--sm" data-edit-sprint="${s.id}">Edit</button>
@@ -531,8 +556,9 @@ function startEdit(id) {
     const form = ref.root.querySelector('[data-sr="manage-form"]');
     const sprint = shared.sprints.find((s) => s.id === id);
     ref.editingId = sprint ? id : null;
-    const { sprintName, startDate, endDate } = form.elements;
+    const { sprintName, sprintCourse, startDate, endDate } = form.elements;
     sprintName.value = sprint ? sprint.name : '';
+    sprintCourse.value = sprint && sprint.course ? sprint.course : '';
     startDate.value = sprint ? sprint.startDate : '';
     endDate.value = sprint && sprint.endDate ? sprint.endDate : '';
     form.querySelector('[data-sr="manage-submit"]').textContent = sprint ? 'Save changes' : 'Add sprint';
@@ -543,8 +569,8 @@ function startEdit(id) {
 
 async function saveSprint(form) {
     const status = form.querySelector('[data-sr="manage-status"]');
-    const { sprintName, startDate, endDate } = form.elements;
-    const body = { name: sprintName.value, startDate: startDate.value || null, endDate: endDate.value || null };
+    const { sprintName, sprintCourse, startDate, endDate } = form.elements;
+    const body = { name: sprintName.value, course: sprintCourse.value || null, startDate: startDate.value || null, endDate: endDate.value || null };
     status.className = 'sr-small';
     status.textContent = 'Saving…';
     try {
@@ -553,7 +579,7 @@ async function saveSprint(form) {
         await loadShared(true);
         startEdit(null);
         status.className = 'sr-small sr-ok';
-        status.textContent = editing ? `Saved ${saved.name}.` : `Added ${saved.name}. Students can reflect on it now.`;
+        status.textContent = editing ? `Saved ${sprintLabel(saved)}.` : `Added ${sprintLabel(saved)}. ${saved.course ? `Students in ${saved.course}` : 'Students'} can reflect on it now.`;
         if (!editing && confirmLeave()) {
             ref.sprintId = saved.id;
             writeStore(SPRINT_KEY, String(saved.id));
@@ -573,7 +599,7 @@ async function saveSprint(form) {
 
 async function deleteSprint(id) {
     const sprint = shared.sprints.find((s) => s.id === id);
-    if (!sprint || !window.confirm(`Delete ${sprint.name}?`)) return;
+    if (!sprint || !window.confirm(`Delete ${sprintLabel(sprint)}?`)) return;
     const status = ref.root.querySelector('[data-sr="manage-status"]');
     try {
         await call(`/${id}`, { method: 'DELETE' });
@@ -582,7 +608,7 @@ async function deleteSprint(id) {
         renderSprintSelect();
         renderManageList();
         status.className = 'sr-small sr-ok';
-        status.textContent = `Deleted ${sprint.name}.`;
+        status.textContent = `Deleted ${sprintLabel(sprint)}.`;
         await loadReflection();
         if (growth.root) refreshGrowth();
     } catch (e) {
@@ -736,7 +762,7 @@ function renderGrowth() {
         tile('Most growth', growing.length ? escapeHtml(growing[0].item.area) : '—',
             growing.length ? `${growing[0].selfFrom} → ${growing[0].selfTo} (self)` : 'needs ranks from two sprints'),
         tile('Biggest gap with teacher', gaps.length && gaps[0].gap !== 0 ? escapeHtml(gaps[0].item.area) : '—',
-            gaps.length && gaps[0].gap !== 0 ? `teacher ${gaps[0].gap > 0 ? '+' : ''}${gaps[0].gap} vs self, ${escapeHtml(progress.sprints[latestIndex].name)}` : (gaps.length ? 'you and your teacher agree' : 'needs teacher ranks')),
+            gaps.length && gaps[0].gap !== 0 ? `teacher ${gaps[0].gap > 0 ? '+' : ''}${gaps[0].gap} vs self, ${escapeHtml(sprintLabel(progress.sprints[latestIndex]))}` : (gaps.length ? 'you and your teacher agree' : 'needs teacher ranks')),
     ].join('');
 
     renderChart();
@@ -759,7 +785,7 @@ function renderGrowth() {
 
     growth.root.querySelector('[data-sg="all"]').innerHTML = !progress.sprints.length ? '<p class="sr-muted sr-small">No sprints yet.</p>' : `
       <div class="sr-table-wrap"><table class="sr-table sr-table--compact">
-        <thead><tr><th>Item</th>${progress.sprints.map((s) => `<th>${escapeHtml(s.name)}</th>`).join('')}</tr></thead>
+        <thead><tr><th>Item</th>${progress.sprints.map((s) => `<th>${escapeHtml(sprintLabel(s))}</th>`).join('')}</tr></thead>
         <tbody>${progress.items.map((item) => `<tr><td><span class="sr-id">${item.id}</span> ${escapeHtml(item.area)}</td>${progress.sprints.map((_, i) =>
             `<td>${item.self[i] ?? '–'} · ${item.teacher[i] ?? '–'}</td>`).join('')}</tr>`).join('')}</tbody>
       </table></div>`;
@@ -771,7 +797,7 @@ function renderGrowth() {
         ? '<p class="sr-muted sr-small">Nothing written yet. Your answers to the retrospective questions will collect here, sprint by sprint.</p>'
         : `<ol class="sr-story">${story.map((s) => `
             <li>
-              <span class="sr-h4">${escapeHtml(s.sprint.name)}</span>
+              <span class="sr-h4">${escapeHtml(sprintLabel(s.sprint))}</span>
               ${STORY_KEYS.filter((k) => s.text[k]).map((k) => `<div><span class="sr-label">${escapeHtml(labels[k])}</span><p class="sr-quote">${escapeHtml(s.text[k])}</p></div>`).join('')}
               ${s.overall ? `<p class="sr-teacher-note"><span class="sr-label">Teacher</span>${escapeHtml(s.overall)}</p>` : ''}
             </li>`).join('')}</ol>`;
@@ -824,7 +850,7 @@ function renderChart() {
         colors: both ? ['#f59e0b', '#34d399'] : COLORS,
         stroke: { width: 2, curve: 'straight', dashArray: dashed || 0 },
         markers: { size: 5 },
-        xaxis: { categories: progress.sprints.map((s) => s.name), labels: { style: { colors: '#9ca3af' } } },
+        xaxis: { categories: progress.sprints.map(sprintLabel), labels: { style: { colors: '#9ca3af' } } },
         yaxis: { min: 0, max: 5, tickAmount: 5, labels: { style: { colors: '#9ca3af' }, formatter: (v) => (v == null ? '' : Number(v).toFixed(0)) } },
         grid: { borderColor: 'rgba(148,163,184,0.25)' },
         legend: { labels: { colors: '#d1d5db' } },
@@ -931,6 +957,8 @@ function injectStyles() {
       .sr-manage-form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; }
       .sr-manage-form .sr-field { min-width: 10rem; }
       .sr-manage-form p { flex-basis: 100%; margin: 0; }
+      .sr-link { color: #60a5fa; text-decoration: underline; }
+      .sr-hint { margin: 0; padding: .6rem .8rem; border-radius: .6rem; background: color-mix(in srgb, #60a5fa 12%, transparent); font-size: .88rem; }
       .sr-actions { white-space: nowrap; text-align: right; }
       .sr-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; }
       .sr-tile { border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: .75rem; padding: .8rem 1rem; display: flex; flex-direction: column; gap: .15rem; }
