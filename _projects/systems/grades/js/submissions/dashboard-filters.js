@@ -1,5 +1,5 @@
 // Teacher Dashboard filter state. Pure functions only, no DOM.
-// Lesson filters (topics, units, lessons, creator, lesson course, team-taught, week) choose
+// Lesson filters (topics, units, lessons, creator, classes, team-taught, week) choose
 // lessons on the Incoming and Lessons tabs. Submission filters (status, student course, quality,
 // grade source, final) only apply on Incoming; "activity" (needs grading, no submissions, all
 // graded) only on Lessons. Analytics always shows the whole class, so it uses no filters.
@@ -10,12 +10,15 @@ export const UNASSIGNED_COURSE = "__unassigned__";
 export const DEFAULT_SORT = "pending-first";
 export const DEFAULT_VIEW = "incoming";
 export const VIEWS = ["incoming", "lessons", "analytics"];
+// The classes a lesson can be for, in the order the dashboard lists them.
+export const CLASS_ORDER = ["CSSE", "CSP", "CSA", "CSH"];
 
-const LIST_PARAMS = { topic: "topics", category: "categories", unit: "units", lesson: "lessons" };
+// Classes are stored as the ones unchecked, so every class shows until the teacher hides one.
+const LIST_PARAMS = { topic: "topics", category: "categories", unit: "units", lesson: "lessons", hideclass: "hiddenClasses" };
 const VALUE_PARAMS = {
   q: "query", status: "status", creator: "creator", course: "course", quality: "quality",
   source: "source", final: "final", team: "teamTeach", week: "week", sort: "sort", view: "view",
-  lcourse: "lessonCourse", activity: "activity",
+  activity: "activity",
 };
 // Filters that only mean something on one kind of tab.
 export const SUBMISSION_FILTERS = ["status", "course", "quality", "source", "final"];
@@ -29,7 +32,7 @@ export function emptyFilters() {
   return {
     query: "", status: "", topics: [], categories: [], match: "or", units: [], lessons: [], creator: "",
     course: "", quality: "", source: "", final: "", teamTeach: "", week: "", sort: DEFAULT_SORT, view: DEFAULT_VIEW,
-    lessonCourse: "", activity: "",
+    hiddenClasses: [], activity: "",
   };
 }
 
@@ -65,6 +68,7 @@ export function readFilterState(search) {
   for (const [param, key] of Object.entries(VALUE_PARAMS)) state[key] = params.get(param) || state[key];
   state.topics = state.topics.map(lower);
   state.categories = state.categories.map(lower);
+  state.hiddenClasses = state.hiddenClasses.map((code) => code.toUpperCase());
   state.match = params.get("match") === "and" ? "and" : "or";
   if (!VIEWS.includes(state.view)) state.view = DEFAULT_VIEW;
   return state;
@@ -83,6 +87,21 @@ export function writeFilterState(state, search = "") {
   }
   if (state.match === "and") params.set("match", "and");
   return params.toString();
+}
+
+/** Class codes in CLASS_ORDER, then any other code alphabetically, without repeats. */
+export function classesInOrder(codes) {
+  const rank = (code) => (CLASS_ORDER.includes(code) ? CLASS_ORDER.indexOf(code) : CLASS_ORDER.length);
+  return [...new Set(codes)].sort((left, right) => rank(left) - rank(right) || byText(left, right));
+}
+
+/**
+ * A lesson shows while any of its classes is checked. Once a class is hidden, lessons for no
+ * class hide too, since none of their classes is checked.
+ */
+export function classesMatch(lesson, hiddenClasses = []) {
+  if (!hiddenClasses.length) return true;
+  return (lesson.courseCodes || []).some((code) => !hiddenClasses.includes(code));
 }
 
 export const unitKey = (topic, unit) => `${topic}:${unit}`;
@@ -126,7 +145,7 @@ export function filterLessons(lessons, state) {
     topicsMatch(lesson, state)
     && (!picking || isLessonSelected(state, lesson))
     && (!state.creator || (lesson.creatorUids || []).includes(state.creator))
-    && (!state.lessonCourse || (lesson.courseCodes || []).includes(state.lessonCourse))
+    && classesMatch(lesson, state.hiddenClasses)
     && (!state.teamTeach || (state.teamTeach === "yes") === Boolean(lesson.teamTeach))
     && (!state.week || weekKeys(lesson).includes(state.week)));
 }
@@ -277,7 +296,6 @@ const SINGLE_FILTERS = {
   final: (value) => (value === "final" ? "Final" : "Open"),
   teamTeach: (value) => (value === "yes" ? "Team-taught" : "Not team-taught"),
   week: (value) => { const [course, week] = value.split(":"); return `${course.toUpperCase()} week ${week}`; },
-  lessonCourse: (value) => `Lesson course: ${value}`,
   activity: (value) => ({ pending: "Needs grading", none: "No submissions yet", graded: "All graded" }[value] || value),
 };
 
@@ -292,6 +310,7 @@ export function activeFilterChips(fullState, labels = {}) {
   state.categories.forEach((value) => chips.push({ key: "categories", value, label: labels.topics?.get(value) || value }));
   state.units.forEach((value) => chips.push({ key: "units", value, label: labels.units?.get(value) || value }));
   state.lessons.forEach((value) => chips.push({ key: "lessons", value, label: labels.lessons?.get(value) || `Lesson ${value}` }));
+  state.hiddenClasses.forEach((value) => chips.push({ key: "hiddenClasses", value, label: `Hiding ${value}` }));
   for (const [key, label] of Object.entries(SINGLE_FILTERS)) {
     if (state[key]) chips.push({ key, value: state[key], label: label(state[key]) });
   }

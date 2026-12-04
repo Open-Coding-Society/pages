@@ -6,7 +6,7 @@
 // dashboard-lessons.js, dashboard-analytics.js (tab bodies) and submission-detail.js (View modal).
 import { applyGradingState, hasManualOverride, isFinal, requestAiRegrade } from "./grading.js";
 import {
-  UNASSIGNED_COURSE, VIEWS, clearedFilters, describeLessons, filterLessons, filterSubmissions, filtersForView,
+  CLASS_ORDER, UNASSIGNED_COURSE, VIEWS, classesInOrder, clearedFilters, describeLessons, filterLessons, filterSubmissions, filtersForView,
   matchesActivity, readFilterState, sortSubmissions, unitTree, weekKeys, writeFilterState,
 } from "./dashboard-filters.js";
 import { countsFor, dashboardStats, lessonCounts, renderAnalytics, renderRankList } from "./dashboard-analytics.js";
@@ -44,6 +44,11 @@ function courseWeeks(weeks) {
     .map(([course, week]) => [String(course).toLowerCase(), Number(week)]));
 }
 
+// Uppercase class codes in CLASS_ORDER, the order every list on the dashboard shows them in.
+function classCodes(codes) {
+  return classesInOrder((Array.isArray(codes) ? codes : []).map((code) => String(code).trim().toUpperCase()).filter(Boolean));
+}
+
 export function withFrontmatterCourses(assignments, manifest) {
   const entriesByUrl = new Map();
   for (const entry of Array.isArray(manifest) ? manifest : []) {
@@ -52,12 +57,11 @@ export function withFrontmatterCourses(assignments, manifest) {
   }
   return assignments.map((assignment) => {
     const entry = entriesByUrl.get(normalizedContentUrl(assignment.contentUrl));
-    const codes = [...new Set((Array.isArray(entry?.courseCodes) ? entry.courseCodes : [])
-      .map((code) => String(code).trim().toUpperCase()))].filter(Boolean);
+    const codes = classCodes(entry?.courseCodes);
     return {
       ...assignment,
       // Frontmatter is authoritative for the visible label; Spring remains authoritative for access.
-      courseCodes: codes.length ? codes : assignment.courseCodes,
+      courseCodes: codes.length ? codes : classCodes(assignment.courseCodes),
       // Topics are the lesson's frontmatter categories, the same field the Topics page filters on.
       topics: topicList(entry?.topics),
       // The frontmatter title names the unit ("1.15 …"); Spring's name may differ.
@@ -144,7 +148,10 @@ export function createCreatorDashboard(options) {
 
   function submissionLessonLink(submission) {
     const lesson = lessonById(submission.assignmentId);
-    const kicker = lesson ? lessonKicker(lesson, topicLabel) : "";
+    // "Java · Unit 2 · CSSE, CSP": the classes say who the lesson is for.
+    const kicker = lesson
+      ? [lessonKicker(lesson, topicLabel), (lesson.courseCodes || []).join(", ")].filter(Boolean).join(" · ")
+      : "";
     return lessonLink({ name: submission.assignmentName, contentUrl: submission.assignmentContentUrl })
       + (kicker ? `<br><small>${text(kicker)}</small>` : "");
   }
@@ -213,6 +220,10 @@ export function createCreatorDashboard(options) {
     const categories = topicTally.filter((row) => !topicLabels.has(row.key)
       && (row.count >= MIN_CATEGORY_LESSONS || state.categories.includes(row.key)))
       .map((row) => ({ ...row, label: categoryLabels.get(row.key) || row.key }));
+    // The four classes always show; a lesson for another class adds it after them.
+    const classLessons = filterLessons(lessons, { ...filters, hiddenClasses: [] });
+    const classes = classesInOrder([...CLASS_ORDER, ...lessons.flatMap((lesson) => lesson.courseCodes || [])])
+      .map((key) => ({ key, count: classLessons.filter((lesson) => (lesson.courseCodes || []).includes(key)).length }));
     const treeLessons = filterLessons(lessons, { ...filters, units: [], lessons: [] });
     const tree = unitTree(treeLessons, { primaryTopics, unitNames, topics: state.topics });
     const units = new Map(tree.flatMap((group) => group.units.map((unit) => [unit.key, `${group.label} Unit ${unit.unit}`])));
@@ -224,10 +235,10 @@ export function createCreatorDashboard(options) {
       state,
       topics,
       categories,
+      classes,
       tree,
       creators: state.view === "analytics" ? [] : creatorOptions(),
       courses,
-      lessonCourses: [...new Set(lessons.flatMap((lesson) => lesson.courseCodes || []))].sort(),
       hasUnassigned: submissions.some((submission) => !(submission.submitterCourseCodes || []).length),
       weeks: tally(lessons.flatMap(weekKeys)).map(({ key }) => key)
         .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))

@@ -109,13 +109,19 @@ Data sources: Spring's `/api/assignments/managed` and `/api/assignment-submissio
 `assets/data/assignment-course-manifest.json` adds each lesson's frontmatter `categories`
 (topics), `title` and course `weeks`. Topics adds its primary topics, unit names and
 `unitOf(title)`, imported in `pages/submissions.md`. Lesson filters (topics, units, lessons,
-created by, team-taught, course week) choose lessons; submission filters (search, status,
+created by, classes, team-taught, course week) choose lessons; submission filters (search, status,
 course, quality, grade source, open/final) choose their submissions. Each tab uses only its own
 filters (`filtersForView`): the submission filters apply only on Incoming, so the Lessons tab
 always counts every status, searches lesson names and adds the activity filter. Analytics uses
 no filters: the bar hides there and the tab always covers every lesson, while the other tabs
 keep their filters for when the teacher returns. Controls marked `data-views` show only on
 their tabs. The filter state is kept in the URL query; the hash still picks the section.
+
+A lesson's classes are its frontmatter `courses` (the manifest's `courseCodes`), always listed
+CSSE, CSP, CSA, CSH, then any other class (`classesInOrder`). Incoming shows them under each
+lesson's name. Advanced filters' Classes checkboxes start all checked; the state stores the
+unchecked ones (`hiddenClasses`, `?hideclass=CSH`), so the default needs nothing in the URL. A
+lesson shows while any of its classes is checked, on Incoming and Lessons alike.
 
 Nothing in the bar pushes the page down. Units & lessons and Advanced filters are `<details>`
 popovers anchored to their row, closed by Escape, a click elsewhere or Done; only one is open at

@@ -11,7 +11,7 @@ import { createCreatorPicker } from "./dashboard-creator-picker.js";
 
 const STATUSES = [["", "All"], ["pending", "Pending"], ["late", "Late"], ["graded", "Graded"]];
 const SEARCH_PLACEHOLDERS = { incoming: "Search student or lesson" };
-const ADVANCED_FILTERS = ["course", "quality", "source", "final", "lessonCourse", "activity", "teamTeach", "week"];
+const ADVANCED_FILTERS = ["course", "quality", "source", "final", "activity", "teamTeach", "week"];
 // What the count beside each creator's name means on each tab.
 const CREATOR_NOUNS = { incoming: "submissions", lessons: "lessons" };
 
@@ -112,7 +112,7 @@ export function createFilterPanel({ escapeHtml, getState, setState }) {
   // Counts only the advanced filters the open tab uses.
   function advancedCount(state) {
     const filters = filtersForView(state);
-    return ADVANCED_FILTERS.filter((key) => filters[key]).length + filters.categories.length;
+    return ADVANCED_FILTERS.filter((key) => filters[key]).length + filters.categories.length + filters.hiddenClasses.length;
   }
 
   // Controls marked data-views="incoming" (or "lessons") show only on those tabs; Analytics
@@ -136,7 +136,7 @@ export function createFilterPanel({ escapeHtml, getState, setState }) {
 
   /**
    * Draws the panel for the dashboard's current state.
-   * @param {{ state, topics, categories, tree, creators, courses, hasUnassigned, weeks, statusCounts, labels }} next
+   * @param {{ state, topics, categories, classes, tree, creators, courses, hasUnassigned, weeks, statusCounts, labels }} next
    */
   function render(next) {
     context = next;
@@ -157,8 +157,6 @@ export function createFilterPanel({ escapeHtml, getState, setState }) {
         ...(next.hasUnassigned ? [{ value: UNASSIGNED_COURSE, label: "No course" }] : [])],
       state.course, "Any student course");
     element("creator-filter-week").innerHTML = options(next.weeks, state.week, "Any course week");
-    element("creator-filter-lessonCourse").innerHTML = options(
-      next.lessonCourses.map((code) => ({ value: code, label: code })), state.lessonCourse, "Any lesson course");
     ["quality", "source", "final", "teamTeach", "activity"].forEach((key) => { element(`creator-filter-${key}`).value = state[key]; });
 
     document.querySelectorAll("[data-topic-match]").forEach((button) => {
@@ -172,6 +170,10 @@ export function createFilterPanel({ escapeHtml, getState, setState }) {
     replaceKeepingFocus(element("creator-filter-categories"), next.categories.length
       ? next.categories.map(({ key, label, count }) => checkboxPill("data-category", key, label, count, state.categories.includes(key))).join("")
       : '<span class="ocs__description">No other categories.</span>');
+
+    // Every class starts checked; unchecking one hides lessons that are only for hidden classes.
+    replaceKeepingFocus(element("creator-filter-classes"), next.classes.map(({ key, count }) =>
+      checkboxPill("data-lesson-class", key, key, count, !state.hiddenClasses.includes(key))).join(""));
 
     replaceKeepingFocus(element("creator-filter-unit-tree"), unitTreeHtml(state, next.tree));
     markPartialUnits();
@@ -219,6 +221,12 @@ export function createFilterPanel({ escapeHtml, getState, setState }) {
     if (target.dataset.filter) setState({ ...state, [target.dataset.filter]: target.value });
     else if (target.dataset.topic) setState({ ...state, topics: list("topics", target.dataset.topic) });
     else if (target.dataset.category) setState({ ...state, categories: list("categories", target.dataset.category) });
+    else if (target.dataset.lessonClass) {
+      const code = target.dataset.lessonClass;
+      setState({ ...state, hiddenClasses: target.checked
+        ? state.hiddenClasses.filter((hidden) => hidden !== code)
+        : [...new Set([...state.hiddenClasses, code])] });
+    }
     else if (target.dataset.unit) {
       setState(toggleUnit(state, target.dataset.unit, target.checked, unitLessonIds(target.dataset.unit)));
     } else if (target.dataset.lesson) {
@@ -237,7 +245,7 @@ export function createFilterPanel({ escapeHtml, getState, setState }) {
     } else if (popover.dataset.popover === "units") {
       setState({ ...state, units: [], lessons: [] });
     } else {
-      setState({ ...state, ...Object.fromEntries(ADVANCED_FILTERS.map((key) => [key, ""])), categories: [] });
+      setState({ ...state, ...Object.fromEntries(ADVANCED_FILTERS.map((key) => [key, ""])), categories: [], hiddenClasses: [] });
     }
   }
 

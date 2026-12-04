@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  activeFilterChips, clearedFilters, describeLessons, emptyFilters, filterLessons, filterSubmissions, filtersForView,
+  activeFilterChips, classesInOrder, clearedFilters, describeLessons, emptyFilters, filterLessons, filterSubmissions, filtersForView,
   matchesActivity, matchingCreators, readFilterState, removeFilter, searchUnitTree, sortSubmissions, toggleLesson,
   toggleUnit, unitTree, writeFilterState,
 } from "../js/submissions/dashboard-filters.js";
@@ -153,14 +153,14 @@ test("the View modal walks the filtered queue and keeps final grades read-only",
 });
 
 test("each tab uses its own filters: submission filters on Incoming, activity on Lessons and Analytics", () => {
-  const busy = state({ status: "graded", quality: "5", course: "CSA", activity: "none", creator: "psai", lessonCourse: "CSA" });
+  const busy = state({ status: "graded", quality: "5", course: "CSA", activity: "none", creator: "psai", hiddenClasses: ["CSH"] });
   const incoming = filtersForView({ ...busy, view: "incoming" });
   assert.deepEqual([incoming.status, incoming.quality, incoming.activity, incoming.creator], ["graded", "5", "", "psai"]);
   const lessonTab = filtersForView({ ...busy, view: "lessons" });
-  assert.deepEqual([lessonTab.status, lessonTab.quality, lessonTab.course, lessonTab.activity, lessonTab.lessonCourse],
-    ["", "", "", "none", "CSA"]);
+  assert.deepEqual([lessonTab.status, lessonTab.quality, lessonTab.course, lessonTab.activity, lessonTab.hiddenClasses],
+    ["", "", "", "none", ["CSH"]]);
   assert.deepEqual(activeFilterChips({ ...busy, view: "lessons" }).map((chip) => chip.label),
-    ["Created by psai", "Lesson course: CSA", "No submissions yet"]);
+    ["Hiding CSH", "Created by psai", "No submissions yet"]);
 });
 
 test("activity sorts lessons into needs grading, no submissions and all graded", () => {
@@ -172,9 +172,31 @@ test("activity sorts lessons into needs grading, no submissions and all graded",
   assert.equal(matchesActivity(counts(1, 1, 0), ""), true);
 });
 
-test("the lesson course filter uses the lesson's own courses", () => {
-  const withCourses = describeLessons([{ id: 1, name: "A", courseCodes: ["CSA"] }, { id: 2, name: "B", courseCodes: ["CSP"] }]);
-  assert.deepEqual(ids(filterLessons(withCourses, state({ lessonCourse: "CSP" }))), [2]);
+test("every class shows by default; a lesson hides only when all of its classes are hidden", () => {
+  const withClasses = describeLessons([
+    { id: 1, name: "A", courseCodes: ["CSA"] },
+    { id: 2, name: "B", courseCodes: ["CSP"] },
+    { id: 3, name: "C", courseCodes: ["CSSE", "CSP", "CSA", "CSH"] },
+    { id: 4, name: "D", courseCodes: [] },
+  ]);
+  assert.deepEqual(emptyFilters().hiddenClasses, []);
+  assert.deepEqual(ids(filterLessons(withClasses, state())), [1, 2, 3, 4]);
+  assert.deepEqual(ids(filterLessons(withClasses, state({ hiddenClasses: ["CSA"] }))), [2, 3]);
+  assert.deepEqual(ids(filterLessons(withClasses, state({ hiddenClasses: ["CSSE", "CSA", "CSH"] }))), [2, 3]);
+  assert.deepEqual(ids(filterLessons(withClasses, state({ hiddenClasses: ["CSSE", "CSP", "CSA", "CSH"] }))), []);
+  // Removing the chip shows the class again.
+  assert.deepEqual(removeFilter(state({ hiddenClasses: ["CSA", "CSH"] }), { key: "hiddenClasses", value: "CSA" }).hiddenClasses, ["CSH"]);
+});
+
+test("classes list as CSSE, CSP, CSA, CSH, then any other class", () => {
+  assert.deepEqual(classesInOrder(["CSH", "CSA", "DS2", "CSSE", "CSP", "CSA"]), ["CSSE", "CSP", "CSA", "CSH", "DS2"]);
+});
+
+test("hidden classes round-trip through the URL and default to none", () => {
+  const query = writeFilterState(state({ hiddenClasses: ["CSP", "CSH"] }));
+  assert.equal(query, "hideclass=CSP&hideclass=CSH");
+  assert.deepEqual(readFilterState(`?${query.toLowerCase()}`).hiddenClasses, ["CSP", "CSH"]);
+  assert.equal(writeFilterState(state()), "");
 });
 
 test("Analytics uses no filters, so no chips show there", () => {

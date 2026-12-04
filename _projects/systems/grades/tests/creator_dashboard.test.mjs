@@ -50,10 +50,43 @@ test("frontmatter courses appear immediately without Spring synchronization", ()
     { contentUrl: "sprint1/challenge", courseCodes: [] },
     { contentUrl: "csa/legacy", courseCodes: ["CSA"] },
   ];
-  const manifest = [{ contentUrl: "/sprint1/challenge/", courseCodes: ["csse", "csp", "csa", "csh"] }];
+  const manifest = [{ contentUrl: "/sprint1/challenge/", courseCodes: ["csh", "csa", "csse", "csp"] }];
   assert.deepEqual(withFrontmatterCourses(assignments, manifest).map((assignment) => assignment.courseCodes), [
     ["CSSE", "CSP", "CSA", "CSH"], ["CSA"],
   ]);
+});
+
+test("Incoming names each lesson's classes, and unchecking a class hides its lessons on both tabs", async () => {
+  const elements = await loadDashboard({
+    isTeacher: true,
+    assignments: [
+      { id: 7, name: "Loops", contentUrl: "/loops/" },
+      { id: 8, name: "Arrays", contentUrl: "/arrays/" },
+    ],
+    manifest: [
+      { contentUrl: "/loops/", courseCodes: ["csh", "csp", "csse"] },
+      { contentUrl: "/arrays/", courseCodes: ["csa"] },
+    ],
+    submissions: [
+      { id: 1, assignmentId: 7, assignmentName: "Loops", submitterName: "Ana" },
+      { id: 2, assignmentId: 8, assignmentName: "Arrays", submitterName: "Ben" },
+    ],
+  });
+  const incoming = () => elements.get("creator-submissions-container").innerHTML;
+  assert.match(incoming(), /Loops<\/strong><br><small>CSSE, CSP, CSH<\/small>/);
+  // All four classes start checked, in order.
+  assert.match(elements.get("creator-filter-classes").innerHTML,
+    /data-lesson-class="CSSE"[^>]*checked[\s\S]*"CSP"[^>]*checked[\s\S]*"CSA"[^>]*checked[\s\S]*"CSH"[^>]*checked/);
+
+  elements.get("creator-filters").listeners.change({ target: { dataset: { lessonClass: "CSA" }, checked: false } });
+  assert.match(incoming(), /Ana/);
+  assert.doesNotMatch(incoming(), /Ben/);
+  assert.doesNotMatch(elements.get("creator-filter-classes").innerHTML, /data-lesson-class="CSA"[^>]*checked/);
+
+  openTab(elements, "lessons");
+  assert.match(elements.get("created-assignments-container").innerHTML, /Loops/);
+  assert.doesNotMatch(elements.get("created-assignments-container").innerHTML, /Arrays/);
+  assert.match(elements.get("created-assignments-container").innerHTML, /CSSE · CSP · CSH/);
 });
 
 test("frontmatter categories become topics, from an array or a page's string", () => {
