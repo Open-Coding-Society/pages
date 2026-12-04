@@ -63,6 +63,9 @@ const SAMPLES = {
   team: { title: 'Our team', items: [{ name: 'Ada Lovelace', role: 'Scrum Master', url: 'https://github.com/ada' }, { name: 'grace', role: '', url: '' }] },
   code: { language: 'python', code: 'print("hi")\n' },
   divider: {},
+  quote: { quote: 'It saved us hours.', name: 'Ms. Rivera' },
+  timeline: { items: [{ when: 'Sprint 1', title: 'Plan', text: 'Pick the problem.' }, { when: '', title: 'Build', text: '' }] },
+  faq: { items: [{ question: 'Who is it for?', answer: 'Families near the creek.' }, { question: 'No answer', answer: '' }] },
   chat: { group: { id: 7, name: 'Binary Beasts' }, title: 'Team chat' },
   members: { group: { id: 7, name: 'Binary Beasts' }, title: '' },
   message_me: { label: 'Ask us', note: 'Questions?' },
@@ -272,6 +275,10 @@ test('content blocks follow the grammar markup', needsRuby, () => {
   const check = String.fromCharCode(0x2713);
   assert.equal(one('keypoints'), `<div class="ocs__keypoints"><div class="ocs__keypoint"><b class="ocs__check" aria-hidden="true">${check}</b><span><strong>Fast</strong><br>Really fast.</span></div>`
     + `<div class="ocs__keypoint"><b class="ocs__check" aria-hidden="true">${check}</b><span><strong>Only a title</strong></span></div></div>`);
+  // Timeline numbers count the steps that show, so a blank title in the middle leaves no gap.
+  assert.equal(one('timeline', { items: [{ title: 'Plan' }, { title: '' }, { title: 'Ship', when: 'May' }] }),
+    '<div class="ocs__keypoints"><div class="ocs__keypoint"><b class="ocs__check">1</b><span><strong>Plan</strong></span></div>'
+    + '<div class="ocs__keypoint"><b class="ocs__check">2</b><span><strong>Ship</strong><small> · May</small></span></div></div>');
   assert.equal(one('link_cards'), `<nav class="ocs__nav-grid"><a class="ocs__nav-card" href="https://github.com/ada/flood" ${external('github.com')}>`
     + '<span class="ocs__nav-card-kicker">Repo</span><span class="ocs__nav-card-title">Source</span><span class="ocs__text">Our code.</span><strong class="ocs__status">github.com</strong></a>'
     + '<a class="ocs__nav-card" href="/csp/sprint-1/"><span class="ocs__nav-card-title">Lesson</span></a></nav>');
