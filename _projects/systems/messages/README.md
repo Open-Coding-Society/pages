@@ -8,7 +8,7 @@ same way they reach a direct message.
 
 | File | What it does |
 | --- | --- |
-| `navigation/dm.md` | The page (`/dm`) and its eight dialogs, styled by `sass/` under `.dm`. It fills the window under the site header: `full_width: true` widens the layout, and a few lines of inline script measure the header into `--dm-top` and, on a phone, swap the list for the open conversation. The message list keeps the `chat-*` class names the course chats use, but none of their `.announcement-chat` rules. |
+| `navigation/dm.md` | The page (`/dm`), its thread panel and its nine dialogs, styled by `sass/` under `.dm`. It fills the window under the site header: `full_width: true` widens the layout, and a few lines of inline script measure the header into `--dm-top` and, on a phone, swap the list for the open conversation. The message list keeps the `chat-*` class names the course chats use, but none of their `.announcement-chat` rules. |
 | `navigation/groups-redirect.md`, `navigation/group-dashboard-redirect.md` | `/student/groups/` and `/student/groups/dashboard/` send people to `/dm`. |
 | `js/messages-page.js` | Starts the page: who is signed in, the two lists, opening a conversation, the group header buttons, the keyboard shortcuts, the socket. |
 | `js/conversation-embed.js` | One group chat or direct message inside another page, such as a UI Builder page. See [Embedding a conversation](#embedding-a-conversation). |
@@ -51,6 +51,13 @@ same way they reach a direct message.
 | `js/messages-model.js` | Pure functions: one message shape for DMs and groups, labels, roles. |
 | `js/formation-model.js` | Pure functions: the steps of forming groups. |
 | `sass/` | The `/dm` skin, scoped under `.dm`. File rows, menus and progress bars are the shared grammar (`ocs__file`, `ocs__menu`, `ocs__progress` in `_sass/open-coding/elements/`); `sass/` only places them; `.dm--embed` in `_layout.scss` fits an embed into its host's column. It has no palette or scale of its own: `_tokens.scss` aliases the site's theme tokens and the shared scale in `_sass/open-coding/mixins/_variables.scss`, and no partial holds a literal colour. See [Styling under a user theme](#styling-under-a-user-theme). |
+| `js/guest-store.js`, `js/guest-api.js`, `js/guest-socket.js`, `js/guest-mode.js` | Guest mode: `GuestStore` (the guest's account and every conversation, as one JSON document in localStorage), `GuestApi` (messages-api.js's calls answered from it, in Spring's shapes), `GuestRelay`/`GuestSocket` (chat-socket.js's interface over this tab and, through a BroadcastChannel, the browser's other tabs) and `GuestMode`, which puts them together. See [Guest mode](#guest-mode). |
+| `js/thread-replies.js`, `js/thread-panel.js` | Threads: `ThreadMarker` (the `[[thread:…]]` marker), `ThreadSummary` ("3 replies") and `ThreadPanel`, the thread beside the conversation. See [Threads and the Slack-style extras](#threads-and-the-slack-style-extras). |
+| `js/mentions.js` | `Mentions` (reading the @ being typed, marking `@Name` in a message) and `MentionMenu`, the composer's @ menu. |
+| `js/emoji-shortcodes.js` | `EmojiShortcodes`: `:tada:` → 🎉 in a message's words when it is sent. |
+| `js/local-prefs.js` | What this browser keeps per account: `LocalPrefs`, `Drafts`, `Starred` and `SavedItems`. |
+| `js/saved-panel.js`, `js/workspace-tools.js` | The Saved items dialog, and `WorkspaceTools`: Save for later, the star, Copy link, the account card and the unread count in the tab's title. |
+| `js/jump-latest.js` | `JumpToLatest`: the button over the foot of the log once you scroll up. |
 | `tests/*.test.mjs` | Node tests: the models, the sidebar, the message log, the pane, the embed, the Shared panel and pins, sharing files, GitHub links and cards, the commands and code blocks, the Members dialog, the shared composer's `enterKey` and `destroy()`, `page_wiring.test.mjs` (every id the page script looks up is in `dm.md`), and `module_classes.test.mjs`, which fails if a newer module exports anything but classes. |
 | `tests/fake-dom.mjs` | A small stand-in for the browser DOM that the pane, log, embed and composer tests run on. |
 
@@ -219,6 +226,55 @@ Both work in direct messages and group chats.
   open the conversation above or below, as the lists show them, and Ctrl/Cmd+/ opens the
   command menu. With a half-written message in the box it opens `/help` instead and leaves
   the message alone.
+
+## Guest mode
+
+A visitor who isn't signed in (Spring answers 401, 403 or 404 to `GET /api/person/get`), or
+who reaches /dm while Spring doesn't answer at all, gets the page as a guest instead of a
+"sign in" line. `messages-page.js` swaps three things, `api`, `socket` and `me`, for
+`GuestMode`'s, and the rest of the page runs unchanged.
+
+- **Who.** A random name ("Guest Otter 4821") with no roles. The tab remembers which guest it
+  is in sessionStorage (falling back to localStorage), so reloading keeps it. **New guest**
+  (the banner and the account card) makes another one in this tab; the first stays in the
+  directory, so two tabs can message each other.
+- **Where.** Everything is one JSON document in localStorage (`ocs-messages-guest:v1`):
+  people, groups, conversations, messages, reactions, read marks and shared files. Every
+  change reads it fresh and writes it back, so the browser's tabs share it, and
+  `GuestRelay` sends each frame to the other tabs through a BroadcastChannel. Nothing is
+  sent to Spring or Flask.
+- **What a guest has.** The Guest Lounge group and a direct message with the OCS Chat
+  Helper, a bot that answers with a tip (in a group, @mentioning it answers in a thread).
+  New chat finds the helper and the browser's other guests; Find or make makes and joins
+  groups. Threads, reactions, pins, replies, saved items, stars, drafts and images work as
+  for an account. In a group a guest can share files up to 512 KB each
+  (`GuestApi.MAX_FILE_BYTES`); localStorage holds only a few megabytes, and a full one fails
+  the send with `guest_storage_full`, which the composer words.
+- **What a guest doesn't have.** Calls, push notifications, Add to calendar, running code,
+  gists, the navbar bell's counts and Form groups: they need an account on Spring.
+
+## Threads and the Slack-style extras
+
+- **Threads.** Reply in thread (the speech bubble on a message) opens the thread panel beside
+  the conversation (over it on a phone). A reply is an ordinary message whose body starts
+  with `[[thread:<message id>]]`, before any reply, files or code marker, so Spring stores it
+  unchanged and everyone sees the same threads. `|channel` (the panel's "Also send to …")
+  shows it in the conversation too, with a line naming its thread. The log keeps other thread
+  replies out of the conversation and draws "N replies · Last reply …" under the message;
+  editing a reply keeps its marker. An embed doesn't show threads: a reply there is drawn in
+  the log with a note that it is one. `thread` is in `chat-reply.js`'s `ANY_MARKER_PATTERN`.
+- **@mentions.** Typing @ offers the conversation's members (`MentionMenu`); the message holds
+  plain `@Name`, which the log marks, yours more strongly.
+- **Emoji shortcodes.** `:fire:`, `:+1:` and the rest of `EmojiShortcodes.TABLE` become emoji
+  when the message is sent; the composer's 🙂 button opens its emoji panel.
+- **Kept in this browser, per account** (`local-prefs.js`, keys `ocs-messages:<uid>:…`):
+  drafts (put back when you return to a conversation; a pencil in the sidebar), starred
+  conversations (listed first, under Starred) and Saved items (Save for later on a message).
+- **Message actions.** Copy link copies `/dm?group=12&message=345`, which opens at that
+  message (in its thread when it is a reply). ↑ in an empty box edits your last message.
+- **The page.** Back-to-back messages from one person within five minutes are grouped
+  (`is-continued`), Jump to latest shows once you scroll up, the tab's title counts the
+  conversations waiting, and each sidebar section folds away (kept in localStorage).
 
 ## Embedding a conversation
 

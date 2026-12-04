@@ -229,6 +229,44 @@ function stats(settings, ctx) {
   return tiles.length ? h('div', { class: 'ocs__stats' }, tiles) : null;
 }
 
+// A testimonial: blockquote.ocs__callout, the quote as an ocs__text paragraph, the name under it.
+function quote(settings, ctx) {
+  const words = lineOf(settings, 'quote');
+  if (!words) return null;
+  const name = lineOf(settings, 'name');
+  return h('blockquote', { class: 'ocs__callout' },
+    h('p', { class: 'ocs__text', ...fieldMark(ctx, 'quote') }, words),
+    name ? h('small', fieldMark(ctx, 'name'), name) : null);
+}
+
+// Steps in order, built from the key points markup. The number is the order, so a screen reader
+// reads it, and only steps with a title count: a blank one in the middle takes no number.
+function timeline(settings, ctx) {
+  const steps = listOf(settings, 'items', ctx, 'timeline')
+    .filter((item) => lineOf(item, 'title'))
+    .map((item, index) => {
+      const when = lineOf(item, 'when');
+      const text = lineOf(item, 'text');
+      return h('div', { class: 'ocs__keypoint' },
+        h('b', { class: 'ocs__check' }, String(index + 1)),
+        h('span', null, h('strong', null, lineOf(item, 'title')), when ? h('small', null, ` · ${when}`) : null,
+          text ? h('br') : null, text));
+    });
+  return steps.length ? h('div', { class: 'ocs__keypoints' }, steps) : null;
+}
+
+// Questions that open: details and summary work without a script, so the page stays static.
+function faq(settings, ctx) {
+  const rows = listOf(settings, 'items', ctx, 'faq').map((item) => {
+    const question = lineOf(item, 'question');
+    const answer = lineOf(item, 'answer');
+    if (!question || !answer) return null;
+    return h('details', { class: 'ocs__card' }, h('summary', null, h('strong', null, question)),
+      h('p', { class: 'ocs__text' }, answer));
+  }).filter(Boolean);
+  return rows.length ? h('div', null, rows) : null;
+}
+
 const positive = (value, fallback) => (Number.isInteger(value) && value > 0 ? value : fallback);
 
 // The table field: one row per line, cells split by "|", blank lines skipped, cut to the limits,
@@ -461,6 +499,9 @@ export const contentRenderers = Object.freeze({
   team,
   code,
   divider: () => h('hr'),
+  quote,
+  timeline,
+  faq,
   embed,
   ...Object.fromEntries(LIVE_TYPES.map((type) => [type, (settings, ctx, node) => liveCard(type, settings, ctx, node)])),
 });

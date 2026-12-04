@@ -17,15 +17,23 @@ import { ComposerFiles } from './composer-files.js';
 import { readImageFile } from './dialogs.js';
 import { FileActions } from './file-actions.js';
 import { FileViewer } from './file-viewer.js';
+import { EmojiShortcodes } from './emoji-shortcodes.js';
 import { FilesMarker } from './files-model.js';
+import { MentionMenu } from './mentions.js';
 import { createMessageLog, withTexts } from './message-log.js';
 import { Reactions } from './reactions.js';
+import { SlashCommands } from './slash-commands.js';
+import { ThreadMarker } from './thread-replies.js';
 
 // What the pane says, worded for /dm. A host passes its own wording for any of these in
 // `texts`.
 // Which of the texts below a refusal from Spring shows, by the reason Spring gives. Any other failure says
 // to try again.
-const REFUSAL_TEXTS = Object.freeze({ mentor_no_direct_messages: 'refusedNoDirectMessages' });
+const REFUSAL_TEXTS = Object.freeze({
+  mentor_no_direct_messages: 'refusedNoDirectMessages',
+  // A guest's messages live in localStorage (guest-store.js), which holds a few megabytes.
+  guest_storage_full: 'guestStorageFull',
+});
 
 export const THREAD_TEXTS = Object.freeze({
   idleTitle: 'Pick a conversation',
@@ -58,6 +66,7 @@ export const THREAD_TEXTS = Object.freeze({
   gistConnect: 'Connect GitHub on your Profile to save gists:',
   gistConnectLink: 'GitHub Gist connection',
   gistFailed: 'Could not save the gist. Try again.',
+  guestStorageFull: 'This browser has no room left for guest messages. Delete a few images, or sign in.',
 });
 
 // What an open conversation with no messages says, unless the host passes `emptyState`.
@@ -75,6 +84,11 @@ export function createThread({
   readOnly = false, onSchedule = null, emptyState = null, texts = {}, formatBody = null,
   groupFiles = null, onOpenFolder = null, viewer: sharedViewer = null, linkCards = null,
   runCode = null, onCommand = () => {}, profileUrl = '/profile', onChanged = () => {},
+  // The Slack-style extras /dm turns on (an embed leaves them off): threads beside the chat
+  // (thread-panel.js), Save for later and Copy link on each message, drafts kept per
+  // conversation (local-prefs.js), and @mentions of mentionPeople().
+  threads = false, onOpenThread = null, onThreadActivity = () => {}, onSaveMessage = null, isMessageSaved = null,
+  onCopyLink = null, drafts = null, mentionPeople = null,
 }) {
   if (emptyState !== null && (typeof emptyState !== 'object' || typeof emptyState.title !== 'string')) {
     throw new TypeError('createThread: emptyState must be null or { title, hint }');
@@ -129,6 +143,8 @@ export function createThread({
   let editingReply = null; // the reply marker of the message being edited, kept on save
   let editingFiles = []; // the files the message being edited lists, kept on save
   let editingCode = null; // { language, code } of the message being edited, kept on save
+  let editingThread = null; // { parentId, alsoToChannel } of a thread reply being edited, kept on save
+  let draftTimer = null;
   let unsentFiles = null; // files already shared whose message didn't send yet
   let dragDepth = 0;
   let destroyed = false;
@@ -148,7 +164,7 @@ export function createThread({
 
   // A read-only pane shows the conversation but can't change it: no composer, and no
   // reply, edit or delete.
-  const log = createMessageLog(elements.messages, {
+  const logOptions = {
     richText, me, onEdit: beginEdit, onDelete: deleteMessage, onReply: canReply ? beginReply : null,
     onSchedule, readOnly, texts, formatBody, linkCards, runCode,
     onPin: readOnly ? null : (message, pinned) => togglePin(message, pinned),
@@ -159,7 +175,37 @@ export function createThread({
       : (language, code) => commands.saveGist(language, code, `snippet.${CodeBlocks.languageOf(language)?.extension || 'txt'}`),
     onFile: fileActions ? (action, item, control) => fileActions.handle(action, item, control) : null,
     thumbnail: fileActions ? item => fileActions.thumbnail(item) : null,
-  });
+    threads: threads && !readOnly && Boolean(onOpenThread),
+    onOpenThread: readOnly ? null : onOpenThread,
+    onThreadActivity,
+    onSave: readOnly ? null : onSaveMessage,
+    isSaved: isMessageSaved,
+    onCopyLink,
+    mentionNames: mentionPeople ? () => [...mentionPeople().map(person => person?.name), me.name] : null,
+  };
+  const log = createMessageLog(elements.messages, logOptions);
+
+  // A second log for the thread panel (thread-panel.js): it draws a thread's messages with the
+  // same buttons, and each button acts on the conversation's own copy of that message, so an
+  // edit keeps its thread and a reaction reaches both.
+  function createThreadLog(element) {
+    const own = message => log.get(message?.key) || message;
+    return createMessageLog(element, {
+      ...logOptions,
+      threads: false,
+      onOpenThread: null,
+      onReply: null,
+      onChange: () => {},
+      onThreadActivity: () => {},
+      onEdit: message => beginEdit(own(message)),
+      onDelete: (message, button) => deleteMessage(own(message), button),
+      onPin: logOptions.onPin ? (message, pinned) => togglePin(own(message), pinned) : null,
+      onReact: logOptions.onReact ? (message, reaction, on) => react(own(message), reaction, on) : null,
+      onSave: logOptions.onSave ? message => logOptions.onSave(own(message)) : null,
+      isSaved: isMessageSaved ? message => isMessageSaved(own(message)) : null,
+      onCopyLink: onCopyLink ? message => onCopyLink(own(message)) : null,
+    });
+  }
   // Pasted images go where the Image control's would, so only where that control exists.
   const composer = readOnly
     ? null
@@ -187,6 +233,10 @@ export function createThread({
     host: elements.codeHost,
     onSubmit: () => submit(),
     onClose: () => composer.focus(),
+  }) : null;
+  // Typing @ offers the people in the conversation.
+  const mentionMenu = composer && elements.commandHost && mentionPeople ? new MentionMenu({
+    composer, host: elements.commandHost, people: () => mentionPeople(), exclude: me.uid,
   }) : null;
   const commandMenu = composer && elements.commandHost ? new CommandMenu({
     composer,
@@ -303,15 +353,33 @@ export function createThread({
   }
 
   function resetEdit() {
+    const wasEditing = Boolean(editing);
     editing = null;
     editingReply = null;
     editingFiles = [];
     editingCode = null;
+    editingThread = null;
     clearReply();
     composer?.clear();
     clearImage();
     showFormMessage('');
+    // An edit borrowed the box; the conversation's draft comes back when it is done.
+    if (wasEditing) restoreDraft();
     refreshComposer();
+  }
+
+  // ── Drafts (local-prefs.js) ─────────────────────────────────────────────────────
+  // What's typed in a conversation is kept for it, and put back when you return to it.
+  function saveDraft() {
+    clearTimeout(draftTimer);
+    if (!drafts || !composer || !current || editing) return;
+    drafts.set(current.kind, current.id, composer.getHTML());
+  }
+
+  function restoreDraft() {
+    if (!drafts || !composer || !current) return;
+    const draft = drafts.get(current.kind, current.id);
+    if (draft) composer.setHTML(draft);
   }
 
   function beginEdit(message) {
@@ -327,6 +395,8 @@ export function createThread({
     // And so is its code block, which the editor can't show as text.
     const { language, code, html: words } = CodeBlocks.extractMarker(afterFiles);
     editingCode = code === null ? null : { language, code };
+    // A thread reply keeps its thread (message-log.js took the marker off its body).
+    editingThread = message.threadOf ? { parentId: message.threadOf, alsoToChannel: Boolean(message.alsoToChannel) } : null;
     composer.setHTML(words);
     showFormMessage('');
     refreshComposer();
@@ -410,8 +480,11 @@ export function createThread({
     if (sendingFiles && composerFiles?.problem()) return; // the tray says why
     const { kind, id } = current;
     const target = editing;
-    const html = composer.getHTML();
+    const typedHtml = composer.getHTML();
+    // :tada: becomes 🎉 (emoji-shortcodes.js), in the words only.
+    const html = EmojiShortcodes.replace(typedHtml);
     const reply = target ? editingReply : replyingTo;
+    const thread = target ? editingThread : null;
     const hadFocus = composer.element.contains(document.activeElement);
     pending = target ? 'edit' : 'send';
     showFormMessage('');
@@ -442,7 +515,8 @@ export function createThread({
       withCode = html ? `${html} ${url}` : url;
     }
     const withFiles = FilesMarker.add(withCode, files);
-    const outgoing = reply ? richText.addReplyMarker(withFiles, reply) : withFiles;
+    const withReply = reply ? richText.addReplyMarker(withFiles, reply) : withFiles;
+    const outgoing = thread ? ThreadMarker.add(withReply, thread.parentId, { alsoToChannel: thread.alsoToChannel }) : withReply;
     // Spring keeps a direct message to 2,000 characters, so a longer one never goes.
     if (kind === 'dm' && outgoing.length > ChatCommands.DM_MAX_LENGTH) {
       pending = null;
@@ -487,8 +561,10 @@ export function createThread({
     // The attachment and the reply went with that message; the next one starts clean.
     if (sendingImage) clearImage();
     if (reply && reply === replyingTo) clearReply();
-    // Keep anything typed while the message was sending.
-    if (composer.getHTML() === html) composer.clear();
+    // Keep anything typed while the message was sending, as the conversation's draft.
+    if (composer.getHTML() === typedHtml) composer.clear();
+    if (isOpen(kind, id)) saveDraft();
+    else drafts?.clear(kind, id);
     refreshComposer();
     // Your message comes back on the socket, but a socket that subscribed a moment ago can miss
     // it, so what the send answered goes on screen too (the log skips messages it has). Offline
@@ -501,6 +577,26 @@ export function createThread({
   function sendHtml(html) {
     composer.setHTML(html);
     submit({ asCommand: false });
+  }
+
+  // A reply in a thread, from the thread panel's own composer. Resolves '' once it is sent,
+  // or the words that say why it wasn't.
+  async function sendThreadReply(parentId, html, { alsoToChannel = false } = {}) {
+    if (!current?.loaded || readOnly) return text.sendFailed;
+    const { kind, id } = current;
+    const outgoing = ThreadMarker.add(EmojiShortcodes.replace(html), parentId, { alsoToChannel });
+    if (kind === 'dm' && outgoing.length > ChatCommands.DM_MAX_LENGTH) return text.tooLongForDm;
+    try {
+      const saved = await kinds[kind].send(id, outgoing, null);
+      if (destroyed || !isOpen(kind, id)) return '';
+      showSaved(kind, id, saved);
+      if (!socket.isConnected()) loadNew(kind, id);
+      return '';
+    } catch (error) {
+      console.warn('Messages: could not send the thread reply', error);
+      const refusal = REFUSAL_TEXTS[error?.reason];
+      return refusal ? text[refusal] : text.sendFailed;
+    }
   }
 
   // A group send answers with the chat's messages, a DM send with the saved message's event.
@@ -677,6 +773,7 @@ export function createThread({
       showFormMessage(text.waitForSave);
       return false;
     }
+    saveDraft();
     const ticket = ++openCount;
     current = { kind, id, loaded: false, catchUp: false };
     unsentFiles = null;
@@ -690,6 +787,7 @@ export function createThread({
     unseenWhileHidden = false;
     setHeading(title, subtitle);
     resetEdit();
+    restoreDraft();
     follow();
     log.showEmpty(text.loading);
     load(kind, id, ticket);
@@ -734,6 +832,7 @@ export function createThread({
   }
 
   function close() {
+    saveDraft();
     openCount += 1;
     current = null;
     early = [];
@@ -760,9 +859,11 @@ export function createThread({
     early = [];
     socket.unfollow();
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    clearTimeout(draftTimer);
     composer?.destroy();
     composerFiles?.destroy();
     commandMenu?.destroy();
+    mentionMenu?.destroy();
     codeBox?.destroy();
     fileActions?.clear();
     // A viewer the page handed in is the page's to keep.
@@ -822,14 +923,46 @@ export function createThread({
       } else if (event.key === 'Escape' && replyingTo) {
         event.preventDefault();
         clearReply();
+      } else if (event.key === 'ArrowUp' && canEditLast(event)) {
+        // Slack's ↑: in an empty box, edit your last message.
+        const last = log.lastOwnMessage();
+        if (!last) return;
+        event.preventDefault();
+        beginEdit(last);
       }
     });
+    // A draft is kept a moment after the typing stops.
+    if (drafts) {
+      composer.editor.addEventListener('input', () => {
+        clearTimeout(draftTimer);
+        draftTimer = setTimeout(saveDraft, 300);
+      });
+    }
+  }
+
+  function canEditLast(event) {
+    return !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey && !editing && !pending
+      && Boolean(current?.loaded) && composer.isEmpty() && !pendingImage && !codeBox?.hasCode()
+      && !commandMenu?.isOpen() && !mentionMenu?.isOpen();
+  }
+
+  // Runs a slash command by name, as the composer's toolbar buttons do (/code).
+  function runCommand(name) {
+    const command = SlashCommands.ALL.find(each => each.name === name);
+    if (!command || !commands || !current?.loaded || editing) return false;
+    commands.run(command, '');
+    return true;
   }
 
   close();
 
   return {
-    open, close, resume, setHeading, showMessage, destroy, togglePin,
+    open, close, resume, setHeading, showMessage, destroy, togglePin, sendThreadReply, createThreadLog, runCommand,
+    // The thread a message starts (message-log.js's thread()), for the thread panel.
+    thread: parentId => log.thread(parentId),
+    // Opens the @mention menu, as the composer's @ button does.
+    startMention: () => (current?.loaded && mentionMenu ? (mentionMenu.start(), true) : false),
+    focusComposer: () => composer?.focus(),
     current: () => (current ? { kind: current.kind, id: current.id } : null),
     // The open conversation's messages as loaded, oldest first: the Shared panel reads its
     // media, links and pins from them.
