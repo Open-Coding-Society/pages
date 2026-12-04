@@ -1,7 +1,7 @@
 export const CHALLENGES = [
   { id: 'identity-forge', title: 'Identity Forge', description: 'Create your identity, choose an avatar and make the world your own.', image: '/images/tools/accounts.png', gate: 'identity-cookie' },
-  { id: 'toolchain-trail', title: 'Toolchain Trail', description: 'Explore the tools and stations that bring your development environment to life.', image: '/images/tools/os.png', url: '/cs-pathway/toolchain-trail', gate: 'toolchain-snake' },
-  { id: 'wayfinding-world', title: 'Wayfinding World', description: 'Find your place in the community and share your story.', image: '/images/projects/onboarding/wayfinding.svg', url: '/cs-pathway/wayfinding' },
+  { id: 'toolchain-trail', title: 'Toolchain Trail', description: 'Explore the tools and stations that bring your development environment to life.', image: '/images/tools/os.png', url: '/cs-pathway/toolchain-trail', gate: 'toolchain-snake', instructions: 'Steer with WASD, arrow keys, or the touch controls. Collect five apples; hitting a wall or your tail resets the score.' },
+  { id: 'wayfinding-world', title: 'Wayfinding World', description: 'Find your place in the community and share your story.', image: '/images/projects/onboarding/wayfinding.svg', url: '/cs-pathway/wayfinding', gate: 'wayfinding-signposts', instructions: 'Walk with WASD, arrow keys, or the touch controls. Visit signposts 1 to 5 in order; a wrong one resets the score.' },
   { id: 'mission-tools', title: 'AI Review Challenge', description: 'Answer AI-generated questions about tools, files, the SDLC and teamwork to boost your score.', image: '/images/projects/onboarding/ai-review.svg', url: '/cs-pathway/mission-tools' },
   { id: 'assessment-observatory', title: 'Assessment Observatory', description: 'Explore your learning, progress and next steps.', image: '/images/toolkit-nav-buttons/grades.png', url: '/cs-pathway/assessment-observatory' },
   { id: 'game-workbench', title: 'Game Workbench', description: 'Build a game world, configure its characters and explore the code.', image: '/images/projects/onboarding/game-workbench.svg', url: '/gamebuilder/v2/', direct: true },
@@ -10,6 +10,13 @@ export const CHALLENGES = [
 
 export function challengeById(id) {
   return CHALLENGES.find(challenge => challenge.id === id);
+}
+
+/** The card's label. A game without a gate opens directly, so it has nothing to unlock. */
+export function challengeStatus(challenge, unlocked) {
+  if (challenge.direct) return 'Open builder';
+  if (!challenge.gate) return 'Open game';
+  return unlocked.includes(challenge.id) ? 'Unlocked' : 'Play to unlock';
 }
 
 export function viewerPath(id, baseurl = '') {

@@ -3,24 +3,48 @@
 The home page redirects to `/onboarding/`, the card grid for individual
 experiences, with a link to the unchanged `/cs-pathway`. Each gated experience
 declares its own gate in `js/onboarding-data.js`: Identity Forge uses its
-moving-cookie gate, and Toolchain Trail uses a Snake gate.
-Wayfinding World, AI Review Challenge and Assessment Observatory open directly
+moving-cookie gate, Toolchain Trail uses a Snake gate, and Wayfinding World uses
+a signpost maze gate.
+AI Review Challenge and Assessment Observatory open directly
 until they have their own gates. Game Workbench and UI Builder also open directly
 in the same tab. Gates are navigation aids, not skill assessments or security
 boundaries.
 
+## Front page
+
+`/onboarding/` starts with **Start your course**, then groups the cards into
+**Play** (games) and **Build** (challenges marked `direct`). Course menus come
+from `onboarding_menus` under `course:` in `_projects/systems/courses/data/<course>.yml`.
+CSSE has them first; another course joins by adding its own list, with no code
+change. Each menu names a challenge that has a gate. Winning that gate opens the
+menu's links, using the unlock `OnboardingStore` already saves.
+
+**Show all links** opens every menu until the page reloads and never changes
+saved progress. If progress can't load, every menu opens. The linked pages, top
+nav and course sidebars are never locked. Games without a gate say **Open game**.
+
+`js/onboarding-courses.js` decides which menus are open, and
+`js/onboarding-course-view.js` draws them in OCS grammar. Check the data with
+`bundle exec ruby _projects/systems/onboarding/tests/test_course_menus.rb`.
+
+## Viewer
+
 The viewer uses the shared GameRunner directly, without a notebook or iframe.
 Each `<challenge>-game.js` combines that card's CS Pathway level with its
 optional gate; `onboarding-game.js` supplies the shared runner integration.
-Identity and Toolchain gates are defined separately in
-`identity-forge-gate.js` (`IdentityForgeGate`) and `toolchain-trail-gate.js`
-(`ToolchainTrailGate`). They
+Identity, Toolchain and Wayfinding gates are defined separately in
+`identity-forge-gate.js` (`IdentityForgeGate`), `toolchain-trail-gate.js`
+(`ToolchainTrailGate`) and `wayfinding-world-gate.js` (`WayfindingWorldGate`,
+with its maze and walker in `wayfinding-maze.js`). They
 save through the engine's level-completion sequence before advancing to the
 game. If saving fails, the viewer's retry button repeats the save without
 restarting the gate. For Identity Forge, click cookies or press Space. In
 Toolchain Trail, steer the constantly moving snake with WASD, arrow keys or
 the touch controls to collect five apples. Each apple adds a segment; hitting
-a wall or the snake's body resets its score.
+a wall or the snake's body resets its score. In Wayfinding World, walk the maze
+one cell per press with the same controls and visit signposts 1 to 5 in order.
+A later signpost resets the score; walls only block, and collected signposts can
+be crossed again. A test checks that every signpost is reachable in order.
 
 The viewer uses the runner's start, pause/resume, stop, reset and fullscreen controls,
 without a level selector. The layout is dense by design, with one place per kind

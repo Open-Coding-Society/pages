@@ -300,6 +300,44 @@ blocks:
     icon: fa-minus
     category: content
     fields: []
+  quote:
+    label: Quote
+    help: A short quote with who said it, like a testimonial from a user or partner.
+    code_note: "A blockquote with ocs__callout, with the quote in an ocs__text paragraph and the name in a small line under it."
+    icon: fa-quote-left
+    category: content
+    fields:
+      - { id: quote, type: textarea, label: Quote, required: true, max: 400 }
+      - { id: name, type: text, label: Who said it, max: 80, placeholder: "Ms. Rivera, partner" }
+  timeline:
+    label: Timeline
+    help: Dated steps in order, like sprints or project milestones.
+    code_note: "A list of steps (ocs__keypoints). Each ocs__keypoint row shows the step's number in an ocs__check mark, then its title and date and its text."
+    icon: fa-timeline
+    category: content
+    fields:
+      - id: items
+        type: items
+        label: Steps
+        max_items: 12
+        item_fields:
+          - { id: when, type: text, label: Date or sprint, max: 30, placeholder: "Sprint 2" }
+          - { id: title, type: text, label: Title, required: true, max: 80 }
+          - { id: text, type: textarea, label: Text, max: 300 }
+  faq:
+    label: Questions
+    help: Questions that open to show their answers.
+    code_note: "A div of details elements with ocs__card. Each question is a summary that a visitor opens to read the answer in an ocs__text paragraph."
+    icon: fa-circle-question
+    category: content
+    fields:
+      - id: items
+        type: items
+        label: Questions
+        max_items: 12
+        item_fields:
+          - { id: question, type: text, label: Question, required: true, max: 120 }
+          - { id: answer, type: textarea, label: Answer, required: true, max: 500 }
   chat:
     label: Group chat
     help: Your group's live chat from Messages, shown on the page to the group's members.
@@ -886,5 +924,16 @@ text:
     reactionPeople: "{reaction}: {names}"
     reactionCount: "{reaction}, {count}: {names}"
     reactFailed: Could not save your reaction. Try again.
+    replyInThread: Reply in thread
+    saveMessage: Save for later
+    unsaveMessage: Remove from saved
+    copyLink: Copy link to message
+    linkCopied: Link copied
+    oneReply: 1 reply
+    manyReplies: "{count} replies"
+    lastReply: "Last reply {time}"
+    viewThread: View thread
+    inThread: "replied to a thread:"
+    guestStorageFull: This browser has no room left for guest messages. Delete a few images, or sign in.
     idleTitle: Pick a conversation
     idleHint: Or start a new chat, or find a group to join.

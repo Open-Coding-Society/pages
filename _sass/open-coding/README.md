@@ -10,6 +10,9 @@ CSS. Start with the existing classes and composition patterns. Add project CSS
 only for an exceptional visual or interaction that the shared grammar cannot
 express yet.
 
+Use `ocs__frame` to give a grid or a `<pre>` data preview a visible dashed
+boundary. Combine it with `ocs__grid ocs__grid--card` for a framed card grid.
+
 The examples are demonstrated in [`buttons.md`](../../_projects/lessons/sass/navigation/buttons.md) for buttons,
 [`grids.md`](../../_projects/lessons/sass/navigation/grids.md) for grids, and
 [`containers.md`](../../_projects/lessons/sass/navigation/containers.md) for container composition.
@@ -167,6 +170,7 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__badge`, `ocs__status`, `ocs__progress` | `$radius-pill` |
 | `ocs__popover-panel` | `overlay-panel` |
 | `ocs__bar-row`, `ocs__bar-name` | `accent-tint` on a row that opens something; `.ocs__truncate` for the name |
+| `ocs__rating`, `ocs__rating-step` | `surface` ringed in `--field-border` for each square; `accent-tint` when hovered; the steps mix the accent into the panel, and a step's count is a `$radius-pill` chip |
 
 Start a new element from these. See [`mixins/README.md`](mixins/README.md).
 

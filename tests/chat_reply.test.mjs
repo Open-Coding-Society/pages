@@ -62,5 +62,7 @@ test('excerpts and search results leave out /dm’s code blocks', () => {
 
 test('excerpts and search results leave out /dm’s pin and unpin messages', () => {
   assert.equal(stripChatMarkers('[[pin:401]]'), '');
+  assert.equal(stripChatMarkers('[[thread:401|channel]] [[reply:9|Bob|hey]] me too'), 'me too');
+  assert.equal(replyExcerpt('[[thread:401]] <p>in a thread</p>'), 'in a thread');
   assert.equal(replyExcerpt('[[unpin:g7]] '), '');
 });

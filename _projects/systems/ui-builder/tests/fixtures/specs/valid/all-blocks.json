@@ -93,6 +93,37 @@
               "hidden": false
             },
             {
+              "id": "b-quote01",
+              "type": "quote",
+              "settings": {
+                "quote": "The river map told our families when to take the other road.",
+                "name": "Ms. Rivera, school partner"
+              },
+              "hidden": false
+            },
+            {
+              "id": "b-timeline01",
+              "type": "timeline",
+              "settings": {
+                "items": [
+                  { "when": "Sprint 1", "title": "Pick the problem", "text": "We chose creek flooding near school." },
+                  { "when": "Sprint 2", "title": "Build the API", "text": "" }
+                ]
+              },
+              "hidden": false
+            },
+            {
+              "id": "b-faqlist01",
+              "type": "faq",
+              "settings": {
+                "items": [
+                  { "question": "Who is it for?", "answer": "Families who drive past the creek." },
+                  { "question": "Where does the data come from?", "answer": "Our Flask API reads the county gauge." }
+                ]
+              },
+              "hidden": false
+            },
+            {
               "id": "b-code01",
               "type": "code",
               "settings": {

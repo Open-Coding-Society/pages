@@ -59,6 +59,7 @@ async function viewer(id, { offline = false, viewerMode = true } = {}) {
       id, title: 'Challenge', description: 'Description', url: '/challenge/',
       ...(id === 'identity-forge' ? { gate: 'identity-cookie' } : {}),
       ...(id === 'toolchain-trail' ? { gate: 'toolchain-snake' } : {}),
+      ...(id === 'wayfinding-world' ? { gate: 'wayfinding-signposts', instructions: 'Visit the signposts.' } : {}),
     }),
     ResizeObserver: class { observe() {} },
     MutationObserver: class {
@@ -96,11 +97,18 @@ test('gated challenges start their own runner and report offline storage', async
 });
 
 test('ungated games do not read profile progress', async () => {
-  const env = await viewer('wayfinding-world');
+  const env = await viewer('mission-tools');
   assert.equal(env.reads, 0);
-  assert.match(env.controller.code, /wayfinding-world-game\.js/);
+  assert.match(env.controller.code, /mission-tools-game\.js/);
   assert.equal(env.element('[data-gate]').hidden, true);
   assert.equal(env.element('[data-game-reset]').hidden, true);
+});
+
+test('a locked gate shows its own instructions', async () => {
+  const env = await viewer('wayfinding-world');
+  assert.equal(env.element('[data-gate]').hidden, false);
+  assert.equal(env.element('[data-gate-instructions]').hidden, false);
+  assert.equal(env.element('[data-gate-instructions]').textContent, 'Visit the signposts.');
 });
 
 test('game messages overlay the game area, fade on their own and clear on restart', async () => {

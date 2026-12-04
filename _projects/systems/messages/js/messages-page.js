@@ -13,7 +13,10 @@ import { GitHubSource } from './github-source.js';
 import { initGroupFormation } from './group-formation.js';
 import { initFindGroup, initMembers } from './group-dialogs.js';
 import { GroupFiles } from './group-files.js';
+import { GuestMode } from './guest-mode.js';
 import { HelpDialog } from './help-dialog.js';
+import { JumpToLatest } from './jump-latest.js';
+import { Drafts, LocalPrefs, SavedItems, Starred } from './local-prefs.js';
 import { initMessageSearch } from './message-search.js';
 import { createMessagesApi } from './messages-api.js';
 import {
@@ -25,6 +28,8 @@ import { initScheduleDialog } from './schedule-dialog.js';
 import { Shortcuts } from './shortcuts.js';
 import { conversationHref, createSidebar } from './sidebar.js';
 import { createThread } from './thread.js';
+import { ThreadPanel } from './thread-panel.js';
+import { WorkspaceTools } from './workspace-tools.js';
 
 const byId = id => document.getElementById(id);
 
@@ -38,36 +43,49 @@ function createStatus() {
   };
 }
 
-async function signedInPerson(api, setStatus) {
+// The signed-in account, or null with why: 'signed-out', or 'offline' when Spring didn't answer.
+async function signedInPerson(api) {
   try {
     const person = await api.currentPerson();
-    if (person?.uid) return person;
+    if (person?.uid) return { person };
   } catch (error) {
     // No HTTP status means Spring didn't answer at all.
     if (!error.status) {
-      console.warn('Messages: Spring is unreachable', error);
-      setStatus('offline', 'is-error');
-      byId('messagesNotice').textContent = 'Messages can’t reach the server right now. Try again in a moment.';
-      return null;
+      console.warn('Messages: Spring is unreachable, so the page opens as a guest', error);
+      return { person: null, why: 'offline' };
     }
   }
-  setStatus('signed out');
-  byId('messagesSignedOut').hidden = false;
-  return null;
+  return { person: null, why: 'signed-out' };
 }
 
-// calls is the calls system's CallEntry when calls are on (dm.md makes it), or null.
+// Without a signed-in account the page opens as a guest (guest-mode.js): the same page, with
+// an api and a socket that keep everything in this browser.
 export async function startMessagesPage({ config, richText, push, calls = null }) {
-  const api = createMessagesApi(config);
   const setStatus = createStatus();
   const notice = byId('messagesNotice');
   setStatus('loading…');
 
-  const me = await signedInPerson(api, setStatus);
-  if (!me) return;
+  const springApi = createMessagesApi(config);
+  const signedIn = await signedInPerson(springApi);
+  const guest = signedIn.person ? null : GuestMode.forBrowser();
+  const api = guest ? guest.api : springApi;
+  const me = guest ? guest.me : signedIn.person;
+  // Calls and push notifications need a real account, so a guest gets neither.
+  if (guest) calls = null;
+  WorkspaceTools.showWhoIsChatting({
+    card: byId('messagesMe'), name: byId('messagesMeName'), avatar: byId('messagesMeAvatar'), status: byId('messagesMeStatus'),
+    banner: byId('messagesGuestBanner'), bannerName: byId('messagesGuestName'), bannerWhy: byId('messagesGuestWhy'),
+    newGuest: byId('messagesNewGuest'), bannerNewGuest: byId('messagesBannerNewGuest'),
+  }, me, guest, signedIn.why);
   // What Spring lets this account do here (Allowances mirrors its rules): the page offers nothing else.
   const allowed = Allowances.for(me);
   const state = { groups: [], conversations: [], active: null, query: '' };
+  // What this browser remembers for the account (local-prefs.js): drafts, stars, saved messages.
+  const prefs = new LocalPrefs({ storage: LocalPrefs.browserStorage(), account: me.uid });
+  const drafts = new Drafts({ prefs });
+  const starred = new Starred({ prefs });
+  const saved = new SavedItems({ prefs });
+  const baseTitle = document.title;
   let messageSearch = null; // set once the search box is wired up, below
   // The search box in the chat header searches the open direct message, so it is told which.
   const syncSearchScope = () => {
@@ -79,10 +97,16 @@ export async function startMessagesPage({ config, richText, push, calls = null }
   const sidebar = createSidebar({
     groupList: byId('messagesGroupList'),
     dmList: byId('messagesDmList'),
+    starredList: byId('messagesStarredList'),
+    starredSection: byId('messagesStarredSection'),
     onOpen: (kind, id) => openConversation(kind, id),
     emptyDmText: Allowances.emptyDirectMessagesText(allowed),
   });
-  const render = () => sidebar.render(state);
+  const render = () => {
+    sidebar.render({ ...state, starred: starred.keys(), drafts: drafts.keys() });
+    WorkspaceTools.showUnreadInTitle(state, baseTitle);
+  };
+  drafts.onChange = () => render();
   // "Find a conversation" narrows both lists as you type; Enter opens the first one left,
   // and Escape clears it.
   const conversationSearch = byId('messagesConversationSearch');
@@ -94,7 +118,7 @@ export async function startMessagesPage({ config, richText, push, calls = null }
     conversationSearch.addEventListener('keydown', event => {
       if (event.key === 'Enter') {
         event.preventDefault();
-        document.querySelector('#messagesGroupList a, #messagesDmList a')?.click();
+        document.querySelector('#messagesStarredList a, #messagesGroupList a, #messagesDmList a')?.click();
         return;
       }
       if (event.key !== 'Escape' || !conversationSearch.value) return;
@@ -105,7 +129,7 @@ export async function startMessagesPage({ config, richText, push, calls = null }
     });
   }
 
-  const socket = createChatSocket(config.javaWebSocketURI, { onClose: () => setStatus('disconnected', 'is-error') });
+  const socket = guest ? guest.socket : createChatSocket(config.javaWebSocketURI, { onClose: () => setStatus('disconnected', 'is-error') });
   // One GroupFiles per group, so a group's file list is fetched once and shared by the
   // thread, the files under its messages and the Shared panel's Files tab.
   const filesByGroup = new Map();
@@ -125,9 +149,23 @@ export async function startMessagesPage({ config, richText, push, calls = null }
     isMac: /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || ''),
   });
   let scheduleDialog = null; // wired up below, once the thread exists
+  let threadPanel = null; // made once the thread exists (it draws the thread's messages)
+  let jump = null; // the Jump to latest button, made with the thread
+  let tools = null; // Save for later, the star and Copy link, made once the thread exists
+  // The people an @mention can name: a group's members, or a direct message's participants.
+  const peopleInOpen = () => {
+    const item = state.active ? findItem(state.active.kind, state.active.id) : null;
+    return (state.active?.kind === 'group' ? item?.members : item?.participants) || [];
+  };
+  const openName = () => {
+    const item = state.active ? findItem(state.active.kind, state.active.id) : null;
+    if (!item) return '';
+    return state.active.kind === 'group' ? item.name : conversationLabel(item);
+  };
   const thread = createThread({
     api,
-    onSchedule: (message, opener) => scheduleDialog?.open(message, opener),
+    // A guest has no calendar: that is Spring's.
+    onSchedule: guest ? null : (message, opener) => scheduleDialog?.open(message, opener),
     socket,
     richText,
     me,
@@ -135,7 +173,19 @@ export async function startMessagesPage({ config, richText, push, calls = null }
     viewer,
     linkCards: html => githubCards.forBody(html),
     // The Shared panel's Media, Links and Pinned follow the chat while it's open.
-    onChanged: (kind, id) => panel?.refreshMessages(kind, id),
+    onChanged: (kind, id) => {
+      panel?.refreshMessages(kind, id);
+      jump?.noteChange();
+    },
+    // Slack's threads, Save for later, Copy link, drafts and @mentions.
+    threads: true,
+    onOpenThread: (parent, focusKey) => threadPanel?.open(parent, focusKey),
+    onThreadActivity: parentId => threadPanel?.refresh(parentId),
+    onSaveMessage: message => tools?.toggleSaved(message) ?? false,
+    isMessageSaved: message => Boolean(tools?.isSaved(message)),
+    onCopyLink: message => tools?.copyLink(message) ?? false,
+    drafts,
+    mentionPeople: peopleInOpen,
     runCode: (language, code) => api.runCode(language, code),
     // /dm sits at the site's root, so Profile is beside it, base path and all (a fork's /repo).
     profileUrl: new URL('profile', window.location.href).pathname,
@@ -175,6 +225,50 @@ export async function startMessagesPage({ config, richText, push, calls = null }
     onCall: (kind, id, change) => calls?.frame(kind, id, change),
   });
   calls?.attach({ link: byId('messagesCall'), notice: byId('messagesCallNotice') });
+  const page = document.querySelector('.dm');
+  threadPanel = new ThreadPanel({
+    elements: {
+      panel: byId('messagesThreadPanel'), title: byId('messagesThreadPanelTitle'), subtitle: byId('messagesThreadPanelSubtitle'),
+      log: byId('messagesThreadPanelLog'), form: byId('messagesThreadPanelForm'), send: byId('messagesThreadPanelSend'),
+      alsoSend: byId('messagesThreadPanelAlso'), alsoLabel: byId('messagesThreadPanelAlsoLabel'),
+      status: byId('messagesThreadPanelStatus'), close: byId('messagesThreadPanelClose'), menuHost: byId('messagesThreadPanelMenu'),
+    },
+    pane: thread,
+    richText,
+    conversationName: openName,
+    mentionPeople: peopleInOpen,
+    myUid: me.uid,
+    onOpenChange: open => page?.toggleAttribute('data-thread-open', open),
+  });
+  jump = new JumpToLatest({ log: byId('messagesLog'), button: byId('messagesJumpLatest') });
+
+  // Save for later, the star and Copy link (workspace-tools.js), kept in this browser.
+  tools = new WorkspaceTools({
+    elements: {
+      savedButton: byId('messagesSavedButton'), savedCount: byId('messagesSavedCount'), savedDialog: byId('savedDialog'),
+      savedList: byId('savedList'), savedStatus: byId('savedStatus'), star: byId('messagesStar'), notice,
+    },
+    saved,
+    starred,
+    richText,
+    me,
+    active: () => state.active,
+    conversationName: openName,
+    openMessage: (kind, id, messageId) => {
+      if (!openConversation(kind, id)) return false;
+      page?.setAttribute('data-dm-view', 'thread');
+      thread.showMessage(messageId);
+      return true;
+    },
+    onStarChange: () => render(),
+  });
+
+  // The composer's own buttons, beside Attach: @, emoji and a code block.
+  byId('messagesMentionButton').addEventListener('click', () => thread.startMention());
+  byId('messagesCodeButton').addEventListener('click', () => thread.runCommand('code'));
+  byId('messagesEmojiButton').addEventListener('click', () => {
+    byId('messagesForm').querySelector('.rt-emoji-toggle')?.click();
+  });
 
   const groupActions = byId('messagesGroupActions');
   const openGroup = () => (state.active?.kind === 'group' ? findItem('group', state.active.id) : null);
@@ -184,6 +278,7 @@ export async function startMessagesPage({ config, richText, push, calls = null }
   // open conversation; Members and Leave are a group's, and a class group has no Leave.
   function showGroupActions(group) {
     groupActions.classList.toggle('hidden', !state.active);
+    tools?.showStar();
     byId('messagesMembers').classList.toggle('hidden', !group);
     byId('messagesLeaveGroup').classList.toggle('hidden', !group || isClassGroup(group));
   }
@@ -236,9 +331,15 @@ export async function startMessagesPage({ config, richText, push, calls = null }
     const heading = kind === 'group'
       ? { title: item.name, subtitle: groupSubtitle(item) }
       : { title: conversationLabel(item), subtitle: 'Direct message' };
+    const switching = !(state.active?.kind === kind && state.active.id === id);
     if (!thread.open(kind, id, heading)) return false;
     state.active = { kind, id };
     notice.textContent = '';
+    // A thread belongs to its conversation.
+    if (switching) {
+      threadPanel?.close();
+      jump?.reset();
+    }
     // Opening a group clears its badge. Done here rather than in thread.js so it
     // happens once per open, matching how a DM is marked read.
     if (kind === 'group') markGroupRead(item);
@@ -256,7 +357,7 @@ export async function startMessagesPage({ config, richText, push, calls = null }
   // order after any search, read from its links so the keys and the lists never disagree.
   function startShortcuts() {
     const page = document.querySelector('.dm');
-    const sidebarOrder = () => [...document.querySelectorAll('#messagesGroupList a, #messagesDmList a')].map(link => {
+    const sidebarOrder = () => [...document.querySelectorAll('#messagesStarredList a, #messagesGroupList a, #messagesDmList a')].map(link => {
       const params = new URL(link.href, window.location.href).searchParams;
       return params.has('group') ? { kind: 'group', id: Number(params.get('group')) } : { kind: 'dm', id: Number(params.get('dm')) };
     }).filter(item => Number.isInteger(item.id));
@@ -281,6 +382,7 @@ export async function startMessagesPage({ config, richText, push, calls = null }
   }
 
   function closeConversation() {
+    threadPanel?.close();
     thread.close();
     state.active = null;
     syncSearchScope();
@@ -345,12 +447,16 @@ export async function startMessagesPage({ config, richText, push, calls = null }
     render();
   }
 
-  // ?group=<id> or ?dm=<id> opens that conversation, if it is one of yours.
+  // ?group=<id> or ?dm=<id> opens that conversation, if it is one of yours, and &message=<id>
+  // (Copy link) goes to that message.
   function openFromUrl() {
     const params = new URLSearchParams(window.location.search);
     for (const kind of ['group', 'dm']) {
       const id = Number(params.get(kind));
-      if (params.has(kind) && Number.isInteger(id) && openConversation(kind, id)) return;
+      if (params.has(kind) && Number.isInteger(id) && openConversation(kind, id)) {
+        if (params.get('message')) thread.showMessage(params.get('message'));
+        return;
+      }
     }
   }
 
@@ -468,13 +574,33 @@ export async function startMessagesPage({ config, richText, push, calls = null }
   }
   Allowances.offer(byId('messagesFindGroup'), allowed.findGroups);
   Allowances.offer(byId('messagesNewChat'), allowed.directMessages);
-  initNotifyButton({ push, button: byId('messagesNotify'), notice });
+  if (!guest) initNotifyButton({ push, button: byId('messagesNotify'), notice });
   if (conversationSearch) conversationSearch.disabled = false;
   startShortcuts();
 
+  // A guest's conversations change in this tab and the browser's others, which the bell never
+  // hears about: the lists are read again, briefly after, when any of them changes.
+  let guestRefresh = null;
+  guest?.onActivity(() => {
+    clearTimeout(guestRefresh);
+    guestRefresh = setTimeout(async () => {
+      try {
+        const [conversations, unread] = await Promise.all([api.conversations(), api.groupUnread()]);
+        const isOpen = (kind, id) => state.active?.kind === kind && state.active.id === id;
+        state.conversations = (conversations || []).map(item => (isOpen('dm', item.id) ? { ...item, unreadCount: 0 } : item));
+        state.groups.forEach(group => {
+          group.unreadCount = isOpen('group', group.id) ? 0 : Number(unread?.unreadByGroup?.[group.id] || 0);
+        });
+        render();
+      } catch (error) {
+        console.warn('Messages: could not read the guest conversations again', error);
+      }
+    }, 250);
+  });
+
   // The navbar bell's summary keeps the unread counts current, and shows conversations
-  // someone else started since the list loaded.
-  window.addEventListener('dm:unread', ({ detail }) => {
+  // someone else started since the list loaded. A guest's counts aren't Spring's.
+  if (!guest) window.addEventListener('dm:unread', ({ detail }) => {
     // A group the bell counts but the list doesn't have is one the page leaves alone.
     // The open group is marked read as messages arrive, so it never shows a count.
     const groupCounts = detail.groups || {};
@@ -500,6 +626,7 @@ export async function startMessagesPage({ config, richText, push, calls = null }
   await Promise.all([loadGroups(), loadConversations()]);
   openFromUrl();
   const connected = await socket.connect();
-  setStatus(connected ? 'connected' : 'offline', connected ? 'is-live' : 'is-error');
+  if (guest) setStatus('guest', 'is-preview');
+  else setStatus(connected ? 'connected' : 'offline', connected ? 'is-live' : 'is-error');
   thread.resume();
 }

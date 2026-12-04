@@ -59,3 +59,15 @@ test('the page asks Allowances what to offer, and no shared Messages file names 
     assert.ok(!/ROLE_MENTOR|isMentor|\.mentor\b/.test(source), `${name} checks for a mentor; ask Allowances instead`);
   }
 });
+
+test('a visitor who isn’t signed in gets the page as a guest, without what needs a real account', () => {
+  has(script, /const guest = signedIn\.person \? null : GuestMode\.forBrowser\(\);/, 'no account opens the page as a guest');
+  has(script, /const api = guest \? guest\.api : springApi;/, 'a guest’s api is the guest one');
+  has(script, /const socket = guest \? guest\.socket : createChatSocket\(/, 'a guest’s socket is the guest one');
+  has(script, /if \(guest\) calls = null;/, 'no calls for a guest');
+  has(script, /if \(!guest\) initNotifyButton\(/, 'no push notifications for a guest');
+  has(script, /onSchedule: guest \? null :/, 'no calendar for a guest');
+  has(script, /if \(!guest\) window\.addEventListener\('dm:unread'/, 'the navbar bell’s Spring counts aren’t a guest’s');
+  has(page, /id="messagesGuestBanner"[^>]*hidden/, 'the guest banner starts hidden');
+  assert.ok(!/id="messagesSignedOut"/.test(page), 'the old signed-out line is gone');
+});

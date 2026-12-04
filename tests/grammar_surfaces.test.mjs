@@ -34,6 +34,7 @@ test('the new elements are imported and built from the shared pieces', () => {
     files: ['@include surface', '@include accent-tint', '@extend .ocs__truncate'],
     menus: ['@include surface', '@include accent-tint', '@include kicker', '@extend .ocs__truncate'],
     progress: ['$radius-pill'],
+    ratings: ['@include surface', '@include accent-tint', '$radius-pill'],
   };
   for (const [name, pieces] of Object.entries(uses)) {
     assert.match(elements, new RegExp(`@import "${name}/main.scss";`), `${name} is imported`);
@@ -47,7 +48,7 @@ test('the new elements are imported and built from the shared pieces', () => {
 test('the READMEs say what each element reuses and document the mixins', () => {
   const readme = read('_sass/open-coding/README.md');
   const shared = readme.slice(readme.indexOf('### Shared pieces'), readme.indexOf('### Buttons and links'));
-  ['ocs__card', 'ocs__nav-card', 'ocs__nav-card--compact', 'ocs__file', 'ocs__menu', 'ocs__progress'].forEach((name) => {
+  ['ocs__card', 'ocs__nav-card', 'ocs__nav-card--compact', 'ocs__file', 'ocs__menu', 'ocs__progress', 'ocs__rating'].forEach((name) => {
     assert.ok(shared.includes(`\`${name}\``), `Shared pieces lists ${name}`);
   });
   const mixins = read('_sass/open-coding/mixins/README.md');

@@ -56,21 +56,54 @@ module RemovedProjectCleaner
 
   def self.clean_moved_notebooks(workspace, out)
     tracked = git_files(workspace).to_set
-    MOVED_CLASS_MANAGE_NOTEBOOKS.each do |name|
-      old_source = "_notebooks/student_toolkit/BathroomPass/#{name}.ipynb"
-      new_source = "_projects/systems/class_manage/notebooks/#{name}.ipynb"
-      output = "_posts/student_toolkit/BathroomPass/#{name}_IPYNB_2_.md"
+    moved = MOVED_CLASS_MANAGE_NOTEBOOKS.map do |name|
+      ["_notebooks/student_toolkit/BathroomPass/#{name}.ipynb",
+       "_projects/systems/class_manage/notebooks/#{name}.ipynb",
+       ["_posts/student_toolkit/BathroomPass/#{name}_IPYNB_2_.md"]]
+    end
+    moved.concat([
+      ["_notebooks/Foundation/C-github_pages/2025-08-21-github_pages_jokes.ipynb",
+       "_projects/lessons/newbies/notebooks/2025-08-21-github_pages_jokes.ipynb",
+       ["_posts/Foundation/C-github_pages/2025-08-21-github_pages_jokes_IPYNB_2_.md"]],
+      ["_posts/Foundation/C-github_pages/2023-08-23-github_pages-intro.md",
+       "_projects/lessons/newbies/index.md",
+       %w[
+         _posts/Foundation/C-github_pages/2023-08-23-github_pages-intro_csa.md
+         _posts/Foundation/C-github_pages/2023-08-23-github_pages-intro_csp.md
+         _posts/Foundation/C-github_pages/2023-08-23-github_pages-intro_csse.md
+       ]],
+      ["_notebooks/Foundation/C-github_pages/2025-12-30-about-builder-lesson.ipynb",
+       "_projects/lessons/newbies/notebooks/2025-12-30-aboutcss-builder-lesson.ipynb",
+       %w[
+         _posts/Foundation/C-github_pages/2025-12-30-about-builder-lesson_IPYNB_2_.md
+         _posts/Foundation/C-github_pages/2025-12-30-about-builder-lesson_IPYNB_2__csse.md
+         _posts/Foundation/C-github_pages/2025-12-30-about-builder-lesson_IPYNB_2__csp.md
+         _posts/Foundation/C-github_pages/2025-12-30-about-builder-lesson_csse_IPYNB_2_.md
+         _posts/Foundation/C-github_pages/2025-12-30-about-builder-lesson_csp_IPYNB_2_.md
+       ]],
+      ["_projects/lessons/newbies/notebooks/2025-12-30-about-builder-lesson.ipynb",
+       "_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb",
+       %w[
+         _posts/projects/newbies/2025-12-30-about-builder-lesson_IPYNB_2_.md
+         _posts/projects/newbies/2025-12-30-about-builder-lesson_IPYNB_2__csse.md
+         _posts/projects/newbies/2025-12-30-about-builder-lesson_IPYNB_2__csp.md
+       ]]
+    ])
+    moved.each do |old_source, new_source, outputs|
       next if File.exist?(File.join(workspace, old_source))
       next unless File.file?(File.join(workspace, new_source))
-      next unless File.file?(File.join(workspace, output))
-      next if tracked.include?(output)
 
-      _, stderr, status = Open3.capture3("git", "-C", workspace, "check-ignore", "-q", "--", output)
-      raise "git check-ignore failed for #{output}: #{stderr.strip}" if status.exitstatus > 1
-      next unless status.success?
+      outputs.each do |output|
+        next unless File.file?(File.join(workspace, output))
+        next if tracked.include?(output)
 
-      File.delete(File.join(workspace, output))
-      out.puts "🧹 Removed obsolete notebook output: #{output}"
+        _, stderr, status = Open3.capture3("git", "-C", workspace, "check-ignore", "-q", "--", output)
+        raise "git check-ignore failed for #{output}: #{stderr.strip}" if status.exitstatus > 1
+        next unless status.success?
+
+        File.delete(File.join(workspace, output))
+        out.puts "🧹 Removed obsolete notebook output: #{output}"
+      end
     end
   end
 
