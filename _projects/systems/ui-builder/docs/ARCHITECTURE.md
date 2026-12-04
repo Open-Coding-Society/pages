@@ -2,9 +2,17 @@
 layout: post
 title: UI Builder Architecture
 description: How the UI Builder stores, checks, renders and publishes student pages, what each module does, and how it's tested.
+categories: [Systems]
 permalink: /systems/ui-builder/architecture/
 show_reading_time: false
 ---
+
+## View and data source
+
+UI Builder provides an editor with an iframe preview and code view, a published
+page viewer and a gallery. The editor uses project YAML registries for blocks
+and text; page documents are stored in the browser on Flask-only sites or in
+Spring when enabled. Live blocks use their respective backend APIs.
 
 ## What it is
 
@@ -135,6 +143,30 @@ are unchanged.
   lists. The band element (`_sass/open-coding/elements/bands`) mixes its colors from theme
   variables. In every preset theme, text on every band stays above 6:1 and links above 4.5:1
   (lowest: a link on Light's card, 4.6:1, the same as on any panel).
+- **Editing on the page.** The canvas puts an Add section pill above each section (and one after
+  the last) and a toolbar on each section (Edit, Move up, Move down, Duplicate, Remove), shown on
+  hover, selection or focus, and only while the page can be edited (`render(spec, {editable})`).
+  They only report: `onAddSection({index})` and `onSectionAction({sectionId, action})` through
+  `canvas-bridge.js`, which drops anything but the five actions.
+- **Editing text in place.** In canvas mode the renderers mark the element that shows a block's
+  own text field with `data-ui-field="<field id>"`: the page header's label, title and intro, a
+  heading and its line, the Text, Callout and Card text, a card title and an image caption. An
+  empty block's placeholder carries its first field when that field is required text (Text,
+  Heading, Callout, Card). Published and exported pages never carry the mark. A double-click on a
+  marked element (`canvas-text-edit.js`) makes it editable there, starting from the stored value,
+  not the drawn one (an empty title shows "Untitled", and drawn rich text has had its links
+  re-checked). Single-line fields are `contenteditable="plaintext-only"` and keep one line; rich
+  text keeps the composer's subset (Ctrl/Cmd+B and the like work, Enter adds a `<br>`, paste is
+  plain text) and is read back through `rich-text.js` `sanitizeRichText`, as the settings panel's
+  composer does. The editing outline has no `white-space: pre-wrap`: with it, Chrome types Enter as a `"\n"` that the published page
+  collapses. A redraw reads the canvas's scroll position before it moves unchanged blocks into
+  the new tree; read after, it was already 0 and every redraw jumped to the top. Enter (Ctrl/Cmd+Enter in multi-line fields) or
+  clicking away keeps the change, Escape drops it. The canvas only reports
+  `onEditText({blockId, field, value})`; the bridge checks its shape and the editor saves it with
+  `updateSettings`, so only the block type's own fields are written, within their limits, as one
+  undo step. Only top-level text fields are edited this way: list items (buttons, key points,
+  stats) and every other field stay in the settings panel. Read-only pages (someone else holds
+  the edit lease) open no editor.
 
 ## Rendering and safety
 
@@ -223,16 +255,16 @@ are unchanged.
 |---|---|---|
 | Group chat | Messages `conversation-embed.js` `mountGroupChat` | Spring group chat: REST to send, STOMP to receive |
 | Class announcements | the same, read-only, on `<course>-announcements`, with Courses' `calendar-model.js` `extractEventMarkers` | Spring group chat |
-| Message us | `SpringPageStore.messageOwner(slug)` → `/dm?dm=<id>` | Spring DMs, owner resolved on the server |
+| Message us | `SpringPageStore.messageOwner(slug)` → `/dm?dm=<id>` | Spring DMs, owner resolved on the server; refused (`mentor_no_direct_messages`) when the owner or the visitor is a mentor |
 | Team members | `SpringPageStore.members(slug, blockId)` | names only, from the published page's group |
 | Class calendar | Courses `calendar-card.js` `createCalendarCardSection` + `mountCalendarCard` | Spring calendar; the school week when signed out |
 | Kanban board | `assets/js/kanban-board.js` `createKanbanSection` + `mountKanbanBoard` | GitHub (60 requests an hour per network, so it loads on click) |
-| Visitor feedback | `assets/js/api/microblog.js` `createPost`, and Flask's public `GET /api/microblog/page/<key>` | Flask microblog, filed under the published address |
+| Visitor feedback | `assets/js/projects/microblog/microblog.js` `createPost`, and Flask's public `GET /api/microblog/page/<key>` through `microblog-topic.js` `MicroblogTopic.latest` | Flask microblog, filed under the published address |
 | Data from your API | `api-data.js` `fetchJson` | the student's own API, without cookies |
 
 Other systems' modules load by address, and only when a page has their block: the viewer passes
-the addresses in (`conversationEmbed`, `kanban`, `calendarCard`, `calendarModel`, `microblog`),
-so no module imports across systems.
+the addresses in (`conversationEmbed`, `kanban`, `calendarCard`, `calendarModel`, `microblog`,
+`microblogTopic`), so no module imports across systems.
 
 - **Kanban and calendar.** Their owners draw a whole card with its own title and Open link. On a
   live page the block's own title waits in a plain wrapper and steps aside once the owner's card
@@ -243,9 +275,11 @@ so no module imports across systems.
   `extractEventMarkers` takes the calendar's event markers out of each message and adds one short
   line per event. An empty channel has its own words, since visitors can't post there.
 - **Visitor feedback** reads Flask's public `GET /api/microblog/page/<key>` for the topic
-  `/ui-builder/view/?page=<slug>` (`<key>` is that path turned into a key the way Flask's
-  microblog does it) and posts with `microblog.js` `createPost`. Anyone signed in to Flask can
-  post, showcase guests included; posts show first names only.
+  `/ui-builder/view/?page=<slug>` through the Microblog's `MicroblogTopic.latest` (`<key>` is that
+  path turned into a key the way Flask's microblog does it) and posts with `microblog.js`
+  `createPost`. Anyone signed in to Flask can post, showcase guests included; posts show first
+  names only, by `MicroblogTopic.firstName`, with times by `timeOf` and `timeLabel`. The list
+  loads `microblog-topic.js` itself, so if that fails only the list says so and the form works.
 - **Data from your API** reads the API once per block per view and reuses the answer from
   sessionStorage for five minutes. The viewer never reads an API on the team's own computer, even
   when the site itself runs on localhost: its saved copy shows instead. Any other API that doesn't

@@ -17,8 +17,10 @@
 export const REPLY_EXCERPT_LENGTH = 90;
 
 const REPLY_PATTERN = /^\s*\[\[reply:([^|\]]*)\|([^|\]]*)\|([^\]]*)\]\]\s*/;
-// Chat markers, which never belong in a quoted excerpt or a search result
-const ANY_MARKER_PATTERN = /\[\[(?:reply|event|lesson):[^\]]*\]\]/g;
+// Chat markers, which never belong in a quoted excerpt or a search result. /dm adds
+// [[files:…]] (shared files), [[code:…]] (a code block), [[pin:…]]/[[unpin:…]] (pins) and
+// [[thread:…]] (a reply in a thread, thread-replies.js).
+const ANY_MARKER_PATTERN = /\[\[(?:reply|event|lesson|files|code|pin|unpin|thread):[^\]]*\]\]/g;
 const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
 
 function safeDecode(value) {

@@ -2,15 +2,24 @@
 layout: post
 title: Profile Architecture
 description: How the profile settings page is built, what each module calls, and how it's tested.
+categories: [Systems]
 permalink: /systems/profile/architecture/
 show_reading_time: false
 ---
 
+## View and data source
+
+Profile is an `opencsplus` sidebar hub with OCS account, class, persona and
+connection cards. Its sidebar and course labels come from project YAML; account,
+class, persona and skill data come from Flask, with Spring adding synchronized
+account fields, course groups, Face ID and optional connections when enabled.
+When Onboarding is installed, its Profile evidence component reads saved game
+progress through Profile's Flask backend, separately from skill self-ratings.
 
 ## The page
 
-`/profile` (`pages/profile.md`) uses `layouts/profile.html`, which sits inside the
-toolkit's `aesthetihawk` layout. The layout holds:
+`/profile` is `index.md`, published as `navigation/projects/profile/index.md` and
+hosted directly in the shared `opencsplus` layout. The page holds:
 
 - the markup: the top card, then the Account, Classes, Persona, Skill check-in and
   Face ID cards, then the Gist card include. Face ID and the Gist card are built only
@@ -21,6 +30,11 @@ toolkit's `aesthetihawk` layout. The layout holds:
   builds the profile with `createProfile(createBackends({ pythonURI, javaURI,
   fetchOptions, springEnabled }))` (see Profile classes below), and calls
   `initProfilePage({ profile })`
+
+The shared sidebar reads `data/profile_sidebar.yml` by default, including on
+toolkit pages, and appends `data/mentor_sidebar.yml` for mentor view. Both
+publish under `_data/projects/profile/`. Other hubs can select their own sidebar
+with `sidebar` and `sidebar_project`.
 
 ## Modules
 
@@ -62,6 +76,8 @@ and `createProfile` picks `SpringProfile` only when there is a Spring backend.
 | `personas()`, `chosenPersonas()` | `GET /api/persona`, `GET /api/user/personas` (no choices when Flask refuses) | |
 | `choosePersona(personaId)` | `POST /api/user/persona` | |
 | `saveSkillSnapshot(snapshot)` | `POST /api/user/skill-snapshot` | |
+| `signedInAccount()` | `GET /api/id`; returns null for an unauthenticated visitor | |
+| `gameProfile()`, `updateGameProfile(fields)` | `GET` and `PUT /api/profile/game` for Onboarding; 404 means no saved game profile | |
 | `person()`, `registerFace(faceData)` | | `GET /api/person/get`, `POST /api/face/register` |
 
 A failed request rejects with the reason the page shows after "Couldn't …:", in the
@@ -91,11 +107,11 @@ Each part saves on its own, so no single Save button covers the whole page:
   session stops working once it changes.
 - Course changes run one at a time, so Spring's course groups never get a stale list.
 - Persona cards and course rows are built with `textContent`, not HTML strings.
-- The layout reads `site.spring` to decide which cards exist, and the starter reads
+- The page reads `site.spring` to decide which cards exist, and the starter reads
   `springEnabled` from `config.js` to pick the profile class. Both treat a missing
   setting as Spring on, so the cards on the page and the calls the profile makes always
   agree.
-- `config.js` and `pages/profile.md` have `regenerate: true` in their front matter.
+- `config.js` and `index.md` have `regenerate: true` in their front matter.
   Incremental builds don't notice a change to `_config.yml`, so without it they would
   keep the old `springEnabled` after `spring` changes.
 - Text that must keep an accent color is in an element preset themes don't recolor,

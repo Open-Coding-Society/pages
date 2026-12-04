@@ -38,10 +38,26 @@ the open conversation each start with a bar of the same height.
 {%- capture period_options -%}
 {%- for period in (1..5) -%}<option value="{{ period }}">Period {{ period }}</option>{%- endfor -%}
 {%- endcapture -%}
+{%- comment -%}
+  Calls (_projects/systems/calls/): a Call link in the thread header and a line while a call is
+  on, through the calls system's CallEntry. Only on a site that runs Spring with _config.yml's
+  calls.enabled set to true; otherwise none of it is on the page.
+{%- endcomment -%}
+{%- assign calls_text = nil -%}
+{%- if site.spring != false and site.calls.enabled == true -%}{%- assign calls_text = site.data.projects.calls.calls.text -%}{%- endif -%}
 
 <div class="dm">
 
-  <p class="dm__notice" id="messagesSignedOut" hidden>Sign in to see your groups and send messages.</p>
+  {%- comment -%}
+    Shown to a visitor who isn't signed in (or when Spring doesn't answer): the page opens as
+    a random guest whose conversations stay in this browser (js/guest-mode.js).
+  {%- endcomment -%}
+  <div class="dm__notice dm__guest" id="messagesGuestBanner" hidden>
+    <i class="fas fa-user-secret dm__guest-icon" aria-hidden="true"></i>
+    <p class="dm__guest-text"><b id="messagesGuestWhy"></b> you’re chatting as <strong id="messagesGuestName"></strong>. Guest messages stay in this browser, so only people using it can read them.</p>
+    <a class="ocs__btn small accent fill" href="{{ site.baseurl }}/login">Sign in</a>
+    <button type="button" class="ocs__btn small" id="messagesBannerNewGuest">New guest</button>
+  </div>
   <p class="dm__notice" id="messagesNotice" role="status"></p>
 
   <div class="dm__shell">
@@ -49,6 +65,7 @@ the open conversation each start with a bar of the same height.
     <nav class="dm__aside" aria-label="Conversations">
       <header class="dm__masthead">
         <h1 class="dm__title" id="messagesTitle">Messages</h1>
+        <button type="button" class="ocs__btn small hidden" id="messagesNotify" aria-pressed="false">Notify my phone</button>
         <span class="dm__status" id="messagesStatusPill">
           <span class="dm__status-dot" aria-hidden="true"></span>
           <span id="messagesStatus">loading…</span>
@@ -61,29 +78,59 @@ the open conversation each start with a bar of the same height.
           matchesConversationSearch). Searching inside one chat is the box in its header.
         {%- endcomment -%}
         <form class="dm__find" role="search" autocomplete="off" onsubmit="return false">
-          <input class="ocs__input" id="messagesConversationSearch" type="search" placeholder="Find a conversation" aria-label="Find a conversation by group or person" disabled>
+          <i class="fas fa-magnifying-glass dm__find-icon" aria-hidden="true"></i>
+          <input class="ocs__input" id="messagesConversationSearch" type="search" placeholder="Find a conversation  (Ctrl K)" aria-label="Find a conversation by group or person" disabled>
         </form>
-        <section class="dm__group">
+        {%- comment -%}
+          Slack's sidebar shortcuts. Saved items lists the messages saved for later
+          (js/saved-panel.js); the count is how many.
+        {%- endcomment -%}
+        <div class="dm__shortcuts">
+          <button type="button" class="dm__nav-item" id="messagesSavedButton">
+            <i class="fas fa-bookmark" aria-hidden="true"></i> Saved items <b class="dm__nav-count" id="messagesSavedCount"></b>
+          </button>
+        </div>
+        {%- comment -%}
+          Starred conversations (the star in a conversation's header) move here, above the
+          others. Hidden while nothing is starred. Each section's title folds its list away.
+        {%- endcomment -%}
+        <section class="dm__group" id="messagesStarredSection" data-section="starred" hidden>
           <div class="dm__group-head">
-            <h2 class="dm__group-title">Groups</h2>
+            <h2 class="dm__group-title"><button type="button" class="dm__group-toggle" aria-expanded="true">Starred</button></h2>
+          </div>
+          <div class="dm__list" id="messagesStarredList"></div>
+        </section>
+        <section class="dm__group" data-section="groups">
+          <div class="dm__group-head">
+            <h2 class="dm__group-title"><button type="button" class="dm__group-toggle" aria-expanded="true">Groups</button></h2>
             <button type="button" class="dm__action" id="messagesFindGroup" disabled>Find or make</button>
           </div>
           <div class="dm__list" id="messagesGroupList"></div>
         </section>
 
-        <section class="dm__group">
+        <section class="dm__group" data-section="dms">
           <div class="dm__group-head">
-            <h2 class="dm__group-title">Direct messages</h2>
+            <h2 class="dm__group-title"><button type="button" class="dm__group-toggle" aria-expanded="true">Direct messages</button></h2>
             <button type="button" class="dm__action" id="messagesNewChat" disabled>New chat</button>
           </div>
           <div class="dm__list" id="messagesDmList"></div>
         </section>
       </div>
+      {%- comment -%} Who is chatting, at the foot of the list, as in Slack. {%- endcomment -%}
+      <footer class="dm__me" id="messagesMe">
+        <abbr class="ocs__avatar dm__me-avatar" id="messagesMeAvatar" aria-hidden="true">?</abbr>
+        <div class="dm__me-text">
+          <strong class="dm__me-name" id="messagesMeName">…</strong>
+          <small class="dm__me-status" id="messagesMeStatus"></small>
+        </div>
+        <button type="button" class="dm__action hidden" id="messagesNewGuest" title="Become another guest in this tab">New guest</button>
+      </footer>
     </nav>
 
     <section class="dm__thread" aria-labelledby="messagesThreadTitle">
       <header class="dm__thread-head">
         <button type="button" class="dm__back" data-dm-back>Conversations</button>
+        <button type="button" class="dm__icon-btn dm__star hidden" id="messagesStar" aria-pressed="false" aria-label="Star this conversation" title="Star this conversation"><i class="far fa-star" aria-hidden="true"></i></button>
         <div class="dm__thread-heading">
           <h2 class="dm__thread-title" id="messagesThreadTitle">Pick a conversation</h2>
           <small class="dm__thread-subtitle" id="messagesThreadSubtitle"></small>
@@ -96,10 +143,13 @@ the open conversation each start with a bar of the same height.
         <form class="dm__search" id="messagesSearchForm" role="search" autocomplete="off" hidden>
           <input class="ocs__input" id="messagesSearch" type="search" placeholder="Search this chat" aria-label="Search this chat" disabled>
         </form>
+        {%- if calls_text %}
+        <a class="dm__action hidden" id="messagesCall"></a>
+        {%- endif %}
         <div class="dm__thread-actions hidden" id="messagesGroupActions">
-          <button type="button" class="dm__action" id="messagesMembers">Members</button>
-          <button type="button" class="dm__action" id="messagesFiles">Files</button>
-          <button type="button" class="dm__action" id="messagesLeaveGroup">Leave</button>
+          <button type="button" class="dm__action" id="messagesMembers"><i class="fas fa-user-group" aria-hidden="true"></i> Members</button>
+          <button type="button" class="dm__action" id="messagesSharedButton" title="Files, media, links and pins"><i class="fas fa-folder-open" aria-hidden="true"></i> Shared</button>
+          <button type="button" class="dm__action" id="messagesLeaveGroup"><i class="fas fa-right-from-bracket" aria-hidden="true"></i> Leave</button>
         </div>
       </header>
 
@@ -107,8 +157,35 @@ the open conversation each start with a bar of the same height.
         <p class="dm__search-status" id="messagesSearchStatus" role="status"></p>
         <div class="dm__list dm__search-results" id="messagesSearchResults"></div>
       </div>
+      {%- if calls_text %}
+      <p class="dm__notice" id="messagesCallNotice" role="status"></p>
+      {%- endif %}
 
-      <div class="dm__log" id="messagesLog" role="log" aria-live="polite" tabindex="0"></div>
+      {%- comment -%}
+        The log, and Jump to latest over its foot once you scroll up (js/jump-latest.js).
+      {%- endcomment -%}
+      <div class="dm__log-wrap">
+        <div class="dm__log" id="messagesLog" role="log" aria-live="polite" tabindex="0"></div>
+        <button type="button" class="dm__jump" id="messagesJumpLatest" hidden><i class="fas fa-arrow-down" aria-hidden="true"></i> Jump to latest</button>
+      </div>
+
+      {%- comment -%}
+        Dropping files or folders anywhere on the open conversation shares them (a group
+        chat) or attaches an image (any chat); js/composer-files.js shows this over the pane
+        while something is dragged over it and words it for the conversation.
+      {%- endcomment -%}
+      <p class="dm__drop-hint" id="messagesDropHint" aria-hidden="true"></p>
+
+      {%- comment -%}
+        Files waiting to be shared with the next message (js/attachments.js), and their
+        upload progress once Send is pressed.
+      {%- endcomment -%}
+      <div class="dm__tray" id="messagesAttachTray" hidden></div>
+
+      {%- comment -%}
+        The code box /code and /gist open (js/code-composer.js).
+      {%- endcomment -%}
+      <div class="dm__code-host" id="messagesCodeHost"></div>
 
       <div class="dm__attach-preview hidden" id="messagesImagePreview">
         <img id="messagesImageThumb" alt="Image attached to your next message">
@@ -118,34 +195,74 @@ the open conversation each start with a bar of the same height.
       {%- comment -%}
         The form is the composer's box. thread.js inserts the rich composer before the
         Cancel button; sass/_composer.scss gives it the box's whole first row and lines the
-        controls up on the right beneath it, whatever order they come in here. The attach
-        control is a <label> for a
-        visually hidden file input -- a file input cannot be restyled, and a label for it
-        is operable by keyboard and screen reader on its own. thread.js shows it only in
-        conversations that can store an image.
+        controls up on the right beneath it, whatever order they come in here. Attach opens
+        a menu (js/composer-files.js, the ocs__menu grammar) whose choices click one of the
+        visually hidden file inputs: an image in any chat, and files or a folder in a group.
+        The inputs are out of the tab order because the menu is how they are reached.
       {%- endcomment -%}
       <form class="dm__composer" id="messagesForm" autocomplete="off">
-        <span class="dm__drop-hint" id="messagesDropHint" aria-hidden="true">
-          <i class="fas fa-cloud-arrow-up" aria-hidden="true"></i>
-          Drop screenshot or image here
-        </span>
+        {%- comment -%}
+          The slash-command menu (js/command-menu.js) opens here, over the composer, when a
+          message starts with "/".
+        {%- endcomment -%}
+        <div class="dm__command-host" id="messagesCommandHost"></div>
         <button class="dm__action dm-cancel-edit" id="messagesCancelEdit" type="button" hidden>Cancel</button>
-        <span class="dm__attach hidden" id="messagesImageAttach">
-          {%- comment -%}
-            Input before label, not after: focus lands on the hidden input, and the ring
-            is drawn on the label with an adjacent-sibling selector, which only reaches
-            forwards.
-          {%- endcomment -%}
-          <input class="dm__file-input" id="messagesImage" type="file" accept="image/*">
-          <label class="dm__action dm__image-action" for="messagesImage">
-            <i class="fas fa-image" aria-hidden="true"></i> Add image
-          </label>
-        </span>
+        {%- comment -%}
+          Slack's row of tools under the text: Attach, emoji, @mention and a code block. The
+          emoji button opens the composer's own emoji panel; @ and code run the same code the
+          @ key and /code do.
+        {%- endcomment -%}
+        <div class="dm__tools" role="group" aria-label="Add to your message">
+          <div class="dm__attach" id="messagesAttach">
+            <input class="dm__file-input" id="messagesImage" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
+            <input class="dm__file-input" id="messagesFilesInput" type="file" multiple tabindex="-1" aria-hidden="true">
+            <input class="dm__file-input" id="messagesFolder" type="file" webkitdirectory multiple tabindex="-1" aria-hidden="true">
+            <button class="dm__action" id="messagesAttachButton" type="button" disabled>
+              <i class="fas fa-paperclip" aria-hidden="true"></i> Attach
+            </button>
+          </div>
+          <button class="dm__tool" id="messagesEmojiButton" type="button" aria-label="Emoji" title="Emoji"><i class="far fa-face-smile" aria-hidden="true"></i></button>
+          <button class="dm__tool" id="messagesMentionButton" type="button" aria-label="Mention someone" title="Mention someone (@)"><i class="fas fa-at" aria-hidden="true"></i></button>
+          <button class="dm__tool" id="messagesCodeButton" type="button" aria-label="Code block" title="Code block (/code)"><i class="fas fa-code" aria-hidden="true"></i></button>
+        </div>
         <button class="dm__send" id="messagesSend" type="submit" disabled>Send</button>
       </form>
       <p class="dm__form-status" id="messagesFormStatus" role="alert" hidden></p>
     </section>
 
+    {%- comment -%}
+      The thread panel (js/thread-panel.js): a message and its replies beside the conversation,
+      with a composer of its own. On a phone it covers the conversation.
+    {%- endcomment -%}
+    <aside class="dm__side" id="messagesThreadPanel" aria-labelledby="messagesThreadPanelTitle" hidden>
+      <header class="dm__side-head">
+        <div class="dm__thread-heading">
+          <h2 class="dm__thread-title" id="messagesThreadPanelTitle">Thread</h2>
+          <small class="dm__thread-subtitle" id="messagesThreadPanelSubtitle"></small>
+        </div>
+        <button type="button" class="dm__icon-btn" id="messagesThreadPanelClose" aria-label="Close thread" title="Close thread (Esc)"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+      </header>
+      <div class="dm__log dm__side-log" id="messagesThreadPanelLog" role="log" aria-live="polite" tabindex="0"></div>
+      <form class="dm__composer dm__side-composer" id="messagesThreadPanelForm" autocomplete="off">
+        <div class="dm__command-host" id="messagesThreadPanelMenu"></div>
+        <label class="dm__also"><input type="checkbox" id="messagesThreadPanelAlso"> <span id="messagesThreadPanelAlsoLabel">Also send to the conversation</span></label>
+        <button class="dm__send" id="messagesThreadPanelSend" type="submit"><i class="fas fa-paper-plane" aria-hidden="true"></i> Reply</button>
+      </form>
+      <p class="dm__form-status" id="messagesThreadPanelStatus" role="alert" hidden></p>
+    </aside>
+
+  </div>
+
+  {%- comment -%} Saved items (js/saved-panel.js). {%- endcomment -%}
+  <div class="ocs__modal hidden" id="savedDialog" role="dialog" aria-modal="true" aria-labelledby="savedTitle">
+    <div class="ocs__modal-card ocs__stack">
+      <div class="ocs__modal-header">
+        <h3 class="ocs__modal-title" id="savedTitle"><i class="fas fa-bookmark" aria-hidden="true"></i> Saved items</h3>
+        <button type="button" class="ocs__btn small" data-close aria-label="Close" data-focus>&times;</button>
+      </div>
+      <p class="ocs__text" id="savedStatus" role="status"></p>
+      <div class="ocs__stack dm__saved" id="savedList"></div>
+    </div>
   </div>
 
   <div class="ocs__modal hidden" id="newChatDialog" role="dialog" aria-modal="true" aria-labelledby="newChatTitle">
@@ -262,11 +379,11 @@ the open conversation each start with a bar of the same height.
       </div>
       <div class="ocs__table-wrap">
         <table class="ocs__table">
-          <thead><tr><th>Name</th><th>User ID</th><th>Action</th></tr></thead>
+          <thead><tr><th>Name</th><th>User ID</th><th id="membersActionHeader">Action</th></tr></thead>
           <tbody id="membersList"></tbody>
         </table>
       </div>
-      <div class="ocs__field">
+      <div class="ocs__field" id="membersAddField">
         <label class="ocs__label" for="membersSearch">Add a classmate</label>
         <input class="ocs__input" id="membersSearch" type="search" autocomplete="off" placeholder="Name or email" data-focus>
       </div>
@@ -301,28 +418,40 @@ the open conversation each start with a bar of the same height.
     </form>
   </div>
 
-  <div class="ocs__modal hidden" id="filesDialog" role="dialog" aria-modal="true" aria-labelledby="filesTitle">
-    <div class="ocs__modal-card ocs__stack">
+  {%- comment -%}
+    The Shared panel (js/conversation-panel.js): a group's Files (js/files-panel.js), and
+    any conversation's Media, Links and Pinned, in the grammar's tabs. The script fills the
+    tab bar.
+  {%- endcomment -%}
+  <div class="ocs__modal hidden" id="conversationPanel" role="dialog" aria-modal="true" aria-labelledby="conversationPanelTitle">
+    <div class="ocs__modal-card ocs__modal-card--wide ocs__stack">
       <div class="ocs__modal-header">
-        <h3 class="ocs__modal-title" id="filesTitle">Files</h3>
+        <h3 class="ocs__modal-title" id="conversationPanelTitle">Shared</h3>
         <button type="button" class="ocs__btn small" data-close aria-label="Close" data-focus>&times;</button>
       </div>
-      <div class="ocs__table-wrap hidden" id="filesTable">
-        <table class="ocs__table">
-          <thead><tr><th>File</th><th>Shared by</th><th>Action</th></tr></thead>
-          <tbody id="filesList"></tbody>
-        </table>
+      <div class="ocs__tabs">
+        <ul class="ocs__tabs-list" id="conversationPanelTabs"></ul>
       </div>
-      <form class="ocs__stack" id="filesForm">
-        <div class="ocs__field">
-          <label class="ocs__label" for="filesInput">Share a file with the group</label>
-          <input class="ocs__input" id="filesInput" type="file">
-        </div>
-        <div class="ocs__links">
-          <button type="submit" class="ocs__btn accent fill" id="filesUpload">Share file</button>
-        </div>
-      </form>
-      <p class="ocs__text" id="filesStatus" role="status"></p>
+      <div class="ocs__tabs-panels">
+        <div class="ocs__tabs-panel ocs__stack" id="conversationPanelFiles"></div>
+        <div class="ocs__tabs-panel hidden" id="conversationPanelMedia"></div>
+        <div class="ocs__tabs-panel hidden" id="conversationPanelLinks"></div>
+        <div class="ocs__tabs-panel hidden" id="conversationPanelPinned"></div>
+      </div>
+      <p class="ocs__text" id="conversationPanelStatus" role="status"></p>
+    </div>
+  </div>
+
+  {%- comment -%}
+    /help (js/help-dialog.js): the keyboard shortcuts and every slash command.
+  {%- endcomment -%}
+  <div class="ocs__modal hidden" id="helpDialog" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="ocs__modal-card ocs__modal-card--wide ocs__stack">
+      <div class="ocs__modal-header">
+        <h3 class="ocs__modal-title" id="helpTitle">Commands and keys</h3>
+        <button type="button" class="ocs__btn small" data-close aria-label="Close" data-focus>&times;</button>
+      </div>
+      <div class="ocs__stack dm__help" id="helpBody"></div>
     </div>
   </div>
 
@@ -435,7 +564,7 @@ the open conversation each start with a bar of the same height.
         page.removeAttribute('data-dm-view');
         return;
       }
-      if (event.target.closest('#messagesGroupList a, #messagesDmList a')) {
+      if (event.target.closest('#messagesStarredList a, #messagesGroupList a, #messagesDmList a')) {
         // A middle click or a modifier key opens the row in a new tab; this one stays put.
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         page.dataset.dmView = 'thread';
@@ -448,13 +577,37 @@ the open conversation each start with a bar of the same height.
         document.getElementById('findGroupDialog')?.classList.add('hidden');
       }
     }, true);
+    // Each sidebar section's title folds its list away, as in Slack; which ones are folded
+    // is kept in this browser.
+    const FOLDED = 'ocs-messages-folded';
+    let folded = [];
+    try { folded = JSON.parse(localStorage.getItem(FOLDED) || '[]'); } catch (error) { folded = []; }
+    page.querySelectorAll('.dm__group[data-section]').forEach(section => {
+      const toggle = section.querySelector('.dm__group-toggle');
+      if (!toggle) return;
+      const show = open => {
+        section.classList.toggle('is-folded', !open);
+        toggle.setAttribute('aria-expanded', String(open));
+      };
+      show(!folded.includes(section.dataset.section));
+      toggle.addEventListener('click', () => {
+        const open = toggle.getAttribute('aria-expanded') !== 'true';
+        show(open);
+        folded = open ? folded.filter(name => name !== section.dataset.section) : [...new Set([...folded, section.dataset.section])];
+        try { localStorage.setItem(FOLDED, JSON.stringify(folded)); } catch (error) { /* folding still works for this visit */ }
+      });
+    });
   }());
 </script>
 
 <script type="module">
   import { javaURI, javaWebSocketURI, pythonURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
   import * as richText from '{{ site.baseurl }}/assets/js/chat/rich-text.js';
+  import * as push from '{{ site.baseurl }}/assets/js/api/push-notifications.js';
   import { startMessagesPage } from '{{ site.baseurl }}/assets/js/projects/messages/messages-page.js';
+  {%- if calls_text %}
+  import { CallEntry } from '{{ site.baseurl }}/assets/js/projects/calls/call-entry.js';
+  {%- endif %}
 
-  startMessagesPage({ config: { javaURI, javaWebSocketURI, pythonURI, fetchOptions }, richText });
+  startMessagesPage({ config: { javaURI, javaWebSocketURI, pythonURI, fetchOptions }, richText, push{% if calls_text %}, calls: new CallEntry({ javaURI, fetchOptions, baseurl: {{ site.baseurl | jsonify }}, text: {{ calls_text | jsonify }} }){% endif %} });
 </script>

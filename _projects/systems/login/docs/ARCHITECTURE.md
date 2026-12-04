@@ -2,9 +2,17 @@
 layout: post
 title: Login Architecture
 description: How the sign-in, sign-up and logout pages and the navbar's signed-in state are built, what each part calls, and how it's tested.
+categories: [Systems]
 permalink: /systems/login/architecture/
 show_reading_time: false
 ---
+
+## View and data source
+
+Login presents sign-in, sign-up and logout pages and a site-wide navbar
+account menu. Session and account data come from Flask; when enabled, Spring
+also supplies its session and person data. The pages select backends using
+the shared site configuration.
 
 ## The system
 
@@ -42,7 +50,7 @@ and passes them to the module's start function.
 
 Each starter builds the session with `createSession(createBackends({ pythonURI, javaURI,
 fetchOptions, springEnabled }))`. That gives a `FlaskSession` on a Flask-only site and a
-`SpringSession` on a site with Spring. Profile's layout (`_projects/systems/profile/layouts/profile.html`)
+`SpringSession` on a site with Spring. Profile's page (`_projects/systems/profile/index.md`)
 also uses `createBackends`, to build its `FlaskProfile` or `SpringProfile`, so a change to
 `Backend` reaches `/profile` too.
 
@@ -62,7 +70,7 @@ parsed answer.
 | Method | `FlaskSession` | `SpringSession` adds |
 |---|---|---|
 | `signUp(account)` | `POST /api/user`; rejects with Flask's message, or "Flask signup failed (status)" | then `POST /api/person/create`, except for a guest. `spring` in the result is a promise of `{ created, error }` that never rejects, so the page shows Flask's result first |
-| `signIn(uid, password)` | `POST /api/authenticate`; resolves Flask's answer, which says whether the student must re-verify | `POST /authenticate`, then `GET /api/person/get`, at the same time as Flask; `spring` is `false` when only Spring refused |
+| `signIn(uid, password)` | `POST /api/authenticate`; resolves Flask's answer, which says whether the student must re-verify | `POST /authenticate`, then `GET /api/person/get`, at the same time as Flask; `spring` is `false` when only Spring refused. When both accept and Flask's answer has a `role_attestation`, `POST /api/person/mentor/confirm` hands it to Spring (a refusal is only logged) |
 | `signOut()` | `DELETE /api/authenticate` | then `POST /api/logout` |
 | `currentUser()` | `GET /api/id`; `null` when nobody is signed in | |
 | `springSignedIn()` | | `GET /api/person/get`; `false` when Spring refuses, rejects when it can't be reached |

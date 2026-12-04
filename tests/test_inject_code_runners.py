@@ -1,4 +1,5 @@
 import unittest
+from pathlib import Path
 
 import nbformat
 from nbconvert import MarkdownExporter
@@ -22,6 +23,59 @@ def convert(cells):
 
 
 class CodeRunnerPlacementTest(unittest.TestCase):
+    def test_about_lesson_converts_all_four_html_cells_to_visual_runners(self):
+        source = Path(__file__).resolve().parents[1] / "_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb"
+        notebook = nbformat.read(source, as_version=4)
+        challenges = [cell for cell in notebook.cells if cell.cell_type == "code"]
+        self.assertEqual(4, len(challenges))
+        for cell in challenges:
+            self.assertTrue(cell.source.startswith("%%html\n<!-- CODE_RUNNER:"))
+            self.assertEqual("html", cell.metadata.get("vscode", {}).get("languageId"))
+            self.assertNotIn("{% include", cell.source)
+            self.assertIn('<!-- NOTEBOOK_ONLY -->', cell.source)
+            self.assertIn('https://pages.opencodingsociety.com/assets/css/style.css', cell.source)
+
+        notebook = process_custom_cells(notebook, "/github/pages/about/")
+        markdown, _ = MarkdownExporter().from_notebook_node(notebook)
+        markdown = inject_code_runners(markdown, notebook, {"permalink": "/github/pages/about/"})
+        self.assertEqual(4, markdown.count("{% include runners/html.html"))
+        self.assertNotIn("{% include runners/ui.html", markdown)
+        self.assertIn("container.textContent = 'Flags load from ' + http_source + '\\n\\n'", markdown)
+        for index in range(4):
+            code = markdown.split(f"{{% capture code{index} %}}", 1)[1].split("{% endcapture %}", 1)[0]
+            self.assertNotIn("NOTEBOOK_ONLY", code)
+            self.assertNotIn("https://pages.opencodingsociety.com/assets/css/style.css", code)
+
+    def test_notebook_only_line_is_removed_only_from_html_runner_code(self):
+        marked = '<!-- NOTEBOOK_ONLY --> <link rel="stylesheet" href="notebook.css">'
+        normal = '<link rel="stylesheet" href="example.css">'
+        cell = nbformat.v4.new_code_cell(
+            f"%%html\n<!-- CODE_RUNNER: Example -->\n  {marked}\n{normal}\n<div>Example</div>"
+        )
+        markdown = convert([cell])
+        code = markdown.split("{% capture code0 %}", 1)[1].split("{% endcapture %}", 1)[0]
+        source = markdown.split("{% capture source0 %}", 1)[1].split("{% endcapture %}", 1)[0]
+        self.assertNotIn(marked, code)
+        self.assertIn(normal, code)
+        self.assertIn("<div>Example</div>", code)
+        self.assertIn(marked, source)
+
+    def test_aboutcss_lesson_converts_css_examples_to_html_runners(self):
+        source = Path(__file__).resolve().parents[1] / "_projects/lessons/newbies/notebooks/2025-12-30-aboutcss-builder-lesson.ipynb"
+        notebook = nbformat.read(source, as_version=4)
+        challenges = [cell for cell in notebook.cells if cell.cell_type == "code"]
+        self.assertEqual(4, len(challenges))
+        for cell in challenges:
+            self.assertTrue(cell.source.startswith("%%html\n<!-- CODE_RUNNER:"))
+            self.assertEqual("html", cell.metadata.get("vscode", {}).get("languageId"))
+
+        notebook = process_custom_cells(notebook, "/github/pages/aboutcss/")
+        markdown, _ = MarkdownExporter().from_notebook_node(notebook)
+        markdown = inject_code_runners(markdown, notebook, {"permalink": "/github/pages/aboutcss/"})
+        self.assertEqual(4, markdown.count("{% include runners/html.html"))
+        self.assertNotIn("{% include runners/ui.html", markdown)
+        self.assertIn("container.style.gridTemplateColumns = 'repeat(auto-fill, minmax(200px, 1fr))'", markdown)
+
     def test_a_fence_in_a_markdown_cell_stays_a_snippet_and_takes_no_runner(self):
         markdown = convert([
             nbformat.v4.new_markdown_cell(f"Before\n\n{SNIPPET}"),

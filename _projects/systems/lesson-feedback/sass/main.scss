@@ -1,25 +1,27 @@
-// Styles for lesson feedback (_projects/systems/lesson-feedback/).
+// Layout for lesson feedback (_projects/systems/lesson-feedback/). No colors: the
+// rating squares and the chart's steps are the grammar's ocs__rating element
+// (_sass/open-coding/elements/ratings/), and everything else uses the theme tokens,
+// so both follow the student's theme.
 //
 // The build copies this folder to _sass/projects/lesson-feedback/, and
 // _sass/projects/_all.scss pulls it into the site-wide stylesheet, so every
-// selector is scoped: the Ratings tab under #microblog-ratings-panel, the Teacher
-// Dashboard's summary under .lesson-summary. The submission step inside Submit
-// Assignment keeps the .rating-* styles from _sass/open-coding/lesson-player.scss.
+// selector is scoped: the forms under [data-lesson-feedback], the Teacher
+// Dashboard's summary under .lesson-summary.
+//
+// The project Makefile also compiles this file on its own, as
+// assets/css/projects/lesson-feedback/main.scss, without the site stylesheet's
+// imports, so it imports the mixins it uses (surface) itself.
 
-// ---- Ratings tab: the lesson step on the green microblog panel (matches the PM's mockup)
+@import "open-coding/mixins/variables";
+@import "open-coding/mixins/panel";
 
-$panel-ink: #ffffff;
-$panel-muted: #d1d5db;
-$panel-line: rgba(255, 255, 255, 0.25);
-$panel-field: rgba(255, 255, 255, 0.08);
-$feedback-accent: #f2c14e;
-$feedback-accent-ink: #1d2a22;
-$focus-ring: #3b82f6;
+// ---- The lesson step (Ratings tab) and the submission step (Submit Assignment)
 
 #microblog-ratings-panel {
   margin-top: 0.75rem;
-  color: $panel-ink;
+}
 
+[data-lesson-feedback] {
   .ocs__stack {
     display: grid;
     gap: 0.75rem;
@@ -27,121 +29,24 @@ $focus-ring: #3b82f6;
 
   .ocs__text {
     margin: 0;
-    font-size: 0.92rem;
-    color: $panel-ink;
-  }
-
-  .rating-group {
-    display: grid;
-    gap: 0.25rem;
-    margin: 0;
-  }
-
-  .rating-label {
-    color: $panel-ink;
-    font-weight: 700;
-  }
-
-  .rating-question,
-  .rating-scale-hint,
-  small {
-    color: $panel-muted;
-  }
-
-  .rating-option {
-    position: relative;
-    border: 1px solid $panel-line;
-    border-radius: 8px;
-    background: transparent;
-    color: $panel-ink;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .rating-option:has(input:checked) {
-    background: $feedback-accent;
-    border-color: $feedback-accent;
-    color: $feedback-accent-ink;
-  }
-
-  .rating-option:has(input:disabled) {
-    cursor: not-allowed;
-    opacity: 0.85;
-  }
-
-  .rating-option:focus-within {
-    outline: 2px solid $focus-ring;
-    outline-offset: 2px;
-  }
-
-  .rating-locked-note {
-    color: $feedback-accent;
-  }
-
-  .ocs__label {
-    color: $panel-ink;
-    font-weight: 700;
   }
 
   textarea.ocs__input {
     min-height: 56px;
-    border: 1px solid $panel-line;
-    border-radius: 6px;
-    background: $panel-field;
-    color: $panel-ink;
     resize: vertical;
   }
 
-  .ocs__btn.accent.fill {
-    background: $feedback-accent;
-    border-color: $feedback-accent;
-    color: $feedback-accent-ink;
-    font-weight: 700;
-  }
-
-  [aria-invalid="true"] {
-    outline: 2px solid $feedback-accent;
-    outline-offset: 4px;
-    border-radius: 6px;
+  textarea[aria-invalid="true"] {
+    outline: 2px solid var(--pref-accent-color);
+    outline-offset: 2px;
   }
 }
 
 // ---- Teacher Dashboard: the Lesson Summary chart (lesson-feedback-summary.js)
 //
-// A diverging scale: red for 1-2, gray for the neutral 3, blue for 4-5. The steps
-// passed the dataviz palette checks for each theme (lightness band, chroma, CVD and
-// normal-vision separation); the contrast warning is why every segment has a hover
-// label and the card has a table view. Text inside a fill is white or near-black by
-// the fill's luminance.
-
-$summary-dark: (1: #e66767, 2: #a8403f, 3: #55544f, 4: #2e60a1, 5: #4a92ec);
-$summary-light: (1: #b33433, 2: #e87472, 3: #d9d8d3, 4: #5598e7, 5: #1c5cab);
-$summary-dark-ink: (1: #0b0b0b, 2: #ffffff, 3: #ffffff, 4: #ffffff, 5: #0b0b0b);
-$summary-light-ink: (1: #ffffff, 2: #0b0b0b, 3: #0b0b0b, 4: #0b0b0b, 5: #ffffff);
-
-.lesson-summary {
-  @each $value, $fill in $summary-dark {
-    --lesson-summary-v#{$value}: #{$fill};
-    --lesson-summary-ink-v#{$value}: #{map-get($summary-dark-ink, $value)};
-  }
-
-  &.lesson-summary--light {
-    @each $value, $fill in $summary-light {
-      --lesson-summary-v#{$value}: #{$fill};
-      --lesson-summary-ink-v#{$value}: #{map-get($summary-light-ink, $value)};
-    }
-  }
-
-  @each $value, $fill in $summary-dark {
-    .lesson-summary--v#{$value} {
-      background: var(--lesson-summary-v#{$value});
-
-      b {
-        color: var(--lesson-summary-ink-v#{$value});
-      }
-    }
-  }
-}
+// Each segment and legend swatch is an ocs__rating-step: one accent ramp, faint for
+// 1 Poor to full for 5 Excellent, from the theme. Every segment also has a hover
+// label and the card has a table view, so nothing depends on color alone.
 
 .lesson-summary__chart {
   position: relative;
@@ -229,7 +134,7 @@ $summary-light-ink: (1: #ffffff, 2: #0b0b0b, 3: #0b0b0b, 4: #0b0b0b, 5: #ffffff)
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  border-right: 2px solid var(--panel, transparent);
+  border-right: 2px solid var(--panel);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   cursor: default;
@@ -254,14 +159,11 @@ $summary-light-ink: (1: #ffffff, 2: #0b0b0b, 3: #0b0b0b, 4: #0b0b0b, 5: #ffffff)
 }
 
 .lesson-summary__tooltip {
+  @include surface($radius: 6px, $padding: 0.3rem 0.5rem, $border: var(--field-border, var(--ui-border)));
   position: absolute;
   z-index: 2;
   margin: 0;
-  padding: 0.3rem 0.5rem;
   transform: translate(-50%, calc(-100% - 6px));
-  border-radius: 6px;
-  background: var(--panel, #0b1220);
-  border: 1px solid rgba(127, 127, 127, 0.5);
   font-size: 0.8rem;
   white-space: nowrap;
   pointer-events: none;

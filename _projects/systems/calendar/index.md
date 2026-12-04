@@ -2,7 +2,7 @@
 title: Calendar
 permalink: /student/calendar
 tailwind: true
-layout: aesthetihawk
+layout: opencsplus
 active_tab: calendar
 ---
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.0/main.min.css">
@@ -281,6 +281,9 @@ active_tab: calendar
                 {% for doc in site.data.topics_catalog %}<option value="{{ doc.url | relative_url | escape }}">{{ doc.title | escape }}</option>
                 {% endfor %}
             </datalist>
+            <label for="editAlertDays" id="editAlertLabel" class="calendar-event-modal-label">Ticker alert:</label>
+            <p id="editAlertDisplay" class="calendar-event-modal-field calendar-event-modal-display"></p>
+            <input type="text" id="editAlertDays" inputmode="numeric" class="calendar-event-modal-field issue-form-date-hidden" data-max-days="{{ site.calendar_ticker.alert_limit_days | default: 30 }}" placeholder="Days before the event, or blank for the default" autocomplete="off">
             <label for="editPriority" class="calendar-event-modal-label">Priority:</label>
             <select id="editPriority" disabled class="calendar-event-modal-field">
                 <option value="P0">P0 - Critical</option>
@@ -358,6 +361,8 @@ active_tab: calendar
 <script type="module">
     import { javaURI, fetchOptions } from '{{site.baseurl}}/assets/js/api/config.js';
     import { normalizeDocUrl, splitLinkedDoc, joinLinkedDoc, readDocLaunchParams } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarDocLinks.js';
+    import { CalendarSafeHtml } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarSafeHtml.js';
+    import { CalendarAlerts } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarAlerts.js';
 
     // ─── Auth helpers ───────────────────────────────────────────────
     let javaAuthenticated = true;
@@ -483,12 +488,12 @@ active_tab: calendar
             const level = levelMatch ? levelMatch[1].trim() : 'CS Pathway';
             return `<li class="calendar-cs-pathway-task">
                 <div class="calendar-cs-pathway-task-meta">
-                    <span class="calendar-cs-pathway-task-priority priority-${String(priority).toLowerCase()}">${priority}</span>
-                    <span class="calendar-cs-pathway-task-date">${due}</span>
-                    <span class="calendar-cs-pathway-task-level">${level}</span>
+                    <span class="calendar-cs-pathway-task-priority priority-${CalendarSafeHtml.escape(String(priority).toLowerCase())}">${CalendarSafeHtml.escape(priority)}</span>
+                    <span class="calendar-cs-pathway-task-date">${CalendarSafeHtml.escape(due)}</span>
+                    <span class="calendar-cs-pathway-task-level">${CalendarSafeHtml.escape(level)}</span>
                 </div>
-                <strong class="calendar-cs-pathway-task-title">${task.title || 'Untitled task'}</strong>
-                <p class="calendar-cs-pathway-task-desc">${(task.description || ext.description || '').replace(/\n/g, '<br>')}</p>
+                <strong class="calendar-cs-pathway-task-title">${CalendarSafeHtml.escape(task.title || 'Untitled task')}</strong>
+                <p class="calendar-cs-pathway-task-desc">${CalendarSafeHtml.clean((task.description || ext.description || '').replace(/\n/g, '<br>'))}</p>
             </li>`;
         }).join('');
     }
@@ -985,6 +990,28 @@ active_tab: calendar
             document.getElementById('editDocDisplay').style.display = editable ? 'none' : 'block';
             document.getElementById('editDocUrl').style.display = editable ? 'block' : 'none';
         }
+        // The ticker alert: how many days before its date the course home's ticker shows the event.
+        // Breaks never show on the ticker, so a break's window leaves the field out.
+        let alertFieldShown = true;
+        function showAlert(days) {
+            document.getElementById('editAlertDisplay').textContent = CalendarAlerts.describe(days);
+            document.getElementById('editAlertDays').value = days === null ? '' : String(days);
+        }
+        function setAlertFieldShown(shown) {
+            alertFieldShown = shown;
+            document.getElementById('editAlertLabel').style.display = shown ? '' : 'none';
+            setAlertFieldEditable(false);
+        }
+        function setAlertFieldEditable(editable) {
+            document.getElementById('editAlertDisplay').style.display = alertFieldShown && !editable ? 'block' : 'none';
+            document.getElementById('editAlertDays').style.display = alertFieldShown && editable ? 'block' : 'none';
+        }
+        // The description's own text, its linked doc and its ticker alert (each has its own field).
+        function descriptionParts(description) {
+            const { body: text, docUrl } = splitLinkedDoc(description, window.location.origin);
+            const { body, days } = CalendarAlerts.split(text);
+            return { body, docUrl, days };
+        }
         // Accepts a doc picked from the list, a pasted link, or a doc title typed in full.
         // Returns '' for no doc and null for text that is not a link.
         function readDocInput() {
@@ -1200,13 +1227,13 @@ active_tab: calendar
                 const assignedLabel = (() => {
                     try {
                         if (Array.isArray(issue.assignedGroupLabels) && issue.assignedGroupLabels.length) {
-                            return `<div class="issue-assigned-groups">📍 ${issue.assignedGroupLabels.join(', ')}</div>`;
+                            return `<div class="issue-assigned-groups">📍 ${CalendarSafeHtml.escape(issue.assignedGroupLabels.join(', '))}</div>`;
                         }
                         if (issue.assignedGroups) {
                             const ag = typeof issue.assignedGroups === 'string' ? JSON.parse(issue.assignedGroups) : issue.assignedGroups;
                             if (Array.isArray(ag) && ag.length) {
                                 const labels = ag.map(id => (window.allGroupsById && window.allGroupsById[String(id)]) || String(id));
-                                return `<div class="issue-assigned-groups">📍 ${labels.join(', ')}</div>`;
+                                return `<div class="issue-assigned-groups">📍 ${CalendarSafeHtml.escape(labels.join(', '))}</div>`;
                             }
                         }
                     } catch (e) { }
@@ -1265,13 +1292,13 @@ active_tab: calendar
                             const assignedLabelInner = (() => {
                                 try {
                                     if (Array.isArray(issue.assignedGroupLabels) && issue.assignedGroupLabels.length) {
-                                        return `<div class="issue-assigned-groups">📍 ${issue.assignedGroupLabels.join(', ')}</div>`;
+                                        return `<div class="issue-assigned-groups">📍 ${CalendarSafeHtml.escape(issue.assignedGroupLabels.join(', '))}</div>`;
                                     }
                                     if (issue.assignedGroups) {
                                         const ag = typeof issue.assignedGroups === 'string' ? JSON.parse(issue.assignedGroups) : issue.assignedGroups;
                                         if (Array.isArray(ag) && ag.length) {
                                             const labels = ag.map(id => (window.allGroupsById && window.allGroupsById[String(id)]) || String(id));
-                                            return `<div class="issue-assigned-groups">📍 ${labels.join(', ')}</div>`;
+                                            return `<div class="issue-assigned-groups">📍 ${CalendarSafeHtml.escape(labels.join(', '))}</div>`;
                                         }
                                     }
                                 } catch (e) { }
@@ -1701,28 +1728,28 @@ active_tab: calendar
                         const title = event.title || '';
                         const groupName = ext.groupName || '';
                         let html = '<div class="fc-event-appointment">';
-                        if (individual) html += '<div class="fc-event-individual">' + individual + '</div>';
-                        html += '<div class="fc-event-title-custom">' + title + '</div>';
-                        if (groupName) html += '<div class="fc-event-group">' + groupName + '</div>';
+                        if (individual) html += '<div class="fc-event-individual">' + CalendarSafeHtml.escape(individual) + '</div>';
+                        html += '<div class="fc-event-title-custom">' + CalendarSafeHtml.escape(title) + '</div>';
+                        if (groupName) html += '<div class="fc-event-group">' + CalendarSafeHtml.escape(groupName) + '</div>';
                         html += '</div>';
                         return { html };
                     }
                     if (isIssue && !isBreak) {
                         let html = '<div class="fc-event-issue">';
                         const titleText = (event.title || 'Issue').replace(/^Issue:\s*/, '');
-                        html += '<div class="fc-event-title-custom" title="' + titleText + '" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' + titleText + '</div>';
-                        if (ext.author) html += '<div class="fc-event-individual">' + ext.author + '</div>';
+                        html += '<div class="fc-event-title-custom" title="' + CalendarSafeHtml.escape(titleText) + '" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">' + CalendarSafeHtml.escape(titleText) + '</div>';
+                        if (ext.author) html += '<div class="fc-event-individual">' + CalendarSafeHtml.escape(ext.author) + '</div>';
                         // Show assigned groups if available (use lookup map if present)
                                 try {
                                     if (Array.isArray(ext.assignedGroupLabels) && ext.assignedGroupLabels.length) {
-                                        html += '<div class="fc-event-group">' + ext.assignedGroupLabels.join(', ') + '</div>';
+                                        html += '<div class="fc-event-group">' + CalendarSafeHtml.escape(ext.assignedGroupLabels.join(', ')) + '</div>';
                                     } else {
                                         const agRaw = ext.assignedGroups || event.assignedGroups || null;
                                         if (agRaw) {
                                             const ag = typeof agRaw === 'string' ? JSON.parse(agRaw) : agRaw;
                                             if (Array.isArray(ag) && ag.length) {
                                                 const labels = ag.map(id => (window.allGroupsById && window.allGroupsById[String(id)]) || String(id));
-                                                html += '<div class="fc-event-group">' + labels.join(', ') + '</div>';
+                                                html += '<div class="fc-event-group">' + CalendarSafeHtml.escape(labels.join(', ')) + '</div>';
                                             }
                                         }
                                     }
@@ -1753,9 +1780,11 @@ active_tab: calendar
                     document.getElementById('eventTitle').textContent = displayTitle;
                     // Edit mode reads the title from this field, so it must hold the event's title
                     document.getElementById('editTitle').textContent = displayTitle;
-                    const { body, docUrl } = splitLinkedDoc(currentEvent.extendedProps.description, window.location.origin);
-                    document.getElementById('editDescription').innerHTML = slackToHtml(body);
+                    const { body, docUrl, days } = descriptionParts(currentEvent.extendedProps.description);
+                    document.getElementById('editDescription').innerHTML = CalendarSafeHtml.clean(slackToHtml(body));
                     showLinkedDoc(docUrl);
+                    showAlert(days);
+                    setAlertFieldShown(!isBreak);
                     document.getElementById('editDateDisplay').textContent = formatDisplayDate(currentEvent.start);
                     document.getElementById('editDate').value = formatDate(currentEvent.start);
                     document.getElementById("editPriority").value = currentEvent.extendedProps.priority || "P2";
@@ -1836,6 +1865,7 @@ active_tab: calendar
             document.getElementById("editEventType").disabled = true;
             document.getElementById("editGroupName").disabled = true;
             setDocFieldEditable(false);
+            setAlertFieldEditable(false);
         }
         function closeModal() {
             leaveEditMode();
@@ -1875,6 +1905,9 @@ active_tab: calendar
             selectEventGroup('');
             showLinkedDoc(docUrl);
             setDocFieldEditable(true);
+            showAlert(null);
+            setAlertFieldShown(true);
+            setAlertFieldEditable(true);
             document.getElementById('editDateDisplay').textContent = formatDisplayDate(date);
             document.getElementById('editDate').value = formatDate(date);
             document.getElementById('editDateDisplay').style.display = pickDate ? 'none' : 'block';
@@ -1921,9 +1954,20 @@ active_tab: calendar
                 alert("Linked Doc must be a doc from the list or a web link (https://...).");
                 return null;
             }
+            // The box stops at calendar_ticker's alert_limit_days, as far ahead as the ticker looks for alerts.
+            // A break's box is hidden, so whatever line its description already has is kept as it is.
+            const alertBox = document.getElementById('editAlertDays');
+            let alertDays;
+            try {
+                alertDays = CalendarAlerts.parse(alertBox.value, alertFieldShown ? Number(alertBox.dataset.maxDays) : CalendarAlerts.MAX_DAYS);
+            } catch (error) {
+                alert(`${error.message} Leave it blank to use the default.`);
+                return null;
+            }
             const form = {
                 title: document.getElementById("editTitle").textContent.trim(),
-                description: joinLinkedDoc(document.getElementById("editDescription").innerHTML, docUrl),
+                // The alert line goes before the doc line, which stays last.
+                description: joinLinkedDoc(CalendarAlerts.join(CalendarSafeHtml.editorHtml(document.getElementById("editDescription")), alertDays), docUrl),
                 date: document.getElementById("editDate").value,
                 priority: document.getElementById("editPriority").value,
                 type: document.getElementById("editEventType").value,
@@ -2032,8 +2076,9 @@ active_tab: calendar
                 document.getElementById("editGroupName").disabled = false;
             }
             setDocFieldEditable(true);
-            // Edit the raw text; the linked doc has its own field
-            document.getElementById("editDescription").innerHTML = splitLinkedDoc(currentEvent.extendedProps.description, window.location.origin).body;
+            setAlertFieldEditable(true);
+            // Edit the raw text; the linked doc and the ticker alert have their own fields
+            document.getElementById("editDescription").innerHTML = CalendarSafeHtml.clean(descriptionParts(currentEvent.extendedProps.description).body);
             document.getElementById("editTitle").focus();
         };
 
@@ -2056,7 +2101,7 @@ active_tab: calendar
         document.getElementById("makeBreakButton").onclick = function () {
             const breakDate = document.getElementById("editDate").value;
             const breakTitle = document.getElementById("editTitle").innerHTML.trim();
-            const breakDescription = document.getElementById("editDescription").innerHTML;
+            const breakDescription = CalendarSafeHtml.editorHtml(document.getElementById("editDescription"));
             if (!breakDate) { alert("Please select a date for the break!"); return; }
             if (!breakTitle) { alert("Please enter a name for the break!"); return; }
             if (isBreakDay(breakDate)) { alert(`There is already a break on that date.`); return; }
@@ -2812,11 +2857,15 @@ active_tab: calendar
         const inlineCodes = [];
         processed = processed.replace(/`([^`]+)`/g, (m, c) => { inlineCodes.push(c); return `%%IC${inlineCodes.length-1}%%`; });
         const links = [];
-        processed = processed.replace(/<((https?|ftp|mailto):[^|>]+)(?:\|([^>]+))?>/g, (m, url, p, t) => { links.push({url, linkText: t || url}); return `%%LK${links.length-1}%%`; });
+        // A link stops at its first "<" as well as its ">": without that, a description full of links
+        // that never close is read to the end again from every "<http:".
+        processed = processed.replace(/<((https?|ftp|mailto):[^|<>]+)(?:\|([^<>]+))?>/g, (m, url, p, t) => { links.push({url, linkText: t || url}); return `%%LK${links.length-1}%%`; });
         processed = processed.replace(/(\*)([^*]+)\1/g, '<strong>$2</strong>').replace(/(_)([^_]+)\1/g, '<em>$2</em>').replace(/(~)([^~]+)\1/g, '<del>$2</del>');
-        processed = processed.replace(/%%CB(\d+)%%/g, (m, i) => `<pre><code>${escapeHtml(codeBlocks[i])}</code></pre>`);
-        processed = processed.replace(/%%IC(\d+)%%/g, (m, i) => `<code>${escapeHtml(inlineCodes[i])}</code>`);
-        processed = processed.replace(/%%LK(\d+)%%/g, (m, i) => { const l = links[i]; return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener">${escapeHtml(l.linkText)}</a>`; });
+        // A description can say "%%LK0%%" itself. A placeholder with no code or link behind it stays as
+        // typed: looking up a link that isn't there used to throw, so the event's window never opened.
+        processed = processed.replace(/%%CB(\d+)%%/g, (m, i) => codeBlocks[i] === undefined ? m : `<pre><code>${escapeHtml(codeBlocks[i])}</code></pre>`);
+        processed = processed.replace(/%%IC(\d+)%%/g, (m, i) => inlineCodes[i] === undefined ? m : `<code>${escapeHtml(inlineCodes[i])}</code>`);
+        processed = processed.replace(/%%LK(\d+)%%/g, (m, i) => { const l = links[i]; if (!l) return m; return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener">${escapeHtml(l.linkText)}</a>`; });
         return processed.replace(/\n/g, '<br>');
     }
     function escapeHtml(s) { return s ? s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;") : ''; }

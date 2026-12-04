@@ -1,5 +1,5 @@
 <!-- Reusable UI Runner Component -->
-<div class="ui-runner-container" id="ui-runner-{{ include.runner_id }}" data-storage-key="{{ page.permalink | replace: '/', '_' }}_{{ include.runner_id }}">
+<div class="ui-runner-container" id="ui-runner-{{ include.runner_id }}" data-default-code="{{ include.code | jsonify | escape }}" data-storage-key="{{ page.permalink | replace: '/', '_' }}_{{ include.runner_id }}">
   {% include runners/fragments/challenge-box.html challenge=include.challenge %}
 
   {% capture ui_runner_top_controls %}
@@ -33,7 +33,7 @@ import { BaseRunner, UiExecutor } from '{{ site.baseurl }}/assets/js/pages/runne
   const container = document.getElementById('ui-runner-{{ include.runner_id }}');
   if (!container) return;
   
-  const defaultCode = `{{ include.code }}`.trim();
+  const defaultCode = JSON.parse(container.dataset.defaultCode || "\"\"").trim();
   const autostart = "{{ include.autostart | default: 'false' }}" === "true";
   const editorHeight = "{{ include.editor_height | default: include.height }}";
   const outputHeight = "{{ include.output_height }}";

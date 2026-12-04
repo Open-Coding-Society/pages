@@ -8,11 +8,33 @@
 // reached through `richText`); an image pasted into the composer is attached like one
 // picked with the Image control or dropped on the composer.
 import { classifyDmEvent, classifyGroupEvent, dmMessage, groupMessage } from './messages-model.js';
-import { createMessageLog, fillText, withTexts } from './message-log.js';
-import { readImageFile, saveFile } from './dialogs.js';
+import { ChatCommands } from './chat-commands.js';
+import { CodeBlocks } from './code-model.js';
+import { CodeComposer } from './code-composer.js';
+import { CommandMenu } from './command-menu.js';
+import { Conversation } from './conversation-model.js';
+import { ComposerFiles } from './composer-files.js';
+import { readImageFile } from './dialogs.js';
+import { FileActions } from './file-actions.js';
+import { FileViewer } from './file-viewer.js';
+import { EmojiShortcodes } from './emoji-shortcodes.js';
+import { FilesMarker } from './files-model.js';
+import { MentionMenu } from './mentions.js';
+import { createMessageLog, withTexts } from './message-log.js';
+import { Reactions } from './reactions.js';
+import { SlashCommands } from './slash-commands.js';
+import { ThreadMarker } from './thread-replies.js';
 
 // What the pane says, worded for /dm. A host passes its own wording for any of these in
-// `texts`; {sender} and {filename} are filled in.
+// `texts`.
+// Which of the texts below a refusal from Spring shows, by the reason Spring gives. Any other failure says
+// to try again.
+const REFUSAL_TEXTS = Object.freeze({
+  mentor_no_direct_messages: 'refusedNoDirectMessages',
+  // A guest's messages live in localStorage (guest-store.js), which holds a few megabytes.
+  guest_storage_full: 'guestStorageFull',
+});
+
 export const THREAD_TEXTS = Object.freeze({
   idleTitle: 'Pick a conversation',
   idleHint: 'Or start a new chat, or find a group to join.',
@@ -23,18 +45,28 @@ export const THREAD_TEXTS = Object.freeze({
   send: 'Send',
   save: 'Save',
   sendFailed: 'Could not send the message. Try again.',
+  refusedNoDirectMessages: 'This conversation includes a mentor, and mentors don’t use direct messages. Talk in your team’s group instead.',
   editFailed: 'Could not save your edit. Try again.',
   editOfDeleted: 'That message was deleted, so your edit was not saved.',
   deleteFailed: 'Could not delete the message. Try again.',
   waitForSave: 'Wait for your message to finish saving first.',
+  pinFailed: 'Could not change the pin. Try again.',
+  reactFailed: 'Could not save your reaction. Try again.',
   imageUnreadable: 'Could not read that image. Try a different file.',
   imageOnly: 'Drop an image or screenshot here.',
   imageWhileEditing: 'Images can’t be added while you edit a message.',
   imageMessage: '🖼 Image',
-  fileShared: '{sender} shared a file:',
-  fileSharedBySomeone: 'A file was shared:',
-  fileGone: '{filename} is no longer shared with this group.',
-  fileFailed: 'Could not download {filename}. Try again.',
+  filesMessage: '📎 Files',
+  sharedButNotSent: 'Your files are shared, but the message didn’t send. Press Send to try again.',
+  codeMessage: '💻 Code',
+  badGitHubRef: 'Write it like owner/repo#12, owner/repo@abc1234 or owner/repo, or paste a GitHub link.',
+  newIssueNeedsRepo: 'Say which repository first: /newissue owner/repo What went wrong',
+  newIssueBody: 'From the OCS chat “{chat}”: {link}',
+  tooLongForDm: 'That’s too long for a direct message. Save it as a gist instead (/gist).',
+  gistConnect: 'Connect GitHub on your Profile to save gists:',
+  gistConnectLink: 'GitHub Gist connection',
+  gistFailed: 'Could not save the gist. Try again.',
+  guestStorageFull: 'This browser has no room left for guest messages. Delete a few images, or sign in.',
 });
 
 // What an open conversation with no messages says, unless the host passes `emptyState`.
@@ -43,10 +75,20 @@ export const EMPTY_STATES = Object.freeze({
   group: Object.freeze({ title: 'No messages yet', hint: 'Say hi to your group.' }),
 });
 
+// groupFiles(id) is that group's GroupFiles (group-files.js): with it, shared files under a
+// message open and download, and a composer with an Attach button can share files and
+// folders. onOpenFolder(groupId, path) opens a shared folder in the Shared panel's Files tab.
 export function createThread({
   elements, api, socket, richText, me,
-  onDmRead = () => {}, onGroupRead = () => {}, onFileShared = () => {},
+  onDmRead = () => {}, onGroupRead = () => {}, onFileShared = () => {}, onCall = () => {},
   readOnly = false, onSchedule = null, emptyState = null, texts = {}, formatBody = null,
+  groupFiles = null, onOpenFolder = null, viewer: sharedViewer = null, linkCards = null,
+  runCode = null, onCommand = () => {}, profileUrl = '/profile', onChanged = () => {},
+  // The Slack-style extras /dm turns on (an embed leaves them off): threads beside the chat
+  // (thread-panel.js), Save for later and Copy link on each message, drafts kept per
+  // conversation (local-prefs.js), and @mentions of mentionPeople().
+  threads = false, onOpenThread = null, onThreadActivity = () => {}, onSaveMessage = null, isMessageSaved = null,
+  onCopyLink = null, drafts = null, mentionPeople = null,
 }) {
   if (emptyState !== null && (typeof emptyState !== 'object' || typeof emptyState.title !== 'string')) {
     throw new TypeError('createThread: emptyState must be null or { title, hint }');
@@ -61,6 +103,8 @@ export function createThread({
       supportsImages: true,
       edit: (id, messageId, html) => api.editDm(id, messageId, html),
       remove: (id, messageId) => api.deleteDm(id, messageId),
+      reactions: id => api.dmReactions(id),
+      react: (id, messageId, reaction, on) => api.setDmReaction(id, messageId, reaction, on),
       topic: id => `/topic/dm/${id}`,
       selfKey: me.uid,
     },
@@ -70,10 +114,23 @@ export function createThread({
       supportsImages: true,
       edit: (id, messageId, html) => api.editGroupMessage(id, messageId, html),
       remove: (id, messageId) => api.deleteGroupMessage(id, messageId),
+      reactions: id => api.groupReactions(id),
+      react: (id, messageId, reaction, on) => api.setGroupReaction(id, messageId, reaction, on),
       topic: id => `/topic/group/${id}`,
       selfKey: me.name,
     },
   };
+  // Reactions need Spring's four reaction calls; a host whose API predates them, or a
+  // read-only pane, shows none.
+  const reactionsOn = !readOnly
+    && ['dmReactions', 'setDmReaction', 'groupReactions', 'setGroupReaction'].every(name => typeof api[name] === 'function');
+  // Every reactions frame, and the answer to your own change, counts one change and marks its
+  // message. A reactions load or an answer that started before a message's last change is older
+  // than what that message shows, so it leaves the message as it is.
+  let reactionChanges = 0;
+  const reactionChangedAt = new Map(); // a message's key → reactionChanges at its last change
+  const markReactionChange = key => reactionChangedAt.set(key, ++reactionChanges);
+  const changedSince = (key, mark) => (reactionChangedAt.get(key) || 0) > mark;
 
   let current = null; // { kind, id, loaded, catchUp } for the open conversation
   let openCount = 0; // a newer open makes an older one that is still loading stop
@@ -84,29 +141,116 @@ export function createThread({
   let pendingImage = null; // a data URL attached to the next message, or null
   let replyingTo = null; // { id, sender, excerpt } the next message replies to
   let editingReply = null; // the reply marker of the message being edited, kept on save
+  let editingFiles = []; // the files the message being edited lists, kept on save
+  let editingCode = null; // { language, code } of the message being edited, kept on save
+  let editingThread = null; // { parentId, alsoToChannel } of a thread reply being edited, kept on save
+  let draftTimer = null;
+  let unsentFiles = null; // files already shared whose message didn't send yet
   let dragDepth = 0;
   let destroyed = false;
 
   // Replies need chat-reply.js's helpers; a host with an older rich-text.js has none.
   const canReply = typeof richText.addReplyMarker === 'function';
 
+  // Shared files open from the group they were shared in; the viewer lives in the page's .dm root.
+  const openGroupFiles = () => (groupFiles && current?.kind === 'group' ? groupFiles(current.id) : null);
+  const viewer = sharedViewer || (groupFiles ? new FileViewer({ root: elements.messages.closest?.('.dm') || document.body }) : null);
+  const fileActions = groupFiles ? new FileActions({
+    filesFor: openGroupFiles,
+    viewer,
+    notify: message => showFormMessage(message),
+    onOpenFolder: onOpenFolder ? path => onOpenFolder(current?.id, path) : null,
+  }) : null;
+
   // A read-only pane shows the conversation but can't change it: no composer, and no
   // reply, edit or delete.
-  const log = createMessageLog(elements.messages, {
+  const logOptions = {
     richText, me, onEdit: beginEdit, onDelete: deleteMessage, onReply: canReply ? beginReply : null,
-    onSchedule, readOnly, texts, formatBody,
-  });
+    onSchedule, readOnly, texts, formatBody, linkCards, runCode,
+    onPin: readOnly ? null : (message, pinned) => togglePin(message, pinned),
+    onReact: reactionsOn ? (message, reaction, on) => react(message, reaction, on) : null,
+    onChange: () => noteChange(),
+    // Any code block in the chat can be saved to your own gists (commands is made below).
+    saveGist: readOnly || !api.createGist ? null
+      : (language, code) => commands.saveGist(language, code, `snippet.${CodeBlocks.languageOf(language)?.extension || 'txt'}`),
+    onFile: fileActions ? (action, item, control) => fileActions.handle(action, item, control) : null,
+    thumbnail: fileActions ? item => fileActions.thumbnail(item) : null,
+    threads: threads && !readOnly && Boolean(onOpenThread),
+    onOpenThread: readOnly ? null : onOpenThread,
+    onThreadActivity,
+    onSave: readOnly ? null : onSaveMessage,
+    isSaved: isMessageSaved,
+    onCopyLink,
+    mentionNames: mentionPeople ? () => [...mentionPeople().map(person => person?.name), me.name] : null,
+  };
+  const log = createMessageLog(elements.messages, logOptions);
+
+  // A second log for the thread panel (thread-panel.js): it draws a thread's messages with the
+  // same buttons, and each button acts on the conversation's own copy of that message, so an
+  // edit keeps its thread and a reaction reaches both.
+  function createThreadLog(element) {
+    const own = message => log.get(message?.key) || message;
+    return createMessageLog(element, {
+      ...logOptions,
+      threads: false,
+      onOpenThread: null,
+      onReply: null,
+      onChange: () => {},
+      onThreadActivity: () => {},
+      onEdit: message => beginEdit(own(message)),
+      onDelete: (message, button) => deleteMessage(own(message), button),
+      onPin: logOptions.onPin ? (message, pinned) => togglePin(own(message), pinned) : null,
+      onReact: logOptions.onReact ? (message, reaction, on) => react(own(message), reaction, on) : null,
+      onSave: logOptions.onSave ? message => logOptions.onSave(own(message)) : null,
+      isSaved: isMessageSaved ? message => isMessageSaved(own(message)) : null,
+      onCopyLink: onCopyLink ? message => onCopyLink(own(message)) : null,
+    });
+  }
   // Pasted images go where the Image control's would, so only where that control exists.
   const composer = readOnly
     ? null
     : richText.createRichComposer({
-      placeholder: text.placeholder, maxLength: 2000, onSubmit: submit,
+      placeholder: text.placeholder, maxLength: 2000, onSubmit: () => submit(),
       onPasteImage: elements.imageInput ? pasteImage : null,
     });
   if (composer) {
     elements.form.classList.add('chat-form--rich');
     elements.form.insertBefore(composer.element, elements.cancelEdit);
   }
+  // The Attach menu and file sharing, where the page has an Attach button for them.
+  const composerFiles = composer && groupFiles && elements.attachButton ? new ComposerFiles({
+    elements: {
+      attachButton: elements.attachButton, menuHost: elements.attachMenuHost || elements.form,
+      imageInput: elements.imageInput, filesInput: elements.filesInput, folderInput: elements.folderInput,
+      tray: elements.tray, dropZone: elements.dropZone || elements.form, dropHint: elements.dropHint,
+    },
+    groupFiles,
+    onImage: file => pasteImage(file),
+    showMessage: message => showFormMessage(message),
+  }) : null;
+  // The code box (/code, /gist) and the slash-command menu sit above the composer too.
+  const codeBox = composer && elements.codeHost ? new CodeComposer({
+    host: elements.codeHost,
+    onSubmit: () => submit(),
+    onClose: () => composer.focus(),
+  }) : null;
+  // Typing @ offers the people in the conversation.
+  const mentionMenu = composer && elements.commandHost && mentionPeople ? new MentionMenu({
+    composer, host: elements.commandHost, people: () => mentionPeople(), exclude: me.uid,
+  }) : null;
+  const commandMenu = composer && elements.commandHost ? new CommandMenu({
+    composer,
+    host: elements.commandHost,
+    kindOf: () => (current?.loaded && !editing ? current.kind : null),
+    onRun: (command, args) => commands.run(command, args),
+  }) : null;
+  // What the slash commands do (chat-commands.js).
+  const commands = composer ? new ChatCommands({
+    elements, composer, codeBox, api, me, text, profileUrl, onCommand,
+    conversation: () => (current ? { kind: current.kind, id: current.id } : null),
+    send: html => sendHtml(html),
+    say: message => showFormMessage(message),
+  }) : null;
   // "Replying to …" sits just above the composer.
   const replyBar = composer && canReply ? richText.createReplyBar({ onCancel: clearReply }) : null;
   if (replyBar) {
@@ -140,12 +284,8 @@ export function createThread({
     elements.cancelEdit.hidden = !editing;
     elements.cancelEdit.disabled = pending === 'edit';
     setSendLabel(editing ? 'fa-save' : 'fa-paper-plane', editing ? text.save : text.send);
-    // Attaching is offered only where the conversation can store an image, and not
-    // while editing, which rewrites the text of a message that is already sent.
-    if (elements.imageAttach) {
-      const canAttach = loaded && !editing && Boolean(kinds[current?.kind]?.supportsImages);
-      elements.imageAttach.classList.toggle('hidden', !canAttach);
-    }
+    // Attaching isn't offered while editing, which rewrites the text of a sent message.
+    composerFiles?.setContext({ kind: current?.kind ?? null, id: current?.id ?? null, loaded, editing: Boolean(editing) });
   }
 
   // ── Attaching an image ───────────────────────────────────────────────────────
@@ -202,7 +342,10 @@ export function createThread({
     replyingTo = {
       id: message.id,
       sender: message.isSelf ? me.name : message.senderName,
-      excerpt: richText.replyExcerpt(html) || (message.image ? text.imageMessage : ''),
+      excerpt: richText.replyExcerpt(html)
+        || (message.image ? text.imageMessage : '')
+        || (FilesMarker.extract(html).items.length ? text.filesMessage : '')
+        || (CodeBlocks.extractMarker(FilesMarker.extract(html).html).code !== null ? text.codeMessage : ''),
     };
     replyBar.show(replyingTo);
     showFormMessage('');
@@ -210,13 +353,33 @@ export function createThread({
   }
 
   function resetEdit() {
+    const wasEditing = Boolean(editing);
     editing = null;
     editingReply = null;
+    editingFiles = [];
+    editingCode = null;
+    editingThread = null;
     clearReply();
     composer?.clear();
     clearImage();
     showFormMessage('');
+    // An edit borrowed the box; the conversation's draft comes back when it is done.
+    if (wasEditing) restoreDraft();
     refreshComposer();
+  }
+
+  // ── Drafts (local-prefs.js) ─────────────────────────────────────────────────────
+  // What's typed in a conversation is kept for it, and put back when you return to it.
+  function saveDraft() {
+    clearTimeout(draftTimer);
+    if (!drafts || !composer || !current || editing) return;
+    drafts.set(current.kind, current.id, composer.getHTML());
+  }
+
+  function restoreDraft() {
+    if (!drafts || !composer || !current) return;
+    const draft = drafts.get(current.kind, current.id);
+    if (draft) composer.setHTML(draft);
   }
 
   function beginEdit(message) {
@@ -226,7 +389,15 @@ export function createThread({
     // The quote isn't editable text: it is set aside and put back on save.
     const { reply, html } = canReply ? richText.extractReplyMarker(message.body) : { reply: null, html: message.body };
     editingReply = reply;
-    composer.setHTML(html);
+    // So is the list of files it shared: an edit changes the words, not what was shared.
+    const { items, html: afterFiles } = FilesMarker.extract(html);
+    editingFiles = items;
+    // And so is its code block, which the editor can't show as text.
+    const { language, code, html: words } = CodeBlocks.extractMarker(afterFiles);
+    editingCode = code === null ? null : { language, code };
+    // A thread reply keeps its thread (message-log.js took the marker off its body).
+    editingThread = message.threadOf ? { parentId: message.threadOf, alsoToChannel: Boolean(message.alsoToChannel) } : null;
+    composer.setHTML(words);
     showFormMessage('');
     refreshComposer();
     composer.focus();
@@ -254,21 +425,105 @@ export function createThread({
     }
   }
 
-  async function submit() {
-    // An image on its own is a message, so an empty composer is only a reason to stop
-    // when nothing is attached. Editing stays text-only.
+  // Every message's reactions, once the history is drawn and again after a reconnect.
+  // A message whose reactions changed since this began keeps the newer ones, and one whose
+  // reactions were all taken back meanwhile loses its chips. A load for a chat that's no longer
+  // open (a catch-up that finished after you moved on) asks for nothing.
+  async function loadReactions(kind, id, ticket) {
+    if (!reactionsOn || destroyed || ticket !== openCount || !isOpen(kind, id)) return;
+    const startedAt = reactionChanges;
+    let map;
+    try {
+      map = await kinds[kind].reactions(id);
+    } catch (error) {
+      if (!destroyed && ticket === openCount) console.warn('Messages: could not load reactions', error);
+      return;
+    }
+    if (destroyed || ticket !== openCount || !isOpen(kind, id)) return;
+    const found = Reactions.normalizeMap(map);
+    log.list().forEach(message => {
+      if (!message.id || changedSince(message.key, startedAt)) return;
+      const list = found.get(String(message.id)) || [];
+      if (list.length || message.reactions?.length) log.setReactions(message.key, list);
+    });
+  }
+
+  // Shares what waits in the tray before the message goes. Resolves the items for its
+  // [[files:…]] marker, [] when nothing waits, or null when the message should stay unsent.
+  async function shareFirst() {
+    if (unsentFiles) return unsentFiles;
+    if (!composerFiles?.hasFiles()) return [];
+    const shared = await composerFiles.share();
+    return shared ? shared.items : null;
+  }
+
+  // asCommand false sends what a command made (/me's words) without reading it as one.
+  async function submit({ asCommand = true } = {}) {
+    // A finished slash command runs instead of sending ("/issue a/b#3" from the Send button).
+    const typed = asCommand && !editing ? commandMenu?.typedCommand() : null;
+    if (typed && !pending && current?.loaded) {
+      composer.clear();
+      commands.run(typed.command, typed.args);
+      return;
+    }
+    // An image, files or a code block on their own are a message, so an empty composer is
+    // only a reason to stop when nothing is attached. Editing stays text-only.
     const sendingImage = !editing && pendingImage;
+    const sendingFiles = !editing && (Boolean(unsentFiles) || Boolean(composerFiles?.hasFiles()));
+    const code = !editing ? codeBox?.value() : null;
+    // Code the box can't send (over its limit, which its hint says) holds the words back too,
+    // so they never go without it.
+    if (!editing && !code && codeBox?.hasCode()) return;
     if (pending || !current?.loaded || composer.isOverLimit()) return;
-    if (composer.isEmpty() && !sendingImage) return;
+    // An edit may take out all of a code message's words: its code is still a message.
+    if (composer.isEmpty() && !sendingImage && !sendingFiles && !code && !(editing && editingCode)) return;
+    if (sendingFiles && composerFiles?.problem()) return; // the tray says why
     const { kind, id } = current;
     const target = editing;
-    const html = composer.getHTML();
+    const typedHtml = composer.getHTML();
+    // :tada: becomes 🎉 (emoji-shortcodes.js), in the words only.
+    const html = EmojiShortcodes.replace(typedHtml);
     const reply = target ? editingReply : replyingTo;
-    const outgoing = reply ? richText.addReplyMarker(html, reply) : html;
+    const thread = target ? editingThread : null;
     const hadFocus = composer.element.contains(document.activeElement);
     pending = target ? 'edit' : 'send';
     showFormMessage('');
     refreshComposer();
+    // Only a share waits before the send: a plain message goes out at once.
+    // An edit keeps the files its message lists; only a share waits before a send.
+    let files = [];
+    if (target) files = editingFiles;
+    else if (sendingFiles) files = await shareFirst();
+    if (destroyed) return;
+    if (files === null) {
+      pending = null;
+      refreshComposer();
+      return;
+    }
+    // A code block goes in the message as its marker; a gist is saved first, and its link goes.
+    let withCode = target && editingCode ? CodeBlocks.addMarker(html, editingCode.language, editingCode.code) : html;
+    if (code?.mode === 'code') {
+      withCode = CodeBlocks.addMarker(html, code.language, code.code);
+    } else if (code?.mode === 'gist') {
+      const url = await commands.saveGist(code.language, code.code, code.filename);
+      if (destroyed) return;
+      if (!url) {
+        pending = null;
+        refreshComposer();
+        return;
+      }
+      withCode = html ? `${html} ${url}` : url;
+    }
+    const withFiles = FilesMarker.add(withCode, files);
+    const withReply = reply ? richText.addReplyMarker(withFiles, reply) : withFiles;
+    const outgoing = thread ? ThreadMarker.add(withReply, thread.parentId, { alsoToChannel: thread.alsoToChannel }) : withReply;
+    // Spring keeps a direct message to 2,000 characters, so a longer one never goes.
+    if (kind === 'dm' && outgoing.length > ChatCommands.DM_MAX_LENGTH) {
+      pending = null;
+      refreshComposer();
+      showFormMessage(text.tooLongForDm);
+      return;
+    }
     let saved = null;
     try {
       if (target) await kinds[kind].edit(id, target.id, outgoing);
@@ -279,12 +534,21 @@ export function createThread({
       if (target && log.get(target.key)?.deleted) {
         resetEdit();
         showFormMessage(text.editOfDeleted);
+      } else if (!target && files.length) {
+        // The files are up; the next Send tries the message again without uploading them twice.
+        unsentFiles = files;
+        refreshComposer();
+        showFormMessage(text.sharedButNotSent);
       } else {
         refreshComposer();
-        showFormMessage(target ? text.editFailed : text.sendFailed);
+        const refusal = REFUSAL_TEXTS[error?.reason];
+        showFormMessage(refusal ? text[refusal] : (target ? text.editFailed : text.sendFailed));
       }
       return;
     }
+    unsentFiles = null;
+    // Code changed while the message was saving stays in the box for the next one.
+    if (code && codeBox.value()?.code === code.code) codeBox.close();
     // A pane destroyed while the message was saving has nothing left to update or fetch.
     if (destroyed) return;
     pending = null;
@@ -297,8 +561,10 @@ export function createThread({
     // The attachment and the reply went with that message; the next one starts clean.
     if (sendingImage) clearImage();
     if (reply && reply === replyingTo) clearReply();
-    // Keep anything typed while the message was sending.
-    if (composer.getHTML() === html) composer.clear();
+    // Keep anything typed while the message was sending, as the conversation's draft.
+    if (composer.getHTML() === typedHtml) composer.clear();
+    if (isOpen(kind, id)) saveDraft();
+    else drafts?.clear(kind, id);
     refreshComposer();
     // Your message comes back on the socket, but a socket that subscribed a moment ago can miss
     // it, so what the send answered goes on screen too (the log skips messages it has). Offline
@@ -307,7 +573,89 @@ export function createThread({
     if (!socket.isConnected()) loadNew(kind, id);
   }
 
+  // Sends a message a command made (a GitHub link, /me, /shrug) as if it had been typed.
+  function sendHtml(html) {
+    composer.setHTML(html);
+    submit({ asCommand: false });
+  }
+
+  // A reply in a thread, from the thread panel's own composer. Resolves '' once it is sent,
+  // or the words that say why it wasn't.
+  async function sendThreadReply(parentId, html, { alsoToChannel = false } = {}) {
+    if (!current?.loaded || readOnly) return text.sendFailed;
+    const { kind, id } = current;
+    const outgoing = ThreadMarker.add(EmojiShortcodes.replace(html), parentId, { alsoToChannel });
+    if (kind === 'dm' && outgoing.length > ChatCommands.DM_MAX_LENGTH) return text.tooLongForDm;
+    try {
+      const saved = await kinds[kind].send(id, outgoing, null);
+      if (destroyed || !isOpen(kind, id)) return '';
+      showSaved(kind, id, saved);
+      if (!socket.isConnected()) loadNew(kind, id);
+      return '';
+    } catch (error) {
+      console.warn('Messages: could not send the thread reply', error);
+      const refusal = REFUSAL_TEXTS[error?.reason];
+      return refusal ? text[refusal] : text.sendFailed;
+    }
+  }
+
   // A group send answers with the chat's messages, a DM send with the saved message's event.
+  // onChanged(kind, id) after the open conversation's messages change, once per burst: a
+  // history of a hundred messages loading is one change, so the Shared panel draws once.
+  let changeQueued = false;
+  function noteChange() {
+    if (changeQueued) return;
+    changeQueued = true;
+    queueMicrotask(() => {
+      changeQueued = false;
+      if (current && !destroyed) onChanged(current.kind, current.id);
+    });
+  }
+
+  // Pins or unpins a message by sending a pin message ([[pin:<id>]], conversation-model.js),
+  // so everyone in the conversation sees the same pins.
+  async function togglePin(message, pinned) {
+    if (!current?.loaded || !message?.id) return false;
+    if (pending) {
+      showFormMessage(text.waitForSave);
+      return false;
+    }
+    const { kind, id } = current;
+    showFormMessage('');
+    try {
+      const body = pinned ? Conversation.unpinMarker(message.id) : Conversation.pinMarker(message.id);
+      const saved = await kinds[kind].send(id, body, null);
+      if (destroyed || !isOpen(kind, id)) return true;
+      showSaved(kind, id, saved);
+      if (!socket.isConnected()) loadNew(kind, id);
+      return true;
+    } catch (error) {
+      console.warn('Messages: could not change the pin', error);
+      if (!destroyed && isOpen(kind, id)) showFormMessage(text.pinFailed);
+      return false;
+    }
+  }
+
+  // Adds (on) or takes back your reaction. Spring answers with the message's reactions,
+  // which are newer than any reactions load still on its way.
+  async function react(message, reaction, on) {
+    if (!current?.loaded || !message?.id) return;
+    const { kind, id } = current;
+    const startedAt = reactionChanges;
+    if (elements.formStatus.textContent === text.reactFailed) showFormMessage('');
+    try {
+      const saved = await kinds[kind].react(id, message.id, reaction, on);
+      if (destroyed || !isOpen(kind, id)) return;
+      // A frame that came while this saved is at least as new: your own change sends one too.
+      if (changedSince(message.key, startedAt)) return;
+      markReactionChange(message.key);
+      log.setReactions(message.key, saved?.reactions ?? []);
+    } catch (error) {
+      console.warn('Messages: could not save the reaction', error);
+      if (!destroyed && isOpen(kind, id)) showFormMessage(text.reactFailed);
+    }
+  }
+
   function showSaved(kind, id, saved) {
     if (kind === 'group' && Array.isArray(saved)) {
       saved.map(groupMessage).forEach(message => log.append(message, isMine(kind, message)));
@@ -333,27 +681,6 @@ export function createThread({
       console.warn('Messages: could not delete the message', error);
       button.disabled = false;
       showFormMessage(text.deleteFailed);
-    }
-  }
-
-  // The socket's file frame carries the bytes, but a conversation opened later only has
-  // the line in the log, so the file is fetched by name when it is clicked. The list
-  // endpoint is the only way to read one back -- there is no per-file URL.
-  async function downloadShared(groupId, filename, control) {
-    control.disabled = true;
-    try {
-      const files = await api.groupFiles(groupId);
-      const match = (files || []).find(file => file.filename === filename);
-      if (!match) {
-        showFormMessage(fillText(text.fileGone, { filename }));
-        return;
-      }
-      saveFile(match);
-    } catch (error) {
-      console.warn('Messages: could not download the shared file', error);
-      showFormMessage(fillText(text.fileFailed, { filename }));
-    } finally {
-      control.disabled = false;
     }
   }
 
@@ -387,15 +714,24 @@ export function createThread({
         // Someone else deleting a message can change your unread count.
         if (kind === 'dm' && change.senderUid !== me.uid) window.dispatchEvent(new Event('dm:refresh-unread'));
         break;
+      // Someone's reaction (or yours, from another tab) changed a message's chips.
+      case 'reactions':
+        if (!reactionsOn) break;
+        markReactionChange(change.id);
+        log.setReactions(change.id, change.reactions);
+        break;
+      // A file went up. The message that shares it lists it, so the log adds nothing; the
+      // group's file list is just out of date.
       case 'file':
-        log.note(
-          change.sender ? fillText(text.fileShared, { sender: change.sender }) : text.fileSharedBySomeone,
-          { label: change.filename, onClick: control => downloadShared(id, change.filename, control) },
-        );
+        groupFiles?.(id)?.refresh();
         onFileShared(id);
         break;
       case 'error':
         showFormMessage(change.text);
+        break;
+      // A call in this conversation started, changed or ended: /dm's CallEntry, when calls are on.
+      case 'call':
+        onCall(kind, id, change);
         break;
       default:
         break;
@@ -415,8 +751,14 @@ export function createThread({
   function resume() {
     if (!current) return;
     follow();
-    if (current.loaded) loadNew(current.kind, current.id);
-    else current.catchUp = true;
+    if (current.loaded) {
+      // Reactions left or taken back while offline come after the messages that were missed.
+      const { kind, id } = current;
+      const ticket = openCount;
+      loadNew(kind, id).then(() => loadReactions(kind, id, ticket));
+    } else {
+      current.catchUp = true;
+    }
   }
 
   function setHeading(title, subtitle) {
@@ -431,12 +773,21 @@ export function createThread({
       showFormMessage(text.waitForSave);
       return false;
     }
+    saveDraft();
     const ticket = ++openCount;
     current = { kind, id, loaded: false, catchUp: false };
+    unsentFiles = null;
+    // Like the text, a code block being written belongs to the conversation it was begun in.
+    codeBox?.close();
+    fileActions?.clear();
+    // The page hears about shares only in the open conversation, so a group's list kept from
+    // an earlier visit may miss files shared meanwhile; the next read fetches it again.
+    if (kind === 'group') groupFiles?.(id)?.refresh();
     early = [];
     unseenWhileHidden = false;
     setHeading(title, subtitle);
     resetEdit();
+    restoreDraft();
     follow();
     log.showEmpty(text.loading);
     load(kind, id, ticket);
@@ -466,7 +817,8 @@ export function createThread({
     early = [];
     waiting.forEach(event => handleEvent(kind, id, event));
     refreshComposer();
-    if (current.catchUp) loadNew(kind, id);
+    if (current.catchUp) loadNew(kind, id).then(() => loadReactions(kind, id, ticket));
+    else loadReactions(kind, id, ticket);
     if (kind === 'dm') markRead(id);
     if (current.reveal) log.reveal(current.reveal);
   }
@@ -480,6 +832,7 @@ export function createThread({
   }
 
   function close() {
+    saveDraft();
     openCount += 1;
     current = null;
     early = [];
@@ -506,7 +859,15 @@ export function createThread({
     early = [];
     socket.unfollow();
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    clearTimeout(draftTimer);
     composer?.destroy();
+    composerFiles?.destroy();
+    commandMenu?.destroy();
+    mentionMenu?.destroy();
+    codeBox?.destroy();
+    fileActions?.clear();
+    // A viewer the page handed in is the page's to keep.
+    if (!sharedViewer) viewer?.destroy();
     // Takes the image viewer and its Escape listener off the page too.
     log.destroy();
   }
@@ -519,7 +880,13 @@ export function createThread({
       submit();
     });
     elements.cancelEdit.addEventListener('click', resetEdit);
-    elements.imageInput?.addEventListener('change', event => pickImage(event.target.files?.[0]));
+    elements.imageInput?.addEventListener('change', event => {
+      pasteImage(event.target.files?.[0]);
+      event.target.value = '';
+    });
+  }
+  // Without file sharing (an embed), an image dropped on the composer is attached the old way.
+  if (composer && !composerFiles) {
     const setDragging = active => {
       elements.form.classList.toggle('is-dragging', active);
       if (elements.dropHint) elements.dropHint.setAttribute('aria-hidden', String(!active));
@@ -543,6 +910,8 @@ export function createThread({
       setDragging(false);
       pickImage(event.dataTransfer?.files?.[0]);
     });
+  }
+  if (composer) {
     elements.imageRemove?.addEventListener('click', () => {
       clearImage();
       refreshComposer();
@@ -554,14 +923,53 @@ export function createThread({
       } else if (event.key === 'Escape' && replyingTo) {
         event.preventDefault();
         clearReply();
+      } else if (event.key === 'ArrowUp' && canEditLast(event)) {
+        // Slack's ↑: in an empty box, edit your last message.
+        const last = log.lastOwnMessage();
+        if (!last) return;
+        event.preventDefault();
+        beginEdit(last);
       }
     });
+    // A draft is kept a moment after the typing stops.
+    if (drafts) {
+      composer.editor.addEventListener('input', () => {
+        clearTimeout(draftTimer);
+        draftTimer = setTimeout(saveDraft, 300);
+      });
+    }
+  }
+
+  function canEditLast(event) {
+    return !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey && !editing && !pending
+      && Boolean(current?.loaded) && composer.isEmpty() && !pendingImage && !codeBox?.hasCode()
+      && !commandMenu?.isOpen() && !mentionMenu?.isOpen();
+  }
+
+  // Runs a slash command by name, as the composer's toolbar buttons do (/code).
+  function runCommand(name) {
+    const command = SlashCommands.ALL.find(each => each.name === name);
+    if (!command || !commands || !current?.loaded || editing) return false;
+    commands.run(command, '');
+    return true;
   }
 
   close();
 
   return {
-    open, close, resume, setHeading, showMessage, destroy,
+    open, close, resume, setHeading, showMessage, destroy, togglePin, sendThreadReply, createThreadLog, runCommand,
+    // The thread a message starts (message-log.js's thread()), for the thread panel.
+    thread: parentId => log.thread(parentId),
+    // Opens the @mention menu, as the composer's @ button does.
+    startMention: () => (current?.loaded && mentionMenu ? (mentionMenu.start(), true) : false),
+    focusComposer: () => composer?.focus(),
     current: () => (current ? { kind: current.kind, id: current.id } : null),
+    // The open conversation's messages as loaded, oldest first: the Shared panel reads its
+    // media, links and pins from them.
+    messages: () => (current?.loaded ? log.list() : []),
+    isPinned: messageId => log.isPinned(messageId),
+    // Ctrl or Cmd+/ (shortcuts.js) opens the commands as if / had been typed. With a draft
+    // in the box the menu would replace it, so /help lists the commands instead.
+    showCommands: () => commandMenu?.open() || onCommand('help'),
   };
 }

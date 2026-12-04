@@ -63,6 +63,9 @@ const SAMPLES = {
   team: { title: 'Our team', items: [{ name: 'Ada Lovelace', role: 'Scrum Master', url: 'https://github.com/ada' }, { name: 'grace', role: '', url: '' }] },
   code: { language: 'python', code: 'print("hi")\n' },
   divider: {},
+  quote: { quote: 'It saved us hours.', name: 'Ms. Rivera' },
+  timeline: { items: [{ when: 'Sprint 1', title: 'Plan', text: 'Pick the problem.' }, { when: '', title: 'Build', text: '' }] },
+  faq: { items: [{ question: 'Who is it for?', answer: 'Families near the creek.' }, { question: 'No answer', answer: '' }] },
   chat: { group: { id: 7, name: 'Binary Beasts' }, title: 'Team chat' },
   members: { group: { id: 7, name: 'Binary Beasts' }, title: '' },
   message_me: { label: 'Ask us', note: 'Questions?' },
@@ -272,6 +275,10 @@ test('content blocks follow the grammar markup', needsRuby, () => {
   const check = String.fromCharCode(0x2713);
   assert.equal(one('keypoints'), `<div class="ocs__keypoints"><div class="ocs__keypoint"><b class="ocs__check" aria-hidden="true">${check}</b><span><strong>Fast</strong><br>Really fast.</span></div>`
     + `<div class="ocs__keypoint"><b class="ocs__check" aria-hidden="true">${check}</b><span><strong>Only a title</strong></span></div></div>`);
+  // Timeline numbers count the steps that show, so a blank title in the middle leaves no gap.
+  assert.equal(one('timeline', { items: [{ title: 'Plan' }, { title: '' }, { title: 'Ship', when: 'May' }] }),
+    '<div class="ocs__keypoints"><div class="ocs__keypoint"><b class="ocs__check">1</b><span><strong>Plan</strong></span></div>'
+    + '<div class="ocs__keypoint"><b class="ocs__check">2</b><span><strong>Ship</strong><small> · May</small></span></div></div>');
   assert.equal(one('link_cards'), `<nav class="ocs__nav-grid"><a class="ocs__nav-card" href="https://github.com/ada/flood" ${external('github.com')}>`
     + '<span class="ocs__nav-card-kicker">Repo</span><span class="ocs__nav-card-title">Source</span><span class="ocs__text">Our code.</span><strong class="ocs__status">github.com</strong></a>'
     + '<a class="ocs__nav-card" href="/csp/sprint-1/"><span class="ocs__nav-card-title">Lesson</span></a></nav>');
@@ -284,6 +291,26 @@ test('content blocks follow the grammar markup', needsRuby, () => {
   assert.equal(one('code'), `<figure><figcaption>${say(registry, 'blocks.code_label', { language: 'python' })}</figcaption><pre><code>print(&quot;hi&quot;)\n</code></pre></figure>`);
   assert.equal(one('code', { code: 'x = 1' }), '<pre><code>x = 1</code></pre>');
   assert.equal(one('divider'), '<hr>');
+});
+
+// A page with two groups of link cards has two navigation landmarks; a screen reader lists them
+// by name, so the group's name is the nav's aria-label (PNEC's team asked for it on their pages).
+test('link cards: the group name is the nav\'s accessible name in every mode', needsRuby, () => {
+  const registry = loadRegistry();
+  const { block } = builder();
+  const inner = (settings, mode) => innerOf(htmlOf(renderBlock(block('link_cards', settings), ctxFor(registry, mode))), 'link_cards');
+  for (const mode of MODES) {
+    assert.ok(inner({ ...SAMPLES.link_cards, label: '  Ways to help  ' }, mode).startsWith('<nav class="ocs__nav-grid" aria-label="Ways to help"><a '), mode);
+  }
+  // No name, or only spaces: the nav is written as before, without an empty label.
+  assert.ok(inner(SAMPLES.link_cards, 'view').startsWith('<nav class="ocs__nav-grid"><a '));
+  assert.ok(inner({ ...SAMPLES.link_cards, label: '   ' }, 'view').startsWith('<nav class="ocs__nav-grid"><a '));
+  // The name is the student's own text: the page file escapes its quotes and braces (so Liquid
+  // never runs), and the canvas sets it as plain text.
+  const hostile = { ...SAMPLES.link_cards, label: 'Say "hi" {{ site.x }}' };
+  assert.ok(inner(hostile, 'export').startsWith('<nav class="ocs__nav-grid" aria-label="Say &quot;hi&quot; &#123;&#123; site.x &#125;&#125;"><a '));
+  const nav = elementsOf(domOf(renderBlock(block('link_cards', hostile), ctxFor(registry, 'canvas')))).find((element) => element.localName === 'nav');
+  assert.equal(nav.getAttribute('aria-label'), 'Say "hi" {{ site.x }}');
 });
 
 test('tables split rows on lines and cells on |, within the registry limits', () => {
@@ -334,8 +361,45 @@ test('hidden sections and blocks show only in the canvas, marked data-ui-hidden'
     assert.ok(!markup.includes('Secret') && !markup.includes('data-ui-hidden'), mode);
   }
   const canvas = pageHTML(doc, registry, 'canvas');
-  assert.match(canvas, /<div data-ui-node="b-\d+" data-ui-kind="block" data-ui-type="heading" data-ui-hidden><h2 class="ocs__section-title">Secret block/);
+  assert.match(canvas, /<div data-ui-node="b-\d+" data-ui-kind="block" data-ui-type="heading" data-ui-hidden><h2 class="ocs__section-title" data-ui-field="text">Secret block/);
   assert.match(canvas, /<section class="ocs__stack" data-ui-node="s-\d+" data-ui-kind="section" data-ui-type="stack" data-ui-hidden>/);
+});
+
+test('the canvas marks the text a double-click edits in place; published pages never carry it', needsRuby, () => {
+  const registry = loadRegistry();
+  const { block, stack, page } = builder();
+  const doc = page([stack([
+    block('hero', { badge: 'CSP', title: 'Flood Watch', lead: 'Our app' }),
+    block('heading', { text: 'Plan', subtitle: 'Week 3' }),
+    block('text', { body: 'Hi <b>team</b>' }),
+    block('callout', { body: 'Note' }),
+    block('card', { title: 'Card', body: 'Body' }),
+    block('image', { src: 'https://example.com/a.png', alt: 'A map', caption: 'The map' }),
+  ])]);
+  for (const mode of ['view', 'export']) assert.ok(!pageHTML(doc, registry, mode).includes('data-ui-field'), mode);
+  const canvas = pageHTML(doc, registry, 'canvas');
+  for (const snippet of [
+    '<strong class="ocs__badge" data-ui-field="badge">CSP</strong>',
+    '<h1 data-ui-field="title">Flood Watch</h1>',
+    '<p class="ocs__text ocs__lead" data-ui-field="lead">Our app</p>',
+    '<h2 class="ocs__section-title" data-ui-field="text">Plan</h2>',
+    '<p class="ocs__text" data-ui-field="subtitle">Week 3</p>',
+    '<div class="ocs__text" data-ui-field="body">Hi &lt;b&gt;team&lt;/b&gt;</div>',
+    '<div class="ocs__callout" data-ui-field="body">Note</div>',
+    '<h3 class="ocs__section-title" data-ui-field="title">Card</h3>',
+    '<figcaption data-ui-field="caption">The map</figcaption>',
+  ]) assert.ok(canvas.includes(snippet), snippet);
+});
+
+test('an empty block\'s placeholder edits its first field only when that field is required text', needsRuby, () => {
+  const registry = loadRegistry();
+  const { block, stack, page } = builder();
+  const doc = page([stack([block('text', { body: '' }), block('heading', { text: '' }), block('image', {}), block('code', { code: '' })])]);
+  const canvas = pageHTML(doc, registry, 'canvas');
+  assert.match(canvas, /data-ui-type="text" data-ui-empty><p class="ocs__text" data-ui-field="body">Text<\/p>/);
+  assert.match(canvas, /data-ui-type="heading" data-ui-empty><p class="ocs__text" data-ui-field="text">Heading<\/p>/);
+  assert.match(canvas, /data-ui-type="image" data-ui-empty><p class="ocs__text">Image<\/p>/, 'an image is a picture, not words');
+  assert.match(canvas, /data-ui-type="code" data-ui-empty><p class="ocs__text">Code<\/p>/, 'its first field is the language, not the code');
 });
 
 test('a failing block shows a notice in the canvas and is left out of published pages', needsRuby, () => {

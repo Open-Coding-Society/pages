@@ -6,7 +6,8 @@
  *
  * Declarative widgets are written as plain HTML in a lesson and wired up on load:
  *   .u2-mcq    multiple choice (options carry data-correct / data-feedback)
- *   .u2-fill   short answer  (inputs carry data-answer, answers separated by |)
+ *   .u2-fill   short answer  (inputs carry data-answer, answers separated by |;
+ *              a || inside an answer is kept as Java's OR)
  *   .u2-order  put code lines in order (Parsons style)
  *   .u2-sort   drag or click items into labeled buckets
  *   .u2-quiz   scoreboard wrapper around .u2-mcq__q and .u2-fill__q blocks
@@ -219,10 +220,19 @@
     return String(text).trim().toLowerCase().replace(/\s+/g, ' ');
   }
 
+  // Accepted answers are separated by a single |. A || inside an answer is Java's
+  // OR operator, so it stays part of that answer instead of splitting it.
+  function splitAnswers(expected) {
+    var or = '\u0000';
+    return expected.split('||').join(or).split('|').map(function (candidate) {
+      return candidate.split(or).join('||');
+    });
+  }
+
   function answerMatches(given, expected) {
     var normalizedGiven = normalizeAnswer(given);
     var compactGiven = normalizedGiven.replace(/\s+/g, '');
-    return expected.split('|').some(function (candidate) {
+    return splitAnswers(expected).some(function (candidate) {
       var normalizedCandidate = normalizeAnswer(candidate);
       if (normalizedGiven === normalizedCandidate) return true;
       if (compactGiven !== '' && compactGiven === normalizedCandidate.replace(/\s+/g, '')) return true;

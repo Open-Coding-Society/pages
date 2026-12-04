@@ -66,6 +66,8 @@ HTML code-runner specific options (%%html cells with a CODE_RUNNER comment):
 - Students edit plain HTML (no JavaScript strings), and Run renders it into the page.
 - height: <css-size>        Editor height. Default: 300px.
 - output_height: <css-size> Rendered output height. Default: the UI runner's 400px minimum.
+- Prefix an HTML line with <!-- NOTEBOOK_ONLY --> to omit it from the page runner's
+  editable code while keeping it in Jupyter and the notebook source disclosure.
 
 Game-runner specific options:
 - hide_edit, width, editor_height
@@ -240,6 +242,8 @@ class CodeRunner:
             if line.strip().startswith('%%'):
                 continue
             if pattern and re.match(pattern, line.strip(), re.IGNORECASE):
+                continue
+            if language == 'html' and line.lstrip().startswith('<!-- NOTEBOOK_ONLY -->'):
                 continue
             if language == 'java' and i == last_content_index:
                 if re.match(r'^\w+\.main\s*\(\s*null\s*\)\s*;?\s*$', line.strip()):

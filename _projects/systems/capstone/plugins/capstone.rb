@@ -71,6 +71,17 @@ module Capstone
       unless image.nil? || image_path || image_url
         raise Jekyll::Errors::FatalException, "#{document.relative_path}: capstone project image must be a site path or HTTP(S) URL"
       end
+      # The team chat include looks the group up by this exact name (capstone-team-chat.html). A class
+      # group (named for a course) is the whole class, and Spring never lets a mentor into one.
+      team_group = project["team_group"]
+      unless team_group.nil? || (team_group.is_a?(String) && !team_group.strip.empty?)
+        raise Jekyll::Errors::FatalException,
+              "#{document.relative_path}: capstone_project.team_group must be the team group's name in Messages"
+      end
+      if team_group.is_a?(String) && COURSES.include?(team_group.strip.upcase)
+        raise Jekyll::Errors::FatalException,
+              "#{document.relative_path}: capstone_project.team_group must be the team's own group, not the class group #{team_group.strip}"
+      end
 
       {
         "title" => title.to_s.strip,
@@ -150,6 +161,13 @@ module Capstone
     # Eligible to run in safe mode; run late, after higher-priority generators.
     safe true
     priority :lowest
+    VIEWER = {
+      "label" => "Capstone",
+      "item" => "project",
+      "home" => "/capstone/",
+      "activation_param" => "capstone_view",
+      "script" => "/assets/js/projects/capstone/viewer.js"
+    }.freeze
 
     # Populates the data read by the Capstone browser's Liquid template.
     #
@@ -165,13 +183,26 @@ module Capstone
     def generate(site)
       projects = Capstone.catalog(site)
       site.data["capstone_catalog"] = projects
-      game_years = site.posts.docs.filter_map do |document|
+      games = site.posts.docs.select do |document|
+        document.data["game_directory"] == true && document.data["exclude_from_games"] != true
+      end
+      game_years = games.filter_map do |document|
         year = document.data["school_year"].to_s
-        year if document.data["game_directory"] == true &&
-                document.data["exclude_from_games"] != true && !year.empty?
+        year unless year.empty?
       end
       site.data["capstone_years"] = (projects.map { |project| project["school_year"] } + game_years)
         .reject(&:empty?).uniq.sort.reverse
+      roots = (projects.map { |project| project["url"] } + games.map(&:url))
+        .map { |url| url.sub(%r{/+\z}, "") }.reject(&:empty?).uniq
+      (site.posts.docs + site.pages).each do |document|
+        path = document.url.sub(%r{/+\z}, "")
+        next unless roots.any? { |root| path == root || path.start_with?("#{root}/") }
+        existing = document.data["page_viewer"]
+        if existing && existing != VIEWER
+          raise Jekyll::Errors::FatalException, "#{document.relative_path}: page_viewer is already assigned"
+        end
+        document.data["page_viewer"] = VIEWER.dup
+      end
     end
   end
 end

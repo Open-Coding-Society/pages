@@ -131,7 +131,7 @@ course home, sprint, week and Blogs pages use reader/overview.html instead.
   import { readRunners, readRunnerKinds, runnerSelectionSummary } from '{{ site.baseurl }}/assets/js/runner-io.js';
   import { mountSubmissionSummary, submissionError } from '{{ site.baseurl }}/assets/js/runner-submission.js';
   import { createNavigationState } from '{{ site.baseurl }}/assets/js/course-navigation-state.js';
-  import { readGradingResponse } from '{{ site.baseurl }}/assets/js/submissions/grading.js';
+  import { readGradingResponse } from '{{ site.baseurl }}/assets/js/projects/grades/submissions/grading.js';
   import { rememberCourse } from '{{ site.baseurl }}/assets/js/course-entry.js';
   {% if page.assignment and page.team_teach %}
   import { startLessonFeedback } from '{{ site.baseurl }}/assets/js/projects/lesson-feedback/lesson-feedback-page.js';
@@ -162,6 +162,9 @@ course home, sprint, week and Blogs pages use reader/overview.html instead.
   let CURRENT_ASSIGNMENT_ID = FRONTMATTER_ASSIGNMENT_ID;
   let CURRENT_ASSIGNMENT_NAME = FRONTMATTER_ASSIGNMENT_NAME;
   let ASSIGNMENT_RESOLVE_PROMISE = null;
+  // Set when Spring refused the auto-create for lack of a login (401/403), so the
+  // "could not resolve" error can say why with an HTTP status (lesson feedback reads it).
+  let ASSIGNMENT_NEEDS_SIGN_IN = false;
 
   /**
    * ============================================
@@ -624,7 +627,9 @@ course home, sprint, week and Blogs pages use reader/overview.html instead.
     await ASSIGNMENT_RESOLVE_PROMISE;
 
     if (!CURRENT_ASSIGNMENT_ID) {
-      throw new Error('Could not resolve backend assignment ID. Please log in and refresh.');
+      const error = new Error('Could not resolve backend assignment ID. Please log in and refresh.');
+      if (ASSIGNMENT_NEEDS_SIGN_IN) error.status = 401;
+      throw error;
     }
     return CURRENT_ASSIGNMENT_ID;
   }
@@ -1107,6 +1112,7 @@ course home, sprint, week and Blogs pages use reader/overview.html instead.
           console.log('Assignment resolved with ID:', result.id);
         }
       } else if (createRes.status === 401 || createRes.status === 403) {
+        ASSIGNMENT_NEEDS_SIGN_IN = true;
         console.warn('Assignment creation requires an active Spring login session. Please log in and refresh the page.');
       } else if (createRes.status === 400) {
         const error = await createRes.json();
