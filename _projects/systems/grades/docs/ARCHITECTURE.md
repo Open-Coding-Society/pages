@@ -123,14 +123,19 @@ lesson's name. Advanced filters' Classes checkboxes start all checked; the state
 unchecked ones (`hiddenClasses`, `?hideclass=CSH`), so the default needs nothing in the URL. A
 lesson shows while any of its classes is checked, on Incoming and Lessons alike.
 
-Nothing in the bar pushes the page down. Units & lessons and Advanced filters are `<details>`
-popovers anchored to their row, closed by Escape, a click elsewhere or Done; only one is open at
+Styles: the dashboard uses OCS elements only (`ocs__links` rows, `ocs__combobox`, `ocs__popover`,
+`ocs__bar-list`, `ocs__stats`, `ocs__tabs`, `ocs__modal`, `ocs__table--list`). The
+`teacher-dashboard` rules in `sass/submissions.scss` lay out only what is the page's own: its
+padding, the growing search box, the Advanced filters' field grid and the Analytics cards.
+
+Nothing in the bar pushes the page down. Units & lessons and Advanced filters are OCS
+`ocs__popover` disclosures anchored to their row (`ocs__popover-anchor`), closed by Escape, a click elsewhere or Done; only one is open at
 a time. The unit picker has its own search (`searchUnitTree`), which narrows the list without
-filtering the dashboard. "Created by" is a combobox (`dashboard-creator-picker.js`) that suggests
+filtering the dashboard. "Created by" is an `ocs__combobox` (`dashboard-creator-picker.js`) that suggests
 creators as the teacher types, each with what picking them would show on the open tab:
 submissions on Incoming, lessons on Lessons, counted with the other filters applied.
 
-Analytics lists (needs grading, by topic, by creator) show their first five rows. A longer list
+Analytics lists (needs grading, by topic, by creator) are `ocs__bar-list` rows and show their first five. A longer list
 gets its own search box and Show all, which scroll inside the card. Rows are shortcuts that
 start from cleared filters: a lesson opens its submissions in Incoming, and a topic or a creator
 shows those lessons in Lessons.

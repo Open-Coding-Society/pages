@@ -32,21 +32,21 @@
       </div>
 
       <form id="creator-filters" class="ocs__stack" role="search" aria-label="Filter lessons and submissions">
-        <div class="teacher-dashboard__row">
-          <input id="creator-filter-search" class="ocs__input" type="search" placeholder="Search student or lesson"
+        <div class="ocs__links">
+          <input id="creator-filter-search" class="ocs__input teacher-dashboard__search" type="search" placeholder="Search student or lesson"
             aria-label="Search student or lesson" autocomplete="off">
           <div id="creator-filter-status" class="ocs__links" role="group" aria-label="Status" data-views="incoming"></div>
-          <div class="teacher-dashboard__combobox">
+          <div class="ocs__combobox">
             <input id="creator-filter-creator" class="ocs__input" type="search" role="combobox"
               aria-label="Created by" aria-autocomplete="list" aria-expanded="false"
               aria-controls="creator-filter-creator-list" placeholder="Created by: search creators" autocomplete="off">
-            <ul id="creator-filter-creator-list" class="ocs__menu teacher-dashboard__suggestions" role="listbox"
+            <ul id="creator-filter-creator-list" class="ocs__menu" role="listbox"
               aria-label="Lesson creators" hidden></ul>
           </div>
           <button type="button" class="ocs__btn medium" data-clear-filters>Clear filters</button>
         </div>
 
-        <div class="teacher-dashboard__row" role="group" aria-label="Topics">
+        <div class="ocs__links" role="group" aria-label="Topics">
           <span class="ocs__section-title">Topics</span>
           <span class="ocs__links" role="group" aria-label="Combine topics">
             <button type="button" class="ocs__btn small accent fill" value="or" data-topic-match aria-pressed="true"
@@ -57,29 +57,29 @@
           <span id="creator-filter-topics" class="ocs__links"></span>
         </div>
 
-        <div class="teacher-dashboard__row teacher-dashboard__popovers">
-          <details class="teacher-dashboard__popover" data-popover="units">
+        <div class="ocs__links ocs__popover-anchor">
+          <details class="ocs__popover" data-popover="units">
             <summary class="ocs__btn medium">
               <i class="fa-solid fa-layer-group" aria-hidden="true"></i> Units &amp; lessons
               <b id="creator-units-count"></b> <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
             </summary>
-            <div class="teacher-dashboard__popover-panel" role="group" aria-label="Pick units and lessons">
+            <div class="ocs__popover-panel" role="group" aria-label="Pick units and lessons">
               <input id="creator-filter-unit-search" class="ocs__input" type="search" data-unit-search data-popover-focus
                 placeholder="Find a unit or lesson" aria-label="Find a unit or lesson" autocomplete="off">
-              <div id="creator-filter-unit-tree" class="ocs__stack teacher-dashboard__popover-body"></div>
-              <div class="teacher-dashboard__popover-foot">
+              <div id="creator-filter-unit-tree" class="ocs__stack ocs__popover-body"></div>
+              <div class="ocs__popover-foot">
                 <button type="button" class="ocs__btn small" data-popover-action="clear">Clear picks</button>
                 <button type="button" class="ocs__btn small accent fill" data-popover-action="done">Done</button>
               </div>
             </div>
           </details>
-          <details class="teacher-dashboard__popover" data-popover="advanced">
+          <details class="ocs__popover" data-popover="advanced">
             <summary class="ocs__btn medium">
               <i class="fa-solid fa-sliders" aria-hidden="true"></i> Advanced filters
               <b id="creator-advanced-count"></b> <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
             </summary>
-            <div class="teacher-dashboard__popover-panel" role="group" aria-label="Advanced filters">
-              <div class="ocs__stack teacher-dashboard__popover-body">
+            <div class="ocs__popover-panel" role="group" aria-label="Advanced filters">
+              <div class="ocs__stack ocs__popover-body">
                 <div class="teacher-dashboard__fields">
                   <div class="ocs__field" data-views="incoming">
                     <label class="ocs__label" for="creator-filter-course">Student course</label>
@@ -145,7 +145,7 @@
                   <span id="creator-filter-categories" class="ocs__links"></span>
                 </fieldset>
               </div>
-              <div class="teacher-dashboard__popover-foot">
+              <div class="ocs__popover-foot">
                 <button type="button" class="ocs__btn small" data-popover-action="clear">Clear advanced</button>
                 <button type="button" class="ocs__btn small accent fill" data-popover-action="done">Done</button>
               </div>

@@ -9,7 +9,9 @@ html:has(.ocs__submissions-page) {
 }
 
 // Teacher Dashboard (_includes/submissions/creator-dashboard.html). It is built from OCS
-// elements and theme variables; this only lays out the filter rows.
+// elements: ocs__links rows, ocs__combobox, ocs__popover, ocs__bar-list and theme variables.
+// This only lays out what is the dashboard's own: the page padding, the search box that grows
+// in its row, the Advanced filters' fields and the Analytics cards.
 .teacher-dashboard {
   padding: 1.5rem;
   color: var(--pref-text-color);
@@ -20,88 +22,10 @@ html:has(.ocs__submissions-page) {
   }
 }
 
-.teacher-dashboard__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-
-  > .ocs__input {
-    flex: 1 1 14rem;
-    width: auto;
-  }
-}
-
-// "Created by" search: its suggestions float under the box instead of pushing the page down.
-.teacher-dashboard__combobox {
-  position: relative;
+// The search box in the filter bar takes the room the other controls leave.
+.teacher-dashboard__search.ocs__input {
   flex: 1 1 14rem;
-
-  > .ocs__input {
-    width: 100%;
-  }
-}
-
-.teacher-dashboard__suggestions {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 0.25rem);
-  left: 0;
-  width: 100%;
-}
-
-// Units & lessons and Advanced filters open as popovers over the page. Each panel is anchored
-// to the row, not its button, so it lines up the same way and never runs off a narrow screen.
-.teacher-dashboard__popovers {
-  position: relative;
-}
-
-.teacher-dashboard__popover > summary {
-  gap: 0.4rem;
-  list-style: none;
-
-  &::-webkit-details-marker {
-    display: none;
-  }
-
-  .fa-chevron-down {
-    transition: transform $transition-base ease;
-  }
-}
-
-.teacher-dashboard__popover[open] > summary .fa-chevron-down {
-  transform: rotate(180deg);
-}
-
-.teacher-dashboard__popover-panel {
-  @include overlay-panel;
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 0.5rem);
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  box-sizing: border-box;
-  width: unquote("min(44rem, 100%)");
-  max-height: unquote("min(32rem, 70vh)");
-  padding: 1rem;
-  border-radius: $radius-sm;
-}
-
-// The lists scroll inside the panel; the search box and the footer stay put.
-.teacher-dashboard__popover-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.teacher-dashboard__popover-foot {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--ui-border);
+  width: auto;
 }
 
 .teacher-dashboard__fields {
@@ -110,7 +34,7 @@ html:has(.ocs__submissions-page) {
   gap: 0.75rem;
 }
 
-// Analytics: totals, then cards of ranked rows, each with a bar of its graded share.
+// Analytics: totals, then cards of ocs__bar-list rows.
 // The totals stay two or three to a row on phones, where ocs__stats would stack them.
 .teacher-dashboard .ocs__stats {
   grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
@@ -171,75 +95,6 @@ html:has(.ocs__submissions-page) {
   padding: 0;
   color: var(--text-muted);
   list-style: none;
-}
-
-.teacher-dashboard__rank {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-// "Show all" and search results scroll inside the card.
-.teacher-dashboard__rank--scroll {
-  max-height: 24rem;
-  overflow-y: auto;
-}
-
-.teacher-dashboard__rank-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.2rem 0.75rem;
-  box-sizing: border-box;
-  width: 100%;
-  margin: 0;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid transparent;
-  border-radius: $radius-xs;
-  background: transparent;
-  color: var(--pref-text-color);
-  font: inherit;
-  text-align: left;
-
-  > .ocs__progress {
-    grid-column: 1 / -1;
-  }
-}
-
-button.teacher-dashboard__rank-row {
-  cursor: pointer;
-
-  &:hover {
-    @include accent-tint(12%);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--pref-accent-color);
-    outline-offset: -2px;
-  }
-}
-
-.teacher-dashboard__rank-name {
-  @extend .ocs__truncate;
-  font-weight: 600;
-}
-
-.teacher-dashboard__rank-value {
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.teacher-dashboard__rank-meta {
-  grid-column: 1 / -1;
-  color: var(--text-muted);
-  font-size: 0.85em;
-  font-style: normal;
-
-  &:empty {
-    display: none;
-  }
 }
 
 .ocs__admin-submissions {
@@ -618,10 +473,6 @@ button.teacher-dashboard__rank-row {
 @media (max-width: 640px) {
   .teacher-dashboard {
     padding: 1rem 0.25rem;
-  }
-
-  .teacher-dashboard__popover > summary {
-    width: 100%;
   }
 
   .teacher-dashboard__analytics {

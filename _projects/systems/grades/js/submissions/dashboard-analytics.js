@@ -104,12 +104,12 @@ function rankRow({ name, meta, value, graded, total, action }) {
   const bar = total > 0
     ? `<progress class="ocs__progress" max="${total}" value="${graded}" aria-label="${graded} of ${total} graded"></progress>`
     : "";
-  const inner = `<strong class="teacher-dashboard__rank-name">${name}</strong>
-    <b class="teacher-dashboard__rank-value">${value}</b>
-    <em class="teacher-dashboard__rank-meta">${meta}</em>${bar}`;
+  const inner = `<strong class="ocs__bar-name">${name}</strong>
+    <b class="ocs__bar-value">${value}</b>
+    <em class="ocs__bar-meta">${meta}</em>${bar}`;
   return action
-    ? `<li><button type="button" class="teacher-dashboard__rank-row" ${action}>${inner}</button></li>`
-    : `<li><div class="teacher-dashboard__rank-row">${inner}</div></li>`;
+    ? `<li><button type="button" class="ocs__bar-row" ${action}>${inner}</button></li>`
+    : `<li><div class="ocs__bar-row">${inner}</div></li>`;
 }
 
 // The rows of each list, with the text its search box matches.
@@ -159,7 +159,7 @@ export function renderRankList(stats, key, helpers, { expanded = false, query = 
   const matches = wanted ? rows.filter((row) => String(row.search).toLowerCase().includes(wanted)) : rows;
   const shown = wanted || expanded ? matches : matches.slice(0, RANK_LIMIT);
   const list = shown.length
-    ? `<ul class="teacher-dashboard__rank${expanded || wanted ? " teacher-dashboard__rank--scroll" : ""}">${shown.map((row) => row.html).join("")}</ul>`
+    ? `<ul class="ocs__bar-list${expanded || wanted ? " ocs__bar-list--scroll" : ""}">${shown.map((row) => row.html).join("")}</ul>`
     : `<p class="ocs__description">${wanted ? "Nothing matches that search." : "Nothing to show yet."}</p>`;
   const more = !wanted && rows.length > RANK_LIMIT
     ? `<button type="button" class="ocs__btn small" data-analytics-more="${key}" aria-expanded="${expanded}">`
@@ -218,7 +218,7 @@ function gradeCard(stats) {
     <section class="ocs__card ocs__stack teacher-dashboard__analytics-card">
       <h3 class="ocs__section-title">Grade spread</h3>
       <p class="teacher-dashboard__headline"><b>${stats.averagePercent == null ? "—" : `${stats.averagePercent}%`}</b> average grade</p>
-      ${graded ? `<ul class="teacher-dashboard__rank">${stats.gradeBands.map((band) => rankRow({
+      ${graded ? `<ul class="ocs__bar-list">${stats.gradeBands.map((band) => rankRow({
         name: band.label, meta: "", value: plural(band.count, "submission"), graded: band.count, total: largest,
       })).join("")}</ul>` : '<p class="ocs__description">No graded submissions yet.</p>'}
       <p class="ocs__description">${plural(stats.overrides, "instructor grade")} · ${plural(stats.aiGraded, "AI grade")}</p>
