@@ -1,0 +1,121 @@
+/// GameBuilder Build Helper chat
+///
+/// Purpose: A chat button fixed to the bottom-right of the workbench and the
+/// panel it opens above itself.
+/// Reuse: Only for `js/build-helper.mjs`; buttons and the input are the shared
+/// `.ocs__btn` and `.ocs__input`.
+/// Usage: Appended inside `.ocs__gamebuilder-system`, so theme text color and
+/// font come from the page. Sits below the tutorial layer (z-index 60).
+/// @group gamebuilder-helper
+
+.ocs__gamebuilder-helper {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.ocs__gamebuilder-helper-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(24rem, calc(100vw - 2rem));
+  max-height: min(32rem, calc(100vh - 6rem));
+  padding: 0.75rem;
+  color: var(--pref-text-color);
+  background: var(--panel);
+  border: 1px solid var(--ui-border);
+  border-radius: 0.75rem;
+  box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.35);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.ocs__gamebuilder-helper-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.ocs__gamebuilder-helper-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.ocs__gamebuilder-helper-log {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 6rem;
+  overflow-y: auto;
+}
+
+.ocs__gamebuilder-helper-message {
+  max-width: 90%;
+  padding: 0.5rem 0.65rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.6rem;
+
+  &.is-student {
+    align-self: flex-end;
+    background: color-mix(in srgb, var(--pref-accent-color) 18%, transparent);
+  }
+
+  &.is-helper {
+    align-self: flex-start;
+  }
+
+  &[data-tone="error"] {
+    border-color: var(--pref-accent-color);
+  }
+
+  code {
+    font-family: var(--pref-code-font-family, monospace);
+  }
+}
+
+.ocs__gamebuilder-helper-code {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  margin: 0.4rem 0;
+
+  pre {
+    width: 100%;
+    margin: 0;
+    padding: 0.5rem;
+    overflow-x: auto;
+    white-space: pre;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 0.4rem;
+  }
+}
+
+.ocs__gamebuilder-helper-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+
+  .ocs__input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+.ocs__gamebuilder-helper-note {
+  margin: 0.4rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
