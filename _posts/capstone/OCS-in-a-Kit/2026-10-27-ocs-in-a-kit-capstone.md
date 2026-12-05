@@ -482,19 +482,17 @@ capstone_project:
     <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-cyan)"><span class="ocskit-label">03 · Weeks 5–16</span><b class="ocskit-h">Build full stack</b><p>Students gain full-stack experience; the organization gains enterprise application assets.</p></div>
     <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-education)"><span class="ocskit-label">04 · Handoff</span><b class="ocskit-h">Operate independently</b><p>Own your code and accounts; seek student or intern help when needed.</p></div>
   </div>
-  <div class="ocskit-matrix">
-    <table>
-      <thead><tr><th>Comparison</th><th>OCS <strong>(planned)</strong></th><th><a href="https://www.squarespace.com/pricing">Squarespace</a></th><th><a href="https://wordpress.com/pricing/">WordPress.com</a></th></tr></thead>
-      <tbody>
-        <tr><td>Starting point</td><td>$0 frontend; eligible static hosting can be free. Optional domain: ~$10/year example.</td><td>Basic: $19/month annually or $25 monthly.</td><td>Free plan; paid plans vary.</td></tr>
-        <tr><td>Full stack</td><td>Choose and pay for hosting such as <a href="https://aws.amazon.com/ec2/pricing/">EC2</a>, data, and services.</td><td>Higher plans or integrations; a custom backend needs separate hosting.</td><td>Paid plans, plugins, or separate services; costs vary.</td></tr>
-        <tr><td>Free consulting</td><td>Up to 16 weeks/year; renewal can support new student challenges in relational data, ML, analytics, or AI.</td><td>Arrange development separately.</td><td>Arrange development separately.</td></tr>
-        <tr><td>Maintenance</td><td>Intern consulting: ~$25/hour example; a renewing pool of young developers.</td><td>Platform support; arrange custom work separately.</td><td>Plan-based support; arrange custom work separately.</td></tr>
-      </tbody>
-    </table>
+  <div class="ocskit-project-link">
+    <h4>Explore the OCS Exploration and Handoff plan.</h4>
+    <p>
+      See how the 16-week engagement works, explore infrastructure and
+      support costs, and understand the transition to independent operation.
+    </p>
+    <a class="ocskit-project-link__action"
+       href="{{ '/capstone/ocs-in-a-kit/business-path/' | relative_url }}">
+      View the complete consulting guide <span aria-hidden="true">→</span>
+    </a>
   </div>
-  <p class="ocskit-note">OCS consulting and renewal depend on educational value, approval, and capacity; intern rates are estimates. Domain and hosting prices vary. USD prices are as of December 5, 2026. <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits">GitHub Pages restrictions</a> exclude commercial transactions and SaaS. <a href="{{ '/capstone/ocs-in-a-kit/business-path/' | relative_url }}">See the detailed process and comparison</a>.</p>
-  <p class="ocskit-note">Explore the <a href="{{ '/capstone/ocs-in-a-kit/business-path/' | relative_url }}#the-16-week-path">16-week path</a>, <a href="{{ '/capstone/ocs-in-a-kit/business-path/' | relative_url }}#what-does-the-complete-service-cost">costs</a>, and <a href="{{ '/capstone/ocs-in-a-kit/business-path/' | relative_url }}#what-does-it-mean-to-be-independent">independence and support</a>.</p>
 </div>
 
 <div class="ocs__card ocskit-sec--green" id="customer-journey">
