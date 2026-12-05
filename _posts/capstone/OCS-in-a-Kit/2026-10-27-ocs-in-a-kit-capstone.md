@@ -3,7 +3,7 @@ microblog: true
 toc: false
 layout: post
 title: OCS-in-a-Kit Capstone
-description: Turning Open Coding Society's classroom platform into a school-neutral, installable kit.
+description: Developing reusable website, business, and education platforms from Open Coding Society's classroom experience.
 permalink: /capstone/ocs-in-a-kit/
 sticky_rank: 1
 year: "2026-2027"
@@ -49,6 +49,8 @@ capstone_project:
 <a href="#default-ui" style="--c: var(--k-amber)">Default UIs</a>
 <a href="#progress" style="--c: var(--k-accent)">Progress</a>
 <a href="#timeline" style="--c: var(--k-education)">Timeline</a>
+<a href="#business-comparison" style="--c: var(--k-cyan)">Business Roadmap</a>
+<a href="#customer-journey" style="--c: var(--k-ok)">Customer Journey</a>
 </nav>
 </header>
 
@@ -443,24 +445,19 @@ capstone_project:
 
 <div class="ocs__card ocskit-sec--blue" id="progress">
   <div class="ocskit-head"><span class="ocskit-num">13</span><div><span class="ocskit-label">Status</span><h3 class="ocs__section-title">Where the Project Stands</h3></div></div>
-  <p class="ocskit-text">The existing application kit followed an 8-step plan written on October 7 (<a href="https://github.com/Open-Coding-Society/OCS-Kit-Pages/issues/1">OCS-Kit-Pages #1</a>). The status below is its historical snapshot, not completion of the proposed derivative construction or organization setup.</p>
-  <div class="ocskit-progress" role="img" aria-label="5 of 8 steps done, 2 partly done, 1 not started"><span class="part"></span><span class="done"></span><span class="done"></span><span class="done"></span><span class="done"></span><span class="done"></span><span class=""></span><span class="part"></span></div>
-  <div class="ocskit-legend"><span class="ocskit-pill ocskit-pill--done">Done 5</span><span class="ocskit-pill ocskit-pill--part">Partly 2</span><span class="ocskit-pill">Not started 1</span></div>
-  <div class="ocskit-grid ocskit-grid--4" style="margin-top: 1rem">
-    <div class="ocskit-step ocskit-step--part"><span class="num">Step 1</span><b class="ocskit-h">Lock down the leak</b><span class="ocskit-pill ocskit-pill--part">Mostly done</span><p>Leaked credentials and student data removed; history reset. Still to confirm every credential is revoked at its source.</p></div>
-    <div class="ocskit-step ocskit-step--done"><span class="num">Step 2</span><b class="ocskit-h">Strip "us" out of the kit</b><span class="ocskit-pill ocskit-pill--done">Done</span><p>School name, branding, sign-up lock, bios and image metadata scrubbed.</p></div>
-    <div class="ocskit-step ocskit-step--done"><span class="num">Step 3</span><b class="ocskit-h">One settings file</b><span class="ocskit-pill ocskit-pill--done">Done</span><p>The installer asks the questions and writes the settings.</p></div>
-    <div class="ocskit-step ocskit-step--done"><span class="num">Step 4</span><b class="ocskit-h">One-command setup</b><span class="ocskit-pill ocskit-pill--done">Done</span><p><code>install.sh</code> / <code>install.bat</code>: browser form, terminal or unattended.</p></div>
-    <div class="ocskit-step ocskit-step--done"><span class="num">Step 5</span><b class="ocskit-h">Easy database setup</b><span class="ocskit-pill ocskit-pill--done">Done</span><p>Tables and the kit's accounts are created on first start.</p></div>
-    <div class="ocskit-step ocskit-step--done"><span class="num">Step 6</span><b class="ocskit-h">Safe code runner</b><span class="ocskit-pill ocskit-pill--done">Done</span><p>Separate containers, no internet, memory and CPU limits.</p></div>
-    <div class="ocskit-step ocskit-step--todo"><span class="num">Step 7</span><b class="ocskit-h">Test it like strangers</b><span class="ocskit-pill ocskit-pill--need">Not started</span><p>Automated tests exist; nobody has installed it as a brand-new school yet.</p></div>
-    <div class="ocskit-step ocskit-step--part"><span class="num">Step 8</span><b class="ocskit-h">Release it</b><span class="ocskit-pill ocskit-pill--part">Partly</span><p>Public, with an install guide and this site. Licenses still missing or mixed.</p></div>
+  <p class="ocskit-text">Pages is the development platform; the separate, automatically updated Website, Business, and Education templates are the next goal, not finished products.</p>
+  <div class="ocskit-grid ocskit-grid--4">
+    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-ok)"><span class="ocskit-pill ocskit-pill--done">Existing</span><b class="ocskit-h">Shared foundation</b><p>Pages, the hand-built Portfolio site, and the earlier application kit provide starting points.</p></div>
+    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-cyan)"><span class="ocskit-pill ocskit-pill--part">Started</span><b class="ocskit-h">Construction plan</b><p>The Website planning script lists candidate sources and unresolved decisions; it does not build a site.</p></div>
+    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-amber)"><span class="ocskit-pill ocskit-pill--need">Next</span><b class="ocskit-h">Website derivative</b><p>Select and test static dependencies, create the source constructor, and prepare branding and SEO defaults.</p></div>
+    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-education)"><span class="ocskit-pill ocskit-pill--need">Planned</span><b class="ocskit-h">Updates &amp; applications</b><p>Automate checked updates and validate Business and Education with their selected services.</p></div>
   </div>
+  <p class="ocskit-note">The earlier application-kit work is documented in its <a href="https://github.com/Open-Coding-Society/OCS-Kit-Pages/issues/1">original plan</a>; its status is separate from the proposed derivatives.</p>
 </div>
 
 <div class="ocs__card ocskit-sec--violet" id="timeline">
   <div class="ocskit-head"><span class="ocskit-num">14</span><div><span class="ocskit-label">How we got here</span><h3 class="ocs__section-title">What Has Been Done</h3></div></div>
-  <p class="ocskit-text">Six weeks from plan to a working, installable kit. Scroll sideways on a phone.</p>
+  <p class="ocskit-text">The earlier application kit established a starting point. The current work extends it toward separate, maintainable products. Scroll sideways on a phone.</p>
   <ol class="ocskit-timeline">
     <li><time>Oct 7</time><span>Plan written</span></li>
     <li><time>Oct 15</time><span>v0.1.0: scrubbed copies of pages, flask, spring</span></li>
@@ -471,8 +468,44 @@ capstone_project:
     <li><time>Nov 10</time><span>Repos moved to Open-Coding-Society</span></li>
     <li><time>Nov 17</time><span>Lessons fix-up issue closed</span></li>
     <li><time>Nov 18</time><span>First outside contributor PRs</span></li>
-    <li class="today"><time>Nov 19</time><span>CSA-Admin-OCS forks; upstream Profile classes merged</span></li>
+    <li><time>Nov 19</time><span>CSA-Admin-OCS forks; upstream Profile classes merged</span></li>
+    <li class="today"><time>Now</time><span>Derivative strategy, SEO guide, and read-only Website plan</span></li>
+    <li><time>Next</time><span>Construct and verify Website; design automated updates</span></li>
   </ol>
+</div>
+
+<div class="ocs__card ocskit-sec--cyan" id="business-comparison">
+  <div class="ocskit-head"><span class="ocskit-num">15</span><div><span class="ocskit-label">Consulting roadmap</span><h3 class="ocs__section-title">From Website to Independent Application</h3></div></div>
+  <div class="ocskit-grid ocskit-grid--4">
+    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-ok)"><span class="ocskit-label">01 · Weeks 1–4</span><b class="ocskit-h">Build a Website</b><p>Students and the customer develop a static site.</p></div>
+    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-amber)"><span class="ocskit-label">02 · Decision</span><b class="ocskit-h">Stop or continue</b><p>Finish with Website, or choose Business or Education features.</p></div>
+    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-cyan)"><span class="ocskit-label">03 · Weeks 5–16</span><b class="ocskit-h">Build full stack</b><p>Students gain full-stack experience; the organization gains enterprise application assets.</p></div>
+    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-education)"><span class="ocskit-label">04 · Handoff</span><b class="ocskit-h">Operate independently</b><p>The customer manages the code and chosen hosting and services.</p></div>
+  </div>
+  <div class="ocskit-matrix">
+    <table>
+      <thead><tr><th>Comparison</th><th>OCS <strong>(planned)</strong></th><th><a href="https://www.squarespace.com/pricing">Squarespace</a></th><th><a href="https://wordpress.com/pricing/">WordPress.com</a></th></tr></thead>
+      <tbody>
+        <tr><td>Starting point</td><td>$0 frontend; eligible static hosting can be free. Optional domain: ~$10/year example.</td><td>Basic: $19/month annually or $25 monthly.</td><td>Free plan; paid plans vary.</td></tr>
+        <tr><td>Full stack</td><td>Choose and pay for hosting such as <a href="https://aws.amazon.com/ec2/pricing/">EC2</a>, data, and services.</td><td>Higher plans or integrations; a custom backend needs separate hosting.</td><td>Paid plans, plugins, or separate services; costs vary.</td></tr>
+        <tr><td>Free consulting</td><td>Up to 16 weeks/year; renewal can support new student challenges in relational data, ML, analytics, or AI.</td><td>Arrange development separately.</td><td>Arrange development separately.</td></tr>
+        <tr><td>Maintenance</td><td>Intern consulting: ~$25/hour example; a renewing pool of young developers.</td><td>Platform support; arrange custom work separately.</td><td>Plan-based support; arrange custom work separately.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="ocskit-note">OCS consulting and renewal depend on educational value, approval, and capacity; intern rates are estimates. Domain and hosting prices vary. USD prices are as of December 5, 2026. <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits">GitHub Pages restrictions</a> exclude commercial transactions and SaaS. <a href="{{ '/capstone/ocs-in-a-kit/business-path/' | relative_url }}">See the detailed process and comparison</a>.</p>
+</div>
+
+<div class="ocs__card ocskit-sec--green" id="customer-journey">
+  <div class="ocskit-head"><span class="ocskit-num">16</span><div><span class="ocskit-label">Business customers</span><h3 class="ocs__section-title">From Incubation to Independence</h3></div></div>
+  <p class="ocskit-text">Current participating organizations are in free incubation. The path forward depends on each organization's goals, readiness, and agreement; a full-stack application is optional.</p>
+  <div class="ocskit-grid ocskit-grid--4">
+    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-ok)"><span class="ocskit-label">01 · Today</span><b class="ocskit-h">Free incubation</b><p>Explore an idea and prototype with students; define an achievable scope.</p></div>
+    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-cyan)"><span class="ocskit-label">02 · Partnership</span><b class="ocskit-h">Build together</b><p>Start with four weeks on a website; optionally continue 12 weeks on Business or Education features.</p></div>
+    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-amber)"><span class="ocskit-label">03 · Self-reliance</span><b class="ocskit-h">Own the website</b><p>After the website phase, manage your repository, content, and deployment. An optional custom domain is a typical first cost.</p></div>
+    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-education)"><span class="ocskit-label">04 · If needed</span><b class="ocskit-h">Operate services</b><p>Add backend hosting, data storage, backups, and support with providers you choose.</p></div>
+  </div>
+  <p class="ocskit-note">Open source supports portability, but changing providers still takes work. Domain, hosting, data services, security, and support costs vary; operations and ongoing assistance require an explicit agreement.</p>
 </div>
 
 {% include ocs_kanban_board.html url="https://github.com/orgs/CSA-Admin-OCS/projects/17" title="OCS in a Kit Kanban Board" %}

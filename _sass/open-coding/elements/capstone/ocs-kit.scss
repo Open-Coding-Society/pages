@@ -13,6 +13,27 @@ $ockit-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 $ockit-radius: 14px;
 $ockit-gap: 1rem;
 
+.ocs-kit-roadmap {
+  display: block;
+  width: 100%;
+  height: auto;
+
+  text { fill: var(--pref-text-color); }
+  &__surface { fill: var(--panel); }
+  &__panel {
+    fill: var(--pref-bg-color);
+    stroke: var(--pref-accent-color);
+    stroke-width: 2;
+  }
+  &__arrow {
+    fill: none;
+    stroke: var(--pref-accent-color);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
 @mixin ockit-muted { color: var(--k-muted) !important; }
 @mixin ockit-label {
   font-family: $ockit-mono;

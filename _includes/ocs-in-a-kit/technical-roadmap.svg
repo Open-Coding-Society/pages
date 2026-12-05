@@ -1,0 +1,36 @@
+<svg class="ocs-kit-roadmap" xmlns="http://www.w3.org/2000/svg" width="1200" height="470" viewBox="0 0 1200 470" role="img" aria-labelledby="technical-roadmap-title technical-roadmap-description">
+  <title id="technical-roadmap-title">From website to independent application</title>
+  <desc id="technical-roadmap-description">Build a website in weeks one through four and decide whether to stop. If continuing, plan in weeks five through eight, students explore and build a full-stack application for the client in weeks nine through twelve, and hand off in weeks thirteen through sixteen.</desc>
+  <rect class="ocs-kit-roadmap__surface" width="1200" height="470" rx="24"/>
+  <g font-family="Arial, sans-serif">
+    <text x="48" y="58" font-size="27" font-weight="700">TECHNICAL ROADMAP</text>
+    <text x="48" y="82" font-size="17">A proposed student and organization journey</text>
+    <path class="ocs-kit-roadmap__arrow" d="M302 221h20m267 0h20m267 0h20m-580-7 8 7-8 7m287-14 8 7-8 7m287-14 8 7-8 7"/>
+    <rect class="ocs-kit-roadmap__panel" x="36" y="116" width="264" height="248" rx="16"/>
+    <rect class="ocs-kit-roadmap__panel" x="324" y="116" width="264" height="248" rx="16"/>
+    <rect class="ocs-kit-roadmap__panel" x="612" y="116" width="264" height="248" rx="16"/>
+    <rect class="ocs-kit-roadmap__panel" x="900" y="116" width="264" height="248" rx="16"/>
+    <text x="56" y="151" font-size="17" font-weight="700">01 · WEEKS 1–4</text>
+    <text x="56" y="189" font-size="25" font-weight="700">Website</text>
+    <text x="56" y="229" font-size="19">Create a branded</text>
+    <text x="56" y="255" font-size="19">static site.</text>
+    <text x="56" y="315" font-size="18" font-weight="700">Stop here or continue</text>
+    <text x="344" y="151" font-size="17" font-weight="700">02 · WEEKS 5–8</text>
+    <text x="344" y="189" font-size="25" font-weight="700">Plan</text>
+    <text x="344" y="229" font-size="19">Choose Business or</text>
+    <text x="344" y="255" font-size="19">Education features.</text>
+    <text x="344" y="315" font-size="18" font-weight="700">Agree on the scope</text>
+    <text x="632" y="151" font-size="17" font-weight="700">03 · WEEKS 9–12</text>
+    <text x="632" y="189" font-size="25" font-weight="700">Build and test</text>
+    <text x="632" y="229" font-size="19">Students build; clients</text>
+    <text x="632" y="255" font-size="19">gain a full-stack app.</text>
+    <text x="632" y="315" font-size="18" font-weight="700">Learn / Explore together</text>
+    <text x="920" y="151" font-size="17" font-weight="700">04 · WEEKS 13–16</text>
+    <text x="920" y="189" font-size="25" font-weight="700">Handoff</text>
+    <text x="920" y="229" font-size="19">Document, transfer,</text>
+    <text x="920" y="255" font-size="19">and prepare to operate.</text>
+    <text x="920" y="315" font-size="18" font-weight="700">Own and operate</text>
+    <text x="48" y="406" font-size="20" font-weight="700">Your code, accounts, and data. Your path to independence.</text>
+    <text x="48" y="435" font-size="16">Proposed milestones; scope, approval, capacity, and operational responsibilities must be agreed.</text>
+  </g>
+</svg>

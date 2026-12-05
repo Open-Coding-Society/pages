@@ -83,6 +83,56 @@ class CapstonePostsTest < Minitest::Test
     assert_empty html.css("pre code")
   end
 
+  def test_ocs_kit_shows_business_comparison_and_customer_journey
+    html = render(build_site(""), "_posts/capstone/OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md")
+    comparison = html.at_css("#business-comparison")
+    journey = html.at_css("#customer-journey")
+
+    refute_nil comparison
+    refute_nil journey
+    assert_equal 4, comparison.css("tbody tr").size
+    assert_equal 4, comparison.css(".ocskit-grid .ocskit-card").size
+    assert_includes comparison.text, "Weeks 1–4"
+    assert_includes comparison.text, "Stop or continue"
+    assert_includes comparison.text, "Weeks 5–16"
+    assert_includes comparison.text, "enterprise application assets"
+    assert_includes comparison.text, "Operate independently"
+    assert_includes comparison.text, "16 weeks/year"
+    assert_includes comparison.text, "$25/hour"
+    assert comparison.at_css('a[href="/capstone/ocs-in-a-kit/business-path/"]')
+    assert comparison.at_css('a[href="https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits"]')
+    assert_equal 4, journey.css(".ocskit-card").size
+    assert_includes journey.text, "free incubation"
+    assert_includes journey.text, "hosting"
+    assert html.at_css('nav a[href="#business-comparison"]')
+    assert html.at_css('nav a[href="#customer-journey"]')
+  end
+
+  def test_ocs_kit_business_guide_links_work_under_a_baseurl
+    site = build_site("/preview")
+    page = render(site, "_posts/capstone/OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md")
+    guide = render(site, "_posts/capstone/OCS-in-a-Kit/2026-12-05-business-consulting.md")
+
+    assert page.at_css('#business-comparison a[href="/preview/capstone/ocs-in-a-kit/business-path/"]')
+    assert guide.at_css('a[href="/preview/capstone/ocs-in-a-kit/#business-comparison"]')
+    assert guide.at_css('a[href="/preview/capstone/ocs-in-a-kit/construction/"]')
+    %w[technical-roadmap cost-roadmap].each do |image|
+      assert guide.at_css("svg[role='img'][aria-labelledby='#{image}-title #{image}-description']")
+      assert guide.at_css("svg title##{image}-title")
+      assert guide.at_css("svg desc##{image}-description")
+    end
+    assert_includes guide.text, "$25/hour"
+    assert_includes guide.text, "do not add the scenario totals together"
+    assert_includes guide.text, "$200–$300"
+    assert_includes guide.text, "$255–$355"
+    assert_includes guide.text, "one-time engagement"
+    assert_includes guide.text, "self-hosted WordPress.org"
+    assert_includes guide.text, "Free — Prototype"
+    assert_includes guide.text, "Self — Customer-operated"
+    assert_includes guide.text, "Plus — OCS-supported"
+    assert_operator guide.css("table").size, :>=, 4
+  end
+
   private
 
   def build_site(baseurl)
