@@ -477,16 +477,32 @@ capstone_project:
 <div class="ocs__card ocskit-sec--cyan" id="business-comparison">
   <div class="ocskit-head"><span class="ocskit-num">15</span><div><span class="ocskit-label">Consulting roadmap</span><h3 class="ocs__section-title">From Website to Independent Application</h3></div></div>
   <div class="ocskit-grid ocskit-grid--4">
-    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-label">01 · Weeks 1–4</span><b class="ocskit-h">Build a Website</b><p>Students and the customer develop a static site.</p></div>
-    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-label">02 · Decision</span><b class="ocskit-h">Stop or continue</b><p>Finish with Website, or choose Business or Education features.</p></div>
-    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-label">03 · Weeks 5–16</span><b class="ocskit-h">Build full stack</b><p>Students gain full-stack experience; the organization gains enterprise application assets.</p></div>
-    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-label">04 · Handoff</span><b class="ocskit-h">Operate independently</b><p>Own your code and accounts; seek student or intern help when needed.</p></div>
+    <div class="ocskit-card ocskit-card--accent">
+      <span class="ocskit-label">01 · Weeks 1–4</span>
+      <b class="ocskit-h">Build a Website</b>
+      <p>Students and the customer develop a static site.</p>
+    </div>
+    <div class="ocskit-card ocskit-card--accent">
+      <span class="ocskit-label">02 · Decision</span>
+      <b class="ocskit-h">Stop or continue</b>
+      <p>Finish with Website, or choose Business or Education features.</p>
+    </div>
+    <div class="ocskit-card ocskit-card--accent">
+      <span class="ocskit-label">03 · Weeks 5–12</span>
+      <b class="ocskit-h">Design and build</b>
+      <p>Students gain full-stack experience; the organization gains custom application features.</p>
+    </div>
+    <div class="ocskit-card ocskit-card--accent">
+      <span class="ocskit-label">04 · Weeks 13–16</span>
+      <b class="ocskit-h">Validate and hand off</b>
+      <p>Transfer code, accounts, and documentation for independent operation or continued support.</p>
+    </div>
   </div>
   <div class="ocskit-project-link">
-    <h4>Explore the development, costs, and independence and support.</h4>
+    <h4>Explore the complete customer journey</h4>
     <p>
       See how the 16-week engagement works, review infrastructure and
-      support costs, and understand the transition to independent operation.
+      support costs, and understand ownership and ongoing operations.
     </p>
     <a class="ocskit-project-link__action"
        href="{{ '/capstone/ocs-in-a-kit/business-path/' | relative_url }}">
