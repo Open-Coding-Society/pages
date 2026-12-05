@@ -15,7 +15,16 @@ layout: null
         {%- assign first_course = false -%}
         {{- course[0] | upcase | jsonify -}}
       {%- endfor -%}
-    ], "topics": {{ document.categories | default: "" | jsonify }}}
+    ], "weeks": {
+      {%- assign first_week = true -%}
+      {%- for course in document.courses -%}
+        {%- if course[1].week -%}
+          {%- unless first_week -%},{%- endunless -%}
+          {%- assign first_week = false -%}
+          {{- course[0] | downcase | jsonify -}}: {{- course[1].week | jsonify -}}
+        {%- endif -%}
+      {%- endfor -%}
+    }, "title": {{ document.title | jsonify }}, "topics": {{ document.categories | default: "" | jsonify }}}
   {%- endif -%}
 {%- endfor -%}
 ]

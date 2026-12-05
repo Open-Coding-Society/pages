@@ -43,9 +43,10 @@
     - title: My Submissions
       url: /submissions#my-submissions
       description: Update your work and petition a grade.
-    - title: Assignments You Created
+    - title: Teacher Dashboard
       url: /submissions#created-assignments
-      description: Creators and graders review the submissions they manage.
+      audience: Teachers & creators
+      description: Grade incoming submissions, filter lessons by topic or unit, and see class analytics.
     - title: All Submissions
       url: /submissions#all-submissions
       audience: Teachers

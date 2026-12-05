@@ -22,40 +22,31 @@ search_exclude: true
 <!-- markdownlint-disable MD033 -->
 
 {::nomarkdown}
-<div class="ocs__container ocs__container--fill grades-hub">
-  <div class="grades-hub__intro">
-    <h2 class="grades-hub__title">Grading hub</h2>
+<div class="ocs__container ocs__container--fill ocs__stack ocs__stack--wide">
+  <header>
+    <h2 class="ocs__section-title">Grading hub</h2>
     <p>Your work, feedback, and progress in one place.</p>
-    <small>Choose Grade, Reflect, or Submissions to see the tools you need.</small>
-  </div>
-  <div class="grades-hub__categories">
-    {% for section in site.data.projects.grades.grades_hub %}
-      {% assign navigation_group = site.data.projects.grades.grades_sidebar | where: "id", section.id | first %}
-      <details class="grades-category" name="grades-hub">
-        <summary>
-          <span class="grades-category__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">{{ navigation_group.items.first.icon }}</svg></span>
-          <span class="grades-category__heading">
-            <strong class="grades-category__title">{{ section.title }}</strong>
-            <span class="grades-category__description">{{ section.description }}</span>
-          </span>
-        </summary>
-        <div class="grades-category__links">
-          {% for link in section.links %}
-            {% if link.spring_path and site.spring == false %}{% continue %}{% endif %}
-            {% if link.spring_path %}
-          <a class="grades-category__link" href="#" data-spring-path="{{ link.spring_path }}" target="_blank" rel="noopener">
-            {% else %}
-          <a class="grades-category__link" href="{{ link.url | relative_url }}">
-            {% endif %}
-            {% if link.audience %}<small class="ocs__status-pill ocs__status-pill--neutral">{{ link.audience }}</small>{% endif %}
-            <strong>{{ link.title }}</strong>
-            <p>{{ link.description }}</p>
-          </a>
-          {% endfor %}
-        </div>
-      </details>
-    {% endfor %}
-  </div>
+    <p>Choose Grade, Reflect, or Submissions to see the tools you need.</p>
+  </header>
+  {% for section in site.data.projects.grades.grades_hub %}
+    <details class="ocs__card" name="grades-hub">
+      <summary><strong>{{ section.title }}</strong> — {{ section.description }}</summary>
+      <div class="ocs__hub-grid">
+        {% for link in section.links %}
+          {% if link.spring_path and site.spring == false %}{% continue %}{% endif %}
+          {% if link.spring_path %}
+        <a class="ocs__nav-card" href="#" data-spring-path="{{ link.spring_path }}" target="_blank" rel="noopener">
+          {% else %}
+        <a class="ocs__nav-card" href="{{ link.url | relative_url }}">
+          {% endif %}
+          {% if link.audience %}<small class="ocs__status-pill ocs__status-pill--neutral">{{ link.audience }}</small>{% endif %}
+          <strong class="ocs__nav-card-title">{{ link.title }}</strong>
+          <p>{{ link.description }}</p>
+        </a>
+        {% endfor %}
+      </div>
+    </details>
+  {% endfor %}
 </div>
 
 <script type="module">
