@@ -18,16 +18,12 @@ The [OCS-in-a-Kit capstone]({{ '/capstone/ocs-in-a-kit/#business-comparison' | r
 
 {% include ocs-in-a-kit/technical-roadmap.svg theme=true %}
 
-The engagement is organized into four stages. An organization may complete the website stage and stop there, or continue into application design and development.
-
 | Stage | Student and customer work | Outcome |
 |---|---|---|
 | **Weeks 1–4: Website** | Define the audience and content; build and review a branded static site, navigation, and launch basics. | The organization may finish with a website and take over its operation. |
 | **Weeks 5–8: Design** | If continuing, define the Business or Education problem, users, data, services, and operating costs. | Agree on an achievable application scope. |
 | **Weeks 9–12: Develop** | Build selected frontend, backend, and data features; test with the organization. | Create and validate application components. |
 | **Weeks 13–16: Handoff** | Validate the solution, document setup and operation, and transfer agreed access and responsibilities. | Establish a path toward customer-operated or supported operation. |
-
-Scope, access, supervision, timeline, and acceptance criteria require mutual agreement. The actual work depends on student availability, project complexity, and the organization's participation.
 
 ### Returning projects and additional development
 
@@ -36,15 +32,11 @@ Organizations may request renewed student engagements or arrange paid intern sup
 - **Returning projects:** Organizations may request up to **16 weeks of student work per year** for educational challenges such as relational data, machine learning, analytics, or AI. Approval, student availability, and a new scope are required. This is not a promise of continuous maintenance or production support.
 - **Intern options:** OCS may offer available student consultants with relevant skills, availability, and rates. The pool may change each school year. Individual profiles are shared only with the person's consent.
 - **Illustrative cost:** An example rate of **$25/hour**, with 8–12 hours per month, would be **$200–$300 per month**. This is an illustration, not a final quote or guaranteed rate.
-- **Readiness and terms:** Interns are expected to have relevant computer science and full-stack experience. Readiness must be assessed individually. Availability, supervision, access, and responsibilities must be agreed before work begins.
+- **Readiness and terms:** Interns are expected to have relevant computer science and full-stack experience. Readiness must be assessed individually. Availability, supervision, access, and responsibilities require mutual agreement.
 
 ## 2. What does the technology cost?
 
 {% include ocs-in-a-kit/cost-roadmap.svg theme=true %}
-
-The infrastructure examples below show how costs can grow as an organization moves from a static website to an application with a database and media storage.
-
-These are **illustrative monthly USD estimates**, not AWS quotes or guaranteed prices. Choose one scenario; do not add the scenario totals together.
 
 | Example deployment | Included assumptions | Estimated infrastructure |
 |---|---|---|
@@ -62,15 +54,11 @@ These are **illustrative monthly USD estimates**, not AWS quotes or guaranteed p
 - **Support:** The $55 infrastructure example plus the illustrative intern support above would be **$255–$355 for one month**. This excludes the domain and other expenses. Infrastructure costs continue after support ends.
 - **Actual pricing:** Use the [AWS Pricing Calculator](https://calculator.aws/#/createCalculator/ec2-enhancement) to estimate the selected deployment and verify backup and recovery requirements.
 
-[GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) is an option only when the site's use complies with its policies. Choose another host for commercial transactions or SaaS applications.
+[GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) is an option only when the site's use complies with its policies. Choose another host for e-commerce or SaaS applications.
 
 ## 3. What does independence mean?
 
 {% include ocs-in-a-kit/handoff-roadmap.svg theme=true %}
-
-The handoff is not simply transferring source code. It means the organization has the access, documentation, and operating responsibilities needed to maintain the agreed solution.
-
-Taking ownership can feel daunting when a student developer may leave and not return. OCS can provide a path to renewed student projects or separately arranged support, subject to approval and availability.
 
 ### What the organization can manage
 
@@ -88,8 +76,6 @@ Taking ownership can feel daunting when a student developer may leave and not re
 | **Operations** | Production support is not implied | Customer handles backups, security, monitoring, and recovery | OCS handles only the operational responsibilities specified in the agreement |
 | **Content** | Build agreed content and administrative features where available | Client manages content using available tools | Client manages content; agreed support may be included |
 
-The key difference is who operates the application after the initial project. **Self** places that responsibility with the organization. **Plus** allows OCS to take on specifically agreed responsibilities for a fee.
-
 ## 4. Ownership and the handoff
 
 Regardless of the operating option, the handoff should establish clear ownership and responsibilities.
@@ -99,10 +85,6 @@ Regardless of the operating option, the handoff should establish clear ownership
 - **Code ownership:** OCS-authored prototype code is intended to be MIT-licensed. Dependencies and customer-specific deliverables require their own license review.
 - **Documentation:** Provide setup instructions, operating guidance, and access information appropriate to the agreed solution.
 - **Future changes:** Open-source code provides flexibility, but moving services or adopting upstream changes can still require migration work and expense.
-
-Template repositories may not share Git history, so the approach for receiving future OCS updates needs to be designed and tested.
-
-Student development, intern consulting, infrastructure, and ongoing operations are separate responsibilities. A Plus agreement should define service boundaries, hosting charges, response expectations, access, backups, and recovery.
 
 ## 5. OCS compared with popular options
 
@@ -143,7 +125,5 @@ The OCS column describes existing capabilities and the capstone's intended direc
 - **[E] Enterprise-ready:** Verified against a specific deployment's security, reliability, operational, and compliance requirements. No product receives this rating automatically.
 - **[O] Open:** The underlying platform source is open. Plugins, hosting, and external services may not be.
 - **[X] Closed:** The platform is proprietary, even when it permits custom code or integrations.
-
-Health-related applications need appropriate privacy, security, and regulatory review before using sensitive data.
 
 Squarespace supports [Markdown blocks](https://support.squarespace.com/hc/en-us/articles/206543587-Markdown-cheat-sheet) and [custom code](https://support.squarespace.com/hc/articles/205815928). WordPress provides [developer APIs](https://developer.wordpress.org/apis/). Features and costs vary by plan, plugins, provider, and configuration.
