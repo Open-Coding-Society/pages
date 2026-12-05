@@ -1,22 +1,23 @@
 ---
 layout: post
 title: "OCS Business and Education: From Incubation to Independence"
-description: "Proposed consulting roadmap, hosting costs, and independent operation for organizations."
+description: "Consulting roadmap, hosting costs, and independent operation for organizations."
 permalink: /capstone/ocs-in-a-kit/business-path/
 hide: true
 ---
 
 ## Purpose and status
 
-This **proposed** journey is a win-win: students learn by solving real problems,
+This journey is a win-win: students learn by solving real problems,
 while clients gain enterprise full-stack assets they can own and operate.
 Clients can choose a website or continue toward a Business or Education
-application; these derivatives and their automation are still in development.
+application; the capstone targets completion of these capabilities before week
+8 of the first customer engagements.
 The [OCS-in-a-Kit capstone]({{ '/capstone/ocs-in-a-kit/#business-comparison' | relative_url }})
 summarizes the journey, and the [construction guide]({{ '/capstone/ocs-in-a-kit/construction/' | relative_url }})
-describes the planned technology.
+describes the technology.
 
-## The proposed 16-week path
+## The 16-week path
 
 {% include ocs-in-a-kit/technical-roadmap.svg theme=true %}
 
@@ -27,8 +28,8 @@ describes the planned technology.
 | Weeks 9–12: Develop | Build selected frontend, backend, and data features; test with the organization. | Students gain full-stack experience; the organization gains application assets. |
 | Weeks 13–16: Handoff | Validate the solution, document setup and operation, and transfer agreed access and responsibilities. | The organization has a path to operating its own application and services. |
 
-These are planning milestones, not guaranteed deliverables. Scope, access,
-supervision, timeline, and acceptance criteria require mutual agreement.
+Scope, access, supervision, timeline, and acceptance criteria require mutual
+agreement.
 
 ### Returning projects and maintenance
 
@@ -39,11 +40,11 @@ support as they transition to independent operation.
   educational challenges such as relational data, machine learning, analytics,
   or AI. Approval, student availability, and a new scope are required; free
   development does not promise continuous maintenance or production support.
-- **Intern options:** OCS intends to offer a choice of available consultants,
-  with skills, availability, and proposed rates; the pool may renew each school
+- **Intern options:** OCS will offer a choice of available consultants,
+  with skills, availability, and rates; the pool may renew each school
   year. Share individual profiles only with the person's consent.
 - **Illustrative cost:** As of December 5, 2026, approximately **$25/hour** for a
-  proposed minimum of **8–12 hours per month** is **$200–$300** for that month,
+  minimum of **8–12 hours per month** is **$200–$300** for that month,
   not a final quote. Support can be a one-time engagement or recur for an agreed
   period.
 - **Readiness and terms:** Interns are intended to have the equivalent of two
@@ -84,48 +85,35 @@ Choose one scenario; do not add the scenario totals together.
   is only an option when its usage policies permit the site; choose another
   host for commercial transactions or SaaS.
 
-## Who operates each part?
+## What does it mean to be independent?
 
-WordPress means **self-hosted WordPress.org**. OCS responsibilities are
-proposals; agree on the scope and operator before relying on a service.
+{% include ocs-in-a-kit/handoff-roadmap.svg theme=true %}
 
-| Responsibility | Squarespace | WordPress.org | OCS: Self or Plus |
-|---|---|---|---|
-| Development | Customer configures or hires an expert | Customer or developer | Student collaboration when approved; later work by agreement |
-| Customer operations | Site, content, and account | Site, plugins, and account | Organization manages its content, users, and administrative access |
-| Hosting | Platform | Chosen provider and customer | Customer-selected host, such as AWS; operator agreed |
-| Database | Platform-managed for built-in features | Host or customer | Chosen database, potentially AWS RDS; operator agreed |
-| Media storage | Platform | Host or plugins | Chosen storage, potentially AWS S3; operator agreed |
-| Chat and calendar | Integrations or external tools | Plugins or external services | Selected OCS or external services; current OCS Messages and Calendar require Spring |
-| Email groups | Marketing integrations or external tools | Plugins or external services | Selected provider; OCS email and AWS SES integration are planned |
-| Backups and recovery | Provider infrastructure; verify export and restore options | Customer, host, or backup provider | Customer in Self; OCS only if included in a Plus agreement |
-| Security and monitoring | Platform and customer account responsibilities | Shared by customer and provider | Customer in Self; OCS only for duties in a Plus agreement |
-| Guidance | Vendor support | Community, host, or developer | Mentoring and transition guidance as agreed |
+Taking ownership can be daunting when a developer may leave and not return.
+Recurring student projects support CTE learning and offer clients a path back
+to help, subject to approval and availability.
 
-[WordPress.com](https://wordpress.com/support/com-vs-org/) provides managed
-hosting and [platform security](https://wordpress.com/support/security/);
-backup and restore features depend on the plan.
-
-## Proposed OCS service levels
-
-These are **proposals**, not guaranteed services; agree on scope, operator,
-price, and availability.
+- **Content updates:** Admin features will let clients update events
+  and press content on Home, Event, or Product pages without routine coding.
+  The available controls will depend on the chosen site and features.
+- **Development needs:** After handoff, development should generally be light
+  unless the client extends features or a bug needs fixing. Hosting, security,
+  backups, and updates still need an operator.
 
 | | Free — Prototype | Self — Customer-operated | Plus — OCS-supported |
 |---|---|---|---|
 | **Price** | **$0 student development**, subject to approval | **Infrastructure at cost** to the customer | **Agreed service contract**; infrastructure billing defined in the agreement |
-| **Development** | Up to 16 weeks of student collaboration; further annual engagement by petition and approval | Organization owns and operates its application; OCS provides agreed transition guidance | Maintenance, upgrades, and development as specified in the contract |
+| **Development** | Up to 16 weeks of student collaboration; further annual engagement by petition and approval | Client operates the application; development help for fixes or extensions as needed | Maintenance, fixes, upgrades, and extensions as specified in the contract |
 | **Hosting and data** | Prototype with working code and documentation; up to one year of AWS hosting support may be considered, not guaranteed | Customer pays for and operates hosting, domain, and selected services | OCS may operate agreed infrastructure, database, and storage |
 | **Operations** | Production support is not implied | Customer handles backups, security, monitoring, and recovery | Backups, security, monitoring, support, and paid intern consulting only as contracted |
-| **Applications** | Scope depends on the approved project | Customer selects and operates applicable features | Communication and other selected services only where implemented and agreed |
+| **Content** | Build agreed content and admin features where available | Client manages content using available tools | Client manages content; agreed support is available |
 
 - **Code ownership:** OCS-authored prototype code is intended to be MIT-licensed;
   review licenses for dependencies and customer-specific deliverables.
-- **Customer access:** All three models should include administrator access and
-  an agreed handoff.
+- **Client readiness:** Provide administrator access, documentation, and
+  guidance for updating content and operating the agreed features.
 - **Plus agreement:** Specify service boundaries, hosting charges, response
-  expectations, access, and recovery. A complete managed Plus offering does
-  not yet exist.
+  expectations, access, and recovery.
 
 ## Ownership and the handoff
 
@@ -138,3 +126,56 @@ price, and availability.
   consulting, and hosting are separate responsibilities.
 - **Future changes:** Open source provides options, but moving services can
   still require migration work and expense.
+
+## OCS compared with popular options
+
+These checklists compare typical ways to build and operate a site or
+application, not identical features or guaranteed services. WordPress here is
+**self-hosted WordPress.org**; [WordPress.com](https://wordpress.com/support/com-vs-org/)
+offers managed hosting and security, with backup and restore features depending
+on the plan. The OCS column describes the capstone's target capabilities.
+
+### Frontend and development
+
+| Feature | Squarespace **[X]** | WordPress.org **[O]** | OCS **[O]** |
+|---|---|---|---|
+| Website structure and styling | **[C]** Hosted templates and custom CSS | **[C/G]** Themes; Sass with build tools | **[C/G]** OCS Sass, assets, and `_projects`; derivative selection in development |
+| Markdown and HTML | **[C]** Markdown blocks and custom code | **[C/G]** HTML; Markdown via tools or plugins | **[C]** Markdown, HTML, and Jekyll generate static pages |
+| GitHub version control | **[G]** External workflow for custom code | **[G]** Git workflow for custom code | **[C]** GitHub repositories and version history |
+| VS Code and AI-assisted development | **[G]** External custom-code workflow | **[G]** Develop themes and plugins; AI tools optional | **[C/G]** VS Code with optional Copilot or other AI tools |
+| Build and delivery workflow | **[C]** Platform-managed publishing | **[G]** Host and developer tools | **[C/G]** Pages Makefile and Jekyll; derivative automation in development |
+| Static hosting | **[C]** Squarespace hosting | **[G]** Requires a host | **[C]** GitHub Pages where eligible, or another static host |
+
+### Backend and operation
+
+| Feature | Squarespace **[X]** | WordPress.org **[O]** | OCS **[O]** |
+|---|---|---|---|
+| Client content updates | **[C]** Platform editor | **[C/G]** Admin editor and plugins | **[C/G]** UI Builder and client-specific admin features developed during the engagement |
+| Backend and database | **[C/G]** Built-in services and integrations | **[C/G]** PHP and database with chosen hosting | **[C/G]** Flask and Spring, with AWS integrations selected for the client |
+| Events and media | **[C/G]** Built-in features and integrations | **[G]** Plugins or external services | **[C/G]** Events and media; AWS S3 API integration when needed |
+| Chat and calendar | **[G]** Integrations or external tools | **[G]** Plugins or external services | **[C]** OCS Messages and Calendar integrate with Spring |
+| Email groups | **[G]** Marketing integrations | **[G]** Plugins or external services | **[G]** OCS email and AWS SES integration in development; other providers may be used |
+| Business intelligence | **[G]** Integrations or external tools | **[G]** Plugins or external services | **[G]** Extend client data and APIs for analytics or applications such as XR training |
+| Backups and security | **[C/G]** Platform and customer account responsibilities | **[G]** Customer, host, or provider | **[G]** Customer-operated in Self; OCS support only as agreed in Plus |
+| Growth and independence | **[G]** Platform-managed environment and integrations | **[G]** Extend with code, plugins, and hosting | **[G]** Extend repositories, APIs, and independent services toward larger IT operations |
+
+**Capability key**
+
+- **[C] Core:** Available in the platform or existing OCS Pages systems.
+- **[G] Grow:** Extend through code, configuration, plugins, or integrations;
+  work and costs vary. OCS derivative and client-specific features are in development.
+- **[E] Enterprise-ready:** Verified against a specific deployment's security,
+  reliability, operational, and compliance requirements. No product receives
+  this rating automatically.
+- **[O] Open:** The underlying platform source is open; plugins, hosting, and
+  external services may not be.
+- **[X] Closed:** The platform is proprietary, even when it permits custom code
+  or integrations.
+
+Health-related applications need appropriate privacy, security, and regulatory
+review before using sensitive data.
+
+Squarespace supports [Markdown blocks](https://support.squarespace.com/hc/en-us/articles/206543587-Markdown-cheat-sheet)
+and [custom code](https://support.squarespace.com/hc/articles/205815928);
+WordPress provides [developer APIs](https://developer.wordpress.org/apis/).
+Features and costs vary by plan, plugins, provider, and configuration.

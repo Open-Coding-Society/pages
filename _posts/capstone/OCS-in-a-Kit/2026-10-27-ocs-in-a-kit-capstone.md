@@ -480,7 +480,7 @@ capstone_project:
     <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-ok)"><span class="ocskit-label">01 · Weeks 1–4</span><b class="ocskit-h">Build a Website</b><p>Students and the customer develop a static site.</p></div>
     <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-amber)"><span class="ocskit-label">02 · Decision</span><b class="ocskit-h">Stop or continue</b><p>Finish with Website, or choose Business or Education features.</p></div>
     <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-cyan)"><span class="ocskit-label">03 · Weeks 5–16</span><b class="ocskit-h">Build full stack</b><p>Students gain full-stack experience; the organization gains enterprise application assets.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-education)"><span class="ocskit-label">04 · Handoff</span><b class="ocskit-h">Operate independently</b><p>The customer manages the code and chosen hosting and services.</p></div>
+    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-education)"><span class="ocskit-label">04 · Handoff</span><b class="ocskit-h">Operate independently</b><p>Own your code and accounts; seek student or intern help when needed.</p></div>
   </div>
   <div class="ocskit-matrix">
     <table>
@@ -494,6 +494,7 @@ capstone_project:
     </table>
   </div>
   <p class="ocskit-note">OCS consulting and renewal depend on educational value, approval, and capacity; intern rates are estimates. Domain and hosting prices vary. USD prices are as of December 5, 2026. <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits">GitHub Pages restrictions</a> exclude commercial transactions and SaaS. <a href="{{ '/capstone/ocs-in-a-kit/business-path/' | relative_url }}">See the detailed process and comparison</a>.</p>
+  <p class="ocskit-note">Explore the <a href="{{ '/capstone/ocs-in-a-kit/business-path/' | relative_url }}#the-16-week-path">16-week path</a>, <a href="{{ '/capstone/ocs-in-a-kit/business-path/' | relative_url }}#what-does-the-complete-service-cost">costs</a>, and <a href="{{ '/capstone/ocs-in-a-kit/business-path/' | relative_url }}#what-does-it-mean-to-be-independent">independence and support</a>.</p>
 </div>
 
 <div class="ocs__card ocskit-sec--green" id="customer-journey">

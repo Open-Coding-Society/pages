@@ -1,6 +1,6 @@
 <svg class="ocs-kit-roadmap" xmlns="http://www.w3.org/2000/svg" width="1200" height="470" viewBox="0 0 1200 470" role="img" aria-labelledby="cost-roadmap-title cost-roadmap-description">
   <title id="cost-roadmap-title">Costs alongside the technical roadmap</title>
-  <desc id="cost-roadmap-description">Website software is planned at no cost, with an optional domain. Plan hosting and service budgets before building. Approved student development may be free, and ongoing operation and optional intern support have costs.</desc>
+  <desc id="cost-roadmap-description">Website frontend software is free, with an optional domain. Estimate hosting and service budgets before building. Approved student development may be free, and ongoing operation and optional intern support have costs.</desc>
   <rect class="ocs-kit-roadmap__surface" width="1200" height="470" rx="24"/>
   <g font-family="Arial, sans-serif">
     <text x="48" y="58" font-size="27" font-weight="700">COST ROADMAP</text>

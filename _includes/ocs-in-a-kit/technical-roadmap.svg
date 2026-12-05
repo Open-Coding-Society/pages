@@ -4,7 +4,7 @@
   <rect class="ocs-kit-roadmap__surface" width="1200" height="470" rx="24"/>
   <g font-family="Arial, sans-serif">
     <text x="48" y="58" font-size="27" font-weight="700">TECHNICAL ROADMAP</text>
-    <text x="48" y="82" font-size="17">A proposed student and organization journey</text>
+    <text x="48" y="82" font-size="17">A student and organization journey</text>
     <path class="ocs-kit-roadmap__arrow" d="M302 221h20m267 0h20m267 0h20m-580-7 8 7-8 7m287-14 8 7-8 7m287-14 8 7-8 7"/>
     <rect class="ocs-kit-roadmap__panel" x="36" y="116" width="264" height="248" rx="16"/>
     <rect class="ocs-kit-roadmap__panel" x="324" y="116" width="264" height="248" rx="16"/>
@@ -31,6 +31,6 @@
     <text x="920" y="255" font-size="19">and prepare to operate.</text>
     <text x="920" y="315" font-size="18" font-weight="700">Own and operate</text>
     <text x="48" y="406" font-size="20" font-weight="700">Your code, accounts, and data. Your path to independence.</text>
-    <text x="48" y="435" font-size="16">Proposed milestones; scope, approval, capacity, and operational responsibilities must be agreed.</text>
+    <text x="48" y="435" font-size="16">Milestones; scope, approval, capacity, and operational responsibilities must be agreed.</text>
   </g>
 </svg>

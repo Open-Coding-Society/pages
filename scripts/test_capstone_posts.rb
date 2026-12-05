@@ -114,9 +114,13 @@ class CapstonePostsTest < Minitest::Test
     guide = render(site, "_posts/capstone/OCS-in-a-Kit/2026-12-05-business-consulting.md")
 
     assert page.at_css('#business-comparison a[href="/preview/capstone/ocs-in-a-kit/business-path/"]')
+    %w[the-16-week-path what-does-the-complete-service-cost what-does-it-mean-to-be-independent].each do |section|
+      assert page.at_css(%(a[href="/preview/capstone/ocs-in-a-kit/business-path/##{section}"]))
+      assert guide.at_css("h2##{section}")
+    end
     assert guide.at_css('a[href="/preview/capstone/ocs-in-a-kit/#business-comparison"]')
     assert guide.at_css('a[href="/preview/capstone/ocs-in-a-kit/construction/"]')
-    %w[technical-roadmap cost-roadmap].each do |image|
+    %w[technical-roadmap cost-roadmap handoff-roadmap].each do |image|
       assert guide.at_css("svg[role='img'][aria-labelledby='#{image}-title #{image}-description']")
       assert guide.at_css("svg title##{image}-title")
       assert guide.at_css("svg desc##{image}-description")
