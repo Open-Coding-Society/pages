@@ -59,6 +59,7 @@ The modules, by job:
 | `page-store.js`, `spring-page-store.js`, `draft-store.js` | the stores: pages kept in this browser or in Spring, and the crash copy of the page being edited |
 | `render.js`, `vnode.js`, `rich-content.js` | turning a page into `ocs__` markup through an allowlist (a fixed list of allowed tags and attributes) |
 | `blocks-content.js`, `blocks-live.js`, `blocks-project.js` | each block's markup, the live blocks, and Data from your API with the click-to-load video and app cards |
+| `blocks-runner.js` | the code runner block on a published page: `CodeRunnerBlock` swaps its code text for the site's code runner |
 | `viewer.js` | one page at `/ui-builder/view/` |
 | `gallery.js` | the published pages at `/ui-builder/gallery/` |
 | the rest | pure helpers, tested with Node: the registry, the page model and its rules, reading rich text as Spring's jsoup does, the address rules, undo history, autosave, reading API data and the page-file export |
