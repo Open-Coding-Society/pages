@@ -83,6 +83,21 @@ class CapstonePostsTest < Minitest::Test
     assert_empty html.css("pre code")
   end
 
+  def test_ocs_kit_uses_the_site_theme_without_overriding_preferences
+    html = render(build_site(""), "_posts/capstone/OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md")
+    styles = File.read(File.join(ROOT, "_sass/open-coding/elements/capstone/ocs-kit.scss"))
+
+    refute_match(/--(?:pref-(?:bg|text|accent)-color|panel(?:-mid)?|ui-border|text-muted)\s*:/, styles)
+    refute_match(/#[0-9a-f]{3,8}\b|rgba?\(/i, styles)
+    assert_empty html.css('.ocskit-capstone [style*="--c:"]')
+    links = html.css(".ocskit-jump a.ocs__btn")
+    assert_equal 16, links.size
+    links.each { |link| assert html.at_css(link["href"]), "missing #{link['href']}" }
+    assert_equal 3, html.css(".ocskit-diagram svg[role=img]").size
+    assert_includes styles, "fill: var(--pref-text-color)"
+    assert_includes styles, "stroke: var(--pref-accent-color)"
+  end
+
   def test_ocs_kit_shows_business_comparison_and_customer_journey
     html = render(build_site(""), "_posts/capstone/OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md")
     comparison = html.at_css("#business-comparison")

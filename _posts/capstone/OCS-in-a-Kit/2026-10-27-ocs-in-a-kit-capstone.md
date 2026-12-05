@@ -29,28 +29,28 @@ capstone_project:
 <p class="ocskit-lede">A shared platform for static websites, organizational applications, and instructional tools.</p>
 <p class="ocskit-text"><a href="{{ '/capstone/ocs-in-a-kit/construction/' | relative_url }}">Read the proposed derivative construction and SEO guide</a>. Product construction and organization setup are proposed; the application deployment diagram and release history describe the existing kit.</p>
 <div class="ocskit-stats">
-<div class="ocskit-stat" style="--c: var(--k-cyan)"><b>3</b><span>proposed products: Website, Business, Education</span></div>
-<div class="ocskit-stat" style="--c: var(--k-violet)"><b>16</b><span>features in the existing application-kit catalog</span></div>
-<div class="ocskit-stat" style="--c: var(--k-amber)"><b>4</b><span>existing kit repos: website, Flask, Spring, installer</span></div>
-<div class="ocskit-stat" style="--c: var(--k-ok)"><b>1</b><span>primary Pages development platform</span></div>
+<div class="ocskit-stat"><b>3</b><span>proposed products: Website, Business, Education</span></div>
+<div class="ocskit-stat"><b>16</b><span>features in the existing application-kit catalog</span></div>
+<div class="ocskit-stat"><b>4</b><span>existing kit repos: website, Flask, Spring, installer</span></div>
+<div class="ocskit-stat"><b>1</b><span>primary Pages development platform</span></div>
 </div>
 <nav class="ocskit-jump" aria-label="Sections">
-<a href="#stages" style="--c: var(--k-accent)">Six Stages</a>
-<a href="#problem" style="--c: var(--k-rose)">The Problem</a>
-<a href="#who" style="--c: var(--k-education)">Who It's For</a>
-<a href="#features" style="--c: var(--k-cyan)">What You Get</a>
-<a href="#compare" style="--c: var(--k-ok)">Compare Kits</a>
-<a href="#walkthrough" style="--c: var(--k-amber)">Example</a>
-<a href="#future" style="--c: var(--k-accent)">Future</a>
-<a href="#considerations" style="--c: var(--k-rose)">Considerations</a>
-<a href="#how-its-built" style="--c: var(--k-education)">How It's Built</a>
-<a href="#versioning" style="--c: var(--k-cyan)">Versioning</a>
-<a href="#install" style="--c: var(--k-ok)">Organization Setup</a>
-<a href="#default-ui" style="--c: var(--k-amber)">Default UIs</a>
-<a href="#progress" style="--c: var(--k-accent)">Progress</a>
-<a href="#timeline" style="--c: var(--k-education)">Timeline</a>
-<a href="#business-comparison" style="--c: var(--k-cyan)">Business Roadmap</a>
-<a href="#customer-journey" style="--c: var(--k-ok)">Customer Journey</a>
+<a class="ocs__btn small" href="#stages">Six Stages</a>
+<a class="ocs__btn small" href="#problem">The Problem</a>
+<a class="ocs__btn small" href="#who">Who It's For</a>
+<a class="ocs__btn small" href="#features">What You Get</a>
+<a class="ocs__btn small" href="#compare">Compare Kits</a>
+<a class="ocs__btn small" href="#walkthrough">Example</a>
+<a class="ocs__btn small" href="#future">Future</a>
+<a class="ocs__btn small" href="#considerations">Considerations</a>
+<a class="ocs__btn small" href="#how-its-built">How It's Built</a>
+<a class="ocs__btn small" href="#versioning">Versioning</a>
+<a class="ocs__btn small" href="#install">Organization Setup</a>
+<a class="ocs__btn small" href="#default-ui">Default UIs</a>
+<a class="ocs__btn small" href="#progress">Progress</a>
+<a class="ocs__btn small" href="#timeline">Timeline</a>
+<a class="ocs__btn small" href="#business-comparison">Business Roadmap</a>
+<a class="ocs__btn small" href="#customer-journey">Customer Journey</a>
 </nav>
 </header>
 
@@ -58,18 +58,18 @@ capstone_project:
   <div class="ocskit-head"><span class="ocskit-num">01</span><div><span class="ocskit-label">Roadmap</span><h3 class="ocs__section-title">Start With an Idea. Build a Solution. Grow As You Need.</h3></div></div>
   <p class="ocskit-text">Start with a static website, then add applications and services as needed. Education and Business are different directions, not required upgrades.</p>
   <ol class="ocskit-flow">
-    <li style="--c: var(--k-ok)"><em>Publish your first site</em><b>Free Website</b><span>Brand a static Website template for a personal portfolio, nonprofit, or organization and publish it on GitHub Pages without a backend.</span><span><b>Next:</b> Build the Website derivative with an SEO launch checklist, page titles and descriptions, social images, canonical URLs, sitemap, and an opt-in launch check.</span><span><b>Domain:</b> Start with a GitHub Pages address; optionally purchase a domain and configure DNS, HTTPS, and GitHub's <a href="https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site">custom domain</a> feature. Check GitHub Pages plan eligibility and usage policies.</span><span class="ocskit-pill ocskit-pill--need">Construction planned</span></li>
-    <li style="--c: var(--k-cyan)"><em>Explore and learn</em><b>Prototype</b><span>GitHub Pages and Jekyll, OCS GameEngine, Flask for data, grammar-based UI, login and signup, profiles and roles, AI services</span><span><b>Next:</b> Events (in progress), scheduled before and after posts, doc converter, topics and tags for posts</span><span class="ocskit-pill ocskit-pill--done">Mostly built</span></li>
-    <li style="--c: var(--k-education)"><em>Go live with confidence</em><b>Production</b><span>AWS RDS and S3, backup and recovery, email (SES), Spring Boot services</span><span><b>Next:</b> Spring and Docker hosting exist; RDS, S3, backups, restore and SES email are next</span><span class="ocskit-pill ocskit-pill--part">Partly built</span></li>
-    <li style="--c: var(--k-accent)"><em>Add what you need</em><b>Extended Services</b><span>Posts, messaging, calendar, and email</span><span><b>Next:</b> Verify service dependencies; current Messages and Calendar use Spring, and OCS Email is planned</span><span class="ocskit-pill ocskit-pill--part">In progress</span></li>
-    <li style="--c: var(--k-amber)"><em>Teach and inspire</em><b>Education</b><span>Student and teacher tools, coursework and grading, learning analytics</span><span><b>Next:</b> A default UI for the Education kit, for the customer waiting on it</span><span class="ocskit-pill ocskit-pill--need">Needs UI</span></li>
-    <li style="--c: var(--k-rose)"><em>Go further together</em><b>Business</b><span>Custom features, business workflows, niche integrations</span><span><b>Next:</b> A default UI for the Business kit</span><span class="ocskit-pill ocskit-pill--need">Needs UI</span></li>
+    <li><em>Publish your first site</em><b>Free Website</b><span>Brand a static Website template for a personal portfolio, nonprofit, or organization and publish it on GitHub Pages without a backend.</span><span><b>Next:</b> Build the Website derivative with an SEO launch checklist, page titles and descriptions, social images, canonical URLs, sitemap, and an opt-in launch check.</span><span><b>Domain:</b> Start with a GitHub Pages address; optionally purchase a domain and configure DNS, HTTPS, and GitHub's <a href="https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site">custom domain</a> feature. Check GitHub Pages plan eligibility and usage policies.</span><span class="ocskit-pill ocskit-pill--need">Construction planned</span></li>
+    <li><em>Explore and learn</em><b>Prototype</b><span>GitHub Pages and Jekyll, OCS GameEngine, Flask for data, grammar-based UI, login and signup, profiles and roles, AI services</span><span><b>Next:</b> Events (in progress), scheduled before and after posts, doc converter, topics and tags for posts</span><span class="ocskit-pill ocskit-pill--done">Mostly built</span></li>
+    <li><em>Go live with confidence</em><b>Production</b><span>AWS RDS and S3, backup and recovery, email (SES), Spring Boot services</span><span><b>Next:</b> Spring and Docker hosting exist; RDS, S3, backups, restore and SES email are next</span><span class="ocskit-pill ocskit-pill--part">Partly built</span></li>
+    <li><em>Add what you need</em><b>Extended Services</b><span>Posts, messaging, calendar, and email</span><span><b>Next:</b> Verify service dependencies; current Messages and Calendar use Spring, and OCS Email is planned</span><span class="ocskit-pill ocskit-pill--part">In progress</span></li>
+    <li><em>Teach and inspire</em><b>Education</b><span>Student and teacher tools, coursework and grading, learning analytics</span><span><b>Next:</b> A default UI for the Education kit, for the customer waiting on it</span><span class="ocskit-pill ocskit-pill--need">Needs UI</span></li>
+    <li><em>Go further together</em><b>Business</b><span>Custom features, business workflows, niche integrations</span><span><b>Next:</b> A default UI for the Business kit</span><span class="ocskit-pill ocskit-pill--need">Needs UI</span></li>
   </ol>
   <h4 class="ocskit-sub">A Win-Win Partnership</h4>
   <p class="ocskit-text">OCS-in-a-Kit connects student learning with the real technology needs of organizations in our community.</p>
   <div class="ocskit-grid ocskit-grid--2">
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-education)"><b class="ocskit-h">Students gain</b><p>Authentic development experience, real-world challenges, skills for the future.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-cyan)"><b class="ocskit-h">Organizations gain</b><p>Access to emerging technology, fresh perspectives, development capacity.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><b class="ocskit-h">Students gain</b><p>Authentic development experience, real-world challenges, skills for the future.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><b class="ocskit-h">Organizations gain</b><p>Access to emerging technology, fresh perspectives, development capacity.</p></div>
   </div>
 </div>
 
@@ -123,12 +123,12 @@ capstone_project:
   <div class="ocskit-head"><span class="ocskit-num">04</span><div><span class="ocskit-label">Features</span><h3 class="ocs__section-title">What You Get</h3></div></div>
   <p class="ocskit-text">The products share a static website foundation. Business and Education add accounts and selected services; Education adds instructional tools.</p>
   <div class="ocskit-grid ocskit-grid--3">
-    <div class="ocskit-card" style="--c: var(--k-cyan)"><span class="ocskit-ico">&lt;/&gt;</span><b class="ocskit-h">Lessons &amp; code runner</b><p>Students run Python/JS/Java in the browser.</p></div>
-    <div class="ocskit-card" style="--c: var(--k-rose)"><span class="ocskit-ico">A+</span><b class="ocskit-h">Assignments &amp; grading</b><p>Submissions, grades, quizzes, AI feedback.</p></div>
-    <div class="ocskit-card" style="--c: var(--k-education)"><span class="ocskit-ico">AI</span><b class="ocskit-h">AI chatbot &amp; tutor</b><p>Keys stay on the server.</p></div>
-    <div class="ocskit-card" style="--c: var(--k-amber)"><span class="ocskit-ico">&#9654;</span><b class="ocskit-h">Games</b><p>A built-in game engine, leaderboards, multiplayer.</p></div>
-    <div class="ocskit-card" style="--c: var(--k-accent)"><span class="ocskit-ico">#</span><b class="ocskit-h">Chat, calendar, hall pass</b><p>The day-to-day classroom tools.</p></div>
-    <div class="ocskit-card" style="--c: var(--k-ok)"><span class="ocskit-ico">+</span><b class="ocskit-h">Extras</b><p>Finance simulation, resumes, face login, more.</p></div>
+    <div class="ocskit-card"><span class="ocskit-ico">&lt;/&gt;</span><b class="ocskit-h">Lessons &amp; code runner</b><p>Students run Python/JS/Java in the browser.</p></div>
+    <div class="ocskit-card"><span class="ocskit-ico">A+</span><b class="ocskit-h">Assignments &amp; grading</b><p>Submissions, grades, quizzes, AI feedback.</p></div>
+    <div class="ocskit-card"><span class="ocskit-ico">AI</span><b class="ocskit-h">AI chatbot &amp; tutor</b><p>Keys stay on the server.</p></div>
+    <div class="ocskit-card"><span class="ocskit-ico">&#9654;</span><b class="ocskit-h">Games</b><p>A built-in game engine, leaderboards, multiplayer.</p></div>
+    <div class="ocskit-card"><span class="ocskit-ico">#</span><b class="ocskit-h">Chat, calendar, hall pass</b><p>The day-to-day classroom tools.</p></div>
+    <div class="ocskit-card"><span class="ocskit-ico">+</span><b class="ocskit-h">Extras</b><p>Finance simulation, resumes, face login, more.</p></div>
   </div>
 
   <h4 class="ocskit-sub">Existing application-kit feature switches</h4>
@@ -180,10 +180,10 @@ capstone_project:
 </svg></div><figcaption>Only the Admin role can change features, and the backends enforce it. If a backend stops answering, the website keeps its last answer, so a feature an Admin turned off stays off.</figcaption></figure>
   <p class="ocskit-note"><b>Four places the application-kit design changes features, from slowest to fastest:</b></p>
   <div class="ocskit-grid ocskit-grid--4" style="margin-top: 0.8rem">
-    <div class="ocskit-card" style="--c: var(--k-cyan)"><b class="ocskit-h">Installer</b><p>Pick a kit and tick features while installing.</p></div>
-    <div class="ocskit-card" style="--c: var(--k-education)"><b class="ocskit-h">Backend <code>.env</code></b><p><code>KIT=education</code>, <code>FEATURES=+finance-sim</code>. Applies on restart.</p></div>
-    <div class="ocskit-card" style="--c: var(--k-amber)"><b class="ocskit-h">Website <code>_config.yml</code></b><p><code>kit: name:</code> and <code>features:</code>. Applies on the next site build.</p></div>
-    <div class="ocskit-card" style="--c: var(--k-ok)"><b class="ocskit-h">Admin dashboard</b><p><b>Admin → Manage features</b>. Applies immediately, no restart.</p></div>
+    <div class="ocskit-card"><b class="ocskit-h">Installer</b><p>Pick a kit and tick features while installing.</p></div>
+    <div class="ocskit-card"><b class="ocskit-h">Backend <code>.env</code></b><p><code>KIT=education</code>, <code>FEATURES=+finance-sim</code>. Applies on restart.</p></div>
+    <div class="ocskit-card"><b class="ocskit-h">Website <code>_config.yml</code></b><p><code>kit: name:</code> and <code>features:</code>. Applies on the next site build.</p></div>
+    <div class="ocskit-card"><b class="ocskit-h">Admin dashboard</b><p><b>Admin → Manage features</b>. Applies immediately, no restart.</p></div>
   </div>
 </div>
 
@@ -211,29 +211,29 @@ capstone_project:
   <div class="ocskit-head"><span class="ocskit-num">06</span><div><span class="ocskit-label">A walkthrough</span><h3 class="ocs__section-title">Example: A Teacher Sets Up a Classroom</h3></div></div>
   <p class="ocskit-text">The existing application-kit design illustrates a teacher setting up a classroom. This is not the static Website installation flow.</p>
   <ol class="ocskit-flow">
-    <li style="--c: var(--k-cyan)"><em>Install</em><b>Runs one script</b><span>A setup page opens in their browser and walks them through the rest.</span></li>
-    <li style="--c: var(--k-education)"><em>Setup</em><b>Answers a few questions</b><span>Picks the Education kit, types the school name and passwords. Optionally adds an AI key for the tutor and grading. Blank passwords are generated for them.</span></li>
-    <li style="--c: var(--k-amber)"><em>A few minutes</em><b>Waits a few minutes</b><span>The installer checks the computer, downloads release v0.2.0, and sets up and starts the site and both backends.</span></li>
-    <li style="--c: var(--k-ok)"><em>Day one</em><b>Logs in</b><span>A done page shows the site address and the accounts. The teacher logs in as Admin and students sign up as Students. Lessons, code runner, grading, and hall pass are ready.</span></li>
-    <li style="--c: var(--k-rose)"><em>Any time</em><b>Changes their mind later</b><span>Features switch on or off from the dashboard without reinstalling, and nothing is lost.</span></li>
+    <li><em>Install</em><b>Runs one script</b><span>A setup page opens in their browser and walks them through the rest.</span></li>
+    <li><em>Setup</em><b>Answers a few questions</b><span>Picks the Education kit, types the school name and passwords. Optionally adds an AI key for the tutor and grading. Blank passwords are generated for them.</span></li>
+    <li><em>A few minutes</em><b>Waits a few minutes</b><span>The installer checks the computer, downloads release v0.2.0, and sets up and starts the site and both backends.</span></li>
+    <li><em>Day one</em><b>Logs in</b><span>A done page shows the site address and the accounts. The teacher logs in as Admin and students sign up as Students. Lessons, code runner, grading, and hall pass are ready.</span></li>
+    <li><em>Any time</em><b>Changes their mind later</b><span>Features switch on or off from the dashboard without reinstalling, and nothing is lost.</span></li>
   </ol>
 </div>
 
 <div class="ocs__card ocskit-sec--blue" id="future">
   <div class="ocskit-head"><span class="ocskit-num">07</span><div><span class="ocskit-label">What comes next</span><h3 class="ocs__section-title">Future</h3></div></div>
   <div class="ocskit-grid ocskit-grid--3">
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-accent)"><span class="ocskit-pill ocskit-pill--now">In progress</span><b class="ocskit-h">Finish Events</b><p>Admin screen, scrolling ticker, events page, photo gallery, scheduled before and after posts.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-amber)"><span class="ocskit-pill ocskit-pill--now">In progress</span><b class="ocskit-h">A default UI for every kit</b><p>Give the Education and Business kits their own default UI.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-education)"><span class="ocskit-pill">Planned</span><b class="ocskit-h">Production hosting</b><p>Add EC2, RDS, S3, backups, and restore procedures for production.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-cyan)"><span class="ocskit-pill">Planned</span><b class="ocskit-h">OCS Email</b><p>Add OCS Email to Extended Services.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-ok)"><span class="ocskit-pill">Planned</span><b class="ocskit-h">OCS becomes one flavor of the kit</b><p>Move the current OCS Pages, Flask, and Spring repos onto the kits.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-rose)"><span class="ocskit-pill">Planned</span><b class="ocskit-h">First customer</b><p>Deliver the Education kit to its first customer.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-pill ocskit-pill--now">In progress</span><b class="ocskit-h">Finish Events</b><p>Admin screen, scrolling ticker, events page, photo gallery, scheduled before and after posts.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-pill ocskit-pill--now">In progress</span><b class="ocskit-h">A default UI for every kit</b><p>Give the Education and Business kits their own default UI.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-pill">Planned</span><b class="ocskit-h">Production hosting</b><p>Add EC2, RDS, S3, backups, and restore procedures for production.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-pill">Planned</span><b class="ocskit-h">OCS Email</b><p>Add OCS Email to Extended Services.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-pill">Planned</span><b class="ocskit-h">OCS becomes one flavor of the kit</b><p>Move the current OCS Pages, Flask, and Spring repos onto the kits.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-pill">Planned</span><b class="ocskit-h">First customer</b><p>Deliver the Education kit to its first customer.</p></div>
   </div>
 
   <h4 class="ocskit-sub">Next up: Flask only, or Flask + Spring</h4>
   <p class="ocskit-text">For application features, <code>spring</code> in <code>_config.yml</code> selects Flask-only or Flask-and-Spring behavior in the supported login and profile paths (<a href="https://github.com/Open-Coding-Society/pages/pull/1844">pages #1844</a>). The site selects <code>FlaskSession</code> or <code>SpringSession</code> once. Other features still need their own dependency checks. This setting alone does not create the static Website product; the application kit's adoption remains work to do.</p>
   <div class="ocskit-compare">
-    <div class="ocskit-option" style="--c: var(--k-cyan)">
+    <div class="ocskit-option">
       <header><code>spring: false</code><b class="ocskit-h">Flask only</b></header>
       <p>Single login. Login, navbar and Profile use <code>FlaskSession</code> and <code>FlaskProfile</code> and never call Spring. Spring-only parts like Face ID are left out.</p>
       <div class="ocskit-containers"><span>flask</span><span>socket</span><span>flask_runner</span><span class="off">spring</span><span class="off">spring_runner</span></div>
@@ -314,11 +314,11 @@ capstone_project:
   <h4 class="ocskit-sub">Proposed asynchronous derivative updates</h4>
   <p class="ocskit-text">A change merged into <a href="https://github.com/Open-Coding-Society/pages">Open-Coding-Society/pages</a> should trigger a separate workflow, without waiting for the site deployment. A construction tool selects and prepares each affected derivative's source, then builds and checks it with Jekyll. This workflow is planned, not running today.</p>
   <ol class="ocskit-flow">
-    <li style="--c: var(--k-cyan)"><em>Pages updated</em><b>Trigger</b><span>Record the upstream revision and start asynchronous construction for affected products.</span></li>
-    <li style="--c: var(--k-accent)"><em>Per derivative</em><b>Construct</b><span>Use the product's selection and dependencies to assemble its source tree, separate from organization repositories.</span></li>
-    <li style="--c: var(--k-education)"><em>Before publishing</em><b>Check</b><span>Build with Jekyll, run product tests and scrub checks, and stop that derivative if checks fail.</span></li>
-    <li style="--c: var(--k-amber)"><em>Changed output</em><b>Commit</b><span>Commit checked changes to the affected derivative repository. Skip unchanged output and report failures for retry.</span></li>
-    <li style="--c: var(--k-ok)"><em>After commit</em><b>Publish</b><span>The derivative's own workflow can build and deploy it.</span></li>
+    <li><em>Pages updated</em><b>Trigger</b><span>Record the upstream revision and start asynchronous construction for affected products.</span></li>
+    <li><em>Per derivative</em><b>Construct</b><span>Use the product's selection and dependencies to assemble its source tree, separate from organization repositories.</span></li>
+    <li><em>Before publishing</em><b>Check</b><span>Build with Jekyll, run product tests and scrub checks, and stop that derivative if checks fail.</span></li>
+    <li><em>Changed output</em><b>Commit</b><span>Commit checked changes to the affected derivative repository. Skip unchanged output and report failures for retry.</span></li>
+    <li><em>After commit</em><b>Publish</b><span>The derivative's own workflow can build and deploy it.</span></li>
   </ol>
   <p class="ocskit-note">The organization separately establishes an upstream to its chosen derivative and decides when and how to pull changes. See Organization Setup below.</p>
   <div class="ocskit-grid ocskit-grid--2" style="margin-top: 1rem">
@@ -333,10 +333,10 @@ capstone_project:
   <div class="ocskit-head"><span class="ocskit-num">09</span><div><span class="ocskit-label">Architecture</span><h3 class="ocs__section-title">How It's Built</h3></div></div>
   <p class="ocskit-text">The existing application-kit design uses a Jekyll website and Flask and Spring services. The proposed products select from shared sources instead: Website is static, Business uses Flask and any needed Spring services, and Education uses both. Pages actions bring checked shared fixes into derivatives.</p>
   <div class="ocskit-grid ocskit-grid--4">
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-cyan)"><b class="ocskit-h">Website</b><p>Shared Jekyll foundation; each derivative selects and builds the pages and features it needs.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-ok)"><b class="ocskit-h">Flask backend</b><p>Python API: logins, sections, AI chat proxy, code runner, social. Repo: <code>OCS-Kit-Flask</code>.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-education)"><b class="ocskit-h">Spring backend</b><p>Java API: people, groups, assignments, calendar, hall pass. Repo: <code>OCS-Kit-Spring</code>.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-amber)"><b class="ocskit-h">Organization setup</b><p>Proposed installer personalizes a chosen template, including branding and SEO settings. Application services are configured only when needed.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><b class="ocskit-h">Website</b><p>Shared Jekyll foundation; each derivative selects and builds the pages and features it needs.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><b class="ocskit-h">Flask backend</b><p>Python API: logins, sections, AI chat proxy, code runner, social. Repo: <code>OCS-Kit-Flask</code>.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><b class="ocskit-h">Spring backend</b><p>Java API: people, groups, assignments, calendar, hall pass. Repo: <code>OCS-Kit-Spring</code>.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><b class="ocskit-h">Organization setup</b><p>Proposed installer personalizes a chosen template, including branding and SEO settings. Application services are configured only when needed.</p></div>
   </div>
 
   <h4 class="ocskit-sub">A running kit</h4>
@@ -407,10 +407,10 @@ capstone_project:
   <p class="ocskit-text">The proposed derivative workflow records the Pages revision and commits checked updates asynchronously after each change. Website, Business, and Education can each have their own repository and release history; backend versioning and automation permissions still need design.</p>
   <h4 class="ocskit-sub">Proposed change-to-release flow</h4>
   <ol class="ocskit-flow">
-    <li style="--c: var(--k-cyan)"><b>Change</b><span>A Pages update starts construction for affected products.</span></li>
-    <li style="--c: var(--k-education)"><b>Check</b><span>Construct source, build with Jekyll, and check each derivative.</span></li>
-    <li style="--c: var(--k-amber)"><b>Commit</b><span>Commit checked changes to each affected derivative repository.</span></li>
-    <li style="--c: var(--k-ok)"><b>Publish</b><span>The derivative's workflow can build and deploy after the update.</span></li>
+    <li><b>Change</b><span>A Pages update starts construction for affected products.</span></li>
+    <li><b>Check</b><span>Construct source, build with Jekyll, and check each derivative.</span></li>
+    <li><b>Commit</b><span>Commit checked changes to each affected derivative repository.</span></li>
+    <li><b>Publish</b><span>The derivative's workflow can build and deploy after the update.</span></li>
   </ol>
 </div>
 
@@ -418,18 +418,18 @@ capstone_project:
   <div class="ocskit-head"><span class="ocskit-num">11</span><div><span class="ocskit-label">Getting started</span><h3 class="ocs__section-title">Organization Setup and SEO</h3></div></div>
   <p class="ocskit-text">Proposed: an installer personalizes a selected Website, Business, or Education template for its owner. This is separate from the automatic construction of shared derivative repositories. The existing <a href="https://github.com/Open-Coding-Society/OCS-Kit-Vanilla">application installer repository</a> has its own history; a replacement or reuse strategy is not yet decided.</p>
   <ol class="ocskit-flow">
-    <li style="--c: var(--k-cyan)"><em>11.1</em><b>Choose a template</b><span>Select Website, Business, or Education and prepare the owner's repository from the chosen derivative. For example, the Website template could become <code>github.com/jm1021/website</code> for a portfolio or <code>github.com/abcorp/website</code> for a business site. These are example repository addresses, not published site URLs.</span></li>
-    <li style="--c: var(--k-education)"><em>11.2</em><b>Develop Config and Venv</b><span>Prepare the selected template's development configuration, Python virtual environment, and required build tools. Complete and exit development setup before running the organization script.</span></li>
-    <li style="--c: var(--k-amber)"><em>11.3</em><b>Run Organization Script</b><span>Enter the name, description, logo, social image, contact details, homepage content, and GitHub Pages address or custom domain. Preview changes to <code>_config.yml</code> and other site files, including SEO and indexing settings, and confirm before replacing existing content.</span></li>
-    <li style="--c: var(--k-accent)"><em>11.4</em><b>Connect upstream</b><span>The owner establishes and manages a way to pull updates from the chosen derivative, outside the construction workflow. Template-created repositories may not share Git history, so a compatible update method must be designed and tested.</span></li>
-    <li style="--c: var(--k-ok)"><em>11.5</em><b>Build and launch</b><span>Build and review the site and SEO warnings. Website needs no backend; Business and Education configure only their selected services. A custom domain also requires DNS and GitHub Pages setup.</span></li>
+    <li><em>11.1</em><b>Choose a template</b><span>Select Website, Business, or Education and prepare the owner's repository from the chosen derivative. For example, the Website template could become <code>github.com/jm1021/website</code> for a portfolio or <code>github.com/abcorp/website</code> for a business site. These are example repository addresses, not published site URLs.</span></li>
+    <li><em>11.2</em><b>Develop Config and Venv</b><span>Prepare the selected template's development configuration, Python virtual environment, and required build tools. Complete and exit development setup before running the organization script.</span></li>
+    <li><em>11.3</em><b>Run Organization Script</b><span>Enter the name, description, logo, social image, contact details, homepage content, and GitHub Pages address or custom domain. Preview changes to <code>_config.yml</code> and other site files, including SEO and indexing settings, and confirm before replacing existing content.</span></li>
+    <li><em>11.4</em><b>Connect upstream</b><span>The owner establishes and manages a way to pull updates from the chosen derivative, outside the construction workflow. Template-created repositories may not share Git history, so a compatible update method must be designed and tested.</span></li>
+    <li><em>11.5</em><b>Build and launch</b><span>Build and review the site and SEO warnings. Website needs no backend; Business and Education configure only their selected services. A custom domain also requires DNS and GitHub Pages setup.</span></li>
   </ol>
   <p class="ocskit-note">The setup flow and SEO checks are planned, not implemented. Credentials for application services must stay out of public site files and repositories.</p>
   <h4 class="ocskit-sub">Templates and upstreams</h4>
   <div class="ocskit-grid ocskit-grid--3">
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-rose)"><b class="ocskit-h">Upstream</b><p>The Open Coding Society repos (pages, flask, spring). Proposed Pages actions construct affected website derivatives after changes.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-cyan)"><b class="ocskit-h">Derivatives</b><p>Website, Business, and Education source repositories are constructed from reviewed selections.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-ok)"><b class="ocskit-h">Organization copy</b><p>The owner creates a separate repository from a template, customizes it, and manages its upstream connection and updates.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><b class="ocskit-h">Upstream</b><p>The Open Coding Society repos (pages, flask, spring). Proposed Pages actions construct affected website derivatives after changes.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><b class="ocskit-h">Derivatives</b><p>Website, Business, and Education source repositories are constructed from reviewed selections.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><b class="ocskit-h">Organization copy</b><p>The owner creates a separate repository from a template, customizes it, and manages its upstream connection and updates.</p></div>
   </div>
 </div>
 
@@ -447,10 +447,10 @@ capstone_project:
   <div class="ocskit-head"><span class="ocskit-num">13</span><div><span class="ocskit-label">Status</span><h3 class="ocs__section-title">Where the Project Stands</h3></div></div>
   <p class="ocskit-text">Pages is the development platform; the separate, automatically updated Website, Business, and Education templates are the next goal, not finished products.</p>
   <div class="ocskit-grid ocskit-grid--4">
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-ok)"><span class="ocskit-pill ocskit-pill--done">Existing</span><b class="ocskit-h">Shared foundation</b><p>Pages, the hand-built Portfolio site, and the earlier application kit provide starting points.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-cyan)"><span class="ocskit-pill ocskit-pill--part">Started</span><b class="ocskit-h">Construction plan</b><p>The Website planning script lists candidate sources and unresolved decisions; it does not build a site.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-amber)"><span class="ocskit-pill ocskit-pill--need">Next</span><b class="ocskit-h">Website derivative</b><p>Select and test static dependencies, create the source constructor, and prepare branding and SEO defaults.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-education)"><span class="ocskit-pill ocskit-pill--need">Planned</span><b class="ocskit-h">Updates &amp; applications</b><p>Automate checked updates and validate Business and Education with their selected services.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-pill ocskit-pill--done">Existing</span><b class="ocskit-h">Shared foundation</b><p>Pages, the hand-built Portfolio site, and the earlier application kit provide starting points.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-pill ocskit-pill--part">Started</span><b class="ocskit-h">Construction plan</b><p>The Website planning script lists candidate sources and unresolved decisions; it does not build a site.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-pill ocskit-pill--need">Next</span><b class="ocskit-h">Website derivative</b><p>Select and test static dependencies, create the source constructor, and prepare branding and SEO defaults.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-pill ocskit-pill--need">Planned</span><b class="ocskit-h">Updates &amp; applications</b><p>Automate checked updates and validate Business and Education with their selected services.</p></div>
   </div>
   <p class="ocskit-note">The earlier application-kit work is documented in its <a href="https://github.com/Open-Coding-Society/OCS-Kit-Pages/issues/1">original plan</a>; its status is separate from the proposed derivatives.</p>
 </div>
@@ -477,10 +477,10 @@ capstone_project:
 <div class="ocs__card ocskit-sec--cyan" id="business-comparison">
   <div class="ocskit-head"><span class="ocskit-num">15</span><div><span class="ocskit-label">Consulting roadmap</span><h3 class="ocs__section-title">From Website to Independent Application</h3></div></div>
   <div class="ocskit-grid ocskit-grid--4">
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-ok)"><span class="ocskit-label">01 · Weeks 1–4</span><b class="ocskit-h">Build a Website</b><p>Students and the customer develop a static site.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-amber)"><span class="ocskit-label">02 · Decision</span><b class="ocskit-h">Stop or continue</b><p>Finish with Website, or choose Business or Education features.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-cyan)"><span class="ocskit-label">03 · Weeks 5–16</span><b class="ocskit-h">Build full stack</b><p>Students gain full-stack experience; the organization gains enterprise application assets.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-education)"><span class="ocskit-label">04 · Handoff</span><b class="ocskit-h">Operate independently</b><p>Own your code and accounts; seek student or intern help when needed.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-label">01 · Weeks 1–4</span><b class="ocskit-h">Build a Website</b><p>Students and the customer develop a static site.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-label">02 · Decision</span><b class="ocskit-h">Stop or continue</b><p>Finish with Website, or choose Business or Education features.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-label">03 · Weeks 5–16</span><b class="ocskit-h">Build full stack</b><p>Students gain full-stack experience; the organization gains enterprise application assets.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-label">04 · Handoff</span><b class="ocskit-h">Operate independently</b><p>Own your code and accounts; seek student or intern help when needed.</p></div>
   </div>
   <div class="ocskit-project-link">
     <h4>Explore the development, costs, and independence and support.</h4>
@@ -499,10 +499,10 @@ capstone_project:
   <div class="ocskit-head"><span class="ocskit-num">16</span><div><span class="ocskit-label">Business customers</span><h3 class="ocs__section-title">From Incubation to Independence</h3></div></div>
   <p class="ocskit-text">Current participating organizations are in free incubation. The path forward depends on each organization's goals, readiness, and agreement; a full-stack application is optional.</p>
   <div class="ocskit-grid ocskit-grid--4">
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-ok)"><span class="ocskit-label">01 · Today</span><b class="ocskit-h">Free incubation</b><p>Explore an idea and prototype with students; define an achievable scope.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-cyan)"><span class="ocskit-label">02 · Partnership</span><b class="ocskit-h">Build together</b><p>Start with four weeks on a website; optionally continue 12 weeks on Business or Education features.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-amber)"><span class="ocskit-label">03 · Self-reliance</span><b class="ocskit-h">Own the website</b><p>After the website phase, manage your repository, content, and deployment. An optional custom domain is a typical first cost.</p></div>
-    <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-education)"><span class="ocskit-label">04 · If needed</span><b class="ocskit-h">Operate services</b><p>Add backend hosting, data storage, backups, and support with providers you choose.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-label">01 · Today</span><b class="ocskit-h">Free incubation</b><p>Explore an idea and prototype with students; define an achievable scope.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-label">02 · Partnership</span><b class="ocskit-h">Build together</b><p>Start with four weeks on a website; optionally continue 12 weeks on Business or Education features.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-label">03 · Self-reliance</span><b class="ocskit-h">Own the website</b><p>After the website phase, manage your repository, content, and deployment. An optional custom domain is a typical first cost.</p></div>
+    <div class="ocskit-card ocskit-card--accent"><span class="ocskit-label">04 · If needed</span><b class="ocskit-h">Operate services</b><p>Add backend hosting, data storage, backups, and support with providers you choose.</p></div>
   </div>
   <p class="ocskit-note">Open source supports portability, but changing providers still takes work. Domain, hosting, data services, security, and support costs vary; operations and ongoing assistance require an explicit agreement.</p>
 </div>
