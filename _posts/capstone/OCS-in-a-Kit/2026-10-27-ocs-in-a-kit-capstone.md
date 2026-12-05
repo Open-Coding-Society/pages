@@ -483,9 +483,9 @@ capstone_project:
     <div class="ocskit-card ocskit-card--accent" style="--c: var(--k-education)"><span class="ocskit-label">04 · Handoff</span><b class="ocskit-h">Operate independently</b><p>Own your code and accounts; seek student or intern help when needed.</p></div>
   </div>
   <div class="ocskit-project-link">
-    <h4>Explore the OCS Exploration and Handoff plan.</h4>
+    <h4>Explore the development, costs, and independence and support.</h4>
     <p>
-      See how the 16-week engagement works, explore infrastructure and
+      See how the 16-week engagement works, review infrastructure and
       support costs, and understand the transition to independent operation.
     </p>
     <a class="ocskit-project-link__action"
