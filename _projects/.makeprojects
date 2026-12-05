@@ -61,6 +61,7 @@ systems/capstone:dev
 systems/events:dev
 systems/courses:dev
 systems/gamebuilder:dev
+systems/ocs-in-a-kit
 systems/auto-generator
 systems/auto-generator-ui
 systems/scraper

@@ -46,7 +46,7 @@ class CapstonePostsTest < Minitest::Test
       assert_equal text.scan("<!-- markdownlint-capture -->").size,
         text.scan("<!-- markdownlint-restore -->").size, path
       assert_match(
-        /<!-- markdownlint-capture -->\s*<!-- markdownlint-disable -->.*?<!-- markdownlint-restore -->/m,
+        /<!-- markdownlint-capture -->\s*<!-- markdownlint-disable(?:\s+MD\d+)* -->.*?<!-- markdownlint-restore -->/m,
         text, path
       )
     end

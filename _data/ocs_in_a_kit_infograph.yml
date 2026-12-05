@@ -17,13 +17,13 @@ Topics:
     subtitle: "One script installs a classroom platform any school can run"
     description: "Open Coding Society built a full classroom platform with lessons, a code runner, grading, chat, and hall passes, but it was wired to one school. OCS-in-a-Kit turns it into a product any school or organization can install and run on its own, with no coding required."
     keyPoints:
-      - "Three kits: Vanilla (basic site), Education (full CS classroom), Business (chat, calendar, AI chatbot, analytics)"
-      - "16 features that admins can turn on or off at any time"
-      - "Every kit bundles a Portfolio frontend with Flask and Spring backends"
-      - "School specific names, logins, and secrets are scrubbed automatically before anything is added"
-      - "One install script sets up the whole site"
+      - "Three proposed products: Website (static website), Business (organizational applications), and Education (instructional platform)"
+      - "Website needs no login, Flask, Spring, or database; application features begin with Business"
+      - "Business uses Flask and may add Spring; Education uses Flask and Spring"
+      - "Pages changes will trigger asynchronous construction and update commits for affected derivatives"
+      - "A proposed setup flow personalizes branding, domain, and SEO settings for each organization"
     tech:
-      - "Jekyll (Portfolio frontend)"
+      - "Jekyll (website frontend)"
       - "Python Flask (backend: logins, AI chat, code runner)"
       - "Java Spring (backend: people, assignments, calendar, hall pass)"
       - "Docker"
@@ -31,7 +31,7 @@ Topics:
     impact:
       - "Lets any school run its own copy of the OCS classroom tools"
       - "Gives businesses a ready made site for members, chat, and calendars"
-      - "Removes hand copying and manual clean up of school specific code"
+      - "Aims to reduce hand copying while checking and reviewing organization-specific content"
     status: "In Development"
     team:
       - "Shayan"
