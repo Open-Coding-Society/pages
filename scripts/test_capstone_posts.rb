@@ -149,8 +149,11 @@ class CapstonePostsTest < Minitest::Test
 
       appendix = appendix_headings[index]
       appendix_content = appendix.xpath("following-sibling::*").take_while { |node| node.name != "h3" }
-      assert appendix["id"] == appendix_id || appendix_content.any? { |node| node["id"] == appendix_id || node.at_css("##{appendix_id}") }
+      assert appendix_content.any? { |node| node["id"] == appendix_id || node.at_css("##{appendix_id}") }
       assert appendix_content.any? { |node| node.at_css(%(a[href="##{overview_id}"])) }
+    end
+    guide.css('a[href^="#"]').each do |link|
+      assert guide.at_css(link["href"]), "missing #{link['href']}"
     end
     assert_includes guide.text, "Three ways to operate"
     assert_includes guide.text, "Mentorship and biweekly checkpoints"

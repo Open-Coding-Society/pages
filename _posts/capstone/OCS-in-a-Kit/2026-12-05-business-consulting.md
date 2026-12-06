@@ -12,6 +12,7 @@ OCS helps organizations explore technology through research and student developm
 
 The [OCS-in-a-Kit capstone]({{ '/capstone/ocs-in-a-kit/#business-comparison' | relative_url }}) summarizes the approach, and the [construction guide]({{ '/capstone/ocs-in-a-kit/construction/' | relative_url }}) describes the technology.
 
+<!-- markdownlint-disable-next-line MD022 -->
 ## 1. The 16-week project
 {: #the-16-week-project }
 
@@ -21,6 +22,7 @@ Four four-week sprints take an idea from discovery through development and hando
 
 [Project details and returning engagements](#appendix-project)
 
+<!-- markdownlint-disable-next-line MD022 -->
 ## 2. How does the development process work?
 {: #design-by-research-and-agile-scrum }
 
@@ -30,6 +32,7 @@ Research and client feedback guide each sprint. The team demonstrates progress a
 
 [Scrum, mentorship, and the long-term opportunity](#appendix-research)
 
+<!-- markdownlint-disable-next-line MD022 -->
 ## 3. What does independence mean?
 {: #what-does-independence-mean }
 
@@ -39,6 +42,7 @@ The organization gains control of its technology, accounts, and data, along with
 
 [Independence, ownership, and technology options](#appendix-independence)
 
+<!-- markdownlint-disable-next-line MD022 -->
 ## 4. What does the technology cost?
 {: #what-does-the-technology-cost }
 
@@ -54,6 +58,7 @@ The following details support planning and development. Use the links above to j
 
 ### A. The 16-week project
 
+<!-- markdownlint-disable-next-line MD033 -->
 <a id="appendix-project"></a>
 
 OCS uses a collaborative **Design by Research** approach, organized into four four-week Agile development sprints. Rather than beginning with a fixed technical specification, the team investigates the organization's needs, explores possibilities, models potential solutions, and develops working prototypes. Each sprint builds on what was learned in the previous one.
@@ -61,7 +66,7 @@ OCS uses a collaborative **Design by Research** approach, organized into four fo
 The client serves as the project's **Product Owner (PO) and organizational Project Manager (PM)**, providing context, establishing priorities, clarifying requirements, and reviewing outcomes. The student development team uses Agile Scrum practices to organize its work through a shared Kanban, issues, and team assignments.
 
 | Sprint | Research and development focus | Client review and outcome |
-|---|---|---|
+| --- | --- | --- |
 | **Weeks 1–4: Discover** | Understand the organization, audience, challenges, and opportunities. Explore initial concepts and develop a website or other useful starting point. | **Demo and Issues Review:** Review the work, discuss findings, and clarify priorities for the next sprint. |
 | **Weeks 5–8: Model** | Investigate promising opportunities; develop use cases; model data, services, and application architecture; establish a realistic scope. | **Demo and Issues Review:** Evaluate proposed models and agree on the direction and priorities for development. |
 | **Weeks 9–12: Develop** | Implement selected frontend, backend, database, and service features. Integrate components and test assumptions with the organization. | **Demo and Issues Review:** Demonstrate working components, review issues, and refine the remaining work. |
@@ -89,12 +94,15 @@ Organizations may request renewed student engagements or arrange paid intern sup
 
 Student development, paid development assistance, infrastructure, and managed operations are separate commitments.
 
+<!-- markdownlint-disable-next-line MD051 -->
 [Back to the 16-week project](#the-16-week-project)
 
 ### B. Research, Scrum, and mentorship
-{: #appendix-research }
 
-#### From incubation to independence
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="appendix-research"></a>
+
+#### OCS incubation and independence
 
 OCS is a nonprofit technology incubator that helps nonprofits and incubator businesses explore technology opportunities through ideation, technical modeling, and collaborative student development.
 
@@ -150,10 +158,13 @@ The educational value comes from students working on authentic problems. The org
 
 **OCS is a technology incubator, not a conventional web development subscription.** Its purpose is to help organizations discover what is possible, build useful prototypes, and establish a sustainable path forward.
 
+<!-- markdownlint-disable-next-line MD051 -->
 [Back to the development process](#design-by-research-and-agile-scrum)
 
 ### C. Independence, ownership, and technology options
-{: #appendix-independence }
+
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="appendix-independence"></a>
 
 OCS wants organizations to progress through three stages:
 
@@ -173,7 +184,7 @@ Independence is not simply transferring source code. It requires the organizatio
 #### Three ways to operate
 
 | | **Free — Prototype** | **Self — Customer-operated** | **Plus — OCS-supported** |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Price** | $0 student development, subject to approval | Customer pays infrastructure and third-party costs | Agreed service contract; infrastructure billing defined in the agreement |
 | **Development** | Initial 16-week student engagement; additional annual engagement by petition and approval | Customer arranges development as needed | Agreed maintenance, fixes, upgrades, and extensions |
 | **Hosting and data** | Prototype code and documentation; up to one year of AWS hosting support may be considered, but is not guaranteed | Customer owns and operates hosting, domain, and selected services | OCS may operate agreed infrastructure, database, and storage |
@@ -219,7 +230,7 @@ Squarespace and WordPress are established website platforms. They are often exce
 OCS addresses a different opportunity: organizations that want to explore custom software, integrate organizational services, and develop an application they can control and extend.
 
 | Organization's need | Typical approach | OCS approach |
-|---|---|---|
+| --- | --- | --- |
 | **A professional website** | Squarespace, WordPress, Wix, or another website platform | Static website using OCS Pages and Jekyll |
 | **Custom website design and navigation** | Templates, themes, and custom code | GitHub-based development, HTML, Markdown, Sass, and Jekyll |
 | **Organizational login and roles** | Platform accounts, plugins, or external authentication | Flask and selected authentication integrations |
@@ -233,21 +244,21 @@ OCS addresses a different opportunity: organizations that want to explore custom
 
 #### Understanding the differences
 
-**Squarespace and managed website platforms**
+##### Squarespace and managed website platforms
 
 - Fast deployment and relatively simple administration.
 - Hosting and platform maintenance are generally handled by the provider.
 - Custom functionality may depend on integrations, platform limitations, or external development.
 - Ongoing subscriptions and platform dependencies remain part of the operating model.
 
-**WordPress.org**
+##### WordPress.org
 
 - Open-source website software with a large ecosystem.
 - Extensive themes, plugins, and developer APIs.
 - Requires hosting, updates, security, backups, and plugin management.
 - Can support substantial customization, but complex applications may require additional development.
 
-**OCS**
+##### OCS
 
 - No monthly OCS platform subscription for the open-source prototype.
 - Student collaboration and development are subject to approval and availability.
@@ -256,10 +267,13 @@ OCS addresses a different opportunity: organizations that want to explore custom
 - The organization can control its source code, data, domain, and hosting accounts.
 - Continued development, paid intern assistance, and managed operations require separate agreements.
 
+<!-- markdownlint-disable-next-line MD051 -->
 [Back to independence](#what-does-independence-mean)
 
 ### D. Technology costs and services
-{: #appendix-costs }
+
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="appendix-costs"></a>
 
 There are three different cost considerations:
 
@@ -272,7 +286,7 @@ These costs should not be confused. An organization may pay for its infrastructu
 #### Basic infrastructure examples
 
 | Example deployment | Included assumptions | Estimated infrastructure |
-|---|---|---|
+| --- | --- | --- |
 | **Static website** | Eligible free static host; optional domain budgeted separately | **$0/month** hosting |
 | **Simple application** | One EC2 server running Flask and a small SQLite database | **~$20/month** |
 | **Application with managed database** | The same server plus RDS | **~$45/month** |
@@ -285,7 +299,7 @@ These are illustrative infrastructure scenarios, not AWS quotes or production bu
 An application may need services beyond hosting a website. These are the capabilities that allow an organization to manage its people, activities, and information.
 
 | Service | Typical functionality | Infrastructure considerations |
-|---|---|---|
+| --- | --- | --- |
 | **Login and profiles** | User registration, authentication, and profiles | Authentication provider, application compute, and database |
 | **Roles and permissions** | Administrators, staff, members, and other access levels | Application logic and database |
 | **Database** | Organization records, relationships, and application data | SQLite or managed database such as RDS |
@@ -298,7 +312,7 @@ An application may need services beyond hosting a website. These are the capabil
 Organizations may also benefit from integrated communication rather than relying entirely on disconnected third-party applications.
 
 | Service | Typical functionality | Infrastructure considerations |
-|---|---|---|
+| --- | --- | --- |
 | **Chat** | Direct messages, group conversations, and team communication | Application compute, database, and WebSocket connections |
 | **Calendar** | Shared calendars, events, and scheduling | Application compute and database |
 | **Email groups** | Group communication and automated email delivery | Email provider such as AWS SES |
@@ -311,7 +325,7 @@ OCS has experience with these services, but availability depends on the selected
 The following ranges provide a more realistic starting point when considering an organization's desired functionality.
 
 | Application scope | Illustrative monthly infrastructure |
-|---|---:|
+| --- | ---: |
 | **Basic website and organization login/events** | **$15–$40** |
 | **Database, media, and notifications** | **$30–$75** |
 | **Broader platform with chat, calendar, and email groups** | **$50–$150** |
@@ -345,7 +359,7 @@ Infrastructure is only one part of operating an application.
 OCS-supported operation may involve three separate costs:
 
 | Component | What it covers |
-|---|---|
+| --- | --- |
 | **Infrastructure** | AWS hosting, databases, storage, email, and other third-party services |
 | **Managed operations** | Monitoring, backups, security maintenance, deployments, and operational support |
 | **Development and guidance** | New features, application changes, integrations, and technical consulting |
@@ -354,4 +368,5 @@ The actual OCS service arrangement would be agreed upon separately. The infrastr
 
 For example, an application with $55/month in infrastructure and an intern providing 8–12 hours of monthly assistance at an illustrative $25/hour would have a combined cost of **$255–$355/month**. This excludes any additional managed operations, domain, and other expenses.
 
+<!-- markdownlint-disable-next-line MD051 -->
 [Back to technology costs](#what-does-the-technology-cost)
