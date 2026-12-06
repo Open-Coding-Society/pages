@@ -127,22 +127,29 @@ class CapstonePostsTest < Minitest::Test
     guide = render(build_site(""), "_posts/capstone/OCS-in-a-Kit/2026-12-05-business-consulting.md")
     sections = {
       "the-16-week-project" => ["appendix-project", "technical-roadmap-title"],
-      "what-does-the-technology-cost" => ["appendix-costs", "cost-roadmap-title"],
+      "design-by-research-and-agile-scrum" => ["appendix-research", "title"],
       "what-does-independence-mean" => ["appendix-independence", "handoff-roadmap-title"],
-      "design-by-research-and-agile-scrum" => ["appendix-research", "title"]
+      "what-does-the-technology-cost" => ["appendix-costs", "cost-roadmap-title"]
     }
 
-    sections.each do |overview_id, (appendix_id, svg_title)|
+    assert_equal sections.keys, guide.css("h2").map { |heading| heading["id"] }.select { |id| sections.key?(id) }
+    appendix_headings = guide.css("h3").select { |heading| heading.text.match?(/\A[A-D]\. /) }
+    assert_equal ["A. The 16-week project", "B. Research, Scrum, and mentorship",
+      "C. Independence, ownership, and technology options", "D. Technology costs and services"],
+      appendix_headings.map(&:text)
+
+    sections.each_with_index do |(overview_id, (appendix_id, svg_title)), index|
       overview = guide.at_css("h2##{overview_id}")
       refute_nil overview
+      assert_match(/\A#{index + 1}\. /, overview.text)
       overview_content = overview.xpath("following-sibling::*[preceding-sibling::h2[1][@id='#{overview_id}']]")
       assert overview_content.any? { |node| node.at_css("title##{svg_title}") }
       assert overview_content.any? { |node| node.at_css(%(a[href="##{appendix_id}"])) }
       refute overview_content.any? { |node| node.name == "table" }
 
-      appendix = guide.at_css("h3##{appendix_id}")
-      refute_nil appendix
-      appendix_content = appendix.xpath("following-sibling::*[preceding-sibling::h3[1][@id='#{appendix_id}']]")
+      appendix = appendix_headings[index]
+      appendix_content = appendix.xpath("following-sibling::*").take_while { |node| node.name != "h3" }
+      assert appendix["id"] == appendix_id || appendix_content.any? { |node| node["id"] == appendix_id || node.at_css("##{appendix_id}") }
       assert appendix_content.any? { |node| node.at_css(%(a[href="##{overview_id}"])) }
     end
     assert_includes guide.text, "Three ways to operate"

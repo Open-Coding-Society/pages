@@ -13,7 +13,6 @@ OCS helps organizations explore technology through research and student developm
 The [OCS-in-a-Kit capstone]({{ '/capstone/ocs-in-a-kit/#business-comparison' | relative_url }}) summarizes the approach, and the [construction guide]({{ '/capstone/ocs-in-a-kit/construction/' | relative_url }}) describes the technology.
 
 ## 1. The 16-week project
-
 {: #the-16-week-project }
 
 {% include ocs-in-a-kit/technical-roadmap.svg theme=true %}
@@ -22,18 +21,16 @@ Four four-week sprints take an idea from discovery through development and hando
 
 [Project details and returning engagements](#appendix-project)
 
-## 2. What does the technology cost?
+## 2. Design by Research and Agile Scrum
+{: #design-by-research-and-agile-scrum }
 
-{: #what-does-the-technology-cost }
+{% include ocs-in-a-kit/research-scrum-roadmap.svg theme=true %}
 
-{% include ocs-in-a-kit/cost-roadmap.svg theme=true %}
+Research and client feedback guide each sprint. The team demonstrates progress and reviews issues with the client every four weeks; an OCS instructor checks in with the students every two weeks.
 
-Student development may be free when approved. The organization pays for its chosen infrastructure and third-party services; ongoing development and managed operations are separate arrangements. Costs shown are examples, not quotes.
-
-[Cost examples, services, and support](#appendix-costs)
+[Scrum, mentorship, and the long-term opportunity](#appendix-research)
 
 ## 3. What does independence mean?
-
 {: #what-does-independence-mean }
 
 {% include ocs-in-a-kit/handoff-roadmap.svg theme=true %}
@@ -42,15 +39,14 @@ The organization gains control of its technology, accounts, and data, along with
 
 [Independence, ownership, and technology options](#appendix-independence)
 
-## 4. Design by Research and Agile Scrum
+## 4. What does the technology cost?
+{: #what-does-the-technology-cost }
 
-{: #design-by-research-and-agile-scrum }
+{% include ocs-in-a-kit/cost-roadmap.svg theme=true %}
 
-{% include ocs-in-a-kit/research-scrum-roadmap.svg theme=true %}
+Student development may be free when approved. The organization pays for its chosen infrastructure and third-party services; ongoing development and managed operations are separate arrangements. Costs shown are examples, not quotes.
 
-Research and client feedback guide each sprint. The team demonstrates progress and reviews issues with the client every four weeks; an OCS instructor checks in with the students every two weeks.
-
-[Scrum, mentorship, and the long-term opportunity](#appendix-research)
+[Cost examples, services, and support](#appendix-costs)
 
 ## Appendix: Detailed information
 
@@ -95,107 +91,68 @@ Student development, paid development assistance, infrastructure, and managed op
 
 [Back to the 16-week project](#the-16-week-project)
 
-### B. Technology costs and services
+### B. Research, Scrum, and mentorship
+{: #appendix-research }
 
-{: #appendix-costs }
+#### From incubation to independence
 
-There are three different cost considerations:
+OCS is a nonprofit technology incubator that helps nonprofits and incubator businesses explore technology opportunities through ideation, technical modeling, and collaborative student development.
 
-1. **Infrastructure:** What cloud services and hosting resources cost.
-2. **Operations:** Who maintains, monitors, secures, and supports those resources.
-3. **Development:** Who builds new features, fixes problems, and extends the application.
+Organizations engage with OCS to extend their thinking, examine possibilities beyond familiar approaches, and discover solutions they might not otherwise pursue. The goal is twofold: give students authentic software engineering experience while helping organizations make better-informed decisions about what technology can accomplish and what an investment in it requires.
 
-These costs should not be confused. An organization may pay for its infrastructure without paying OCS to operate it.
+The work may begin with a website, but it is guided by the organization's opportunity—not a predetermined platform or product. OCS helps move ideas toward working prototypes, practical documentation, and a path to independent operation.
 
-#### Basic infrastructure examples
+The OCS approach combines **Design by Research** with an iterative Agile development process. Research is not limited to the beginning of the project: the team continues to investigate, model, test, and refine ideas throughout all four sprints.
 
-| Example deployment | Included assumptions | Estimated infrastructure |
-|---|---|---|
-| **Static website** | Eligible free static host; optional domain budgeted separately | **$0/month** hosting |
-| **Simple application** | One EC2 server running Flask and a small SQLite database | **~$20/month** |
-| **Application with managed database** | The same server plus RDS | **~$45/month** |
-| **Application with database and media** | The same server and RDS plus S3 media storage | **~$55/month** |
+The client is an active participant in the process, serving as Product Owner and organizational Project Manager. The client contributes organizational knowledge, helps set priorities, reviews demonstrations, and provides feedback. The student Scrum team takes responsibility for organizing and carrying out the development work.
 
-These are illustrative infrastructure scenarios, not AWS quotes or production budgets. Actual costs depend on region, instance selection, usage, architecture, and configuration.
+The recurring ceremonies make this collaboration visible and predictable:
 
-#### Organization services
+- **Every four weeks — Client Demo and Issues Review:** Demonstrate progress, discuss findings, review open issues, and clarify organizational priorities.
+- **At each sprint transition — Retrospective and Sprint Kickoff:** Reflect on the previous sprint, update the Kanban, prioritize issues, and establish assignments for the next sprint.
 
-An application may need services beyond hosting a website. These are the capabilities that allow an organization to manage its people, activities, and information.
+The client review and team retrospective serve different purposes. Together, they connect organizational direction with the team's engineering process.
 
-| Service | Typical functionality | Infrastructure considerations |
-|---|---|---|
-| **Login and profiles** | User registration, authentication, and profiles | Authentication provider, application compute, and database |
-| **Roles and permissions** | Administrators, staff, members, and other access levels | Application logic and database |
-| **Database** | Organization records, relationships, and application data | SQLite or managed database such as RDS |
-| **Events** | Event creation, registration, and administration | Application compute and database |
-| **Media** | Uploading images, documents, and other attachments | S3 storage, requests, and data transfer |
-| **Notifications** | Application alerts and email notifications | Email provider and application integration |
+#### Mentorship and biweekly checkpoints
 
-#### Communication services
+In addition to the four-week client ceremonies, the OCS instructor meets with the student team every two weeks.
 
-Organizations may also benefit from integrated communication rather than relying entirely on disconnected third-party applications.
+The instructor serves as a mediator between new organizational PM/POs and developing student engineers. This helps translate organizational goals into achievable technical work while helping students develop the judgment, communication, and engineering practices needed for authentic projects.
 
-| Service | Typical functionality | Infrastructure considerations |
-|---|---|---|
-| **Chat** | Direct messages, group conversations, and team communication | Application compute, database, and WebSocket connections |
-| **Calendar** | Shared calendars, events, and scheduling | Application compute and database |
-| **Email groups** | Group communication and automated email delivery | Email provider such as AWS SES |
-| **Notifications** | Event reminders, announcements, and application alerts | Email delivery and application integration |
+Biweekly mentorship checkpoints provide opportunities to:
 
-OCS has experience with these services, but availability depends on the selected platform components, integration, and deployment. They are not automatically included in every prototype.
+- Review technical progress and emerging challenges.
+- Clarify organizational requirements and expectations.
+- Resolve communication, scope, or prioritization questions.
+- Review team assignments, collaboration, and development practices.
+- Guide students toward appropriate technical and architectural decisions.
 
-#### Illustrative monthly infrastructure budgets
+These checkpoints complement—not replace—the client Demo and Issues Review or the Scrum team's Retrospective and Sprint Kickoff. The client remains responsible for organizational priorities and feedback; the student team remains responsible for development; and OCS provides mentorship, technical guidance, and coordination.
 
-The following ranges provide a more realistic starting point when considering an organization's desired functionality.
+#### The long-term opportunity
 
-| Application scope | Illustrative monthly infrastructure |
-|---|---:|
-| **Basic website and organization login/events** | **$15–$40** |
-| **Database, media, and notifications** | **$30–$75** |
-| **Broader platform with chat, calendar, and email groups** | **$50–$150** |
-| **Higher traffic, dedicated resources, or high availability** | **$150–$400+** |
+OCS provides a bridge between an organization's initial technology needs and its longer-term capabilities.
 
-These are planning ranges, not fixed service prices or quotes. The scenarios overlap because many services share the same application server and database. Adding another feature does not necessarily mean adding another server.
+The challenge is not necessarily finding a platform. It is understanding what technology can accomplish, what a realistic solution requires, and how to make the most of the resources invested.
 
-For reference:
+Organizations engage with OCS because they want to explore possibilities beyond the solutions they have traditionally considered. Through ideation, technical modeling, and collaborative development, OCS helps organizations extend their thinking, examine new approaches, and discover solutions they might not otherwise pursue.
 
-- A small RDS database may cost approximately $12/month, with larger small-organization configurations potentially costing $23–$47/month.
-- S3 storage is usage-based.
-- AWS SES email delivery is usage-based; a reference rate is approximately $0.16 per 1,000 emails.
-- Amazon Cognito Essentials includes a 10,000 monthly active user allowance under applicable pricing conditions.
-- Public IPv4 addresses, monitoring, backups, retention, data transfer, and higher availability can add costs.
+The initial website may be sufficient for some organizations. Others may identify opportunities for custom databases, event management, user administration, communication, analytics, or AI integration.
 
-#### Other operating expenses
+The progression is intentional:
 
-- **Domain:** An optional domain might cost approximately $10/year, depending on the domain and registrar.
-- **Database backups:** SQLite requires its own backup and recovery plan. RDS can provide automated backups and point-in-time recovery when configured. Backup retention and storage may add costs.
-- **Media storage:** S3 costs vary with storage, requests, and data transfer.
-- **Email delivery:** Email provider costs depend on message volume and configuration.
-- **Security and monitoring:** Additional services may be appropriate depending on the application's purpose and exposure.
-- **Actual pricing:** Use the [AWS Pricing Calculator](https://calculator.aws/#/createCalculator/ec2-enhancement) to estimate the selected deployment and verify backup and recovery requirements.
+1. **Ideation:** Identify an organizational challenge or opportunity.
+2. **Prototype:** Explore a solution through student collaboration.
+3. **Deployment:** Establish a working application and a practical handoff.
+4. **Production:** Operate independently or arrange an ongoing support relationship.
 
-[GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) is an option only when the site's use complies with its policies. Choose another host for e-commerce or SaaS applications.
+The educational value comes from students working on authentic problems. The organizational value comes from exploring technology solutions with an emphasis on open-source software, ownership, and independence.
 
-#### What does OCS support cost?
+**OCS is a technology incubator, not a conventional web development subscription.** Its purpose is to help organizations discover what is possible, build useful prototypes, and establish a sustainable path forward.
 
-Infrastructure is only one part of operating an application.
-
-OCS-supported operation may involve three separate costs:
-
-| Component | What it covers |
-|---|---|
-| **Infrastructure** | AWS hosting, databases, storage, email, and other third-party services |
-| **Managed operations** | Monitoring, backups, security maintenance, deployments, and operational support |
-| **Development and guidance** | New features, application changes, integrations, and technical consulting |
-
-The actual OCS service arrangement would be agreed upon separately. The infrastructure ranges above do not include OCS labor or managed operations.
-
-For example, an application with $55/month in infrastructure and an intern providing 8–12 hours of monthly assistance at an illustrative $25/hour would have a combined cost of **$255–$355/month**. This excludes any additional managed operations, domain, and other expenses.
-
-[Back to technology costs](#what-does-the-technology-cost)
+[Back to Design by Research and Agile Scrum](#design-by-research-and-agile-scrum)
 
 ### C. Independence, ownership, and technology options
-
 {: #appendix-independence }
 
 OCS wants organizations to progress through three stages:
@@ -301,64 +258,100 @@ OCS addresses a different opportunity: organizations that want to explore custom
 
 [Back to independence](#what-does-independence-mean)
 
-### D. Research, Scrum, and mentorship
+### D. Technology costs and services
+{: #appendix-costs }
 
-{: #appendix-research }
+There are three different cost considerations:
 
-#### From incubation to independence
+1. **Infrastructure:** What cloud services and hosting resources cost.
+2. **Operations:** Who maintains, monitors, secures, and supports those resources.
+3. **Development:** Who builds new features, fixes problems, and extends the application.
 
-OCS is a nonprofit technology incubator that helps nonprofits and incubator businesses explore technology opportunities through ideation, technical modeling, and collaborative student development.
+These costs should not be confused. An organization may pay for its infrastructure without paying OCS to operate it.
 
-Organizations engage with OCS to extend their thinking, examine possibilities beyond familiar approaches, and discover solutions they might not otherwise pursue. The goal is twofold: give students authentic software engineering experience while helping organizations make better-informed decisions about what technology can accomplish and what an investment in it requires.
+#### Basic infrastructure examples
 
-The work may begin with a website, but it is guided by the organization's opportunity—not a predetermined platform or product. OCS helps move ideas toward working prototypes, practical documentation, and a path to independent operation.
+| Example deployment | Included assumptions | Estimated infrastructure |
+|---|---|---|
+| **Static website** | Eligible free static host; optional domain budgeted separately | **$0/month** hosting |
+| **Simple application** | One EC2 server running Flask and a small SQLite database | **~$20/month** |
+| **Application with managed database** | The same server plus RDS | **~$45/month** |
+| **Application with database and media** | The same server and RDS plus S3 media storage | **~$55/month** |
 
-The OCS approach combines **Design by Research** with an iterative Agile development process. Research is not limited to the beginning of the project: the team continues to investigate, model, test, and refine ideas throughout all four sprints.
+These are illustrative infrastructure scenarios, not AWS quotes or production budgets. Actual costs depend on region, instance selection, usage, architecture, and configuration.
 
-The client is an active participant in the process, serving as Product Owner and organizational Project Manager. The client contributes organizational knowledge, helps set priorities, reviews demonstrations, and provides feedback. The student Scrum team takes responsibility for organizing and carrying out the development work.
+#### Organization services
 
-The recurring ceremonies make this collaboration visible and predictable:
+An application may need services beyond hosting a website. These are the capabilities that allow an organization to manage its people, activities, and information.
 
-- **Every four weeks — Client Demo and Issues Review:** Demonstrate progress, discuss findings, review open issues, and clarify organizational priorities.
-- **At each sprint transition — Retrospective and Sprint Kickoff:** Reflect on the previous sprint, update the Kanban, prioritize issues, and establish assignments for the next sprint.
+| Service | Typical functionality | Infrastructure considerations |
+|---|---|---|
+| **Login and profiles** | User registration, authentication, and profiles | Authentication provider, application compute, and database |
+| **Roles and permissions** | Administrators, staff, members, and other access levels | Application logic and database |
+| **Database** | Organization records, relationships, and application data | SQLite or managed database such as RDS |
+| **Events** | Event creation, registration, and administration | Application compute and database |
+| **Media** | Uploading images, documents, and other attachments | S3 storage, requests, and data transfer |
+| **Notifications** | Application alerts and email notifications | Email provider and application integration |
 
-The client review and team retrospective serve different purposes. Together, they connect organizational direction with the team's engineering process.
+#### Communication services
 
-#### Mentorship and biweekly checkpoints
+Organizations may also benefit from integrated communication rather than relying entirely on disconnected third-party applications.
 
-In addition to the four-week client ceremonies, the OCS instructor meets with the student team every two weeks.
+| Service | Typical functionality | Infrastructure considerations |
+|---|---|---|
+| **Chat** | Direct messages, group conversations, and team communication | Application compute, database, and WebSocket connections |
+| **Calendar** | Shared calendars, events, and scheduling | Application compute and database |
+| **Email groups** | Group communication and automated email delivery | Email provider such as AWS SES |
+| **Notifications** | Event reminders, announcements, and application alerts | Email delivery and application integration |
 
-The instructor serves as a mediator between new organizational PM/POs and developing student engineers. This helps translate organizational goals into achievable technical work while helping students develop the judgment, communication, and engineering practices needed for authentic projects.
+OCS has experience with these services, but availability depends on the selected platform components, integration, and deployment. They are not automatically included in every prototype.
 
-Biweekly mentorship checkpoints provide opportunities to:
+#### Illustrative monthly infrastructure budgets
 
-- Review technical progress and emerging challenges.
-- Clarify organizational requirements and expectations.
-- Resolve communication, scope, or prioritization questions.
-- Review team assignments, collaboration, and development practices.
-- Guide students toward appropriate technical and architectural decisions.
+The following ranges provide a more realistic starting point when considering an organization's desired functionality.
 
-These checkpoints complement—not replace—the client Demo and Issues Review or the Scrum team's Retrospective and Sprint Kickoff. The client remains responsible for organizational priorities and feedback; the student team remains responsible for development; and OCS provides mentorship, technical guidance, and coordination.
+| Application scope | Illustrative monthly infrastructure |
+|---|---:|
+| **Basic website and organization login/events** | **$15–$40** |
+| **Database, media, and notifications** | **$30–$75** |
+| **Broader platform with chat, calendar, and email groups** | **$50–$150** |
+| **Higher traffic, dedicated resources, or high availability** | **$150–$400+** |
 
-#### The long-term opportunity
+These are planning ranges, not fixed service prices or quotes. The scenarios overlap because many services share the same application server and database. Adding another feature does not necessarily mean adding another server.
 
-OCS provides a bridge between an organization's initial technology needs and its longer-term capabilities.
+For reference:
 
-The challenge is not necessarily finding a platform. It is understanding what technology can accomplish, what a realistic solution requires, and how to make the most of the resources invested.
+- A small RDS database may cost approximately $12/month, with larger small-organization configurations potentially costing $23–$47/month.
+- S3 storage is usage-based.
+- AWS SES email delivery is usage-based; a reference rate is approximately $0.16 per 1,000 emails.
+- Amazon Cognito Essentials includes a 10,000 monthly active user allowance under applicable pricing conditions.
+- Public IPv4 addresses, monitoring, backups, retention, data transfer, and higher availability can add costs.
 
-Organizations engage with OCS because they want to explore possibilities beyond the solutions they have traditionally considered. Through ideation, technical modeling, and collaborative development, OCS helps organizations extend their thinking, examine new approaches, and discover solutions they might not otherwise pursue.
+#### Other operating expenses
 
-The initial website may be sufficient for some organizations. Others may identify opportunities for custom databases, event management, user administration, communication, analytics, or AI integration.
+- **Domain:** An optional domain might cost approximately $10/year, depending on the domain and registrar.
+- **Database backups:** SQLite requires its own backup and recovery plan. RDS can provide automated backups and point-in-time recovery when configured. Backup retention and storage may add costs.
+- **Media storage:** S3 costs vary with storage, requests, and data transfer.
+- **Email delivery:** Email provider costs depend on message volume and configuration.
+- **Security and monitoring:** Additional services may be appropriate depending on the application's purpose and exposure.
+- **Actual pricing:** Use the [AWS Pricing Calculator](https://calculator.aws/#/createCalculator/ec2-enhancement) to estimate the selected deployment and verify backup and recovery requirements.
 
-The progression is intentional:
+[GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) is an option only when the site's use complies with its policies. Choose another host for e-commerce or SaaS applications.
 
-1. **Ideation:** Identify an organizational challenge or opportunity.
-2. **Prototype:** Explore a solution through student collaboration.
-3. **Deployment:** Establish a working application and a practical handoff.
-4. **Production:** Operate independently or arrange an ongoing support relationship.
+#### What does OCS support cost?
 
-The educational value comes from students working on authentic problems. The organizational value comes from exploring technology solutions with an emphasis on open-source software, ownership, and independence.
+Infrastructure is only one part of operating an application.
 
-**OCS is a technology incubator, not a conventional web development subscription.** Its purpose is to help organizations discover what is possible, build useful prototypes, and establish a sustainable path forward.
+OCS-supported operation may involve three separate costs:
 
-[Back to Design by Research and Agile Scrum](#design-by-research-and-agile-scrum)
+| Component | What it covers |
+|---|---|
+| **Infrastructure** | AWS hosting, databases, storage, email, and other third-party services |
+| **Managed operations** | Monitoring, backups, security maintenance, deployments, and operational support |
+| **Development and guidance** | New features, application changes, integrations, and technical consulting |
+
+The actual OCS service arrangement would be agreed upon separately. The infrastructure ranges above do not include OCS labor or managed operations.
+
+For example, an application with $55/month in infrastructure and an intern providing 8–12 hours of monthly assistance at an illustrative $25/hour would have a combined cost of **$255–$355/month**. This excludes any additional managed operations, domain, and other expenses.
+
+[Back to technology costs](#what-does-the-technology-cost)
