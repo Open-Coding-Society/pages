@@ -168,6 +168,8 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__file`, `ocs__file-preview` | `surface`; `accent-tint` on a row that opens something; `.ocs__truncate` for the name and details |
 | `ocs__menu` | `surface` with a stronger ring; `kicker` for headings; `accent-tint` without a ring on the highlighted item; `.ocs__truncate` for names and hints |
 | `ocs__badge`, `ocs__status`, `ocs__progress` | `$radius-pill` |
+| `ocs__popover-panel` | `overlay-panel` |
+| `ocs__bar-row`, `ocs__bar-name` | `accent-tint` on a row that opens something; `.ocs__truncate` for the name |
 | `ocs__rating`, `ocs__rating-step` | `surface` ringed in `--field-border` for each square; `accent-tint` when hovered; the steps mix the accent into the panel, and a step's count is a `$radius-pill` chip |
 
 Start a new element from these. See [`mixins/README.md`](mixins/README.md).
@@ -462,6 +464,28 @@ tray and the files under a message this way.
 from the text color, in every theme. Leave `value` off while the amount is unknown.
 See [`elements/progress`](elements/progress).
 
+```html
+<ul class="ocs__bar-list">
+  <li><button type="button" class="ocs__bar-row">
+    <strong class="ocs__bar-name">2.07 while Loops</strong>
+    <b class="ocs__bar-value">12 waiting</b>
+    <em class="ocs__bar-meta">Java · Unit 2</em>
+    <progress class="ocs__progress" max="30" value="18" aria-label="18 of 30 graded"></progress>
+  </button></li>
+</ul>
+```
+
+- `ocs__bar-list`: rows that each end in a bar, such as lessons by how much is graded;
+  `ocs__bar-list--scroll` keeps a long list inside its card
+- `ocs__bar-row`: a name (cut with "…"), a value at the end, a muted line and an
+  `ocs__progress` across the row. A `<button>` row takes the accent tint when hovered; a
+  `<div>` row is only read
+- `ocs__bar-name`, `ocs__bar-value`, `ocs__bar-meta`: write them as `<strong>`, `<b>` and
+  `<em>`, since preset themes recolor span and div. An empty meta line takes no room
+
+The Teacher Dashboard's Analytics tab (`/submissions`) lists lessons, topics, creators and
+grade bands this way.
+
 ### Menus
 
 ```html
@@ -490,6 +514,54 @@ See [`elements/progress`](elements/progress).
 Write headings, names and hints as `<b>`, `<strong>` and `<em>`, not spans. See
 [`elements/menus`](elements/menus). Messages uses it for the Attach menu; it fits a
 slash-command picker or a message's More actions too.
+
+```html
+<div class="ocs__combobox">
+  <input class="ocs__input" type="search" role="combobox" aria-expanded="false"
+         aria-controls="creator-list" aria-label="Created by">
+  <ul id="creator-list" class="ocs__menu" role="listbox" aria-label="Lesson creators" hidden></ul>
+</div>
+```
+
+`ocs__combobox`: a search box whose suggestions (an `ocs__menu`) float under it at its
+width, over the page instead of pushing it down. In an `ocs__links` row it grows like a
+field. Filling the list, the arrow keys and `aria-expanded` are the page's job. The
+Teacher Dashboard's "Created by" search uses it.
+
+### Popovers
+
+```html
+<div class="ocs__links ocs__popover-anchor">
+  <details class="ocs__popover">
+    <summary class="ocs__btn medium">
+      <i class="fa-solid fa-sliders" aria-hidden="true"></i> Advanced filters
+      <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+    </summary>
+    <div class="ocs__popover-panel" role="group" aria-label="Advanced filters">
+      <input class="ocs__input" type="search" aria-label="Find a filter">
+      <div class="ocs__stack ocs__popover-body">…</div>
+      <div class="ocs__popover-foot">
+        <button type="button" class="ocs__btn small">Clear</button>
+        <button type="button" class="ocs__btn small accent fill">Done</button>
+      </div>
+    </div>
+  </details>
+</div>
+```
+
+- `ocs__popover`: a native `<details>` whose `<summary>` is an `ocs__btn`, so it opens
+  without a script. A `fa-chevron-down` in the button turns over while it is open; on
+  phones the button takes the full width
+- `ocs__popover-anchor`: the row the panels line up with. Each panel starts at the row's
+  left edge, up to 44rem wide, so it never runs off a narrow screen
+- `ocs__popover-panel`: the panel over the page (`overlay-panel`), at most 32rem or 70% of
+  the window tall
+- `ocs__popover-body`: the part that scrolls; a search box above it and the foot stay put
+- `ocs__popover-foot`: actions split to the two ends, such as Clear and Done
+
+Closing on Escape or a click elsewhere, and keeping one open at a time, is the page's job.
+See [`elements/popovers`](elements/popovers). The Teacher Dashboard's Units & lessons and
+Advanced filters are popovers.
 
 ### Nav cards
 

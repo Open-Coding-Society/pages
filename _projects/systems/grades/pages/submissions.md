@@ -16,10 +16,15 @@ opencsplus: true
 <div class="ocs__submissions-page">
     <div class="ocs__stack ocs__stack--wide">
         <!-- sections, one shown at a time (see setupSections) -->
+        <!-- shown until setupSections() knows the viewer's role, so no section flashes first -->
+        <div id="submissions-page-loading" class="ocs__loading">
+            <div class="ocs__spinner"></div>
+            <p class="ocs__text">Loading...</p>
+        </div>
         <div id="tab-content-container" class="ocs__tabs-panels">
 
             <!-- My Submissions tab content -->
-            <div id="tab-content-my-submissions" data-section="my-submissions" class="tab-content block ocs__tabs-panel">
+            <div id="tab-content-my-submissions" data-section="my-submissions" class="tab-content hidden ocs__tabs-panel">
                 <div id="my-submissions-loading" class="ocs__loading">
                     <div class="ocs__spinner"></div>
                     <p class="ocs__text">Loading submissions...</p>
@@ -205,7 +210,12 @@ opencsplus: true
         getStatusBadge,
         getFilterStatus,
         escapeHtml,
-        cellTitle,
+        primaryTopics: {{ site.data.projects.topics.topics_primary | jsonify }} || [],
+        unitNames: {{ site.data.projects.topics.topics_units | jsonify }} || {},
+        // Units come from lesson titles the way Topics reads them; without Topics there are no units.
+        // Not a top-level await: that would hold this module past DOMContentLoaded, and init would never run.
+        loadUnitOf: () => import('{{ site.baseurl }}/assets/js/projects/topics/model.js')
+            .then((model) => model.unitOf, () => () => null),
         // Loaded on first use, so the dashboard still works if the lesson-feedback project isn't built.
         openLessonSummary: async (assignment) => {
             const { openLessonSummary } = await import('{{ site.baseurl }}/assets/js/projects/lesson-feedback/lesson-feedback-teacher.js');
@@ -1152,16 +1162,23 @@ opencsplus: true
     }
 
     // One section shows at a time. The URL hash picks it: the sidebar's Submissions
-    // links and the Grades hub open one. All Submissions is for admins, so a link
-    // to it leaves anyone else on My Submissions.
+    // links and the Grades hub open one. Without a hash teachers and admins land on the
+    // Teacher Dashboard and everyone else on My Submissions. All Submissions is for
+    // admins, so a link to it leaves anyone else on their default section.
+    // Every section starts hidden, so nothing shows until the viewer's role is known.
     function setupSections() {
-        const sections = document.querySelectorAll('.tab-content');
-        const show = (name) => sections.forEach((section) => {
-            const shown = section.dataset.section === name;
-            section.classList.toggle('hidden', !shown);
-            section.classList.toggle('block', shown);
-        });
-        followSectionHash([...sections].map((section) => section.dataset.section), show,
+        const sections = [...document.querySelectorAll('.tab-content')];
+        const names = sections.map((section) => section.dataset.section);
+        const first = isAdmin ? 'created-assignments' : 'my-submissions';
+        const show = (name) => {
+            sections.forEach((section) => {
+                const shown = section.dataset.section === name;
+                section.classList.toggle('hidden', !shown);
+                section.classList.toggle('block', shown);
+            });
+            document.getElementById('submissions-page-loading')?.remove();
+        };
+        followSectionHash([first, ...names.filter((name) => name !== first)], show,
             (name) => name !== 'all-submissions' || isAdmin);
     }
 
