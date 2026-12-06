@@ -8,11 +8,11 @@ hide: true
 
 ## From incubation to independence
 
-OCS is a nonprofit technology incubator that helps nonprofits and incubator businesses explore technology solutions through student collaboration and open-source software.
+OCS is a nonprofit technology incubator that helps nonprofits and incubator businesses explore technology opportunities through ideation, technical modeling, and collaborative student development.
 
-The goal is twofold: give students authentic software engineering experience while helping organizations acquire useful software, documentation, and technology capabilities.
+Organizations engage with OCS to extend their thinking, examine possibilities beyond familiar approaches, and discover solutions they might not otherwise pursue. The goal is twofold: give students authentic software engineering experience while helping organizations make better-informed decisions about what technology can accomplish and what an investment in it requires.
 
-OCS is not intended to replace website builders or compete on monthly website subscriptions. Its focus is custom software development, open-source solutions, and a pathway to independently operated technology.
+The work may begin with a website, but it is guided by the organization's opportunity—not a predetermined platform or product. OCS helps move ideas toward working prototypes, practical documentation, and a path to independent operation.
 
 The [OCS-in-a-Kit capstone]({{ '/capstone/ocs-in-a-kit/#business-comparison' | relative_url }}) summarizes the approach, and the [construction guide]({{ '/capstone/ocs-in-a-kit/construction/' | relative_url }}) describes the technology.
 
@@ -20,14 +20,27 @@ The [OCS-in-a-Kit capstone]({{ '/capstone/ocs-in-a-kit/#business-comparison' | r
 
 {% include ocs-in-a-kit/technical-roadmap.svg theme=true %}
 
-| Stage | Student and customer work | Outcome |
-|---|---|---|
-| **Weeks 1–4: Website** | Define the audience and content; build and review a branded static site, navigation, and launch basics. | A useful website that the organization can adopt independently. |
-| **Weeks 5–8: Design** | If continuing, define the Business or Education problem, users, data, services, and operating costs. | An agreed application scope and technical direction. |
-| **Weeks 9–12: Develop** | Build selected frontend, backend, database, and service features; test with the organization. | A working prototype of selected application components. |
-| **Weeks 13–16: Handoff** | Validate the solution, document setup and operation, and transfer agreed access and responsibilities. | A documented solution and a path toward customer-operated or supported operation. |
+OCS uses a collaborative **Design by Research** approach, organized into four four-week Agile development sprints. Rather than beginning with a fixed technical specification, the team investigates the organization's needs, explores possibilities, models potential solutions, and develops working prototypes. Each sprint builds on what was learned in the previous one.
 
-The 16-week sequence is a development framework, not a guarantee that every organization will receive a complete production application. Scope depends on student availability, project complexity, and organizational participation.
+The client serves as the project's **Product Owner (PO) and organizational Project Manager (PM)**, providing context, establishing priorities, clarifying requirements, and reviewing outcomes. The student development team uses Agile Scrum practices to organize its work through a shared Kanban, issues, and team assignments.
+
+| Sprint | Research and development focus | Client review and outcome |
+|---|---|---|
+| **Weeks 1–4: Discover** | Understand the organization, audience, challenges, and opportunities. Explore initial concepts and develop a website or other useful starting point. | **Demo and Issues Review:** Review the work, discuss findings, and clarify priorities for the next sprint. |
+| **Weeks 5–8: Model** | Investigate promising opportunities; develop use cases; model data, services, and application architecture; establish a realistic scope. | **Demo and Issues Review:** Evaluate proposed models and agree on the direction and priorities for development. |
+| **Weeks 9–12: Develop** | Implement selected frontend, backend, database, and service features. Integrate components and test assumptions with the organization. | **Demo and Issues Review:** Demonstrate working components, review issues, and refine the remaining work. |
+| **Weeks 13–16: Transition** | Integrate and validate the solution, document setup and operation, and prepare the agreed handoff. | **Final Demo and Issues Review:** Review outcomes, discuss remaining issues, and establish ownership and next steps. |
+
+### Sprint ceremonies
+
+Each four-week sprint follows a recurring cycle:
+
+- **Client Demo and Issues Review:** The student team demonstrates its work, shares findings, and reviews open issues with the client. The client provides feedback, clarifies organizational priorities, and helps inform the next sprint.
+- **Retrospective and Sprint Kickoff:** Following the client review, the Scrum team reflects on the completed sprint, updates the Kanban, reviews and prioritizes issues, and establishes team assignments for the next sprint.
+
+These are distinct ceremonies. The client review focuses on the organization's needs and the work demonstrated. The retrospective focuses on how the student team works and how it will organize the next sprint.
+
+The four sprints are a development framework, not a guarantee that every organization will receive a complete production application. Scope depends on student availability, project complexity, research findings, and organizational participation.
 
 ### Returning projects and additional development
 
@@ -242,7 +255,38 @@ OCS addresses a different opportunity: organizations that want to explore custom
 - The organization can control its source code, data, domain, and hosting accounts.
 - Continued development, paid intern assistance, and managed operations require separate agreements.
 
-## 6. The long-term opportunity
+## 6. Design by Research and Agile Scrum
+
+The OCS approach combines **Design by Research** with an iterative Agile development process. Research is not limited to the beginning of the project: the team continues to investigate, model, test, and refine ideas throughout all four sprints.
+
+The client is an active participant in the process, serving as Product Owner and organizational Project Manager. The client contributes organizational knowledge, helps set priorities, reviews demonstrations, and provides feedback. The student Scrum team takes responsibility for organizing and carrying out the development work.
+
+The recurring ceremonies make this collaboration visible and predictable:
+
+- **Every four weeks — Client Demo and Issues Review:** Demonstrate progress, discuss findings, review open issues, and clarify organizational priorities.
+- **At each sprint transition — Retrospective and Sprint Kickoff:** Reflect on the previous sprint, update the Kanban, prioritize issues, and establish assignments for the next sprint.
+
+The client review and team retrospective serve different purposes. Together, they connect organizational direction with the team's engineering process.
+
+{% include ocs-in-a-kit/research-scrum-roadmap.svg theme=true %}
+
+## 7. Mentorship and biweekly checkpoints
+
+In addition to the four-week client ceremonies, the OCS instructor meets with the student team every two weeks.
+
+The instructor serves as a mediator between new organizational PM/POs and developing student engineers. This helps translate organizational goals into achievable technical work while helping students develop the judgment, communication, and engineering practices needed for authentic projects.
+
+Biweekly mentorship checkpoints provide opportunities to:
+
+- Review technical progress and emerging challenges.
+- Clarify organizational requirements and expectations.
+- Resolve communication, scope, or prioritization questions.
+- Review team assignments, collaboration, and development practices.
+- Guide students toward appropriate technical and architectural decisions.
+
+These checkpoints complement—not replace—the client Demo and Issues Review or the Scrum team's Retrospective and Sprint Kickoff. The client remains responsible for organizational priorities and feedback; the student team remains responsible for development; and OCS provides mentorship, technical guidance, and coordination.
+
+## 8. The long-term opportunity
 
 OCS provides a bridge between an organization's initial technology needs and its longer-term capabilities.
 
