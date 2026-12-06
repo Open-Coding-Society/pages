@@ -1,16 +1,15 @@
 ---
 layout: post
-title: "OCS Business and/or Education: From Incubation to Independence"
-description: "A 16-week path from student-built prototypes to independently operated applications, with infrastructure, services, and support options."
+title: "OCS Business and/or Educationx"
+description: "A 16-week path from student-built prototypes to independentl applications, with infrastructure, services, and support options."
 permalink: /capstone/ocs-in-a-kit/business-path/
 hide: true
 ---
 
 ## From incubation to independence
 
-OCS helps organizations explore technology through research and student development, from an initial idea to a path for independent operation.
+Student teams partner with organizations to research opportunities and develop technology solutions. Using [OCS-in-a-Kit]({{ '/capstone/ocs-in-a-kit/#business-comparison' | relative_url }}) as a foundation, they explore, build, and prepare a solution for handoff over 16 weeks.
 
-The [OCS-in-a-Kit capstone]({{ '/capstone/ocs-in-a-kit/#business-comparison' | relative_url }}) summarizes the approach, and the [construction guide]({{ '/capstone/ocs-in-a-kit/construction/' | relative_url }}) describes the technology.
 
 <!-- markdownlint-disable-next-line MD022 -->
 ## 1. The 16-week project
