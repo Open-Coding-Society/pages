@@ -4,6 +4,12 @@ This project is the starting place for tools that will construct Website,
 Business, and Education derivatives from Pages. The
 [construction guide](https://pages.opencodingsociety.com/capstone/ocs-in-a-kit/construction/)
 describes their intended boundaries and the separate organization setup.
+The [business guide](https://pages.opencodingsociety.com/capstone/ocs-in-a-kit/business-path/)
+describes the client journey. Edit these guides in `pages/` and their roadmap
+SVGs in `_includes/`; the standard project build publishes them under
+`navigation/projects/ocs-in-a-kit/` and `_includes/projects/ocs-in-a-kit/`.
+Their public permalinks remain under `/capstone/ocs-in-a-kit/`, while the
+Capstone project post remains in `_posts/capstone/OCS-in-a-Kit/`.
 
 ## Repositories and ownership
 
@@ -226,11 +232,18 @@ configuration, homepage, README, Makefile, and deployment workflow. Build and
 test a staged source tree separately; never use an organization-owned
 repository as the construction destination.
 
-The project is registered without `:dev`. Its scripts and tests remain project
-source; the shared project build does not publish them as site pages.
+The project is registered without `:dev` to keep the default development build
+small. A full build publishes the guides and SVGs; to include them in a dev
+build, run `make dev systems/ocs-in-a-kit`. On a fresh checkout, the guide URLs
+are unavailable until the project is built. Previously published copies may
+remain in an existing checkout, but can be stale. The dev project watcher
+still rebuilds any registered project when its files change, even without
+`:dev`. Its scripts and tests remain project source; the shared project build
+does not publish them as site pages.
 
 ## Tests
 
 ```sh
 ruby _projects/systems/ocs-in-a-kit/tests/website_plan_test.rb
+bundle exec ruby scripts/test_system_project_distribution.rb
 ```

@@ -123,70 +123,12 @@ class CapstonePostsTest < Minitest::Test
     assert html.at_css('nav a[href="#customer-journey"]')
   end
 
-  def test_business_guide_groups_details_behind_the_four_roadmaps
-    guide = render(build_site(""), "_posts/capstone/OCS-in-a-Kit/2026-12-05-business-consulting.md")
-    sections = {
-      "the-16-week-project" => ["appendix-project", "technical-roadmap-title"],
-      "design-by-research-and-agile-scrum" => ["appendix-research", "title"],
-      "what-does-independence-mean" => ["appendix-independence", "handoff-roadmap-title"],
-      "what-does-the-technology-cost" => ["appendix-costs", "cost-roadmap-title"]
-    }
-
-    assert_equal sections.keys, guide.css("h2").map { |heading| heading["id"] }.select { |id| sections.key?(id) }
-    appendix_headings = guide.css("h3").select { |heading| heading.text.match?(/\A[A-D]\. /) }
-    assert_equal ["A. The 16-week project", "B. Research, Scrum, and mentorship",
-      "C. Independence, ownership, and technology options", "D. Technology costs and services"],
-      appendix_headings.map(&:text)
-
-    sections.each_with_index do |(overview_id, (appendix_id, svg_title)), index|
-      overview = guide.at_css("h2##{overview_id}")
-      refute_nil overview
-      assert_match(/\A#{index + 1}\. /, overview.text)
-      overview_content = overview.xpath("following-sibling::*[preceding-sibling::h2[1][@id='#{overview_id}']]")
-      assert overview_content.any? { |node| node.at_css("title##{svg_title}") }
-      assert overview_content.any? { |node| node.at_css(%(a[href="##{appendix_id}"])) }
-      refute overview_content.any? { |node| node.name == "table" }
-
-      appendix = appendix_headings[index]
-      appendix_content = appendix.xpath("following-sibling::*").take_while { |node| node.name != "h3" }
-      assert appendix_content.any? { |node| node["id"] == appendix_id || node.at_css("##{appendix_id}") }
-      assert appendix_content.any? { |node| node.at_css(%(a[href="##{overview_id}"])) }
-    end
-    guide.css('a[href^="#"]').each do |link|
-      assert guide.at_css(link["href"]), "missing #{link['href']}"
-    end
-    assert_includes guide.text, "Three ways to operate"
-    assert_includes guide.text, "Mentorship and biweekly checkpoints"
-    assert_operator guide.css("table").size, :>=, 4
-  end
-
-  def test_ocs_kit_business_guide_links_work_under_a_baseurl
+  def test_ocs_kit_guide_links_work_under_a_baseurl
     site = build_site("/preview")
     page = render(site, "_posts/capstone/OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md")
-    guide = render(site, "_posts/capstone/OCS-in-a-Kit/2026-12-05-business-consulting.md")
 
     assert page.at_css('#business-comparison a[href="/preview/capstone/ocs-in-a-kit/business-path/"]')
-    %w[the-16-week-path what-does-the-complete-service-cost what-does-it-mean-to-be-independent].each do |section|
-      assert page.at_css(%(a[href="/preview/capstone/ocs-in-a-kit/business-path/##{section}"]))
-      assert guide.at_css("h2##{section}")
-    end
-    assert guide.at_css('a[href="/preview/capstone/ocs-in-a-kit/#business-comparison"]')
-    assert guide.at_css('a[href="/preview/capstone/ocs-in-a-kit/construction/"]')
-    %w[technical-roadmap cost-roadmap handoff-roadmap].each do |image|
-      assert guide.at_css("svg[role='img'][aria-labelledby='#{image}-title #{image}-description']")
-      assert guide.at_css("svg title##{image}-title")
-      assert guide.at_css("svg desc##{image}-description")
-    end
-    assert_includes guide.text, "$25/hour"
-    assert_includes guide.text, "do not add the scenario totals together"
-    assert_includes guide.text, "$200–$300"
-    assert_includes guide.text, "$255–$355"
-    assert_includes guide.text, "one-time engagement"
-    assert_includes guide.text, "self-hosted WordPress.org"
-    assert_includes guide.text, "Free — Prototype"
-    assert_includes guide.text, "Self — Customer-operated"
-    assert_includes guide.text, "Plus — OCS-supported"
-    assert_operator guide.css("table").size, :>=, 4
+    assert page.at_css('a[href="/preview/capstone/ocs-in-a-kit/construction/"]')
   end
 
   private

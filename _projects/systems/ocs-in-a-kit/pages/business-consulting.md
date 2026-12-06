@@ -2,6 +2,7 @@
 layout: post
 title: "OCS Business and/or Educationx"
 description: "A 16-week path from student-built prototypes to independentl applications, with infrastructure, services, and support options."
+date: 2026-12-05
 permalink: /capstone/ocs-in-a-kit/business-path/
 hide: true
 ---
@@ -15,7 +16,7 @@ Student teams partner with organizations to research opportunities and develop t
 ## 1. The 16-week project
 {: #the-16-week-project }
 
-{% include ocs-in-a-kit/technical-roadmap.svg theme=true %}
+{% include projects/ocs-in-a-kit/technical-roadmap.svg theme=true %}
 
 Four four-week sprints take an idea from discovery through development and handoff. The client sets organizational priorities and reviews progress; students research and build. Scope depends on approval, student availability, complexity, and client participation. How does the team work through these sprints?
 
@@ -25,7 +26,7 @@ Four four-week sprints take an idea from discovery through development and hando
 ## 2. How does the development process work?
 {: #design-by-research-and-agile-scrum }
 
-{% include ocs-in-a-kit/research-scrum-roadmap.svg theme=true %}
+{% include projects/ocs-in-a-kit/research-scrum-roadmap.svg theme=true %}
 
 Research and client feedback guide each sprint. The team demonstrates progress and reviews issues with the client every four weeks; an OCS instructor checks in with the students every two weeks. Together, they prepare the organization for independence—but what does independence involve?
 
@@ -35,7 +36,7 @@ Research and client feedback guide each sprint. The team demonstrates progress a
 ## 3. What does independence mean?
 {: #what-does-independence-mean }
 
-{% include ocs-in-a-kit/handoff-roadmap.svg theme=true %}
+{% include projects/ocs-in-a-kit/handoff-roadmap.svg theme=true %}
 
 The organization gains control of its technology, accounts, and data, along with a practical plan for operating the application. It can manage content updates independently where tools are available or arrange support under an agreement. Each operating choice has costs to consider.
 
@@ -45,7 +46,7 @@ The organization gains control of its technology, accounts, and data, along with
 ## 4. What does the technology cost?
 {: #what-does-the-technology-cost }
 
-{% include ocs-in-a-kit/cost-roadmap.svg theme=true %}
+{% include projects/ocs-in-a-kit/cost-roadmap.svg theme=true %}
 
 Student development may be free when approved. The organization pays for its chosen infrastructure and third-party services; ongoing development and managed operations are separate arrangements. These costs help the organization plan for the path to independence. Costs shown are examples, not quotes.
 

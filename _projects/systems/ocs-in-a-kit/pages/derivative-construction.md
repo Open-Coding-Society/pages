@@ -2,6 +2,7 @@
 layout: post
 title: "OCS Derivative Construction and SEO Guide"
 description: "Proposed criteria for building Website, Business, and Education derivatives from the Pages development platform."
+date: 2026-12-04
 permalink: /capstone/ocs-in-a-kit/construction/
 hide: true
 ---
