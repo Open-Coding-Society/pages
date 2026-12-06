@@ -1,13 +1,10 @@
 ---
 layout: post
 title: "OCS Curriculum Mapping Matrix: Trimester 2 Learning Plan"
-description: "Student-taught lessons about the OCS system for CS 111 to CS 113: schedule, weekly matrix, grading, lifecycle and publish checklist."
+description: "Student-taught lessons about the OCS system for CS 111 to CS 113: schedule, weekly matrix, presenter groups, grading, lifecycle and publish checklist."
 permalink: /csa/trimester-2-plan/
-course:
-  - CS111
-  - CS112
-  - CS113
-categories: [CS111, CS112, CS113]   # Exception to the Oct 28 "no categories" comment: Topics only lists documents that have categories. See the PR.
+categories: [CS111, CS112, CS113]
+courses: {"csa":{"week":13}}
 ---
 
 Students teach the class **about the OCS system**. Each lesson shows a real OCS feature, then the CS topic behind it: **predict → change → test → explain**.
@@ -18,14 +15,13 @@ We build on Trimester 1, Weeks 1–12. Students who need to review a prerequisit
 
 | Day | What happens |
 |---|---|
-| **Mon, Nov 9** | **Kickoff:** the plan, the owner rotation, and a first look at the OCS system |
-| **Mon** (after Nov 9) | **Review** of what we should know, and a **grading check-in** (Points and Progress on AP). No new lesson. |
+| **Mon** | **Review** of what we should know, and a **grading check-in** (Points and Progress on AP). No new lesson. |
 | **Tue** | PBL + **last 15 min: student teaching session** |
 | **Wed** | PBL |
 | **Thu** | PBL + **last 15 min: student teaching session** |
 | **Fri** | PBL |
 
-Lessons are on Tue and Thu, never on two days in a row.
+Lessons are on Tue and Thu, never on two days in a row. Weeks 1 to 9 run from **Dec 7 to Feb 22**. Weeks 10 to 12 moved to Trimester 3.
 
 **Each lesson has three parts in the calendar:** it is *assigned* (owner and dates), it *opens* Tuesday after the introduction, and it *closes* at the next Monday check-in, which is the close day. A Monday holiday still counts as the close day. Once your work is submitted and AI graded, you can work on PBL.
 
@@ -41,28 +37,35 @@ Lessons are on Tue and Thu, never on two days in a row.
 | Tue | 5 min | Tech Talk: objective, success criteria, the starter bug |
 | Tue | 6 min | Popcorn Hack: predict, then run the starter |
 | Thu | 6 min | MCQ Check (4 questions) |
-| Thu | 6 min | Guided start on Hack 1, with questions answered |
+| Thu | 6 min | Guided start on the first homework hack, with questions answered |
 | Thu | 3 min | Closure: what is required, how to submit, when it closes |
-| Homework | about 30 min | Hacks 1 to 3 (about 10 min each). The Reference Guide is for reading, not class time. |
+| Homework | about 30 min | The homework hacks (about 10 min each). The Reference Guide is for reading, not class time. |
 
 ## Curriculum Mapping Matrix
 
+Each feature links to its lesson page. Pages marked *skeleton* have the eight parts laid out and are waiting for their owner group to fill them in.
+
 | Week | OCS System Feature | System / Network Layer | MiraCosta Course | Target CS Topic | Tue: Show it in OCS, then teach (15 min) | Thu: Prove (15 min) |
 |---|---|---|---|---|---|---|
-| **1** Nov 10 | **Session Cookies** | **HTTP Header Payload** (Stateless State) | **CS 111** | String parsing, substring matching, basic token validation conditional logic | Log in to OCS and find the session cookie in DevTools. Then: why does `contains("OCSSESSION")` also match `notOCSSESSION`? | Change it to `equals`. Test normal, look-alike and missing cookies. |
-| **2** Nov 17 | **Chat CRUD Operations** | **HTTP REST API** (`POST`, `GET`, `PUT`, `DELETE`) | **CS 111** | Object variable mutation, data modeling, basic class methods | Post and edit an OCS chat message, and show each request in the Network tab. Then trace the `Message` object. | Fix `update()`. Test a valid edit and a missing ID. |
-| **3** Nov 24* | **Role-Based Permissions (RBAC)** | **HTTP Gateway Middleware** / Guard Routing | **CS 112** | Interfaces, Abstract Classes, Polymorphic method overriding | Compare what an admin and a student can do in OCS. Then trace `canDelete()` through an interface, an abstract base class and an override. | Implement one rule. Test the owner, a non-owner and a logged-out user. |
-| **4** Dec 1 | **Text & Image Chat Feed** | **HTTP File upload** / Polymorphic JSON payload | **CS 112** | Class Inheritance (`ImageMessage` extends a base `Message` class) | Post an image in OCS chat and show the JSON. Then predict the `render()` output for a mixed list. | Override `render()`. Reject an unsupported file type. |
-| **5** Dec 8 | **Real-Time Update Alerts** | **WebSocket Broadcast Engine** (Bi-directional stream) | **CS 112** | Event-Driven Architecture, Asynchronous handlers, Observer Pattern | Open two OCS windows: one sends, the other gets the alert. Then trace subscribe, notify and unsubscribe. | Remove a listener. Show that it gets no more alerts. |
-| **6** Dec 15 | **CS 112 Checkpoint** | (no new feature) | **CS 112** | Contracts and ordering (Collectables lesson) | A `Catalog<T extends Collectable>` stores the records, and a `Registry` analyzes them. Compare `Registry`'s `sortNatural()`, `sortByField()` and `orderBy()`. | Predict each method's output on a new record set. |
-| **7** Jan 5 | **Sequential Chat Streams** | **WebSocket Message Stream** ingestion | **CS 113** | FIFO Queues, Doubly/Singly Linked Lists, chronological appending | Send fast messages in OCS chat and see that they arrive in order. Then use cards to track `head` and `tail`. | Write `enqueue()`. Test an empty, a 1-item and a 3-item queue. |
-| **8** Jan 12 | **History Editing / Deletion** | **HTTP Mutation Routing** down to the memory layer | **CS 113** | Linked List Node traversal, index searching, and memory pointer manipulation | Edit and delete a message in OCS chat history. Then predict what the starter `delete(0)` does and run it *(see the example below)*. | Answer the MCQ, then start Hack 1: fix `delete()`. Test the head, middle, tail and an invalid index. |
-| **9** Jan 19* | **Group Alert Routing** | **WebSocket Session Lookup** registry | **CS 113** | Hash Maps / Hash Tables | Send an alert to one OCS group. Then: how does `get(groupId)` find that group? What is a collision? | Fix `register()`. Test a repeated entry and a missing key. |
-| **10** Jan 26 | **Group Alert Routing (cont.)** | WebSocket Session Lookup registry | **CS 113** | Adjacency Lists (mapping Group ID keys to connection values) | Leave an OCS group and show that no more alerts arrive. Then trace `groupId → set of sessions` and compare it with `Registry.groupBy()`. | Alert one group only. Handle a disconnected session. |
-| **11** Feb 2 | **CS 113 Checkpoint** | (no new feature) | **CS 113** | Queue vs. list vs. map | Name the structure behind each OCS feature in Weeks 7 to 10, then pick a structure for 3 cases. | Fix one bug. Justify the choice with step counts. |
-| **12** Feb 9 | **Review: all features** | Full request path | **CS 111–113** | Transfer to a new case | Trace one OCS request from end to end: a user leaves a group but stays connected. | Make one change. Test it and explain it. |
+| **1** Dec 7 | **[Session Cookies](/csa/cs111/session-cookies/)** *(skeleton)* | **HTTP Header Payload** (Stateless State) | **CS 111** | String parsing, substring matching, basic token validation conditional logic | Log in to OCS and find the session cookie in DevTools. Then: why does `contains("OCSSESSION")` also match `notOCSSESSION`? | Change it to `equals`. Test normal, look-alike and missing cookies. |
+| **2** Dec 14 | **[Chat CRUD Operations](/csa/cs111/chat-crud/)** | **HTTP REST API** (`POST`, `GET`, `PUT`, `DELETE`) | **CS 111** | Object variable mutation, data modeling, basic class methods | Post and edit an OCS chat message, and show each request in the Network tab. Then trace the `Message` object. | Fix `update()`. Test a valid edit and a missing ID. |
+| **3** Jan 4 | **[Role-Based Permissions (RBAC)](/csa/cs112/rbac/)** *(skeleton)* | **HTTP Gateway Middleware** / Guard Routing | **CS 112** | Interfaces, Abstract Classes, Polymorphic method overriding | Compare what an admin and a student can do in OCS. Then trace `canDelete()` through an interface, an abstract base class and an override. | Implement one rule. Test the owner, a non-owner and a logged-out user. |
+| **4** Jan 11 | **[Text & Image Chat Feed](/csa/cs112/image-chat/)** *(skeleton)* | **HTTP File upload** / Polymorphic JSON payload | **CS 112** | Class Inheritance (`ImageMessage` extends a base `Message` class) | Post an image in OCS chat and show the JSON. Then predict the `render()` output for a mixed list. | Override `render()`. Reject an unsupported file type. |
+| **5** Jan 19* | **[Real-Time Update Alerts](/csa/cs112/realtime-alerts/)** *(skeleton)* | **WebSocket Broadcast Engine** (Bi-directional stream) | **CS 112** | Event-Driven Architecture, Asynchronous handlers, Observer Pattern | Open two OCS windows: one sends, the other gets the alert. Then trace subscribe, notify and unsubscribe. | Remove a listener. Show that it gets no more alerts. |
+| **6** Jan 26* | **[CS 112 Checkpoint](/csa/cs112/checkpoint/)** *(skeleton)* | (no new feature) | **CS 112** | Contracts and ordering (Collectables lesson) | A `Catalog<T extends Collectable>` stores the records, and a `Registry` analyzes them. Compare `Registry`'s `sortNatural()`, `sortByField()` and `orderBy()`. | Predict each method's output on a new record set. |
+| **7** Feb 1 | **[Sequential Chat Streams](/csa/cs113/chat-streams/)** *(skeleton)* | **WebSocket Message Stream** ingestion | **CS 113** | FIFO Queues, Doubly/Singly Linked Lists, chronological appending | Send fast messages in OCS chat and see that they arrive in order. Then use cards to track `head` and `tail`. | Write `enqueue()`. Test an empty, a 1-item and a 3-item queue. |
+| **8** Feb 8 | **[History Editing / Deletion](/csa/cs113/history-deletion/)** | **HTTP Mutation Routing** down to the memory layer | **CS 113** | Linked List Node traversal, index searching, and memory pointer manipulation | Edit and delete a message in OCS chat history. Then predict what the starter `delete(0)` does and run it *(see the example below)*. | Answer the MCQ, then do the first homework hack: fix `delete()`. Test the head, middle, tail and an invalid index. |
+| **9** Feb 22 | **[Group Alert Routing](/csa/cs113/group-alerts/)** *(skeleton)* | **WebSocket Session Lookup** registry | **CS 113** | Hash Maps / Hash Tables | Send an alert to one OCS group. Then: how does `get(groupId)` find that group? What is a collision? | Fix `register()`. Test a repeated entry and a missing key. |
 
-Dates are each week's Tuesday. \* Confirm with the teacher: Thanksgiving may cancel Thu, Nov 26, and Mon, Jan 18 is a holiday, so it counts as that week's close day. Winter break (Dec 19 to Jan 1) has no work.
+Dates are the Monday of each week, and the lesson opens that week's Tuesday. \* Monday Jan 18 is a holiday and Monday Jan 25 is a non-student day, so weeks 5 and 6 use the Tuesdays, **Jan 19** and **Jan 26**. Weeks 1 to 9 are calendar weeks 16 to 24 (`school_calendar.yml`). Winter break (Dec 19 to Jan 1) and Feb 15 to 19 have no work.
+
+**Moved to Trimester 3** (no group or date yet; the teacher sets them):
+
+| Week | OCS System Feature | MiraCosta Course | Target CS Topic |
+|---|---|---|---|
+| **10** | **[Group Alert Routing (cont.)](/csa/cs113/group-alerts-adjacency/)** *(skeleton)* | **CS 113** | Adjacency Lists (mapping Group ID keys to connection values) |
+| **11** | **[CS 113 Checkpoint](/csa/cs113/checkpoint/)** *(skeleton)* | **CS 113** | Queue vs. list vs. map |
+| **12** | **[Review: all features](/csa/cs113/review/)** *(skeleton)* | **CS 111-113** | Transfer to a new case |
 
 If an OCS feature can't be shown live (for example, it isn't built yet), the owner says so and uses the prepared code demo instead.
 
@@ -70,7 +73,7 @@ If an OCS feature can't be shown live (for example, it isn't built yet), the own
 
 A DM thread is a list of messages in order. The textbook way to delete one is to unlink its node. **The real OCS does a soft delete:** `DELETE /api/dm/conversations/{id}/messages/{messageId}` keeps the row, clears its body and sets `deleted=true`, so the order and read markers are kept (`DirectMessageService.deleteMessage`). Only the sender may delete. The lesson teaches both ways.
 
-The lesson follows the teacher's **1.02 Variables** model: Reference Guide, Real-Life Application, Tech Talk, Code Examples, Popcorn Hack, MCQ Check, 3 Homework Hacks (`delete(index)`, `deleteById`, soft delete), Grading Plan and LxD Cycle. 
+The lesson follows the teacher's older **1.02 Variables** model: Reference Guide, Real-Life Application, Tech Talk, Code Examples, Popcorn Hack, MCQ Check, 3 Homework Hacks (`delete(index)`, `deleteById`, soft delete), Grading Plan and LxD Cycle. New lessons follow the [Lesson Builder](/lesson-builder/) layout instead; [Chat CRUD](/csa/cs111/chat-crud/) is the model.
 
 The lesson has 5 code runners: an example, a popcorn starter, `delete(index)`, `deleteById` and soft delete. The three hack runners each end with `N / N passed`. The earlier `HistoryDeletion.java` files were the peer-tested first version; the starter bug below is unchanged.
 
@@ -96,18 +99,19 @@ A) `B,C,D`  **B) `A,C,D`**  C) empty  D) exception
 
 Hack 2 adds `deleteById(id)`, which searches and then unlinks. Hack 3 adds `softDeleteById(id)`, which keeps the node and marks it `[deleted]`, the way OCS does.
 
-## Proposed Grading (1 Point Total), following the 1.02 Variables lesson
+## Grading (1 Point Total), following the Lesson Builder template
 
-Each lesson is one OCS assignment worth 1 point, split the same way as the teacher's 1.02 Variables lesson:
+Each lesson is one OCS assignment worth 1 point. The AI grader reads the weighted hack headings on the page, scores each hack against the instructions right under its heading, and weights the scores. The weights total 100%.
 
-| Part | Points | What earns the points |
+| Hack | Part | Typical weight |
 |---|---|---|
-| Popcorn (in class) | 0.2 | The in-class task is done and its checker line is in the submission notes |
-| MCQ | 0.2 | All correct; partial credit for some correct |
-| Homework Hacks 1 to 3 | 0.6 | Each hack's runner prints `N / N passed` (e.g. Week 8: 0.2 / 0.15 / 0.25) |
-| **Total** | **1.0** | |
+| `Hack #1 (Weight: N%)` | Popcorn, in class | 15 to 20% |
+| `Hack #2 (Weight: N%)` | MCQ Check (an MCQ runner) | 15 to 20% |
+| `Hack #3 (Weight: N%)` and up | Homework hacks (code runners that print `N / N passed`) | the largest share |
+| Last hack | Reflection (a reflection runner) | 10 to 20% |
 
-- Submission is `code`: the code runners are submitted as a Gist for AI grading (`assignment_submission_type: code`).
+- Submission is `code`: students click **Add to submission** on the runners, then **Submit Code**. The runners go into one Gist for AI grading (`assignment_submission_type: code`).
+- Each hack's instructions go right under its heading, short and checkable (the grader reads the first 600 characters).
 - Popcorn hacks not finished in class come out of the rubric, as the teacher asked.
 - The 1 to 3 hours a week covers the two 15-minute sessions plus the homework hacks (about 10 minutes each).
 
@@ -116,7 +120,7 @@ Each lesson is one OCS assignment worth 1 point, split the same way as the teach
 | Step | Who | What |
 |---|---|---|
 | 1. Design | Owner | Lesson, front matter, Grading Plan |
-| 2. Open | Teacher | The teacher merges the lesson into the teacher's repo, and the sync script creates the Spring assignment |
+| 2. Open | Teacher | The teacher merges the lesson into the teacher's repo. With `assignment: true`, the Spring assignment is created from the page. |
 | 3. Prepare / Test | Owner + teacher | Grade three sample answers (good, code-only, wrong) and check that the AI grade matches. Revise if it doesn't. |
 | 4. Teach / Administer | Owner | Tue and Thu sessions; students submit |
 | 5. Grade / Override | Owner (as Student Teacher) + teacher | Review the AI grades at the Monday check-in and propose overrides. The teacher approves them. Similarity concerns and petitions stay with the teacher. |
@@ -127,16 +131,25 @@ While the assignment is open, students can read the AI feedback, revise and resu
 ## Lesson Owners
 
 - Lesson owners and peer testers rotate, so every student has a named contribution. Owners test with a peer before Tuesday, teach table by table, and answer questions in Microblog/Chat.
-- Owners are listed in `assignment_creator_uids`, which is how OCS knows who grades the lesson. Lessons use `team_teach: true`, so each student's homework waits for their feedback on the student-taught lesson.
+- Owners are listed in `assignment_creator_uids`, which is how OCS knows who grades the lesson.
 - Owners review their lesson's grades at the Monday check-in (step 5 above).
 
-**Presenter roster** (to fill in with the teacher; one owner or pair per week, never four):
+**Presenter groups** (one group per week; the peer tester column is for the owners to fill in with the teacher):
 
-| Week | Presenter(s) | Peer tester |
-|---|---|---|
-| 1 | | |
-| … | | |
-| 12 | | |
+| Week | Date | Presenters | Peer tester |
+|---|---|---|---|
+| 1 | Dec 7 | Aneesh, Anishka, Kailyn, Hope | |
+| 2 | Dec 14 | Leon, Aditya, Arnav | none (Chat CRUD) |
+| 3 | Jan 4 | Darshan, Jacob, Jim, Rudra | |
+| 4 | Jan 11 | Meryl, Aidan, Anika, Laya | |
+| 5 | Jan 19 | Katherine, Bridget, Avantika | |
+| 6 | Jan 26 | Sathwik, Samarth, Skandan, Akhil | |
+| 7 | Feb 1 | Harrish, Rishab, Dhyan, Lucas | |
+| 8 | Feb 8 | Nick, Tarun, Aaryav, Perry | |
+| 9 | Feb 22 | Akshaj, Jacob, William | |
+| 10 to 12 | Trimester 3 | not assigned | |
+
+**How to fill in your skeleton:** open your week's lesson page (linked in the matrix), copy its notebook from `_projects/lessons/<course>/notebooks/`, and replace every part marked ✏️. Start from the [Lesson Builder](/lesson-builder/) template for runners and the MCQ. Keep the file name and `permalink`. Your PR changes only your notebook.
 
 - Keep dates out of lessons. Link each lesson to its course/week, its calendar entry and its submission, and show each student their status and next action.
 
@@ -144,11 +157,11 @@ While the assignment is open, students can read the AI feedback, revise and resu
 
 - [ ] The starter code runs and shows the intended bug. The fixed version passes all required tests.
 - [ ] A peer ran it and tried one edge case.
-- [ ] Front matter uses `course` and `week` (no `categories`), plus `assignment: true`, `team_teach: true`, `assignment_submission_type: code`, `assignment_creator_uids` and `points: 1.0`, the same as the 1.02 Variables lesson.
+- [ ] Front matter follows the Lesson Builder template: `categories` (the topic), `courses` (the week), `assignment: true`, `assignment_submission_type: code`, `assignment_creator_uids`, `points: 1.0` and `requirements`. Add `lesson_group` and `articulation`, and delete `lesson_skeleton` and `plan_week`. For CS112 and CS113, map the lesson in `_data/cs112_topics.json` or `cs113_topics.json`; the curriculum report tests require it. (`team_teach` is not used; the teacher has been asked about it.)
 - [ ] All grading keys are present, including creators. The teacher removed `assignment: true` from incomplete lessons on Oct 2 (`b20aeb4`).
-- [ ] The lesson body has no schedule text, and every runner ends with `N / N passed`.
+- [ ] The lesson body has no schedule text, every homework runner ends with `N / N passed`, and the weighted `Hack #N (Weight: N%)` headings total 100%.
 - [ ] The lesson appears on the course page when built locally.
 - [ ] The presenter is named in the roster, and the calendar has the lesson's open and close days.
 - [ ] The Tue and Thu parts fit in 15 minutes each.
 - [ ] The Education Team has reviewed it and approved publication.
-- [ ] **Known gap:** the Topics page (`/topics/view/csa/cs113/`) only lists lessons with `categories`, because `topics.rb` doesn't read `course` yet. Until it does, the lesson can't appear there.
+- [ ] The lesson appears in Topics (`/topics/?category=cs111`, `cs112` or `cs113`). Skeletons already do, because they have `categories` and are not `hide` or `lesson_status: draft`.
