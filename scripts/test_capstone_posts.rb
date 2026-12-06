@@ -123,6 +123,33 @@ class CapstonePostsTest < Minitest::Test
     assert html.at_css('nav a[href="#customer-journey"]')
   end
 
+  def test_business_guide_groups_details_behind_the_four_roadmaps
+    guide = render(build_site(""), "_posts/capstone/OCS-in-a-Kit/2026-12-05-business-consulting.md")
+    sections = {
+      "the-16-week-project" => ["appendix-project", "technical-roadmap-title"],
+      "what-does-the-technology-cost" => ["appendix-costs", "cost-roadmap-title"],
+      "what-does-independence-mean" => ["appendix-independence", "handoff-roadmap-title"],
+      "design-by-research-and-agile-scrum" => ["appendix-research", "title"]
+    }
+
+    sections.each do |overview_id, (appendix_id, svg_title)|
+      overview = guide.at_css("h2##{overview_id}")
+      refute_nil overview
+      overview_content = overview.xpath("following-sibling::*[preceding-sibling::h2[1][@id='#{overview_id}']]")
+      assert overview_content.any? { |node| node.at_css("title##{svg_title}") }
+      assert overview_content.any? { |node| node.at_css(%(a[href="##{appendix_id}"])) }
+      refute overview_content.any? { |node| node.name == "table" }
+
+      appendix = guide.at_css("h3##{appendix_id}")
+      refute_nil appendix
+      appendix_content = appendix.xpath("following-sibling::*[preceding-sibling::h3[1][@id='#{appendix_id}']]")
+      assert appendix_content.any? { |node| node.at_css(%(a[href="##{overview_id}"])) }
+    end
+    assert_includes guide.text, "Three ways to operate"
+    assert_includes guide.text, "Mentorship and biweekly checkpoints"
+    assert_operator guide.css("table").size, :>=, 4
+  end
+
   def test_ocs_kit_business_guide_links_work_under_a_baseurl
     site = build_site("/preview")
     page = render(site, "_posts/capstone/OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md")

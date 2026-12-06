@@ -8,17 +8,57 @@ hide: true
 
 ## From incubation to independence
 
-OCS is a nonprofit technology incubator that helps nonprofits and incubator businesses explore technology opportunities through ideation, technical modeling, and collaborative student development.
-
-Organizations engage with OCS to extend their thinking, examine possibilities beyond familiar approaches, and discover solutions they might not otherwise pursue. The goal is twofold: give students authentic software engineering experience while helping organizations make better-informed decisions about what technology can accomplish and what an investment in it requires.
-
-The work may begin with a website, but it is guided by the organization's opportunity—not a predetermined platform or product. OCS helps move ideas toward working prototypes, practical documentation, and a path to independent operation.
+OCS helps organizations explore technology through research and student development, from an initial idea to a path for independent operation.
 
 The [OCS-in-a-Kit capstone]({{ '/capstone/ocs-in-a-kit/#business-comparison' | relative_url }}) summarizes the approach, and the [construction guide]({{ '/capstone/ocs-in-a-kit/construction/' | relative_url }}) describes the technology.
 
 ## 1. The 16-week project
 
+{: #the-16-week-project }
+
 {% include ocs-in-a-kit/technical-roadmap.svg theme=true %}
+
+Four four-week sprints take an idea from discovery through development and handoff. The client sets organizational priorities and reviews progress; students research and build. Scope depends on approval, student availability, complexity, and client participation.
+
+[Project details and returning engagements](#appendix-project)
+
+## 2. What does the technology cost?
+
+{: #what-does-the-technology-cost }
+
+{% include ocs-in-a-kit/cost-roadmap.svg theme=true %}
+
+Student development may be free when approved. The organization pays for its chosen infrastructure and third-party services; ongoing development and managed operations are separate arrangements. Costs shown are examples, not quotes.
+
+[Cost examples, services, and support](#appendix-costs)
+
+## 3. What does independence mean?
+
+{: #what-does-independence-mean }
+
+{% include ocs-in-a-kit/handoff-roadmap.svg theme=true %}
+
+The organization gains control of its technology, accounts, and data, along with a practical plan for operating the application. It can operate independently or arrange support under an agreement.
+
+[Independence, ownership, and technology options](#appendix-independence)
+
+## 4. Design by Research and Agile Scrum
+
+{: #design-by-research-and-agile-scrum }
+
+{% include ocs-in-a-kit/research-scrum-roadmap.svg theme=true %}
+
+Research and client feedback guide each sprint. The team demonstrates progress and reviews issues with the client every four weeks; an OCS instructor checks in with the students every two weeks.
+
+[Scrum, mentorship, and the long-term opportunity](#appendix-research)
+
+## Appendix: Detailed information
+
+The following details support planning and development. Use the links above to jump to a topic and the return links to resume the meeting overview.
+
+### A. The 16-week project
+
+<a id="appendix-project"></a>
 
 OCS uses a collaborative **Design by Research** approach, organized into four four-week Agile development sprints. Rather than beginning with a fixed technical specification, the team investigates the organization's needs, explores possibilities, models potential solutions, and develops working prototypes. Each sprint builds on what was learned in the previous one.
 
@@ -31,7 +71,7 @@ The client serves as the project's **Product Owner (PO) and organizational Proje
 | **Weeks 9–12: Develop** | Implement selected frontend, backend, database, and service features. Integrate components and test assumptions with the organization. | **Demo and Issues Review:** Demonstrate working components, review issues, and refine the remaining work. |
 | **Weeks 13–16: Transition** | Integrate and validate the solution, document setup and operation, and prepare the agreed handoff. | **Final Demo and Issues Review:** Review outcomes, discuss remaining issues, and establish ownership and next steps. |
 
-### Sprint ceremonies
+#### Sprint ceremonies
 
 Each four-week sprint follows a recurring cycle:
 
@@ -42,7 +82,7 @@ These are distinct ceremonies. The client review focuses on the organization's n
 
 The four sprints are a development framework, not a guarantee that every organization will receive a complete production application. Scope depends on student availability, project complexity, research findings, and organizational participation.
 
-### Returning projects and additional development
+#### Returning projects and additional development
 
 Organizations may request renewed student engagements or arrange paid intern support as they transition toward independent operation.
 
@@ -53,9 +93,11 @@ Organizations may request renewed student engagements or arrange paid intern sup
 
 Student development, paid development assistance, infrastructure, and managed operations are separate commitments.
 
-## 2. What does the technology cost?
+[Back to the 16-week project](#the-16-week-project)
 
-{% include ocs-in-a-kit/cost-roadmap.svg theme=true %}
+### B. Technology costs and services
+
+{: #appendix-costs }
 
 There are three different cost considerations:
 
@@ -65,7 +107,7 @@ There are three different cost considerations:
 
 These costs should not be confused. An organization may pay for its infrastructure without paying OCS to operate it.
 
-### Basic infrastructure examples
+#### Basic infrastructure examples
 
 | Example deployment | Included assumptions | Estimated infrastructure |
 |---|---|---|
@@ -76,7 +118,7 @@ These costs should not be confused. An organization may pay for its infrastructu
 
 These are illustrative infrastructure scenarios, not AWS quotes or production budgets. Actual costs depend on region, instance selection, usage, architecture, and configuration.
 
-### Organization services
+#### Organization services
 
 An application may need services beyond hosting a website. These are the capabilities that allow an organization to manage its people, activities, and information.
 
@@ -89,7 +131,7 @@ An application may need services beyond hosting a website. These are the capabil
 | **Media** | Uploading images, documents, and other attachments | S3 storage, requests, and data transfer |
 | **Notifications** | Application alerts and email notifications | Email provider and application integration |
 
-### Communication services
+#### Communication services
 
 Organizations may also benefit from integrated communication rather than relying entirely on disconnected third-party applications.
 
@@ -102,7 +144,7 @@ Organizations may also benefit from integrated communication rather than relying
 
 OCS has experience with these services, but availability depends on the selected platform components, integration, and deployment. They are not automatically included in every prototype.
 
-### Illustrative monthly infrastructure budgets
+#### Illustrative monthly infrastructure budgets
 
 The following ranges provide a more realistic starting point when considering an organization's desired functionality.
 
@@ -123,7 +165,7 @@ For reference:
 - Amazon Cognito Essentials includes a 10,000 monthly active user allowance under applicable pricing conditions.
 - Public IPv4 addresses, monitoring, backups, retention, data transfer, and higher availability can add costs.
 
-### Other operating expenses
+#### Other operating expenses
 
 - **Domain:** An optional domain might cost approximately $10/year, depending on the domain and registrar.
 - **Database backups:** SQLite requires its own backup and recovery plan. RDS can provide automated backups and point-in-time recovery when configured. Backup retention and storage may add costs.
@@ -134,7 +176,7 @@ For reference:
 
 [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) is an option only when the site's use complies with its policies. Choose another host for e-commerce or SaaS applications.
 
-### What does OCS support cost?
+#### What does OCS support cost?
 
 Infrastructure is only one part of operating an application.
 
@@ -150,9 +192,11 @@ The actual OCS service arrangement would be agreed upon separately. The infrastr
 
 For example, an application with $55/month in infrastructure and an intern providing 8–12 hours of monthly assistance at an illustrative $25/hour would have a combined cost of **$255–$355/month**. This excludes any additional managed operations, domain, and other expenses.
 
-## 3. What does independence mean?
+[Back to technology costs](#what-does-the-technology-cost)
 
-{% include ocs-in-a-kit/handoff-roadmap.svg theme=true %}
+### C. Independence, ownership, and technology options
+
+{: #appendix-independence }
 
 OCS wants organizations to progress through three stages:
 
@@ -162,14 +206,14 @@ OCS wants organizations to progress through three stages:
 
 Independence is not simply transferring source code. It requires the organization to have control of its accounts and a practical plan for operating its application.
 
-### What the organization can manage
+#### What the organization can manage
 
 - **Content updates:** Where implemented, administrative features can let clients update events, press content, and other information without routine coding.
 - **User administration:** Where implemented, administrators can manage users, roles, and organization records.
 - **Application changes:** New features, integrations, and significant changes may require a developer.
 - **Daily operation:** Hosting, security, backups, monitoring, recovery, and software updates still need an operator after handoff.
 
-### Three ways to operate
+#### Three ways to operate
 
 | | **Free — Prototype** | **Self — Customer-operated** | **Plus — OCS-supported** |
 |---|---|---|---|
@@ -180,7 +224,7 @@ Independence is not simply transferring source code. It requires the organizatio
 | **Content** | Build agreed content and administrative features where available | Client manages content using available tools | Client manages content; agreed support may be included |
 | **Ownership** | Open-source prototype and agreed handoff | Customer controls repository, accounts, data, and credentials | Customer retains ownership and control of its data and agreed assets |
 
-### Understanding the Plus option
+#### Understanding the Plus option
 
 Plus is not simply additional hosting. It is an operating relationship.
 
@@ -197,7 +241,7 @@ A Plus agreement should explicitly identify:
 
 The organization should always retain appropriate control of its domain, data, and organizational accounts.
 
-## 4. Ownership and the handoff
+#### Ownership and the handoff
 
 Regardless of the operating option, the handoff should establish clear ownership and responsibilities.
 
@@ -209,7 +253,7 @@ Regardless of the operating option, the handoff should establish clear ownership
 - **Future changes:** Open-source code provides flexibility, but moving services or adopting upstream changes can still require migration work and expense.
 - **Transition:** If OCS support ends, the organization should have the necessary access, documentation, and resources to continue operating the application or engage another provider.
 
-## 5. OCS compared with other technology approaches
+#### OCS compared with other technology approaches
 
 OCS should be evaluated according to the organization's technology needs, not simply as another website subscription.
 
@@ -230,7 +274,7 @@ OCS addresses a different opportunity: organizations that want to explore custom
 | **Ongoing operations** | Platform subscription or customer-managed hosting | Customer-operated or OCS-supported operation by agreement |
 | **Long-term independence** | Depends on platform, hosting, and integrations | Source-code access, organizational account control, and independent deployment path |
 
-### Understanding the differences
+#### Understanding the differences
 
 **Squarespace and managed website platforms**
 
@@ -255,7 +299,19 @@ OCS addresses a different opportunity: organizations that want to explore custom
 - The organization can control its source code, data, domain, and hosting accounts.
 - Continued development, paid intern assistance, and managed operations require separate agreements.
 
-## 6. OCS Design by Research and Agile Scrum
+[Back to independence](#what-does-independence-mean)
+
+### D. Research, Scrum, and mentorship
+
+{: #appendix-research }
+
+#### From incubation to independence
+
+OCS is a nonprofit technology incubator that helps nonprofits and incubator businesses explore technology opportunities through ideation, technical modeling, and collaborative student development.
+
+Organizations engage with OCS to extend their thinking, examine possibilities beyond familiar approaches, and discover solutions they might not otherwise pursue. The goal is twofold: give students authentic software engineering experience while helping organizations make better-informed decisions about what technology can accomplish and what an investment in it requires.
+
+The work may begin with a website, but it is guided by the organization's opportunity—not a predetermined platform or product. OCS helps move ideas toward working prototypes, practical documentation, and a path to independent operation.
 
 The OCS approach combines **Design by Research** with an iterative Agile development process. Research is not limited to the beginning of the project: the team continues to investigate, model, test, and refine ideas throughout all four sprints.
 
@@ -268,9 +324,7 @@ The recurring ceremonies make this collaboration visible and predictable:
 
 The client review and team retrospective serve different purposes. Together, they connect organizational direction with the team's engineering process.
 
-{% include ocs-in-a-kit/research-scrum-roadmap.svg theme=true %}
-
-## 7. Mentorship and biweekly checkpoints
+#### Mentorship and biweekly checkpoints
 
 In addition to the four-week client ceremonies, the OCS instructor meets with the student team every two weeks.
 
@@ -286,7 +340,7 @@ Biweekly mentorship checkpoints provide opportunities to:
 
 These checkpoints complement—not replace—the client Demo and Issues Review or the Scrum team's Retrospective and Sprint Kickoff. The client remains responsible for organizational priorities and feedback; the student team remains responsible for development; and OCS provides mentorship, technical guidance, and coordination.
 
-## 8. The long-term opportunity
+#### The long-term opportunity
 
 OCS provides a bridge between an organization's initial technology needs and its longer-term capabilities.
 
@@ -306,3 +360,5 @@ The progression is intentional:
 The educational value comes from students working on authentic problems. The organizational value comes from exploring technology solutions with an emphasis on open-source software, ownership, and independence.
 
 **OCS is a technology incubator, not a conventional web development subscription.** Its purpose is to help organizations discover what is possible, build useful prototypes, and establish a sustainable path forward.
+
+[Back to Design by Research and Agile Scrum](#design-by-research-and-agile-scrum)
