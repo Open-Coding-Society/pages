@@ -255,7 +255,7 @@ OCS addresses a different opportunity: organizations that want to explore custom
 - The organization can control its source code, data, domain, and hosting accounts.
 - Continued development, paid intern assistance, and managed operations require separate agreements.
 
-## 6. Design by Research and Agile Scrum
+## 6. OCS Design by Research and Agile Scrum
 
 The OCS approach combines **Design by Research** with an iterative Agile development process. Research is not limited to the beginning of the project: the team continues to investigate, model, test, and refine ideas throughout all four sprints.
 

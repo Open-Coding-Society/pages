@@ -1,88 +1,88 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 590" role="img" aria-labelledby="title desc">
+<svg class="ocs-kit-roadmap" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 590" role="img" aria-labelledby="title desc">
   <title id="title">OCS Design by Research — 16-week Agile roadmap</title>
   <desc id="desc">Four four-week sprints. Each sprint ends with a client demonstration and issues review, followed by a team retrospective and kickoff of the next sprint. OCS mentorship checkpoints occur every two weeks.</desc>
-  <rect width="1200" height="590" rx="18" fill="#172333"/>
+  <rect class="ocs-kit-roadmap__surface" width="1200" height="590" rx="18"/>
   <g font-family="Arial, Helvetica, sans-serif">
-    <text x="38" y="43" fill="#ffffff" font-size="25" font-weight="700">DESIGN BY RESEARCH · AGILE SCRUM</text>
-    <text x="38" y="70" fill="#b8c7d6" font-size="15">16 weeks · Four 4-week sprints · Client collaboration and continuous mentorship</text>
+    <text x="38" y="43" font-size="25" font-weight="700">DESIGN BY RESEARCH · AGILE SCRUM</text>
+    <text x="38" y="70" font-size="15">16 weeks · Four 4-week sprints · Client collaboration and continuous mentorship</text>
 
     <!-- Sprint cards -->
     <g>
-      <rect x="30" y="94" width="275" height="252" rx="12" fill="#23394c"/>
-      <rect x="30" y="94" width="275" height="7" rx="4" fill="#62d5e5"/>
-      <text x="49" y="132" fill="#62d5e5" font-size="19" font-weight="700">SPRINT 1 · DISCOVER</text>
-      <text x="49" y="157" fill="#ffffff" font-size="14">Weeks 1–4</text>
-      <text x="49" y="195" fill="#e0e8ef" font-size="14">Research the organization</text>
-      <text x="49" y="220" fill="#e0e8ef" font-size="14">Explore needs and opportunities</text>
-      <text x="49" y="245" fill="#e0e8ef" font-size="14">Develop an initial direction</text>
-      <path d="M49 269 H286" stroke="#526a7e"/>
-      <text x="49" y="296" fill="#62d5e5" font-size="12" font-weight="700">CLIENT DEMO + ISSUES</text>
-      <text x="49" y="319" fill="#ffffff" font-size="12">Review findings and priorities</text>
+      <rect class="ocs-kit-roadmap__panel" x="30" y="94" width="275" height="252" rx="12"/>
+      <rect class="ocs-kit-roadmap__accent" x="30" y="94" width="275" height="7" rx="4"/>
+      <text x="49" y="132" font-size="19" font-weight="700">SPRINT 1 · DISCOVER</text>
+      <text x="49" y="157" font-size="14">Weeks 1–4</text>
+      <text x="49" y="195" font-size="14">Research the organization</text>
+      <text x="49" y="220" font-size="14">Explore needs and opportunities</text>
+      <text x="49" y="245" font-size="14">Develop an initial direction</text>
+      <path class="ocs-kit-roadmap__divider" d="M49 269 H286"/>
+      <text x="49" y="296" font-size="12" font-weight="700">CLIENT DEMO + ISSUES</text>
+      <text x="49" y="319" font-size="12">Review findings and priorities</text>
 
-      <rect x="325" y="94" width="275" height="252" rx="12" fill="#23394c"/>
-      <rect x="325" y="94" width="275" height="7" rx="4" fill="#8fce9b"/>
-      <text x="344" y="132" fill="#8fce9b" font-size="19" font-weight="700">SPRINT 2 · MODEL</text>
-      <text x="344" y="157" fill="#ffffff" font-size="14">Weeks 5–8</text>
-      <text x="344" y="195" fill="#e0e8ef" font-size="14">Investigate solution options</text>
-      <text x="344" y="220" fill="#e0e8ef" font-size="14">Model data and services</text>
-      <text x="344" y="245" fill="#e0e8ef" font-size="14">Define scope and architecture</text>
-      <path d="M344 269 H581" stroke="#526a7e"/>
-      <text x="344" y="296" fill="#8fce9b" font-size="12" font-weight="700">CLIENT DEMO + ISSUES</text>
-      <text x="344" y="319" fill="#ffffff" font-size="12">Review models and scope</text>
+      <rect class="ocs-kit-roadmap__panel" x="325" y="94" width="275" height="252" rx="12"/>
+      <rect class="ocs-kit-roadmap__accent" x="325" y="94" width="275" height="7" rx="4"/>
+      <text x="344" y="132" font-size="19" font-weight="700">SPRINT 2 · MODEL</text>
+      <text x="344" y="157" font-size="14">Weeks 5–8</text>
+      <text x="344" y="195" font-size="14">Investigate solution options</text>
+      <text x="344" y="220" font-size="14">Model data and services</text>
+      <text x="344" y="245" font-size="14">Define scope and architecture</text>
+      <path class="ocs-kit-roadmap__divider" d="M344 269 H581"/>
+      <text x="344" y="296" font-size="12" font-weight="700">CLIENT DEMO + ISSUES</text>
+      <text x="344" y="319" font-size="12">Review models and scope</text>
 
-      <rect x="620" y="94" width="275" height="252" rx="12" fill="#23394c"/>
-      <rect x="620" y="94" width="275" height="7" rx="4" fill="#f2c36f"/>
-      <text x="639" y="132" fill="#f2c36f" font-size="19" font-weight="700">SPRINT 3 · DEVELOP</text>
-      <text x="639" y="157" fill="#ffffff" font-size="14">Weeks 9–12</text>
-      <text x="639" y="195" fill="#e0e8ef" font-size="14">Implement selected features</text>
-      <text x="639" y="220" fill="#e0e8ef" font-size="14">Integrate application components</text>
-      <text x="639" y="245" fill="#e0e8ef" font-size="14">Test and validate assumptions</text>
-      <path d="M639 269 H876" stroke="#526a7e"/>
-      <text x="639" y="296" fill="#f2c36f" font-size="12" font-weight="700">CLIENT DEMO + ISSUES</text>
-      <text x="639" y="319" fill="#ffffff" font-size="12">Review working components</text>
+      <rect class="ocs-kit-roadmap__panel" x="620" y="94" width="275" height="252" rx="12"/>
+      <rect class="ocs-kit-roadmap__accent" x="620" y="94" width="275" height="7" rx="4"/>
+      <text x="639" y="132" font-size="19" font-weight="700">SPRINT 3 · DEVELOP</text>
+      <text x="639" y="157" font-size="14">Weeks 9–12</text>
+      <text x="639" y="195" font-size="14">Implement selected features</text>
+      <text x="639" y="220" font-size="14">Integrate application components</text>
+      <text x="639" y="245" font-size="14">Test and validate assumptions</text>
+      <path class="ocs-kit-roadmap__divider" d="M639 269 H876"/>
+      <text x="639" y="296" font-size="12" font-weight="700">CLIENT DEMO + ISSUES</text>
+      <text x="639" y="319" font-size="12">Review working components</text>
 
-      <rect x="915" y="94" width="255" height="252" rx="12" fill="#23394c"/>
-      <rect x="915" y="94" width="255" height="7" rx="4" fill="#d0a8ed"/>
-      <text x="934" y="132" fill="#d0a8ed" font-size="19" font-weight="700">SPRINT 4 · TRANSITION</text>
-      <text x="934" y="157" fill="#ffffff" font-size="14">Weeks 13–16</text>
-      <text x="934" y="195" fill="#e0e8ef" font-size="14">Integrate and validate</text>
-      <text x="934" y="220" fill="#e0e8ef" font-size="14">Document and hand off</text>
-      <text x="934" y="245" fill="#e0e8ef" font-size="14">Establish next steps</text>
-      <path d="M934 269 H1151" stroke="#526a7e"/>
-      <text x="934" y="296" fill="#d0a8ed" font-size="12" font-weight="700">FINAL CLIENT DEMO</text>
-      <text x="934" y="319" fill="#ffffff" font-size="12">Review outcomes and handoff</text>
+      <rect class="ocs-kit-roadmap__panel" x="915" y="94" width="255" height="252" rx="12"/>
+      <rect class="ocs-kit-roadmap__accent" x="915" y="94" width="255" height="7" rx="4"/>
+      <text x="934" y="132" font-size="19" font-weight="700">SPRINT 4 · TRANSITION</text>
+      <text x="934" y="157" font-size="14">Weeks 13–16</text>
+      <text x="934" y="195" font-size="14">Integrate and validate</text>
+      <text x="934" y="220" font-size="14">Document and hand off</text>
+      <text x="934" y="245" font-size="14">Establish next steps</text>
+      <path class="ocs-kit-roadmap__divider" d="M934 269 H1151"/>
+      <text x="934" y="296" font-size="12" font-weight="700">FINAL CLIENT DEMO</text>
+      <text x="934" y="319" font-size="12">Review outcomes and handoff</text>
     </g>
 
     <!-- Sprint boundary / retrospective -->
-    <text x="38" y="381" fill="#ffffff" font-size="14" font-weight="700">SPRINT-TRANSITION CEREMONY</text>
-    <g fill="#263d50" stroke="#536a7e">
-      <rect x="30" y="394" width="275" height="52" rx="8"/>
-      <rect x="325" y="394" width="275" height="52" rx="8"/>
-      <rect x="620" y="394" width="275" height="52" rx="8"/>
-      <rect x="915" y="394" width="255" height="52" rx="8"/>
+    <text x="38" y="381" font-size="14" font-weight="700">SPRINT-TRANSITION CEREMONY</text>
+    <g>
+      <rect class="ocs-kit-roadmap__panel" x="30" y="394" width="275" height="52" rx="8"/>
+      <rect class="ocs-kit-roadmap__panel" x="325" y="394" width="275" height="52" rx="8"/>
+      <rect class="ocs-kit-roadmap__panel" x="620" y="394" width="275" height="52" rx="8"/>
+      <rect class="ocs-kit-roadmap__panel" x="915" y="394" width="255" height="52" rx="8"/>
     </g>
-    <g fill="#f2c36f" font-size="12" font-weight="700">
+    <g font-size="12" font-weight="700">
       <text x="49" y="416">INITIAL TEAM KICKOFF</text>
-      <text x="49" y="433" fill="#dce7ef" font-weight="400">Plan work and assign roles</text>
+      <text x="49" y="433" font-weight="400">Plan work and assign roles</text>
       <text x="344" y="416">RETROSPECTIVE + KICKOFF</text>
-      <text x="344" y="433" fill="#dce7ef" font-weight="400">Review, update Kanban, assign</text>
+      <text x="344" y="433" font-weight="400">Review, update Kanban, assign</text>
       <text x="639" y="416">RETROSPECTIVE + KICKOFF</text>
-      <text x="639" y="433" fill="#dce7ef" font-weight="400">Review, update Kanban, assign</text>
+      <text x="639" y="433" font-weight="400">Review, update Kanban, assign</text>
       <text x="934" y="416">RETROSPECTIVE + CLOSEOUT</text>
-      <text x="934" y="433" fill="#dce7ef" font-weight="400">Reflect and document learning</text>
+      <text x="934" y="433" font-weight="400">Reflect and document learning</text>
     </g>
 
     <!-- Checkpoint cadence -->
-    <rect x="30" y="468" width="1140" height="91" rx="12" fill="#263d50"/>
-    <text x="49" y="493" fill="#ffffff" font-size="14" font-weight="700">OCS MENTORSHIP CHECKPOINTS · EVERY TWO WEEKS</text>
-    <text x="49" y="518" fill="#dce7ef" font-size="12">Instructor check-ins with the student team: technical progress, scope clarification, collaboration, and guidance.</text>
-    <g fill="#62d5e5">
+    <rect class="ocs-kit-roadmap__panel" x="30" y="468" width="1140" height="91" rx="12"/>
+    <text x="49" y="493" font-size="14" font-weight="700">OCS MENTORSHIP CHECKPOINTS · EVERY TWO WEEKS</text>
+    <text x="49" y="518" font-size="12">Instructor check-ins with the student team: technical progress, scope clarification, collaboration, and guidance.</text>
+    <g class="ocs-kit-roadmap__accent">
       <circle cx="85" cy="540" r="5"/><circle cx="215" cy="540" r="5"/>
       <circle cx="345" cy="540" r="5"/><circle cx="475" cy="540" r="5"/>
       <circle cx="605" cy="540" r="5"/><circle cx="735" cy="540" r="5"/>
       <circle cx="865" cy="540" r="5"/><circle cx="995" cy="540" r="5"/>
     </g>
-    <g fill="#b8c7d6" font-size="10" text-anchor="middle">
+    <g font-size="10" text-anchor="middle">
       <text x="85" y="554">W2</text><text x="215" y="554">W4</text>
       <text x="345" y="554">W6</text><text x="475" y="554">W8</text>
       <text x="605" y="554">W10</text><text x="735" y="554">W12</text>

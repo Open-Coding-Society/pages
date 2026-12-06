@@ -22,6 +22,8 @@ $ockit-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
+  &__accent { fill: var(--pref-accent-color); }
+  &__divider { fill: none; stroke: var(--field-border, var(--ui-border)); }
 }
 
 .ocs__container.ocskit-capstone {
