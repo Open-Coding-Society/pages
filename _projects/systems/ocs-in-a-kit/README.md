@@ -9,7 +9,7 @@ describes the client journey. Edit these guides in `pages/` and their roadmap
 SVGs in `_includes/`; the standard project build publishes them under
 `navigation/projects/ocs-in-a-kit/` and `_includes/projects/ocs-in-a-kit/`.
 Their public permalinks remain under `/capstone/ocs-in-a-kit/`, while the
-Capstone project post remains in `_posts/capstone/OCS-in-a-Kit/`.
+Capstone project post is in `../capstone/posts/OCS-in-a-Kit/`.
 
 ## Repositories and ownership
 

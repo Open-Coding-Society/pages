@@ -1,0 +1,86 @@
+# Phase 2 progress update, November 30, 2026.
+# Rendered by _projects/systems/capstone/posts/Intelligence/2026-11-30-ocs-intelligence-phase-2-updates.md.
+# Sources: OCS-Intelligence evidence/captures/2026-11-30-*.md and docs/guides/coding-with-ocs.md at commit 217e25e.
+
+Title: "Phase 2 update (11/30): Bonsai on one GPU, coding agents for students"
+Description: "A 27B coding model now fits on a single GTX 1070 with an 81,920-token context, and students can point VS Code, Copilot CLI or Aider at it with one key."
+
+stats:
+  - value: "1"
+    label: "GTX 1070 for a 27B model"
+  - value: "6.2 GB"
+    label: "Ternary Bonsai 2.5 27B weights"
+  - value: "81,920"
+    label: "Token context, one slot"
+  - value: "~15 tok/s"
+    label: "Generation, before the context expansion"
+  - value: "3"
+    label: "Coding clients tested end to end"
+
+# Rig 1's eight cards after the cutover. kind: busy | solo | free
+gpus:
+  - { label: "Worker A", kind: busy }
+  - { label: "Worker A", kind: busy }
+  - { label: "Worker A", kind: busy }
+  - { label: "Worker A", kind: busy }
+  - { label: "Bonsai", kind: solo }
+  - { label: "free", kind: free }
+  - { label: "free", kind: free }
+  - { label: "free", kind: free }
+
+bonsaiPoints:
+  - "Ternary Bonsai 2.5 27B (the publisher's PTQ1_0 GGUF, checksum verified) runs on a PrismML llama.cpp build compiled for Pascal (sm_61) with CUDA 12.6."
+  - "It replaced Gemma on Worker B. Both Gemma 4 files (23.4 GB) were removed after the public checks passed, and a request for the old model ID now gets a clean 404."
+  - "Worker A (qwen3.8:27b, four GPUs) kept running through the cutover. Three cards are free for later."
+
+contextTrials:
+  - { context: "2 × 16,384", batch: "—", result: "The previous profile. Copilot's agent prompt, with its tool definitions and instructions, ran out of room." }
+  - { context: "65,536", batch: "512", result: "Loaded, with 833 MiB of VRAM free." }
+  - { context: "98,304", batch: "512", result: "Loaded, with only 97 MiB free." }
+  - { context: "98,304", batch: "256", result: "Loaded, but the first completion failed: CUDA out of memory." }
+  - { context: "81,920", batch: "256", result: "Deployed. Short and long public requests passed, with about 205 MiB free during a long request." }
+
+longCheck: "The long-context check streamed a 20,512-token prompt through the public API. It found a code word hidden at the start and ended cleanly. Prefill took 277 seconds at about 74 tokens/s, and the worker recorded zero restarts. A separate request that required a tool call returned a well-formed function call. The gateway sends Bonsai one request at a time and holds the rest in its wait line."
+
+clients:
+  - kicker: "VS Code"
+    name: "Copilot Chat with OCS Bonsai"
+    where: "VS Code 1.148 or newer, in a trusted project folder."
+    steps:
+      - text: "Install the <b>OCS Intelligence</b> extension from its VSIX (Extensions → … → Install from VSIX)."
+        hands: true
+      - text: "Run <b>OCS Intelligence: Connect</b> and paste the student key. It's kept in VS Code's secret storage."
+        hands: true
+      - text: "In Copilot Chat, pick the Copilot harness and <b>OCS Bonsai</b>, then ask it to explain a file or make an edit."
+  - kicker: "Terminal"
+    name: "Copilot CLI or Aider"
+    where: "Python 3.10+, with the tagged <code>coding-agents-v0.1.0</code> checkout."
+    steps:
+      - text: "Clone the tagged release once."
+        hands: true
+      - text: "In your project, run <code>python3 …/scripts/agent.py copilot</code> or <code>… aider</code>."
+        hands: true
+      - text: "The launcher reads <code>OCS_API_KEY</code> or asks for the key privately, then picks <code>bonsai2.5:27b</code> for you."
+  - kicker: "Tested November 30"
+    name: "A real fix, three ways"
+    where: "Each client was given a disposable project with a broken <code>double()</code> and a test for it."
+    steps:
+      - text: "<b>VS Code 1.148:</b> read the file, fixed it, ran the test and reported <i>double test passed</i>. The turn took 7 min 17 s."
+      - text: "<b>Copilot CLI 1.0.117:</b> made a one-line fix and ran the test, asking for approval before each step."
+      - text: "<b>Aider 0.86.2:</b> applied a search-and-replace edit, and the test passed."
+      - text: "Offline: 60 Python tests and 6 extension tests cover keys, queue keep-alives, fragmented tool calls and cancelling."
+
+honest:
+  - "The first reply can take several minutes while Bonsai reads the project and the tool descriptions. A queued request gets keep-alives every 15 seconds so the client doesn't give up."
+  - "Everyone still shares one student key, and the gateway sends Bonsai one request at a time. Per-student keys and a five-student load test are the Phase 2 work that remains."
+  - "Students should use a scratch project or public code. The prompt and workspace context go to OCS servers."
+
+sources:
+  - label: "Single-GPU Bonsai cutover (capture)"
+    url: "https://github.com/Open-Coding-Society/OCS-Intelligence/blob/217e25e/evidence/captures/2026-11-30-single-gpu-bonsai.md"
+  - label: "Bonsai context expansion (capture)"
+    url: "https://github.com/Open-Coding-Society/OCS-Intelligence/blob/217e25e/evidence/captures/2026-11-30-bonsai-context-expansion.md"
+  - label: "Coding agent client checks (capture)"
+    url: "https://github.com/Open-Coding-Society/OCS-Intelligence/blob/217e25e/evidence/captures/2026-11-30-coding-agent-clients.md"
+  - label: "Coding with OCS (student guide)"
+    url: "https://github.com/Open-Coding-Society/OCS-Intelligence/blob/217e25e/docs/guides/coding-with-ocs.md"

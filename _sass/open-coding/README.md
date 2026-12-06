@@ -737,7 +737,7 @@ Kanban classes (`assets/js/kanban-board.js` builds them):
   `ocs__kanban-note` for its three lines, and `ocs__kanban-evidence` for its row
   of evidence pills.
 
-The names avoid the suffixes `_sass/capstone/infograph.scss` restyles (`-card`,
+The names avoid the suffixes `_projects/systems/capstone/sass/infograph.scss` restyles (`-card`,
 `-title` and others), so the board looks the same inside a capstone's
 `*-infograph` include. The filter buttons, the toggle for collapsed columns and
 the counts are `ocs__btn`, `ocs__toggle` and `ocs__status-pill`.

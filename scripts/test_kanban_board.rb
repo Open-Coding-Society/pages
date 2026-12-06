@@ -16,34 +16,38 @@ class KanbanBoardIncludeTest < Minitest::Test
   # Upstream main just before template=true and the data include.
   BEFORE = "ec788887e23801bef6ea23ec4886dd74daef18f6".freeze
   # The data today's boards read, loaded the way Jekyll loads _data.
-  DATA = %w[
-    kanban communication_system_infograph sfi_foundation ncsncf_infograph oak pnec_capstone toolchain-trail-capstone
-  ].to_h { |name| [name, SafeYAML.load_file(File.join(ROOT, "_data/#{name}.yml"))] }.freeze
+  CAPSTONE_DATA = %w[
+    communication_system_infograph sfi_foundation ncsncf_infograph oak pnec_capstone toolchain-trail-capstone
+  ].to_h { |name| [name, SafeYAML.load_file(File.join(ROOT, "_projects/systems/capstone/data/#{name}.yml"))] }.freeze
+  DATA = {
+    "kanban" => SafeYAML.load_file(File.join(ROOT, "_data/kanban.yml")),
+    "projects" => { "capstone" => CAPSTONE_DATA }
+  }.freeze
 
   # Today's boards, as their pages and includes write them.
   PAGES = {
     "Communication Systems, with its columns list" => <<~LIQUID,
-      {% assign data = site.data.communication_system_infograph %}
+      {% assign data = site.data.projects.capstone.communication_system_infograph %}
       {% include ocs_kanban_board.html url=data.Board.url filter=data.Board.filter columns=data.Board.columns %}
     LIQUID
     "SFI, with its columns list" => <<~LIQUID,
-      {% assign sfi_data = site.data.sfi_foundation %}
+      {% assign sfi_data = site.data.projects.capstone.sfi_foundation %}
       {% include ocs_kanban_board.html url=sfi_data.Board.url filter=sfi_data.Board.filter columns=sfi_data.Board.columns %}
     LIQUID
     "NCSNCF, address and filter from its data" => <<~LIQUID,
-      {% assign data = site.data.ncsncf_infograph %}
+      {% assign data = site.data.projects.capstone.ncsncf_infograph %}
       {% include ocs_kanban_board.html url=data.board.url filter=data.board.filter %}
     LIQUID
     "OAK, an address alone" => <<~LIQUID,
-      {% assign oak_data = site.data.oak %}
+      {% assign oak_data = site.data.projects.capstone.oak %}
       {% include ocs_kanban_board.html url=oak_data.Board.url %}
     LIQUID
     "PNEC, a title from its data" => <<~LIQUID,
-      {% assign pnec_data = site.data.pnec_capstone %}
+      {% assign pnec_data = site.data.projects.capstone.pnec_capstone %}
       {% include ocs_kanban_board.html url=pnec_data.Board.url filter=pnec_data.Board.filter title=pnec_data.Board.title %}
     LIQUID
     "Toolchain Trail, a title of its own" => <<~LIQUID,
-      {% assign data = site.data.toolchain-trail-capstone %}
+      {% assign data = site.data.projects.capstone.toolchain-trail-capstone %}
       {% include ocs_kanban_board.html url=data.Board.url title="Toolchain Trail Kanban Board" %}
     LIQUID
     "admin and security, four boards on one page" => <<~LIQUID,
@@ -114,7 +118,7 @@ class KanbanBoardIncludeTest < Minitest::Test
   def test_template_is_the_empty_board_alone_whatever_the_other_options
     empty = render(current, "{% include ocs_kanban_board.html %}")[%r{<section.*?</section>}m]
     with_options = '{% include ocs_kanban_board.html template=true url="https://github.com/orgs/UGRC-CSA/projects/1" ' \
-                   'filter="Team" title="Ours" columns=site.data.communication_system_infograph.Board.columns %}'
+                   'filter="Team" title="Ours" columns=site.data.projects.capstone.communication_system_infograph.Board.columns %}'
     [render(current, "{% include ocs_kanban_board.html template=true %}"), render(current, with_options)].each do |html|
       assert_equal %(<template data-ocs-template="kanban">#{empty}</template>), html.strip
     end

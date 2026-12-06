@@ -101,7 +101,7 @@ function cardHeader(title, extra, titleAttrs = null) {
   return h('div', { class: 'ocs__card-header' }, title ? h('h3', { class: 'ocs__section-title', ...titleAttrs }, title) : null, extra);
 }
 
-// a.ocs__btn links in an ocs__links row, as in _posts/capstone/2026-2027/2026-09-11-pnec-capstone.md.
+// a.ocs__btn links in an ocs__links row, as in _projects/systems/capstone/posts/2026-2027/2026-09-11-pnec-capstone.md.
 function buttonRow(items, emphasizeFirst, ctx) {
   const buttons = [];
   for (const item of items) {
@@ -126,7 +126,7 @@ function linkCard(title, raw, ctx, message) {
 
 /* ---------- content blocks ---------- */
 
-// _posts/capstone/2026-2027/2026-09-11-pnec-capstone.md: badge, heading, ocs__lead, ocs__links. The badge is a
+// _projects/systems/capstone/posts/2026-2027/2026-09-11-pnec-capstone.md: badge, heading, ocs__lead, ocs__links. The badge is a
 // <strong> so presets keep its accent; its <div> stops ocs__stack stretching the pill full width.
 function hero(settings, ctx) {
   const badge = lineOf(settings, 'badge');
@@ -157,7 +157,7 @@ function richBlock(className) {
   };
 }
 
-// img.ocs__image-frame as in _posts/capstone/Presence/2026-10-11-presence-system-pipeline.md.
+// img.ocs__image-frame as in _projects/systems/capstone/posts/Presence/2026-10-11-presence-system-pipeline.md.
 // Images on cookie-domain hosts load without cookies; no image sends this page as the referrer.
 function image(settings, ctx) {
   const picture = safeImage(ownValue(settings, 'src'), { baseurl: ctx.baseurl, pageOrigin: ctx.pageOrigin, cookieDomain: cookieDomainOf(ctx) });
@@ -170,7 +170,7 @@ function image(settings, ctx) {
   return h('figure', null, h('img', attrs), caption ? h('figcaption', fieldMark(ctx, 'caption'), caption) : null);
 }
 
-// The ocs__links row of _posts/capstone/2026-2027/2026-09-11-pnec-capstone.md, first button accent fill.
+// The ocs__links row of _projects/systems/capstone/posts/2026-2027/2026-09-11-pnec-capstone.md, first button accent fill.
 function buttons(settings, ctx) {
   return buttonRow(listOf(settings, 'links', ctx, 'buttons'), ownValue(settings, 'emphasize_first') !== false, ctx);
 }
@@ -202,7 +202,7 @@ function keypoints(settings, ctx) {
   return points.length ? h('div', { class: 'ocs__keypoints' }, points) : null;
 }
 
-// ocs__checklist with li.done / li.open as in _posts/capstone/Presence/2026-09-12-presence-system-summary.md.
+// ocs__checklist with li.done / li.open as in _projects/systems/capstone/posts/Presence/2026-09-12-presence-system-summary.md.
 // The box carries the state as an image label: an aria-label on the <li> itself would replace the
 // task's words in some screen readers.
 function checklist(settings, ctx) {

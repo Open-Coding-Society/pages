@@ -1,3 +1,5 @@
+require "set"
+
 # Builds the Capstone catalog from document front matter during the Jekyll build.
 #
 # This module validates which documents can appear in the catalog and prepares
@@ -8,6 +10,49 @@
 # Methods declared with `self.` belong to the module (like Java static methods).
 # String-keyed Ruby hashes below represent named fields consumed by Liquid.
 module Capstone
+  # Keep existing image URLs when the project's images are published under
+  # images/projects/capstone. The first directory is the legacy image group.
+  class LegacyImage < Jekyll::StaticFile
+    def destination_rel_dir
+      @dir.sub(%r{\A/?images/projects/capstone}, "images")
+    end
+
+    def url
+      "/#{File.join(destination_rel_dir, name)}"
+    end
+  end
+
+  class LegacyVideo < LegacyImage
+    def destination_rel_dir
+      "assets"
+    end
+  end
+
+  class LegacyImagesGenerator < Jekyll::Generator
+    safe true
+
+    def generate(site)
+      images = site.static_files.select do |file|
+        file.relative_path.match?(%r{\A/images/projects/capstone/(capstone|jarvis|presence-system)/})
+      end
+      urls = site.static_files.map(&:url).to_set
+      images.each do |file|
+        directory = File.dirname(file.relative_path).sub(%r{\A/}, "")
+        aliases = [LegacyImage.new(site, site.source, directory, file.name)]
+        if file.relative_path == "/images/projects/capstone/capstone/capstoneguide.mp4"
+          aliases << LegacyVideo.new(site, site.source, directory, file.name)
+        end
+        aliases.each do |asset|
+          if urls.include?(asset.url)
+            raise Jekyll::Errors::FatalException, "Capstone legacy asset conflicts with #{asset.url}"
+          end
+          urls.add(asset.url)
+          site.static_files << asset
+        end
+      end
+    end
+  end
+
   # Allowed course codes. %w[...] creates an array of strings; freeze prevents edits.
   COURSES = %w[CSA CSP CSH CSSE].freeze
 

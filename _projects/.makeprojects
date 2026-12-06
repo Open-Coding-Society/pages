@@ -57,7 +57,7 @@ systems/microblog:dev
 systems/grades:dev
 systems/blogs:dev
 systems/topics:dev
-systems/capstone:dev
+systems/capstone
 systems/events:dev
 systems/courses:dev
 systems/gamebuilder:dev
