@@ -129,4 +129,8 @@
   --dm-bar: 3.75rem;
   --dm-gutter: #{$spacing-lg};
   --dm-aside-width: clamp(16rem, 24vw, 21rem);
+  // The thread panel beside the conversation (js/thread-panel.js), and the size of every
+  // icon-only button: big enough to hit without aiming, as the page's controls should be.
+  --dm-side-width: clamp(20rem, 30vw, 28rem);
+  --dm-icon-button: 2.25rem;
 }
