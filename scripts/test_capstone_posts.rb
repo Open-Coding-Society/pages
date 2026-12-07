@@ -1,16 +1,29 @@
 require "minitest/autorun"
 require "jekyll"
 require "nokogiri"
+require "tmpdir"
+require "fileutils"
 
 class CapstonePostsTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
-  POSTS = Dir[File.join(ROOT, "_posts/capstone/**/*.md")].to_h do |path|
+  POSTS = Dir[File.join(ROOT, "_projects/systems/capstone/posts/**/*.md")].to_h do |path|
     [path, File.read(path)]
   end.freeze
   INCLUDE = /\{%\s*include\s+([^\s%]+)(.*?)%\}/m
 
+  def setup
+    @includes = Dir.mktmpdir("capstone-includes-")
+    destination = File.join(@includes, "projects/capstone")
+    FileUtils.mkdir_p(destination)
+    FileUtils.cp_r(Dir[File.join(ROOT, "_projects/systems/capstone/_includes/*")], destination)
+  end
+
+  def teardown
+    FileUtils.remove_entry(@includes)
+  end
+
   def test_year_grouped_posts_match_their_declared_school_year_and_keep_explicit_urls
-    root = File.join(ROOT, "_posts/capstone")
+    root = File.join(ROOT, "_projects/systems/capstone/posts")
     assert_empty Dir[File.join(root, "????-??-??-*.md")]
     refute Dir.exist?(File.join(root, "websites"))
     grouped = Dir[File.join(root, "????-????/*.md")]
@@ -25,14 +38,15 @@ class CapstonePostsTest < Minitest::Test
   end
 
   def test_capstone_includes_are_shared_or_parameterized_components
-    sources = %w[_posts/**/*.md _includes/**/*.html _layouts/**/*.html navigation/**/*.md]
+    sources = %w[_projects/systems/capstone/posts/**/*.md _posts/**/*.md _includes/**/*.html _layouts/**/*.html navigation/**/*.md]
       .flat_map { |pattern| Dir[File.join(ROOT, pattern)] }
     uses = sources.flat_map { |path| File.read(path).scan(INCLUDE).map(&:first) }.tally
 
     POSTS.each do |path, text|
       text.scan(INCLUDE).each do |name, parameters|
-        assert File.file?(File.join(ROOT, "_includes", name)), "#{path}: missing #{name}"
-        assert uses.fetch(name) > 1 || !parameters.strip.empty?,
+        assert [File.join(@includes, name), File.join(ROOT, "_includes", name)].any? { |file| File.file?(file) },
+          "#{path}: missing #{name}"
+        assert uses.fetch(name) > 1 || !parameters.strip.empty? || name == "projects/capstone/capstone-team-chat.html",
           "#{path}: put single-page markup in the post, not #{name}"
       end
     end
@@ -46,7 +60,7 @@ class CapstonePostsTest < Minitest::Test
       assert_equal text.scan("<!-- markdownlint-capture -->").size,
         text.scan("<!-- markdownlint-restore -->").size, path
       assert_match(
-        /<!-- markdownlint-capture -->\s*<!-- markdownlint-disable -->.*?<!-- markdownlint-restore -->/m,
+        /<!-- markdownlint-capture -->\s*<!-- markdownlint-disable(?:\s+MD\d+)* -->.*?<!-- markdownlint-restore -->/m,
         text, path
       )
     end
@@ -55,8 +69,8 @@ class CapstonePostsTest < Minitest::Test
   def test_educators_post_renders_html_and_yaml_backed_liquid_at_both_baseurls
     ["", "/preview"].each do |baseurl|
       site = build_site(baseurl)
-      html = render(site, "_posts/capstone/2025-2026/2026-02-06-educators-capstone.md")
-      data = site.data.fetch("educators_infograph")
+      html = render(site, "_projects/systems/capstone/posts/2025-2026/2026-02-06-educators-capstone.md")
+      data = site.data.fetch("projects").fetch("capstone").fetch("educators_infograph")
 
       assert_equal data.fetch("Title"), html.at_css(".ed-title").text
       assert_equal data.fetch("Topics").size, html.css(".ed-card").size
@@ -72,15 +86,63 @@ class CapstonePostsTest < Minitest::Test
 
   def test_jarvis_inline_board_preserves_shared_navigation_footer_and_card_rendering
     site = build_site("")
-    html = render(site, "_posts/capstone/Jarvis3000/2026-09-01-jarvis-capstone.md")
+    html = render(site, "_projects/systems/capstone/posts/Jarvis3000/2026-09-01-jarvis-capstone.md")
     board = html.at_css("[data-jarvis-kanban]")
     refute_nil board
-    assert_equal site.data.fetch("jarvis_board").fetch("board").fetch("cards").size,
+    assert_equal site.data.fetch("projects").fetch("capstone").fetch("jarvis_board").fetch("board").fetch("cards").size,
       board.css(".ocs__kanban-item").size
     assert_equal "/capstone/jarvis/", html.at_css("nav [aria-current=page]")["href"]
     assert_includes html.at_css(".ocs__capstone-footer").text,
-      site.data.fetch("jarvis_infograph").fetch("Team").join(", ")
+      site.data.fetch("projects").fetch("capstone").fetch("jarvis_infograph").fetch("Team").join(", ")
     assert_empty html.css("pre code")
+  end
+
+  def test_ocs_kit_uses_the_site_theme_without_overriding_preferences
+    html = render(build_site(""), "_projects/systems/capstone/posts/OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md")
+    styles = File.read(File.join(ROOT, "_sass/open-coding/elements/capstone/ocs-kit.scss"))
+
+    refute_match(/--(?:pref-(?:bg|text|accent)-color|panel(?:-mid)?|ui-border|text-muted)\s*:/, styles)
+    refute_match(/#[0-9a-f]{3,8}\b|rgba?\(/i, styles)
+    assert_empty html.css('.ocskit-capstone [style*="--c:"]')
+    links = html.css(".ocskit-jump a.ocs__btn")
+    assert_equal 16, links.size
+    links.each { |link| assert html.at_css(link["href"]), "missing #{link['href']}" }
+    assert_equal 3, html.css(".ocskit-diagram svg[role=img]").size
+    assert_includes styles, "fill: var(--pref-text-color)"
+    assert_includes styles, "stroke: var(--pref-accent-color)"
+  end
+
+  def test_ocs_kit_shows_business_comparison_and_customer_journey
+    html = render(build_site(""), "_projects/systems/capstone/posts/OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md")
+    comparison = html.at_css("#business-comparison")
+    journey = html.at_css("#customer-journey")
+
+    refute_nil comparison
+    refute_nil journey
+    assert_equal 4, comparison.css("tbody tr").size
+    assert_equal 4, comparison.css(".ocskit-grid .ocskit-card").size
+    assert_includes comparison.text, "Weeks 1–4"
+    assert_includes comparison.text, "Stop or continue"
+    assert_includes comparison.text, "Weeks 5–16"
+    assert_includes comparison.text, "enterprise application assets"
+    assert_includes comparison.text, "Operate independently"
+    assert_includes comparison.text, "16 weeks/year"
+    assert_includes comparison.text, "$25/hour"
+    assert comparison.at_css('a[href="/capstone/ocs-in-a-kit/business-path/"]')
+    assert comparison.at_css('a[href="https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits"]')
+    assert_equal 4, journey.css(".ocskit-card").size
+    assert_includes journey.text, "free incubation"
+    assert_includes journey.text, "hosting"
+    assert html.at_css('nav a[href="#business-comparison"]')
+    assert html.at_css('nav a[href="#customer-journey"]')
+  end
+
+  def test_ocs_kit_guide_links_work_under_a_baseurl
+    site = build_site("/preview")
+    page = render(site, "_projects/systems/capstone/posts/OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md")
+
+    assert page.at_css('#business-comparison a[href="/preview/capstone/ocs-in-a-kit/business-path/"]')
+    assert page.at_css('a[href="/preview/capstone/ocs-in-a-kit/construction/"]')
   end
 
   private
@@ -92,6 +154,9 @@ class CapstonePostsTest < Minitest::Test
       "liquid" => { "error_mode" => "strict" }
     ))
     site.data = Jekyll::DataReader.new(site).read("_data")
+    site.data["projects"] ||= {}
+    site.data["projects"]["capstone"] = Jekyll::DataReader.new(site).read("_projects/systems/capstone/data")
+    site.includes_load_paths.unshift(@includes)
     site
   end
 

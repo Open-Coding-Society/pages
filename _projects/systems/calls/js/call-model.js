@@ -8,11 +8,12 @@ const COURSE = /^[A-Za-z0-9]{1,32}$/;
 const PURPOSE = /^[a-z][a-z0-9-]{0,31}$/;
 const PLACES = Object.freeze([['group', 'GROUP'], ['dm', 'DM'], ['course', 'COURSE']]);
 
-// Spring's refusal reasons (CallApiRestController, CallModerationService) and the data/calls.yml
-// key that says each one.
+// Spring's refusal reasons (CallApiRestController, CallModerationService, and the reason it sends
+// someone out of a call with) and the data/calls.yml key that says each one.
 const REASON_KEYS = Object.freeze({
   WAITING_FOR_SUPERVISOR: 'waiting_supervisor',
   WAITING_FOR_SECOND_ADULT: 'waiting_second_adult',
+  PAUSED: 'paused_by_teacher',
   REMOVED: 'removed',
   NOT_A_MEMBER: 'not_a_member',
   CALL_NOT_FOUND: 'not_found',
@@ -23,12 +24,16 @@ const REASON_KEYS = Object.freeze({
   NOT_A_MODERATOR: 'not_a_moderator',
   PARTICIPANT_NOT_FOUND: 'participant_gone',
 });
-const WAITING = new Set(['WAITING_FOR_SUPERVISOR', 'WAITING_FOR_SECOND_ADULT']);
+// Reasons to wait in the lobby: the safety rules, or a teacher's pause.
+const WAITING = new Set(['WAITING_FOR_SUPERVISOR', 'WAITING_FOR_SECOND_ADULT', 'PAUSED']);
 
 const own = (object, key) => object !== null && typeof object === 'object' && Object.hasOwn(object, key);
 
 /** Pure helpers for the call page, used like Java's Math: CallModel.format(...). */
 export class CallModel {
+  /** What a camera is asked for, in the lobby and in the call: 540p, enough for a call's cells. */
+  static CAMERA = Object.freeze({ width: Object.freeze({ ideal: 960 }), height: Object.freeze({ ideal: 540 }) });
+
   /**
    * The room a /calls/ link names: ?group=12, ?dm=34 or ?course=csa, with an optional
    * &purpose=standup. A link naming no place, two places or a malformed one gives null.
@@ -76,7 +81,7 @@ export class CallModel {
     return strings.text[key];
   }
 
-  /** Whether a refused token means "wait": the lobby keeps the preview and asks again. */
+  /** Whether a refused token, or being sent out of a call, means "wait": the lobby keeps the preview and asks again. */
   static isWaiting(reason) {
     return WAITING.has(reason);
   }
@@ -90,18 +95,18 @@ export class CallModel {
   }
 
   /**
-   * Labels for the roles in a participant's metadata ({"roles": [...]}, written by Spring's
-   * CallTokenService), in the data file's order. Roles without a label are left out.
+   * Labels for the roles Spring lists for someone in the room's people (CallDirectory), in the data
+   * file's order. Roles without a label are left out.
    */
-  static roleLabels(metadata, strings) {
-    let roles;
-    try {
-      roles = JSON.parse(metadata || 'null')?.roles;
-    } catch {
-      return [];
-    }
+  static roleLabels(roles, strings) {
     if (!Array.isArray(roles)) return [];
     return Object.keys(strings.roles).filter((role) => roles.includes(role)).map((role) => strings.roles[role]);
+  }
+
+  /** How a person is named on the page: yours says (You) after it, or just You until Spring names you. */
+  static nameOf(person, strings) {
+    if (!person.isSelf) return person.name;
+    return person.name ? `${person.name} (${strings.text.you})` : strings.text.you;
   }
 
   /** People in a steady order, so cells don't jump around while people talk: by name, you last. */
@@ -116,10 +121,5 @@ export class CallModel {
     if (!room) return strings.text.page_title;
     if (room.contextType === 'DM') return strings.text.dm_title;
     return room.title || strings.text.page_title;
-  }
-
-  /** Spring pauses someone by taking away both sending and hearing (CallGrants.PAUSED). */
-  static isPaused(permissions) {
-    return Boolean(permissions) && permissions.canPublish === false && permissions.canSubscribe === false;
   }
 }

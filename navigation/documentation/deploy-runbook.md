@@ -461,7 +461,7 @@ The keys are generated on cockpit so the private key never leaves the server or 
 
 Then the "Notify my phone" button appears on `/dm`. Android: tap it and allow. iPhone (iOS 16.4+): Share → Add to Home Screen, open the site from the Home Screen, then tap it.
 
-**Video calls (Spring).** `calls.enabled=false` until a LiveKit server exists; then set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` (at least 32 characters) and turn it on.
+**Video calls (Spring).** `calls.enabled=false` until a Galène server exists (Spring's `docs/calls-deployment.md` sets one up); then set `GALENE_URL` and `GALENE_KEY` (the same key as in Galène's `groups/ocs.json`) and turn it on.
 
 **Event file uploads up to 10 MB (Flask).** Needs the `location /api/event/files` block from Flask's `nginx_flask_8587.conf` (`client_max_body_size 14m`) in the host's nginx site, then `sudo nginx -t && sudo systemctl reload nginx`. Without it, larger uploads are refused and everything else works.
 

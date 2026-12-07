@@ -7,6 +7,7 @@ require "nokogiri"
 require "open3"
 require "rbconfig"
 require_relative "publish_project"
+require_relative "../_projects/systems/capstone/plugins/capstone"
 
 class SystemProjectDistributionTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
@@ -71,6 +72,130 @@ class SystemProjectDistributionTest < Minitest::Test
     end
     File.write(File.join(project, "distribution.json"), manifest)
     project
+  end
+
+  def test_ocs_kit_guides_and_roadmaps_publish_with_stable_routes
+    registry = File.readlines(File.join(ROOT, "_projects/.makeprojects"), chomp: true)
+    assert_includes registry, "systems/ocs-in-a-kit"
+    refute_includes registry, "systems/ocs-in-a-kit:dev"
+    %w[2026-12-04-derivative-construction.md 2026-12-05-business-consulting.md].each do |name|
+      refute File.exist?(File.join(ROOT, "_posts/capstone/OCS-in-a-Kit", name))
+    end
+
+    assert File.file?(File.join(ROOT, "_projects/systems/capstone/posts/OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md"))
+
+    in_workspace do |workspace|
+      project = project_copy(workspace, "ocs-in-a-kit")
+      command("make", "-f", TEMPLATE, "-C", project, "assets", "WORKSPACE_ROOT=#{workspace}")
+      %w[technical-roadmap cost-roadmap handoff-roadmap research-scrum-roadmap].each do |name|
+        assert_equal File.binread(File.join(project, "_includes/#{name}.svg")),
+          File.binread(File.join(workspace, "_includes/projects/ocs-in-a-kit/#{name}.svg"))
+      end
+      %w[business-consulting derivative-construction].each do |name|
+        assert_equal File.binread(File.join(project, "pages/#{name}.md")),
+          File.binread(File.join(workspace, "navigation/projects/ocs-in-a-kit/#{name}.md"))
+      end
+
+      FileUtils.mkdir_p(File.join(workspace, "_layouts"))
+      File.write(File.join(workspace, "_layouts/post.html"), "---\n---\n{{ content }}")
+      ["", "/preview"].each do |baseurl|
+        site = Jekyll::Site.new(Jekyll.configuration(
+          "source" => workspace, "destination" => File.join(workspace, "_site"),
+          "layouts_dir" => File.join(workspace, "_layouts"),
+          "includes_dir" => File.join(workspace, "_includes"),
+          "config" => [], "plugins_dir" => [], "quiet" => true, "baseurl" => baseurl,
+          "liquid" => { "error_mode" => "strict" }
+        ))
+        site.process
+        pages = ["/capstone/ocs-in-a-kit/business-path/", "/capstone/ocs-in-a-kit/construction/"].map do |url|
+          matching = site.pages.select { |page| page.url == url }
+          assert_equal 1, matching.size, url
+          assert matching.first.data["hide"]
+          matching.first
+        end
+        guide = Nokogiri::HTML.fragment(File.read(File.join(site.dest, "capstone/ocs-in-a-kit/business-path/index.html")))
+        assert guide.at_css(%(a[href="#{baseurl}/capstone/ocs-in-a-kit/#business-comparison"]))
+        assert_equal 4, guide.css("svg.ocs-kit-roadmap").size
+        sections = {
+          "the-16-week-project" => ["appendix-project", "technical-roadmap-title"],
+          "design-by-research-and-agile-scrum" => ["appendix-research", "title"],
+          "what-does-independence-mean" => ["appendix-independence", "handoff-roadmap-title"],
+          "what-does-the-technology-cost" => ["appendix-costs", "cost-roadmap-title"]
+        }
+        assert_equal sections.keys, guide.css("h2").map { |heading| heading["id"] }.select { |id| sections.key?(id) }
+        appendix_headings = guide.css("h3").select { |heading| heading.text.match?(/\A[A-D]\. /) }
+        assert_equal ["A. The 16-week project", "B. Research, Scrum, and mentorship",
+          "C. Independence, ownership, and technology options", "D. Technology costs and services"],
+          appendix_headings.map(&:text)
+        sections.each_with_index do |(overview_id, (appendix_id, svg_title)), index|
+          overview = guide.at_css("h2##{overview_id}")
+          refute_nil overview
+          assert_match(/\A#{index + 1}\. /, overview.text)
+          overview_content = overview.xpath("following-sibling::*").take_while { |node| node.name != "h2" }
+          assert overview_content.any? { |node| node.at_css("title##{svg_title}") }
+          assert overview_content.any? { |node| node.at_css(%(a[href="##{appendix_id}"])) }
+          refute overview_content.any? { |node| node.name == "table" }
+          appendix_content = appendix_headings[index].xpath("following-sibling::*").take_while { |node| node.name != "h3" }
+          assert appendix_content.any? { |node| node["id"] == appendix_id || node.at_css("##{appendix_id}") }
+          assert appendix_content.any? { |node| node.at_css(%(a[href="##{overview_id}"])) }
+        end
+        guide.css('a[href^="#"]').each { |link| assert guide.at_css(link["href"]), "missing #{link['href']}" }
+        assert_operator guide.css("table").size, :>=, 4
+        assert_includes guide.text, "Three ways to operate"
+        assert_includes guide.text, "Mentorship and biweekly checkpoints"
+        assert_includes File.read(File.join(site.dest, "capstone/ocs-in-a-kit/construction/index.html")), "Construction strategy"
+      end
+    end
+  end
+
+  def test_capstone_posts_and_legacy_images_publish_from_the_system
+    registry = File.readlines(File.join(ROOT, "_projects/.makeprojects"), chomp: true)
+    assert_includes registry, "systems/capstone"
+    refute_includes registry, "systems/capstone:dev"
+
+    in_workspace do |workspace|
+      project = project_copy(workspace, "capstone")
+      ProjectPublisher.run("publish", project, workspace)
+      {
+        "capstone/nested/example.png" => "image bytes",
+        "jarvis/example.png" => "jarvis image",
+        "presence-system/example.svg" => "presence image",
+        "capstone/capstoneguide.mp4" => "video bytes"
+      }.each do |path, contents|
+        file = File.join(workspace, "images/projects/capstone", path)
+        FileUtils.mkdir_p(File.dirname(file))
+        File.binwrite(file, contents)
+      end
+      site = Jekyll::Site.new(Jekyll.configuration(
+        "source" => workspace, "destination" => File.join(workspace, "_site"),
+        "config" => [], "plugins_dir" => [], "quiet" => true, "future" => true
+      ))
+      site.read
+      Capstone::LegacyImagesGenerator.new.generate(site)
+
+      %w[/capstone/toolchain-trail/ /capstone/jarvis/ /capstone/presence-system/ /capstone/ocs-in-a-kit/].each do |url|
+        assert_equal 1, site.posts.docs.count { |post| post.url == url }, url
+      end
+      assert site.data.dig("projects", "capstone", "jarvis_infograph")
+      {
+        "/images/capstone/nested/example.png" => "image bytes",
+        "/images/jarvis/example.png" => "jarvis image",
+        "/images/presence-system/example.svg" => "presence image",
+        "/assets/capstoneguide.mp4" => "video bytes"
+      }.each do |url, contents|
+        legacy = site.static_files.find { |file| file.is_a?(Capstone::LegacyImage) && file.url == url }
+        refute_nil legacy, url
+        legacy.write(site.dest)
+        assert_equal contents, File.binread(File.join(site.dest, url.delete_prefix("/")))
+      end
+      conflicting = File.join(workspace, "images/capstone/nested/example.png")
+      FileUtils.mkdir_p(File.dirname(conflicting))
+      File.write(conflicting, "different asset")
+      site.reset
+      site.read
+      error = assert_raises(Jekyll::Errors::FatalException) { Capstone::LegacyImagesGenerator.new.generate(site) }
+      assert_includes error.message, "/images/capstone/nested/example.png"
+    end
   end
 
   def test_onboarding_index_replaces_old_page_without_duplicate_permalink
@@ -498,7 +623,7 @@ class SystemProjectDistributionTest < Minitest::Test
         relative = new_paths.map { |path| path.delete_prefix("#{workspace}/") }
         ignored = command("git", "-C", workspace, "check-ignore", "--", *relative).lines.map(&:strip)
         assert_equal relative.sort, ignored.sort, "Every #{name} output uses a generic ignored project root"
-        assert relative.all? { |path| path.match?(%r{\A(?:navigation|_includes|_plugins|_data|_sass|assets/js)/projects/#{name}/}) }
+        assert relative.all? { |path| path.match?(%r{\A(?:navigation|_includes|_plugins|_data|_posts|_sass|assets/js|assets/css)/projects/#{name}/}) }
 
         command("make", "-f", TEMPLATE, "-C", project, "clean", "WORKSPACE_ROOT=#{workspace}")
         new_paths.each { |path| refute File.exist?(path), path }
@@ -635,9 +760,15 @@ class SystemProjectDistributionTest < Minitest::Test
   def test_jekyll_loads_nested_plugins_data_and_pages_without_adding_posts
     in_workspace do |workspace|
       %w[topics capstone].each do |name|
-        ProjectPublisher.run("publish", project_copy(workspace, name), workspace)
+        project = project_copy(workspace, name)
+        if name == "capstone"
+          manifest_path = File.join(project, "distribution.json")
+          manifest = JSON.parse(File.read(manifest_path))
+          manifest["files"].reject! { |entry| entry["source"] == "posts" }
+          File.write(manifest_path, JSON.generate(manifest))
+        end
+        ProjectPublisher.run("publish", project, workspace)
       end
-      FileUtils.cp(File.join(ROOT, "_includes/capstone-games.html"), File.join(workspace, "_includes"))
       FileUtils.mkdir_p(File.join(workspace, "_layouts"))
       File.write(File.join(workspace, "_layouts/opencs.html"), "<main>{{ content }}</main>")
       FileUtils.mkdir_p(File.join(workspace, "_posts"))
