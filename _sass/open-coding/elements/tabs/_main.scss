@@ -44,6 +44,12 @@
   &.active.border-blue-500 {
     border-color: var(--pref-accent-color);
   }
+
+  // A tab list with role="tab" marks the selected tab with aria-selected.
+  &[aria-selected="true"] {
+    color: var(--pref-accent-color);
+    border-color: var(--pref-accent-color);
+  }
 }
 
 // Card tabs: taller, spaced tabs.

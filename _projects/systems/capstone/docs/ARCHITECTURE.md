@@ -42,9 +42,12 @@ Create/Edit UI was removed: its create path stored only in `sessionStorage` and
 the edit form had no persistence path, so neither was a source of published
 project data.
 
-The project owns the landing-page source, generator, include, JavaScript and
-SCSS. Distribution publishes generated copies; edit only files under
-`_projects/systems/capstone/`.
+The project owns its posts, data, landing page, generator, includes, JavaScript,
+SCSS and project images. Distribution publishes generated copies; edit the
+sources under `_projects/systems/capstone/`. Posts remain Jekyll posts and keep
+their permalinks. The generator also publishes the prior image URLs. Two logos
+used by independent lessons remain shared site assets. The system is not in the
+default dev set; opt in with `make dev systems/capstone`.
 
 ## Team chat
 

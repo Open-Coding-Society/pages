@@ -35,3 +35,76 @@ $progress-track: color-mix(in srgb, var(--pref-text-color) 14%, var(--panel));
     background: var(--pref-accent-color);
   }
 }
+
+// Rows that each end in a bar: a name, a value at the end, an optional muted line, then an
+// ocs__progress across the row, such as lessons by how much is graded. A row that opens
+// something is a <button class="ocs__bar-row"> and takes the accent tint when hovered.
+// Write the name as <strong>, the value as <b> and the line as <em>: preset themes recolor
+// span and div. --scroll keeps a long list inside its card.
+.ocs__bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &--scroll {
+    max-height: 24rem;
+    overflow-y: auto;
+  }
+}
+
+.ocs__bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.2rem 0.75rem;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: $radius-xs;
+  background: transparent;
+  color: var(--pref-text-color);
+  font: inherit;
+  text-align: left;
+
+  > .ocs__progress {
+    grid-column: 1 / -1;
+  }
+}
+
+button.ocs__bar-row {
+  cursor: pointer;
+
+  &:hover {
+    @include accent-tint(12%);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--pref-accent-color);
+    outline-offset: -2px;
+  }
+}
+
+.ocs__bar-name {
+  @extend .ocs__truncate;
+  font-weight: 600;
+}
+
+.ocs__bar-value {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ocs__bar-meta {
+  grid-column: 1 / -1;
+  color: var(--text-muted);
+  font-size: 0.85em;
+  font-style: normal;
+
+  &:empty {
+    display: none;
+  }
+}

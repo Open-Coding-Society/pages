@@ -2,196 +2,99 @@
   width: 100%;
 }
 
-.creator-workspace {
+// Filtering can make the page shorter than the window; keeping the scrollbar's space
+// stops the whole page from widening and shifting when the scrollbar goes away.
+html:has(.ocs__submissions-page) {
+  scrollbar-gutter: stable;
+}
+
+// Teacher Dashboard (_includes/submissions/creator-dashboard.html). It is built from OCS
+// elements: ocs__links rows, ocs__combobox, ocs__popover, ocs__bar-list and theme variables.
+// This only lays out what is the dashboard's own: the page padding, the search box that grows
+// in its row, the Advanced filters' fields and the Analytics cards.
+.teacher-dashboard {
   padding: 1.5rem;
   color: var(--pref-text-color);
+
+  // OCS stacks and links set display, which would otherwise beat the hidden attribute.
+  [hidden] {
+    display: none !important;
+  }
 }
 
-.creator-workspace__header,
-.creator-workspace__section-heading,
-.creator-results-bar,
-.creator-pagination {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
+// The search box in the filter bar takes the room the other controls leave.
+.teacher-dashboard__search.ocs__input {
+  flex: 1 1 14rem;
+  width: auto;
 }
 
-.creator-workspace__header {
-  padding-bottom: 1.5rem;
-  border-bottom: 1px solid var(--ui-border);
+.teacher-dashboard__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
 }
 
-.creator-workspace .creator-workspace__eyebrow,
-.creator-filter > span {
-  @include kicker(0.75rem);
-  color: var(--pref-accent-color);
-}
-
-.creator-workspace__eyebrow,
-.creator-workspace h2,
-.creator-workspace h3,
-.creator-workspace p {
+// Analytics: totals, then cards of ocs__bar-list rows.
+// The totals stay two or three to a row on phones, where ocs__stats would stack them.
+.teacher-dashboard .ocs__stats {
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
   margin-top: 0;
 }
 
-.creator-workspace h2 {
-  margin-bottom: 0.35rem;
-  font-size: clamp(1.4rem, 2vw, 1.8rem);
-}
-
-.creator-workspace h3 {
-  margin-bottom: 0.25rem;
-  font-size: 1.05rem;
-}
-
-.creator-workspace__header p,
-.creator-workspace__section-heading p,
-.creator-workspace__summary,
-.creator-results-bar p {
-  margin-bottom: 0;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
-
-.creator-workspace__summary {
-  white-space: nowrap;
-}
-
-.creator-workspace__section {
-  padding: 1.75rem 0;
-  border-bottom: 1px solid var(--ui-border);
-}
-
-.creator-workspace__loading,
-.creator-workspace__error,
-.creator-workspace__empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  min-height: 10rem;
-  color: var(--text-muted);
-}
-
-.creator-workspace [hidden] {
-  display: none !important;
-}
-
-.creator-workspace__error {
-  color: var(--priority-p0);
-}
-
-.creator-workspace__spinner {
-  width: 1.25rem;
-  height: 1.25rem;
-  margin: 0;
-  border: 2px solid var(--ui-border);
-  border-top-color: var(--pref-accent-color);
-}
-
-.creator-workspace__table-scroll {
-  margin-top: 1rem;
-}
-
-.creator-workspace .ocs__table {
-  min-width: 920px;
-}
-
-.creator-assignment-link {
-  color: var(--pref-accent-color);
-  font-weight: 650;
-  text-decoration: none;
-  text-underline-offset: 0.18em;
-}
-
-.creator-assignment-link:hover,
-.creator-assignment-link:focus-visible {
-  color: var(--pref-accent-color);
-  text-decoration: underline;
-}
-
-.creator-assignment-count {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--pref-accent-color);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.creator-assignment-count:focus-visible {
-  outline: 2px solid var(--pref-accent-color);
-  outline-offset: 2px;
-}
-
-.creator-course-list {
-  white-space: nowrap;
-}
-
-.creator-muted,
-.creator-student-uid {
-  color: var(--text-muted);
-}
-
-.creator-student-uid {
-  display: block;
-  margin-top: 0.2rem;
-  font-size: 0.75rem;
-}
-
-.creator-grade-input {
-  min-width: 5rem;
-}
-
-.creator-feedback-input {
-  min-width: 11rem;
-  min-height: 4.5rem;
-  resize: vertical;
-}
-
-.creator-grade-status {
-  display: block;
-  margin-top: 0.25rem;
-  color: var(--text-muted);
-  font-size: 0.75rem;
-}
-
-.creator-filters {
+.teacher-dashboard__analytics {
   display: grid;
-  grid-template-columns: minmax(10rem, 0.8fr) minmax(10rem, 0.8fr) minmax(13rem, 1.2fr) minmax(14rem, 1.4fr) minmax(10rem, 0.8fr) auto;
-  gap: 0.75rem;
-  align-items: end;
-  margin-top: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  align-items: start;
+  gap: 1rem;
 }
 
-.creator-filter {
+.teacher-dashboard__analytics-card {
+  min-width: 0;
+}
+
+// The lessons waiting to be graded are what a teacher acts on, so they get the full width.
+.teacher-dashboard__analytics-card--wide {
+  grid-column: 1 / -1;
+}
+
+.teacher-dashboard__analytics-head {
   display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.creator-filter input,
-.creator-filter select {
-  width: 100%;
-  min-height: 2.6rem;
-}
-
-.creator-results-bar {
-  min-height: 2.75rem;
-  padding-top: 1rem;
-}
-
-.creator-pagination {
-  justify-content: flex-end;
+  flex-wrap: wrap;
   align-items: center;
-  padding-top: 1rem;
+  justify-content: space-between;
+  gap: 0.5rem;
+
+  > .ocs__section-title {
+    margin: 0;
+  }
+
+  > .ocs__input {
+    flex: 0 1 12rem;
+    width: auto;
+  }
 }
 
-.creator-pagination span {
+.teacher-dashboard__headline {
+  margin: 0;
   color: var(--text-muted);
-  font-size: 0.875rem;
+
+  > b {
+    margin-right: 0.25rem;
+    color: var(--pref-text-color);
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+}
+
+.teacher-dashboard__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  color: var(--text-muted);
+  list-style: none;
 }
 
 .ocs__admin-submissions {
@@ -562,24 +465,18 @@
 }
 
 @media (max-width: 1024px) {
-  .creator-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .ocs__admin-submissions-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 640px) {
-  .creator-workspace {
+  .teacher-dashboard {
     padding: 1rem 0.25rem;
   }
 
-  .creator-workspace__header,
-  .creator-workspace__section-heading {
-    align-items: flex-start;
-    flex-direction: column;
+  .teacher-dashboard__analytics {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .ocs__admin-submissions {
@@ -624,22 +521,5 @@
 
   .edit-modal-actions .ocs__btn {
     width: 100%;
-  }
-
-  .creator-filters {
-    grid-template-columns: 1fr;
-  }
-
-  .creator-filters__clear {
-    width: 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .creator-workspace__spinner,
-  .creator-filters__clear,
-  .creator-pagination button {
-    animation: none;
-    transition: none;
   }
 }
