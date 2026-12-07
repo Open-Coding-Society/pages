@@ -1,7 +1,7 @@
 // The call itself: shared screens across the top, then one cell per person: two big cells a row
-// while the call is small, the grammar's card grid once it grows, and one column on a phone. Each person keeps the same cell and <video> while the call
-// goes on; render() only attaches a track that changed and moves cells whose order changed, so
-// nothing that is playing gets rebuilt.
+// while the call is small, the grammar's card grid once it grows, and one column on a phone. Each
+// person keeps the same cell and <video> while the call goes on; render() only sets a stream that
+// changed and moves cells whose order changed, so nothing that is playing gets rebuilt.
 import { CallDom } from './call-dom.js';
 import { CallModel } from './call-model.js';
 
@@ -26,9 +26,7 @@ export class CallStage {
     this.grid.classList.toggle('ocs__grid--card', !small);
     const present = new Set(people.map((person) => person.identity));
     [...this.cells.keys()].filter((identity) => !present.has(identity)).forEach((identity) => this.dropCell(identity));
-    // While you're paused nothing reaches you, so others show as initials instead of frozen video.
-    const shown = snapshot.paused ? people.map((person) => (person.isSelf ? person : { ...person, camera: null })) : people;
-    shown.forEach((person) => this.updateCell(this.cells.get(person.identity) ?? this.makeCell(person), person));
+    people.forEach((person) => this.updateCell(this.cells.get(person.identity) ?? this.makeCell(person), person));
     const order = people.map((person) => this.cells.get(person.identity).cell);
     if (order.some((cell, index) => this.grid.childNodes[index] !== cell)) order.forEach((cell) => this.grid.appendChild(cell));
   }
@@ -46,16 +44,15 @@ export class CallStage {
     const name = CallDom.el('strong');
     const pills = CallDom.el('p', 'ocs__links');
     cell.append(media, name, pills);
-    const parts = { cell, media, name, pills, video: CallDom.video(person.name), track: null, avatar: null, avatarName: null };
+    const parts = { cell, media, name, pills, video: CallDom.video(person.name), stream: null, avatar: null, avatarName: null };
     this.cells.set(person.identity, parts);
     return parts;
   }
 
   updateCell(parts, person) {
-    if (parts.track !== person.camera) {
-      parts.track?.detach(parts.video);
-      person.camera?.attach(parts.video);
-      parts.track = person.camera;
+    if (parts.stream !== person.camera) {
+      parts.video.srcObject = person.camera;
+      parts.stream = person.camera;
     }
     if (parts.avatarName !== person.name) {
       parts.avatar = CallDom.avatar(person.name);
@@ -64,7 +61,7 @@ export class CallStage {
     }
     const shown = person.camera ? parts.video : parts.avatar;
     if (parts.media.firstChild !== shown) parts.media.replaceChildren(shown);
-    parts.name.textContent = person.isSelf ? `${person.name} (${this.t.you})` : person.name;
+    parts.name.textContent = CallModel.nameOf(person, this.strings);
     // An empty row would still take a gap, and ocs__links sets display, which beats [hidden].
     const pills = this.pillsFor(person);
     parts.pills.replaceChildren(...pills);
@@ -73,16 +70,15 @@ export class CallStage {
   }
 
   pillsFor(person) {
-    const pills = CallModel.roleLabels(person.metadata, this.strings).map((label) => CallDom.pill(label));
-    if (person.paused) pills.push(CallDom.pill(this.t.paused, 'warn'));
-    else if (person.speaking) pills.push(CallDom.pill(this.t.speaking, 'good'));
+    const pills = CallModel.roleLabels(person.roles, this.strings).map((label) => CallDom.pill(label));
+    if (person.speaking) pills.push(CallDom.pill(this.t.speaking, 'good'));
     else if (!person.micOn) pills.push(CallDom.pill(this.t.muted, 'neutral'));
     return pills;
   }
 
   dropCell(identity) {
     const parts = this.cells.get(identity);
-    parts.track?.detach(parts.video);
+    parts.video.srcObject = null;
     parts.cell.remove();
     this.cells.delete(identity);
   }
@@ -99,20 +95,19 @@ export class CallStage {
         const video = CallDom.video(label);
         figure.append(video, CallDom.el('p', 'ocs__text', { text: label }));
         this.screens.appendChild(figure);
-        parts = { figure, video, track: null };
+        parts = { figure, video, stream: null };
         this.shared.set(screen.identity, parts);
       }
-      if (parts.track !== screen.track) {
-        parts.track?.detach(parts.video);
-        screen.track.attach(parts.video);
-        parts.track = screen.track;
+      if (parts.stream !== screen.stream) {
+        parts.video.srcObject = screen.stream;
+        parts.stream = screen.stream;
       }
     });
   }
 
   dropScreen(identity) {
     const parts = this.shared.get(identity);
-    parts.track?.detach(parts.video);
+    parts.video.srcObject = null;
     parts.figure.remove();
     this.shared.delete(identity);
   }

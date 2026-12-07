@@ -1,20 +1,27 @@
 // The step before a call: a preview of your camera, Mic and Camera toggles, and Join. The lobby
 // owns the camera and microphone until a join works; then the room takes them (handOver). While
-// someone waits for a teacher, the preview stays and the lobby says why.
+// someone waits for a teacher, or for a teacher to resume them, the preview stays and the lobby
+// says why.
 import { CallDom } from './call-dom.js';
+import { CallModel } from './call-model.js';
 
 const MIC_ICONS = ['fa-microphone', 'fa-microphone-slash'];
 const CAMERA_ICONS = ['fa-video', 'fa-video-slash'];
 
-/** The lobby card: new CallLobby({...}), then await lobby.start(). */
+/**
+ * The lobby card: new CallLobby({...}), then await lobby.start(). devices is the browser's
+ * navigator.mediaDevices; wants ({audio, video}) overrides what the purpose turns on, so someone
+ * sent back from a call finds their camera and microphone as they had them.
+ */
 export class CallLobby {
-  constructor({ root, strings, livekit, purpose, onJoin }) {
+  constructor({ root, strings, devices, purpose, wants = null, onJoin }) {
     this.t = strings.text;
-    this.livekit = livekit;
+    this.devices = devices;
     this.onJoin = onJoin;
     this.audio = null;
     this.video = null;
-    this.wants = { audio: true, video: purpose.camera };
+    this.videoStream = null; // the camera's stream, for the preview
+    this.wants = wants ? { audio: Boolean(wants.audio), video: Boolean(wants.video) } : { audio: true, video: purpose.camera };
     this.missing = false; // a device the browser refused or doesn't have
     this.busy = false;
     this.opening = new Set(); // 'audio' or 'video' while the browser is still asked for it
@@ -68,10 +75,11 @@ export class CallLobby {
 
   /** The room now owns the tracks: the lobby won't stop them. */
   handOver() {
-    this.previewTrack?.detach(this.preview);
+    this.preview.srcObject = null;
     this.previewTrack = null;
     this.audio = null;
     this.video = null;
+    this.videoStream = null;
   }
 
   /** Says why the lobby is still here: waiting, or Spring couldn't hand out a token. */
@@ -92,7 +100,7 @@ export class CallLobby {
     this.mic.removeEventListener('click', this.onMic);
     this.camera.removeEventListener('click', this.onCamera);
     this.join.removeEventListener('click', this.onJoinClick);
-    this.previewTrack?.detach(this.preview);
+    this.preview.srcObject = null;
     this.audio?.stop();
     this.video?.stop();
     this.audio = null;
@@ -110,14 +118,16 @@ export class CallLobby {
   async request(kind) {
     this.opening.add(kind);
     try {
-      const track = kind === 'audio'
-        ? await this.livekit.createLocalAudioTrack()
-        : await this.livekit.createLocalVideoTrack(this.livekit.VideoPresets ? { resolution: this.livekit.VideoPresets.h540.resolution } : undefined);
+      if (!this.devices) throw new Error('This browser gives the page no camera or microphone');
+      const stream = await this.devices.getUserMedia(kind === 'audio' ? { audio: true } : { video: CallModel.CAMERA });
+      const [track] = kind === 'audio' ? stream.getAudioTracks() : stream.getVideoTracks();
+      if (!track) throw new Error(`The browser gave no ${kind === 'audio' ? 'microphone' : 'camera'}`);
       if (this.destroyed) {
         track.stop(); // the page was left while the browser was still asking
         return;
       }
       this[kind] = track;
+      if (kind === 'video') this.videoStream = stream;
       this.wants[kind] = true;
     } catch (error) {
       // NotAllowedError (refused), NotFoundError (no device) or NotReadableError (in use elsewhere).
@@ -133,7 +143,10 @@ export class CallLobby {
   async toggle(kind) {
     if (this.busy || this.opening.has(kind) || this.destroyed) return;
     if (this[kind]) {
-      if (kind === 'video') this.previewTrack?.detach(this.preview);
+      if (kind === 'video') {
+        this.preview.srcObject = null;
+        this.videoStream = null;
+      }
       this[kind].stop();
       this[kind] = null;
       this.wants[kind] = false;
@@ -156,7 +169,7 @@ export class CallLobby {
     CallDom.setToggle(this.camera, Boolean(this.video), CAMERA_ICONS);
     this.lockToggles();
     if (this.video && this.previewTrack !== this.video) {
-      this.video.attach(this.preview);
+      this.preview.srcObject = this.videoStream;
       this.previewTrack = this.video;
     }
     if (!this.video) this.previewTrack = null;
