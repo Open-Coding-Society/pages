@@ -25,6 +25,35 @@
     {% if page.microblog or page.team_teach and page.assignment %}
     <button id="microblog-toggle-btn" class="ocs__btn small accent document-reader__microblog" type="button" data-reader-microblog data-viewer-action aria-controls="microblog-panel" aria-expanded="false">Microblog</button>
     {% endif %}
+    {%- comment -%}
+      The Help Desk (_projects/systems/help-desk): ask classmates about a part of this lesson, or help someone.
+      Shown only when that project is built and the site runs Spring, as the calendar ticker checks its script.
+    {%- endcomment -%}
+    {%- assign help_desk_script = site.static_files | where: "path", "/assets/js/projects/help-desk/help-desk-start.js" | first %}
+    {%- if help_desk_script and site.spring != false %}
+    <button type="button" class="ocs__btn small accent document-reader__help" data-help-desk-open data-viewer-action
+            data-lesson-url="{{ page.url | escape }}"
+            data-lesson-title="{{ page.title | default: 'This lesson' | escape }}"
+            data-course="{{ page.document_reader.default_course | escape }}"
+            data-assignment="{% if page.assignment %}true{% else %}false{% endif %}"
+            title="Ask classmates for help with this lesson"><i class="fas fa-life-ring" aria-hidden="true"></i> Help <span class="ocs__status-pill ocs__status-pill--good help-desk__count" data-help-desk-count hidden></span></button>
+    <script type="module">
+      import { javaURI, javaWebSocketURI, fetchOptions } from {{ '/assets/js/api/config.js' | relative_url | jsonify }};
+      import { createChatSocket } from {{ '/assets/js/projects/messages/chat-socket.js' | relative_url | jsonify }};
+      import { HelpDeskStart } from {{ '/assets/js/projects/help-desk/help-desk-start.js' | relative_url | jsonify }};
+      const button = document.querySelector('[data-help-desk-open]');
+      if (button) {
+        HelpDeskStart.lessonButton(button, {
+          javaURI,
+          fetchOptions,
+          baseurl: {{ site.baseurl | jsonify }},
+          createSocket: () => createChatSocket(javaWebSocketURI, { onClose: () => {} }),
+          lessonRoot: document.querySelector('[data-reader-main]'),
+          courseSelect: document.querySelector('[data-reader-context]'),
+        });
+      }
+    </script>
+    {%- endif %}
     <p role="status" aria-live="polite" data-reader-status></p>
   </header>
   <div class="document-reader__panes">

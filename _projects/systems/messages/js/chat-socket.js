@@ -1,7 +1,9 @@
 // One STOMP-over-SockJS connection to Spring's /ws-chat: /dm makes one for the page, and
-// each embedded chat (conversation-embed.js) its own. It follows one topic at a time,
-// /topic/dm/{id} or /topic/group/{id}, for the conversation that is open. Sending goes
-// over REST; the socket only receives.
+// each embedded chat (conversation-embed.js) its own. It follows one conversation at a time,
+// /topic/dm/{id} or /topic/group/{id}, for the conversation that is open, and with it that
+// conversation's status topic when it has one (a DM's typing frames come on
+// /topic/dm/{id}/status, never on the message topic). Sending goes over REST; the socket
+// only receives.
 
 // The same cdnjs builds the course chats load, fetched once per page.
 const SOCKJS_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.5.1/sockjs.min.js';
@@ -25,6 +27,7 @@ export function createChatSocket(socketBaseUri, { onClose }) {
   let client = null;
   let transport = null; // the SockJS connection under `client`
   let subscription = null;
+  let statusSubscription = null; // the open conversation's status topic, when it has one
   let connected = false;
   let attempt = 0; // disconnect() moves this on, so a connect() it overtook stops
   let settleAttempt = null; // resolves the connect() in progress
@@ -61,22 +64,21 @@ export function createChatSocket(socketBaseUri, { onClose }) {
         }
         connected = false;
         subscription = null;
+        statusSubscription = null;
         onClose();
       });
     });
   }
 
   function unfollow() {
-    if (!subscription) return;
-    subscription.unsubscribe();
+    subscription?.unsubscribe();
+    statusSubscription?.unsubscribe();
     subscription = null;
+    statusSubscription = null;
   }
 
-  // Replaces the topic being followed. Does nothing while offline.
-  function follow(topic, onEvent) {
-    unfollow();
-    if (!connected) return;
-    subscription = client.subscribe(topic, frame => {
+  function subscribe(topic, onEvent) {
+    return client.subscribe(topic, frame => {
       let event;
       try {
         event = JSON.parse(frame.body);
@@ -86,6 +88,15 @@ export function createChatSocket(socketBaseUri, { onClose }) {
       }
       onEvent(event);
     });
+  }
+
+  // Replaces the conversation being followed: its topic, and its status topic when
+  // `statusTopic` and `onStatus` are given. Does nothing while offline.
+  function follow(topic, onEvent, { statusTopic = null, onStatus = null } = {}) {
+    unfollow();
+    if (!connected) return;
+    subscription = subscribe(topic, onEvent);
+    if (statusTopic && onStatus) statusSubscription = subscribe(statusTopic, onStatus);
   }
 
   function disconnect() {
