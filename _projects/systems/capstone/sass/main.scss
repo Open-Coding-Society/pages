@@ -1,3 +1,10 @@
+@import "open-coding/mixins/panel";
+@import "projects/capstone/infograph";
+@import "projects/capstone/jarvis";
+@import "projects/capstone/presence";
+@import "projects/capstone/jarvis-dashboard";
+@import "projects/capstone/ocs-intelligence";
+
 .capstone-browser {
   &__header { margin-bottom: 1rem; }
   &__courses {

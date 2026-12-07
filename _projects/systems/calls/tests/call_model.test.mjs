@@ -62,6 +62,7 @@ test('each Spring reason has its own words', () => {
   const t = strings.text;
   assert.equal(CallModel.reasonText('WAITING_FOR_SUPERVISOR', strings), t.waiting_supervisor);
   assert.equal(CallModel.reasonText('WAITING_FOR_SECOND_ADULT', strings), t.waiting_second_adult);
+  assert.equal(CallModel.reasonText('PAUSED', strings), t.paused_by_teacher);
   assert.equal(CallModel.reasonText('REMOVED', strings), t.removed);
   assert.equal(CallModel.reasonText('NOT_A_MEMBER', strings), t.not_a_member);
   assert.equal(CallModel.reasonText('CALL_NOT_FOUND', strings), t.not_found);
@@ -76,6 +77,7 @@ test('each Spring reason has its own words', () => {
 test('waiting reasons are the ones the lobby asks again for', () => {
   assert.equal(CallModel.isWaiting('WAITING_FOR_SUPERVISOR'), true);
   assert.equal(CallModel.isWaiting('WAITING_FOR_SECOND_ADULT'), true);
+  assert.equal(CallModel.isWaiting('PAUSED'), true, 'a paused person waits in the lobby too');
   assert.equal(CallModel.isWaiting('REMOVED'), false);
   assert.equal(CallModel.isWaiting(undefined), false);
 });
@@ -87,13 +89,19 @@ test('initials come from the first and last words of a name', () => {
   assert.equal(CallModel.initials(''), '?');
 });
 
-test('role labels come from the token metadata and the data file', () => {
-  assert.deepEqual(CallModel.roleLabels('{"roles":["ROLE_STUDENT","ROLE_TEACHER"]}', strings), ['Teacher']);
-  assert.deepEqual(CallModel.roleLabels('{"roles":["ROLE_MENTOR","ROLE_STUDENT"]}', strings), ['Mentor']);
-  assert.deepEqual(CallModel.roleLabels('not json', strings), []);
-  assert.deepEqual(CallModel.roleLabels('{"roles":"ROLE_TEACHER"}', strings), []);
-  assert.deepEqual(CallModel.roleLabels('', strings), []);
-  assert.deepEqual(CallModel.roleLabels('{"roles":["toString"]}', strings), []);
+test('role labels come from the roles Spring lists, in the data file\'s order', () => {
+  assert.deepEqual(CallModel.roleLabels(['ROLE_STUDENT', 'ROLE_TEACHER'], strings), ['Teacher']);
+  assert.deepEqual(CallModel.roleLabels(['ROLE_MENTOR', 'ROLE_STUDENT'], strings), ['Mentor']);
+  assert.deepEqual(CallModel.roleLabels(['ROLE_MENTOR', 'ROLE_TEACHER'], strings), ['Teacher', 'Mentor']);
+  assert.deepEqual(CallModel.roleLabels('ROLE_TEACHER', strings), []);
+  assert.deepEqual(CallModel.roleLabels(undefined, strings), []);
+  assert.deepEqual(CallModel.roleLabels(['toString'], strings), []);
+});
+
+test('a name says (You) after yours, and just You before Spring has named you', () => {
+  assert.equal(CallModel.nameOf({ name: 'Ada', isSelf: false }, strings), 'Ada');
+  assert.equal(CallModel.nameOf({ name: 'Ada', isSelf: true }, strings), `Ada (${strings.text.you})`);
+  assert.equal(CallModel.nameOf({ name: '', isSelf: true }, strings), strings.text.you);
 });
 
 test('people show in a steady order: everyone by name, you last', () => {
@@ -110,10 +118,4 @@ test('a call title says what the call is for', () => {
   assert.equal(CallModel.title({ contextType: 'GROUP', title: 'Team Turing' }, strings), 'Team Turing');
   assert.equal(CallModel.title({ contextType: 'DM', title: null }, strings), strings.text.dm_title);
   assert.equal(CallModel.title(null, strings), strings.text.page_title);
-});
-
-test('paused means the server took away sending and hearing', () => {
-  assert.equal(CallModel.isPaused({ canPublish: false, canSubscribe: false }), true);
-  assert.equal(CallModel.isPaused({ canPublish: true, canSubscribe: true }), false);
-  assert.equal(CallModel.isPaused(undefined), false);
 });

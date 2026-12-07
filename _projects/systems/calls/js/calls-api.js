@@ -40,22 +40,22 @@ export class CallsApi {
     return this.request('GET', `/${CallsApi.id(id)}`);
   }
 
-  /** A LiveKit join token {url, token, expiresIn, canModerate}: POST /api/calls/{id}/token. */
+  /** A pass into the room on Galène {url, group, token, expiresIn, canModerate}: POST /api/calls/{id}/token. */
   token(id) {
     return this.request('POST', `/${CallsApi.id(id)}/token`);
   }
 
-  /** A moderator cuts someone off until they are resumed. */
+  /** A moderator sends someone to their lobby until they are resumed. */
   pause(id, identity) {
     return this.participant(id, identity, 'pause');
   }
 
-  /** A moderator lets a paused person back in; 409 WAITING_FOR_SUPERVISOR while the rules keep them paused. */
+  /** A moderator lets a paused person back in; 409 WAITING_FOR_SUPERVISOR while the rules would still keep them waiting. */
   resume(id, identity) {
     return this.participant(id, identity, 'resume');
   }
 
-  /** A moderator sends someone out; they get no new token until the call ends. */
+  /** A moderator sends someone out; they get no new pass until the call ends. */
   remove(id, identity) {
     return this.participant(id, identity, 'remove');
   }

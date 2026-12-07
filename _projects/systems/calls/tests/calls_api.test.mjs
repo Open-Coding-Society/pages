@@ -32,13 +32,13 @@ test('a link without a purpose leaves it to Spring', async () => {
 
 test('reading a room and asking for a token use its id', async () => {
   const { api, calls } = apiWith((method, path) => (path.endsWith('/token')
-    ? answer(200, { url: 'ws://localhost:7880', token: 'jwt', expiresIn: 600, canModerate: true })
+    ? answer(200, { url: 'ws://localhost:8443/ws', group: 'ocs/call-7', token: 'pass', expiresIn: 60, canModerate: true })
     : answer(200, ROOM)));
   await api.get(7);
   const token = await api.token(7);
   assert.deepEqual(calls.map((c) => `${c.method} ${c.path}`), ['GET /api/calls/7', 'POST /api/calls/7/token']);
   assert.equal(calls[0].init.body, undefined);
-  assert.deepEqual(token, { url: 'ws://localhost:7880', token: 'jwt', expiresIn: 600, canModerate: true });
+  assert.deepEqual(token, { url: 'ws://localhost:8443/ws', group: 'ocs/call-7', token: 'pass', expiresIn: 60, canModerate: true });
 });
 
 test('a refusal keeps Spring\'s reason and status', async () => {

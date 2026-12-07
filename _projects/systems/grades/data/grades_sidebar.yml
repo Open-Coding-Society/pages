@@ -52,7 +52,8 @@
         - section: my-submissions
           title: My Submissions
         - section: created-assignments
-          title: Assignments You Created
+          title: Teacher Dashboard
+          audience: Teachers & creators
         - section: all-submissions
           title: All Submissions
           audience: Teachers

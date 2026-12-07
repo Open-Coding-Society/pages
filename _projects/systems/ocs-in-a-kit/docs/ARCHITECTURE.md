@@ -1,0 +1,87 @@
+---
+layout: post
+title: OCS-in-a-Kit Architecture
+description: Proposed construction of website, business, and education platforms from Pages.
+categories: [Systems]
+permalink: /systems/ocs-in-a-kit/architecture/
+show_reading_time: false
+---
+
+## View and data source
+
+OCS-in-a-Kit is a system for describing and eventually constructing reusable
+platforms from Pages. Its guides and roadmap diagrams are authored in the
+system project. The [Capstone catalog]({{ '/systems/capstone/architecture/' | relative_url }})
+describes the student project separately; it is not the source of the kit's
+construction tools.
+
+The construction approach is a **proposal**, not an implemented pipeline.
+The current Website planning script prints a read-only list of candidates and
+open work. It does not select files, build a site, or create a repository.
+
+## Proposed products
+
+| Product | Intended use | Intended backend |
+| --- | --- | --- |
+| Website | A static site for an individual or organization | None |
+| Business | An organization's application | Flask, with Spring where explicitly needed |
+| Education | A school or learning community | Flask and Spring, subject to deployment choices |
+
+These are intended boundaries, not claims about existing build outputs. In
+particular, `spring: false` alone does not make Pages backend-free. The
+construction rules must select and verify the required features, dependencies,
+content, and configuration for each product.
+
+## Source-to-organization path
+
+```text
+Pages: shared source, projects, and proposed construction rules
+    |
+    | proposed: select, assemble, and validate source
+    v
+OCS Website / Business / Education derivative repositories
+    |
+    | organization creates and manages its own repository
+    v
+Organization-owned source, configuration, content, and deployment
+```
+
+Pages is the development source for the shared derivatives. The proposed
+constructor would produce a maintainable source tree, not just Jekyll's
+`_site/` output. An organization-owned repository is separate: the
+organization controls its content and decides whether and how to adopt updates.
+The proposed derivative repositories, constructors, update workflow, and
+reconciliation state are not yet implemented.
+
+## Current sources and guides
+
+- The [system README](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/ocs-in-a-kit/README.md)
+  documents the proposed workflow, setup, and read-only planning script.
+- The [construction guide]({{ '/capstone/ocs-in-a-kit/construction/' | relative_url }})
+  explains product boundaries, selection, and outstanding design decisions.
+- The [business guide]({{ '/capstone/ocs-in-a-kit/business-path/' | relative_url }})
+  presents the client journey from student collaboration to organizational
+  independence.
+- The [Capstone project]({{ '/capstone/ocs-in-a-kit/' | relative_url }})
+  presents the student project and its goals.
+
+The guides and roadmap SVGs belong to the kit system; the Capstone project
+post belongs to Capstone. Both systems are excluded from the default dev project
+set. Their architecture documents are still published by `build-system-docs`,
+but the guide and project links require their respective projects to be built.
+For local development, opt in with:
+
+```sh
+make dev systems/ocs-in-a-kit systems/capstone
+```
+
+Previously generated copies can otherwise be stale.
+
+## Next construction work
+
+Define explicit product manifests and replacement files, trace shared
+dependencies, and implement isolated construction and validation before
+publishing any derivative. The first Website build must be checked for
+unintended backend calls and produce a source tree that can build from a clean
+checkout. Any future automated update must validate its result before writing
+to a shared derivative and must not overwrite organization-owned work.
