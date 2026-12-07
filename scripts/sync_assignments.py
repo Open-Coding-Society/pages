@@ -3,8 +3,11 @@
 Core Goals:
   1. Sync pages marked `assignment: true` in their frontmatter to Spring assignments.
   2. Handle bad frontmatter gracefully by issuing warnings and applying default values. It never stops the run.
-  3. A problem with one page (bad data, or Spring rejecting or crashing on it) never fails the job.
-     Only a failed login, where nothing can be synced, exits non-zero.
+  3. A problem with one page (bad data, or Spring rejecting or crashing on it) never stops the run.
+     The job fails (exit 1) only when a `team_teach: true` page was not saved, because Spring then
+     refuses that lesson's feedback while the page still asks students for it; a failed login,
+     where nothing can be synced, exits 2. Every skipped or failed page is listed on the run's
+     summary page ($GITHUB_STEP_SUMMARY), since GitHub shows only the first 10 annotations.
   
 Usage:
     python3 scripts/sync_assignments.py                          # dry run: review only
@@ -401,25 +404,31 @@ def main(argv=None):
             response = client.upsert(assignment)
         except requests.RequestException as error:
             report.fail(f"Could not reach Spring for '{assignment.content_url}': {error}", assignment.path)
+            report.not_saved(assignment)
             continue
         print(f"  {response.status_code} {response.text[:200]}")
         if response.ok:
             report.sent += 1
-        elif SpringClient.is_page_rejection(response.status_code):
+            continue
+        if SpringClient.is_page_rejection(response.status_code):
             report.skip(f"Spring rejected '{assignment.content_url}': {response.text[:200]}", assignment.path)
         else:
             report.fail(
                 f"Spring failed on '{assignment.content_url}': {response.status_code} {response.text[:200]}",
                 assignment.path,
             )
+        report.not_saved(assignment)
 
-    print(report.summary(len(catalog), dry_run=client is None))
+    dry_run = client is None
+    print(report.summary(len(catalog), dry_run=dry_run))
+    write_step_summary(report.markdown(len(catalog), dry_run=dry_run))
     return report.exit_code
 
 
 # ================================================================ 5. Supporting pieces
 
-# ---- reporting: page problems are annotated but never fail the job; only a failed login does
+# ---- reporting: page problems are annotated and listed on the summary page; only an unsaved
+# team-taught page (exit 1) or a failed login (exit 2) fails the job
 
 IN_GITHUB_ACTIONS = os.getenv("GITHUB_ACTIONS") == "true"
 
@@ -438,20 +447,62 @@ def warn(message, path=None):
     annotate("warning", message, path)
 
 
+def display_path(path):
+    """A page path relative to the working directory (the repo root in CI), for people to read."""
+    if path is None:
+        return ""
+    try:
+        return Path(path).resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def markdown_cell(text):
+    """One table cell: a pipe would start a new column and a newline would end the row."""
+    return str(text).replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+
+
+def write_step_summary(text, path=None):
+    """Appends to the GitHub run's summary page; does nothing outside Actions."""
+    path = path or os.getenv("GITHUB_STEP_SUMMARY")
+    if not path:
+        return
+    with open(path, "a", encoding="utf-8") as summary:
+        summary.write(text)
+
+
 class SyncReport:
     def __init__(self):
         self.sent = 0
         self.skipped = 0  # bad page data: frontmatter or a Spring 4xx
         self.failed = 0  # Spring crashed or was unreachable for one page
         self.fatal_error = None  # nothing could be synced, e.g. login failed
+        self.problems = []  # (outcome, message, path) for every skipped or failed page
+        self.unsaved_team_teach = []  # (contentUrl, path): Spring refuses their lesson feedback
 
     def skip(self, message, path=None):
         self.skipped += 1
+        self.problems.append(("Skipped", message, path))
         warn(f"Skipped: {message}", path)
 
     def fail(self, message, path=None):
         self.failed += 1
+        self.problems.append(("Failed", message, path))
         annotate("error", message, path)
+
+    def not_saved(self, assignment):
+        """Called after Spring skipped or failed a page. Only a team-taught page fails the job:
+        Spring keeps refusing its feedback ("This lesson doesn't collect lesson feedback.")
+        until its teamTeach flag is saved, while the page still asks every student for it."""
+        if not assignment.team_teach:
+            return
+        self.unsaved_team_teach.append((assignment.content_url, assignment.path))
+        annotate(
+            "error",
+            f"Team-taught lesson '{assignment.content_url}' was not saved in Spring, so Spring refuses "
+            "its lesson feedback. Fix the problem reported for it and re-run this workflow.",
+            assignment.path,
+        )
 
     def fatal(self, message):
         self.fatal_error = message
@@ -463,9 +514,33 @@ class SyncReport:
                     "Spring's own rejections and failures only appear in a production run.")
         return f"Done: {total} assignments, {self.sent} sent, {self.skipped} skipped, {self.failed} failed."
 
+    def markdown(self, total, dry_run=False):
+        """The run's summary page: every problem, with no annotation limit."""
+        lines = ["## Assignment sync", "", self.summary(total, dry_run=dry_run), ""]
+        if self.unsaved_team_teach:
+            lines += [
+                "### Team-taught lessons not saved in Spring",
+                "",
+                "Spring refuses lesson feedback on these lessons until they sync. "
+                "Fix the problem listed for each one below, then re-run this workflow.",
+                "",
+            ]
+            lines += [f"- `{url}` ({display_path(path)})" for url, path in self.unsaved_team_teach]
+            lines.append("")
+        if self.problems:
+            lines += ["### Pages not saved", "", "| Outcome | Page | Problem |", "| --- | --- | --- |"]
+            lines += [
+                f"| {outcome} | {markdown_cell(display_path(path))} | {markdown_cell(message)} |"
+                for outcome, message, path in self.problems
+            ]
+            lines.append("")
+        return "\n".join(lines) + "\n"
+
     @property
     def exit_code(self):
-        return 2 if self.fatal_error else 0
+        if self.fatal_error:
+            return 2
+        return 1 if self.unsaved_team_teach else 0
 
 
 # ---- reading pages
