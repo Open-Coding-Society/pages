@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../_projects/games/cs-pathway/levels/StationVerificationTrial.js', import.meta.url), 'utf8');
+const levelSource = readFileSync(new URL('../_projects/games/cs-pathway/levels/GameLevelCsPath4Toolchain.js', import.meta.url), 'utf8');
+const styles = readFileSync(new URL('../_projects/games/cs-pathway/sass/setup-check.scss', import.meta.url), 'utf8');
+const styleEntry = readFileSync(new URL('../_projects/games/cs-pathway/sass/main.scss', import.meta.url), 'utf8');
 
 test('the pairing code is offered only after the Mission Briefing', () => {
   const gate = source.indexOf('id="svt-briefing-gate"');
@@ -24,4 +27,25 @@ test('the briefing shows one complete instruction step at a time', () => {
   assert.match(source, /STEP \$\{current\} OF \$\{total\}/);
   assert.match(source, /const commands = Array\.isArray\(step\?\.commands\) \? step\.commands\.join\(' '\) : ''/);
   assert.match(source, /return this\._escape\(step\.text\) \+ \(step\.commands \|\| \[\]\)\.map\(\(command\) => this\._commandRow\(command\)\)\.join\(''\)/);
+});
+
+test('Toolchain Trail popup styles use the shared setup-check SCSS', () => {
+  assert.doesNotMatch(source, /<style>/);
+  assert.match(source, /class="cs-pathway-mac-check__progress"/);
+  assert.match(source, /class="cs-pathway-mac-check__step"/);
+  assert.match(styles, /\.svt-overlay\s*\{/);
+  assert.match(styles, /\.cs-pathway-mac-check__progress,/);
+  assert.match(styleEntry, /@import "setup-check";/);
+});
+
+test('Toolchain Trail level overlays use SCSS classes instead of embedded styles', () => {
+  assert.doesNotMatch(levelSource, /style\.cssText|style="/);
+  assert.doesNotMatch(levelSource, /_ensureFailureStyles|createElement\('style'\)/);
+  for (const className of [
+    'tt-os-picker', 'tt-reset-modal', 'tt-modal-card', 'tt-loading-overlay',
+    'tt-fail-banner--floating', 'tt-fail-banner--panel', 'tt-preview-banner',
+    'tt-lock-overlay', 'tt-barrier-debug',
+  ]) {
+    assert.match(styles, new RegExp(`\\.${className}\\b`), `${className} needs a SCSS rule`);
+  }
 });

@@ -1152,38 +1152,22 @@ class GameLevelCsPath4Toolchain {
       if (!forceShow && this.selectedOS) return;
 
       const overlay = document.createElement('div');
-      overlay.style.cssText = [
-        'position:fixed', 'inset:0', 'z-index:100060',
-        'background:rgba(0,0,0,0.78)',
-        'display:flex', 'align-items:center', 'justify-content:center',
-      ].join(';');
-
-      const optionBtnStyle = [
-        'display:block', 'width:100%', 'padding:10px 0',
-        'border-radius:6px', 'border:1px solid #38bdf8',
-        'background:#0b1026', 'color:#dbeafe',
-        'font-family:"Courier New",monospace', 'font-size:0.92em',
-        'cursor:pointer',
-      ].join(';');
+      overlay.className = 'tt-modal-overlay tt-os-picker';
 
       const box = document.createElement('div');
-      box.style.cssText = [
-        'background:#04060f', 'border:1.5px solid #38bdf8', 'padding:26px 30px',
-        'border-radius:10px', 'font-family:"Courier New",monospace', 'color:#dbeafe',
-        'max-width:380px', 'width:90%', 'box-sizing:border-box',
-      ].join(';');
+      box.className = 'tt-modal-card';
 
       const optionButtonsHtml = OS_OPTIONS.map((opt) => `
-        <button class="tt-os-option" data-os="${opt.id}" style="${optionBtnStyle}">${opt.label}</button>
+        <button class="tt-os-option" data-os="${opt.id}">${opt.label}</button>
       `).join('');
 
       box.innerHTML = `
-        <div style="font-size:1.05em;font-weight:bold;margin-bottom:10px;">Choose Your Operating System</div>
-        <div style="font-size:0.86em;line-height:1.6;margin-bottom:18px;">
+        <div class="tt-modal-title">Choose Your Operating System</div>
+        <div class="tt-modal-description">
           The Toolchain Trail has you run real terminal commands. Pick the
           system you're working on so each station shows the right steps.
         </div>
-        <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="tt-modal-options">
           ${optionButtonsHtml}
         </div>`;
 
@@ -1210,37 +1194,22 @@ class GameLevelCsPath4Toolchain {
      */
     this._showResetModal = function () {
       const overlay = document.createElement('div');
-      overlay.style.cssText = [
-        'position:fixed', 'inset:0', 'z-index:99999',
-        'background:rgba(0,0,0,0.72)',
-        'display:flex', 'align-items:center', 'justify-content:center',
-      ].join(';');
-
-      const btnBase = [
-        'display:block', 'width:100%', 'padding:10px 0',
-        'border-radius:6px', 'border:1px solid #38bdf8',
-        'font-family:"Courier New",monospace', 'font-size:0.92em',
-        'cursor:pointer',
-      ].join(';');
+      overlay.className = 'tt-modal-overlay tt-reset-modal';
 
       const box = document.createElement('div');
-      box.style.cssText = [
-        'background:#04060f', 'border:1.5px solid #38bdf8', 'padding:26px 30px',
-        'border-radius:10px', 'font-family:"Courier New",monospace', 'color:#dbeafe',
-        'max-width:380px', 'width:90%', 'box-sizing:border-box',
-      ].join(';');
+      box.className = 'tt-modal-card';
 
       box.innerHTML = `
-        <div style="font-size:1.05em;font-weight:bold;margin-bottom:10px;">🔄 Reset Toolchain Trail</div>
-        <div style="font-size:0.86em;line-height:1.6;margin-bottom:18px;">
+        <div class="tt-modal-title">🔄 Reset Toolchain Trail</div>
+        <div class="tt-modal-description">
           This clears your progress on this level's 7 stations only.
           Identity Forge, Wayfinding World, and Mission Tools are untouched.
         </div>
-        <div style="display:flex;flex-direction:column;gap:10px;">
-          <button id="tt-reset-confirm" style="${btnBase}background:#3d0000;color:#fca5a5;border-color:#fca5a5;">
+        <div class="tt-modal-options">
+          <button id="tt-reset-confirm" class="tt-modal-option tt-modal-option--danger">
             Reset This Level
           </button>
-          <button id="tt-reset-cancel" style="${btnBase}background:transparent;color:#94a3b8;border-color:#334155;">
+          <button id="tt-reset-cancel" class="tt-modal-option tt-modal-option--quiet">
             Cancel
           </button>
         </div>`;
@@ -1268,13 +1237,7 @@ class GameLevelCsPath4Toolchain {
   _showLoading(message) {
     if (this._loadingOverlay) return;
     const overlay = document.createElement('div');
-    overlay.style.cssText = `
-      position: fixed; inset: 0; z-index: 100050;
-      background: radial-gradient(circle at 50% 40%, rgba(20,10,50,0.96), rgba(2,2,10,0.98));
-      display: flex; align-items: center; justify-content: center;
-      color: #93c5fd; font-family: "Courier New", monospace; font-size: 14px;
-      letter-spacing: 1px;
-    `;
+    overlay.className = 'tt-loading-overlay';
     overlay.textContent = message;
     document.body.appendChild(overlay);
     this._loadingOverlay = overlay;
@@ -1524,7 +1487,8 @@ class GameLevelCsPath4Toolchain {
     const canvas = document.createElement('canvas');
     canvas.width = gameEnv.innerWidth;
     canvas.height = gameEnv.innerHeight;
-    canvas.style.cssText = `position:absolute;left:0;top:${gameEnv.top || 0}px;pointer-events:none;z-index:15;`;
+    canvas.className = 'tt-barrier-debug';
+    canvas.style.top = `${gameEnv.top || 0}px`;
     (gameEnv.container || document.body).appendChild(canvas);
     const ctx = canvas.getContext('2d');
     ctx.strokeStyle = '#ff3b6b'; ctx.lineWidth = 4; ctx.lineCap = 'round';
@@ -1677,46 +1641,14 @@ class GameLevelCsPath4Toolchain {
     }
   }
 
-  _ensureFailureStyles() {
-    if (document.getElementById('tt-failure-style')) return;
-    const style = document.createElement('style');
-    style.id = 'tt-failure-style';
-    style.textContent = `
-      @keyframes tt-fail-pulse {
-        0%, 100% { box-shadow: 0 0 18px 4px rgba(255,23,68,0.7); }
-        50% { box-shadow: 0 0 46px 14px rgba(255,23,68,1); }
-      }
-      @keyframes tt-lock-throb {
-        0%, 100% { transform: translate(-50%, -50%) scale(1); }
-        50% { transform: translate(-50%, -50%) scale(1.12); }
-      }
-      .tt-fail-banner { animation: tt-fail-pulse 1.1s ease-in-out infinite; }
-      .tt-lock-overlay { animation: tt-lock-throb 1.4s ease-in-out infinite; }
-      @media (prefers-reduced-motion: reduce) {
-        .tt-fail-banner, .tt-lock-overlay { animation: none; }
-      }
-    `;
-    document.head.appendChild(style);
-  }
-
   _showFailureBanner() {
     const station = this._stationById?.[this.failureState?.stationId];
     if (!station) return;
-    this._ensureFailureStyles();
 
     if (!this._failureBannerEl) {
       const el = document.createElement('div');
-      el.className = 'tt-fail-banner';
+      el.className = 'tt-fail-banner tt-fail-banner--floating';
       el.setAttribute('role', 'alert');
-      el.style.cssText = `
-        position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
-        z-index: 100030; pointer-events: none;
-        width: 320px; box-sizing: border-box;
-        background: linear-gradient(180deg, #ff1744 0%, #b00020 100%);
-        border: 2px solid #ffcdd2; border-radius: 8px;
-        color: #ffffff; font-family: "Courier New", monospace;
-        font-size: 11px; padding: 8px 12px; text-align: center; line-height: 1.35;
-      `;
       document.body.appendChild(el);
       this._failureBannerEl = el;
       this._playSiren();
@@ -1727,30 +1659,26 @@ class GameLevelCsPath4Toolchain {
 
     const title = document.createElement('div');
     title.textContent = '⚠ TERMINAL ERROR DETECTED ⚠';
-    title.style.cssText = 'font-size:1.25em;font-weight:900;letter-spacing:0.5px;margin-bottom:3px;';
+    title.className = 'tt-fail-banner__title';
 
     const where = document.createElement('div');
     where.textContent = this.failureState.source === 'setup-report'
       ? `Your Terminal setup check FAILED (charged to ${station.icon} ${station.name}):`
       : `Your pasted output at ${station.icon} ${station.name} shows a command failed:`;
-    where.style.cssText = 'font-size:0.95em;';
+    where.className = 'tt-fail-banner__where';
 
     // textContent (not innerHTML) because this is student-pasted text.
     const errLine = document.createElement('code');
     errLine.textContent = this.failureState.line || '(error output)';
-    errLine.style.cssText = `
-      display:block;margin:5px auto;padding:3px 6px;max-width:100%;
-      background:rgba(0,0,0,0.45);border-radius:4px;color:#ffeb3b;
-      font-size:0.9em;overflow-wrap:anywhere;
-    `;
+    errLine.className = 'tt-fail-banner__error';
 
     const grade = document.createElement('div');
     grade.textContent = `ALL OTHER STATIONS ARE LOCKED. If you don't fix this, you will get a ${FAILURE_GRADE} and FAIL.`;
-    grade.style.cssText = 'font-size:1.05em;font-weight:900;margin-top:2px;';
+    grade.className = 'tt-fail-banner__grade';
 
     const fix = document.createElement('div');
     fix.textContent = `Reopen ${station.name}, fix the error, and paste a clean output to unlock the trail.`;
-    fix.style.cssText = 'font-size:0.9em;margin-top:3px;opacity:0.95;';
+    fix.className = 'tt-fail-banner__fix';
 
     el.append(title, where, errLine, grade, fix);
     this._positionFailureBanner();
@@ -1800,18 +1728,9 @@ class GameLevelCsPath4Toolchain {
   _showPreviewBanner(message) {
     this._hidePreviewBanner();
     const el = document.createElement('div');
+    el.className = 'tt-preview-banner';
     el.setAttribute('role', 'status');
     el.textContent = message;
-    el.style.cssText = `
-      position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
-      z-index: 2147483000; pointer-events: none;
-      width: min(460px, calc(100vw - 32px)); box-sizing: border-box;
-      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
-      border: 2px solid #fef3c7; border-radius: 8px;
-      color: #1f1300; font-family: "Courier New", monospace;
-      font-size: 13px; font-weight: 900; line-height: 1.4; text-align: center;
-      padding: 10px 16px;
-    `;
     document.body.appendChild(el);
     this._previewBannerEl = el;
   }
@@ -1840,34 +1759,18 @@ class GameLevelCsPath4Toolchain {
     // even after leaving and re-entering the panel or refreshing the page.
     // A new failure starts with a fresh failureState, so it shows again.
     if (this.failureState.panelAlertDismissed) return;
-    this._ensureFailureStyles();
     this._hidePanelFailureAlert();
 
     const el = document.createElement('div');
-    el.className = 'tt-fail-banner';
+    el.className = 'tt-fail-banner tt-fail-banner--panel';
     el.setAttribute('role', 'alertdialog');
     el.setAttribute('aria-live', 'assertive');
-    el.style.cssText = `
-      position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
-      z-index: 2147483000;
-      width: min(420px, calc(100vw - 32px)); box-sizing: border-box;
-      background: linear-gradient(180deg, #ff1744 0%, #b00020 100%);
-      border: 2px solid #ffcdd2; border-radius: 8px;
-      color: #ffffff; font-family: "Courier New", monospace;
-      font-size: 13px; line-height: 1.4; text-align: center;
-      padding: 12px 40px 12px 16px;
-    `;
 
     const close = document.createElement('button');
     close.type = 'button';
     close.textContent = '✕';
     close.setAttribute('aria-label', 'Close failure alert');
-    close.style.cssText = `
-      position: absolute; top: 6px; right: 8px;
-      width: 28px; height: 28px; border-radius: 50%;
-      border: 1px solid #ffcdd2; background: rgba(0,0,0,0.35);
-      color: #ffffff; font-size: 14px; line-height: 1; cursor: pointer;
-    `;
+    close.className = 'tt-fail-banner__close';
     close.onclick = () => {
       if (this.failureState) {
         this.failureState.panelAlertDismissed = true;
@@ -1878,7 +1781,7 @@ class GameLevelCsPath4Toolchain {
 
     const title = document.createElement('div');
     title.textContent = '⚠ A COMMAND FAILED ⚠';
-    title.style.cssText = 'font-size:1.2em;font-weight:900;margin-bottom:4px;';
+    title.className = 'tt-fail-banner__title';
 
     const where = document.createElement('div');
     where.textContent = this.failureState.source === 'setup-report'
@@ -1888,15 +1791,11 @@ class GameLevelCsPath4Toolchain {
     // textContent (not innerHTML): this is student-pasted text.
     const errLine = document.createElement('code');
     errLine.textContent = this.failureState.line || '(error output)';
-    errLine.style.cssText = `
-      display:block;margin:6px auto;padding:4px 8px;
-      background:rgba(0,0,0,0.45);border-radius:4px;color:#ffeb3b;
-      font-size:0.92em;overflow-wrap:anywhere;
-    `;
+    errLine.className = 'tt-fail-banner__error';
 
     const grade = document.createElement('div');
     grade.textContent = `Fix it here and paste clean output, or you will get a ${FAILURE_GRADE} and FAIL.`;
-    grade.style.cssText = 'font-weight:900;margin-top:2px;';
+    grade.className = 'tt-fail-banner__grade';
 
     el.append(close, title, where, errLine, grade);
     document.body.appendChild(el);
@@ -1970,7 +1869,6 @@ class GameLevelCsPath4Toolchain {
   _syncLockOverlays() {
     const failedId = this.failureState?.stationId;
     if (!failedId) { this._removeLockOverlays(); return; }
-    this._ensureFailureStyles();
     this._lockOverlays = this._lockOverlays || {};
     const objects = this.gameEnv?.gameObjects || [];
 
@@ -1989,14 +1887,6 @@ class GameLevelCsPath4Toolchain {
         el = document.createElement('div');
         el.className = 'tt-lock-overlay';
         el.textContent = '🔒';
-        el.style.cssText = `
-          position: fixed; z-index: 100005; pointer-events: none;
-          display: flex; align-items: center; justify-content: center;
-          border-radius: 50%; line-height: 1;
-          background: rgba(213,0,0,0.45); border: 4px solid #ff1744;
-          box-shadow: 0 0 24px 6px rgba(255,23,68,0.8);
-          transform: translate(-50%, -50%);
-        `;
         document.body.appendChild(el);
         this._lockOverlays[station.id] = el;
       }
