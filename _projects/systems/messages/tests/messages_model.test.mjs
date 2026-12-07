@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  canChangeMembers, canDeleteGroup, canFormGroups, classifyDmEvent, classifyGroupEvent, confirmsGroupName, conversationLabel, dayLabel,
+  canChangeMembers, canDeleteGroup, canFormGroups, classifyDmEvent, classifyDmStatus, classifyGroupEvent, confirmsGroupName, conversationLabel, dayLabel,
   deleteGroupWarning, dmMessage, downloadName, groupMessage, groupSubtitle, highlightParts, initialsFor, isAdmin,
   isClassGroup, isCourseChannel, isGroupMember, isImageFile, pfpSrc, sortGroups, tintFor,
 } from '../js/messages-model.js';
@@ -85,11 +85,29 @@ test('classifyGroupEvent reads edits, deletes, shared files and errors', () => {
   assert.deepEqual(classifyGroupEvent({ context: 'errorServer', error: 'Group not found' }), { type: 'error', text: 'Group not found' });
 });
 
-test('classifyGroupEvent ignores presence, typing and malformed frames', () => {
-  for (const context of ['joinGroupServer', 'leaveGroupServer', 'heartbeatServer', 'typingStartServer', 'typingStopServer']) {
+test('classifyGroupEvent ignores presence, heartbeat and malformed frames', () => {
+  for (const context of ['joinGroupServer', 'leaveGroupServer', 'heartbeatServer']) {
     assert.equal(classifyGroupEvent({ context }).type, 'other');
   }
   assert.equal(classifyGroupEvent(null).type, 'other');
+});
+
+test('classifyGroupEvent reads typing frames by the display name a group message is keyed by', () => {
+  assert.deepEqual(classifyGroupEvent({ context: 'typingStartServer', sender: 'Ana Ruiz', groupId: 3 }),
+    { type: 'typing', key: 'Ana Ruiz', name: 'Ana Ruiz', typing: true });
+  assert.deepEqual(classifyGroupEvent({ context: 'typingStopServer', sender: 'Ana Ruiz', groupId: 3 }),
+    { type: 'typing', key: 'Ana Ruiz', name: 'Ana Ruiz', typing: false });
+});
+
+test('classifyDmStatus reads typing and stopped-typing for the open conversation only, by uid', () => {
+  assert.deepEqual(classifyDmStatus({ type: 'typing', conversationId: 4, uid: 'ana', name: 'Ana Ruiz' }, 4),
+    { type: 'typing', key: 'ana', name: 'Ana Ruiz', typing: true });
+  assert.deepEqual(classifyDmStatus({ type: 'stopped-typing', conversationId: 4, uid: 'ana', name: 'Ana Ruiz' }, '4'),
+    { type: 'typing', key: 'ana', name: 'Ana Ruiz', typing: false });
+  assert.equal(classifyDmStatus({ type: 'typing', conversationId: 9, uid: 'ana' }, 4).type, 'other');
+  assert.equal(classifyDmStatus({ type: 'read', conversationId: 4, uid: 'ana', lastReadMessageId: 3 }, 4).type, 'other');
+  assert.equal(classifyDmStatus({ type: 'typing', conversationId: 4 }, 4).type, 'other');
+  assert.equal(classifyDmStatus(null, 4).type, 'other');
 });
 
 test('classifyDmEvent ignores a frame for another conversation', () => {
