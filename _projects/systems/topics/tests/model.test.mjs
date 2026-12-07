@@ -222,3 +222,10 @@ test('lessons group by the unit in their title, with unnumbered lessons last', (
   assert.deepEqual([unit3.lessons.map((doc) => doc.title), unit3.practice.map((doc) => doc.title)],
     [['3.10 Lists'], ['Unit 3 Quiz']]);
 });
+
+test('lessons with a plan week come last, in week order', () => {
+  const lessons = [
+    { title: 'Session Cookies', order: 1 }, { title: 'Zebra' }, { title: 'Chat CRUD', order: 2 }, { title: 'Alpha' },
+  ];
+  assert.deepEqual(unitGroups(lessons)[0].documents.map((doc) => doc.title), ['Alpha', 'Zebra', 'Session Cookies', 'Chat CRUD']);
+});
