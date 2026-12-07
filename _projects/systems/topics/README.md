@@ -23,6 +23,8 @@ both. This rule applies across both checkbox groups. No new topic attribute or
 YAML topic inventory is required.
 Document membership is discovered at build time from posts/pages.
 Hidden, draft and search-excluded documents are omitted.
+A lesson may add an integer `plan_week` to front matter: it then sorts after the lessons without one, in
+plan-week order (the Trimester 2 plan uses this). It never affects membership.
 
 [Primary topics YAML](data/topics_primary.yml) orders SASS, Python, Java,
 JavaScript, Flask, Spring, Systems, CS111, CS112 and CS113. The Systems filter
