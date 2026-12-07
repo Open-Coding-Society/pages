@@ -1,5 +1,8 @@
 # OCS in a Kit construction
 
+See [OCS-in-a-Kit architecture](docs/ARCHITECTURE.md) for the system's
+proposed products, ownership boundaries, and current status.
+
 This project is the starting place for tools that will construct Website,
 Business, and Education derivatives from Pages. The
 [construction guide](https://pages.opencodingsociety.com/capstone/ocs-in-a-kit/construction/)
