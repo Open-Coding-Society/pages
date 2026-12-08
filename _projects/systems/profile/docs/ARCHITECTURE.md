@@ -55,6 +55,7 @@ the Gist card, because `profile.usesSpring` is false.
 | `profile-backend.js` | `FlaskProfile`, `SpringProfile` and `createProfile` | Flask and Spring, through Login's `Backend` |
 | `gist-connection.js` | The Gist card, started by its include | Spring `GET`/`PUT`/`DELETE /api/gist-connection` |
 | `ai-connections.js` | Optional AI grading card, started by its include | Spring `GET /api/ai-connections`, `PUT`/`DELETE /api/ai-connections/{gemini\|groq}` |
+| `ocs-ai.js` | OCS AI card, started by its include when `site.ocs_ai_url` is set: the student's API key and a link to the chat | OCS AI `GET <ocs_ai_url>/ocs/key`, `POST /ocs/key/regenerate` (OCS cookie, CORS) |
 | `profile-model.js` | Pure helpers: changed fields, initials, persona sections, setup steps | none |
 
 ## Profile classes
@@ -126,6 +127,9 @@ Each part saves on its own, so no single Save button covers the whole page:
   DOM, started the way the starter starts them, against fake Flask and Spring servers. It
   checks that a Flask-only page never asks Spring, that Save and the class changes reach
   Spring's copy and course groups, and the status texts and console lines.
+- `node --test tests/ocs_ai.test.mjs`: the OCS AI card on stand-in elements against a fake
+  OCS AI service: the key loads hidden, Show, Copy, Make a new key (asks first), and the
+  signed-out, guest and unreachable messages.
 - `node --test tests/profile_starter.test.mjs`: every name the starter imports is exported
   by the file published at that path, and the modules import only `./` files beside them.
 - In a browser, run the local site with Flask (`localhost:8587`) and Spring

@@ -9,6 +9,9 @@
 //      questions to ask your teacher where your ratings disagree.
 //   3. How well you judge yourself: whether your grade guesses are getting closer to your real
 //      grade (from your Grade Calculator; the official gradebook has no API).
+//
+// The markup is the shared ocs__ grammar (_sass/open-coding/README.md): cards that hold ocs__grid cells.
+// The few page rules are in sass/retrospective.scss.
 import { javaURI, fetchOptions, baseurl } from '../../../api/config.js';
 
 // Grade Predictor slider name -> Spring field name and label, in dashboard order.
@@ -29,7 +32,7 @@ const LABEL = Object.fromEntries(SKILLS.map(([, field, label]) => [field, label]
 const SLIDER = Object.fromEntries(SKILLS.map(([slider, field]) => [field, slider]));
 const NOTABLE_GAP = 1; // matches GradeForecastService.NOTABLE_GAP
 const DEFAULT_GOAL_DAYS = 14; // matches GrowthGoalService.DEFAULT_DAYS
-const PREDICTOR_LINK = `<a href="${baseurl}/analytics-dashboard" class="fr-link">Grade Predictor tab of the Analytics Dashboard</a>`;
+const PREDICTOR_LINK = `<a href="${baseurl}/analytics-dashboard">Grade Predictor tab of the Analytics Dashboard</a>`;
 
 // Skills a growth goal can target, with a short definition shown when one is picked. AI
 // Orchestration is not rated by the predictor, so its goals have no ratings to compare.
@@ -57,51 +60,54 @@ let state = { root: null, chart: null, retro: null, goals: null };
 /** Renders the panel into root and loads the signed-in user's forecasts and goals. */
 export async function initForecastRetrospective(root) {
     if (!root) return;
-    injectStyles();
     state.root = root;
     root.innerHTML = `
-      <section class="fr">
-        <header>
-          <h2 class="fr-title">Forecast Retrospective</h2>
-          <p class="fr-muted">Use your forecasts to grow: pick one skill, try one small action, and check back to see what changed. Every Smart Predict you run adds to the picture.</p>
-        </header>
-        <p class="fr-muted" data-fr="status">Loading…</p>
-        <div data-fr="body" hidden>
-          <div class="fr-card fr-card--goal">
-            <div class="fr-step"><span class="fr-step-num">1</span><h3 class="fr-h3">Your growth goal</h3></div>
+      <header class="ocs__card">
+        <h2 class="ocs__section-title">Forecast Retrospective</h2>
+        <p class="ocs__text">Use your forecasts to grow: pick one skill, try one small action, and check back to see what changed. Every Smart Predict you run adds to the picture.</p>
+        <p class="ocs__text" data-fr="status" role="status">Loading…</p>
+      </header>
+      <div class="hidden" data-fr="body">
+        <section class="ocs__card">
+          <h3 class="ocs__section-title">1. Your growth goal</h3>
+          <div class="ocs__stack">
             <div data-fr="goal"></div>
             <div data-fr="past-goals"></div>
           </div>
+        </section>
 
-          <div class="fr-card">
-            <div class="fr-step"><span class="fr-step-num">2</span><h3 class="fr-h3">Where to focus</h3></div>
-            <div data-fr="focus-empty" class="fr-muted fr-small" hidden>Run Smart Predict on the ${PREDICTOR_LINK} to see how your ratings compare with your teacher's and your records.</div>
-            <div data-fr="focus-body">
-              <div class="fr-focus" data-fr="focus" hidden></div>
-              <div class="fr-levers">
-                <button type="button" class="fr-btn fr-btn--ghost" data-fr-action="levers">Which skill would raise my forecast most?</button>
-                <div data-fr="levers" class="fr-small"></div>
+        <section class="ocs__card">
+          <h3 class="ocs__section-title">2. Where to focus</h3>
+          <p class="ocs__text hidden" data-fr="focus-empty">Run Smart Predict on the ${PREDICTOR_LINK} to see how your ratings compare with your teacher's and your records.</p>
+          <div class="ocs__stack" data-fr="focus-body">
+            <div class="ocs__grid ocs__grid--col2">
+              <div class="ocs__grid-cell ocs__grid-cell--accent hidden" data-fr="focus"></div>
+              <div class="ocs__grid-cell ocs__stack">
+                <div class="ocs__links"><button type="button" class="ocs__btn" data-fr-action="levers">Which skill would raise my forecast most?</button></div>
+                <p class="ocs__text" data-fr="levers" role="status"></p>
               </div>
-              <div class="fr-table-wrap"><table class="fr-table" data-fr="skills"></table></div>
-              <p class="fr-muted fr-small">You · your latest Smart Predict ratings. Teacher · your teacher's evaluation. Records · measured from your submissions (on-time rate). Differences of ${NOTABLE_GAP}+ point are highlighted.</p>
-              <div data-fr="questions"></div>
             </div>
+            <div class="ocs__table-wrap"><table class="ocs__table" data-fr="skills"></table></div>
+            <p class="ocs__text">You · your latest Smart Predict ratings. Teacher · your teacher's evaluation. Records · measured from your submissions (on-time rate). Differences of ${NOTABLE_GAP}+ point are highlighted.</p>
+            <div data-fr="questions"></div>
           </div>
+        </section>
 
-          <div class="fr-card">
-            <div class="fr-step"><span class="fr-step-num">3</span><h3 class="fr-h3">How well do you judge yourself?</h3></div>
-            <p class="fr-muted fr-small">Knowing where you stand is a skill. Enter the grade you expect before each Smart Predict; this compares it with your grade in the Grade Calculator at that moment.</p>
+        <section class="ocs__card">
+          <h3 class="ocs__section-title">3. How well do you judge yourself?</h3>
+          <div class="ocs__stack">
+            <p class="ocs__text">Knowing where you stand is a skill. Enter the grade you expect before each Smart Predict; this compares it with your grade in the Grade Calculator at that moment.</p>
             <div data-fr="calibration"></div>
-            <div class="fr-tiles" data-fr="tiles"></div>
-            <div data-fr="chart-wrap" hidden><div data-fr="chart"></div></div>
+            <div class="ocs__grid ocs__grid--card" data-fr="tiles"></div>
+            <div class="hidden" data-fr="chart-wrap"><div data-fr="chart"></div></div>
           </div>
+        </section>
 
-          <details class="fr-card">
-            <summary class="fr-summary">Forecast log</summary>
-            <div data-fr="log"></div>
-          </details>
-        </div>
-      </section>`;
+        <details class="ocs__card">
+          <summary>Forecast log</summary>
+          <div data-fr="log"></div>
+        </details>
+      </div>`;
     bind();
     await refreshForecastRetrospective();
 }
@@ -135,7 +141,7 @@ export async function refreshForecastRetrospective() {
         const [retroRes, goalsRes] = await Promise.all([fetch(`${api}/retrospective`, fetchOptions), fetch(`${api}/goals`, fetchOptions)]);
         if (retroRes.status === 401 || goalsRes.status === 401) {
             status.textContent = 'Sign in to set growth goals and keep a history of your forecasts.';
-            body.hidden = true;
+            body.classList.add('hidden');
             return;
         }
         if (!retroRes.ok || !goalsRes.ok) throw new Error(`HTTP ${retroRes.status}/${goalsRes.status}`);
@@ -144,16 +150,16 @@ export async function refreshForecastRetrospective() {
     } catch (e) {
         console.error('Forecast retrospective failed to load:', e);
         status.textContent = 'Could not load your forecasts and goals from the server.';
-        body.hidden = true;
+        body.classList.add('hidden');
         return;
     }
     status.textContent = '';
-    body.hidden = false;
+    body.classList.remove('hidden');
     const hasForecasts = state.retro.forecasts.length > 0;
     renderGoal();
     renderPastGoals();
-    state.root.querySelector('[data-fr="focus-empty"]').hidden = hasForecasts;
-    state.root.querySelector('[data-fr="focus-body"]').hidden = !hasForecasts;
+    state.root.querySelector('[data-fr="focus-empty"]').classList.toggle('hidden', hasForecasts);
+    state.root.querySelector('[data-fr="focus-body"]').classList.toggle('hidden', !hasForecasts);
     if (hasForecasts) {
         renderFocus(state.retro.focus);
         renderSkills(state.retro.skills);
@@ -178,64 +184,70 @@ function renderGoal() {
     const focus = GOAL_LABEL[state.retro.focus?.skill] ? state.retro.focus : null;
     const suggested = focus?.skill || 'timeliness';
     box.innerHTML = `
-      <p class="fr-small">Choose <b>one</b> skill and <b>one</b> small action to try for the next two weeks. Small and specific beats big and vague.</p>
-      ${focus ? `<p class="fr-hint">💡 Suggested: <b>${GOAL_LABEL[suggested]}</b>. ${escapeHtml(focus.reason)}</p>` : ''}
-      <form data-fr="goal-form" class="fr-form">
-        <label class="fr-field"><span>Skill</span>
-          <select name="skill" class="fr-input">${GOAL_SKILLS.map(([f, l]) => `<option value="${f}" ${f === suggested ? 'selected' : ''}>${l}${f === suggested && focus ? ' (suggested)' : ''}</option>`).join('')}</select>
-          <span class="fr-definition" data-fr="skill-definition">${escapeHtml(DEFINITION[suggested])}</span>
+      <form data-fr="goal-form" class="ocs__stack">
+        <p class="ocs__text">Choose <b>one</b> skill and <b>one</b> small action to try for the next two weeks. Small and specific beats big and vague.</p>
+        ${focus ? `<p class="ocs__callout">💡 Suggested: <b>${GOAL_LABEL[suggested]}</b>. ${escapeHtml(focus.reason)}</p>` : ''}
+        <div class="ocs__grid ocs__grid--col2">
+          <label class="ocs__field"><b class="ocs__label">Skill</b>
+            <select name="skill" class="ocs__input">${GOAL_SKILLS.map(([f, l]) => `<option value="${f}" ${f === suggested ? 'selected' : ''}>${l}${f === suggested && focus ? ' (suggested)' : ''}</option>`).join('')}</select>
+            <small data-fr="skill-definition">${escapeHtml(DEFINITION[suggested])}</small>
+          </label>
+          <label class="ocs__field"><b class="ocs__label">Check in on</b>
+            <input type="date" name="checkInDate" class="ocs__input" value="${isoDate(addDays(new Date(), DEFAULT_GOAL_DAYS))}" min="${isoDate(addDays(new Date(), 1))}" max="${isoDate(addDays(new Date(), 60))}">
+          </label>
+        </div>
+        <label class="ocs__field"><b class="ocs__label">Your action</b>
+          <textarea name="action" rows="2" maxlength="200" class="ocs__input" placeholder="What will you do differently, and how will you know it worked?"></textarea>
         </label>
-        <label class="fr-field"><span>Your action</span>
-          <textarea name="action" rows="2" maxlength="200" class="fr-input" placeholder="What will you do differently, and how will you know it worked?"></textarea>
-        </label>
-        <label class="fr-field fr-field--inline"><span>Check in on</span>
-          <input type="date" name="checkInDate" class="fr-input fr-input--date" value="${isoDate(addDays(new Date(), DEFAULT_GOAL_DAYS))}" min="${isoDate(addDays(new Date(), 1))}" max="${isoDate(addDays(new Date(), 60))}">
-        </label>
-        <div class="fr-row">
-          <button type="submit" class="fr-btn">Start my goal</button>
-          <span class="fr-small fr-warn" data-fr="goal-error" role="alert"></span>
+        <div class="ocs__links">
+          <button type="submit" class="ocs__btn accent fill">Start my goal</button>
+          <p class="ocs__text" data-fr="goal-error" role="alert"></p>
         </div>
       </form>`;
 }
 
 function activeGoalHtml(g) {
     const days = daysUntil(g.checkInDate);
-    const when = g.due ? '<span class="fr-pill fr-pill--due">Time to check in</span>'
-        : `<span class="fr-muted fr-small">Check in on ${fmtDate(g.checkInDate)} · ${days} day${days === 1 ? '' : 's'} to go</span>`;
+    const when = g.due ? '<b class="ocs__status-pill ocs__status-pill--good">Time to check in</b>'
+        : `<b class="ocs__status-pill">Check in on ${fmtDate(g.checkInDate)} · ${days} day${days === 1 ? '' : 's'} to go</b>`;
     const now = g.now || {};
-    const row = (label, start, current, note) => `
-      <tr><td>${label}</td><td>${fmt(start)}</td><td>${fmt(current)}</td><td>${change(start, current)}</td><td class="fr-muted fr-small">${note || ''}</td></tr>`;
+    const cell = (label, start, current, detail) => `
+      <div class="ocs__grid-cell">
+        <b class="ocs__label">${label}</b>
+        <strong class="ocs__hub-card-title">${fmt(start)} → ${fmt(current)}</strong>
+        ${change(start, current)}
+        ${detail ? `<p class="ocs__text">${escapeHtml(detail)}</p>` : ''}
+      </div>`;
     return `
-      <div class="fr-goal-head">
-        <div><span class="fr-label">Working on</span><strong class="fr-goal-skill">${GOAL_LABEL[g.skill]}</strong></div>
-        ${when}
-      </div>
-      <p class="fr-goal-action">“${escapeHtml(g.action)}”</p>
-      ${!RATED.has(g.skill) ? `<p class="fr-muted fr-small">${GOAL_LABEL[g.skill]} isn't rated by the predictor, so your check-in is about what you did and what you learned.</p>` : `
-      <div class="fr-table-wrap"><table class="fr-table fr-table--compact">
-        <thead><tr><th>Since ${fmtDate(g.createdAt)}</th><th>Start</th><th>Now</th><th></th><th></th></tr></thead>
-        <tbody>
-          ${row('Your rating', g.startSelf, now.self, 'update it with Smart Predict')}
-          ${row("Teacher's rating", g.startTeacher, now.teacher, now.teacher == null ? 'not evaluated yet' : '')}
-          ${g.skill === 'timeliness' ? row('Records', g.startEvidence, now.evidence, now.evidenceDetail || '') : ''}
-        </tbody>
-      </table></div>`}
-      <form data-fr="checkin-form" class="fr-form">
-        <span class="fr-field"><span>How did it go?</span>
-          <span class="fr-choices" role="radiogroup">
-            <label><input type="radio" name="outcome" value="DID_IT"><span>✅ I did it</span></label>
-            <label><input type="radio" name="outcome" value="PARTLY"><span>🌗 Partly</span></label>
-            <label><input type="radio" name="outcome" value="NOT_YET"><span>⏳ Not yet</span></label>
-          </span>
-        </span>
-        <label class="fr-field"><span>What did you learn? What will you keep doing? <em class="fr-muted">(optional)</em></span>
-          <textarea name="note" rows="2" maxlength="300" class="fr-input"></textarea></label>
-        <div class="fr-row">
-          <button type="submit" class="fr-btn">${g.due ? 'Check in' : 'Check in early'}</button>
-          <button type="button" class="fr-btn fr-btn--link" data-fr-action="drop-goal" data-id="${g.id}">Drop this goal</button>
-          <span class="fr-small fr-warn" data-fr="checkin-error" role="alert"></span>
+      <div class="ocs__stack">
+        <div class="ocs__grid-cell ocs__grid-cell--accent">
+          <div class="ocs__card-header"><div><b class="ocs__label">Working on</b><strong class="ocs__hub-card-title">${GOAL_LABEL[g.skill]}</strong></div>${when}</div>
+          <p class="ocs__text">“${withBreaks(g.action)}”</p>
         </div>
-      </form>`;
+        ${!RATED.has(g.skill) ? `<p class="ocs__text">${GOAL_LABEL[g.skill]} isn't rated by the predictor, so your check-in is about what you did and what you learned.</p>` : `
+        <p class="ocs__text">Start → now, since ${fmtDate(g.createdAt)}.</p>
+        <div class="ocs__grid ocs__grid--card">
+          ${cell('Your rating', g.startSelf, now.self, 'update it with Smart Predict')}
+          ${cell("Teacher's rating", g.startTeacher, now.teacher, now.teacher == null ? 'not evaluated yet' : '')}
+          ${g.skill === 'timeliness' ? cell('Records', g.startEvidence, now.evidence, now.evidenceDetail || '') : ''}
+        </div>`}
+        <form data-fr="checkin-form" class="ocs__stack">
+          <div class="ocs__grid ocs__grid--col2">
+            <div class="ocs__field" role="radiogroup" aria-label="How did it go?"><b class="ocs__label">How did it go?</b>
+              <label class="ocs__keypoint"><input type="radio" name="outcome" value="DID_IT">✅ I did it</label>
+              <label class="ocs__keypoint"><input type="radio" name="outcome" value="PARTLY">🌗 Partly</label>
+              <label class="ocs__keypoint"><input type="radio" name="outcome" value="NOT_YET">⏳ Not yet</label>
+            </div>
+            <label class="ocs__field"><b class="ocs__label">What did you learn? What will you keep doing? (optional)</b>
+              <textarea name="note" rows="3" maxlength="300" class="ocs__input"></textarea></label>
+          </div>
+          <div class="ocs__links">
+            <button type="submit" class="ocs__btn accent fill">${g.due ? 'Check in' : 'Check in early'}</button>
+            <button type="button" class="ocs__btn alert-red" data-fr-action="drop-goal" data-id="${g.id}">Drop this goal</button>
+            <p class="ocs__text" data-fr="checkin-error" role="alert"></p>
+          </div>
+        </form>
+      </div>`;
 }
 
 function renderPastGoals() {
@@ -245,21 +257,22 @@ function renderPastGoals() {
         box.innerHTML = '';
         return;
     }
-    const outcome = { DID_IT: ['✅ Did it', 'good'], PARTLY: ['🌗 Partly', ''], NOT_YET: ['⏳ Not yet', 'warn'] };
+    const outcome = { DID_IT: ['✅ Did it', 'good'], PARTLY: ['🌗 Partly', 'neutral'], NOT_YET: ['⏳ Not yet', 'warn'] };
     box.innerHTML = `
-      <details class="fr-past">
+      <details>
         <summary>Past goals · ${completed} finished, ${improved} improved a rating</summary>
-        <ul class="fr-past-list">${finished.map((g) => `
-          <li>
-            <div class="fr-row fr-row--wrap"><strong>${GOAL_LABEL[g.skill]}</strong>
-              <span class="fr-pill fr-pill--${outcome[g.outcome][1]}">${outcome[g.outcome][0]}</span>
-              ${g.improved ? '<span class="fr-pill fr-pill--good">rating went up</span>' : ''}
-              <span class="fr-muted fr-small">${fmtDate(g.createdAt)} – ${fmtDate(g.checkedInAt)}</span></div>
-            <div class="fr-small">“${escapeHtml(g.action)}”</div>
-            ${!RATED.has(g.skill) ? '' : `<div class="fr-muted fr-small">Teacher ${fmt(g.startTeacher)} → ${fmt(g.endTeacher)}${g.skill === 'timeliness' ? ` · Records ${fmt(g.startEvidence)} → ${fmt(g.endEvidence)}` : ''} · You ${fmt(g.startSelf)} → ${fmt(g.endSelf)}</div>`}
-            ${g.note ? `<div class="fr-small fr-note">${escapeHtml(g.note)}</div>` : ''}
-          </li>`).join('')}
-        </ul>
+        <div class="ocs__grid ocs__grid--col2">${finished.map((g) => `
+          <article class="ocs__grid-cell ocs__stack">
+            <div><strong>${GOAL_LABEL[g.skill]}</strong><p class="ocs__text">${fmtDate(g.createdAt)} – ${fmtDate(g.checkedInAt)}</p></div>
+            <div class="ocs__links">
+              <b class="ocs__status-pill ocs__status-pill--${outcome[g.outcome][1]}">${outcome[g.outcome][0]}</b>
+              ${g.improved ? '<b class="ocs__status-pill ocs__status-pill--good">rating went up</b>' : ''}
+            </div>
+            <p class="ocs__text">“${withBreaks(g.action)}”</p>
+            ${!RATED.has(g.skill) ? '' : `<p class="ocs__text">Teacher ${fmt(g.startTeacher)} → ${fmt(g.endTeacher)}${g.skill === 'timeliness' ? ` · Records ${fmt(g.startEvidence)} → ${fmt(g.endEvidence)}` : ''} · You ${fmt(g.startSelf)} → ${fmt(g.endSelf)}</p>`}
+            ${g.note ? `<p class="ocs__callout">${withBreaks(g.note)}</p>` : ''}
+          </article>`).join('')}
+        </div>
       </details>`;
 }
 
@@ -303,20 +316,20 @@ async function checkIn(form) {
 
 function renderFocus(focus) {
     const box = state.root.querySelector('[data-fr="focus"]');
-    box.hidden = !focus;
+    box.classList.toggle('hidden', !focus);
     if (focus) {
-        box.innerHTML = `<span class="fr-label">Suggested focus</span><strong>${escapeHtml(LABEL[focus.skill] || focus.skill)}</strong><span>${escapeHtml(focus.reason)}</span>`;
+        box.innerHTML = `<b class="ocs__label">Suggested focus</b><strong class="ocs__hub-card-title">${escapeHtml(LABEL[focus.skill] || focus.skill)}</strong><p class="ocs__text">${escapeHtml(focus.reason)}</p>`;
     }
 }
 
 function renderSkills(skills) {
     const gapCell = (gap) => {
-        if (gap == null) return '<td class="fr-muted">—</td>';
-        if (gap >= NOTABLE_GAP) return `<td><span class="fr-pill fr-pill--warn" title="You rate yourself higher">you +${gap}</span></td>`;
-        if (gap <= -NOTABLE_GAP) return `<td><span class="fr-pill fr-pill--good" title="You rate yourself lower">you ${gap}</span></td>`;
-        return '<td><span class="fr-pill">agree</span></td>';
+        if (gap == null) return '<td>—</td>';
+        if (gap >= NOTABLE_GAP) return `<td><b class="ocs__status-pill ocs__status-pill--warn" title="You rate yourself higher">you +${gap}</b></td>`;
+        if (gap <= -NOTABLE_GAP) return `<td><b class="ocs__status-pill ocs__status-pill--good" title="You rate yourself lower">you ${gap}</b></td>`;
+        return '<td><b class="ocs__status-pill ocs__status-pill--neutral">agree</b></td>';
     };
-    const moved = (d) => (d == null || d === 0 ? '' : ` <span class="fr-small ${d > 0 ? 'fr-up' : 'fr-down'}" title="Since your first forecast">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</span>`);
+    const moved = (d) => (d == null || d === 0 ? '' : ` <b class="ocs__status-pill ocs__status-pill--${d > 0 ? 'good' : 'warn'}" title="Since your first forecast">${d > 0 ? '▲' : '▼'}${Math.abs(d)}</b>`);
     state.root.querySelector('[data-fr="skills"]').innerHTML = `
       <thead><tr><th>Skill</th><th>You</th><th>Teacher</th><th>Gap</th><th>Records</th><th>Gap</th></tr></thead>
       <tbody>${skills.map((s) => `
@@ -325,7 +338,7 @@ function renderSkills(skills) {
           <td>${fmt(s.self)}${moved(s.changeSinceFirst)}</td>
           <td>${fmt(s.teacher)}</td>
           ${gapCell(s.teacherGap)}
-          <td title="${escapeHtml(s.evidenceDetail || '')}">${s.evidence == null ? '<span class="fr-muted">—</span>' : `${s.evidence} <span class="fr-muted fr-small">${escapeHtml(s.evidenceDetail)}</span>`}</td>
+          <td title="${escapeHtml(s.evidenceDetail || '')}">${s.evidence == null ? '—' : `${s.evidence} <small>${escapeHtml(s.evidenceDetail)}</small>`}</td>
           ${gapCell(s.evidenceGap)}
         </tr>`).join('')}
       </tbody>`;
@@ -342,9 +355,11 @@ function renderQuestions(skills) {
             : `You rated me ${fmt(s.teacher)} in ${LABEL[s.skill]}, higher than my ${s.self}. What are you seeing that I should keep doing?`));
     state.questions = questions;
     box.innerHTML = !questions.length ? '' : `
-      <div class="fr-questions">
-        <span class="fr-label">Questions to ask your teacher</span>
-        ${questions.map((q, i) => `<div class="fr-question"><span>“${escapeHtml(q)}”</span><button type="button" class="fr-btn fr-btn--ghost fr-btn--sm" data-fr-action="copy" data-index="${i}">Copy</button></div>`).join('')}
+      <div class="ocs__stack">
+        <b class="ocs__label">Questions to ask your teacher</b>
+        <div class="ocs__grid ocs__grid--card">${questions.map((q, i) => `
+          <div class="ocs__grid-cell ocs__stack"><p class="ocs__text">“${escapeHtml(q)}”</p><div class="ocs__links"><button type="button" class="ocs__btn small" data-fr-action="copy" data-index="${i}">Copy</button></div></div>`).join('')}
+        </div>
       </div>`;
 }
 
@@ -381,8 +396,7 @@ async function showLevers() {
         const top = results.filter((r) => r.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 3);
         out.innerHTML = !top.length
             ? 'One more point in any single skill barely moves the model right now. Pick the skill that matters most to you.'
-            : `One more point would raise your forecast most in: ${top.map((r) => `<b>${LABEL[r.field]}</b> (+${r.gain})`).join(', ')}.
-               <span class="fr-muted">The model learned from sample data, so treat this as a hint.</span>`;
+            : `One more point would raise your forecast most in: ${top.map((r) => `<b>${LABEL[r.field]}</b> (+${r.gain})`).join(', ')}. The model learned from sample data, so treat this as a hint.`;
     } catch (e) {
         console.warn('Lever check failed:', e);
         out.textContent = 'The grade model is not available right now.';
@@ -404,14 +418,14 @@ function renderCalibration(retro) {
     } else if (c.gaps.length === 1) {
         message = `Your guess was <b>${c.latest} pts</b> from your grade at the time. Guess again next time to see a trend.`;
     } else if (c.change < 0) {
-        message = `<span class="fr-up">Getting sharper.</span> Your guesses went from <b>${c.first}</b> to <b>${c.latest} pts</b> off.`;
+        message = `<b>Getting sharper.</b> Your guesses went from <b>${c.first}</b> to <b>${c.latest} pts</b> off.`;
     } else if (c.change > 0) {
-        message = `<span class="fr-down">Drifting.</span> Your guesses went from <b>${c.first}</b> to <b>${c.latest} pts</b> off.`;
+        message = `<b>Drifting.</b> Your guesses went from <b>${c.first}</b> to <b>${c.latest} pts</b> off.`;
     } else {
         message = `Steady: your guesses are about <b>${c.latest} pts</b> off.`;
     }
     const spark = c.gaps.length >= 2 ? sparkline(c.gaps) : '';
-    box.innerHTML = `<div class="fr-calibration"><div>${message}${lean}</div>${spark}</div>`;
+    box.innerHTML = `<div class="ocs__callout ocs__card-header"><p class="ocs__text">${message}${lean}</p>${spark}</div>`;
 }
 
 function sparkline(values) {
@@ -419,12 +433,12 @@ function sparkline(values) {
     const h = 36;
     const max = Math.max(...values, 1);
     const pts = values.map((v, i) => `${(i / (values.length - 1)) * (w - 4) + 2},${h - 2 - (v / max) * (h - 6)}`).join(' ');
-    return `<svg class="fr-spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Gap between your guess and your grade, oldest to newest"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Gap between your guess and your grade, oldest to newest"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
 }
 
 function renderTiles(retro) {
     const tile = (label, value, note) => `
-      <div class="fr-tile"><span class="fr-label">${label}</span><span class="fr-tile-value">${value}</span><span class="fr-muted fr-small">${note}</span></div>`;
+      <div class="ocs__grid-cell"><b class="ocs__label">${label}</b><strong class="ocs__hub-card-title">${value}</strong><p class="ocs__text">${note}</p></div>`;
     state.root.querySelector('[data-fr="tiles"]').innerHTML = [
         tile('Your grade now', fmt(retro.currentGrade, '%'), retro.currentGrade == null ? 'add scores in the Grade Calculator' : 'from your Grade Calculator'),
         tile('Your guesses', biasText(retro.guess), accuracyNote(retro.guess, 'guess')),
@@ -455,10 +469,10 @@ function renderChart(retro) {
     if (state.chart) state.chart.destroy();
     state.chart = null;
     if (!window.ApexCharts || retro.forecasts.length < 2) {
-        wrap.hidden = true;
+        wrap.classList.add('hidden');
         return;
     }
-    wrap.hidden = false;
+    wrap.classList.remove('hidden');
     const options = {
         chart: { type: 'line', height: 260, toolbar: { show: false }, background: 'transparent', zoom: { enabled: false } },
         series: [
@@ -481,8 +495,8 @@ function renderChart(retro) {
 }
 
 function renderLog(forecasts) {
-    state.root.querySelector('[data-fr="log"]').innerHTML = !forecasts.length ? '<p class="fr-muted fr-small">No forecasts yet.</p>' : `
-      <div class="fr-table-wrap"><table class="fr-table">
+    state.root.querySelector('[data-fr="log"]').innerHTML = !forecasts.length ? '<p class="ocs__text">No forecasts yet.</p>' : `
+      <div class="ocs__table-wrap"><table class="ocs__table">
         <thead><tr><th>When</th><th>Model</th><th>Your guess</th><th>Your grade then</th><th></th></tr></thead>
         <tbody>${[...forecasts].reverse().map((f) => `
           <tr>
@@ -490,7 +504,7 @@ function renderLog(forecasts) {
             <td>${fmt(f.modelGrade, '%')}</td>
             <td>${fmt(f.studentGuess, '%')}</td>
             <td>${fmt(f.currentGrade, '%')}</td>
-            <td><button type="button" class="fr-btn fr-btn--link" data-fr-action="delete-forecast" data-id="${f.id}">Remove</button></td>
+            <td><button type="button" class="ocs__btn small alert-red" data-fr-action="delete-forecast" data-id="${f.id}">Remove</button></td>
           </tr>`).join('')}
         </tbody>
       </table></div>`;
@@ -554,8 +568,8 @@ function fmt(value, suffix = '') {
 function change(before, after) {
     if (before == null || after == null) return '';
     const d = Math.round((after - before) * 10) / 10;
-    if (d === 0) return '<span class="fr-muted fr-small">no change</span>';
-    return `<span class="fr-small ${d > 0 ? 'fr-up' : 'fr-down'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}</span>`;
+    if (d === 0) return '<b class="ocs__status-pill ocs__status-pill--neutral">no change</b>';
+    return `<b class="ocs__status-pill ocs__status-pill--${d > 0 ? 'good' : 'warn'}">${d > 0 ? '▲' : '▼'} ${Math.abs(d)}</b>`;
 }
 
 function parseDate(iso) {
@@ -593,81 +607,7 @@ function escapeHtml(text) {
     return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function injectStyles() {
-    if (document.getElementById('fr-styles')) return;
-    const style = document.createElement('style');
-    style.id = 'fr-styles';
-    // Colors derive from the surrounding text color so the panel fits both dashboard themes.
-    style.textContent = `
-      .fr { display: grid; gap: 1rem; color: inherit; }
-      .fr > div[data-fr="body"] { display: grid; gap: 1rem; }
-      .fr [hidden] { display: none !important; }
-      .fr-title { font-size: 1.25rem; font-weight: 600; margin: 0 0 .25rem; }
-      .fr-h3 { font-size: 1rem; font-weight: 600; margin: 0; }
-      .fr-summary { cursor: pointer; font-weight: 600; }
-      .fr-link { color: #60a5fa; text-decoration: underline; }
-      .fr-muted { opacity: .7; margin: 0; }
-      .fr-small { font-size: .8rem; }
-      .fr-label { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; opacity: .65; }
-      .fr-up { color: #34d399; }
-      .fr-down, .fr-warn { color: #fbbf24; }
-      .fr-card { border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: color-mix(in srgb, currentColor 4%, transparent); border-radius: .9rem; padding: 1.1rem 1.25rem; display: grid; gap: .8rem; }
-      .fr-card--goal { border-color: color-mix(in srgb, #34d399 45%, transparent); }
-      .fr-step { display: flex; gap: .65rem; align-items: center; }
-      .fr-step-num { flex: none; width: 1.75rem; height: 1.75rem; border-radius: 999px; display: grid; place-items: center; font-weight: 700; font-size: .9rem; background: #059669; color: #fff; }
-      .fr-hint { margin: 0; padding: .6rem .8rem; border-radius: .6rem; background: color-mix(in srgb, #60a5fa 12%, transparent); font-size: .88rem; }
-      .fr-form { display: grid; gap: .75rem; }
-      .fr-field { display: grid; gap: .3rem; font-size: .88rem; border: 0; padding: 0; margin: 0; }
-      .fr-field legend { padding: 0; margin-bottom: .3rem; }
-      .fr-field--inline { grid-template-columns: auto auto; justify-content: start; align-items: center; gap: .6rem; }
-      .fr-input { box-sizing: border-box; width: 100%; border-radius: .45rem; padding: .4rem .55rem; font: inherit; color: inherit;
-        background: color-mix(in srgb, currentColor 6%, transparent); border: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
-      .fr-input:focus { outline: 2px solid #059669; outline-offset: 1px; }
-      .fr-input option { color: #111; }
-      .fr-input--date { width: auto; color-scheme: dark light; }
-      .fr-definition { font-size: .8rem; opacity: .75; }
-      .fr-choices { display: flex; flex-wrap: wrap; gap: .5rem; }
-      .fr-choices label { cursor: pointer; position: relative; }
-      .fr-choices input { position: absolute; opacity: 0; }
-      .fr-choices span { display: inline-block; padding: .4rem .8rem; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); font-size: .88rem; }
-      .fr-choices input:checked + span { background: #059669; color: #fff; border-color: #059669; }
-      .fr-choices input:focus-visible + span { outline: 2px solid #059669; outline-offset: 2px; }
-      .fr-row { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
-      .fr-row--wrap { gap: .4rem .6rem; }
-      .fr-goal-head { display: flex; justify-content: space-between; align-items: flex-end; gap: .5rem; flex-wrap: wrap; }
-      .fr-goal-skill { font-size: 1.3rem; }
-      .fr-goal-action { margin: 0; font-size: 1rem; font-style: italic; }
-      .fr-past summary { cursor: pointer; font-size: .88rem; font-weight: 600; }
-      .fr-past-list { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .6rem; }
-      .fr-past-list li { padding: .6rem .75rem; border-radius: .6rem; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); display: grid; gap: .25rem; }
-      .fr-note { border-left: 2px solid color-mix(in srgb, currentColor 30%, transparent); padding-left: .5rem; }
-      .fr-focus { display: flex; flex-wrap: wrap; gap: .25rem .6rem; align-items: baseline; border-left: 3px solid #60a5fa; padding: .7rem 1rem; border-radius: .5rem; background: color-mix(in srgb, #60a5fa 10%, transparent); }
-      .fr-focus .fr-label { width: 100%; }
-      .fr-levers { display: grid; gap: .4rem; justify-items: start; }
-      .fr-questions { display: grid; gap: .4rem; }
-      .fr-question { display: flex; justify-content: space-between; gap: .75rem; align-items: center; padding: .5rem .7rem; border-radius: .5rem; background: color-mix(in srgb, currentColor 6%, transparent); font-size: .88rem; }
-      .fr-calibration { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; font-size: .95rem; }
-      .fr-spark { color: #f59e0b; flex: none; }
-      .fr-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; }
-      .fr-tile { border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: .75rem; padding: .8rem 1rem; display: flex; flex-direction: column; gap: .15rem; }
-      .fr-tile-value { font-size: 1.3rem; font-weight: 600; }
-      .fr-table-wrap { overflow-x: auto; }
-      .fr-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
-      .fr-table th { text-align: left; font-weight: 600; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; opacity: .65; padding: .4rem .5rem; }
-      .fr-table td { padding: .45rem .5rem; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); vertical-align: middle; }
-      .fr-table--compact td { padding: .3rem .5rem; }
-      .fr-pill { font-size: .72rem; padding: .1rem .5rem; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); white-space: nowrap; }
-      .fr-pill--good { color: #34d399; border-color: currentColor; }
-      .fr-pill--warn { color: #fbbf24; border-color: currentColor; }
-      .fr-pill--due { color: #fff; background: #059669; border-color: #059669; }
-      .fr-btn { border: 0; border-radius: .5rem; padding: .45rem .95rem; font: inherit; font-weight: 600; cursor: pointer; background: #059669; color: #fff; }
-      .fr-btn:hover { background: #047857; }
-      .fr-btn--ghost { background: transparent; color: inherit; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); font-weight: 500; font-size: .85rem; }
-      .fr-btn--ghost:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
-      .fr-btn--sm { padding: .2rem .6rem; font-size: .78rem; flex: none; }
-      .fr-btn--link { background: transparent; color: inherit; opacity: .65; font-weight: 400; font-size: .8rem; text-decoration: underline; padding: 0; }
-      .fr-btn--link:hover { background: transparent; opacity: 1; color: #f87171; }
-      @media (max-width: 520px) { .fr-card { padding: 1rem; } .fr-question { flex-direction: column; align-items: flex-start; } }
-    `;
-    document.head.appendChild(style);
+/** Escapes text and keeps its line breaks as <br>. */
+function withBreaks(text) {
+    return escapeHtml(text).replace(/\r?\n/g, '<br>');
 }
