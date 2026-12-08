@@ -10,7 +10,7 @@
         "coverage": "Class-writing FRQs support constructors, encapsulation, and methods. Interface, inheritance, and Collectable examples extend this into polymorphic design.",
         "gap": "Strengthen the connection between isolated class exercises and a tested, multi-class Web feature.",
         "pbl": "Observe a Spring entity and controller, then extend the model without exposing internal state.",
-        "lessons": ["/java/spring/pojo/", "/csa/reference/teacher", "/DTMcollectible", "/csa/frqs/classes", "/csa/frqs/2014/1/q2", "/csa/frqs/2015/2", "/csa/frqs/2015/4", "/csa/frqs/2016q1", "/csa/frqs/2017/2", "/csa/frqs/2018/3", "/csa/frqs/2019/2", "/csa/frqs/2021/2", "/csa/frqs/2022/2", "/csa/frqs/2023/2", "/csa/frqs/2024/2", "/csa/frqs/2025/2"]
+        "lessons": ["/java/spring/pojo/", "/csa/reference/teacher", "/DTMcollectible", "/csa/frqs/classes", "/csa/frqs/2014/1/q2", "/csa/frqs/2015/2", "/csa/frqs/2015/4", "/csa/frqs/2016q1", "/csa/frqs/2017/2", "/csa/frqs/2018/3", "/csa/frqs/2019/2", "/csa/frqs/2021/2", "/csa/frqs/2022/2", "/csa/frqs/2023/2", "/csa/frqs/2024/2", "/csa/frqs/2025/2", "/csa/cs112/rbac/"]
       },
       {
         "id": "abstract-generics",

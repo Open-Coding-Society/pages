@@ -205,6 +205,11 @@ Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leave
     </div>
     {% include projects/profile/profile-ai-connections.html %}
     {%- endif %}
+
+    {%- if site.ocs_ai_url %}
+    <!-- OCS AI: the student's API key and a link to the chat (its own include) -->
+    {% include projects/profile/profile-ocs-ai.html %}
+    {%- endif %}
 </div>
 
 <script type="module">
