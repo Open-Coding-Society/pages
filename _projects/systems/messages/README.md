@@ -47,7 +47,8 @@ same way they reach a direct message.
 | `js/message-search.js` | The search box in a direct message's header: debounced query for that chat, matches listed under the header with the match marked, and jumping to the one picked. |
 | `js/schedule-model.js` | "Add to calendar" without the page: the plain text of a message, the date and time it mentions (today, Friday, Nov 20, 3pm...), a starting title, and the request Spring's calendar takes. A message is turned into text once, and the description it writes holds no raw `<`, because `/student/calendar` shows a description as HTML. |
 | `js/schedule-dialog.js` | The dialog opened by the calendar button on a message: title, day and optional time, then saves one event to your own calendar. A reply's `[[reply:...]]` marker is left out of the text (`richText.stripChatMarkers`). |
-| `js/chat-socket.js` | The STOMP-over-SockJS connection to Spring's `/ws-chat`, one for `/dm` and one for each embed. |
+| `js/chat-socket.js` | The STOMP-over-SockJS connection to Spring's `/ws-chat`, one for `/dm` and one for each embed. A DM also follows its status topic (`follow(topic, onEvent, { statusTopic, onStatus })`). The Help Desk reuses it for `/topic/help-desk`. |
+| `js/typing-indicator.js` | `TypingIndicator` (the "Grace is typing…" line under the composer, `role=status`) and `TypingSignal` (tells Spring you started or stopped typing, at most every 3 s, and stops after 5 s idle, on send, on edit and when you leave the conversation). |
 | `js/messages-model.js` | Pure functions: one message shape for DMs and groups, labels, roles. |
 | `js/formation-model.js` | Pure functions: the steps of forming groups. |
 | `sass/` | The `/dm` skin, scoped under `.dm`. File rows, menus and progress bars are the shared grammar (`ocs__file`, `ocs__menu`, `ocs__progress` in `_sass/open-coding/elements/`); `sass/` only places them; `.dm--embed` in `_layout.scss` fits an embed into its host's column. It has no palette or scale of its own: `_tokens.scss` aliases the site's theme tokens and the shared scale in `_sass/open-coding/mixins/_variables.scss`, and no partial holds a literal colour. See [Styling under a user theme](#styling-under-a-user-theme). |
@@ -99,6 +100,17 @@ import them by name, like the UI Builder's chat block with `mountGroupChat`.
   sidebar's DM counts current. Groups have their own counts
   (`GET /api/groups/chat/unread`): opening a group, or a message arriving while it is
   open, posts `/api/groups/chat/{id}/read` and fires `dm:group-read` for the bell.
+- **Typing indicators:** typing in the composer of a DM or group posts
+  `POST /api/dm/conversations/{id}/typing` or `POST /api/groups/chat/{id}/typing` (Spring
+  names the sender from the session, and sends at most one every 2 s), and emptying the box,
+  sending, five idle seconds or leaving posts `DELETE` on the same route. Others see
+  "Grace is typing…", "Grace and Alan are typing…" or "Several people are typing…" in the
+  composer's bottom margin, so nothing below moves. A DM's frames come on
+  `/topic/dm/{id}/status` (`typing`, `stopped-typing`), a group's on its own topic
+  (`typingStartServer`, `typingStopServer`). A name goes away when that person's message
+  arrives, or after 6 s with no new frame. Guest mode, read-only panes and a conversation
+  that includes a mentor send none (a 403 stops the signal for that chat). The words are the
+  UI Builder's `text.chat.typingOne`, `typingTwo` and `typingMany`.
 - **Calls**, when the site runs Spring and `_config.yml` has `enabled: true` under `calls:`: dm.md
   adds a Call link to the thread header and a line under it, and hands
   `startMessagesPage` the calls system's `CallEntry` as `calls`. Opening a group or DM
@@ -404,6 +416,7 @@ Spring:
   `POST` and `DELETE /api/groups/{id}/members/{personId}`
 - `/api/groups/chat/{id}/messages` (read, send, edit, delete),
   `GET /api/groups/chat/unread`, `POST /api/groups/chat/{id}/read`
+- Typing: `POST` and `DELETE` `/api/dm/conversations/{id}/typing` and `/api/groups/chat/{id}/typing`
 - Shared files (spring#280): `POST /api/groups/chat/{id}/files` (`{filename, base64Data}`,
   sent with XMLHttpRequest for its progress; 409 when that path is already shared, and 503
   with `Retry-After` when Spring can't check S3 for the path, from spring#281), `GET /api/groups/chat/{id}/files/index` (paths,

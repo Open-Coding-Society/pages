@@ -53,8 +53,9 @@ now edited in the source post and deployed with the site.
 
 ## Project page content
 
-Flat project posts and the former `websites/` posts are organized under
-`_posts/capstone/<school_year>/` (currently `2025-2026/` and `2026-2027/`).
+Project posts are authored under `posts/<school_year>/` (currently
+`2025-2026/` and `2026-2027/`) and published as Jekyll posts under
+`_posts/projects/capstone/`.
 Use `capstone_project.school_year` for catalog entries; supporting posts use
 top-level `school_year` without opting into the catalog. For posts without a
 declared year, assign it from the post date with August starting the school
@@ -65,8 +66,8 @@ authoring README stays at the Capstone root. Year grouping does not change
 page style or YAML data ownership.
 
 Keep project-specific HTML and Liquid in the owning Markdown post under
-`_posts/capstone/`, not in a one-page include. Existing YAML data remains under
-`_data/`. Keep includes for genuinely shared components, such as project
+`posts/`, not in a one-page include. Project data lives in `data/` and is
+accessed as `site.data.projects.capstone.<name>`. Keep includes for genuinely shared components, such as project
 navigation, footers, repeated board cards, and the OCS Kanban board.
 
 Scope Markdown-lint suppression to embedded HTML with
@@ -80,14 +81,27 @@ hide Jekyll errors; do not wrap working Liquid in a `raw` block.
 | Source | Published destination |
 | --- | --- |
 | `pages/` | `navigation/projects/capstone/` |
-| `_includes/capstone-browser.html` | `_includes/projects/capstone/capstone-browser.html` |
+| `posts/` | `_posts/projects/capstone/` |
+| `_includes/` | `_includes/projects/capstone/` |
 | `plugins/` | `_plugins/projects/capstone/` |
+| `data/` | `_data/projects/capstone/` |
 | `js/` | `assets/js/projects/capstone/` |
-| `sass/main.scss` | `_sass/projects/capstone/main.scss` |
+| `legacy/new-capstone.css` | `assets/css/projects/capstone/new-capstone.css` |
+| `sass/` | `_sass/projects/capstone/` |
+| `images/` | `images/projects/capstone/` |
 
 Generated root copies are not authoring sources. The system is registered as
-`systems/capstone:dev` and uses the shared distribution manifest and generated
-Makefile.
+`systems/capstone`, without `:dev`. Full builds publish it; use
+`make dev systems/capstone` to include it in a development build. On a fresh
+default dev checkout, Capstone pages are unavailable; old generated copies may
+instead be stale. The project watcher still rebuilds a registered project when
+its source changes.
+
+The image folders `capstone/`, `jarvis/`, and `presence-system/` retain their
+old `/images/<folder>/...` URLs through the Capstone generator. The old
+`/assets/capstoneguide.mp4` URL is retained too. Two legacy images, the
+Shoreline and UESL logos, remain shared under `images/capstone/` because lesson
+notebooks use them even when Capstone is not built.
 
 Every output uses a generic ignored project root; no Capstone-specific ignore
 rules are required. The landing page remains a Jekyll page at `/capstone/`,
@@ -113,7 +127,7 @@ capstone_project:
 
 - Without `team_group`, or on a Flask-only site (`spring: false`), the include
   renders nothing. The generator stops the build if `team_group` isn't a name.
-- Place the include outside a `*-infograph` wrapper. `_sass/capstone/infograph.scss`
+- Place the include outside a `*-infograph` wrapper. `sass/infograph.scss`
   styles everything inside one by the end of its class name (every `*-title` is
   2.75rem), so the chat's own parts, such as `chat-empty-title`, would grow.
 - `js/team-chat-access.js` (`TeamChatAccess`) holds the rules as static

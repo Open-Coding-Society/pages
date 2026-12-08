@@ -20,8 +20,10 @@ The UI Builder lets a student make a page on this site without writing HTML. A p
 JSON **document** of **sections** ("One column" or "Columns") holding **blocks**. Blocks are
 the shared `ocs__` grammar (headers, cards, stats, tables, link cards…), live **communication
 blocks** (group chat, announcements, message us, team members, calendar, kanban, visitor
-feedback) and **project blocks** (data from your API, embed your app). One renderer turns a
-document into `ocs__` markup. Nothing a student types ever runs as HTML or JavaScript.
+feedback), **project blocks** (data from your API, embed your app) and a **code runner**. One
+renderer turns a document into `ocs__` markup. Nothing a student types ever runs as HTML or
+JavaScript in the page: a code runner's code runs on the backend, and only when a visitor
+presses Run.
 
 ```mermaid
 flowchart LR
@@ -325,6 +327,31 @@ the addresses in (`conversationEmbed`, `kanban`, `calendarCard`, `calendarModel`
 
 In the editor canvas no live block mounts: each shows a sample made from registry text. Only
 "Data from your API" fetches there, and only with "Real data while editing" on.
+
+## The code runner block
+
+**Code runner** puts the site's code runner on a page: visitors edit the author's code and press
+Run to see what it prints. It is not a live block, so it doesn't count toward the page's live
+block limit, and Spring checks it like any other block.
+
+- **The card.** `blocks-content.js` draws an `ocs__card` with the code as text (`pre > code`),
+  marked `data-ui-runner="<language>"`. The canvas, the page file and a browser without scripts
+  keep that text, so nothing runs in the editor.
+- **On a published page.** `viewer.js` starts `blocks-runner.js` `CodeRunnerBlock.mountAll`, which
+  swaps each card's text for the runner that lessons use: `BaseRunner` and `CodeExecutor` from
+  `assets/js/pages/runners/index.js`, loaded by URL from the viewer's `modules.codeRunner`. Its
+  markup is `runners/code.html`'s, so the runner's existing site styles draw it and the builder
+  adds no CSS. The viewer page sets `codemirror: true` for the editor.
+- **Nothing runs until Run.** Then `CodeExecutor` sends the code to Flask (`/run/python`) or Spring
+  (`/run/java`) and shows the output. The language is the block's own, with no picker, so the
+  author's code is never sent as another language. JavaScript isn't offered, because on a local
+  site the runner runs JavaScript inside the page.
+- **Java needs Spring.** On a Flask-only site a Java runner stays text and says why. A runner
+  whose module can't load stays text and says so too.
+- **Saved code.** Save and Reset are the runner's own, kept in this browser per page and block
+  (`ui-builder-runner:<page key>:<block id>`).
+- **The page file** keeps the code as a Code block with a note, because the only Liquid an export
+  writes is built from validated values, never typed text.
 
 ## Saving
 

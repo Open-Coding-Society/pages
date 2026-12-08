@@ -1,15 +1,16 @@
 ---
 layout: opencs
 ---
-<div class="ocs-workspace theme-inner page-{{ page.active_tab | default: 'opencsplus' | slugify }}">
-    <aside class="ocs-workspace__sidebar" aria-label="Page navigation">
-        <div class="ocs-workspace__menu">
+<div class="ocs__split ocs__split--aside theme-inner page-{{ page.active_tab | default: 'opencsplus' | slugify }}">
+    <div class="ocs__card" aria-label="Page navigation">
+        <details open>
+            <summary>{% if page.sidebar_project == "grades" %}Grades navigation{% else %}Menu{% endif %}</summary>
             {%- include aesthetihawk/sidebar.html -%}
-        </div>
-    </aside>
+        </details>
+    </div>
 
-    <div class="ocs-workspace__main">
-        <div id="role-bar" class="ocs__callout mb-6" hidden>
+    <div class="ocs__container ocs__container--fill">
+        <div id="role-bar" class="ocs__callout" hidden>
             <b id="role-bar-badge" class="ocs__status-pill ocs__status-pill--good">Mentor</b>
             <span id="role-bar-text">You are signed in with a mentor account.</span>
             <button type="button" id="role-view-switch" class="ocs__btn small pill">Switch to student view</button>
@@ -18,11 +19,6 @@ layout: opencs
             try { if (localStorage.getItem('ocsMentorSidebar') === 'mentor') document.getElementById('role-bar').hidden = false; } catch (e) { /* storage unavailable */ }
         </script>
         {%- include aesthetihawk/header-shared.html minima_header=false -%}
-
-        <details class="ocs-workspace__mobile-nav">
-            <summary>{% if page.sidebar_project == "grades" %}Grades navigation{% else %}Menu{% endif %}</summary>
-            {%- include aesthetihawk/sidebar.html id_prefix="phone-" -%}
-        </details>
 
         <h1 class="ocs__hub-viewer-title">{{ page.title }}</h1>
         {{ content }}
