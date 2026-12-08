@@ -1,0 +1,7 @@
+{
+  "standard": true,
+  "files": [
+    { "source": "index.md", "destination": "navigation/projects/grades/index.md" },
+    { "source": "compatibility", "destination": "assets/js" }
+  ]
+}

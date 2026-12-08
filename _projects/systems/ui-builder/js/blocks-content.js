@@ -84,18 +84,24 @@ export function linkTo(raw, ctx) {
 
 /* ---------- shared pieces ---------- */
 
-const para = (text) => (text ? h('p', { class: 'ocs__text' }, text) : null);
+const para = (text, attrs = null) => (text ? h('p', { class: 'ocs__text', ...attrs }, text) : null);
+
+// Marks the element that shows a text field's own words, so a double-click on the canvas edits it
+// in place (canvas-text-edit.js). Published and exported pages never carry the mark.
+function fieldMark(ctx, id) {
+  return ctx && ctx.mode === 'canvas' ? { 'data-ui-field': id } : null;
+}
 
 function hostPill(ctx, host) {
   return host ? h('strong', { class: 'ocs__status' }, say(ctx, 'blocks.external_host', { host })) : null;
 }
 
 // Title row of a card: _includes/profile-ai-connections.html (ocs__card-header, a title and an action).
-function cardHeader(title, extra) {
-  return h('div', { class: 'ocs__card-header' }, title ? h('h3', { class: 'ocs__section-title' }, title) : null, extra);
+function cardHeader(title, extra, titleAttrs = null) {
+  return h('div', { class: 'ocs__card-header' }, title ? h('h3', { class: 'ocs__section-title', ...titleAttrs }, title) : null, extra);
 }
 
-// a.ocs__btn links in an ocs__links row, as in _posts/capstone/2026-09-11-pnec-capstone.md.
+// a.ocs__btn links in an ocs__links row, as in _projects/systems/capstone/posts/2026-2027/2026-09-11-pnec-capstone.md.
 function buttonRow(items, emphasizeFirst, ctx) {
   const buttons = [];
   for (const item of items) {
@@ -120,38 +126,38 @@ function linkCard(title, raw, ctx, message) {
 
 /* ---------- content blocks ---------- */
 
-// _posts/capstone/2026-09-11-pnec-capstone.md: badge, heading, ocs__lead, ocs__links. The badge is a
+// _projects/systems/capstone/posts/2026-2027/2026-09-11-pnec-capstone.md: badge, heading, ocs__lead, ocs__links. The badge is a
 // <strong> so presets keep its accent; its <div> stops ocs__stack stretching the pill full width.
 function hero(settings, ctx) {
   const badge = lineOf(settings, 'badge');
   const lead = lineOf(settings, 'lead');
   return h('header', { class: 'ocs__stack' },
-    badge ? h('div', null, h('strong', { class: 'ocs__badge' }, badge)) : null,
-    h('h1', null, lineOf(settings, 'title') || say(ctx, 'blocks.untitled')),
-    lead ? h('p', { class: 'ocs__text ocs__lead' }, lead) : null,
+    badge ? h('div', null, h('strong', { class: 'ocs__badge', ...fieldMark(ctx, 'badge') }, badge)) : null,
+    h('h1', fieldMark(ctx, 'title'), lineOf(settings, 'title') || say(ctx, 'blocks.untitled')),
+    lead ? h('p', { class: 'ocs__text ocs__lead', ...fieldMark(ctx, 'lead') }, lead) : null,
     buttonRow(listOf(settings, 'links', ctx, 'hero'), true, ctx));
 }
 
 // ocs__section-title as in ocs-intelligence-capstone.md. The line under it is p.ocs__text, not
 // ocs__description, whose margin: 0 auto would center it away from the left-aligned title.
-function heading(settings) {
+function heading(settings, ctx) {
   const text = lineOf(settings, 'text');
   const subtitle = lineOf(settings, 'subtitle');
   if (!text && !subtitle) return null;
   const level = ownValue(settings, 'level');
   const tag = level === '3' || level === 3 ? 'h3' : 'h2';
-  return [text ? h(tag, { class: 'ocs__section-title' }, text) : null, para(subtitle)];
+  return [text ? h(tag, { class: 'ocs__section-title', ...fieldMark(ctx, 'text') }, text) : null, para(subtitle, fieldMark(ctx, 'subtitle'))];
 }
 
 // div.ocs__text / div.ocs__callout around rich text (ocs-intelligence-capstone.md, presence pages).
 function richBlock(className) {
-  return (settings) => {
+  return (settings, ctx) => {
     const body = textValue(ownValue(settings, 'body'));
-    return body.trim() ? h('div', { class: className }, rich(body)) : null;
+    return body.trim() ? h('div', { class: className, ...fieldMark(ctx, 'body') }, rich(body)) : null;
   };
 }
 
-// img.ocs__image-frame as in _posts/capstone/Presence/2026-10-11-presence-system-pipeline.md.
+// img.ocs__image-frame as in _projects/systems/capstone/posts/Presence/2026-10-11-presence-system-pipeline.md.
 // Images on cookie-domain hosts load without cookies; no image sends this page as the referrer.
 function image(settings, ctx) {
   const picture = safeImage(ownValue(settings, 'src'), { baseurl: ctx.baseurl, pageOrigin: ctx.pageOrigin, cookieDomain: cookieDomainOf(ctx) });
@@ -161,10 +167,10 @@ function image(settings, ctx) {
   if (/^https:/i.test(picture.src)) attrs.referrerpolicy = 'no-referrer';
   if (picture.ocsHost) attrs.crossorigin = 'anonymous';
   const caption = lineOf(settings, 'caption');
-  return h('figure', null, h('img', attrs), caption ? h('figcaption', null, caption) : null);
+  return h('figure', null, h('img', attrs), caption ? h('figcaption', fieldMark(ctx, 'caption'), caption) : null);
 }
 
-// The ocs__links row of _posts/capstone/2026-09-11-pnec-capstone.md, first button accent fill.
+// The ocs__links row of _projects/systems/capstone/posts/2026-2027/2026-09-11-pnec-capstone.md, first button accent fill.
 function buttons(settings, ctx) {
   return buttonRow(listOf(settings, 'links', ctx, 'buttons'), ownValue(settings, 'emphasize_first') !== false, ctx);
 }
@@ -178,8 +184,8 @@ function card(settings, ctx) {
   const button = target ? h('a', { class: 'ocs__btn', ...target.attrs }, lineOf(link, 'label') || target.fallback) : null;
   if (!title && !body.trim() && !button) return null;
   return h('section', { class: 'ocs__card' },
-    title || button ? cardHeader(title, button) : null,
-    body.trim() ? h('div', { class: 'ocs__text' }, rich(body)) : null);
+    title || button ? cardHeader(title, button, fieldMark(ctx, 'title')) : null,
+    body.trim() ? h('div', { class: 'ocs__text', ...fieldMark(ctx, 'body') }, rich(body)) : null);
 }
 
 // ocs__keypoints in ocs-intelligence-capstone.md. The check is a <b>, not that page's <span>, so
@@ -196,7 +202,7 @@ function keypoints(settings, ctx) {
   return points.length ? h('div', { class: 'ocs__keypoints' }, points) : null;
 }
 
-// ocs__checklist with li.done / li.open as in _posts/capstone/Presence/2026-09-12-presence-system-summary.md.
+// ocs__checklist with li.done / li.open as in _projects/systems/capstone/posts/Presence/2026-09-12-presence-system-summary.md.
 // The box carries the state as an image label: an aria-label on the <li> itself would replace the
 // task's words in some screen readers.
 function checklist(settings, ctx) {
@@ -221,6 +227,44 @@ function stats(settings, ctx) {
     return h('div', { class: 'ocs__stat' }, h('strong', { class: 'ocs__stat-value' }, value), h('span', { class: 'ocs__stat-label' }, label));
   }).filter(Boolean);
   return tiles.length ? h('div', { class: 'ocs__stats' }, tiles) : null;
+}
+
+// A testimonial: blockquote.ocs__callout, the quote as an ocs__text paragraph, the name under it.
+function quote(settings, ctx) {
+  const words = lineOf(settings, 'quote');
+  if (!words) return null;
+  const name = lineOf(settings, 'name');
+  return h('blockquote', { class: 'ocs__callout' },
+    h('p', { class: 'ocs__text', ...fieldMark(ctx, 'quote') }, words),
+    name ? h('small', fieldMark(ctx, 'name'), name) : null);
+}
+
+// Steps in order, built from the key points markup. The number is the order, so a screen reader
+// reads it, and only steps with a title count: a blank one in the middle takes no number.
+function timeline(settings, ctx) {
+  const steps = listOf(settings, 'items', ctx, 'timeline')
+    .filter((item) => lineOf(item, 'title'))
+    .map((item, index) => {
+      const when = lineOf(item, 'when');
+      const text = lineOf(item, 'text');
+      return h('div', { class: 'ocs__keypoint' },
+        h('b', { class: 'ocs__check' }, String(index + 1)),
+        h('span', null, h('strong', null, lineOf(item, 'title')), when ? h('small', null, ` · ${when}`) : null,
+          text ? h('br') : null, text));
+    });
+  return steps.length ? h('div', { class: 'ocs__keypoints' }, steps) : null;
+}
+
+// Questions that open: details and summary work without a script, so the page stays static.
+function faq(settings, ctx) {
+  const rows = listOf(settings, 'items', ctx, 'faq').map((item) => {
+    const question = lineOf(item, 'question');
+    const answer = lineOf(item, 'answer');
+    if (!question || !answer) return null;
+    return h('details', { class: 'ocs__card' }, h('summary', null, h('strong', null, question)),
+      h('p', { class: 'ocs__text' }, answer));
+  }).filter(Boolean);
+  return rows.length ? h('div', null, rows) : null;
 }
 
 const positive = (value, fallback) => (Number.isInteger(value) && value > 0 ? value : fallback);
@@ -252,7 +296,8 @@ function table(settings, ctx) {
 }
 
 // nav.ocs__nav-grid > a.ocs__nav-card with kicker and title spans (ocs-intelligence-capstone.md);
-// the grammar recolors those two spans under presets itself. The host pill is a <strong>.
+// the grammar recolors those two spans under presets itself. The host pill is a <strong>. Every
+// group is a navigation landmark, so its name becomes the nav's aria-label (left off when blank).
 function linkCards(settings, ctx) {
   const cards = listOf(settings, 'items', ctx, 'link_cards').map((item) => {
     const target = linkTo(ownValue(item, 'url'), ctx);
@@ -266,14 +311,15 @@ function linkCards(settings, ctx) {
       text ? h('span', { class: 'ocs__text' }, text) : null,
       hostPill(ctx, target.host));
   }).filter(Boolean);
-  return cards.length ? h('nav', { class: 'ocs__nav-grid' }, cards) : null;
+  const name = lineOf(settings, 'label');
+  return cards.length ? h('nav', { class: 'ocs__nav-grid', 'aria-label': name || undefined }, cards) : null;
 }
 
 function initialsOf(name) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => Array.from(word)[0]).join('').toUpperCase();
 }
 
-// abbr.ocs__avatar beside the name, as on _projects/systems/profile/layouts/profile.html (an abbr
+// abbr.ocs__avatar beside the name, as on _projects/systems/profile/index.md (an abbr
 // keeps the accent under presets), in an ocs__entity-list like presence-system-technical.md.
 function team(settings, ctx) {
   const people = listOf(settings, 'items', ctx, 'team').map((item) => {
@@ -299,6 +345,26 @@ function code(settings, ctx) {
   const language = lineOf(settings, 'language');
   const block = h('pre', null, h('code', null, source));
   return language ? h('figure', null, h('figcaption', null, say(ctx, 'blocks.code_label', { language })), block) : block;
+}
+
+// The block's language when the registry offers it, else the field's default.
+export function runnerLanguage(settings, ctx) {
+  const field = fieldOf(ctx, 'code_runner', 'language');
+  const options = Array.isArray(field.options) ? field.options.map((option) => option && option.value) : [];
+  const language = lineOf(settings, 'language');
+  return options.includes(language) ? language : (typeof field.default === 'string' ? field.default : '');
+}
+
+// The code runner: a card (ocs__card) with the code as text, like the Code block. On a published
+// page blocks-runner.js swaps the text in [data-ui-runner-mount] for the site's code runner; the
+// canvas, the page file and a browser without scripts keep the text, so nothing ever runs here.
+function codeRunner(settings, ctx) {
+  const source = textValue(ownValue(settings, 'code'));
+  if (!source.trim()) return null;
+  return h('section', { class: 'ocs__card', 'data-ui-runner': runnerLanguage(settings, ctx) },
+    cardHeader(lineOf(settings, 'title') || labelOf(ctx, 'code_runner'), null),
+    h('div', { 'data-ui-runner-status': '', role: 'status' }, ctx.mode === 'canvas' ? say(ctx, 'blocks.runner_sample') : null),
+    h('div', { 'data-ui-runner-mount': '' }, h('pre', null, h('code', null, source))));
 }
 
 /* ---------- video and embed: click-to-load ---------- */
@@ -452,7 +518,11 @@ export const contentRenderers = Object.freeze({
   link_cards: linkCards,
   team,
   code,
+  code_runner: codeRunner,
   divider: () => h('hr'),
+  quote,
+  timeline,
+  faq,
   embed,
   ...Object.fromEntries(LIVE_TYPES.map((type) => [type, (settings, ctx, node) => liveCard(type, settings, ctx, node)])),
 });

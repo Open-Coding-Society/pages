@@ -1,0 +1,27 @@
+<nav class="ocs__stack" aria-label="Grades">
+  <a class="ocs__btn" href="{{ '/grades/' | relative_url }}"{% if page.active_tab == 'grades-home' %} aria-current="page"{% endif %}>Grading hub</a>
+  {% for group in site.data.projects.grades.grades_sidebar %}
+    {% assign active_items = group.items | where: "id", page.active_tab %}
+    <details class="ocs__card"{% if active_items.size > 0 %} open{% endif %}>
+      <summary>
+        {{ group.section }}
+      </summary>
+      <ul class="ocs__tree">
+        {% for item in group.items %}
+          <li class="ocs__tree-item">
+            <a id="{{ include.id_prefix }}sidebar-{{ item.id }}" href="{{ item.url | relative_url }}"{% if page.active_tab == item.id %} aria-current="page"{% endif %}>{{ item.title }}</a>
+            {% if item.children %}
+              <ul class="ocs__tree">
+                {% for child in item.children %}
+                  <li class="ocs__tree-item">
+                    <a {% if page.active_tab == item.id %}href="#{{ child.section }}" data-sidebar-section="{{ child.section }}"{% else %}href="{{ item.url | relative_url }}#{{ child.section }}"{% endif %}>{{ child.title }}{% if child.audience %} <small class="ocs__status-pill ocs__status-pill--neutral">{{ child.audience }}</small>{% endif %}</a>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endfor %}
+</nav>

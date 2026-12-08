@@ -1,7 +1,8 @@
 // Pages and fakes for the runtime tests: a page builder with predictable ids, the viewer's
 // rendering (render.js + toDOM into the fake DOM), and stand-ins for the other systems' modules
 // (conversation-embed.js, kanban-board.js, calendar-card.js, microblog.js) that record calls.
-// Courses' calendar-model.js is pure, so tests hand out the real one.
+// Courses' calendar-model.js and the Microblog's microblog-topic.js are pure, so tests hand out
+// the real ones.
 import { renderPage } from '../../../js/render.js';
 import { contentRenderers } from '../../../js/blocks-content.js';
 import { toDOM } from '../../../js/vnode.js';
@@ -98,6 +99,50 @@ export function fakeCalendarCard() {
 }
 
 // microblog.js: createPost records the post, or throws the error it is told to.
+// The site's runner module (assets/js/pages/runners/index.js): a BaseRunner and a CodeExecutor that
+// record what the code runner block asks of them. runs counts the presses of Run.
+export function fakeCodeRunner() {
+  const fake = { runners: [], executors: [], runs: 0 };
+  fake.BaseRunner = class {
+    constructor(container, options) {
+      this.container = container;
+      this.options = options;
+      this.buttons = {};
+      this.value = '';
+      fake.runners.push(this);
+    }
+
+    initializeEditor(options) {
+      this.editorOptions = options;
+      this.value = options.defaultCode;
+      return null;
+    }
+
+    getValue() { return this.value; }
+
+    bindEditorButtons(options) { this.editorButtons = options; }
+
+    bindButton(selector, handler, hook) {
+      const button = this.container.querySelector(`[data-hook="${hook}"]`);
+      this.buttons[hook] = { button, handler };
+      return button;
+    }
+
+    bindShortcut(handler) { this.shortcut = handler; }
+  };
+  fake.CodeExecutor = class {
+    constructor(options) {
+      this.options = options;
+      fake.executors.push(this);
+    }
+
+    bindCopyOutput(button) { this.copyOutput = button; }
+
+    run() { fake.runs += 1; }
+  };
+  return fake;
+}
+
 export function fakeMicroblog() {
   const posts = [];
   return {
@@ -117,7 +162,9 @@ export const MODULE_URLS = Object.freeze({
   kanban: '/assets/js/kanban-board.js',
   calendarCard: '/assets/js/chat/calendar/calendar-card.js',
   calendarModel: '/assets/js/chat/calendar/calendar-model.js',
-  microblog: '/assets/js/api/microblog.js',
+  microblog: '/assets/js/projects/microblog/microblog.js',
+  microblogTopic: '/assets/js/projects/microblog/microblog-topic.js',
+  codeRunner: '/assets/js/pages/runners/index.js',
 });
 
 export function moduleLoader(fakes) {

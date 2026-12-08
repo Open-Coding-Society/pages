@@ -49,10 +49,24 @@ export function groupMessage(raw) {
   };
 }
 
-// A frame from /topic/group/{id}. Presence, typing and heartbeat frames are 'other':
-// this page doesn't show who is online.
+// A frame from /topic/group/{id}. Presence and heartbeat frames are 'other': this page
+// doesn't show who is online. Typing frames name the person by display name, which is also
+// how a group message names its sender, so `key` matches a message's senderKey.
+// Spring's {"context":"callServer","callId","state","count"} on a group or DM topic: a call there
+// started, changed or ended. The calls system's CallEntry confirms it over REST before /dm shows it.
+function callChange(event) {
+  return {
+    type: 'call',
+    callId: event.callId,
+    state: typeof event.state === 'string' ? event.state : '',
+    count: Number.isSafeInteger(event.count) && event.count >= 0 ? event.count : 0,
+  };
+}
+
 export function classifyGroupEvent(event) {
   switch (event?.context) {
+    case 'callServer':
+      return callChange(event);
     case 'sendMessageServer':
       return {
         type: 'message',
@@ -66,6 +80,13 @@ export function classifyGroupEvent(event) {
       return { type: 'delete', id: asId(event.messageId) };
     case 'sendFileServer':
       return { type: 'file', sender: event.sender || '', filename: event.filename || '' };
+    case 'typingStartServer':
+    case 'typingStopServer':
+      return {
+        type: 'typing', key: event.sender || '', name: event.sender || '', typing: event.context === 'typingStartServer',
+      };
+    case 'reactionsServer':
+      return { type: 'reactions', id: asId(event.messageId), reactions: event.reactions || [] };
     case 'errorServer':
       return { type: 'error', text: event.error || 'The chat server reported an error.' };
     default:
@@ -77,9 +98,13 @@ export function classifyGroupEvent(event) {
 // ways over time, so this accepts each of them. Spring now types every frame ("message"
 // or "edited"); only an untyped frame for a message already shown counts as an edit.
 export function classifyDmEvent(event, activeConversationId, isKnown) {
+  // A DM's call frame names no conversation: it arrives only on the open one's topic.
+  if (event?.context === 'callServer') return callChange(event);
   if (!event || event.conversationId !== activeConversationId) return { type: 'other' };
   const id = asId(event.id);
   const type = String(event.type || '').toLowerCase();
+  // A reaction changes no message, so it is read before the rules below could take it for one.
+  if (type === 'reactions') return { type: 'reactions', id, reactions: event.reactions || [] };
   if (event.deleted === true || ['deleted', 'message-deleted', 'message_deleted'].includes(type)) {
     return { type: 'delete', id, senderUid: event.senderUid || '' };
   }
@@ -91,9 +116,61 @@ export function classifyDmEvent(event, activeConversationId, isKnown) {
   return { type: 'message', message: dmMessage(event) };
 }
 
+// A frame from /topic/dm/{id}/status, Spring's DirectMessageStatusEvent: "typing",
+// "stopped-typing" or "read". Only the typing ones for the open conversation matter here; a
+// DM names the person by uid, which is also how a DM message names its sender.
+export function classifyDmStatus(event, activeConversationId) {
+  if (!event || String(event.conversationId) !== String(activeConversationId) || !event.uid) return { type: 'other' };
+  const kind = String(event.type || '').toLowerCase();
+  if (kind !== 'typing' && kind !== 'stopped-typing') return { type: 'other' };
+  return { type: 'typing', key: String(event.uid), name: event.name || event.uid, typing: kind === 'typing' };
+}
+
 export function conversationLabel(conversation) {
   const names = (conversation?.participants || []).map(person => person.name || person.uid);
   return names.length ? names.join(', ') : 'Conversation';
+}
+
+// Search asks Spring only for a query at least this long, and Spring answers with at most
+// this many messages. Both mirror DirectMessageService's MIN_SEARCH_LENGTH and
+// MAX_SEARCH_RESULTS, so the page can say why nothing was asked or that there may be more.
+export const MIN_SEARCH_LENGTH = 2;
+export const MAX_SEARCH_RESULTS = 50;
+
+// Splits `text` around every place `query` appears, ignoring case: [{ text, match }].
+// Parts rather than HTML, so a result is built from text nodes and nothing in a message
+// is ever read as markup.
+export function highlightParts(text, query) {
+  const source = String(text ?? '');
+  const needle = String(query ?? '').trim().toLowerCase();
+  if (!source) return [];
+  if (!needle) return [{ text: source, match: false }];
+  const haystack = source.toLowerCase();
+  const parts = [];
+  let from = 0;
+  for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, from)) {
+    if (at > from) parts.push({ text: source.slice(from, at), match: false });
+    parts.push({ text: source.slice(at, at + needle.length), match: true });
+    from = at + needle.length;
+  }
+  if (from < source.length) parts.push({ text: source.slice(from), match: false });
+  return parts;
+}
+
+// Whether a sidebar row matches the "Find a conversation" box: every typed word appears
+// in a group's name, course or period, or in a member's or participant's name or uid.
+// Case doesn't matter, and an empty search matches everything.
+export function matchesConversationSearch(kind, item, query) {
+  const terms = String(query ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!terms.length) return true;
+  const people = kind === 'group' ? item?.members : item?.participants;
+  const searchable = [
+    kind === 'group' ? item?.name : '',
+    kind === 'group' ? item?.course : '',
+    kind === 'group' && item?.period ? `period ${item.period}` : '',
+    ...(people || []).flatMap(person => [person?.name, person?.uid]),
+  ].filter(Boolean).join('\n').toLowerCase();
+  return terms.every(term => searchable.includes(term));
 }
 
 export function groupSubtitle(group) {
@@ -105,13 +182,16 @@ export function groupSubtitle(group) {
   ].filter(Boolean).join(' · ');
 }
 
-function hasRole(person, roleName) {
+export function hasRole(person, roleName) {
   return (person?.roles || []).some(role => (typeof role === 'string' ? role : role?.name) === roleName);
 }
 
 export const isAdmin = person => hasRole(person, 'ROLE_ADMIN');
 
-export const canFormGroups = person => isAdmin(person) || hasRole(person, 'ROLE_TEACHER');
+// Teachers and admins, the people Spring's GroupsApiController counts as staff.
+const isStaff = person => isAdmin(person) || hasRole(person, 'ROLE_TEACHER');
+
+export const canFormGroups = isStaff;
 
 export const isGroupMember = (group, personId) => (group.members || []).some(member => member.id === personId);
 
@@ -124,10 +204,15 @@ export const isCourseChannel = group => /^(lessons|[a-z]+-announcements|[a-z]+-w
 // (PUT /api/groups/class-memberships), and the calendar reads them, so they aren't left here.
 const CLASS_GROUPS = ['CSSE', 'CSP', 'CSA', 'CSH'];
 
-export const isClassGroup = group => CLASS_GROUPS.includes(String(group.name || '').toUpperCase());
+// Spring reads the name trimmed and in capitals (ClassGroupMembershipService), so this does too.
+export const isClassGroup = group => CLASS_GROUPS.includes(String(group.name || '').trim().toUpperCase());
 
 // Only site admins delete groups, and never a class group, for the same reason it has no Leave.
 export const canDeleteGroup = (person, group) => isAdmin(person) && !isClassGroup(group);
+
+// Members' Add and Remove. A class group's members come from each student's Profile, so
+// Spring lets only staff change them by hand (spring#309); any other group's members can.
+export const canChangeMembers = (person, group) => isStaff(person) || !isClassGroup(group);
 
 // A page shows a run of spaces as one, so a name typed as it looks still matches.
 const collapseSpaces = text => String(text ?? '').trim().replace(/\s+/g, ' ');

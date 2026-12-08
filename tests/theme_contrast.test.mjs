@@ -105,6 +105,28 @@ for (const [name, theme] of Object.entries(THEMES)) {
   });
 }
 
+// The rating steps (elements/ratings/): the accent mixed into the panel, faint for 1 and full for 5.
+const RATINGS_SASS = readFileSync(new URL('../_sass/open-coding/elements/ratings/_main.scss', import.meta.url), 'utf8');
+const RATING_SHARES = [...(/\$rating-steps: \(([^)]*)\)/.exec(RATINGS_SASS) || [])[1].matchAll(/(\d+): (\d+)%/g)]
+  .map(([, step, share]) => [Number(step), Number(share) / 100]);
+
+test('the rating steps run from a faint accent tint to the full accent', () => {
+  assert.deepEqual(RATING_SHARES.map(([step]) => step), [1, 2, 3, 4, 5]);
+  RATING_SHARES.slice(1).forEach(([, share], i) => assert.ok(share > RATING_SHARES[i][1], 'each step has more accent'));
+  assert.equal(RATING_SHARES.at(-1)[1], 1, 'step 5 is the accent itself');
+  assert.doesNotMatch(RATINGS_SASS.replace(/\/\/.*$/gm, ''), /#[0-9a-f]{3,8}\b|rgba?\(/i, 'only theme tokens, no fixed colors');
+});
+
+for (const [name, theme] of Object.entries(THEMES)) {
+  test(`${name}: each rating step stands apart from the next, and its edge and count read on the panel`, () => {
+    const c = applied(theme);
+    const fills = [c.panel, ...RATING_SHARES.map(([, share]) => mix(c.accent, c.panel, share))];
+    fills.slice(1).forEach((fill, i) => atLeast(contrast(fill, fills[i]), 1.2, `step ${i + 1} against ${i ? `step ${i}` : 'the panel'}`));
+    atLeast(contrast(c.accent, c.panel), 3, 'a step\'s accent edge on --panel');
+    atLeast(contrast(c.text, c.panel), 4.5, 'a step\'s count, in its panel-colored chip');
+  });
+}
+
 test('a theme saved with a preset\'s old colors is drawn with the preset\'s current ones', () => {
   const engine = loadEngine();
   engine.api.applyPreferences({ bg: '#ffffff', text: '#FF80AA', accent: '#2563eb' });
@@ -136,4 +158,12 @@ test('the default button shape leaves ocs__btn its own shapes; a picked shape re
   const square = loadEngine();
   square.api.applyPreferences({ ...api.PRESETS.Midnight, buttonStyle: 'square' });
   assert.match(square.sheet(), /html\.user-theme-active \.ocs__btn,[^{]*\{\s*border-radius: 0 !important;/);
+});
+
+test('theme overrides leave the selected lesson background visible', () => {
+  const engine = loadEngine();
+  engine.api.applyPreferences(api.PRESETS.Midnight);
+  assert.doesNotMatch(engine.sheet(), /html\.user-theme-active \.lesson-item\s*[{,]/);
+  const sass = readFileSync(new URL('../_sass/open-coding/theme/user-preferences.scss', import.meta.url), 'utf8');
+  assert.doesNotMatch(sass, /,\s*\.lesson-item\s*\{/);
 });

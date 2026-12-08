@@ -1,34 +1,19 @@
 # Profile
 
-Profile is the student's settings page at `/profile`: who they are, their account
-details, classes, persona, skill check-in, Face ID and GitHub Gist connection. It
-is built only from the OCS grammar (`_sass/open-coding/elements/`, documented in
-`_sass/open-coding/README.md`) and has no page stylesheet.
+Profile is the student's settings page and sidebar hub at `/profile`: who they are, their account
+details, classes, persona, skill check-in, Face ID, GitHub Gist connection and OCS AI key. It
+uses the OCS grammar (`_sass/open-coding/elements/`, documented in
+`_sass/open-coding/README.md`), with a small Gist card stylesheet.
 
 See [Profile architecture](docs/ARCHITECTURE.md) for how the page fits together,
 the backend endpoints each part calls, and how it's tested.
 
 ## Flask only or Flask + Spring
 
-The OCS kit runs with Flask only or with Flask and Spring, depending on the features
-a site needs. `spring` in `_config.yml` says which:
-
-- `spring: false` is OCS for Business: Flask only, with single login.
-- `spring: true` is OCS for Education: Flask and Spring, with dual login. This site
-  uses it.
-
-Each backend keeps its own account and sign-in. Single login uses Flask alone; dual
-login does each step on Spring too:
-
-| Step | Single login (Flask only) | Dual login (Flask + Spring) |
-|---|---|---|
-| Sign-up | Flask `POST /api/user` | then Spring `POST /api/person/create` |
-| Sign-in | Flask `POST /api/authenticate` | and Spring `POST /authenticate`, at the same time (`loginBoth`) |
-| Logout | Flask `DELETE /api/authenticate` | then Spring `POST /api/logout` |
-
-In dual login, Flask's step must work. If only Spring's step fails, sign-up and sign-in
-still work in Flask, and the login page warns that DMs, calendar and announcements
-won't; at sign-in it also offers Continue anyway.
+The OCS kit runs with Flask only (`spring: false`, OCS for Business, single login) or
+with Flask and Spring (`spring: true`, OCS for Education, dual login). How sign-up,
+sign-in and logout work in each is in the
+[Login README](../login/README.md#flask-only-or-flask--spring).
 
 What Profile does in each:
 
@@ -38,15 +23,16 @@ What Profile does in each:
 | Account Save | each changed field to Flask (`PUT /api/user`) | to Flask and to Spring (`POST /api/person/update`) |
 | Classes | saved in Flask | saved in Flask, then Spring's course groups updated |
 | Persona and Skill check-in | saved in Flask | saved in Flask |
+| Pathway evidence | reads saved game progress from Flask | reads saved game progress from Flask |
 | Face ID and GitHub Gist cards | left out | shown; both save in Spring |
 | Optional AI connections (grading and AI themes) | left out | Gemini/Groq keys save independently in Spring |
+| OCS AI card (API key and chat link) | shown when `ocs_ai_url` is set in `_config.yml` | same |
 | Setup list | Classes, Persona | Classes, Persona, Face ID, GitHub |
 
-The setting covers Profile, the login page's sign-up and sign-in, logout and the
-navbar's DM bell (its unread count). Other pages that use Spring, such as DMs, the
-calendar and announcements, don't read it, and some links still lead to them:
-Profile's Reset password and Skill Passport, and the toolkit sidebar's View Grades,
-Calendar and Bathroom Pass.
+The page leaves the Spring cards out, and its starter picks the profile class once: a
+`FlaskProfile` on a Flask-only site, or a `SpringProfile`, which extends it, on a site
+with Spring. The modules ask the profile, never `springEnabled` (see
+[Profile classes](docs/ARCHITECTURE.md#profile-classes)).
 
 ### Try it
 
@@ -61,34 +47,50 @@ Calendar and Bathroom Pass.
 
 | Source | Published to | What it is |
 |---|---|---|
-| `pages/profile.md` | `navigation/authentication/profile.md` | the `/profile` page |
-| `pages/profile-v2.md` | `navigation/authentication/profile-v2.md` | sends `/profile/v2` to `/profile` |
-| `layouts/profile.html` | `_layouts/profile.html` | the page's markup and starter script |
-| `_includes/profile-gist-connection.html` | `_includes/` | the GitHub Gist card |
-| `_includes/profile-ai-connections.html` | `_includes/` | optional Gemini/Groq connection card using shared OCS controls |
-| `js/` | `assets/js/profile/` | the page's modules |
-| `sass/profile-gist-connection.scss` | `_sass/open-coding/` | the Gist card's styles |
+| `index.md` | `navigation/projects/profile/index.md` | the `/profile` page and starter |
+| `data/` | `_data/projects/profile/` | default and mentor sidebars, also used by toolkit pages |
+| `_includes/` | `_includes/projects/profile/` | Gist and optional AI connection cards |
+| `js/` | `assets/js/projects/profile/` | the page's modules |
+| `sass/` | `_sass/projects/profile/` | the Gist card's styles |
 
-`make` publishes these (see `_projects/REGISTRATION.md`), and git ignores the
-published copies. Edit the sources here.
+`distribution.json` opts into standard directory publication and maps the home
+page and old `assets/js/profile/` URLs as exceptions. The latter preserve cached
+pages; new pages use `assets/js/projects/profile/`. The publisher removes old
+cached outputs, while `make clean` and republishing handle project directories
+(see `_projects/REGISTRATION.md`). Edit sources, not ignored published copies.
 
 ## Imports
 
-The layout's starter script imports the shared helpers (`assets/js/api/config.js`
-and `assets/js/api/profile.js`) with `{{ site.baseurl }}` and passes them to
-`initProfilePage(api)`, `springEnabled` included. The Gist include does the same for
-`javaURI`. The AI connections include passes both `javaURI` and shared `fetchOptions`
+The page's starter script imports `assets/js/api/config.js` and Login's
+`assets/js/login/backend.js` with `{{ site.baseurl }}`, builds the profile with
+`createProfile(createBackends({ pythonURI, javaURI, fetchOptions, springEnabled }))`,
+and passes it to `initProfilePage({ profile })`. The Gist include imports `javaURI` the
+same way. The AI connections include passes both `javaURI` and shared `fetchOptions`
 from that configuration; requests override only the method, cache (`no-store`) and
 save body. The modules import each other only with `./` paths, so moving this folder
-can't break them. A site that uses Profile needs a `config.js` that exports
-`springEnabled`.
+can't break them. A site that uses Profile needs the Login system and a `config.js`
+that exports `springEnabled`.
 
 ## Tests
 
-- `node --test tests/profile_model.test.mjs`: the pure helpers in `js/profile-model.js`
-  (the root file imports `tests/profile_model.test.mjs` from this system).
+The `tests/profile_*.test.mjs` files in the repo's root `tests/` folder each import a
+test from this system's `tests/` folder.
+
+- `node --test tests/profile_model.test.mjs`: the pure helpers in `js/profile-model.js`.
+- `node --test tests/profile_backend.test.mjs`: `FlaskProfile` and `SpringProfile` over
+  Login's real `Backend` with a fake network: what each method sends, that a
+  `FlaskProfile` never calls Spring, and the failure texts.
+- `node --test tests/profile_page.test.mjs`: the whole page on the Messages system's fake
+  DOM, with fake Flask and Spring servers. A Flask-only page sends nothing to Spring,
+  from loading to every save, and every status text is the one the page always showed.
+- `node --test tests/profile_starter.test.mjs`: each name the page's starter imports is
+  exported by the file published at that path, and the modules import only `./` files.
+- The optional [Onboarding system](../onboarding/README.md) owns the Pathway evidence
+  card. It reads through Profile's backend without changing skill self-ratings.
 - `node --test tests/test_gist_connection.mjs`: the Gist card.
 - `node --test tests/test_ai_connections.mjs`: independent AI-key saves, replacement, disconnect and failures.
 - `bundle exec ruby tests/test_ai_profile_layout.rb`: AI card rendering, shared controls,
   publication paths and Flask-only omission. AI credentials are optional and do not add
   a required step to the setup checklist.
+- `bundle exec ruby scripts/test_system_project_distribution.rb`: migration, clean,
+  republication, and the Profile and toolkit sidebars in both configurations.

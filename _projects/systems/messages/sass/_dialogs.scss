@@ -6,9 +6,11 @@
 .dm .ocs__modal {
   // Above the thread header and the site's own sticky chrome (the grammar's default of
   // 50 let the open conversation's title paint over the card).
-  z-index: 10000;
+  z-index: $z-modal;
   padding: var(--dm-space-md);
-  background: rgba(0, 0, 0, 0.72);
+  // The page's own colour laid over it, like the image viewer's sheet, so a dialog dims
+  // a dark theme and veils a light one instead of dropping black on both.
+  background: color-mix(in srgb, var(--dm-bg) 76%, transparent);
 }
 
 .dm .ocs__modal-card {
@@ -20,6 +22,11 @@
   border: 1px solid var(--dm-rule-strong);
   border-radius: var(--dm-radius);
   background: var(--dm-bg);
+}
+
+// The grammar's wide card, which the rule above would otherwise hold to 34rem.
+.dm .ocs__modal-card--wide {
+  max-width: 48rem;
 }
 
 .dm .ocs__modal-header {
@@ -165,12 +172,18 @@
   height: 1.9rem;
   place-items: center;
   padding: 0;
+  // The grammar rounds a `small` button right off into a circle; this one keeps the
+  // page's corners.
+  border-radius: var(--dm-radius-sm);
   font-size: 1rem;
   line-height: 1;
 }
 
+// The people a search finds are written as the grammar's `pill` buttons by
+// js/new-chat.js and js/group-dialogs.js. On this page they keep the corners every
+// other button has, so a dialog does not introduce a second button shape.
 .dm .ocs__btn.pill {
-  border-radius: 999px;
+  border-radius: var(--dm-radius-sm);
 }
 
 // The confirming action in a dialog is the one place the accent fills a surface.
@@ -239,6 +252,69 @@
     text-transform: uppercase;
     color: var(--dm-faint);
   }
+}
+
+// ── The Shared panel (js/conversation-panel.js) ─────────────────────────────────────
+// The grammar's tab panels keep 400px for a dashboard; a dialog needs less.
+.dm .ocs__tabs-panels {
+  min-height: 16rem;
+}
+
+.dm .ocs__tabs-panel {
+  padding: var(--dm-space-md) 0 0;
+}
+
+// Underline tabs in every theme: a theme paints each button with a panel background and
+// an accent border, which would box the tabs in.
+.dm .ocs__tabs-btn {
+  padding: var(--dm-space-sm) var(--dm-space-md);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+}
+
+// On a phone the tabs drop their icons so all four share one row down to a 360px screen.
+@include dm-below($breakpoint-mobile) {
+  .dm .ocs__tabs-btn {
+    padding: var(--dm-space-xs);
+  }
+
+  .dm .ocs__tabs-btn > .fas {
+    display: none;
+  }
+}
+
+.dm__tab-count {
+  margin-left: 0.15rem;
+  font-size: $text-xs;
+  font-weight: 700;
+}
+
+// Media tiles: the grammar's gallery (ocs__grid--gallery) with a picture filling each square.
+.dm .dm__media-cell {
+  justify-content: center;
+  padding: 0;
+  cursor: zoom-in;
+
+  @include dm-focus-ring(2px);
+}
+
+.dm__media-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dm .dm__media-icon {
+  font-size: 2rem;
+  color: var(--dm-accent);
+}
+
+// /help's tables show in full: the dialog scrolls, not each table.
+.dm .dm__help .ocs__table-wrap {
+  max-height: none;
+  overflow: visible;
 }
 
 // ── Cards and callouts inside dialogs ──────────────────────────────────────────
@@ -359,4 +435,40 @@
     flex: 1;
     background: var(--dm-rule);
   }
+}
+
+// ── The Shared panel's Files tab (js/files-panel.js) ─────────────────────────────
+.dm__files-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dm-space-xs);
+}
+
+.dm .dm__files-filter {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.dm__files-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dm-space-xs);
+  min-width: 0;
+}
+
+.dm .dm__crumbs {
+  align-items: center;
+  gap: var(--dm-space-xs);
+}
+
+.dm__crumbs-summary {
+  margin-left: auto;
+}
+
+// "Add to calendar": the day and the optional time side by side.
+.dm .dm__schedule-when {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
 }

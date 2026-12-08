@@ -3,7 +3,84 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
-const html = await readFile(new URL('../_includes/microblog_foundation.html', import.meta.url), 'utf8');
+const html = await readFile(new URL('../_projects/systems/microblog/navigation/microblog_foundation.html', import.meta.url), 'utf8');
+
+test('Microblog is registered for development builds', async () => {
+    const registry = await readFile(new URL('../_projects/.makeprojects', import.meta.url), 'utf8');
+    assert.match(registry, /^systems\/microblog:dev$/m);
+});
+
+test('reader Microblog button toggles the panel and keeps its expanded state in sync', () => {
+    const start = html.indexOf('function openMicroblogPanel()');
+    const end = html.indexOf('// Guest & Mentor quick access:', start);
+    const classes = new Set();
+    const panel = { classList: {
+        add: value => classes.add(value),
+        remove: value => classes.delete(value),
+        contains: value => classes.has(value)
+    } };
+    const attributes = {};
+    const button = {
+        style: {},
+        hasAttribute: name => name === 'data-reader-microblog',
+        setAttribute: (name, value) => { attributes[name] = value; }
+    };
+    const close = {};
+    vm.runInNewContext(html.slice(start, end), { microblogPanel: panel, microblogFab: button, microblogCloseBtn: close });
+    button.onclick();
+    assert.equal(classes.has('open'), true);
+    assert.equal(attributes['aria-expanded'], 'true');
+    assert.notEqual(button.style.display, 'none');
+    button.onclick();
+    assert.equal(classes.has('open'), false);
+    assert.equal(attributes['aria-expanded'], 'false');
+    button.onclick();
+    close.onclick();
+    assert.equal(classes.has('open'), false);
+    assert.equal(attributes['aria-expanded'], 'false');
+});
+
+test('viewer actions keep the Microblog button visible while the panel is open', () => {
+    const start = html.indexOf('function openMicroblogPanel()');
+    const end = html.indexOf('// Guest & Mentor quick access:', start);
+    const classes = new Set();
+    const panel = { classList: {
+        add: value => classes.add(value),
+        remove: value => classes.delete(value),
+        contains: value => classes.has(value)
+    } };
+    const button = {
+        style: {},
+        hasAttribute: name => name === 'data-viewer-action',
+        setAttribute: () => {}
+    };
+    vm.runInNewContext(html.slice(start, end), {
+        microblogPanel: panel, microblogFab: button, microblogCloseBtn: {}
+    });
+    button.onclick();
+    assert.equal(classes.has('open'), true);
+    assert.notEqual(button.style.display, 'none');
+});
+
+test('page filter keeps its selection on redraw and exposes both choices as buttons', () => {
+    const start = html.indexOf('const pageIcon =');
+    const end = html.indexOf('// Create and Page Icons', start);
+    const icons = html.slice(start, end);
+    const modeStart = html.indexOf("window.__microblogFilterMode = window.__microblogFilterMode || 'page';");
+    const modeEnd = html.indexOf('setTimeout(() => {', modeStart);
+    assert.ok(start >= 0 && end > start && modeStart >= 0 && modeEnd > modeStart);
+    const window = {};
+    let redraws = 0;
+    const context = vm.createContext({ window, renderMicroblogTable: () => redraws++ });
+    vm.runInContext(html.slice(modeStart, modeEnd), context);
+    vm.runInContext("setFilterMode('people')", context);
+    assert.equal(window.__microblogFilterMode, 'people');
+    assert.equal(redraws, 1);
+    vm.runInContext(html.slice(modeStart, modeEnd), context);
+    const result = vm.runInContext(`${icons}\n[pageIcon, manyPagesIcon]`, context);
+    assert.match(result[0], /^<button.*aria-pressed="false"/);
+    assert.match(result[1], /^<button.*aria-pressed="true"/);
+});
 
 for (const formId of ['microblog-form', 'reply-form']) {
     test(`${formId}: disables during save, rejects repeat submits, preserves rejected draft`, async () => {
@@ -31,6 +108,8 @@ for (const formId of ['microblog-form', 'reply-form']) {
             createPost: write, updatePost: write, createReply: write,
             // A new post saves the open channel and the page's author uids with it
             activeChannel: 'suggestions', pageAuthors: [],
+            // No survey open in the builder
+            readSurveyOptions: () => null,
             closeModal: () => closed++, closeReplyModal: () => closed++,
             renderMicroblogTable: () => {}, alert: message => alerts.push(message)
         });
@@ -62,7 +141,68 @@ test('renderMicroblogTable escapes every post field before it joins the markup',
     const end = html.indexOf('.join(\'\') +', html.indexOf('const messageCell = message.map'));
     const render = html.slice(start, end);
     // Both cells pass the (formatted) value through escapeHtml; a raw `${value}` would be a stored XSS
-    assert.match(render, /return `<div>\$\{escapeHtml\(String\(value\)\)\}<\/div>`;/);
+    assert.match(render, /`<div class='\$\{f\.className\}'>\$\{escapeHtml\(String\(value\)\)\}<\/div>`;/);
     assert.match(render, /value = escapeHtml\(String\(value\)\);\s*if \(f\.key === 'topicPath'\)/);
     assert.doesNotMatch(render, /<span>\$\{post\./);
+});
+
+test('replies render inside the shared tree without showing status markers', async () => {
+    const start = html.indexOf('async function loadRepliesForPost(postId)');
+    const end = html.indexOf("// A reply's Resolved badge", start);
+    const row = { insertAdjacentElement: (_, element) => { row.replies = element; } };
+    const document = {
+        querySelector: selector => selector === '#post-row-42' ? row : null,
+        createElement: () => ({})
+    };
+    const context = {
+        document, currentUserPromise: Promise.resolve(null), postsById: new Map(),
+        fetchReplies: async () => ({ replies: [
+            { userName: 'Ada', content: 'Hello', timestamp: 'today' },
+            { content: '[[microblog:resolved]]' }
+        ] }),
+        isStatusMarker: reply => reply.content.startsWith('[['),
+        escapeHtml: value => value, formatPostTime: value => value,
+        console: { error: message => { throw new Error(message); } }
+    };
+    await vm.runInNewContext(`${html.slice(start, end)}\nloadRepliesForPost(42)`, context);
+    assert.match(row.replies.innerHTML, /class="ocs__tree replies-container"/);
+    assert.match(row.replies.innerHTML, /1 reply/);
+    assert.match(row.replies.innerHTML, /Hello/);
+    assert.doesNotMatch(row.replies.innerHTML, /microblog:resolved/);
+});
+
+test('microblog-form: saves an open survey\'s choices with a new post, and keeps the draft when they are unusable', async () => {
+    const start = html.indexOf("document.getElementById('microblog-form').onsubmit");
+    const handler = html.slice(start, html.indexOf('\n};', start) + 3);
+    const button = { disabled: false, textContent: 'Save' };
+    const elements = Object.fromEntries(['microblog-form', 'post-id', 'topic-id', 'content']
+        .map(id => [id, { value: id === 'content' ? 'Best day?' : '', querySelector: () => button }]));
+    const saved = [];
+    const alerts = [];
+    let surveyOptions = () => ['Monday', 'Friday'];
+    vm.runInNewContext(handler, {
+        document: { getElementById: id => elements[id] },
+        createPost: async payload => { saved.push(payload); }, updatePost: async () => {},
+        activeChannel: 'chat', pageAuthors: [],
+        readSurveyOptions: () => surveyOptions(),
+        closeModal() {}, renderMicroblogTable() {}, alert: message => alerts.push(message)
+    });
+    const event = { preventDefault() {} };
+    await elements['microblog-form'].onsubmit(event);
+    assert.deepEqual(JSON.parse(JSON.stringify(saved[0].data.survey)), { options: ['Monday', 'Friday'] });
+    assert.equal(saved[0].content, 'Best day?');
+
+    surveyOptions = () => { throw new Error('A survey needs at least 2 choices.'); };
+    await elements['microblog-form'].onsubmit(event);
+    assert.equal(saved.length, 1, 'nothing is posted');
+    assert.match(alerts[0], /at least 2 choices/);
+    assert.equal(elements.content.value, 'Best day?');
+    assert.equal(button.disabled, false);
+});
+
+test('surveyHtml escapes survey choices and the post id before they join the markup', () => {
+    const start = html.indexOf('function surveyHtml(post, user)');
+    const body = html.slice(start, html.indexOf('\n}\n', start));
+    assert.match(body, /\$\{escapeHtml\(option\.label\)\}/);
+    assert.match(body, /data-post-id='\$\{escapeHtml\(String\(post\.id\)\)\}'/);
 });

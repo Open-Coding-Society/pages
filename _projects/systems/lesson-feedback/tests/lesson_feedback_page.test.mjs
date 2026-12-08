@@ -65,10 +65,10 @@ function stubApi({ mine = view(EMPTY_FEEDBACK) } = {}) {
   };
 }
 
-function start(api, resolveAssignmentId = async () => 10) {
+function start(api, resolveAssignmentId = async () => 10, teamTaughtInSpring = undefined) {
   const mounts = { lesson: stubNode('div'), submission: stubNode('div') };
   const root = { querySelector: selector => mounts[Object.keys(MOUNTS).find(name => MOUNTS[name] === selector)] };
-  const feedback = startLessonFeedback({ resolveAssignmentId, root, api });
+  const feedback = startLessonFeedback({ resolveAssignmentId, teamTaughtInSpring, root, api });
   return { mounts, feedback };
 }
 
@@ -155,6 +155,37 @@ test('signed out: both mounts say to sign in, and the homework waits', async () 
   assert.deepEqual(await feedback.beforeSubmit(), { ok: false, message: MESSAGES.signIn });
 });
 
+test('saving the Ratings tab keeps what the student typed in Submit Assignment', async () => {
+  const api = stubApi();
+  const { mounts, feedback } = start(api);
+  await feedback.ready;
+  choose(mounts.submission, 'lesson-feedback-submission', 'homework', 4);
+  choose(mounts.submission, 'lesson-feedback-submission', 'popcorn', 1);
+  textarea(mounts.submission, 'lesson-feedback-submission-grows').value = 'More examples';
+  choose(mounts.lesson, 'lesson-feedback-lesson', 'popcorn', 3);
+
+  form(mounts.lesson).listeners.submit({ preventDefault() {} });
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  assert.equal(radios(mounts.submission, 'lesson-feedback-submission', 'homework')[3].checked, true, 'unsent rating kept');
+  assert.equal(textarea(mounts.submission, 'lesson-feedback-submission-grows').value, 'More examples', 'unsent text kept');
+  const popcorn = radios(mounts.submission, 'lesson-feedback-submission', 'popcorn');
+  assert.ok(popcorn.every(radio => radio.disabled), 'the rating just saved is locked');
+  assert.equal(popcorn[2].checked, true, 'and shows the saved value, not the unsent one');
+});
+
+test('signed out before the assignment resolves: both mounts say to sign in', async () => {
+  // What post.html and course-document-player.html throw when Spring answered 401/403.
+  const resolveAssignmentId = async () => {
+    throw Object.assign(new Error('Could not resolve backend assignment ID. Please log in and refresh.'), { status: 401 });
+  };
+  const { mounts, feedback } = start(stubApi(), resolveAssignmentId);
+  await feedback.ready;
+
+  assert.deepEqual(texts(mounts.lesson), [MESSAGES.signIn]);
+  assert.deepEqual(texts(mounts.submission), [MESSAGES.signIn]);
+});
+
 test('a failed first load is retried at submit time', async () => {
   let attempts = 0;
   const resolveAssignmentId = async () => {
@@ -169,4 +200,46 @@ test('a failed first load is retried at submit time', async () => {
 
   assert.deepEqual(await feedback.beforeSubmit(), { ok: true });
   assert.equal(attempts, 2);
+});
+
+test('Spring not collecting feedback: no forms, no Spring calls, and the homework goes', async () => {
+  // Front matter says team_teach, but the sync never set Spring's teamTeach flag.
+  const api = stubApi();
+  api.loadMine = async () => assert.fail('feedback Spring will not collect is never loaded');
+  const { mounts, feedback } = start(api, async () => 10, () => false);
+  await feedback.ready;
+
+  assert.deepEqual(texts(mounts.lesson), [MESSAGES.notCollected]);
+  assert.equal(form(mounts.lesson), undefined, 'no lesson form to fill in');
+  assert.deepEqual(mounts.submission.children, [], 'no submission step');
+  assert.deepEqual(await feedback.beforeSubmit(), { ok: true });
+  assert.equal(api.saves.length, 0, 'nothing is sent for Spring to refuse');
+});
+
+test('the flag is read after the assignment resolves, when the auto-create answer is in', async () => {
+  let flag = null;
+  const resolveAssignmentId = async () => { flag = false; return 10; };
+  const { mounts, feedback } = start(stubApi(), resolveAssignmentId, () => flag);
+  await feedback.ready;
+
+  assert.deepEqual(texts(mounts.lesson), [MESSAGES.notCollected]);
+});
+
+test('an unknown flag keeps the feedback, so a Spring without it still waits for it', async () => {
+  for (const unknown of [null, undefined]) {
+    const api = stubApi({ mine: view({ ...EMPTY_FEEDBACK, lesson: 4 }) });
+    const { mounts, feedback } = start(api, async () => 10, () => unknown);
+    await feedback.ready;
+
+    assert.ok(form(mounts.lesson), `the lesson form is shown when the flag is ${unknown}`);
+    assert.deepEqual(await feedback.beforeSubmit(), { ok: false, message: MESSAGES.incomplete });
+  }
+});
+
+test('Spring collecting feedback: the forms are shown as before', async () => {
+  const { mounts, feedback } = start(stubApi(), async () => 10, () => true);
+  await feedback.ready;
+
+  assert.ok(form(mounts.lesson));
+  assert.equal(radios(mounts.submission, 'lesson-feedback-submission', 'homework').length, 5);
 });

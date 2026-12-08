@@ -1,3 +1,9 @@
+<!-- Web app manifest: lets phones add the site to the Home Screen. iPhone and iPad only show
+     web push notifications (new direct messages) from a Home Screen web app. -->
+<link rel="manifest" href="{{ '/manifest.json' | relative_url }}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OCS">
+
 <!-- Favicon for browser tabs and bookmarks -->
 <link rel="icon" href="{{ '/favicon.ico' | relative_url }}" type="image/x-icon">
 
@@ -34,6 +40,24 @@
 
 {%- if page.tailwind -%}
 	<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+{%- endif -%}
+
+{%- if page.opencsplus or page.layout == 'opencsplus' or page.layout == 'aesthetihawk' -%}
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+{%- endif -%}
+
+{%- if page.toastify or page.layout == 'aesthetihawk' -%}
+<script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+{%- endif -%}
+
+{%- if page.face_api -%}
+<script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+{%- endif -%}
+
+{%- if page.bathroom_issue_styles -%}
+<link rel="stylesheet" href="{{ '/assets/Bathroom/report-issues.css' | relative_url }}">
 {%- endif -%}
 
 {%- if page.jquery or page.microblog -%}
@@ -73,8 +97,9 @@
         window.javaURI = "https://spring.opencodingsociety.com";
     }
 </script>
-<!-- OCS Analytics Tracking Script (loaded on every page) -->
-<script src="{{ site.baseurl }}/assets/js/ocs-analytics-tracker.js" defer></script>
+{%- comment -%} The tracker saves to Spring, so a Flask-only site (spring: false) leaves it out. {%- endcomment %}
+{% if site.spring != false %}<!-- OCS Analytics Tracking Script (loaded on every page) -->
+<script src="{{ site.baseurl }}/assets/js/ocs-analytics-tracker.js" defer></script>{% endif %}
 <!-- Keyboard Shortcuts (Alt+Shift+key navigation, loaded on every page) -->
 <script>window.baseurl = "{{ site.baseurl }}";</script>
 <script src="{{ site.baseurl }}/assets/js/keyboard-shortcuts.js" defer></script>

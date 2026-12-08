@@ -2,9 +2,17 @@
 layout: post
 title: UI Builder Architecture
 description: How the UI Builder stores, checks, renders and publishes student pages, what each module does, and how it's tested.
+categories: [Systems]
 permalink: /systems/ui-builder/architecture/
 show_reading_time: false
 ---
+
+## View and data source
+
+UI Builder provides an editor with an iframe preview and code view, a published
+page viewer and a gallery. The editor uses project YAML registries for blocks
+and text; page documents are stored in the browser on Flask-only sites or in
+Spring when enabled. Live blocks use their respective backend APIs.
 
 ## What it is
 
@@ -12,8 +20,10 @@ The UI Builder lets a student make a page on this site without writing HTML. A p
 JSON **document** of **sections** ("One column" or "Columns") holding **blocks**. Blocks are
 the shared `ocs__` grammar (headers, cards, stats, tables, link cards…), live **communication
 blocks** (group chat, announcements, message us, team members, calendar, kanban, visitor
-feedback) and **project blocks** (data from your API, embed your app). One renderer turns a
-document into `ocs__` markup. Nothing a student types ever runs as HTML or JavaScript.
+feedback), **project blocks** (data from your API, embed your app) and a **code runner**. One
+renderer turns a document into `ocs__` markup. Nothing a student types ever runs as HTML or
+JavaScript in the page: a code runner's code runs on the backend, and only when a visitor
+presses Run.
 
 ```mermaid
 flowchart LR
@@ -123,6 +133,43 @@ add a renderer to `blocks-content.js` (and a mount to `blocks-live.js` or `block
 if it is live), follow the key convention, and add it to the shared fixture `all-blocks.json`
 in both repos.
 
+## The Studio
+
+The Studio makes the builder work like a site builder such as Squarespace, for the pages this
+class makes (capstone pages, N@tM booths, sprint reviews). Everything it makes is an ordinary
+page of existing blocks, so the page model's rules, the renderer's safety, the stores and Spring
+are unchanged.
+
+- **Section style.** Both frames have a `style` field (Plain, Card, Tinted, Accent outline).
+  `render.js` adds the grammar's `ocs__band ocs__band--<style>` for any style the frame's field
+  lists. The band element (`_sass/open-coding/elements/bands`) mixes its colors from theme
+  variables. In every preset theme, text on every band stays above 6:1 and links above 4.5:1
+  (lowest: a link on Light's card, 4.6:1, the same as on any panel).
+- **Editing on the page.** The canvas puts an Add section pill above each section (and one after
+  the last) and a toolbar on each section (Edit, Move up, Move down, Duplicate, Remove), shown on
+  hover, selection or focus, and only while the page can be edited (`render(spec, {editable})`).
+  They only report: `onAddSection({index})` and `onSectionAction({sectionId, action})` through
+  `canvas-bridge.js`, which drops anything but the five actions.
+- **Editing text in place.** In canvas mode the renderers mark the element that shows a block's
+  own text field with `data-ui-field="<field id>"`: the page header's label, title and intro, a
+  heading and its line, the Text, Callout and Card text, a card title and an image caption. An
+  empty block's placeholder carries its first field when that field is required text (Text,
+  Heading, Callout, Card). Published and exported pages never carry the mark. A double-click on a
+  marked element (`canvas-text-edit.js`) makes it editable there, starting from the stored value,
+  not the drawn one (an empty title shows "Untitled", and drawn rich text has had its links
+  re-checked). Single-line fields are `contenteditable="plaintext-only"` and keep one line; rich
+  text keeps the composer's subset (Ctrl/Cmd+B and the like work, Enter adds a `<br>`, paste is
+  plain text) and is read back through `rich-text.js` `sanitizeRichText`, as the settings panel's
+  composer does. The editing outline has no `white-space: pre-wrap`: with it, Chrome types Enter as a `"\n"` that the published page
+  collapses. A redraw reads the canvas's scroll position before it moves unchanged blocks into
+  the new tree; read after, it was already 0 and every redraw jumped to the top. Enter (Ctrl/Cmd+Enter in multi-line fields) or
+  clicking away keeps the change, Escape drops it. The canvas only reports
+  `onEditText({blockId, field, value})`; the bridge checks its shape and the editor saves it with
+  `updateSettings`, so only the block type's own fields are written, within their limits, as one
+  undo step. Only top-level text fields are edited this way: list items (buttons, key points,
+  stats) and every other field stay in the settings panel. Read-only pages (someone else holds
+  the edit lease) open no editor.
+
 ## Rendering and safety
 
 - `render.js` → a **vnode** tree (`vnode.js`). `toDOM` builds it with `createElement`,
@@ -210,16 +257,16 @@ in both repos.
 |---|---|---|
 | Group chat | Messages `conversation-embed.js` `mountGroupChat` | Spring group chat: REST to send, STOMP to receive |
 | Class announcements | the same, read-only, on `<course>-announcements`, with Courses' `calendar-model.js` `extractEventMarkers` | Spring group chat |
-| Message us | `SpringPageStore.messageOwner(slug)` → `/dm?dm=<id>` | Spring DMs, owner resolved on the server |
+| Message us | `SpringPageStore.messageOwner(slug)` → `/dm?dm=<id>` | Spring DMs, owner resolved on the server; refused (`mentor_no_direct_messages`) when the owner or the visitor is a mentor |
 | Team members | `SpringPageStore.members(slug, blockId)` | names only, from the published page's group |
 | Class calendar | Courses `calendar-card.js` `createCalendarCardSection` + `mountCalendarCard` | Spring calendar; the school week when signed out |
 | Kanban board | `assets/js/kanban-board.js` `createKanbanSection` + `mountKanbanBoard` | GitHub (60 requests an hour per network, so it loads on click) |
-| Visitor feedback | `assets/js/api/microblog.js` `createPost`, and Flask's public `GET /api/microblog/page/<key>` | Flask microblog, filed under the published address |
+| Visitor feedback | `assets/js/projects/microblog/microblog.js` `createPost`, and Flask's public `GET /api/microblog/page/<key>` through `microblog-topic.js` `MicroblogTopic.latest` | Flask microblog, filed under the published address |
 | Data from your API | `api-data.js` `fetchJson` | the student's own API, without cookies |
 
 Other systems' modules load by address, and only when a page has their block: the viewer passes
-the addresses in (`conversationEmbed`, `kanban`, `calendarCard`, `calendarModel`, `microblog`),
-so no module imports across systems.
+the addresses in (`conversationEmbed`, `kanban`, `calendarCard`, `calendarModel`, `microblog`,
+`microblogTopic`), so no module imports across systems.
 
 - **Kanban and calendar.** Their owners draw a whole card with its own title and Open link. On a
   live page the block's own title waits in a plain wrapper and steps aside once the owner's card
@@ -230,9 +277,11 @@ so no module imports across systems.
   `extractEventMarkers` takes the calendar's event markers out of each message and adds one short
   line per event. An empty channel has its own words, since visitors can't post there.
 - **Visitor feedback** reads Flask's public `GET /api/microblog/page/<key>` for the topic
-  `/ui-builder/view/?page=<slug>` (`<key>` is that path turned into a key the way Flask's
-  microblog does it) and posts with `microblog.js` `createPost`. Anyone signed in to Flask can
-  post, showcase guests included; posts show first names only.
+  `/ui-builder/view/?page=<slug>` through the Microblog's `MicroblogTopic.latest` (`<key>` is that
+  path turned into a key the way Flask's microblog does it) and posts with `microblog.js`
+  `createPost`. Anyone signed in to Flask can post, showcase guests included; posts show first
+  names only, by `MicroblogTopic.firstName`, with times by `timeOf` and `timeLabel`. The list
+  loads `microblog-topic.js` itself, so if that fails only the list says so and the form works.
 - **Data from your API** reads the API once per block per view and reuses the answer from
   sessionStorage for five minutes. The viewer never reads an API on the team's own computer, even
   when the site itself runs on localhost: its saved copy shows instead. Any other API that doesn't
@@ -278,6 +327,31 @@ so no module imports across systems.
 
 In the editor canvas no live block mounts: each shows a sample made from registry text. Only
 "Data from your API" fetches there, and only with "Real data while editing" on.
+
+## The code runner block
+
+**Code runner** puts the site's code runner on a page: visitors edit the author's code and press
+Run to see what it prints. It is not a live block, so it doesn't count toward the page's live
+block limit, and Spring checks it like any other block.
+
+- **The card.** `blocks-content.js` draws an `ocs__card` with the code as text (`pre > code`),
+  marked `data-ui-runner="<language>"`. The canvas, the page file and a browser without scripts
+  keep that text, so nothing runs in the editor.
+- **On a published page.** `viewer.js` starts `blocks-runner.js` `CodeRunnerBlock.mountAll`, which
+  swaps each card's text for the runner that lessons use: `BaseRunner` and `CodeExecutor` from
+  `assets/js/pages/runners/index.js`, loaded by URL from the viewer's `modules.codeRunner`. Its
+  markup is `runners/code.html`'s, so the runner's existing site styles draw it and the builder
+  adds no CSS. The viewer page sets `codemirror: true` for the editor.
+- **Nothing runs until Run.** Then `CodeExecutor` sends the code to Flask (`/run/python`) or Spring
+  (`/run/java`) and shows the output. The language is the block's own, with no picker, so the
+  author's code is never sent as another language. JavaScript isn't offered, because on a local
+  site the runner runs JavaScript inside the page.
+- **Java needs Spring.** On a Flask-only site a Java runner stays text and says why. A runner
+  whose module can't load stays text and says so too.
+- **Saved code.** Save and Reset are the runner's own, kept in this browser per page and block
+  (`ui-builder-runner:<page key>:<block id>`).
+- **The page file** keeps the code as a Code block with a note, because the only Liquid an export
+  writes is built from validated values, never typed text.
 
 ## Saving
 
@@ -435,4 +509,6 @@ such as `bad_url`). For example, Spring's `bad_path` is the editor's `bad_api_pa
 - A new block or frame: its `code_note`. A renderer that uses a new `ocs__` class: its line in
   `text.code_classes` (`tests/editor-code.test.mjs` checks both).
 - A new test file: add it to `tests/ui_builder.test.mjs` too.
+- A new frame setting (like `style`): `all-blocks.json` gains it once normalized, so Spring's
+  byte-for-byte copy of that fixture needs the same edit.
 - AGENTS.md and AGENTS_MD_DOCUMENTATION.md together when these rules change.

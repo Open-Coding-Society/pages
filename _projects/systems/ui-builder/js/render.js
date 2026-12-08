@@ -13,6 +13,8 @@ const MODES = new Set(['view', 'canvas', 'export']);
 const NODE_ID = /^[sb]-[a-z0-9]{6,12}$/;
 const TYPE_NAME = /^[a-z][a-z0-9_]{1,31}$/;
 const READY = new WeakSet();
+// The field types the canvas edits in place (canvas-text-edit.js INLINE_FIELD_TYPES).
+const INLINE_TYPES = new Set(['text', 'textarea', 'richtext']);
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const own = (object, key) => (isObject(object) && Object.prototype.hasOwnProperty.call(object, key) ? object[key] : undefined);
@@ -74,7 +76,15 @@ function blockBody(block, type, ctx) {
   const settings = isObject(own(block, 'settings')) ? block.settings : {};
   const content = renderer(settings, ctx, block);
   if (!isEmpty(content)) return { content };
-  return canvas ? { flag: 'data-ui-empty', content: h('p', { class: 'ocs__text' }, def.label) } : null;
+  return canvas ? { flag: 'data-ui-empty', content: h('p', { class: 'ocs__text', ...placeholderField(def) }, def.label) } : null;
+}
+
+// An empty Text, Heading, Callout or Card block: a double-click on its placeholder types its
+// first field (required and drawn as text) in place. Other empty blocks open no editor there.
+function placeholderField(def) {
+  const [first] = Array.isArray(def.fields) ? def.fields : [];
+  const inline = isObject(first) && first.required === true && INLINE_TYPES.has(first.type) && typeof first.id === 'string';
+  return inline ? { 'data-ui-field': first.id } : null;
 }
 
 function blockNode(block, ctx) {
@@ -140,6 +150,17 @@ function layoutFor(registry, key) {
   };
 }
 
+// A section style the frame's registry field lists ("card", "tint", "outline") adds the
+// grammar's band around the section; "plain", missing or unknown styles add nothing.
+function bandClass(section, registry) {
+  const style = own(own(section, 'settings'), 'style');
+  if (typeof style !== 'string' || style === 'plain' || !/^[a-z]{1,16}$/.test(style)) return '';
+  const frame = isObject(registry.frames) && Object.prototype.hasOwnProperty.call(registry.frames, own(section, 'type')) ? registry.frames[section.type] : null;
+  const field = frame && Array.isArray(frame.fields) ? frame.fields.find((item) => item && item.id === 'style') : null;
+  const known = field && Array.isArray(field.options) && field.options.some((option) => option && option.value === style);
+  return known ? ` ocs__band ocs__band--${style}` : '';
+}
+
 function sectionNode(section, ctx) {
   if (!isObject(section)) return null;
   if (own(section, 'hidden') === true && ctx.mode !== 'canvas') return null;
@@ -151,11 +172,11 @@ function sectionNode(section, ctx) {
     // One column: its blocks sit directly in the section (every cell's, should there be more).
     const take = blockTaker(perSection);
     const blocks = cells.flatMap((cell) => take(blocksOf(cell)));
-    return h('section', { class: 'ocs__stack', ...attrs }, blocks.map((block) => blockNode(block, ctx)));
+    return h('section', { class: `ocs__stack${bandClass(section, ctx.registry)}`, ...attrs }, blocks.map((block) => blockNode(block, ctx)));
   }
   if (type === 'columns') {
     const layout = layoutFor(ctx.registry, own(own(section, 'settings'), 'layout'));
-    return h('section', { class: layout.className, ...attrs },
+    return h('section', { class: `${layout.className}${bandClass(section, ctx.registry)}`, ...attrs },
       columnsOf(cells, layout.cells, perSection).map((blocks, index) => h('div', { class: 'ocs__stack', 'data-ui-cell': String(index) },
         blocks.map((block) => blockNode(block, ctx)))));
   }

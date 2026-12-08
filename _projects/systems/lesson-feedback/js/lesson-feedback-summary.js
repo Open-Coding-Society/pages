@@ -3,8 +3,10 @@
 // (1-2 left of the centre line, 3 split across it, 4-5 right), the average beside
 // it, a table view of the same counts, and the pros and grows without names.
 //
-// Colors are classes styled in sass/main.scss (validated with the dataviz palette
-// checks in both themes). Counts inside a segment sit in a <b>, not a span or div,
+// Segments and legend swatches are the grammar's ocs__rating-step--1 to --5
+// (_sass/open-coding/elements/ratings/): one ramp of the theme's accent, faint for
+// 1 Poor to full for 5 Excellent, so the chart follows the student's theme with no
+// light/dark switch. Counts inside a segment sit in a <b>, not a span or div,
 // because theme presets recolor those with !important. Every text is textContent:
 // comments are student-written.
 import { MAX_RATING, MIN_RATING, RATINGS, SCALE_HINT } from './lesson-feedback-model.js';
@@ -42,12 +44,14 @@ export function divergingSegments(counts, responseCount) {
   return segments;
 }
 
+const stepClass = value => `ocs__rating-step ocs__rating-step--${value}`;
+
 function legend() {
   const list = element('ul', 'lesson-summary__legend');
   list.setAttribute('aria-label', 'Rating scale');
   for (let value = MIN_RATING; value <= MAX_RATING; value += 1) {
     const item = element('li');
-    item.append(element('i', `lesson-summary__swatch lesson-summary--v${value}`), document.createTextNode(valueName(value)));
+    item.append(element('i', `lesson-summary__swatch ${stepClass(value)}`), document.createTextNode(valueName(value)));
     list.append(item);
   }
   return list;
@@ -60,7 +64,7 @@ function chartRow(rating, counts, average, responseCount) {
   for (const segment of divergingSegments(counts, responseCount)) {
     const share = Math.round((segment.count / responseCount) * 100);
     const tip = `${rating.label} · ${valueName(segment.value)}: ${students(segment.count)} (${share}%)`;
-    const mark = element('div', `lesson-summary__segment lesson-summary--v${segment.value}`);
+    const mark = element('div', `lesson-summary__segment ${stepClass(segment.value)}`);
     mark.style.left = `${segment.left}%`;
     mark.style.width = `${segment.width}%`;
     mark.tabIndex = 0;
@@ -145,12 +149,11 @@ function commentList(title, comments) {
 }
 
 /**
- * Builds the Lesson Summary for one lesson. `light` switches the chart to the steps
- * validated for light backgrounds (the page decides from the site theme). `titled:
- * false` leaves out the card and its heading, for a dialog that already has a title.
+ * Builds the Lesson Summary for one lesson. `titled: false` leaves out the card and
+ * its heading, for a dialog that already has a title.
  */
-export function createLessonSummary(summary, { light = false, titled = true } = {}) {
-  const card = element('section', `${titled ? 'ocs__card ' : ''}lesson-summary${light ? ' lesson-summary--light' : ''}`);
+export function createLessonSummary(summary, { titled = true } = {}) {
+  const card = element('section', `${titled ? 'ocs__card ' : ''}lesson-summary`);
   if (titled) {
     const header = element('div', 'ocs__card-header');
     header.append(element('h2', 'ocs__section-title', 'Lesson Summary'));

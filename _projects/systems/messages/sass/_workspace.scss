@@ -1,0 +1,577 @@
+// The Slack-style workspace pieces: the guest banner, the sidebar's shortcuts, folding
+// sections, the account at its foot, the star, Jump to latest, the composer's tool row,
+// threads (the summary under a message and the panel beside the chat), @mentions, grouped
+// messages and Saved items. Like every partial here: under `.dm`, no colour of its own,
+// only the aliases in _tokens.scss.
+
+// A square button holding one glyph: the star, the thread panel's close, the composer's tools.
+@mixin dm-icon-button {
+  display: inline-grid;
+  width: var(--dm-icon-button);
+  height: var(--dm-icon-button);
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--dm-radius);
+  background: none;
+  font-size: $text-lg;
+  line-height: 1;
+  color: var(--dm-muted);
+  cursor: pointer;
+  transition: color $transition-fast ease, background-color $transition-fast ease;
+
+  &:hover:not(:disabled) {
+    background: var(--dm-hover);
+    color: var(--dm-ink);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  @include dm-focus-ring(-1px);
+}
+
+.dm .dm__icon-btn,
+.dm .dm__tool {
+  @include dm-icon-button;
+}
+
+// ── The guest banner ──────────────────────────────────────────────────────────────
+.dm .dm__guest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dm-space-xs) var(--dm-space-sm);
+  border-left: 4px solid var(--dm-accent);
+}
+
+.dm .dm__guest-icon {
+  font-size: $text-lg;
+  color: var(--dm-accent);
+}
+
+.dm .dm__guest-text {
+  min-width: 0;
+  flex: 1 1 22rem;
+  margin: 0;
+  font-size: $text-sm;
+  line-height: 1.5;
+  color: var(--dm-ink);
+}
+
+// A phone has little height to spare: the banner keeps to a line of small text and its buttons.
+@include dm-below($breakpoint-mobile) {
+  .dm .dm__guest {
+    padding-block: var(--dm-space-xs);
+  }
+
+  .dm .dm__guest-icon {
+    display: none;
+  }
+
+  .dm .dm__guest-text {
+    flex-basis: 100%;
+    font-size: $text-xs;
+    line-height: 1.4;
+  }
+}
+
+// ── The sidebar ──────────────────────────────────────────────────────────────────
+// "Find a conversation" with a magnifier inside the box.
+.dm__find {
+  position: relative;
+}
+
+.dm .dm__find-icon {
+  position: absolute;
+  top: 50%;
+  left: 0.7rem;
+  font-size: $text-sm;
+  pointer-events: none;
+  transform: translateY(-50%);
+
+  @include dm-quiet;
+}
+
+.dm .dm__find .ocs__input {
+  padding-left: 2rem;
+}
+
+.dm__shortcuts {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0 0 var(--dm-space-md);
+}
+
+// A row like a conversation's, for a place rather than a person: Saved items.
+.dm .dm__nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.5rem var(--dm-space-xs);
+  border: 0;
+  border-radius: var(--dm-radius);
+  background: none;
+  font-family: var(--dm-font);
+  font-size: $text-md;
+  font-weight: 500;
+  text-align: left;
+  color: var(--dm-ink);
+  cursor: pointer;
+  transition: background-color $transition-fast ease;
+
+  > i {
+    width: 2rem;
+    font-size: $text-md;
+    text-align: center;
+    color: var(--dm-accent);
+  }
+
+  &:hover {
+    background: var(--dm-hover);
+  }
+
+  @include dm-focus-ring(-2px);
+}
+
+.dm .dm__nav-count {
+  margin-left: auto;
+  padding: 0.1rem 0.45rem;
+  border-radius: $radius-pill;
+  background: var(--dm-hover);
+  font-size: $text-xs;
+  font-weight: 700;
+  color: var(--dm-ink);
+
+  &:empty {
+    display: none;
+  }
+}
+
+// A section's title is the button that folds it: a caret, then the name.
+.dm .dm__group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.15rem 0.25rem;
+  border: 0;
+  border-radius: var(--dm-radius-sm);
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &::before {
+    content: '\25BE';
+    display: inline-block;
+    font-size: 0.9em;
+    transition: transform $transition-fast ease;
+  }
+
+  &[aria-expanded='false']::before {
+    transform: rotate(-90deg);
+  }
+
+  &:hover {
+    background: var(--dm-hover);
+  }
+
+  @include dm-focus-ring;
+}
+
+.dm .dm__group.is-folded .dm__list {
+  display: none;
+}
+
+// A pencil on a conversation with a half-written message, where its unread count would go.
+.dm__list .ocs__nav-card .dm__row-draft {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  font-size: $text-xs;
+
+  @include dm-quiet;
+}
+
+// Who is chatting, pinned to the foot of the list.
+.dm__me {
+  display: flex;
+  align-items: center;
+  gap: var(--dm-space-sm);
+  flex: none;
+  padding: var(--dm-space-sm) var(--dm-space-md);
+  border-top: 1px solid var(--dm-rule);
+}
+
+.dm .dm__me-avatar {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  border-color: var(--dm-accent);
+  background: var(--dm-accent);
+  font-family: var(--dm-font);
+  font-size: $text-xs;
+  font-weight: 700;
+  color: var(--dm-bg) !important;
+}
+
+.dm__me-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.dm .dm__me-name {
+  overflow: hidden;
+  font-size: $text-sm;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--dm-ink);
+}
+
+.dm .dm__me-status {
+  font-size: $text-xs;
+
+  @include dm-quiet;
+}
+
+// ── The conversation's header ──────────────────────────────────────────────────────
+.dm .dm__star[aria-pressed='true'] i {
+  color: var(--warn, var(--dm-accent));
+}
+
+.dm .dm__thread-actions .dm__action i {
+  font-size: $text-sm;
+  color: var(--dm-accent);
+}
+
+// ── Jump to latest ──────────────────────────────────────────────────────────────
+.dm__log-wrap {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.dm .dm__jump {
+  position: absolute;
+  bottom: var(--dm-space-sm);
+  left: 50%;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--dm-rule-strong);
+  border-radius: $radius-pill;
+  background: var(--dm-bg);
+  box-shadow: $shadow-md;
+  font-family: var(--dm-font);
+  font-size: $text-sm;
+  font-weight: 600;
+  color: var(--dm-ink);
+  cursor: pointer;
+  transform: translateX(-50%);
+
+  // New messages came while you were up the log: the accent says so.
+  &.has-new {
+    border-color: var(--dm-accent);
+    background: var(--dm-accent);
+    color: var(--dm-bg) !important;
+  }
+
+  @include dm-focus-ring;
+}
+
+// ── The composer's tool row ─────────────────────────────────────────────────────
+// On the left under the text, Send on the right, as Slack lays it out.
+.dm .dm__tools {
+  order: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: auto;
+}
+
+.dm .dm__tools .dm__tool i {
+  font-size: $text-lg;
+}
+
+// The @mention menu rises from the composer like the command menu (.dm__command-host).
+.dm .dm__mentions {
+  max-width: 22rem;
+}
+
+.dm .dm__mentions .ocs__menu-item[aria-selected='true'] {
+  @include accent-tint(16%, null);
+}
+
+// ── Grouped messages ────────────────────────────────────────────────────────────
+// The same person again within a few minutes (message-log.js's is-continued): no avatar and
+// no name, the time only while the row is under the pointer, and less room above.
+.dm .chat-msg.is-continued {
+  padding-top: 0.1rem;
+
+  .chat-avatar {
+    visibility: hidden;
+    height: 0;
+  }
+
+  .chat-msg-sender {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .chat-msg-meta {
+    margin-bottom: 0;
+  }
+
+  .chat-msg-time {
+    position: absolute;
+    left: var(--dm-gutter);
+    width: 2.25rem;
+    font-size: $text-xs;
+    text-align: center;
+    opacity: 0;
+  }
+
+  &:hover .chat-msg-time,
+  &:focus-within .chat-msg-time {
+    opacity: var(--dm-quiet);
+  }
+}
+
+// ── @mentions ───────────────────────────────────────────────────────────────────
+.dm .chat-mention {
+  padding: 0 0.2em;
+  border-radius: var(--dm-radius-sm);
+  background: color-mix(in srgb, var(--dm-accent) 14%, transparent);
+  font-weight: 600;
+  color: var(--dm-ink);
+}
+
+// Yours stand out more, as Slack's do.
+.dm .chat-mention.is-me {
+  background: color-mix(in srgb, var(--dm-accent) 32%, transparent);
+  box-shadow: inset 0 -2px 0 var(--dm-accent);
+}
+
+// ── Threads ─────────────────────────────────────────────────────────────────────
+// Under a message with replies: faces, "3 replies", when the last came, and View thread.
+.dm .chat-thread-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(100%, var(--dm-measure));
+  margin-top: var(--dm-space-xs);
+  padding: 0.3rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--dm-radius);
+  background: none;
+  font-family: var(--dm-font);
+  text-align: left;
+  color: var(--dm-ink);
+  cursor: pointer;
+  transition: border-color $transition-fast ease, background-color $transition-fast ease;
+
+  &:hover {
+    border-color: var(--dm-rule-strong);
+    background: var(--dm-bg);
+  }
+
+  @include dm-focus-ring;
+}
+
+.dm .chat-thread-faces {
+  display: inline-flex;
+}
+
+.dm .chat-thread-face {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  margin-right: -0.3rem;
+  border: 2px solid var(--dm-bg);
+  border-radius: var(--dm-radius-sm);
+  background: color-mix(in srgb, var(--dm-accent) 22%, var(--dm-bg));
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--dm-ink);
+}
+
+.dm .chat-thread-count {
+  margin-left: 0.3rem;
+  font-size: $text-sm;
+  font-weight: 700;
+  color: var(--dm-accent);
+}
+
+.dm .chat-thread-last {
+  font-size: $text-xs;
+
+  @include dm-quiet;
+}
+
+// "View thread" shows only while the summary is under the pointer, where "Last reply" was.
+.dm .chat-thread-view {
+  display: none;
+  font-size: $text-xs;
+  font-style: normal;
+  color: var(--dm-ink);
+}
+
+.dm .chat-thread-summary:hover .chat-thread-view,
+.dm .chat-thread-summary:focus-visible .chat-thread-view {
+  display: inline;
+}
+
+// A thread reply also sent to the conversation says which thread it's in.
+.dm .chat-thread-context {
+  margin: 0 0 0.15rem;
+  font-size: $text-xs;
+  line-height: 1.4;
+  color: var(--dm-ink);
+
+  .fas {
+    color: var(--dm-accent);
+  }
+}
+
+// The panel beside the conversation.
+.dm__side {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  border-left: 1px solid var(--dm-rule);
+  background: var(--dm-bg);
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.dm__side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dm-space-sm);
+  flex: none;
+  min-height: var(--dm-bar);
+  padding: var(--dm-space-xs) var(--dm-space-md);
+  border-bottom: 1px solid var(--dm-rule);
+}
+
+.dm .dm__side-log {
+  --dm-gutter: #{$spacing-md};
+}
+
+// The thread's parent and its replies are split by a line that says how many.
+.dm .chat-thread-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--dm-space-sm);
+  margin: var(--dm-space-sm) var(--dm-gutter);
+  font-family: var(--dm-font);
+  font-size: $text-xs;
+  font-weight: 600;
+  color: var(--dm-ink);
+
+  &::after {
+    content: '';
+    height: 1px;
+    flex: 1;
+    background: var(--dm-rule);
+  }
+}
+
+.dm .dm__side-composer {
+  margin-inline: var(--dm-space-md);
+}
+
+// "Also send to …", on the composer's lower row beside Reply.
+.dm .dm__also {
+  order: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  margin-right: auto;
+  font-size: $text-xs;
+  color: var(--dm-ink);
+  cursor: pointer;
+
+  input {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--dm-accent);
+  }
+}
+
+.dm .dm__side .dm__form-status {
+  margin-inline: var(--dm-space-md);
+}
+
+// On a phone the thread covers the conversation (and Back is its close button).
+@include dm-below($breakpoint-mobile) {
+  .dm__side {
+    position: fixed;
+    inset: var(--dm-top, 3.5rem) 0 0;
+    z-index: 20;
+    border-left: 0;
+  }
+}
+
+// ── Message actions ─────────────────────────────────────────────────────────────
+// Saved and a copied link show in the accent.
+.dm .chat-msg-action[aria-pressed='true'] i,
+.dm .chat-msg-action.is-done i {
+  color: var(--dm-accent);
+}
+
+// ── Saved items ─────────────────────────────────────────────────────────────────
+.dm .dm__saved {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.dm .dm__saved-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: var(--dm-space-sm);
+  border: 1px solid var(--dm-rule);
+  border-left: 3px solid var(--dm-accent);
+  border-radius: var(--dm-radius);
+}
+
+.dm .dm__saved-from {
+  margin: 0;
+  font-size: $text-xs;
+
+  @include dm-quiet;
+}
+
+.dm .dm__saved-text {
+  margin: 0;
+  font-size: $text-md;
+  line-height: 1.5;
+  color: var(--dm-ink);
+  overflow-wrap: anywhere;
+}

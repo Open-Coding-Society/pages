@@ -36,5 +36,22 @@ it is not required for ordinary site builds.
   it on demand, only when a QR code is asked for).
 - License: [MIT license](./qrcode-LICENSE), copied from that repository.
 - Purpose: draw a QR code as inline SVG in the browser, with no server and no image service.
-- Consumer: the microblog's "QR" button (`_includes/microblog_foundation.html`) and the
-  phone review page (`navigation/review.md`), through `assets/js/api/microblog-review.js`.
+- Consumer: the microblog's "QR" button (`_projects/systems/microblog/navigation/microblog_foundation.html`) and the
+  phone review page (`_projects/systems/microblog/pages/review.md`), through `assets/js/projects/microblog/microblog-review.js`.
+
+## Galène
+
+- Version: **1.2.2**.
+- Source: the `static/protocol.js` file at Galène's `galene-1.2.2` tag
+  ([upstream](https://github.com/jech/galene/tree/galene-1.2.2)), copied unchanged.
+- Runtime script: [galene-protocol.js](./galene-protocol.js). It is a classic script, not a
+  module: it defines a global `ServerConnection`. The call page loads it with a `<script>` tag
+  through `GaleneScript` (`_projects/systems/calls/js/galene-script.js`), only on `/calls/`.
+- License: [MIT license](./galene-LICENSE), copied from the repository's `LICENCE` file.
+- Purpose: the browser side of a Galène video call (the WebSocket to the server, joining a group
+  with a pass, sending and receiving camera, microphone and screen).
+- Consumer: the calls system (`_projects/systems/calls/`), through `call-room.js`.
+
+Keep it the same version as the Galène server the site's Spring points at. To update it, copy
+`static/protocol.js` and `LICENCE` from the new release tag, update this record and the two
+hashes in the calls system's `tests/system.test.mjs`, and run its tests.

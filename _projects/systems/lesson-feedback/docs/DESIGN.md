@@ -58,10 +58,10 @@ waits for review and is not part of this step.
 Rate the lesson the team just taught. You can finish anything
 you skip when you submit the homework.
 
-Lesson Quality                                   fieldset.rating-group
-How clear, accurate and well organized was the lesson?   p.rating-question
- [1] [2] [3] [4] [5]                             .rating-scale > label.rating-option
-1 Poor · 2 Fair · 3 Good · 4 Very good · 5 Excellent
+Lesson Quality                                   fieldset.ocs__rating > legend.ocs__rating-label
+How clear, accurate and well organized was the lesson?   p.ocs__rating-question
+ [1] [2] [3] [4] [5]                             .ocs__rating-scale > label.ocs__rating-option
+1 Poor · 2 Fair · 3 Good · 4 Very good · 5 Excellent      .ocs__rating-hint
 
 Presentation/Engagement   … same …
 Popcorn Hacks             … same …
@@ -131,7 +131,7 @@ column (teachers only): a Lesson Summary button for a team-taught lesson
 ┌ Lesson Summary · 1.02 Variables ──────────────── × ┐   ocs__modal-card
 │ From 12 students who finished their feedback.      │   ocs__description
 │ Comments have no names, in a random order.         │
-│ ■1 Poor ■2 Fair ■3 Good ■4 Very good ■5 Excellent  │   legend
+│ ■1 Poor ■2 Fair ■3 Good ■4 Very good ■5 Excellent  │   legend: ocs__rating-step--1…5
 │ Lesson Quality          ░▒│▓▓▓███████       4.25   │   diverging stacked bar:
 │ Presentation/Engagement ░▒▒│▓▓▓██████       3.92   │   1–2 left of the centre,
 │ Popcorn Hacks            ▒▒│▓▓▓▓█████       4.08   │   3 split across it, 4–5 right
@@ -151,26 +151,35 @@ the lesson.
 
 ## Styling
 
-`sass/main.scss`, scoped so nothing else changes. Under `#microblog-ratings-panel`
-it restyles the paused self-assessment's `.rating-*` classes
-(`_sass/open-coding/lesson-player.scss`) for the green panel as in the mockup: white
-text, muted questions, outlined 1–5 squares that fill with the accent yellow when
-chosen, a yellow locked note, translucent text boxes and a yellow Save button. The
-submission step in Submit Assignment keeps the `lesson-player.scss` look.
+Every color follows the student's theme (the `--pref-*` tokens and those
+`user-preferences.js` derives from them); this project sets none of its own.
+`sass/main.scss` holds only layout, and the ratings and chart steps are the grammar's
+`ocs__rating` element (`_sass/open-coding/elements/ratings/`), so the Ratings tab, the
+submission step and any later page draw ratings the same way:
 
-The summary chart's colors are a diverging scale (red for 1–2, gray for 3, blue for
-4–5), with separate steps for dark and light site themes. The steps passed the
-dataviz palette checks (lightness band, chroma, color-blind and normal-vision
-separation); some fall under 3:1 contrast, which is why every segment has a hover
-label and the card has a table view. `lesson-feedback-teacher.js` picks the light
-steps when `user-preferences.js` sets `--theme` to `base`. Everything else is OCS
-grammar: `ocs__stack`, `ocs__field`, `ocs__label`, `ocs__input`, `ocs__links`,
-`ocs__btn`, `ocs__card`, `ocs__card-header`, `ocs__section-title`, `ocs__table`,
-`ocs__callout`, `ocs__description` and `ocs__modal`.
+- A square is a panel surface ringed in `--field-border` (3:1 on panels and the
+  page); a chosen square is the accent with page-colored text, which every theme
+  keeps at 4.5:1. A saved, locked square keeps its colors; only the pointer and the
+  missing hover change, since fading it would cost contrast.
+- Questions, the scale hint and the locked note are `--text-muted`.
+- The summary chart and its legend use `ocs__rating-step--1` to `--5`: the accent mixed
+  20/40/60/80/100% into the panel, so more color means a better rating (1 Poor is
+  faint, 5 Excellent is the full accent). The scale words are all neutral or
+  positive above 1, so it is one ramp, not a red-to-blue scale that would draw
+  "2 Fair" as bad and "3 Good" as gray. Each step has an accent edge (at least 3:1
+  on the panel in every theme), and its count sits in a panel-colored chip, so it
+  reads at 4.5:1 on any step. No light or dark switch is needed.
+
+`tests/theme_contrast.test.mjs` checks the steps in every preset and holiday theme:
+each stands apart from the next, and the edges and counts keep their contrast.
+Everything else is OCS grammar: `ocs__stack`, `ocs__field`, `ocs__label`,
+`ocs__input`, `ocs__links`, `ocs__btn`, `ocs__card`, `ocs__card-header`,
+`ocs__section-title`, `ocs__table`, `ocs__callout`, `ocs__description` and
+`ocs__modal`.
 
 Rating numbers sit directly in their `<label>`, not in a `<span>`: theme presets
-recolor every span to the text color, which would hide the number on the selected,
-accent-filled option. For the same reason a count inside a chart segment is a `<b>`.
+recolor every span and div to the text color, which would hide the number on the
+selected, accent-filled option. For the same reason a count inside a chart segment is a `<b>`.
 1–5 buttons were chosen over sliders because a slider always has a value, and these
 forms need to show a rating that has not been given yet.
 

@@ -2,43 +2,70 @@
 // `chat-*` class names the course chats also use; those rules live inside
 // `.announcement-chat`, so nothing from them reaches this page.
 
+// The bar across the top: who the conversation is with, and a group's actions. The same
+// height as the bar over the list, so the line under both runs straight across.
 .dm__thread-head {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: var(--dm-space-md);
-  flex-wrap: wrap;
-  padding: var(--dm-space-md) 0;
+  flex: none;
+  min-height: var(--dm-bar);
+  padding: var(--dm-space-xs) var(--dm-gutter);
   border-bottom: 1px solid var(--dm-rule);
 }
 
 .dm__thread-heading {
   min-width: 0;
+  flex: 1;
 }
 
 .dm__thread-title {
   margin: 0;
+  overflow: hidden;
   font-family: var(--dm-font);
-  font-size: 1.125rem;
-  font-weight: 500;
+  font-size: $text-lg;
+  font-weight: 600;
   line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--dm-ink);
 }
 
-.dm__thread-subtitle {
+// `.dm .dm__thread-subtitle`: it is a <small>, and _dialogs.scss sizes and colours every
+// `.dm small`, which a single class would lose to.
+.dm .dm__thread-subtitle {
   display: block;
-  margin-top: 0.2rem;
+  margin-top: 0.1rem;
   font-family: var(--dm-font);
-  font-size: 0.6875rem;
-  letter-spacing: 0.04em;
-  color: var(--dm-faint);
+  font-size: $text-sm;
+  line-height: 1.3;
+
+  @include dm-quiet;
+
+  &:empty {
+    display: none;
+  }
 }
 
 .dm__thread-actions {
   display: flex;
   align-items: center;
   gap: var(--dm-space-xs);
-  flex-wrap: wrap;
+  flex: none;
+}
+
+// On a phone the bar also holds the way back to the list, so a group's actions take a
+// line of their own under its name instead of squeezing it.
+@include dm-below($breakpoint-mobile) {
+  .dm__thread-head {
+    flex-wrap: wrap;
+    gap: var(--dm-space-xs) var(--dm-space-sm);
+  }
+
+  .dm__thread-actions {
+    flex-basis: 100%;
+  }
 }
 
 // ── The log ────────────────────────────────────────────────────────────────────
@@ -47,63 +74,97 @@
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--dm-space-lg) 0;
+  padding: var(--dm-space-md) 0;
 
   @include dm-focus-ring(-2px);
 }
 
+// A new day: its name between two lines.
 .dm .chat-day {
-  margin: var(--dm-space-lg) 0 var(--dm-space-md);
+  display: flex;
+  align-items: center;
+  gap: var(--dm-space-sm);
+  margin: var(--dm-space-md) var(--dm-gutter) var(--dm-space-xs);
   font-family: var(--dm-font);
-  font-size: 0.625rem;
-  letter-spacing: 0.14em;
+  font-size: $text-xs;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--dm-faint);
-  border-top: 1px solid var(--dm-rule);
-  padding-top: 0.6rem;
+  // Not dm-quiet: opacity would fade the two lines along with the word, and they are
+  // already the faintest thing on the page.
+  color: var(--dm-ink);
+
+  &::before,
+  &::after {
+    content: '';
+    height: 1px;
+    flex: 1;
+    background: var(--dm-rule);
+  }
 
   &:first-child {
     margin-top: 0;
-    border-top: 0;
-    padding-top: 0;
   }
 }
 
-// Every message sits on the same side, tucked in close to its avatar.
+// Every message sits on the same side and runs the width of the pane, so the row under
+// the pointer can be picked out by its background; the text itself keeps to the measure.
 .dm .chat-msg {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.55rem;
-  max-width: calc(var(--dm-measure) + 3rem);
-  padding: 0.45rem 0;
-  animation: dm-fade $transition-slow ease both;
+  gap: 0.75rem;
+  padding: 0.4rem var(--dm-gutter);
+  transition: background-color $transition-fast ease;
+  // backwards, not both: a fade kept in effect after it ends leaves each row its own stacking
+  // context, and the next row would then cover this row's reaction menu and take its clicks.
+  animation: dm-fade $transition-slow ease backwards;
+
+  &:hover,
+  &:focus-within {
+    background: var(--dm-wash);
+  }
 }
 
-// Yours is marked by the weight of your name, not by moving it across the column.
-.dm .chat-msg.is-self .chat-msg-sender {
-  font-weight: 600;
+// The message a search result opened (message-log.js sets .is-found). The wash holds
+// for a moment, then fades, so the eye lands on the message without it staying marked.
+// A row runs the width of the pane and has its own side padding, so the wash is simply
+// its background, in the same place the hover wash goes.
+.dm .chat-msg.is-found {
+  background: color-mix(in srgb, var(--dm-accent) 22%, transparent);
+  animation: dm-found 2.4s ease-out 0.8s both;
 }
 
+// The same avatar the conversation list uses: initials on a tint of the accent.
 .dm .chat-avatar {
   display: grid;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2.25rem;
+  height: 2.25rem;
   place-items: center;
   overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--dm-accent) 45%, transparent);
   border-radius: 50%;
-  background: var(--dm-wash);
-  border: 1px solid var(--dm-rule);
+  background: color-mix(in srgb, var(--dm-accent) 12%, transparent);
   font-family: var(--dm-font);
-  font-size: 0.625rem;
+  font-size: $text-sm;
+  font-weight: 700;
   letter-spacing: 0.02em;
   text-decoration: none;
-  color: var(--dm-muted);
+  color: var(--dm-ink);
 
   img {
     width: 100%;
     height: 100%;
+    border-radius: 0;
     object-fit: cover;
   }
+}
+
+// Yours is marked by a solid avatar and a heavier name, not by moving it across the pane.
+.dm .chat-msg.is-self .chat-avatar {
+  border-color: var(--dm-accent);
+  background: var(--dm-accent);
+  color: var(--dm-bg);
 }
 
 .dm .chat-msg-main {
@@ -114,39 +175,60 @@
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.15rem;
 }
 
 .dm .chat-msg-sender {
   font-family: var(--dm-font);
-  font-size: 0.8125rem;
-  font-weight: 500;
+  font-size: $text-md;
+  font-weight: 600;
   line-height: 1.3;
   color: var(--dm-ink);
+}
+
+.dm .chat-msg.is-self .chat-msg-sender {
+  font-weight: 700;
 }
 
 .dm .chat-msg-time,
 .dm .chat-msg-edited {
   font-family: var(--dm-font);
-  font-size: 0.625rem;
-  letter-spacing: 0.04em;
-  color: var(--dm-faint);
+  font-size: $text-sm;
+  line-height: 1.3;
+
+  @include dm-quiet;
 }
 
 .dm .chat-msg-body {
   display: block;
   max-width: var(--dm-measure);
-  font-size: 0.9375rem;
+  font-size: $text-md;
   line-height: 1.65;
   color: var(--dm-ink);
   overflow-wrap: anywhere;
 
   p {
-    margin: 0 0 0.6em;
+    margin: 0 0 0.5em;
 
     &:last-child {
       margin-bottom: 0;
     }
+  }
+
+  ul,
+  ol {
+    margin: 0.25em 0 0.5em;
+    padding-left: 1.4em;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  // The site dims every li; in a message a list item is body text like the rest.
+  li {
+    margin: 0.1em 0;
+    color: inherit;
   }
 
   a {
@@ -156,8 +238,107 @@
 
   &.is-deleted {
     font-style: italic;
-    color: var(--dm-faint);
+
+    @include dm-quiet;
   }
+}
+
+// The GitHub cards under a message (js/github-cards.js): the grammar's compact nav cards,
+// one under another, no wider than the message's text.
+.dm .chat-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dm-space-xs);
+  max-width: min(100%, var(--dm-measure));
+  margin-top: var(--dm-space-xs);
+}
+
+// ── Pins ([[pin:…]], js/message-log.js) ──────────────────────────────────────────────
+// A pinned message gets a faint accent wash and "Pinned" in its meta line. Text on the wash
+// keeps the text colour; the accent is only the wash and the thumbtack.
+.dm .chat-msg.is-pinned {
+  background: color-mix(in srgb, var(--dm-accent) 6%, transparent);
+}
+
+.dm .chat-msg-pinned {
+  font-family: var(--dm-font);
+  font-size: $text-xs;
+  font-weight: 600;
+  color: var(--dm-ink);
+
+  .fas {
+    color: var(--dm-accent);
+  }
+}
+
+// A pin or unpin note: one line, like the day dividers, with the message's words as its link.
+.dm .chat-pin-note .chat-system-link {
+  display: inline;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+// ── Code blocks ([[code:…]], js/code-block.js) ──────────────────────────────────────
+// The site's own pre (base/_code.scss) draws the code; this frames it with a bar on top.
+.dm .chat-code {
+  max-width: var(--dm-measure);
+  margin: var(--dm-space-xs) 0 0;
+  overflow: hidden;
+  border: 1px solid var(--dm-rule-strong);
+  border-radius: var(--dm-radius);
+}
+
+.dm .chat-code-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dm-space-xs);
+  padding: 0.3rem var(--dm-space-sm);
+  border-bottom: 1px solid var(--dm-rule);
+  background: var(--dm-surface);
+  font-family: var(--dm-font);
+  font-size: $text-sm;
+  color: var(--dm-ink);
+}
+
+.dm .chat-code-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dm-space-xs);
+}
+
+.dm .chat-code-body,
+.dm .chat-code-output {
+  max-height: 24rem;
+  margin: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+  font-size: $text-sm;
+  line-height: 1.5;
+  white-space: pre;
+}
+
+// The runner's answer under the code, labelled Output in the grammar's kicker.
+.dm .chat-code-output {
+  border-top: 1px dashed var(--dm-rule-strong);
+
+  &::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.25rem;
+    font-family: var(--dm-font);
+    @include kicker($text-xs);
+    color: var(--dm-muted);
+  }
+}
+
+.dm .chat-code-note {
+  margin: 0;
+  padding: 0.3rem var(--dm-space-sm);
+  font-family: var(--dm-font);
+  font-size: $text-sm;
 }
 
 // An image in a message. Bounded on both axes so it never dominates the log and never
@@ -165,6 +346,46 @@
 // short of it when it is not, and is capped in height so a tall portrait photo cannot
 // push the rest of the conversation off screen. width:auto with a min keeps a small
 // image legible without stretching it past its own resolution.
+.dm .chat-msg-image-link {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 0.5rem;
+  border-radius: var(--dm-radius);
+  // A magnifier, because the click opens the image over the conversation rather than
+  // navigating. The anchor is still a link for middle-click and the context menu, so the
+  // cursor is the only thing saying which of the two a plain click does.
+  cursor: zoom-in;
+
+  // A label on the corner while the pointer or the keyboard is on it. Its colours are
+  // the page's own, so it reads over any image in any theme.
+  &::after {
+    content: 'Expand';
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    padding: 0.2rem 0.45rem;
+    border: 1px solid var(--dm-rule-strong);
+    border-radius: var(--dm-radius-sm);
+    background: var(--dm-bg);
+    font-family: var(--dm-font);
+    font-size: $text-xs;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--dm-ink);
+    opacity: 0;
+    transition: opacity $transition-fast ease;
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    opacity: 1;
+  }
+
+  @include dm-focus-ring;
+}
+
 .dm .chat-msg img.ocs__image-frame {
   display: block;
   width: auto;
@@ -174,52 +395,239 @@
   max-height: 22rem;
   object-fit: contain;
   object-position: left top;
-  margin-top: 0.6rem;
+  margin-top: 0;
+  padding: 0;
   border: 1px solid var(--dm-rule);
   border-radius: var(--dm-radius);
   background: var(--dm-wash);
+  transition: border-color $transition-fast ease;
 }
 
-// Edit and delete stay out of the way until the message is hovered or focused.
-.dm .chat-msg-actions {
+.dm .chat-msg-image-link:hover img,
+.dm .chat-msg-image-link:focus-visible img {
+  border-color: var(--dm-accent);
+}
+
+// The image viewer: a sheet over the whole window with the image at its natural size,
+// built by js/message-log.js on the first click and kept in the `.dm` root so these
+// rules reach it.
+//
+// The z-index is one more than the site header's (999999999, in
+// _sass/open-coding/navbar.scss), not a step on the shared scale. The viewer is modal:
+// with the scale's $z-tooltip it sat over the page but under the header, which hid the
+// close button behind the navbar and left the navbar clickable above a sheet that
+// claims the whole window.
+.dm .chat-image-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000000000;
   display: flex;
-  gap: 0.75rem;
-  margin-top: 0.4rem;
+  align-items: center;
+  justify-content: center;
+  padding: var(--dm-space-xl);
+  background: var(--dm-scrim);
+  backdrop-filter: blur(6px);
+  // Clicking the sheet closes it, so all of it reads as "click to dismiss".
+  cursor: zoom-out;
+}
+
+.dm .chat-image-viewer-image {
+  // Never larger than the image really is, so a small screenshot is not blown up into
+  // a blurry wall; the window caps it the rest of the time.
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+  border: 1px solid var(--dm-rule-strong);
+  border-radius: var(--dm-radius);
+  background: var(--dm-bg);
+  cursor: zoom-out;
+}
+
+.dm .chat-image-viewer-close {
+  @include dm-quiet-button;
+
+  // Everything below is after the mixin on purpose, to square the button off around its
+  // one glyph and give it the page behind it: it sits on the scrim, not on a pane.
+  position: absolute;
+  top: var(--dm-space-md);
+  right: var(--dm-space-md);
+  width: 2.25rem;
+  height: 2.25rem;
+  justify-content: center;
+  padding: 0;
+  border-color: var(--dm-rule-strong);
+  background: var(--dm-bg);
+  font-size: $text-md;
+}
+
+// Edit and delete: a small toolbar on the row's top corner, there only while the
+// message is under the pointer or holds the keyboard, and never taking a line of its own.
+.dm .chat-msg-actions {
+  position: absolute;
+  top: -1.1rem;
+  right: var(--dm-gutter);
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--dm-rule-strong);
+  border-radius: $radius-sm;
+  background: var(--dm-bg);
+  box-shadow: $shadow-sm;
   opacity: 0;
-  transition: opacity $transition-base ease;
+  pointer-events: none;
+  transition: opacity $transition-fast ease;
 }
 
 .dm .chat-msg:hover .chat-msg-actions,
 .dm .chat-msg:focus-within .chat-msg-actions {
   opacity: 1;
+  pointer-events: auto;
 }
 
 .dm .chat-msg-action {
+  display: grid;
+  width: var(--dm-icon-button);
+  height: var(--dm-icon-button);
+  place-items: center;
   padding: 0;
   border: 0;
+  border-radius: var(--dm-radius-sm);
   background: none;
-  font-size: 0.6875rem;
-  color: var(--dm-faint);
+  font-size: $text-md;
+  color: var(--dm-muted);
   cursor: pointer;
-  transition: color $transition-fast ease;
+  transition: color $transition-fast ease, background-color $transition-fast ease;
 
   &:hover {
+    background: var(--dm-hover);
     color: var(--dm-ink);
+  }
+
+  @include dm-focus-ring(-1px);
+}
+
+// ── Reactions (js/reactions.js, js/message-log.js) ─────────────────────────────────────
+// The chips under a message are the grammar's small pill buttons (yours filled with the
+// accent), in a row that wraps, no wider than the message's text.
+.dm .chat-reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dm-space-xs);
+  max-width: min(100%, var(--dm-measure));
+  margin-top: var(--dm-space-xs);
+}
+
+// The React button's menu (the grammar's ocs__menu) is one row of the six emoji, small
+// enough to open beside any message on a phone. It opens under the action bar, anchored to
+// its right edge so it stays on the screen, and over the messages below it.
+.dm .chat-msg-actions .ocs__menu {
+  position: absolute;
+  top: calc(100% + var(--dm-space-xs));
+  right: 0;
+  z-index: 7;
+  flex-direction: row;
+  min-width: 0;
+  max-height: none;
+  overflow: visible;
+}
+
+.dm .chat-msg-actions .ocs__menu-item {
+  grid-template-columns: auto;
+  width: auto;
+  padding: var(--dm-space-xs);
+}
+
+.dm .chat-msg-actions .ocs__menu-icon {
+  grid-row: auto;
+  font-size: $text-xl;
+  font-style: normal; // the glyph sits in an <i>, which Chrome would slant
+  line-height: 1;
+}
+
+// Your own reactions in the open menu wear the grammar's hover tint, so picking one again reads
+// as taking it back.
+.dm .chat-msg-actions .ocs__menu-item[aria-checked="true"] {
+  @include accent-tint(16%, null);
+}
+
+// Each reaction's name stays as its button's name for a screen reader, but isn't drawn.
+.dm .chat-msg-actions .ocs__menu-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// The row holding an open menu (focus is in it) sits above the rows after it. The bar fades
+// in and out, and while its opacity is under 1 it is a layer of its own, so without this the
+// next message would cover the menu and take its clicks.
+.dm .chat-msg:focus-within {
+  z-index: 1;
+}
+
+// Near the foot of the log there's no room under the bar, so message-log.js opens it above.
+.dm .chat-msg-actions.is-menu-above .ocs__menu {
+  top: auto;
+  bottom: calc(100% + var(--dm-space-xs));
+}
+
+// A reply's quote of the message it answers (chat-reply.js's renderReplyQuote): a
+// slim accent-ruled block above the reply's text. It is a button, so clicking it
+// scrolls to the original and marks it (.is-found).
+.dm .chat-reply-quote {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  max-width: min(100%, var(--dm-measure));
+  margin: 0.15rem 0 0.35rem;
+  padding: 0.3rem 0.6rem;
+  border: 0;
+  border-left: 3px solid var(--dm-accent);
+  border-radius: var(--dm-radius-sm);
+  background: var(--dm-wash);
+  font-family: var(--dm-font);
+  text-align: left;
+  color: var(--dm-ink);
+  cursor: pointer;
+  transition: background-color $transition-fast ease;
+
+  &:hover {
+    background: var(--dm-hover);
   }
 
   @include dm-focus-ring;
 }
 
-// A line that is not a message, such as a shared file.
-.dm .chat-system {
-  margin: var(--dm-space-md) 0;
-  font-family: var(--dm-font);
-  font-size: 0.6875rem;
-  letter-spacing: 0.04em;
-  color: var(--dm-faint);
+.dm .chat-reply-quote-sender {
+  font-size: $text-xs;
+  font-weight: 600;
+  color: var(--dm-ink);
 }
 
-// The filename in "<someone> shared a file:" -- a button that downloads it.
+.dm .chat-reply-quote-text {
+  overflow: hidden;
+  font-size: $text-sm;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  @include dm-quiet;
+}
+
+// A line that is not a message, such as a shared file.
+.dm .chat-system {
+  margin: var(--dm-space-xs) var(--dm-gutter);
+  font-family: var(--dm-font);
+  font-size: $text-sm;
+  line-height: 1.5;
+  color: var(--dm-ink);
+}
+
+// The link in a line of the log's own (message-log.js note()), drawn as a button.
 .dm .chat-system-link {
   padding: 0;
   border: 0;
@@ -243,11 +651,12 @@
 }
 
 // ── Empty and loading states ───────────────────────────────────────────────────
+// Said at the top of the pane, where the first message would be, in the same column.
 .dm .chat-empty {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  padding: var(--dm-space-xl) 0;
+  gap: 0.35rem;
+  padding: var(--dm-space-lg) var(--dm-gutter);
   animation: dm-fade $transition-slow ease both;
 
   // message-log.js prepends a Font Awesome glyph; the page says it in words instead.
@@ -259,16 +668,17 @@
 .dm .chat-empty-title {
   margin: 0;
   font-family: var(--dm-font);
-  font-size: 1rem;
-  font-weight: 500;
-  color: var(--dm-muted);
+  font-size: $text-lg;
+  font-weight: 600;
+  color: var(--dm-ink);
 }
 
 .dm .chat-empty-hint {
-  max-width: 34ch;
-  font-size: 0.875rem;
+  max-width: var(--dm-measure);
+  font-size: $text-md;
   line-height: 1.6;
-  color: var(--dm-faint);
+
+  @include dm-quiet;
 }
 
 @keyframes dm-fade {
@@ -283,8 +693,17 @@
   }
 }
 
+@keyframes dm-found {
+  to {
+    background-color: transparent;
+    box-shadow: 0 0 0 0.35rem transparent;
+  }
+}
+
+// With no fade, a found message keeps its wash until another one is found.
 @media (prefers-reduced-motion: reduce) {
   .dm .chat-msg,
+  .dm .chat-msg.is-found,
   .dm .chat-empty {
     animation: none;
   }
@@ -292,4 +711,58 @@
   .dm * {
     transition-duration: 0.01ms;
   }
+}
+
+// ── Files shared with a message ─────────────────────────────────────────────────
+// ocs__file rows (elements/files) under the body; a few shared images also show small.
+.dm .chat-files {
+  max-width: 34rem;
+  margin-top: var(--dm-space-xs);
+}
+
+// Up to four shared images, side by side above the list; each opens the viewer.
+.dm .chat-file-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dm-space-xs);
+  max-width: 34rem;
+  margin-top: var(--dm-space-xs);
+}
+
+.dm .chat-file-thumb-button {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: $radius-sm;
+  background: none;
+  cursor: zoom-in;
+
+  @include dm-focus-ring(2px);
+}
+
+.dm .chat-file-thumb {
+  width: auto;
+  max-width: 16rem;
+  height: 9rem;
+  object-fit: cover;
+}
+
+// ── The file viewer (js/file-viewer.js) ─────────────────────────────────────────
+.dm__viewer-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dm-space-xs);
+  min-width: 0;
+}
+
+.dm__viewer-body img.ocs__file-preview {
+  align-self: center;
+  max-height: 70vh;
+  object-fit: contain;
+}
+
+.dm__viewer-note {
+  font-size: $text-sm;
+  font-style: normal;
+  color: var(--dm-muted);
 }

@@ -2,9 +2,17 @@
 layout: post
 title: Topics Architecture
 description: Category-driven reference discovery, scoped search, and interactive document viewing.
+categories: [Systems]
 permalink: /systems/topics/architecture/
 show_reading_time: false
 ---
+
+## View and data source
+
+Topics is a filterable reference browser with compact lists or cards and a
+context-preserving document viewer. Jekyll indexes the `categories` and content
+of eligible published posts and pages; `data/topics_primary.yml` selects the
+featured filters, and the browser searches the generated JSON catalog.
 
 ## Topics: reference discovery
 
@@ -12,8 +20,8 @@ Topics organizes published learning material by subject rather than by teaching
 time. It provides category selection, filtered browsing, full-text search and
 context-preserving document navigation.
 
-[Blogs](../../blogs/docs/ARCHITECTURE.md) supplies the document publishing and
-interactive viewing foundation. [Courses](../../courses/docs/ARCHITECTURE.md)
+[Blogs]({{ '/systems/blogs/architecture/' | relative_url }}) supplies the document publishing and
+interactive viewing foundation. [Courses]({{ '/systems/courses/architecture/' | relative_url }})
 organizes documents into curriculum, sprints and weeks. Topics supplies another
 entry into the same authored material, independent of schedules, announcements
 and course chat.
@@ -34,7 +42,7 @@ Conversion and Jekyll posts/pages
     +---- categories ----> Topics
     |                      ├── Reference browser
     |                      │   ├── Topic Filter - prominent categories
-    |                      │   ├── Categories Filter - remaining categories
+    |                      │   ├── More Categories - remaining categories
     |                      │   ├── Cards / List browsing
     |                      │   └── Scoped full-text Search
     |                      │       ├── Title matches - highlighted cards
@@ -51,8 +59,8 @@ Blogs supplies shared document layouts and interactive integrations.
 ```
 
 The diagram describes capabilities and relationships, not separate copies of
-authored lessons. Topics document routes are generated presentation views of
-the underlying documents.
+authored lessons. Topics and Courses now use one canonical document URL with
+navigation context in the query string, rather than generated document copies.
 
 ## Categories and primary topics
 
@@ -63,20 +71,14 @@ categories: [Java, Algorithms]
 ```
 
 Categories are independent facets, not an ordered parent/child path. Both filter
-groups support multiple selections. Checked boxes in the same group are
-alternatives: Java and Python finds every document in either collection. The two
-groups narrow each other: Java (Topic Filter) and Algorithms (Categories Filter)
-finds documents in both. In set terms, each group is a union and the groups are
-intersected.
+groups support multiple selections, and the OR/AND buttons apply across both
+groups. OR, the default, finds documents matching any checked category, with
+each document appearing once. AND requires every checked category. For example,
+Java OR Algorithms includes documents in either collection, while Java AND
+Algorithms includes only documents in both.
 
-The Topic Filter has OR and AND buttons. OR, the default, is the rule above. AND
-requires every checked Topic Filter box: Java and Spring finds only documents in
-both collections. Categories Filter boxes remain alternatives in both modes, and
-the two groups still narrow each other. In set terms, AND makes the Topic group an
-intersection instead of a union.
-
-The [primary topics configuration](../data/topics_primary.yml) orders prominent
-categories: SASS, Python, Java, JavaScript, Flask, Spring, CS111, CS112 and CS113.
+The [primary topics configuration](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/data/topics_primary.yml) orders prominent
+categories: SASS, Python, Java, JavaScript, Flask, Spring, Systems, CS111, CS112 and CS113.
 This YAML controls visibility and order, not membership. Primary categories
 remain selectable even when their collection is empty. Remaining discovered
 categories appear in the secondary group.
@@ -88,7 +90,7 @@ from an outline do not automatically assign those categories to linked lessons.
 
 ## Build-time discovery
 
-The [Topics generator](../plugins/topics.rb) discovers categorized Jekyll posts
+The [Topics generator](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/plugins/topics.rb) discovers categorized Jekyll posts
 and pages. It omits hidden documents, drafts, search-excluded content and
 generated course player pages. Documents are deduplicated by original URL and
 sorted by title for ordinary browsing.
@@ -100,8 +102,8 @@ The generator creates:
   URL, Topics view URL, searchable content and optional course/week display
   metadata.
 - Primary and secondary category collections for the browser.
-- A JSON search catalog at `/assets/js/topics/data.json`.
-- Full-document routes under `/topics/view/`.
+- A JSON search catalog at `/assets/js/projects/topics/data.json`.
+- Compatibility redirects under `/topics/view/`, without lesson bodies.
 
 Category keys are lowercase for comparison; display labels retain authored
 names. Invalid category values or an invalid primary-topic configuration fail
@@ -113,24 +115,26 @@ loaded through relative includes is not expanded into the search text.
 
 ## Browser and search
 
-The [browser include](../_includes/topics-browser.html) is a full-width page
-with a sidebar (`ocs__split--aside`): Search, a Browse list of topics with counts,
-More categories shortcuts, and a collapsed Advanced filters disclosure. Choosing a
-topic shows its lessons as unit cards; each lesson is a dropdown with its full
+The [browser include](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/_includes/topics-browser.html) is a full-width page
+with a sidebar (`ocs__split--aside`): Search and the two visible checkbox
+groups, Topic Filter and More Categories. More Categories shows categories with
+at least five documents, ordered by count with alphabetical ties. An already
+selected category below the threshold remains visible for clearing; search
+indexes category names as well as document text. The landing shows topic
+sections with unit cards and scrollable lesson lists; each lesson is a dropdown with its full
 description and an Open lesson link, and quizzes and FRQ practice sit in the
 unit's Practice row. Units come from lesson titles; their optional names come
-from [`topics_units.yml`](../data/topics_units.yml). Layout details are in the
-[README](../README.md#page-layout).
+from [`topics_units.yml`](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/data/topics_units.yml). Layout details are in the
+[README](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/README.md#page-layout).
 
-Advanced filters holds the original two disclosures. Topic Filter defaults open;
-Categories Filter defaults closed. Topic Filter starts with its OR/AND pair:
+Topic Filters holds the two disclosures, both open by default. Topic Filter starts with OR, AND and CLEAR:
 `ocs__btn` buttons in an `ocs__links` group, the current choice filled and
-`aria-pressed`, disabled until the search index loads. Clear Filters belongs to
-that box and clears only category selections. Search has its own clear control.
+`aria-pressed`, disabled until the search index loads. CLEAR clears only category
+selections. Search has an in-field clear control.
 Each clear button is dimmed and disabled when its corresponding state is empty.
 
-The [browser controller](../js/browser.js) builds a Lunr index in the client
-from the static catalog. Title, description and content participate in search,
+The [browser controller](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/js/browser.js) builds a Lunr index in the client
+from the static catalog. Title, description, content and category names participate in search,
 with title matches boosted. User input is tokenized as terms rather than
 interpreted as Lunr query syntax.
 
@@ -138,7 +142,7 @@ Browsing and search use the same category filter:
 
 | Mode | Output |
 | --- | --- |
-| No query | Topic tiles, or the chosen topic's unit cards (lesson dropdowns or cards) |
+| No query | Topic sections with unit cards (lesson dropdowns or cards) |
 | Search query | Title-match cards, followed by text-match cards with excerpts |
 | No matching documents | Explicit empty-result status |
 | Index unavailable | Error status with ordinary document links still available |
@@ -148,29 +152,39 @@ otherwise content or description supplies the excerpt. Each group preserves
 search relevance ordering and displays its count beside its heading. Search
 uses title cards regardless of the browsing view selection.
 
-The [model helpers](../js/model.js) implement the category filter, URL state,
+The [model helpers](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/js/model.js) implement the category filter, URL state,
 match grouping and excerpt construction. Highlights are created with text nodes
 and `mark` elements, not injected document HTML. Search results remain within
 the selected collection rather than replacing it with a global search overlay.
 
 ## Document viewing and navigation
 
-The ordinary reference browser opens `/topics/view/...` routes. These routes
-preserve full content and interactive capabilities while suppressing the
-course player and document-scoped chat. Original document URLs retain their
-normal course or standalone behavior.
+The reference browser opens the original permalink with
+`?context=topics&topics_view=1`. Topics opts discovered documents into the
+shared page viewer, including bespoke layouts; a page can also opt into a
+different viewer such as Capstone. Only the first matching viewer activates.
+The Topics adapter hides the reader toolbar and sidebar when present, moves the
+existing Microblog action into the shared toolbar, and leaves content in place.
+On selection the browser saves the displayed, deduplicated order, expanded
+lessons, and page and unit-list scroll positions in session storage. Previous/next use this snapshot, including practice
+and full-text results. The return link restores URL filters and session scroll;
+without a matching snapshot the viewer reports that stepping is unavailable.
+The [shared reader](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/courses/reader/reader.rb) renders one document with a
+Course or Topics sidebar. Its [controller](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/courses/reader/js/browser.js)
+switches navigation without replacing content, runner editors or submission
+forms. Course options come only from the document's own course placements.
 
-Generated views retain source paths and Markdown conversion so relative
-includes resolve against the authored document. The shared
-[Blogs post layout](../../blogs/layouts/post.html) recognizes Topics context
-and preserves the original document URL as the submission identity. A viewing
-route does not create a new assignment.
+The [Blogs post layout](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/blogs/layouts/post.html) retains the original
+document URL as submission identity and uses its existing forms and feedback
+checks in both contexts. Chat is not disabled by making a reference copy: there
+is no copy. Bespoke application layouts remain intact rather than being forced
+into the document shell.
 
-The [document navigation](../_includes/topics-document-nav.html) offers a return
-to Topics and an original-context link. The [document controller](../js/document.js)
-restores category, query and view parameters on the return link. Links to
-indexed same-site documents preserve Topics context; unrelated or external
-links retain their destinations.
+Former `/topics/view/` addresses contain small compatibility redirects. They
+preserve filters and fragments while forwarding to the canonical document.
+The ordinary reader's Topics return link restores the category/query state. Its sidebar
+uses the same category selection rules as the full browser; full-text search
+and highlighting remain in the full Topics catalog.
 
 URL parameters carry browser state:
 
@@ -207,19 +221,19 @@ own authentication and backend requirements.
 
 | Source | Responsibility |
 | --- | --- |
-| [Pages](../pages/) | `/topics/` landing and `/search/` compatibility redirect |
-| [Includes](../_includes/) | Browser and document navigation |
-| [Generator](../plugins/topics.rb) | Catalog, category collections and generated views |
-| [Primary-topic YAML](../data/topics_primary.yml) | Prominent category labels and order |
-| [JavaScript](../js/) | Browser state, search and document link context |
-| [SCSS](../sass/main.scss) | Topics layout and component styling |
-| [Tests](../tests/) | Discovery, rendering, filtering, search and identity contracts |
-| [Distribution manifest](../distribution.json) | Stable Jekyll and browser publication destinations |
+| [Pages](https://github.com/Open-Coding-Society/pages/tree/main/_projects/systems/topics/pages) | `/topics/` landing and `/search/` compatibility redirect |
+| [Includes](https://github.com/Open-Coding-Society/pages/tree/main/_projects/systems/topics/_includes) | Browser and document navigation |
+| [Generator](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/plugins/topics.rb) | Catalog, category collections and generated views |
+| [Primary-topic YAML](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/data/topics_primary.yml) | Prominent category labels and order |
+| [JavaScript](https://github.com/Open-Coding-Society/pages/tree/main/_projects/systems/topics/js) | Browser state, search and document link context |
+| [SCSS](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/sass/main.scss) | Topics layout and component styling |
+| [Tests](https://github.com/Open-Coding-Society/pages/tree/main/_projects/systems/topics/tests) | Discovery, rendering, filtering, search and identity contracts |
+| [Distribution manifest](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/distribution.json) | Stable Jekyll and browser publication destinations |
 
 Topics is registered as `systems/topics:dev` in the
-[project registry](../../../.makeprojects). The shared project Makefile publishes
+[project registry](https://github.com/Open-Coding-Society/pages/blob/main/_projects/.makeprojects). The shared project Makefile publishes
 resources through its manifest; documentation uses the shared `docs` target.
-The root [Makefile](../../../../Makefile) coordinates publication, conversion
+The root [Makefile](https://github.com/Open-Coding-Society/pages/blob/main/Makefile) coordinates publication, conversion
 and Jekyll build/serve. Runtime copies and converted posts are generated outputs,
 not authoring locations.
 

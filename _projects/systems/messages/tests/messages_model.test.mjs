@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  canDeleteGroup, canFormGroups, classifyDmEvent, classifyGroupEvent, confirmsGroupName, conversationLabel, dayLabel,
-  deleteGroupWarning, dmMessage, downloadName, groupMessage, groupSubtitle, initialsFor, isAdmin, isClassGroup,
-  isCourseChannel, isGroupMember, isImageFile, pfpSrc, sortGroups, tintFor,
+  canChangeMembers, canDeleteGroup, canFormGroups, classifyDmEvent, classifyDmStatus, classifyGroupEvent, confirmsGroupName, conversationLabel, dayLabel,
+  deleteGroupWarning, dmMessage, downloadName, groupMessage, groupSubtitle, highlightParts, initialsFor, isAdmin,
+  isClassGroup, isCourseChannel, isGroupMember, isImageFile, pfpSrc, sortGroups, tintFor,
 } from '../js/messages-model.js';
 
 test('dmMessage keeps the sender uid as the key that marks your own messages', () => {
@@ -68,6 +68,14 @@ test('classifyGroupEvent turns a broadcast message into a message with its saved
   assert.equal(event.message.body, 'hi');
 });
 
+test('a call frame on a group or DM topic is a call, never a message', () => {
+  const frame = { context: 'callServer', callId: 5, state: 'live', count: 2 };
+  assert.deepEqual(classifyGroupEvent(frame), { type: 'call', callId: 5, state: 'live', count: 2 });
+  // Spring's DM call frame has no conversationId; the topic says which conversation it is.
+  assert.deepEqual(classifyDmEvent(frame, 34, () => false), { type: 'call', callId: 5, state: 'live', count: 2 });
+  assert.deepEqual(classifyDmEvent({ ...frame, count: 'x', state: 7 }, 34, () => false), { type: 'call', callId: 5, state: '', count: 0 });
+});
+
 test('classifyGroupEvent reads edits, deletes, shared files and errors', () => {
   assert.deepEqual(classifyGroupEvent({ context: 'editMessageServer', messageId: 'm1', message: 'new' }),
     { type: 'edit', id: 'm1', body: 'new' });
@@ -77,11 +85,29 @@ test('classifyGroupEvent reads edits, deletes, shared files and errors', () => {
   assert.deepEqual(classifyGroupEvent({ context: 'errorServer', error: 'Group not found' }), { type: 'error', text: 'Group not found' });
 });
 
-test('classifyGroupEvent ignores presence, typing and malformed frames', () => {
-  for (const context of ['joinGroupServer', 'leaveGroupServer', 'heartbeatServer', 'typingStartServer', 'typingStopServer']) {
+test('classifyGroupEvent ignores presence, heartbeat and malformed frames', () => {
+  for (const context of ['joinGroupServer', 'leaveGroupServer', 'heartbeatServer']) {
     assert.equal(classifyGroupEvent({ context }).type, 'other');
   }
   assert.equal(classifyGroupEvent(null).type, 'other');
+});
+
+test('classifyGroupEvent reads typing frames by the display name a group message is keyed by', () => {
+  assert.deepEqual(classifyGroupEvent({ context: 'typingStartServer', sender: 'Ana Ruiz', groupId: 3 }),
+    { type: 'typing', key: 'Ana Ruiz', name: 'Ana Ruiz', typing: true });
+  assert.deepEqual(classifyGroupEvent({ context: 'typingStopServer', sender: 'Ana Ruiz', groupId: 3 }),
+    { type: 'typing', key: 'Ana Ruiz', name: 'Ana Ruiz', typing: false });
+});
+
+test('classifyDmStatus reads typing and stopped-typing for the open conversation only, by uid', () => {
+  assert.deepEqual(classifyDmStatus({ type: 'typing', conversationId: 4, uid: 'ana', name: 'Ana Ruiz' }, 4),
+    { type: 'typing', key: 'ana', name: 'Ana Ruiz', typing: true });
+  assert.deepEqual(classifyDmStatus({ type: 'stopped-typing', conversationId: 4, uid: 'ana', name: 'Ana Ruiz' }, '4'),
+    { type: 'typing', key: 'ana', name: 'Ana Ruiz', typing: false });
+  assert.equal(classifyDmStatus({ type: 'typing', conversationId: 9, uid: 'ana' }, 4).type, 'other');
+  assert.equal(classifyDmStatus({ type: 'read', conversationId: 4, uid: 'ana', lastReadMessageId: 3 }, 4).type, 'other');
+  assert.equal(classifyDmStatus({ type: 'typing', conversationId: 4 }, 4).type, 'other');
+  assert.equal(classifyDmStatus(null, 4).type, 'other');
 });
 
 test('classifyDmEvent ignores a frame for another conversation', () => {
@@ -164,6 +190,11 @@ test('isClassGroup spots the class groups that profile classes keep in step', ()
   assert.equal(isClassGroup({ name: 'CSA Study Group' }), false);
 });
 
+test('isClassGroup ignores spaces around the name, as Spring does', () => {
+  assert.equal(isClassGroup({ name: ' CSA ' }), true);
+  assert.equal(canChangeMembers({ roles: [{ name: 'ROLE_STUDENT' }] }, { name: 'CSA ' }), false);
+});
+
 test('canDeleteGroup offers Delete to site admins only', () => {
   const team = { name: 'Fruit Empire' };
   assert.equal(canDeleteGroup({ roles: [{ name: 'ROLE_USER' }, { name: 'ROLE_ADMIN' }] }, team), true);
@@ -178,6 +209,25 @@ test('canDeleteGroup never offers Delete on a class group, the same rule as Leav
     assert.equal(canDeleteGroup(admin, { name }), false, name);
   }
   assert.equal(canDeleteGroup(admin, { name: 'CSA Study Group' }), true);
+});
+
+test('canChangeMembers lets only teachers and admins add or remove people in a class group', () => {
+  const student = { roles: [{ name: 'ROLE_USER' }, { name: 'ROLE_STUDENT' }] };
+  const teacher = { roles: [{ name: 'ROLE_USER' }, { name: 'ROLE_TEACHER' }] };
+  const admin = { roles: ['ROLE_ADMIN'] };
+  for (const name of ['CSA', 'csse', 'CSP', 'CSH']) {
+    assert.equal(canChangeMembers(student, { name }), false, name);
+    assert.equal(canChangeMembers(teacher, { name }), true, name);
+    assert.equal(canChangeMembers(admin, { name }), true, name);
+    assert.equal(canChangeMembers(null, { name }), false, name);
+  }
+});
+
+test('canChangeMembers leaves any other group to its members, as before', () => {
+  const student = { roles: [{ name: 'ROLE_STUDENT' }] };
+  for (const name of ['Team Turing', 'CSA Study Group']) {
+    assert.equal(canChangeMembers(student, { name }), true, name);
+  }
 });
 
 test('confirmsGroupName needs the whole name typed, with the same capitals', () => {
@@ -254,4 +304,49 @@ test('isImageFile and downloadName read a shared file name', () => {
   assert.equal(isImageFile('notes.pdf'), false);
   assert.equal(downloadName('a/b\\plan.pdf'), 'plan.pdf');
   assert.equal(downloadName(''), 'file');
+});
+
+test('highlightParts marks every place the query appears, whatever its case', () => {
+  assert.deepEqual(highlightParts('Sprint plan: sprint 3 starts', 'SPRINT'), [
+    { text: 'Sprint', match: true },
+    { text: ' plan: ', match: false },
+    { text: 'sprint', match: true },
+    { text: ' 3 starts', match: false },
+  ]);
+});
+
+test('highlightParts leaves text without the query, or with no query, as one plain part', () => {
+  assert.deepEqual(highlightParts('nothing here', 'sprint'), [{ text: 'nothing here', match: false }]);
+  assert.deepEqual(highlightParts('nothing here', '  '), [{ text: 'nothing here', match: false }]);
+  assert.deepEqual(highlightParts('', 'sprint'), []);
+  assert.deepEqual(highlightParts(null, 'sprint'), []);
+});
+
+test('highlightParts keeps markup in a message as text', () => {
+  assert.deepEqual(highlightParts('<b>bold</b> move', 'b>'), [
+    { text: '<', match: false },
+    { text: 'b>', match: true },
+    { text: 'bold</', match: false },
+    { text: 'b>', match: true },
+    { text: ' move', match: false },
+  ]);
+});
+
+test('a reactionsServer frame classifies as reactions', () => {
+  const reactions = [{ reaction: 'like', people: [{ uid: 'ada', name: 'Ada' }] }];
+  assert.deepEqual(classifyGroupEvent({ context: 'reactionsServer', groupId: 3, messageId: 'm1', reactions }),
+    { type: 'reactions', id: 'm1', reactions });
+  assert.deepEqual(classifyGroupEvent({ context: 'reactionsServer', messageId: 'm1' }),
+    { type: 'reactions', id: 'm1', reactions: [] });
+});
+
+test('a DM reactions frame classifies as reactions, even for a message the log has', () => {
+  const reactions = [{ reaction: 'haha', people: [{ uid: 'ada', name: 'Ada' }] }];
+  const frame = { id: 42, conversationId: 7, type: 'reactions', deleted: false, edited: false, reactions };
+  assert.deepEqual(classifyDmEvent(frame, 7, () => true), { type: 'reactions', id: '42', reactions });
+});
+
+test('a DM reactions frame for another conversation is other', () => {
+  const frame = { id: 42, conversationId: 8, type: 'reactions', reactions: [] };
+  assert.deepEqual(classifyDmEvent(frame, 7, () => true), { type: 'other' });
 });

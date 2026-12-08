@@ -30,10 +30,47 @@ default_course: csse
 google_client_id: "65827797404-ccjleg7jg4g2an8ddpmhnlca4ii2gk8q.apps.googleusercontent.com"
 
 # Whether this site runs Spring next to Flask: true for OCS for Education (Flask + Spring),
-# false for OCS for Business (Flask only). assets/js/api/config.js's springEnabled and the
-# profile layout read it at build time, so login, logout, the navbar's DM bell and /profile
-# use Flask alone when it is false. See _projects/systems/profile/README.md.
+# false for OCS for Business (Flask only). assets/js/api/config.js's springEnabled, the
+# Profile page and _includes/head-custom.html read it at build time, so when it is false
+# login, logout, the navbar's DM bell and /profile use Flask alone and the analytics tracker
+# isn't loaded. See _projects/systems/login/README.md.
 spring: true
+
+# OCS AI (Open-Coding-Society/OCS-Intelligence): the chat site and student API keys. When set,
+# /profile shows the OCS AI card, which gets the signed-in student's key from <ocs_ai_url>/ocs/key
+# and links to the chat. Leave it out on sites that don't use OCS AI.
+ocs_ai_url: https://ai.opencodingsociety.com
+
+# Events (_projects/systems/events/README.md): site defaults that each event's front matter can
+# override. start_time and end_time are wall-clock times in timezone; keep it the same as Flask's
+# Event Service default time zone (the build checks it against the tz database). features is what
+# an event turns on when its own features block leaves a key out. page_size is how many cards
+# /events/ shows at a time (6 fills two rows of three). join_url is where the Join Us button
+# goes; leave it out for no button.
+events:
+  timezone: America/Los_Angeles
+  join_url: /signup
+  page_size: 6
+  features:
+    microblog: true
+    registration: false
+    attendance: false
+    gallery: false
+
+# How far ahead the calendar ticker on course homes looks (Courses' ocs_calendar_ticker.html):
+# events from today through the school_days_ahead-th school day, or days_ahead days on a site
+# without a school calendar. An event's own Ticker alert on the calendar page ("Alert: N days
+# before" in its description) overrides that, reaching at most alert_limit_days ahead.
+calendar_ticker:
+  school_days_ahead: 5
+  days_ahead: 7
+  alert_limit_days: 30
+
+# Video calls (/calls/, _projects/systems/calls/): a group's, DM's or course's call, with Messages'
+# Call link. Off until the site's Spring has calls.enabled=true and a Galène server; a site with
+# spring: false never shows them. See _projects/systems/calls/README.md.
+calls:
+  enabled: false
 
 # Exclude from Jekyll watch - these are processed by our conversion scripts
 # This prevents double-regeneration when saving notebooks/docx files
@@ -139,8 +176,9 @@ minima:
     - { platform: youtube, user_url: "https://www.youtube.com/@OpenCodingSociety" } 
   nav_pages:
     - navigation/course.md
-    - navigation/capstone.md
-    - navigation/topics.md
+    - navigation/projects/topics/topics.md
+    - navigation/projects/grades/index.md
+    - navigation/projects/capstone/capstone.md
 exclude:
 # Jekyll defaults
   - vendor

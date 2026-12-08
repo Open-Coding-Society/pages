@@ -20,6 +20,57 @@ Exchange of information from this repository to you personal GitHub Pages can be
 
 ---
 
+## Game runner level selector
+
+When including `runners/game.html` directly, pass `hide_level_select="true"`
+to omit the level selector, or `hide_engine_select="true"` to hide the engine
+selector. Both are shown by default. Hiding a selector does not prevent game
+code from changing levels.
+
+## Progressive runner dependencies
+
+Code, pseudocode, UI/HTML, and editable game runners can carry saved code between
+cells on the same page. Mark the original reusable region with `@provides` and
+the destination starter with `@dependency`. End both regions with `@end`:
+
+```java
+/**
+ * A mentoring area.
+ * @provides Expertise
+ */
+class Expertise {
+    // Student implementation
+}
+/** @end Expertise */
+```
+
+In a later runner, use `@dependency Expertise` instead of `@provides Expertise`
+around its copy of the class. Save the original runner, select **Expertise** in
+the destination's **Dependencies** dropdown, and click **Update dependency**.
+The destination keeps its annotations and all code outside that region. Save it
+after updating; submitted code includes the transferred implementation.
+Multiple dependencies offer **Update all**. Updates use the original saved
+provider, never another runner's dependency copy or unsaved edits. Edited
+destination regions require confirmation before replacement.
+
+Use names unique to the page, and keep regions separate (no nesting). Java,
+JavaScript and SCSS support `/** ... */` or `/* ... */`; Python uses
+`# @provides Helpers` / `# @end Helpers`; CB pseudocode uses `//`; HTML uses
+`<!-- @dependency Card -->` / `<!-- @end Card -->`.
+Tags must occupy comment lines, not share a line with executable code.
+The default region language is the runner's language. For embedded styles in a
+UI runner, explicitly match it on both sides, for example
+`/* @provides Palette scss */` and `/* @dependency Palette scss */`.
+The allowed languages are `java`, `javascript`, `python`, `pseudocode`, `html`,
+`css`, and `scss`. This transfers source only; it does not add SCSS compilation
+or cross-language execution.
+
+Missing saved providers, duplicate names, malformed boundaries, and language
+mismatches are reported without changing the destination. Existing runners
+without tags remain independent. Older saved code without tags is not silently
+rewritten; add the documented tags to that saved code to enable dependencies.
+Tests: `node --test tests/runner_dependencies.test.mjs tests/runner_dependency_controls.test.mjs tests/runner_submission_selection.test.mjs`.
+
 ## History
 
 This project is in its 4th revision (aka 4.0).
@@ -143,6 +194,23 @@ git merge upstream/main --allow-unrelated-histories -X theirs # destructive reso
 - Source the virtual environment: `source venv/bin/activate`
 - Build localhost server:  `make`
 - Look for and click on server line output, perhaps `Server address: http://localhost:4500/portfolio/`.  The Port and baseurl may change.```
+
+Make defaults to `LC_ALL=C.UTF-8` for Ruby Sass, including on macOS, where
+`C.utf8` is not recognized. If Sass reports `Invalid US-ASCII character`, remove
+an inherited non-UTF-8 `LC_ALL` or run `LC_ALL=C.UTF-8 make`.
+Regression test: `bundle exec ruby scripts/test_make_locale.rb`.
+
+#### DOCX conversion diagnostics
+
+Normal builds keep DOCX conversion parallel and summarize conversion warnings
+per document. Errors remain visible. Explicit `make convert` and
+`make convert-docx` show individual warnings, grouped by source document.
+Unchanged documents are still skipped; to see all diagnostics again, run
+`make convert-docx DOCX_FLAGS=--force`. To request detailed warnings during a
+normal build, use `make DOCX_FLAGS=--verbose`.
+
+These settings only change diagnostics, not how Word styles are converted.
+Test: `venv/bin/python -m unittest discover -s tests -p test_convert_docx.py`.
 
 ### Verify Your Environment
 
@@ -271,8 +339,16 @@ This requires running terminal commands `make`, `make stop`, `make clean`, or `m
 
 Start the server, this is the best choice for initial and iterative development.  Note. after the initial `make`, you should see files automatically refresh in the terminal on VSCode save.
 
+Full Build
+
   ```bash
   make
+  ```
+
+Fast Build
+
+  ```bash
+  make dev
   ```
 
 For easier build failure logging, run:
@@ -347,12 +423,16 @@ Project builds use one Python batch with up to four workers. Unchanged notebooks
 are skipped using `.notebook-conversion-cache/`; editing the source or converter,
 or deleting/modifying the output, causes reconversion. Identical Markdown is not
 rewritten. `make convert` scans legacy notebook sources only; registered-project
-build targets handle project sources. `make split-courses` still publishes
-multi-course variants from generated posts.
+build targets handle project sources. `make split-courses` now publishes small
+compatibility redirects at former per-course URLs, not duplicated lesson bodies.
+The shared reader uses the original permalink with Course/Topics query context;
+titles, source front matter and canonical submission identity stay unchanged.
 
 `make dev` now retains generated output and performs one incremental build of
-the selected projects instead of cleaning and converting them twice. Use
-`make clean` explicitly when a fresh start is needed. Generated project Makefiles
+the selected projects instead of cleaning and converting them twice. It also
+publishes the documentation of registered systems with an `ARCHITECTURE.md`,
+including systems not built in dev, so their architecture appears in Topics.
+Use `make clean` explicitly when a fresh start is needed. Generated project Makefiles
 are refreshed by registered builds or `make generate-makefiles`, while tracked
 overrides are preserved. After changing the pipeline, restart existing watchers
 so they use the new recipes.

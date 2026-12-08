@@ -1,12 +1,7 @@
-// Checked boxes in the same filter are alternatives (Java or Python); the Topic and
-// Categories filters narrow each other (Java and Algorithms). `primary` lists the
-// Topic Filter values; every other checked value belongs to the Categories Filter.
-// With `match: 'and'`, every checked Topic Filter box is required (Java and Spring).
-export function filterGroups(categories, { primary = [], match = 'or' } = {}) {
-  const topics = categories.filter((category) => primary.includes(category));
-  const others = categories.filter((category) => !primary.includes(category));
-  const topicGroups = match === 'and' ? topics.map((topic) => [topic]) : [topics];
-  return [...topicGroups, others].filter((group) => group.length);
+// OR accepts any checked category; AND requires all checked categories.
+export function filterGroups(categories, { match = 'or' } = {}) {
+  if (!categories.length) return [];
+  return match === 'and' ? categories.map((category) => [category]) : [categories];
 }
 
 export function selectedDocuments(documents, categories, rankedIds = null, rule = {}) {
@@ -134,6 +129,34 @@ export function categoryCounts(documents) {
   return counts;
 }
 
+export function categoriesByCount(categories, counts) {
+  return [...categories].sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0));
+}
+
+export function showMoreCategory(count, selected) {
+  return count >= 5 || selected;
+}
+
+export function resultHeading(state, labels, count) {
+  const query = state.query.trim();
+  if (query) return `Results for “${query}” (${count})`;
+  const title = state.categories.length === 0 ? 'All topics' :
+    state.categories.length === 1 ? labels.get(state.categories[0]) || state.categories[0] : 'Filtered lessons';
+  return `${title} (${count})`;
+}
+
+export function createSearchIndex(lunr, documents) {
+  return lunr(function () {
+    this.ref('url');
+    this.field('title', { boost: 10 });
+    this.field('description', { boost: 3 });
+    this.field('content');
+    this.field('categories');
+    this.metadataWhitelist = ['position'];
+    documents.forEach((document) => this.add({ ...document, categories: document.labels.join(' ') }));
+  });
+}
+
 // Lesson titles name their unit: "1.01 Variables", "Unit 2 Quiz" or
 // "MCQ1 - Unit 1 Quiz". A year such as "2016 FRQ 3" is not a unit, so a bare
 // number needs the ".01" part.
@@ -157,9 +180,18 @@ export function unitGroups(documents) {
     groups.get(unit).push(document);
   }
   const byTitle = (a, b) => a.title.localeCompare(b.title, undefined, { numeric: true });
+  // A lesson with a plan week (`order`) comes after the others, in week order.
+  const weekOf = (document) => (Number.isInteger(document.order) ? document.order : null);
+  const byOrder = (a, b) => {
+    const [x, y] = [weekOf(a), weekOf(b)];
+    if (x === y) return byTitle(a, b);
+    if (x === null) return -1;
+    if (y === null) return 1;
+    return x - y;
+  };
   return [...groups].sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
     .map(([unit, members]) => {
-      const sorted = members.sort(byTitle);
+      const sorted = members.sort(byOrder);
       return {
         unit,
         documents: sorted,

@@ -1,0 +1,12 @@
+{
+  "files": [
+    { "source": "posts", "destination": "_posts/projects/capstone" },
+    { "source": "pages", "destination": "navigation/projects/capstone" },
+    { "source": "_includes", "destination": "_includes/projects/capstone" },
+    { "source": "plugins", "destination": "_plugins/projects/capstone" },
+    { "source": "data", "destination": "_data/projects/capstone" },
+    { "source": "js", "destination": "assets/js/projects/capstone" },
+    { "source": "legacy/new-capstone.css", "destination": "assets/css/projects/capstone/new-capstone.css" },
+    { "source": "sass", "destination": "_sass/projects/capstone" }
+  ]
+}

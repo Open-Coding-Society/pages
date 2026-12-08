@@ -16,6 +16,18 @@
 
 @import "../../mixins/grid";
 
+// A visible boundary for a grid or a scrollable data preview.
+.ocs__frame {
+  @include surface($radius-sm, $spacing-xs, $border: var(--pref-text-color), $background: null);
+  box-sizing: border-box;
+  border-width: 2px;
+  border-style: dashed;
+}
+
+pre.ocs__frame {
+  overflow: auto;
+}
+
 // ===========================
 // Base
 // ===========================
