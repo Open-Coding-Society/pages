@@ -61,6 +61,11 @@ LOGIN_SHELL_TIMEOUT_SECONDS = 15
 RUN_FILE = Path.home() / ".toolchain-agent-run"
 LOG_FILE = Path.home() / ".toolchain-agent.log"
 PATH_MARKER = "__TOOLCHAIN_TRAIL_PATH__"
+# apt updates this folder's timestamp on every "apt update", even when nothing changed.
+# (The list files themselves keep the server's dates, so they can't show when apt last ran.)
+APT_LISTS_DIR = Path("/var/lib/apt/lists/partial")
+# Systems where the agent reports whether apt is up to date; the backend decides which must be.
+APT_SYSTEMS = ("linux", "wsl")
 
 # (exit code, combined stdout + stderr)
 CommandResult = Tuple[int, str]
@@ -131,7 +136,8 @@ Runner = Callable[[List[str], Optional[Path]], CommandResult]
 FINAL_CHECK_STATIONS = ("terminal-town-gate", "compiler-canyon-forge", "editor-isle-tower", "git-village-hall")
 
 
-def collect_evidence(station_id: str, repo: Path, runner: Optional[Runner] = None) -> List[Dict]:
+def collect_evidence(station_id: str, repo: Path, runner: Optional[Runner] = None,
+                     os_name: Optional[str] = None) -> List[Dict]:
     """Run the commands for one station and return [{id, exitCode, output}]."""
     runner = runner or run_command
     python = [sys.executable]  # the Python 3 running this agent; python3 is not on PATH on Windows
@@ -142,6 +148,8 @@ def collect_evidence(station_id: str, repo: Path, runner: Optional[Runner] = Non
             ("working-folder", (0, str(Path.cwd()))),
             ("pages-clone", runner(["git", "rev-parse", "--show-toplevel"], repo)),  # the backend checks it is opencs/pages
         ]
+        if os_name in APT_SYSTEMS:  # the first station also shows whether the system is updated
+            checks = system_update_checks(runner) + checks
     elif station_id == "compiler-canyon-forge":
         checks = [
             ("python", runner(python + ["--version"], None)),
@@ -174,6 +182,20 @@ def collect_evidence(station_id: str, repo: Path, runner: Optional[Runner] = Non
 
     return [{"id": check_id, "exitCode": code, "output": output[:MAX_OUTPUT_LENGTH]}
             for check_id, (code, output) in checks]
+
+
+def system_update_checks(runner: Runner) -> List[Tuple[str, CommandResult]]:
+    """How long ago apt refreshed its package lists, and how many upgrades are still waiting."""
+    try:
+        seconds = int(time.time() - APT_LISTS_DIR.stat().st_mtime)
+        refreshed: CommandResult = (0, str(seconds))
+    except OSError:
+        refreshed = (1, "apt has not refreshed its package lists on this computer. Run: sudo apt update")
+    # LC_ALL=C keeps apt's summary in English whatever language the computer uses.
+    code, output = runner(["env", "LC_ALL=C", "apt-get", "-s", "upgrade"], None)
+    summary = [line for line in output.splitlines() if " upgraded, " in line]
+    upgrades: CommandResult = (code, summary[-1]) if code == 0 and summary else (code, output)
+    return [("apt-lists-refreshed", refreshed), ("apt-upgrades", upgrades)]
 
 
 class AgentError(Exception):
@@ -289,7 +311,7 @@ def check_station(server: str, session_id: str, token: str, station_id: str, os_
     """Run one station's commands, send them, and print what the server decided."""
     print(f"\nChecking {station_id}...")
     refresh_path()
-    evidence = collect_evidence(station_id, repo)
+    evidence = collect_evidence(station_id, repo, os_name=os_name)
     try:
         view = post_json(f"{server}/api/toolchain/sessions/{session_id}/results",
                          {"os": os_name, "stationId": station_id, "checks": evidence}, token=token)
