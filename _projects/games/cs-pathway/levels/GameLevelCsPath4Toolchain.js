@@ -333,6 +333,7 @@ class GameLevelCsPath4Toolchain {
           ],
           linux: [
             { bold: 'Open a terminal: press Ctrl + Alt + T, or search for Terminal in your apps menu.', text: '𝗢𝗽𝗲𝗻 𝗮 𝘁𝗲𝗿𝗺𝗶𝗻𝗮𝗹: 𝗽𝗿𝗲𝘀𝘀 𝗖𝘁𝗿𝗹 + 𝗔𝗹𝘁 + 𝗧, 𝗼𝗿 𝘀𝗲𝗮𝗿𝗰𝗵 𝗳𝗼𝗿 𝗧𝗲𝗿𝗺𝗶𝗻𝗮𝗹 𝗶𝗻 𝘆𝗼𝘂𝗿 𝗮𝗽𝗽𝘀 𝗺𝗲𝗻𝘂.' },
+            { text: "Update your system before anything else. Enter your password when asked (nothing shows while you type it). The agent checks this:", commands: ["sudo apt update", "sudo apt upgrade -y"] },
             { text: "Go to your home folder:", commands: ["cd ~"] },
             { text: "Make a folder called opencs and go into it:", commands: ["mkdir -p opencs", "cd opencs"] },
             { text: "Clone the class repo into it. If git is missing, run sudo apt install git first:", commands: ["git clone https://github.com/Open-Coding-Society/pages.git"] },
