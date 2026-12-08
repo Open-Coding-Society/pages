@@ -67,6 +67,7 @@ select {
 @import "projects/grades/view-grades";
 @import "opencsplus-shell";
 @import "projects/grades/hub";
+@import "projects/grades/retrospective";
 
 // Shared by page partials above: several of them toggle the
 // literal class "hidden" from JS (a Tailwind-style utility, not a grammar

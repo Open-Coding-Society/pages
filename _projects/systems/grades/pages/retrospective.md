@@ -15,22 +15,19 @@ comments: false
 {::nomarkdown}
 <!-- Fonts loaded globally via head-custom.html -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/apexcharts/dist/apexcharts.css" />
-<style>
-    /* Page chrome only; the panels style themselves (sr-* and fr-*). */
-    .retro-intro { margin: 0; max-width: 62rem; font-size: .92rem; opacity: .75; }
-</style>
-<div class="w-full">
-    <div class="space-y-4 sm:space-y-6">
-        <p class="retro-intro">Three views of the same loop: reflect on the sprint you just finished, see how your ranks move across the year, then check your forecasts against what happened.</p>
+<div class="ocs__container ocs__container--fill">
+    <p class="ocs__callout">Three views of the same loop: reflect on the sprint you just finished, see how your ranks move across the year, then check your forecasts against what happened.</p>
+    <div class="ocs__tabs-panels">
         <!-- Sprint Reflection -->
-        <div id="retro-panel-sprint" data-section="sprint" class="retro-panel px-6 py-4 text-neutral-200" hidden></div>
+        <div id="retro-panel-sprint" data-section="sprint" class="retro-panel ocs__tabs-panel hidden"></div>
 
         <!-- Growth Over Time -->
-        <div id="retro-panel-growth" data-section="growth" class="retro-panel px-6 py-4 text-neutral-200" hidden></div>
+        <div id="retro-panel-growth" data-section="growth" class="retro-panel ocs__tabs-panel hidden"></div>
 
         <!-- Forecast Retrospective -->
-        <div id="retro-panel-forecast" data-section="forecast" class="retro-panel px-6 py-4 text-neutral-200" hidden></div>
+        <div id="retro-panel-forecast" data-section="forecast" class="retro-panel ocs__tabs-panel hidden"></div>
     </div>
+    <button type="button" class="ocs__btn pill accent fill ocs__retrospective-top" id="retro-back-to-top" aria-label="Back to top" title="Back to top">↑</button>
 </div>
 
 <!-- The calendar's weeks, so a teacher's visit can add the calendar's sprints; sprints can also be added by hand -->
@@ -51,7 +48,7 @@ comments: false
     };
 
     async function show(panel) {
-        document.querySelectorAll('.retro-panel').forEach((el) => { el.hidden = el.id !== `retro-panel-${panel}`; });
+        document.querySelectorAll('.retro-panel').forEach((el) => { el.classList.toggle('hidden', el.id !== `retro-panel-${panel}`); });
         if (!started.has(panel)) {
             started.add(panel);
             await loaders[panel]();
@@ -59,6 +56,8 @@ comments: false
             await refreshForecastRetrospective();
         }
     }
+
+    document.getElementById('retro-back-to-top').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
     // The sidebar's Retrospective links (#sprint, #growth, #forecast) pick the panel.
     followSectionHash(Object.keys(loaders), show);
