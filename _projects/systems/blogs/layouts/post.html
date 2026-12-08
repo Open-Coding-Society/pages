@@ -462,6 +462,9 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
       // Set when Spring refused the auto-create for lack of a login (401/403), so the
       // "could not resolve" error can say why with an HTTP status (lesson feedback reads it).
       let ASSIGNMENT_NEEDS_SIGN_IN_BLOG = false;
+      // Spring's teamTeach flag from the auto-create answer (null until known): lesson
+      // feedback follows it, because Spring refuses feedback when the sync has not set it.
+      let CURRENT_ASSIGNMENT_TEAM_TEACH_BLOG = null;
 
       // Text for a refused submission, e.g. one to a closed assignment.
       async function submissionErrorBlog(response) {
@@ -498,6 +501,7 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
             const result = await createRes.json();
             CURRENT_ASSIGNMENT_ID_BLOG = result.id;
             CURRENT_ASSIGNMENT_NAME_BLOG = result.name;
+            CURRENT_ASSIGNMENT_TEAM_TEACH_BLOG = typeof result.teamTeach === 'boolean' ? result.teamTeach : null;
             window.ASSIGNMENT_ID = result.id;
             window.ASSIGNMENT_NAME = result.name;
 
@@ -538,6 +542,7 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
         lessonFeedbackBlog ??= import('{{ site.baseurl }}/assets/js/projects/lesson-feedback/lesson-feedback-page.js')
           .then(({ startLessonFeedback }) => startLessonFeedback({
             javaURI: window.javaURI, fetchOptions: window.fetchOptions, resolveAssignmentId: ensureAssignmentIdBlog,
+            teamTaughtInSpring: () => CURRENT_ASSIGNMENT_TEAM_TEACH_BLOG,
           }));
         return lessonFeedbackBlog;
       }
