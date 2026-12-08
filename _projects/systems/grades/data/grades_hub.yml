@@ -2,7 +2,9 @@
 # order. Every link opens a page or tab that already exists; a `#name` opens
 # that tab. `audience` labels links that only teachers or admins can use, and
 # `spring_path` links open the Spring backend (skipped when `spring: false`).
+# `icon` is a Font Awesome solid icon shown on the section's dropdown row.
 - id: grade
+  icon: fa-chart-line
   title: Grade
   description: See your grades and predict where they are heading.
   links:
@@ -23,6 +25,7 @@
       description: Predict a grade and try what-if scores.
 
 - id: reflect
+  icon: fa-arrows-rotate
   title: Reflect
   description: Look back on each sprint and set a goal for the next one.
   links:
@@ -37,6 +40,7 @@
       description: Set a growth goal from your grade forecasts.
 
 - id: submissions
+  icon: fa-cloud-arrow-up
   title: Submissions
   description: Turn in work, then review and grade it.
   links:
