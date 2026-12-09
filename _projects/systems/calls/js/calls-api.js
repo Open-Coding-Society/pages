@@ -65,6 +65,24 @@ export class CallsApi {
     return this.request('POST', `/${CallsApi.id(id)}/end`);
   }
 
+  /**
+   * A room display's pass {url, group, token, expiresIn}: POST /api/calls/{id}/display. Only a
+   * moderator gets one; it lets the display watch the room's shared screens and nothing else.
+   */
+  display(id) {
+    return this.request('POST', `/${CallsApi.id(id)}/display`);
+  }
+
+  /** A moderator puts someone's shared screen on the room display, in place of any other. */
+  show(id, identity) {
+    return this.participant(id, identity, 'show');
+  }
+
+  /** A moderator takes someone's shared screen off the room display. */
+  hide(id, identity) {
+    return this.participant(id, identity, 'hide');
+  }
+
   participant(id, identity, action) {
     if (typeof identity !== 'string' || !IDENTITY.test(identity)) {
       throw new TypeError(`CallsApi.${action}: identity must match [A-Za-z0-9_-]{1,64}`);

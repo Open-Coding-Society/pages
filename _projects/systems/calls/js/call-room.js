@@ -203,8 +203,9 @@ export class CallRoom {
 
   /**
    * Who is in the call and what they send, as plain values for the page to draw: people (you
-   * first), paused (people a moderator paused, waiting in their lobby), screens, and whether the
-   * browser is holding back the sound.
+   * first), paused (people a moderator paused, waiting in their lobby), screens (each marked
+   * onDisplay when a moderator put it on the room display), and whether the browser is holding back
+   * the sound.
    */
   snapshot() {
     if (!this.sc?.username) return { people: [], paused: [], screens: [], audioBlocked: false };
@@ -213,7 +214,10 @@ export class CallRoom {
       people,
       paused: this.pausedPeople(),
       screens: people.filter((person) => person.screen)
-        .map((person) => ({ identity: person.identity, name: person.name, isSelf: person.isSelf, stream: person.screen })),
+        .map((person) => ({
+          identity: person.identity, name: person.name, isSelf: person.isSelf, stream: person.screen,
+          onDisplay: this.entry(person.identity)?.onDisplay === true,
+        })),
       audioBlocked: this.audioBlocked,
     };
   }
@@ -410,6 +414,7 @@ export class CallRoom {
       name: typeof entry.name === 'string' ? entry.name : '',
       roles: Array.isArray(entry.roles) ? entry.roles.filter((role) => typeof role === 'string') : [],
       paused: entry.paused === true,
+      onDisplay: entry.onDisplay === true,
     };
   }
 

@@ -25,6 +25,11 @@ pause_retry_seconds: 3
 # the card grid's smaller cells.
 large_cells_up_to: 4
 
+# A room display (/calls/display/) that can't watch the call (Spring or Galène didn't answer, the
+# call ended, or the connection dropped) asks again after this many seconds, so a classroom TV
+# comes back by itself.
+display_retry_seconds: 15
+
 # Labels for the roles Spring lists for each person in the call (its calls.policy.* role lists).
 # Roles without a label, such as ROLE_STUDENT, show no pill.
 roles:
@@ -87,6 +92,11 @@ text:
   remove_title: "Remove {name}?"
   remove_text: They leave the call and can’t come back until it ends.
   end_for_all: End call for everyone
+  # The room display (/calls/display/): a teacher opens it on the classroom screen and picks
+  # whose shared screen it shows.
+  open_display: Open room display
+  show_on_display: Show on room display
+  on_display: On the room display
   end_title: End the call for everyone?
   end_text: Everyone leaves the call, and the room closes.
   cancel: Cancel
@@ -113,3 +123,14 @@ text:
   duration_short: less than a minute
   duration_minutes: "{minutes} min"
   duration_hours: "{hours} h {minutes} min"
+
+  # The room display (/calls/display/, js/call-display.js): a classroom TV signed in as a teacher.
+  # It shows the shared screen a teacher picks in the call, and the course's Coming up between.
+  display_no_room: A room display shows a group’s or a course’s call. A teacher opens it from the call’s People list.
+  display_signed_out: Sign in as a teacher to show this room’s display.
+  display_teacher_only: Only a teacher can open a room display.
+  display_connecting: Connecting to the call…
+  display_idle: Nothing is on the display. In the call, a teacher picks a shared screen to show here.
+  display_ended: The call ended. The next call in this room shows here.
+  display_lost: The display lost the call. Trying again…
+  display_full_screen: Full screen

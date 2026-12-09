@@ -1,0 +1,31 @@
+// Public grammar:
+//   .ocs__screen        the surface: the window's full height in the theme's page colors, a
+//                       column of a header row, then the part that takes the rest
+//   .ocs__screen-fill   that part, such as a shared screen's <video>: it takes the height left
+//                       over and shows a picture whole, letterboxed rather than cropped
+
+.ocs__screen {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: $spacing-md;
+  // A browser paints a full-screen element black unless it has a background of its own.
+  background: var(--pref-bg-color);
+  color: var(--pref-text-color);
+}
+
+// In full screen the screen's height is the column's, so the fill part can't push past it.
+.ocs__screen:fullscreen {
+  height: 100vh;
+  overflow: auto;
+}
+
+.ocs__screen-fill {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}

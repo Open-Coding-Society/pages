@@ -158,6 +158,8 @@ export class TickerItems {
 
 const SCHOOL_CALENDAR_SELECTOR = 'script[id="ocsSchoolCalendarData"]';
 const SIGNED_OUT = new Set([401, 403]);
+// A course in an address, as the calls page writes it (?course=CSA): a class group's name.
+const COURSE_CODE = /^[A-Za-z0-9]{1,32}$/;
 
 export class CalendarTicker {
   /** How fast a moving bar slides, so a long and a short list move at the same speed. */
@@ -189,9 +191,11 @@ export class CalendarTicker {
     const wrappers = [...root.querySelectorAll('[data-ocs-calendar-ticker]')];
     // Every bar's setting is read before any bar asks Spring, so a broken one stops them all.
     const reaches = wrappers.map((wrapper) => CalendarTicker.reach(wrapper));
-    return wrappers.map((wrapper, index) => {
+    return wrappers.flatMap((wrapper, index) => {
+      const course = CalendarTicker.courseOf(wrapper, location);
+      if (course === null) return []; // a page for every course whose address names none: no bar
       const ticker = new CalendarTicker(wrapper, {
-        store: createLiveCalendarStore({ course: wrapper.dataset.course || 'all', javaURI, fetchOptions }),
+        store: createLiveCalendarStore({ course, javaURI, fetchOptions }),
         weeks,
         reach: reaches[index],
         calendarAlerts,
@@ -202,8 +206,24 @@ export class CalendarTicker {
         today,
       });
       ticker.start();
-      return ticker;
+      return [ticker];
     });
+  }
+
+  /**
+   * The course a bar shows: the include's data-course, or, on a page that serves every course (the
+   * calls room display, /calls/display/?course=CSA), the course its address names in the parameter
+   * data-course-param says. Such a page whose address names none, or something that isn't a course
+   * code, gets no bar (a group's room display has no course of its own).
+   * @param {Element} wrapper - the include's [data-ocs-calendar-ticker] element
+   * @param {{href: string}} location - the page's address
+   * @returns {string|null} a course in lower case, as the calendar stores it, "all", or null for no bar
+   */
+  static courseOf(wrapper, location) {
+    const param = wrapper.dataset.courseParam;
+    if (!param) return wrapper.dataset.course || 'all';
+    const values = new URL(location.href).searchParams.getAll(param);
+    return values.length === 1 && COURSE_CODE.test(values[0]) ? values[0].toLowerCase() : null;
   }
 
   /**

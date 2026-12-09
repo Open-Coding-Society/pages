@@ -9,6 +9,7 @@
 import { CallConfirm } from './call-confirm.js';
 import { CallControls } from './call-controls.js';
 import { CallDom } from './call-dom.js';
+import { CallLink } from './call-link.js';
 import { CallLobby } from './call-lobby.js';
 import { CallModel } from './call-model.js';
 import { CallNotes } from './call-notes.js';
@@ -285,11 +286,18 @@ export class CallPage {
       onShare: () => this.toggle('screen'),
       onLeave: () => this.call?.disconnect(),
     });
-    this.stage = new CallStage({ root: this.main, strings: this.strings });
+    const canModerate = Boolean(token.canModerate);
+    this.stage = new CallStage({
+      root: this.main,
+      strings: this.strings,
+      canModerate,
+      onDisplay: (screen) => this.moderate(screen.onDisplay ? 'hide' : 'show', screen),
+    });
     this.people = new CallPeople({
       root: this.aside,
       strings: this.strings,
-      canModerate: Boolean(token.canModerate),
+      canModerate,
+      displayUrl: canModerate ? this.displayUrl() : null,
       onAction: (action, person) => this.moderate(action, person),
       onEnd: () => this.endForAll(),
     });
@@ -391,6 +399,12 @@ export class CallPage {
       const words = action === 'resume' && CallModel.isWaiting(reason) ? this.t.stays_paused : CallModel.reasonText(reason, this.strings);
       this.notice('error', CallDom.callout(words));
     }
+  }
+
+  // The room display for this call's group or course; a DM call has none.
+  displayUrl() {
+    const place = { contextType: this.room.contextType ?? this.context.contextType, contextKey: this.room.contextKey ?? this.context.contextKey };
+    return place.contextType === 'DM' ? null : CallLink.forDisplay(place, this.baseurl);
   }
 
   async endForAll() {

@@ -5,8 +5,11 @@
   {% raw %}{% include ocs_calendar_ticker.html %}{% endraw %}
 
   Options (all optional):
-    course   csa | csp | csse | csh, or "all"   default: the page's course, else all
-    title    the bar's label                    default: "Coming up"
+    course        csa | csp | csse | csh, or "all"   default: the page's course, else all
+    title         the bar's label                    default: "Coming up"
+    course_param  an address parameter that names the course, for a page that serves every
+                  course: the calls room display passes "course" and shows ?course=CSA's events.
+                  It replaces course; an address that names none gets no bar.  default: none
 
   The bar starts empty and hidden. CalendarTicker (assets/js/chat/calendar/calendar-ticker.js)
   asks Spring's calendar for the course's events and fills the bar: from today through the
@@ -29,7 +32,7 @@
 {%- assign ocs_ticker_course = include.course | default: page.course | default: "all" -%}
 {%- assign ocs_ticker_title = include.title | default: "Coming up" -%}
 {%- assign ocs_ticker_id = ocs_ticker_course | slugify | prepend: "ocs-calendar-ticker-" -%}
-<div data-ocs-calendar-ticker data-course="{{ ocs_ticker_course | escape }}" data-calendar-url="{{ site.baseurl }}/student/calendar"
+<div data-ocs-calendar-ticker data-course="{{ ocs_ticker_course | escape }}"{% if include.course_param %} data-course-param="{{ include.course_param | escape }}"{% endif %} data-calendar-url="{{ site.baseurl }}/student/calendar"
   data-school-days-ahead="{{ site.calendar_ticker.school_days_ahead | default: 5 | escape }}"
   data-days-ahead="{{ site.calendar_ticker.days_ahead | default: 7 | escape }}"
   data-alert-limit-days="{{ site.calendar_ticker.alert_limit_days | default: 30 | escape }}" hidden>

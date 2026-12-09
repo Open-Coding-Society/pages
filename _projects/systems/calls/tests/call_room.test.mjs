@@ -396,3 +396,20 @@ test('a camera that can\'t be sent is reported, and the call goes on to listen',
   assert.equal(tracks.video.stopped, true, 'the devices are let go');
   assert.equal(self(room).cameraOn, false);
 });
+
+test('a shared screen a teacher put on the room display says so, yours too', async () => {
+  const { sc, room } = await joined();
+  const ada = sc.someoneJoins({ identity: 'ada-id', name: 'Ada' });
+  sc.offer(ada, 'screenshare', ['video']);
+  await room.setScreenShare(true);
+  const onDisplay = () => Object.fromEntries(room.snapshot().screens.map((s) => [s.identity, s.onDisplay]));
+  assert.deepEqual(onDisplay(), { 'me-id': false, 'ada-id': false });
+
+  sc.list({ ...sc.people, 'ada-id': { ...sc.people['ada-id'], onDisplay: true } });
+  await settle();
+  assert.deepEqual(onDisplay(), { 'me-id': false, 'ada-id': true });
+
+  sc.list({ ...sc.people, 'ada-id': { ...sc.people['ada-id'], onDisplay: false }, 'me-id': { ...sc.people['me-id'], onDisplay: true } });
+  await settle();
+  assert.deepEqual(onDisplay(), { 'me-id': true, 'ada-id': false });
+});

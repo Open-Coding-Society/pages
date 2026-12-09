@@ -16,10 +16,31 @@ export class CallLink {
 
   /** A course's call, by its class group's name (courses.class-groups), such as CSA. */
   static forCourse(course, baseurl = '') {
-    if (typeof course !== 'string' || !/^[A-Za-z0-9]{1,32}$/.test(course)) {
-      throw new TypeError(`CallLink: a course is a class group's name, not ${String(course)}`);
+    return `${CallLink.base(baseurl)}/calls/?course=${CallLink.course(course)}`;
+  }
+
+  /**
+   * The room display (/calls/display/) of a group's or a course's call, from the room's place
+   * ({contextType, contextKey}, as Spring and CallModel.contextFromQuery name it). A DM has none:
+   * it is between two people, not a room a class watches.
+   */
+  static forDisplay(context, baseurl = '') {
+    const base = `${CallLink.base(baseurl)}/calls/display/`;
+    if (context?.contextType === 'GROUP') return `${base}?group=${CallLink.id(CallLink.number(context.contextKey))}`;
+    if (context?.contextType === 'COURSE') return `${base}?course=${CallLink.course(context.contextKey)}`;
+    throw new TypeError(`CallLink: a room display is a group's or a course's, not ${JSON.stringify(context)}`);
+  }
+
+  static course(value) {
+    if (typeof value !== 'string' || !/^[A-Za-z0-9]{1,32}$/.test(value)) {
+      throw new TypeError(`CallLink: a course is a class group's name, not ${String(value)}`);
     }
-    return `${CallLink.base(baseurl)}/calls/?course=${course}`;
+    return value;
+  }
+
+  // A key from a link or from Spring is a string of digits; anything else is left for id() to refuse.
+  static number(value) {
+    return typeof value === 'string' && /^[1-9]\d*$/.test(value) ? Number(value) : value;
   }
 
   static base(baseurl) {

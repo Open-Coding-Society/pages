@@ -23,3 +23,14 @@ test('ids must be positive whole numbers', () => {
     assert.throws(() => CallLink.forDm(id), TypeError, String(id));
   }
 });
+
+test('a room display opens the same room as its call', () => {
+  assert.equal(CallLink.forDisplay({ contextType: 'GROUP', contextKey: '12' }, '/preview/'), '/preview/calls/display/?group=12');
+  assert.equal(CallLink.forDisplay({ contextType: 'COURSE', contextKey: 'CSA' }), '/calls/display/?course=CSA');
+  assert.equal(CallLink.forDisplay({ contextType: 'GROUP', contextKey: 12 }), '/calls/display/?group=12');
+  // A DM is between two people, not a room a class watches.
+  for (const context of [{ contextType: 'DM', contextKey: '34' }, { contextType: 'GROUP', contextKey: '0' }, { contextType: 'GROUP', contextKey: '1.5' },
+    { contextType: 'COURSE', contextKey: 'c s' }, { contextType: 'TEAM', contextKey: '1' }, null]) {
+    assert.throws(() => CallLink.forDisplay(context), TypeError, JSON.stringify(context));
+  }
+});
