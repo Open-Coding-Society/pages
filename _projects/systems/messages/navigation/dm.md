@@ -227,6 +227,11 @@ the open conversation each start with a bar of the same height.
         </div>
         <button class="dm__send" id="messagesSend" type="submit" disabled>Send</button>
       </form>
+      {%- comment -%}
+        "Alex is typing…" (js/typing-indicator.js), in the space under the composer, so it
+        moves nothing when it appears.
+      {%- endcomment -%}
+      <p class="dm__typing" id="messagesTyping" role="status" aria-live="polite" hidden></p>
       <p class="dm__form-status" id="messagesFormStatus" role="alert" hidden></p>
     </section>
 

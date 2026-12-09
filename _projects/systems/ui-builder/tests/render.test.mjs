@@ -62,6 +62,7 @@ const SAMPLES = {
   link_cards: { items: [{ kicker: 'Repo', title: 'Source', text: 'Our code.', url: 'https://github.com/ada/flood' }, { kicker: '', title: 'Lesson', text: '', url: '/csp/sprint-1/' }] },
   team: { title: 'Our team', items: [{ name: 'Ada Lovelace', role: 'Scrum Master', url: 'https://github.com/ada' }, { name: 'grace', role: '', url: '' }] },
   code: { language: 'python', code: 'print("hi")\n' },
+  code_runner: { title: 'Try it', language: 'python', code: 'print("hi")\n' },
   divider: {},
   quote: { quote: 'It saved us hours.', name: 'Ms. Rivera' },
   timeline: { items: [{ when: 'Sprint 1', title: 'Plan', text: 'Pick the problem.' }, { when: '', title: 'Build', text: '' }] },
@@ -473,6 +474,23 @@ test('embedFrame checks the address again and uses the fixed sandbox', needsRuby
   ]) {
     assert.equal(embedFrame(bad, ctx), null, JSON.stringify(bad));
   }
+});
+
+test('the code runner is a card with its code as text; the canvas says visitors can run it', needsRuby, () => {
+  const registry = loadRegistry();
+  const { block } = builder();
+  const one = (settings, mode) => htmlOf(renderBlock(block('code_runner', settings), ctxFor(registry, mode)));
+  const code = escapeHTML(SAMPLES.code_runner.code);
+  assert.ok(one(SAMPLES.code_runner, 'view').includes('<section class="ocs__card" data-ui-runner="python"><div class="ocs__card-header"><h3 class="ocs__section-title">Try it</h3></div>'
+    + `<div data-ui-runner-status role="status"></div><div data-ui-runner-mount><pre><code>${code}</code></pre></div></section>`));
+  assert.ok(one(SAMPLES.code_runner, 'canvas').includes(`<div data-ui-runner-status role="status">${say(registry, 'blocks.runner_sample')}</div>`));
+  assert.ok(one({ ...SAMPLES.code_runner, title: '' }, 'view').includes(`<h3 class="ocs__section-title">${defOf(registry, 'block', 'code_runner').label}</h3>`), 'an empty title falls back to the block name');
+  assert.ok(one({ ...SAMPLES.code_runner, language: 'java' }, 'view').includes('data-ui-runner="java"'));
+  assert.ok(one({ ...SAMPLES.code_runner, language: 'javascript' }, 'view').includes('data-ui-runner="python"'), 'a language the registry does not offer becomes the default');
+  assert.ok(!one({ ...SAMPLES.code_runner, code: '  \n' }, 'view').includes('data-ui-runner'), 'blank code draws no runner');
+  const hostile = one({ ...SAMPLES.code_runner, code: '</code><script>alert(1)</script>{% raw %}{{ x }}' }, 'view');
+  assert.ok(hostile.includes('&lt;/code&gt;&lt;script&gt;alert(1)&lt;/script&gt;&#123;% raw %&#125;&#123;&#123; x &#125;&#125;'));
+  assert.ok(!hostile.includes('<script'));
 });
 
 test('live blocks render the shared card; the canvas fills it with a sample', needsRuby, () => {

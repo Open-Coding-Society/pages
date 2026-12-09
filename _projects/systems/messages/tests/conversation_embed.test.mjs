@@ -429,9 +429,16 @@ test('a DM embed opens the conversation, marks it read for the navbar bell and f
   assert.match(logOf(root).textContent, /hi Ada/);
   assert.ok(calls.some(call => call.method === 'POST' && call.path === '/api/dm/conversations/5/read'));
   assert.equal(bellRefreshes, 1);
-  assert.deepEqual(server.topics(), ['/topic/dm/5']);
+  // The DM's typing frames come on its status topic, followed with it.
+  assert.deepEqual(server.topics(), ['/topic/dm/5', '/topic/dm/5/status']);
+  const typing = root.querySelector('.dm__typing');
+  assert.ok(typing.hidden, 'nobody is typing yet');
+  server.publish('/topic/dm/5/status', { type: 'typing', conversationId: 5, uid: 'grace', name: 'Grace Hopper' });
+  assert.equal(typing.hidden, false);
+  assert.match(typing.textContent, /Grace Hopper is typing…/);
   server.publish('/topic/dm/5', { type: 'message', conversationId: 5, id: 2, senderUid: 'grace', senderName: 'Grace Hopper', body: 'are you there?', sentAt: '2026-10-20T10:01:00Z' });
   assert.match(logOf(root).textContent, /are you there\?/);
+  assert.ok(typing.hidden, 'her message takes her off the typing line');
   window.removeEventListener('dm:refresh-unread', countRefresh);
   chat.destroy();
 });

@@ -362,6 +362,77 @@
   color: var(--dm-ink);
 }
 
+// ── Who is typing ────────────────────────────────────────────────────────────────
+// "Alex is typing…" (js/typing-indicator.js) sits in the composer's bottom margin: it pulls
+// itself up by its own height, so the page moves nothing when it shows or hides.
+.dm .dm__typing {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  height: var(--dm-space-md);
+  margin: calc(-1 * var(--dm-space-md)) var(--dm-gutter) 0;
+  padding: 0 var(--dm-space-xs);
+  font-family: var(--dm-font);
+  font-size: $text-sm;
+  line-height: 1;
+  white-space: nowrap;
+  @include dm-quiet;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.dm .dm__typing-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dm .dm__typing-dots {
+  display: inline-flex;
+  flex: none;
+  gap: 3px;
+}
+
+// Background, not color: a theme recolors span text, but leaves fills alone.
+.dm .dm__typing-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: $radius-pill;
+  background: var(--dm-ink);
+  animation: dm-typing 1.2s ease-in-out infinite;
+
+  &:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+
+  &:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+}
+
+@keyframes dm-typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+
+  30% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm .dm__typing-dot {
+    animation: none;
+  }
+}
+
 // ── Slash commands ──────────────────────────────────────────────────────────────
 // The menu (the grammar's ocs__menu, elements/menus) rises from the composer's top edge.
 .dm__command-host {

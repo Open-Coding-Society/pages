@@ -3,14 +3,20 @@
 // Sprints come from the school calendar (_data/school_calendar.yml, embedded by the layout): when a
 // teacher opens the page, any calendar sprint that is missing or whose dates moved is saved to
 // Spring. Teachers and admins can also add, edit and delete sprints by hand under Manage sprints.
+// A sprint is for every class or for one class (CSA, CSP, CSH or CSSE, Spring's courses.class-groups);
+// a calendar note such as "CSA Sprint 4 Start" makes a sprint for that class only. Students see the
+// sprints for every class and for the classes on their profile; Spring decides which.
 // For each sprint a student ranks the Ground 0 evaluation items
 // (T01-T12 technical, P01-P10 professional, 0 = not entered, 1-5), writes a summary per section,
 // and answers the retrospective questions. The teacher adds their own rank and a comment beside
-// every item, and the student sees both. The reflection reads as numbered steps with a progress
-// line each. Growth Over Time charts each item across the year's sprints. Everything is stored in
+// every item, and the student sees both. Each section counts
+// what is ranked. Growth Over Time charts each item across the year's sprints. Everything is stored in
 // Spring (/api/sprint-retros); the items come from SprintRetroTemplate there, so this file only
 // relies on their ids.
-import { javaURI, fetchOptions } from '../../../api/config.js';
+//
+// The markup is the shared ocs__ grammar (_sass/open-coding/README.md): cards that hold ocs__grid cells.
+// The few page rules are in sass/retrospective.scss.
+import { javaURI, fetchOptions, baseurl } from '../../../api/config.js';
 
 const api = `${javaURI}/api/sprint-retros`;
 const SPRINT_KEY = 'sprint-retro:sprint';
@@ -20,8 +26,8 @@ const STORY_KEYS = ['techRetro', 'proRetro', 'techGoal', 'commitBehavior'];
 
 class SignedOut extends Error {}
 
-const shared = { loaded: null, template: null, sprints: [], canManage: false, calendarNames: new Set() };
-const ref = { root: null, sprintId: null, mode: 'mine', studentId: null, roster: [], view: null, dirty: false, editingId: null };
+const shared = { loaded: null, template: null, sprints: [], canManage: false, classes: [], yourClasses: [], calendarKeys: new Set() };
+const ref = { root: null, sprintId: null, mode: 'mine', studentId: null, roster: [], view: null, dirty: false, editingId: null, collapsed: new Set() };
 const growth = { root: null, personId: null, progress: null, chart: null, viewKey: 'sections', perspective: 'self' };
 
 // ---------- shared ----------
@@ -39,27 +45,41 @@ async function call(path, options = {}) {
 
 /**
  * The sprints in the school calendar: each starts the Monday of its "Sprint N Start" week and ends
- * the Friday of its "Sprint N Retrospective" week. weeks is the calendar file's weeks map.
+ * the Friday of its "Sprint N Retrospective" week. A note that starts with a class code, such as
+ * "CSA Sprint 4 Start", is for that class only; a code not in classes is skipped. weeks is the
+ * calendar file's weeks map; course is null for every class.
  */
-export function calendarSprints(weeks) {
+export function calendarSprints(weeks, classes = []) {
     const found = new Map();
     Object.keys(weeks || {}).map(Number).sort((a, b) => a - b).forEach((number) => {
         const week = weeks[number];
-        const match = /Sprint (\d+) (Start|Retrospective)/.exec(week.notes || '');
-        if (!match) return;
-        const name = `Sprint ${match[1]}`;
-        const sprint = found.get(name) || { name };
-        if (match[2] === 'Start') sprint.startDate = week.monday;
+        const match = /^(?:([A-Z]+) )?Sprint (\d+) (Start|Retrospective)\b/.exec((week.notes || '').trim());
+        if (!match || (match[1] && !classes.includes(match[1]))) return;
+        const course = match[1] || null;
+        const name = `Sprint ${match[2]}`;
+        const key = sprintKey({ course, name });
+        const sprint = found.get(key) || { name, course };
+        if (match[3] === 'Start') sprint.startDate = week.monday;
         else sprint.endDate = week.friday;
-        found.set(name, sprint);
+        found.set(key, sprint);
     });
     return [...found.values()].filter((sprint) => sprint.startDate && sprint.endDate);
 }
 
-function readCalendar() {
+/** Calendar sprints match stored ones by class and name. */
+function sprintKey(sprint) {
+    return `${sprint.course || ''}|${sprint.name}`;
+}
+
+/** A sprint's name with its class in front when it is for one class, such as "CSA · Sprint 4". */
+function sprintLabel(sprint) {
+    return sprint.course ? `${sprint.course} · ${sprint.name}` : sprint.name;
+}
+
+function readCalendar(classes) {
     const element = document.getElementById('retro-school-calendar');
     try {
-        return calendarSprints(element ? JSON.parse(element.textContent) : {});
+        return calendarSprints(element ? JSON.parse(element.textContent) : {}, classes);
     } catch (e) {
         console.warn('Could not read the school calendar:', e);
         return [];
@@ -68,10 +88,10 @@ function readCalendar() {
 
 /**
  * A teacher's visit saves any calendar sprint that is missing or whose dates moved. Spring matches
- * by name and never deletes, so sprints added by hand are kept. Returns every stored sprint.
+ * by class and name, keeps sprints added by hand, and leaves out calendar sprints a teacher deleted. Returns every stored sprint.
  */
 async function syncedSprints(stored, calendar) {
-    const inStep = calendar.every((entry) => stored.some((s) => s.name === entry.name
+    const inStep = calendar.every((entry) => stored.some((s) => sprintKey(s) === sprintKey(entry)
         && s.startDate === entry.startDate && s.endDate === entry.endDate));
     if (inStep) return stored;
     try {
@@ -86,10 +106,12 @@ async function syncedSprints(stored, calendar) {
 async function loadShared(force = false) {
     if (!shared.loaded || force) {
         shared.loaded = Promise.all([call('/template'), call('')]).then(async ([template, list]) => {
-            const calendar = readCalendar();
             shared.template = template;
             shared.canManage = list.canManage;
-            shared.calendarNames = new Set(calendar.map((entry) => entry.name));
+            shared.classes = list.classes || [];
+            shared.yourClasses = list.yourClasses || [];
+            const calendar = readCalendar(shared.classes);
+            shared.calendarKeys = new Set(calendar.map(sprintKey));
             shared.sprints = list.canManage && calendar.length ? await syncedSprints(list.sprints, calendar) : list.sprints;
         });
         shared.loaded.catch(() => { shared.loaded = null; });
@@ -143,10 +165,19 @@ function escapeHtml(text) {
     return String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+/** Shows a save or load message: a short success as a good pill, a problem as a callout so the sentence wraps. */
+function setStatus(element, text, tone) {
+    const style = { good: 'ocs__status-pill ocs__status-pill--good', warn: 'ocs__callout' };
+    element.className = (text && style[tone]) || 'ocs__text';
+    element.textContent = text;
+}
+
+const note = (text) => `<p class="ocs__text">${text}</p>`;
+
 function signedOutMessage(status, body) {
     status.textContent = 'Sign in to reflect on your sprints and see your growth.';
-    status.hidden = false;
-    body.hidden = true;
+    status.classList.remove('hidden');
+    body.classList.add('hidden');
 }
 
 // ---------- Sprint Reflection ----------
@@ -154,42 +185,47 @@ function signedOutMessage(status, body) {
 /** Renders the Sprint Reflection tab into root. */
 export async function initSprintReflection(root) {
     if (!root) return;
-    injectStyles();
     ref.root = root;
     root.innerHTML = `
-      <section class="sr">
-        <header>
-          <h2 class="sr-title">Sprint Reflection</h2>
-          <p class="sr-muted">Rank yourself on each item, write about the evidence behind your ranks, and compare them with your teacher's. 0 means not entered yet.</p>
-        </header>
-        <p class="sr-muted" data-sr="status">Loading…</p>
-        <div class="sr-stack" data-sr="body" hidden>
-          <details class="sr-card" data-sr="manage" hidden>
-            <summary class="sr-summary">Manage sprints <span class="sr-muted sr-small">(teachers)</span></summary>
+      <header class="ocs__card">
+        <h2 class="ocs__section-title">Sprint Reflection</h2>
+        <p class="ocs__text">Rank yourself on each item, write about the evidence behind your ranks, and compare them with your teacher's. 0 means not entered yet.</p>
+        <p class="ocs__text" data-sr="status" role="status">Loading…</p>
+      </header>
+      <div class="hidden" data-sr="body">
+        <details class="ocs__card hidden" data-sr="manage">
+          <summary>Manage sprints (teachers)</summary>
+          <div class="ocs__stack">
             <div data-sr="manage-list"></div>
-            <form class="sr-manage-form" data-sr="manage-form">
-              <label class="sr-field"><span class="sr-label">Name</span><input class="sr-input" name="sprintName" maxlength="100" placeholder="Sprint 3" required></label>
-              <label class="sr-field"><span class="sr-label">Start</span><input class="sr-input sr-input--date" type="date" name="startDate" required></label>
-              <label class="sr-field"><span class="sr-label">End (optional)</span><input class="sr-input sr-input--date" type="date" name="endDate"></label>
-              <div class="sr-row">
-                <button type="submit" class="sr-btn" data-sr="manage-submit">Add sprint</button>
-                <button type="button" class="sr-btn sr-btn--ghost" data-sr="manage-cancel" hidden>Cancel</button>
+            <div class="ocs__links">
+              <button type="button" class="ocs__btn" data-sr="manage-add">Add a sprint</button>
+              <p class="ocs__text" data-sr="manage-status" role="status"></p>
+            </div>
+            <form class="ocs__stack hidden" data-sr="manage-form">
+              <div class="ocs__grid ocs__grid--col2">
+                <label class="ocs__field"><b class="ocs__label">Name</b><input class="ocs__input" name="sprintName" maxlength="100" placeholder="Sprint 3" required></label>
+                <label class="ocs__field"><b class="ocs__label">Class</b><select class="ocs__input" name="sprintCourse" data-sr="manage-course"></select></label>
+                <label class="ocs__field"><b class="ocs__label">Start</b><input class="ocs__input" type="date" name="startDate" required></label>
+                <label class="ocs__field"><b class="ocs__label">End (optional)</b><input class="ocs__input" type="date" name="endDate"></label>
               </div>
-              <p class="sr-small" data-sr="manage-status" role="status"></p>
+              <div class="ocs__links">
+                <button type="submit" class="ocs__btn accent fill" data-sr="manage-submit">Add sprint</button>
+                <button type="button" class="ocs__btn" data-sr="manage-cancel">Cancel</button>
+              </div>
             </form>
-            <p class="sr-muted sr-small">Every sprint uses the Ground 0 items, so students can compare their ranks across the year. A sprint students have reflected on cannot be deleted. Sprints marked School calendar are added from the school calendar each time a teacher opens this page, and their dates follow it; add a sprint by hand for anything the calendar does not list.</p>
-          </details>
-          <div class="sr-card sr-bar">
-            <label class="sr-field"><span class="sr-label">Sprint</span><select class="sr-input" data-sr="sprint"></select></label>
-            <label class="sr-field" data-sr="student-wrap" hidden><span class="sr-label">Student</span><select class="sr-input" data-sr="student"></select></label>
-            <p class="sr-muted sr-small" data-sr="sprint-meta"></p>
+            <p class="ocs__callout">Every sprint uses the Ground 0 items, so students can compare their ranks across the year. A sprint students have reflected on cannot be deleted. A deleted sprint stays deleted, even one from the school calendar; add it again with the same name and class to bring it back. Sprints marked School calendar are added from the school calendar each time a teacher opens this page, and their dates follow it; add a sprint by hand for anything the calendar does not list. A sprint for one class is shown only to students with that class on their profile; a calendar note such as "CSA Sprint 4 Start" makes one.</p>
           </div>
-          <div class="sr-card" data-sr="no-sprints" hidden>
-            <p class="sr-muted" data-sr="no-sprints-text"></p>
+        </details>
+        <section class="ocs__card" aria-label="Choose a sprint">
+          <div class="ocs__grid ocs__grid--col2">
+            <label class="ocs__field"><b class="ocs__label">Sprint</b><select class="ocs__input" data-sr="sprint"></select><small data-sr="sprint-meta"></small></label>
+            <label class="ocs__field hidden" data-sr="student-wrap"><b class="ocs__label">Student</b><select class="ocs__input" data-sr="student"></select></label>
           </div>
-          <form class="sr-stack" data-sr="form" novalidate></form>
-        </div>
-      </section>`;
+          <p class="ocs__callout hidden" data-sr="class-hint">Your class's own sprints appear once your class is on your <a href="${baseurl}/profile">profile</a>.</p>
+          <p class="ocs__callout hidden" data-sr="no-sprints"></p>
+        </section>
+        <form data-sr="form" novalidate></form>
+      </div>`;
     bindReflection();
     try {
         await loadShared();
@@ -199,12 +235,15 @@ export async function initSprintReflection(root) {
         status.textContent = `Could not load sprint reflections: ${e.message}`;
         return;
     }
-    root.querySelector('[data-sr="status"]').hidden = true;
-    root.querySelector('[data-sr="body"]').hidden = false;
+    root.querySelector('[data-sr="status"]').classList.add('hidden');
+    root.querySelector('[data-sr="body"]').classList.remove('hidden');
     // Teachers and admins only review students; students fill in their own reflection.
     ref.mode = shared.canManage ? 'review' : 'mine';
-    root.querySelector('[data-sr="student-wrap"]').hidden = !shared.canManage;
-    root.querySelector('[data-sr="manage"]').hidden = !shared.canManage;
+    root.querySelector('[data-sr="student-wrap"]').classList.toggle('hidden', !shared.canManage);
+    root.querySelector('[data-sr="manage"]').classList.toggle('hidden', !shared.canManage);
+    root.querySelector('[data-sr="class-hint"]').classList.toggle('hidden', shared.canManage || shared.yourClasses.length > 0);
+    root.querySelector('[data-sr="manage-course"]').innerHTML = `<option value="">All classes</option>${shared.classes
+        .map((code) => `<option value="${escapeHtml(code)}">${escapeHtml(code)}</option>`).join('')}`;
     ref.sprintId = defaultSprintId();
     renderSprintSelect();
     renderManageList();
@@ -213,14 +252,14 @@ export async function initSprintReflection(root) {
 
 function renderSprintSelect() {
     const select = ref.root.querySelector('[data-sr="sprint"]');
-    select.innerHTML = shared.sprints.map((s) => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+    select.innerHTML = shared.sprints.map((s) => `<option value="${s.id}">${escapeHtml(sprintLabel(s))}</option>`).join('');
     select.disabled = !shared.sprints.length;
     if (ref.sprintId) select.value = String(ref.sprintId);
     const sprint = shared.sprints.find((s) => s.id === ref.sprintId);
     ref.root.querySelector('[data-sr="sprint-meta"]').textContent = sprint ? sprintDates(sprint) : '';
     const none = ref.root.querySelector('[data-sr="no-sprints"]');
-    none.hidden = shared.sprints.length > 0;
-    ref.root.querySelector('[data-sr="no-sprints-text"]').textContent = shared.canManage
+    none.classList.toggle('hidden', shared.sprints.length > 0);
+    none.textContent = shared.canManage
         ? 'No sprints yet. Add one under Manage sprints and your students will see it here.'
         : 'Your teacher has not opened a sprint for reflection yet. Check back soon.';
 }
@@ -232,12 +271,12 @@ async function loadReflection() {
         form.innerHTML = '';
         return;
     }
-    form.innerHTML = '<p class="sr-muted">Loading…</p>';
+    form.innerHTML = note('Loading…');
     try {
         if (ref.mode === 'review') {
             await loadRoster();
             if (!ref.studentId) {
-                form.innerHTML = '<p class="sr-muted">No students to review yet.</p>';
+                form.innerHTML = note('No students to review yet.');
                 return;
             }
             ref.view = await call(`/${ref.sprintId}/reflections/${ref.studentId}`);
@@ -246,7 +285,7 @@ async function loadReflection() {
         }
         renderForm();
     } catch (e) {
-        form.innerHTML = `<p class="sr-warn">${escapeHtml(e instanceof SignedOut ? 'Sign in again to continue.' : e.message)}</p>`;
+        form.innerHTML = `<p class="ocs__callout" role="alert">${escapeHtml(e instanceof SignedOut ? 'Sign in again to continue.' : e.message)}</p>`;
     }
 }
 
@@ -273,8 +312,6 @@ function renderForm() {
     const totalItems = sections().reduce((n, s) => n + s.items.length, 0);
     // The teacher's columns stay out of a student's way until there is feedback to put in them.
     const showTeacher = review || Boolean(view.teacherUpdatedAt);
-    const steps = shared.template.evaluations.map((evaluation) => ({ id: `eval-${evaluation.key}`, title: evaluation.title }));
-    const stepHead = (id, title) => `<div class="sr-step"><span class="sr-step-num">${steps.findIndex((step) => step.id === id) + 1}</span><h3 class="sr-h3">${title}</h3></div>`;
 
     const who = review ? escapeHtml(view.personName || 'This student') : 'You';
     const savedLine = view.updatedAt ? `${who} saved ${fmtWhen(view.updatedAt)} · ${ranked} of ${totalItems} ranked` : `${who} ${review ? 'has' : 'have'} not saved this reflection yet`;
@@ -283,128 +320,132 @@ function renderForm() {
         : 'No teacher feedback yet';
 
     form.innerHTML = `
-      <div class="sr-card sr-status-card">
-        <div><span class="sr-label">${review ? 'Student' : 'Your reflection'}</span><span>${savedLine}</span></div>
-        <div><span class="sr-label">Teacher</span><span>${feedbackLine}</span></div>
-      </div>
-      <nav class="sr-steps" aria-label="Parts of this reflection">
-        ${steps.map((step, i) => `
-          <button type="button" class="sr-stepchip" data-jump="sr-step-${step.id}">
-            <span class="sr-step-num">${i + 1}</span>
-            <span class="sr-stepchip-text"><span class="sr-stepchip-title">${escapeHtml(step.title)}</span><span class="sr-small sr-muted" data-step-status="${step.id}"></span></span>
-          </button>`).join('')}
-      </nav>
-      ${!review && teacher.overall ? `
-        <div class="sr-card sr-card--teacher">
-          <span class="sr-label">Overall comment from your teacher</span>
-          <p class="sr-quote">${escapeHtml(teacher.overall)}</p>
-        </div>` : ''}
-      ${shared.template.evaluations.map((evaluation) => evaluationCard(evaluation, student, teacher, review, showTeacher, stepHead)).join('')}
+      <section class="ocs__card" aria-label="Progress">
+        <div class="ocs__grid ocs__grid--col2">
+          <div class="ocs__grid-cell"><b class="ocs__label">${review ? 'Student' : 'Your reflection'}</b><p class="ocs__text">${savedLine}</p></div>
+          <div class="ocs__grid-cell"><b class="ocs__label">Teacher</b><p class="ocs__text">${feedbackLine}</p></div>
+        </div>
+        ${!review && teacher.overall ? `
+          <div class="ocs__callout"><b class="ocs__label">Overall comment from your teacher</b>${quote(teacher.overall)}</div>` : ''}
+      </section>
+      ${shared.template.evaluations.map((evaluation, i) => evaluationCard(evaluation, i + 1, student, teacher, review, showTeacher)).join('')}
       ${review ? `
-        <div class="sr-card sr-card--teacher">
-          <label class="sr-field"><span class="sr-label">Overall comment for ${escapeHtml(view.personName || 'the student')}</span>
-            <textarea class="sr-input" rows="3" maxlength="2000" data-overall>${escapeHtml(teacher.overall || '')}</textarea></label>
-        </div>` : ''}
-      <div class="sr-savebar">
-        <button type="submit" class="sr-btn">${review ? 'Save feedback' : 'Save reflection'}</button>
-        <span class="sr-small" data-sr="save-status" role="status"></span>
+        <section class="ocs__card">
+          <label class="ocs__field"><b class="ocs__label">Overall comment for ${escapeHtml(view.personName || 'the student')}</b>
+            <textarea class="ocs__input" rows="3" maxlength="2000" data-overall>${escapeHtml(teacher.overall || '')}</textarea></label>
+        </section>` : ''}
+      <div class="ocs__card ocs__retrospective-save">
+        <div class="ocs__links">
+          <button type="submit" class="ocs__btn accent fill">${review ? 'Save feedback' : 'Save reflection'}</button>
+          <p class="ocs__text" data-sr="save-status" role="status"></p>
+        </div>
       </div>`;
     updateProgress();
 }
 
-/** Recounts what is ranked and written, for the step guide and each section. */
+/** Recounts what is ranked in each section. */
 function updateProgress() {
     const form = ref.root.querySelector('[data-sr="form"]');
-    const review = ref.mode === 'review';
-    const rankSelector = review ? '[data-trank]' : '[data-rank]';
-    const filled = (elements) => elements.filter((el) => Number(el.value)).length;
-    const setStatus = (id, text, done) => {
-        const status = form.querySelector(`[data-step-status="${id}"]`);
-        if (!status) return;
-        status.textContent = text;
-        status.closest('.sr-stepchip').toggleAttribute('data-done', done);
-    };
-    form.querySelectorAll('[data-eval]').forEach((card) => {
-        card.querySelectorAll('[data-section]').forEach((section) => {
-            const ranks = [...section.querySelectorAll(rankSelector)];
-            const count = section.querySelector('[data-section-count]');
-            count.textContent = `${filled(ranks)} of ${ranks.length} ranked`;
-            count.toggleAttribute('data-done', filled(ranks) === ranks.length);
-        });
-        const ranks = [...card.querySelectorAll(rankSelector)];
-        const texts = [...card.querySelectorAll('[data-text]')];
-        const written = texts.filter((el) => el.value.trim()).length;
-        setStatus(`eval-${card.dataset.eval}`, review
-            ? `${filled(ranks)} of ${ranks.length} ranked by you`
-            : `${filled(ranks)} of ${ranks.length} ranked · ${written} of ${texts.length} written`,
-        filled(ranks) === ranks.length && written === texts.length);
+    const rankSelector = ref.mode === 'review' ? '[data-trank]' : '[data-rank]';
+    form.querySelectorAll('[data-section]').forEach((section) => {
+        const ranks = [...section.querySelectorAll(rankSelector)];
+        const filled = ranks.filter((el) => Number(el.value)).length;
+        const count = section.querySelector('[data-section-count]');
+        count.textContent = `${filled} of ${ranks.length} ranked`;
+        count.classList.toggle('ocs__status-pill--good', filled === ranks.length);
     });
 }
 
-function evaluationCard(evaluation, student, teacher, review, showTeacher, stepHead) {
-    const levels = Object.fromEntries(evaluation.levels.map((l) => [l.rank, l.name]));
-    const rankOptions = (selected) => [0, ...evaluation.levels.map((l) => l.rank)]
-        .map((r) => `<option value="${r}" ${r === (selected || 0) ? 'selected' : ''}>${r === 0 ? '0 · not entered' : `${r} · ${escapeHtml(levels[r])}`}</option>`).join('');
-    const rankText = (r) => (r ? `${r} · ${escapeHtml(levels[r])}` : '<span class="sr-muted">—</span>');
+/** Text someone wrote, with its line breaks kept. */
+function quote(text, empty = '—') {
+    return text ? `<p class="ocs__text">${withBreaks(text)}</p>` : note(empty);
+}
+
+/** Escapes text and keeps its line breaks as <br>. */
+function withBreaks(text) {
+    return escapeHtml(text).replace(/\r?\n/g, '<br>');
+}
+
+/** A written answer: a text box for its student, plain text for the teacher reviewing it. */
+function answerField(key, label, prompt, text, review, rows) {
+    const help = prompt ? `<small>${escapeHtml(prompt)}</small>` : '';
+    return review
+        ? `<div class="ocs__field"><b class="ocs__label">${escapeHtml(label)}</b>${help}${quote(text, 'Nothing written yet.')}</div>`
+        : `<label class="ocs__field"><b class="ocs__label">${escapeHtml(label)}</b>${help}<textarea class="ocs__input" rows="${rows}" maxlength="2000" data-text="${key}">${escapeHtml(text || '')}</textarea></label>`;
+}
+
+/** One evaluation item as a grid cell: the student's rank and, once there is feedback, the teacher's. */
+function itemCell(item, levels, student, teacher, review, showTeacher) {
+    const self = student.ranks[item.id];
+    const theirs = teacher.ranks[item.id];
+    const comment = teacher.comments[item.id] || '';
+    const area = escapeHtml(item.area);
+    const name = (rank) => `${rank} · ${escapeHtml(levels.find((l) => l.rank === rank)?.name)}`;
+    const picker = (attribute, selected, label) => `<select class="ocs__input" ${attribute}="${item.id}" aria-label="${label} for ${area}">
+        <option value="0">0 · not entered</option>
+        ${levels.map((l) => `<option value="${l.rank}" ${l.rank === selected ? 'selected' : ''}>${name(l.rank)}</option>`).join('')}</select>`;
+    const rankField = (label, editable, attribute, rank, aria) => `
+        <div class="ocs__field"><b class="ocs__label">${label}</b>${editable ? picker(attribute, rank, aria) : note(rank ? name(rank) : '—')}</div>`;
     return `
-      <div class="sr-card" id="sr-step-eval-${evaluation.key}" data-eval="${evaluation.key}">
-        ${stepHead(`eval-${evaluation.key}`, escapeHtml(evaluation.title))}
-        <span class="sr-part">Rank each area</span>
-        ${showTeacher ? '' : '<p class="sr-muted sr-small">Your teacher\'s rank and comments will appear beside yours once they review this sprint.</p>'}
-        <details class="sr-levels">
-          <summary class="sr-small">What the ranks mean</summary>
-          <table class="sr-table sr-table--compact"><tbody>
-            ${evaluation.levels.map((l) => `<tr><td><b>${l.rank} · ${escapeHtml(l.name)}</b></td><td>${escapeHtml(l.description)}</td></tr>`).join('')}
-          </tbody></table>
-          ${showTeacher ? '<p class="sr-muted sr-small">Match compares your rank with your teacher\'s: − teacher ranked you lower · = the same · + teacher ranked you higher.</p>' : ''}
-        </details>
-        ${evaluation.sections.map((section) => `
-          <div class="sr-section" data-section="${section.key}">
-            <h4 class="sr-h4">${escapeHtml(section.title)} <span class="sr-count" data-section-count></span></h4>
-            <div class="sr-table-wrap"><table class="sr-table">
-              <thead><tr><th>ID</th><th>Area</th><th>${review ? 'Student' : 'You'}</th>${showTeacher ? '<th>Teacher</th><th>Match</th><th>Teacher comment</th>' : ''}</tr></thead>
-              <tbody>${section.items.map((item) => {
-                  const self = student.ranks[item.id];
-                  const mine = teacher.ranks[item.id];
-                  const comment = teacher.comments[item.id] || '';
-                  return `<tr>
-                    <td class="sr-id">${item.id}</td>
-                    <td>${escapeHtml(item.area)}</td>
-                    <td>${review ? rankText(self) : `<select class="sr-input sr-input--rank" data-rank="${item.id}" aria-label="Your rank for ${escapeHtml(item.area)}">${rankOptions(self)}</select>`}</td>
-                    ${showTeacher ? `<td>${review ? `<select class="sr-input sr-input--rank" data-trank="${item.id}" aria-label="Teacher rank for ${escapeHtml(item.area)}">${rankOptions(mine)}</select>` : rankText(mine)}</td>
-                    <td data-match="${item.id}">${matchCell(self, mine)}</td>
-                    <td class="sr-comment">${review
-                        ? `<input class="sr-input" maxlength="1000" data-tcomment="${item.id}" value="${escapeHtml(comment)}" placeholder="Comment" aria-label="Comment on ${escapeHtml(item.area)}">`
-                        : (comment ? escapeHtml(comment) : '<span class="sr-muted">—</span>')}</td>` : ''}
-                  </tr>`;
-              }).join('')}</tbody>
-            </table></div>
-            <label class="sr-field"><span class="sr-label">Summary</span><span class="sr-prompt">${escapeHtml(section.prompt)}</span>
-              ${review
-                  ? `<p class="sr-quote">${student.text[section.key] ? escapeHtml(student.text[section.key]) : '<span class="sr-muted">No summary yet.</span>'}</p>`
-                  : `<textarea class="sr-input" rows="3" maxlength="2000" data-text="${section.key}">${escapeHtml(student.text[section.key] || '')}</textarea>`}
-            </label>
-            ${review
-                ? `<label class="sr-field"><span class="sr-label">Your comment on this summary</span><input class="sr-input" maxlength="1000" data-tcomment="${section.key}" value="${escapeHtml(teacher.comments[section.key] || '')}"></label>`
-                : (teacher.comments[section.key] ? `<p class="sr-teacher-note"><span class="sr-label">Teacher</span>${escapeHtml(teacher.comments[section.key])}</p>` : '')}
-          </div>`).join('')}
-        <span class="sr-part sr-part--next">${review ? 'Their reflection' : 'Reflect in writing'}</span>
-        <div class="sr-prompts">
-          ${evaluation.prompts.map((p, i) => `
-            <label class="sr-field"><span class="${i === 0 ? 'sr-h4' : 'sr-label'}">${escapeHtml(p.label)}</span>
-              ${review
-                  ? `<p class="sr-quote">${student.text[p.key] ? escapeHtml(student.text[p.key]) : '<span class="sr-muted">—</span>'}</p>`
-                  : `<textarea class="sr-input" rows="${i === 0 ? 3 : 2}" maxlength="2000" data-text="${p.key}">${escapeHtml(student.text[p.key] || '')}</textarea>`}
-            </label>`).join('')}
-        </div>
+      <div class="ocs__grid-cell ocs__stack">
+        <div><b class="ocs__label">${item.id}</b><strong>${area}</strong></div>
+        ${rankField(review ? 'Student' : 'You', !review, 'data-rank', self, 'Your rank')}
+        ${showTeacher ? `
+          ${rankField('Teacher', review, 'data-trank', theirs, 'Teacher rank')}
+          <div data-match="${item.id}">${matchPill(self, theirs)}</div>
+          ${review
+              ? `<input class="ocs__input" maxlength="1000" data-tcomment="${item.id}" value="${escapeHtml(comment)}" placeholder="Comment" aria-label="Comment on ${area}">`
+              : (comment ? quote(comment) : '')}` : ''}
       </div>`;
 }
 
-function matchCell(self, teacher) {
-    if (!self || !teacher) return '<span class="sr-muted">—</span>';
-    if (teacher < self) return '<span class="sr-match sr-match--low" title="Teacher ranked lower">−</span>';
-    if (teacher > self) return '<span class="sr-match sr-match--high" title="Teacher ranked higher">+</span>';
-    return '<span class="sr-match sr-match--same" title="Same rank">=</span>';
+function sectionBlock(section, levels, student, teacher, review, showTeacher) {
+    const comment = teacher.comments[section.key] || '';
+    const feedback = review
+        ? `<label class="ocs__field"><b class="ocs__label">Your comment on this summary</b><input class="ocs__input" maxlength="1000" data-tcomment="${section.key}" value="${escapeHtml(comment)}"></label>`
+        : (comment ? `<div class="ocs__field"><b class="ocs__label">Teacher</b>${quote(comment)}</div>` : '');
+    const summary = answerField(section.key, 'Summary', section.prompt, student.text[section.key], review, 3);
+    return `
+      <section data-section="${section.key}">
+        <div class="ocs__card-header"><h4 class="ocs__section-title">${escapeHtml(section.title)}</h4><b class="ocs__status-pill" data-section-count></b></div>
+        <div class="ocs__stack">
+          <div class="ocs__grid ocs__grid--card">
+            ${section.items.map((item) => itemCell(item, levels, student, teacher, review, showTeacher)).join('')}
+          </div>
+          ${feedback ? `<div class="ocs__grid ocs__grid--col2">${summary}${feedback}</div>` : summary}
+        </div>
+      </section>`;
+}
+
+function evaluationCard(evaluation, number, student, teacher, review, showTeacher) {
+    return `
+      <details class="ocs__card" data-eval="${evaluation.key}" ${ref.collapsed.has(evaluation.key) ? '' : 'open'}>
+        <summary class="ocs__section-title">${number}. ${escapeHtml(evaluation.title)}</summary>
+        <div class="ocs__stack ocs__stack--wide">
+          ${showTeacher ? '' : note('Your teacher\'s rank and comments will appear beside yours once they review this sprint.')}
+          <details>
+            <summary>What the ranks mean</summary>
+            <ul class="ocs__entity-list">
+              ${evaluation.levels.map((l) => `<li><strong>${l.rank} · ${escapeHtml(l.name)}</strong><br>${escapeHtml(l.description)}</li>`).join('')}
+            </ul>
+          </details>
+          ${evaluation.sections.map((section) => sectionBlock(section, evaluation.levels, student, teacher, review, showTeacher)).join('')}
+          <section>
+            <h4 class="ocs__section-title">${review ? 'Their reflection' : 'Reflect in writing'}</h4>
+            <div class="ocs__grid ocs__grid--col2">
+              ${evaluation.prompts.map((p) => answerField(p.key, p.label, '', student.text[p.key], review, 3)).join('')}
+            </div>
+          </section>
+        </div>
+      </details>`;
+}
+
+/** How the teacher's rank compares with the student's; empty until both have ranked the item. */
+function matchPill(self, teacher) {
+    if (!self || !teacher) return '';
+    if (teacher < self) return '<b class="ocs__status-pill ocs__status-pill--warn">Teacher ranked lower</b>';
+    if (teacher > self) return '<b class="ocs__status-pill ocs__status-pill--good">Teacher ranked higher</b>';
+    return '<b class="ocs__status-pill ocs__status-pill--neutral">Same rank</b>';
 }
 
 function collect(form) {
@@ -426,8 +467,7 @@ async function save(form) {
     const status = form.querySelector('[data-sr="save-status"]');
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
-    status.className = 'sr-small';
-    status.textContent = 'Saving…';
+    setStatus(status, 'Saving…');
     try {
         const path = ref.mode === 'review' ? `/${ref.sprintId}/reflections/${ref.studentId}/feedback` : `/${ref.sprintId}/reflection`;
         ref.view = await call(path, { method: 'PUT', body: JSON.stringify(collect(form)) });
@@ -435,13 +475,11 @@ async function save(form) {
         if (ref.mode === 'review') await loadRoster();
         renderForm();
         const saved = ref.root.querySelector('[data-sr="save-status"]');
-        saved.className = 'sr-small sr-ok';
-        saved.textContent = `Saved ${fmtWhen(new Date())}`;
+        setStatus(saved, `Saved ${fmtWhen(new Date())}`, 'good');
         if (growth.root) refreshGrowth();
     } catch (e) {
         button.disabled = false;
-        status.className = 'sr-small sr-warn';
-        status.textContent = e instanceof SignedOut ? 'Your session ended. Sign in again, then save.' : e.message;
+        setStatus(status, e instanceof SignedOut ? 'Your session ended. Sign in again, then save.' : e.message, 'warn');
     }
 }
 
@@ -469,23 +507,23 @@ function bindReflection() {
         if (!event.target.closest('[data-sr="form"]')) return;
         ref.dirty = true;
         const status = root.querySelector('[data-sr="save-status"]');
-        if (status) { status.className = 'sr-small sr-muted'; status.textContent = 'Unsaved changes'; }
+        if (status) setStatus(status, 'Unsaved changes');
         const id = event.target.dataset.rank || event.target.dataset.trank;
         const match = id && root.querySelector(`[data-match="${id}"]`);
         if (match) {
             const self = ref.mode === 'review' ? ref.view.student.ranks[id] : Number(event.target.value);
             const teacher = ref.mode === 'review' ? Number(event.target.value) : ref.view.teacher.ranks[id];
-            match.innerHTML = matchCell(self, teacher);
+            match.innerHTML = matchPill(self, teacher);
         }
         updateProgress();
     });
-    // Step guide jumps; they do not change what gets saved.
-    root.addEventListener('click', (event) => {
-        const jump = event.target.closest('[data-jump]');
-        if (!jump) return;
-        const target = document.getElementById(jump.dataset.jump);
-        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    // Saving redraws the form, so remember which evaluations are closed. toggle does not bubble.
+    root.addEventListener('toggle', (event) => {
+        const key = event.target.dataset.eval;
+        if (!key || !event.target.isConnected) return;
+        if (event.target.open) ref.collapsed.delete(key);
+        else ref.collapsed.add(key);
+    }, true);
     root.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (event.target.matches('[data-sr="form"]')) await save(event.target);
@@ -495,11 +533,13 @@ function bindReflection() {
         const button = event.target.closest('button');
         if (!button) return;
         if (button.dataset.editSprint) {
-            startEdit(Number(button.dataset.editSprint));
+            openSprintForm(Number(button.dataset.editSprint));
         } else if (button.dataset.deleteSprint) {
             await deleteSprint(Number(button.dataset.deleteSprint));
+        } else if (button.matches('[data-sr="manage-add"]')) {
+            openSprintForm(null);
         } else if (button.matches('[data-sr="manage-cancel"]')) {
-            startEdit(null);
+            closeSprintForm();
         }
     });
     window.addEventListener('beforeunload', (event) => {
@@ -511,49 +551,55 @@ function bindReflection() {
 
 function renderManageList() {
     const list = ref.root.querySelector('[data-sr="manage-list"]');
-    list.innerHTML = !shared.sprints.length ? '<p class="sr-muted sr-small">No sprints yet.</p>' : `
-      <div class="sr-table-wrap"><table class="sr-table">
-        <thead><tr><th>Sprint</th><th>Dates</th><th></th></tr></thead>
-        <tbody>${shared.sprints.map((s) => `
-          <tr>
-            <td>${escapeHtml(s.name)}${shared.calendarNames.has(s.name) ? ' <span class="sr-pill">School calendar</span>' : ''}</td>
-            <td>${sprintDates(s)}</td>
-            <td class="sr-actions">
-              <button type="button" class="sr-btn sr-btn--ghost sr-btn--sm" data-edit-sprint="${s.id}">Edit</button>
-              <button type="button" class="sr-btn sr-btn--link" data-delete-sprint="${s.id}">Delete</button>
-            </td>
-          </tr>`).join('')}
-        </tbody>
-      </table></div>`;
+    list.innerHTML = !shared.sprints.length ? note('No sprints yet.') : `
+      <div class="ocs__grid ocs__grid--card">${shared.sprints.map((s) => `
+        <div class="ocs__grid-cell ocs__stack">
+          <div><strong>${escapeHtml(s.name)}</strong>${note(sprintDates(s))}</div>
+          <div class="ocs__links">
+            <b class="ocs__status-pill ${s.course ? 'ocs__status-pill--good' : 'ocs__status-pill--neutral'}">${s.course ? escapeHtml(s.course) : 'All classes'}</b>
+            ${shared.calendarKeys.has(sprintKey(s)) ? '<b class="ocs__status-pill">School calendar</b>' : ''}
+          </div>
+          <div class="ocs__links">
+            <button type="button" class="ocs__btn small" data-edit-sprint="${s.id}">Edit</button>
+            <button type="button" class="ocs__btn small alert-red" data-delete-sprint="${s.id}">Delete</button>
+          </div>
+        </div>`).join('')}
+      </div>`;
 }
 
-function startEdit(id) {
+/** Opens the sprint form, filled in to edit the sprint with this id or blank to add one. */
+function openSprintForm(id) {
     const form = ref.root.querySelector('[data-sr="manage-form"]');
     const sprint = shared.sprints.find((s) => s.id === id);
     ref.editingId = sprint ? id : null;
-    const { sprintName, startDate, endDate } = form.elements;
+    const { sprintName, sprintCourse, startDate, endDate } = form.elements;
     sprintName.value = sprint ? sprint.name : '';
+    sprintCourse.value = sprint && sprint.course ? sprint.course : '';
     startDate.value = sprint ? sprint.startDate : '';
     endDate.value = sprint && sprint.endDate ? sprint.endDate : '';
     form.querySelector('[data-sr="manage-submit"]').textContent = sprint ? 'Save changes' : 'Add sprint';
-    form.querySelector('[data-sr="manage-cancel"]').hidden = !sprint;
-    form.querySelector('[data-sr="manage-status"]').textContent = '';
-    if (sprint) sprintName.focus();
+    setStatus(ref.root.querySelector('[data-sr="manage-status"]'), sprint ? `Editing ${sprintLabel(sprint)}` : '');
+    form.classList.remove('hidden');
+    sprintName.focus();
+}
+
+function closeSprintForm() {
+    ref.editingId = null;
+    ref.root.querySelector('[data-sr="manage-form"]').classList.add('hidden');
+    setStatus(ref.root.querySelector('[data-sr="manage-status"]'), '');
 }
 
 async function saveSprint(form) {
-    const status = form.querySelector('[data-sr="manage-status"]');
-    const { sprintName, startDate, endDate } = form.elements;
-    const body = { name: sprintName.value, startDate: startDate.value || null, endDate: endDate.value || null };
-    status.className = 'sr-small';
-    status.textContent = 'Saving…';
+    const status = ref.root.querySelector('[data-sr="manage-status"]');
+    const { sprintName, sprintCourse, startDate, endDate } = form.elements;
+    const body = { name: sprintName.value, course: sprintCourse.value || null, startDate: startDate.value || null, endDate: endDate.value || null };
+    setStatus(status, 'Saving…');
     try {
         const editing = ref.editingId;
         const saved = await call(editing ? `/${editing}` : '', { method: editing ? 'PUT' : 'POST', body: JSON.stringify(body) });
         await loadShared(true);
-        startEdit(null);
-        status.className = 'sr-small sr-ok';
-        status.textContent = editing ? `Saved ${saved.name}.` : `Added ${saved.name}. Students can reflect on it now.`;
+        closeSprintForm();
+        setStatus(status, editing ? `Saved ${sprintLabel(saved)}.` : `Added ${sprintLabel(saved)}. ${saved.course ? `Students in ${saved.course}` : 'Students'} can reflect on it now.`, editing ? 'good' : '');
         if (!editing && confirmLeave()) {
             ref.sprintId = saved.id;
             writeStore(SPRINT_KEY, String(saved.id));
@@ -566,28 +612,26 @@ async function saveSprint(form) {
         }
         if (growth.root) refreshGrowth();
     } catch (e) {
-        status.className = 'sr-small sr-warn';
-        status.textContent = e.message;
+        setStatus(status, e.message, 'warn');
     }
 }
 
 async function deleteSprint(id) {
     const sprint = shared.sprints.find((s) => s.id === id);
-    if (!sprint || !window.confirm(`Delete ${sprint.name}?`)) return;
+    if (!sprint || !window.confirm(`Delete ${sprintLabel(sprint)}?`)) return;
     const status = ref.root.querySelector('[data-sr="manage-status"]');
     try {
         await call(`/${id}`, { method: 'DELETE' });
         await loadShared(true);
+        if (ref.editingId === id) closeSprintForm();
         if (ref.sprintId === id) ref.sprintId = defaultSprintId();
         renderSprintSelect();
         renderManageList();
-        status.className = 'sr-small sr-ok';
-        status.textContent = `Deleted ${sprint.name}.`;
+        setStatus(status, `Deleted ${sprintLabel(sprint)}.`, 'good');
         await loadReflection();
         if (growth.root) refreshGrowth();
     } catch (e) {
-        status.className = 'sr-small sr-warn';
-        status.textContent = e.message;
+        setStatus(status, e.message, 'warn');
     }
 }
 
@@ -596,51 +640,58 @@ async function deleteSprint(id) {
 /** Renders the Growth Over Time tab into root. */
 export async function initGrowthOverTime(root) {
     if (!root) return;
-    injectStyles();
     growth.root = root;
     root.innerHTML = `
-      <section class="sr">
-        <header>
-          <h2 class="sr-title">Growth Over Time</h2>
-          <p class="sr-muted">How your Ground 0 ranks, and your teacher's, change from sprint to sprint, and what you wrote along the way.</p>
-        </header>
-        <p class="sr-muted" data-sg="status">Loading…</p>
-        <div class="sr-stack" data-sg="body" hidden>
-          <div class="sr-card sr-bar" data-sg="viewer" hidden>
-            <label class="sr-field"><span class="sr-label">Showing</span><select class="sr-input" data-sg="person"></select></label>
+      <header class="ocs__card">
+        <h2 class="ocs__section-title">Growth Over Time</h2>
+        <p class="ocs__text">How your Ground 0 ranks, and your teacher's, change from sprint to sprint, and what you wrote along the way.</p>
+        <p class="ocs__text" data-sg="status" role="status">Loading…</p>
+      </header>
+      <div class="hidden" data-sg="body">
+        <section class="ocs__card" aria-label="Summary">
+          <div class="ocs__stack">
+            <div class="ocs__grid ocs__grid--col2 hidden" data-sg="viewer">
+              <label class="ocs__field"><b class="ocs__label">Showing</b><select class="ocs__input" data-sg="person"></select></label>
+            </div>
+            <div class="ocs__grid ocs__grid--card" data-sg="tiles"></div>
           </div>
-          <div class="sr-tiles" data-sg="tiles"></div>
-          <div class="sr-card">
-            <div class="sr-row sr-row--between">
-              <h3 class="sr-h3">Ranks across the year</h3>
-              <div class="sr-row">
-                <select class="sr-input sr-input--auto" data-sg="view" aria-label="What to chart"></select>
-                <div class="sr-seg" data-sg="perspective" role="group" aria-label="Whose ranks">
-                  <button type="button" data-perspective="self" aria-pressed="true">Self</button>
-                  <button type="button" data-perspective="teacher" aria-pressed="false">Teacher</button>
-                </div>
+        </section>
+        <section class="ocs__card">
+          <div class="ocs__card-header">
+            <h3 class="ocs__section-title">Ranks across the year</h3>
+            <div class="ocs__links">
+              <select class="ocs__input" data-sg="view" aria-label="What to chart"></select>
+              <div class="ocs__links" data-sg="perspective" role="group" aria-label="Whose ranks">
+                <button type="button" class="ocs__btn accent fill" data-perspective="self" aria-pressed="true">Self</button>
+                <button type="button" class="ocs__btn" data-perspective="teacher" aria-pressed="false">Teacher</button>
               </div>
             </div>
-            <p class="sr-muted sr-small" data-sg="chart-note"></p>
-            <div data-sg="chart"></div>
           </div>
-          <div class="sr-card">
-            <h3 class="sr-h3">Change since the first sprint</h3>
-            <p class="sr-muted sr-small">First rank → latest rank for each item, largest growth first.</p>
+          <p class="ocs__text" data-sg="chart-note"></p>
+          <div data-sg="chart"></div>
+        </section>
+        <section class="ocs__card">
+          <h3 class="ocs__section-title">Change since the first sprint</h3>
+          <div class="ocs__stack">
+            <p class="ocs__text">First rank → latest rank for each item, largest growth first.</p>
             <div data-sg="changes"></div>
           </div>
-          <details class="sr-card">
-            <summary class="sr-summary">Every rank by sprint</summary>
-            <p class="sr-muted sr-small">Self · teacher for each item.</p>
+        </section>
+        <details class="ocs__card">
+          <summary>Every rank by sprint</summary>
+          <div class="ocs__stack">
+            <p class="ocs__text">Self · teacher for each item.</p>
             <div data-sg="all"></div>
-          </details>
-          <div class="sr-card">
-            <h3 class="sr-h3">In your words</h3>
-            <p class="sr-muted sr-small">Your retrospective answers each sprint, and your teacher's overall comment.</p>
+          </div>
+        </details>
+        <section class="ocs__card">
+          <h3 class="ocs__section-title">In your words</h3>
+          <div class="ocs__stack">
+            <p class="ocs__text">Your retrospective answers each sprint, and your teacher's overall comment.</p>
             <div data-sg="story"></div>
           </div>
-        </div>
-      </section>`;
+        </section>
+      </div>`;
     bindGrowth();
     await refreshGrowth();
 }
@@ -656,18 +707,18 @@ async function refreshGrowth() {
     } catch (e) {
         if (e instanceof SignedOut) return signedOutMessage(status, body);
         status.textContent = `Could not load your growth: ${e.message}`;
-        status.hidden = false;
+        status.classList.remove('hidden');
         return;
     }
-    status.hidden = true;
-    body.hidden = false;
+    status.classList.add('hidden');
+    body.classList.remove('hidden');
     renderViewSelect();
     renderGrowth();
 }
 
 async function loadGrowthPeople() {
     const select = growth.root.querySelector('[data-sg="person"]');
-    growth.root.querySelector('[data-sg="viewer"]').hidden = false;
+    growth.root.querySelector('[data-sg="viewer"]').classList.remove('hidden');
     const last = shared.sprints[shared.sprints.length - 1];
     const roster = last ? await call(`/${last.id}/reflections`) : [];
     select.innerHTML = `<option value="">My own growth</option>${roster.map((r) => `<option value="${r.personId}">${escapeHtml(r.name || r.uid)}</option>`).join('')}`;
@@ -724,43 +775,47 @@ function renderGrowth() {
         if (to == null) return { value: '—', note: 'no ranks yet' };
         if (from === to || values.filter((v) => v != null).length < 2) return { value: to.toFixed(1), note: 'average of all items' };
         const delta = Math.round((to - from) * 10) / 10;
-        return { value: to.toFixed(1), note: `${delta > 0 ? '+' : ''}${delta} since the first sprint`, cls: delta > 0 ? 'sr-ok' : 'sr-warn' };
+        return { value: to.toFixed(1), note: `${delta > 0 ? '+' : ''}${delta} since the first sprint`, tone: delta > 0 ? 'good' : 'warn' };
     };
-    const tile = (label, value, note, cls = '') => `<div class="sr-tile"><span class="sr-label">${label}</span><span class="sr-tile-value">${value}</span><span class="sr-small ${cls}">${note}</span></div>`;
+    const tile = (label, value, detail, tone) => `
+        <div class="ocs__grid-cell">
+          <b class="ocs__label">${label}</b><strong class="ocs__hub-card-title">${value}</strong>
+          ${tone ? `<b class="ocs__status-pill ocs__status-pill--${tone}">${detail}</b>` : note(detail)}
+        </div>`;
     const selfTrend = trend(selfAvg);
     const teacherTrend = trend(teacherAvg);
     growth.root.querySelector('[data-sg="tiles"]').innerHTML = [
         tile('Sprints reflected', `${reflected} of ${progress.sprints.length}`, reflected ? 'with ranks or writing' : 'start in Sprint Reflection'),
-        tile('Self rank', selfTrend.value, selfTrend.note, selfTrend.cls),
-        tile('Teacher rank', teacherTrend.value, teacherTrend.note, teacherTrend.cls),
+        tile('Self rank', selfTrend.value, selfTrend.note, selfTrend.tone),
+        tile('Teacher rank', teacherTrend.value, teacherTrend.note, teacherTrend.tone),
         tile('Most growth', growing.length ? escapeHtml(growing[0].item.area) : '—',
             growing.length ? `${growing[0].selfFrom} → ${growing[0].selfTo} (self)` : 'needs ranks from two sprints'),
         tile('Biggest gap with teacher', gaps.length && gaps[0].gap !== 0 ? escapeHtml(gaps[0].item.area) : '—',
-            gaps.length && gaps[0].gap !== 0 ? `teacher ${gaps[0].gap > 0 ? '+' : ''}${gaps[0].gap} vs self, ${escapeHtml(progress.sprints[latestIndex].name)}` : (gaps.length ? 'you and your teacher agree' : 'needs teacher ranks')),
+            gaps.length && gaps[0].gap !== 0 ? `teacher ${gaps[0].gap > 0 ? '+' : ''}${gaps[0].gap} vs self, ${escapeHtml(sprintLabel(progress.sprints[latestIndex]))}` : (gaps.length ? 'you and your teacher agree' : 'needs teacher ranks')),
     ].join('');
 
     renderChart();
 
     const delta = (from, to, count) => {
-        if (from == null || to == null) return '<span class="sr-muted">—</span>';
-        if (count < 2) return `${to} <span class="sr-muted">(one sprint)</span>`;
+        if (from == null || to == null) return '—';
+        if (count < 2) return `${to} (one sprint)`;
         const d = to - from;
-        const cls = d > 0 ? 'sr-ok' : d < 0 ? 'sr-warn' : 'sr-muted';
-        return `${from} → ${to} <span class="${cls}">${d > 0 ? '+' : ''}${d === 0 ? '±0' : d}</span>`;
+        const tone = d > 0 ? 'good' : d < 0 ? 'warn' : 'neutral';
+        return `${from} → ${to} <b class="ocs__status-pill ocs__status-pill--${tone}">${d > 0 ? '+' : ''}${d === 0 ? '±0' : d}</b>`;
     };
     const sorted = [...changes].filter((c) => c.selfTo != null || c.teacherTo != null)
         .sort((a, b) => ((b.selfTo ?? 0) - (b.selfFrom ?? 0)) - ((a.selfTo ?? 0) - (a.selfFrom ?? 0)));
     growth.root.querySelector('[data-sg="changes"]').innerHTML = !sorted.length
-        ? `<p class="sr-muted sr-small">${person === 'You' ? 'Rank yourself in Sprint Reflection' : 'No ranks yet'}; changes appear once there are ranks from two sprints.</p>`
-        : `<div class="sr-table-wrap"><table class="sr-table">
+        ? note(`${person === 'You' ? 'Rank yourself in Sprint Reflection' : 'No ranks yet'}; changes appear once there are ranks from two sprints.`)
+        : `<div class="ocs__table-wrap"><table class="ocs__table">
             <thead><tr><th>ID</th><th>Area</th><th>Self</th><th>Teacher</th></tr></thead>
-            <tbody>${sorted.map((c) => `<tr><td class="sr-id">${c.item.id}</td><td>${escapeHtml(c.item.area)}</td><td>${delta(c.selfFrom, c.selfTo, c.known)}</td><td>${delta(c.teacherFrom, c.teacherTo, c.teacherKnown)}</td></tr>`).join('')}</tbody>
+            <tbody>${sorted.map((c) => `<tr><td>${c.item.id}</td><td>${escapeHtml(c.item.area)}</td><td>${delta(c.selfFrom, c.selfTo, c.known)}</td><td>${delta(c.teacherFrom, c.teacherTo, c.teacherKnown)}</td></tr>`).join('')}</tbody>
           </table></div>`;
 
-    growth.root.querySelector('[data-sg="all"]').innerHTML = !progress.sprints.length ? '<p class="sr-muted sr-small">No sprints yet.</p>' : `
-      <div class="sr-table-wrap"><table class="sr-table sr-table--compact">
-        <thead><tr><th>Item</th>${progress.sprints.map((s) => `<th>${escapeHtml(s.name)}</th>`).join('')}</tr></thead>
-        <tbody>${progress.items.map((item) => `<tr><td><span class="sr-id">${item.id}</span> ${escapeHtml(item.area)}</td>${progress.sprints.map((_, i) =>
+    growth.root.querySelector('[data-sg="all"]').innerHTML = !progress.sprints.length ? note('No sprints yet.') : `
+      <div class="ocs__table-wrap"><table class="ocs__table">
+        <thead><tr><th>Item</th>${progress.sprints.map((s) => `<th>${escapeHtml(sprintLabel(s))}</th>`).join('')}</tr></thead>
+        <tbody>${progress.items.map((item) => `<tr><td>${item.id} ${escapeHtml(item.area)}</td>${progress.sprints.map((_, i) =>
             `<td>${item.self[i] ?? '–'} · ${item.teacher[i] ?? '–'}</td>`).join('')}</tr>`).join('')}</tbody>
       </table></div>`;
 
@@ -768,13 +823,13 @@ function renderGrowth() {
     const story = progress.sprints.map((sprint, i) => ({ sprint, text: progress.text[i] || {}, overall: progress.teacherOverall[i] }))
         .filter((s) => STORY_KEYS.some((k) => s.text[k]) || s.overall);
     growth.root.querySelector('[data-sg="story"]').innerHTML = !story.length
-        ? '<p class="sr-muted sr-small">Nothing written yet. Your answers to the retrospective questions will collect here, sprint by sprint.</p>'
-        : `<ol class="sr-story">${story.map((s) => `
-            <li>
-              <span class="sr-h4">${escapeHtml(s.sprint.name)}</span>
-              ${STORY_KEYS.filter((k) => s.text[k]).map((k) => `<div><span class="sr-label">${escapeHtml(labels[k])}</span><p class="sr-quote">${escapeHtml(s.text[k])}</p></div>`).join('')}
-              ${s.overall ? `<p class="sr-teacher-note"><span class="sr-label">Teacher</span>${escapeHtml(s.overall)}</p>` : ''}
-            </li>`).join('')}</ol>`;
+        ? note('Nothing written yet. Your answers to the retrospective questions will collect here, sprint by sprint.')
+        : `<div class="ocs__grid ocs__grid--col2">${story.map((s) => `
+            <article class="ocs__grid-cell ocs__stack">
+              <strong>${escapeHtml(sprintLabel(s.sprint))}</strong>
+              ${STORY_KEYS.filter((k) => s.text[k]).map((k) => `<div><b class="ocs__label">${escapeHtml(labels[k])}</b>${quote(s.text[k])}</div>`).join('')}
+              ${s.overall ? `<div class="ocs__callout"><b class="ocs__label">Teacher</b>${quote(s.overall)}</div>` : ''}
+            </article>`).join('')}</div>`;
 }
 
 function chartSeries() {
@@ -801,20 +856,20 @@ function chartSeries() {
 
 function renderChart() {
     const target = growth.root.querySelector('[data-sg="chart"]');
-    const note = growth.root.querySelector('[data-sg="chart-note"]');
+    const caption = growth.root.querySelector('[data-sg="chart-note"]');
     if (growth.chart) { growth.chart.destroy(); growth.chart = null; }
     const progress = growth.progress;
     const { series, dashed, note: text, both } = chartSeries();
-    growth.root.querySelector('[data-sg="perspective"]').hidden = Boolean(both);
+    growth.root.querySelector('[data-sg="perspective"]').classList.toggle('hidden', Boolean(both));
     const hasData = series.some((s) => s.data.some((v) => v != null));
     if (!progress.sprints.length || !hasData) {
         target.innerHTML = '';
-        note.textContent = progress.sprints.length ? 'No ranks to chart yet.' : 'No sprints yet.';
+        caption.textContent = progress.sprints.length ? 'No ranks to chart yet.' : 'No sprints yet.';
         return;
     }
-    note.textContent = `${text}${progress.sprints.length === 1 ? ' Lines appear once there is a second sprint.' : ''}`;
+    caption.textContent = `${text}${progress.sprints.length === 1 ? ' Lines appear once there is a second sprint.' : ''}`;
     if (!window.ApexCharts) {
-        target.innerHTML = '<p class="sr-muted sr-small">The chart library did not load; see "Every rank by sprint" below.</p>';
+        target.innerHTML = note('The chart library did not load; see "Every rank by sprint" below.');
         return;
     }
     target.innerHTML = '';
@@ -824,7 +879,7 @@ function renderChart() {
         colors: both ? ['#f59e0b', '#34d399'] : COLORS,
         stroke: { width: 2, curve: 'straight', dashArray: dashed || 0 },
         markers: { size: 5 },
-        xaxis: { categories: progress.sprints.map((s) => s.name), labels: { style: { colors: '#9ca3af' } } },
+        xaxis: { categories: progress.sprints.map(sprintLabel), labels: { style: { colors: '#9ca3af' } } },
         yaxis: { min: 0, max: 5, tickAmount: 5, labels: { style: { colors: '#9ca3af' }, formatter: (v) => (v == null ? '' : Number(v).toFixed(0)) } },
         grid: { borderColor: 'rgba(148,163,184,0.25)' },
         legend: { labels: { colors: '#d1d5db' } },
@@ -849,103 +904,11 @@ function bindGrowth() {
         const button = event.target.closest('[data-perspective]');
         if (!button) return;
         growth.perspective = button.dataset.perspective;
-        root.querySelectorAll('[data-perspective]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+        root.querySelectorAll('[data-perspective]').forEach((b) => {
+            b.setAttribute('aria-pressed', String(b === button));
+            b.classList.toggle('accent', b === button);
+            b.classList.toggle('fill', b === button);
+        });
         renderChart();
     });
-}
-
-// ---------- styles ----------
-
-function injectStyles() {
-    if (document.getElementById('sr-styles')) return;
-    const style = document.createElement('style');
-    style.id = 'sr-styles';
-    // Same visual language as the Forecast Retrospective (fr-*): colors derive from the text color.
-    style.textContent = `
-      .sr { display: grid; gap: 1rem; color: inherit; }
-      .sr [hidden] { display: none !important; }
-      .sr-stack { display: grid; gap: 1rem; }
-      .sr-title { font-size: 1.25rem; font-weight: 600; margin: 0 0 .25rem; }
-      .sr-h3 { font-size: 1.05rem; font-weight: 600; margin: 0; }
-      .sr-h4 { display: block; font-size: .95rem; font-weight: 600; margin: 0; }
-      .sr-muted { opacity: .7; margin: 0; }
-      .sr-small { font-size: .8rem; }
-      .sr-label { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; opacity: .65; }
-      .sr-ok { color: #34d399; }
-      .sr-warn { color: #fbbf24; }
-      .sr-card { border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: color-mix(in srgb, currentColor 4%, transparent); border-radius: .9rem; padding: 1.1rem 1.25rem; display: grid; gap: .8rem; }
-      .sr-card--teacher { border-color: color-mix(in srgb, #60a5fa 50%, transparent); background: color-mix(in srgb, #60a5fa 8%, transparent); }
-      .sr-summary { cursor: pointer; font-weight: 600; }
-      .sr-bar { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: flex-end; }
-      .sr-row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
-      .sr-row--between { justify-content: space-between; }
-      .sr-field { display: grid; gap: .3rem; font-size: .88rem; }
-      .sr-prompt { font-size: .82rem; opacity: .8; }
-      .sr-input { box-sizing: border-box; width: 100%; border-radius: .45rem; padding: .4rem .55rem; font: inherit; color: inherit;
-        background: color-mix(in srgb, currentColor 6%, transparent); border: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
-      .sr-input:focus { outline: 2px solid #059669; outline-offset: 1px; }
-      .sr-input option, .sr-input optgroup { color: #111; }
-      .sr-input--date { width: auto; color-scheme: dark light; }
-      .sr-input--rank { width: auto; min-width: 9.5rem; padding: .25rem .4rem; }
-      .sr-input--auto { width: auto; }
-      .sr-bar .sr-input { min-width: 12rem; }
-      textarea.sr-input { resize: vertical; }
-      .sr-seg { display: inline-flex; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: .5rem; overflow: hidden; }
-      .sr-seg button { border: 0; background: transparent; color: inherit; font: inherit; font-size: .85rem; padding: .4rem .8rem; cursor: pointer; }
-      .sr-seg button[aria-pressed="true"] { background: #059669; color: #fff; }
-      .sr-status-card { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); font-size: .9rem; }
-      .sr-card[id] { scroll-margin-top: 4.5rem; }
-      .sr-step { display: flex; gap: .65rem; align-items: center; }
-      .sr-step-num { flex: none; width: 1.75rem; height: 1.75rem; border-radius: 999px; display: grid; place-items: center; font-weight: 700; font-size: .9rem; background: #059669; color: #fff; }
-      .sr-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .6rem; }
-      .sr-stepchip { display: flex; gap: .65rem; align-items: center; text-align: left; font: inherit; color: inherit; cursor: pointer; padding: .6rem .8rem; border-radius: .75rem;
-        border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: color-mix(in srgb, currentColor 4%, transparent); }
-      .sr-stepchip:hover, .sr-stepchip:focus-visible { border-color: #059669; outline: none; }
-      .sr-stepchip[data-done] { border-color: color-mix(in srgb, #34d399 55%, transparent); }
-      .sr-stepchip[data-done] [data-step-status] { color: #34d399; opacity: 1; }
-      .sr-stepchip-text { display: grid; gap: .1rem; min-width: 0; }
-      .sr-stepchip-title { font-weight: 600; font-size: .9rem; }
-      .sr-part { display: block; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #34d399; }
-      .sr-part--next { padding-top: .8rem; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
-      .sr-count { font-size: .74rem; font-weight: 500; opacity: .7; margin-left: .4rem; white-space: nowrap; }
-      .sr-count[data-done] { color: #34d399; opacity: 1; }
-      .sr-levels summary { cursor: pointer; opacity: .8; }
-      .sr-section { display: grid; gap: .6rem; padding-top: .8rem; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
-      .sr-prompts { display: grid; gap: .7rem; padding-top: .8rem; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
-      .sr-table-wrap { overflow-x: auto; }
-      .sr-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
-      .sr-table th { text-align: left; font-weight: 600; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; opacity: .65; padding: .4rem .5rem; white-space: nowrap; }
-      .sr-table td { padding: .45rem .5rem; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); vertical-align: middle; }
-      .sr-table--compact td { padding: .3rem .5rem; }
-      .sr-comment { min-width: 12rem; }
-      .sr-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; opacity: .75; white-space: nowrap; }
-      .sr-match { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px; font-weight: 700; }
-      .sr-match--low { color: #fbbf24; background: color-mix(in srgb, #fbbf24 15%, transparent); }
-      .sr-match--high { color: #34d399; background: color-mix(in srgb, #34d399 15%, transparent); }
-      .sr-match--same { color: #60a5fa; background: color-mix(in srgb, #60a5fa 15%, transparent); }
-      .sr-quote { margin: 0; white-space: pre-wrap; border-left: 2px solid color-mix(in srgb, currentColor 30%, transparent); padding-left: .6rem; }
-      .sr-teacher-note { margin: 0; padding: .5rem .7rem; border-radius: .5rem; background: color-mix(in srgb, #60a5fa 12%, transparent); font-size: .88rem; white-space: pre-wrap; }
-      .sr-pill { font-size: .72rem; font-weight: 500; padding: .1rem .5rem; border-radius: 999px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); margin-left: .4rem; }
-      .sr-savebar { position: sticky; bottom: 0; display: flex; gap: .9rem; align-items: center; padding: .75rem 1rem; border-radius: .75rem;
-        background: color-mix(in srgb, #171717 92%, transparent); border: 1px solid color-mix(in srgb, currentColor 18%, transparent); backdrop-filter: blur(4px); z-index: 5; }
-      .sr-manage-form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: flex-end; }
-      .sr-manage-form .sr-field { min-width: 10rem; }
-      .sr-manage-form p { flex-basis: 100%; margin: 0; }
-      .sr-actions { white-space: nowrap; text-align: right; }
-      .sr-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; }
-      .sr-tile { border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: .75rem; padding: .8rem 1rem; display: flex; flex-direction: column; gap: .15rem; }
-      .sr-tile-value { font-size: 1.2rem; font-weight: 600; }
-      .sr-story { list-style: none; margin: 0; padding: 0; display: grid; gap: .9rem; }
-      .sr-story li { display: grid; gap: .5rem; padding: .8rem 1rem; border-radius: .7rem; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
-      .sr-btn { border: 0; border-radius: .5rem; padding: .45rem .95rem; font: inherit; font-weight: 600; cursor: pointer; background: #059669; color: #fff; }
-      .sr-btn:hover { background: #047857; }
-      .sr-btn:disabled { opacity: .6; cursor: default; }
-      .sr-btn--ghost { background: transparent; color: inherit; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); font-weight: 500; }
-      .sr-btn--ghost:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
-      .sr-btn--sm { padding: .2rem .6rem; font-size: .78rem; }
-      .sr-btn--link { background: transparent; color: inherit; opacity: .65; font-weight: 400; font-size: .8rem; text-decoration: underline; padding: 0 .3rem; }
-      .sr-btn--link:hover { background: transparent; opacity: 1; color: #f87171; }
-      @media (max-width: 520px) { .sr-card { padding: 1rem; } .sr-bar .sr-input { min-width: 0; } }
-    `;
-    document.head.appendChild(style);
 }

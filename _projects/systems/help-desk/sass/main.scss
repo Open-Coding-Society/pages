@@ -1,0 +1,191 @@
+// Layout for the Help Desk (_projects/systems/help-desk/). The pieces are the grammar's
+// (ocs__modal, ocs__tabs, ocs__card, ocs__field, ocs__status-pill, ocs__callout); this file only
+// spaces them and adds no colors, so the Help Desk follows the student's theme. Text that should
+// read quieter uses opacity: the theme sets text colors with !important.
+//
+// The build copies this folder to _sass/projects/help-desk/, and _sass/projects/_all.scss pulls it
+// into the site-wide stylesheet, so every selector is scoped under .help-desk, .help-desk-modal or
+// .help-desk-page, or the Course Viewer's Help button.
+
+@import "open-coding/mixins/variables";
+
+// ---- The Help button's count (Course Viewer toolbar)
+
+.document-reader__help .help-desk__count {
+  margin-left: $spacing-xxxs;
+  padding: 0 $spacing-xxxs;
+  font-size: $text-xs;
+  line-height: 1.6;
+
+  // .ocs__status-pill sets display, which would beat the [hidden] attribute.
+  &[hidden] {
+    display: none;
+  }
+}
+
+// ---- The dialog on a lesson
+
+.help-desk-modal__card {
+  display: flex;
+  flex-direction: column;
+}
+
+.help-desk-modal__body {
+  min-height: 12rem;
+}
+
+// ---- The panel (dialog and /help-desk/ page)
+
+.help-desk {
+  display: grid;
+  gap: $spacing-sm;
+
+  .ocs__tabs-panel[hidden] {
+    display: none;
+  }
+
+  .ocs__stack {
+    display: grid;
+    gap: $spacing-sm;
+  }
+
+  textarea.ocs__input {
+    width: 100%;
+    resize: vertical;
+  }
+
+  .ocs__field small,
+  .help-desk__hint,
+  .help-desk__time,
+  .help-desk__people,
+  .help-desk__empty {
+    opacity: 0.75;
+  }
+
+  .ocs__field small {
+    display: block;
+    margin-top: $spacing-xxxs;
+    font-size: $text-sm;
+  }
+
+  &__notice {
+    display: grid;
+    gap: $spacing-xxs;
+
+    &[hidden] {
+      display: none;
+    }
+
+    p {
+      margin: 0;
+    }
+  }
+
+  &__status:empty {
+    display: none;
+  }
+
+  &__status {
+    margin: 0;
+    font-size: $text-md;
+  }
+
+  &__lesson,
+  &__part,
+  &__description,
+  &__empty {
+    margin: 0;
+  }
+
+  &__heading {
+    margin: $spacing-xxs 0 0;
+    font-size: $text-lg;
+  }
+
+  &__filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: $spacing-sm;
+
+    .ocs__field {
+      margin: 0;
+    }
+  }
+
+  &__check {
+    display: inline-flex;
+    align-items: center;
+    gap: $spacing-xxxs;
+    cursor: pointer;
+  }
+
+  &__courses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-xs $spacing-md;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      width: 100%;
+      margin-bottom: $spacing-xxxs;
+    }
+  }
+
+  // One request.
+  &__request,
+  &__helper {
+    display: grid;
+    gap: $spacing-xxs;
+    margin: 0;
+    padding: $spacing-sm $spacing-md;
+  }
+
+  &__request-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $spacing-xxxs;
+  }
+
+  &__time {
+    margin-left: auto;
+    font-size: $text-sm;
+  }
+
+  &__request-title {
+    margin: 0;
+    font-size: $text-lg;
+  }
+
+  // A student's own words keep their line breaks and long words wrap.
+  &__description {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  &__people {
+    font-size: $text-sm;
+  }
+
+  &__actions {
+    flex-wrap: wrap;
+    gap: $spacing-xxs;
+  }
+}
+
+.help-desk-page {
+  .help-desk__signin {
+    display: grid;
+    gap: $spacing-xxs;
+    justify-items: start;
+  }
+}
+
+.help-desk-modal .help-desk__signin {
+  display: grid;
+  gap: $spacing-xxs;
+  justify-items: start;
+}

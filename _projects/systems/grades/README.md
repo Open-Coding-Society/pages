@@ -18,7 +18,7 @@ flow and priorities for moving to local AI with durable background grading.
 | View Grades | `/student/view-grades` | View Grades |
 | Analytics Dashboard: OCS Analytics, GitHub Analytics, Grade Predictor, Skill Passport | `/analytics-dashboard` | Analytics Dashboard |
 | Retrospective: Sprint Reflection, Growth Over Time, Forecast Retrospective | `/retrospective` | Retrospective |
-| Submissions: My Submissions, Assignments You Created / Teacher Dashboard, All Submissions | `/submissions` | Submissions |
+| Submissions: My Submissions, Teacher Dashboard, All Submissions | `/submissions` | Submissions |
 
 ## Sidebars
 
