@@ -9,9 +9,18 @@
 
 @import "open-coding/mixins/variables";
 
-// ---- The Help button's count (Course Viewer toolbar)
+// ---- Icons and words in the Help Desk's buttons
+// .ocs__btn lays its content out in a row, which drops the space between an icon and its words.
 
-.document-reader__help .help-desk__count {
+[data-help-desk-open],
+.help-desk .ocs__btn,
+.help-desk-modal .ocs__btn {
+  gap: 0.35em;
+}
+
+// ---- The Help button's count (Course Viewer toolbar, or a viewer's bar it moved into)
+
+[data-help-desk-open] .help-desk__count {
   margin-left: $spacing-xxxs;
   padding: 0 $spacing-xxxs;
   font-size: $text-xs;
@@ -23,7 +32,37 @@
   }
 }
 
+// In a viewer's bar (Topics, Events, Capstone, Onboarding) Help follows Microblog with the same gap
+// the Course Viewer's toolbar gives its buttons.
+.ocs__viewer__actions > * + [data-help-desk-open] {
+  margin-left: $spacing-xxxs;
+}
+
+// ---- The floating Help button, beside the floating Microblog button (lessons outside the Course Viewer)
+// It is a .microblog-fab, so it has that button's size, pill and shadow; .micro-actions-wrapper spaces the two.
+
+.help-desk-fab {
+  white-space: nowrap;
+}
+
 // ---- The dialog on a lesson
+// Above the Course Viewer (fixed, 900), a page viewer's bar (1000) and the floating buttons (1050), like Microblog's
+// modal: at the grammar's 50 it opened behind the lesson.
+
+// The site header stays above every layer, so the card starts below it (5rem, like Microblog's panel) and is never
+// taller than what is left.
+.help-desk-modal.ocs__modal {
+  z-index: 1200;
+  padding-top: 5rem;
+}
+
+.help-desk-modal .help-desk-modal__card {
+  max-height: calc(100vh - 6rem);
+}
+
+.help-desk-modal.ocs__modal.hidden {
+  display: none;
+}
 
 .help-desk-modal__card {
   display: flex;
@@ -71,6 +110,7 @@
   &__notice {
     display: grid;
     gap: $spacing-xxs;
+    justify-items: start;
 
     &[hidden] {
       display: none;

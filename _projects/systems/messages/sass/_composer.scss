@@ -363,37 +363,46 @@
 }
 
 // ── Who is typing ────────────────────────────────────────────────────────────────
-// "Alex is typing…" (js/typing-indicator.js) sits in the composer's bottom margin: it pulls
-// itself up by its own height, so the page moves nothing when it shows or hides.
+// "Alex is typing…" (js/typing-indicator.js) floats just above the composer (or the reply bar when it
+// shows), over the last few pixels of the messages: out of the flow, so the page moves nothing when it
+// shows or hides. thread.js sets `bottom` from where the composer starts; .dm__thread is its box.
 .dm .dm__typing {
+  position: absolute;
+  bottom: 0;
+  left: var(--dm-gutter);
+  z-index: 2;
   display: flex;
-  flex: none;
   align-items: center;
   gap: 0.4rem;
   min-width: 0;
-  height: var(--dm-space-md);
-  margin: calc(-1 * var(--dm-space-md)) var(--dm-gutter) 0;
-  padding: 0 var(--dm-space-xs);
+  max-width: calc(100% - 2 * var(--dm-gutter));
+  margin: 0 0 var(--dm-space-xs);
+  padding: 0.15rem var(--dm-space-sm);
+  border-radius: $radius-pill;
+  background: var(--dm-bg);
   font-family: var(--dm-font);
   font-size: $text-sm;
-  line-height: 1;
+  line-height: 1.4;
   white-space: nowrap;
-  @include dm-quiet;
+  pointer-events: none;
 
   &[hidden] {
     display: none;
   }
 }
 
+// Quieter words and dots, not a quieter pill: its background has to hide the message behind it.
 .dm .dm__typing-text {
   overflow: hidden;
   text-overflow: ellipsis;
+  @include dm-quiet;
 }
 
 .dm .dm__typing-dots {
   display: inline-flex;
   flex: none;
   gap: 3px;
+  @include dm-quiet;
 }
 
 // Background, not color: a theme recolors span text, but leaves fills alone.
