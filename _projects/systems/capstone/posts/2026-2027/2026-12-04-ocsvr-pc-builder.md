@@ -224,7 +224,6 @@ year: "2026-2027"
     try {
       const res = await fetch(`${pythonURI}/api/pcbuild/check`, jsonOptions("POST", { name: el("pc-name").value.trim(), parts }));
       if (res.status === 401) { signIn(); return; }
-      if (res.status === 501) { showMessage("The checker isn't finished yet."); return; }
       if (!res.ok) { showMessage(await errorText(res)); return; }
       showResult(await res.json());
       await loadBuilds();
