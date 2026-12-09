@@ -39,12 +39,13 @@ the open conversation each start with a bar of the same height.
 {%- for period in (1..5) -%}<option value="{{ period }}">Period {{ period }}</option>{%- endfor -%}
 {%- endcapture -%}
 {%- comment -%}
-  Calls (_projects/systems/calls/): a Call link in the thread header and a line while a call is
-  on, through the calls system's CallEntry. Only on a site that runs Spring with _config.yml's
-  calls.enabled set to true; otherwise none of it is on the page.
+  Calls (_projects/systems/calls/): a Call link in the thread header, a line while a call is
+  on, and a call's start and end in the chat, through the calls system's CallEntry. Only on a
+  site that runs Spring with _config.yml's calls.enabled set to true; otherwise none of it is on
+  the page.
 {%- endcomment -%}
 {%- assign calls_text = nil -%}
-{%- if site.spring != false and site.calls.enabled == true -%}{%- assign calls_text = site.data.projects.calls.calls.text -%}{%- endif -%}
+{%- if site.spring != false and site.calls.enabled == true -%}{%- assign calls_text = site.data.projects.calls.calls.text -%}{%- assign calls_roles = site.data.projects.calls.calls.roles -%}{%- endif -%}
 
 <div class="dm">
 
@@ -614,5 +615,5 @@ the open conversation each start with a bar of the same height.
   import { CallEntry } from '{{ site.baseurl }}/assets/js/projects/calls/call-entry.js';
   {%- endif %}
 
-  startMessagesPage({ config: { javaURI, javaWebSocketURI, pythonURI, fetchOptions }, richText, push{% if calls_text %}, calls: new CallEntry({ javaURI, fetchOptions, baseurl: {{ site.baseurl | jsonify }}, text: {{ calls_text | jsonify }} }){% endif %} });
+  startMessagesPage({ config: { javaURI, javaWebSocketURI, pythonURI, fetchOptions }, richText, push{% if calls_text %}, calls: new CallEntry({ javaURI, fetchOptions, baseurl: {{ site.baseurl | jsonify }}, text: {{ calls_text | jsonify }}, roles: {{ calls_roles | jsonify }} }){% endif %} });
 </script>

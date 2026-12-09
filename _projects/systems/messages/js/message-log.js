@@ -136,14 +136,24 @@ function splitReply(richText, body) {
 // onSave(message) saves a message for later and answers whether it is saved now; isSaved(message)
 // says whether it is. onCopyLink(message) copies a link to it. mentionNames() lists the people
 // whose @mentions the log marks.
+//
+// notes, when given, draws the lines another system writes into the chat: the calls system's
+// CallNotes draws a call's start and end ([[call:…]], which only Spring writes). For each message,
+// notes.draw(message, { name, log }) returns the parts of one line, or null when the message isn't
+// one of its lines; name is how the log names the sender ("You" for yours) and log is this log's
+// element. A note shows like a pin's line, with no buttons. A call's record shows nothing without
+// notes, so its marker never shows as text.
 export function createMessageLog(element, {
   richText, me, onEdit, onDelete, onReply = null, onSchedule = null, readOnly = false, texts = {}, formatBody = null,
   onFile = null, thumbnail = null, linkCards = null, runCode = null, saveGist = null, onPin = null, onReact = null,
   onChange = () => {}, threads = false, onOpenThread = null, onThreadActivity = () => {}, onSave = null, isSaved = null,
-  onCopyLink = null, mentionNames = null,
+  onCopyLink = null, mentionNames = null, notes = null,
 }) {
   if (formatBody !== null && typeof formatBody !== 'function') {
     throw new TypeError('createMessageLog: formatBody must be a function or null');
+  }
+  if (notes !== null && (typeof notes !== 'object' || typeof notes.draw !== 'function')) {
+    throw new TypeError('createMessageLog: notes must be null or an object with draw(message, context)');
   }
   const text = withTexts(LOG_TEXTS, texts);
   const messages = new Map();
@@ -392,7 +402,7 @@ export function createMessageLog(element, {
 
   // ── Reactions ──────────────────────────────────────────────────────────────────────────
   // A message can take reactions once it is saved (it has an id), until it is deleted.
-  const canReact = stored => Boolean(onReact) && !readOnly && Boolean(stored?.id) && !stored.deleted && !stored.pinNote;
+  const canReact = stored => Boolean(onReact) && !readOnly && Boolean(stored?.id) && !stored.deleted && !stored.pinNote && !stored.note;
   const isMine = (key, reaction) => Reactions.isMine(
     messages.get(key)?.reactions?.find(entry => entry.reaction === reaction), me?.uid,
   );
@@ -481,7 +491,7 @@ export function createMessageLog(element, {
   // (no id, deleted, a pin note) draws none; where you can't react, the chips only show.
   function setReactions(key, list) {
     const stored = messages.get(key);
-    if (!stored?.id || stored.deleted || stored.pinNote) return;
+    if (!stored?.id || stored.deleted || stored.pinNote || stored.note) return;
     stored.reactions = Reactions.normalize(list);
     if (threads) onThreadActivity(stored.threadOf || String(stored.id));
     const main = rowFor(key)?.querySelector('.chat-msg-main');
@@ -575,6 +585,34 @@ export function createMessageLog(element, {
     element.appendChild(row);
   }
 
+  // The parts of a note's line from the host's notes, or null.
+  function drawNote(stored, isSelf) {
+    if (!notes) return null;
+    try {
+      const parts = notes.draw({ ...stored }, { name: isSelf ? text.you : stored.senderName, log: element });
+      return Array.isArray(parts) && parts.length ? parts : null;
+    } catch (error) {
+      console.warn('Messages: a note could not be drawn, so it is left out', error);
+      return null;
+    }
+  }
+
+  // A note is one line, like a pin's, with no buttons. A call's record that no notes drew is
+  // kept but not shown.
+  function appendNote(message, parts, isSelf) {
+    lastRow = null;
+    messages.set(message.key, { ...messages.get(message.key), isSelf, note: true });
+    if (!parts) return;
+    const row = document.createElement('div');
+    row.className = 'chat-note';
+    row.dataset.key = message.key;
+    const line = document.createElement('p');
+    line.className = 'chat-system';
+    line.append(...parts);
+    row.appendChild(line);
+    element.appendChild(row);
+  }
+
   // ── Threads ────────────────────────────────────────────────────────────────────────
   const repliesFor = parentId => [...(repliesByParent.get(String(parentId)) || [])].map(key => messages.get(key)).filter(Boolean);
 
@@ -652,10 +690,10 @@ export function createMessageLog(element, {
     return line;
   }
 
-  // Your last message the composer's ↑ can edit: not deleted, not a pin, not in a thread.
+  // Your last message the composer's ↑ can edit: not deleted, not a pin or another note, not in a thread.
   function lastOwnMessage() {
     return [...messages.values()].reverse()
-      .find(stored => stored.isSelf && stored.id && !stored.deleted && !stored.pinNote && !stored.threadOf) || null;
+      .find(stored => stored.isSelf && stored.id && !stored.deleted && !stored.pinNote && !stored.note && !stored.threadOf) || null;
   }
 
   // Save for later's label follows whether the message is saved.
@@ -702,6 +740,13 @@ export function createMessageLog(element, {
     if (pin?.action) {
       appendPinNote(message, pin, isSelf);
       refreshPins();
+      if (stickToBottom) element.scrollTop = element.scrollHeight;
+      onChange();
+      return;
+    }
+    const noteParts = message.deleted ? null : drawNote(stored, isSelf);
+    if (noteParts || (!message.deleted && Conversation.isCallRecord(stored.body))) {
+      appendNote(message, noteParts, isSelf);
       if (stickToBottom) element.scrollTop = element.scrollHeight;
       onChange();
       return;
@@ -853,8 +898,8 @@ export function createMessageLog(element, {
 
   function updateBody(key, body) {
     const stored = messages.get(key);
-    // A pin note has no body to draw again; a pin isn't changed by editing.
-    if (!stored || stored.deleted || stored.pinNote) return;
+    // A pin note or another note has no body to draw again; neither is changed by editing.
+    if (!stored || stored.deleted || stored.pinNote || stored.note) return;
     // An edit keeps the message where it was: its thread marker comes off like on append.
     stored.body = ThreadMarker.extract(body).html;
     stored.edited = true;
@@ -872,8 +917,8 @@ export function createMessageLog(element, {
 
   function markDeleted(key) {
     const stored = messages.get(key);
-    // A deleted pin message takes its pin, and its note, with it.
-    if (stored?.pinNote) {
+    // A deleted pin message takes its pin, and its note, with it; another note just goes.
+    if (stored?.pinNote || stored?.note) {
       stored.deleted = true;
       rowFor(key)?.remove();
       refreshPins();

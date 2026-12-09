@@ -12,7 +12,7 @@ with `./` only. The page script imports `config.js`, `rich-text.js` and Messages
 
 | Module | Class | What it does |
 |---|---|---|
-| `call-page.js` | `CallPage` | Starts the page: reads the link, opens the room, runs the lobby, gets a pass, then the call, the people and the chat. Goes back to the lobby when Spring sends you out to wait. |
+| `call-page.js` | `CallPage` | Starts the page: reads the link, opens the room, runs the lobby, gets a pass, then the call, the people and the chat that keeps the call's record (the room's `chat`). Goes back to the lobby when Spring sends you out to wait. |
 | `calls-api.js` | `CallsApi`, `CallsApiError` | Spring's `/api/calls` routes, with the sign-in cookie and `X-Origin`. A refusal keeps Spring's `{"reason"}` and `Retry-After`. |
 | `call-model.js` | `CallModel` | Pure helpers: the room a link names, the words for each reason, initials, role labels, names, the order people show in. |
 | `call-room.js` | `CallRoom` | One Galène call: joins with Spring's pass, sends your camera and microphone as one stream and a shared screen as another, plays everyone's sound, lists only the people Spring names, and says how the call ended. Your streams go up once Galène has added you as a user, since `protocol.js` counts streams per user. If Galène drops your camera stream, the Mic or Camera button sends it again. If it can't make a new one, the stream it would have replaced keeps going and shows as it is, and a camera you just turned on goes off again. |
@@ -23,8 +23,10 @@ with `./` only. The page script imports `config.js`, `rich-text.js` and Messages
 | `call-confirm.js` | `CallConfirm` | The modal that asks before Remove or End. |
 | `call-dom.js` | `CallDom` | The element shapes, all from the grammar; text goes in as text. |
 | `galene-script.js` | `GaleneScript` | Loads Galène's client once: `protocol.js` from Galène 1.2.2, checked in unchanged at `assets/js/vendor/galene-protocol.js` beside its license. Only `/calls/` loads it. |
-| `call-link.js` | `CallLink` | The address of a group's or DM's call. |
-| `call-entry.js` | `CallEntry` | Calls' hook in Messages: the Call link, and the "call is on" line once Spring confirms it. |
+| `call-link.js` | `CallLink` | The address of a group's, DM's or course's call. |
+| `call-entry.js` | `CallEntry` | Calls' hook in Messages: the Call link, the "call is on" line once Spring confirms it, and `notes` for the call's lines in the chat. |
+| `call-record.js` | `CallRecord` | Reads a call's start or end as Spring writes it into the chat (`[[call:…]]`); anything malformed is no record. |
+| `call-notes.js` | `CallNotes` | Draws those lines for Messages' log: who started the call and when, with Join while it's on; when it ended, how long it ran and who was in it, with role labels. |
 
 ## The page's states
 
@@ -41,8 +43,10 @@ with `./` only. The page script imports `config.js`, `rich-text.js` and Messages
 | `ready` | connected | the toolbar, the stage and the people list |
 | `ended` | you left, were removed, a teacher ended the call, or it dropped | a callout; Rejoin after leaving or a drop |
 
-The chat beside the call opens with the lobby and stays when the call ends. A course call has no
-chat beside it.
+The chat beside the call opens with the lobby and stays when the call ends. It is the chat Spring
+keeps the call's record in, which the room names (`chat`): the group's, the DM's, or a course's
+class group's. A Spring that doesn't name one gets a group's or DM's own chat, and a course with
+no class group has none. Its call lines offer no Join, since you are on that call.
 
 ## The safety rules during a call
 
@@ -77,6 +81,13 @@ ended clears the line. Any other frame is only a hint: the line shows after `GET
 answers with a live room in that same group or DM, which also means the viewer may join. A frame
 someone fakes on a group topic shows nothing.
 
+CallEntry's `notes` is a `CallNotes`, which `messages-page.js` hands to the log (`createThread`'s
+`notes`). For each message the log asks `notes.draw(message, { name, log })`; a call's start or end
+comes back as the parts of one line, which the log shows like a pin's, with no buttons. A start's
+Join carries `data-call-join` with the room's id, and a later line for the same room takes it off,
+in that log only. Without notes, the log shows nothing for a call's line
+(`Conversation.isCallRecord`), so its marker never shows as text.
+
 ## Tests
 
 | File | Covers |
@@ -85,7 +96,9 @@ someone fakes on a group topic shows nothing.
 | `tests/calls_api.test.mjs` | routes, cookie and `X-Origin`, reasons, `Retry-After`, no answer, bad ids and identities |
 | `tests/call_room.test.mjs` | joining with a pass, devices, who's listed, mute, speakers, camera and screen share, a stream Galène drops or can't take, each reason Spring sends you out, leaving, sound the browser holds back |
 | `tests/call_page.test.mjs` | the whole page: each state, the lobby, the call, being paused and resumed, a mentor waiting for a teacher, a teacher's tools, the chat beside it, destroy (also while a join is on its way) |
-| `tests/call_entry.test.mjs` | the Call link, the confirmed "call is on" line, faked frames |
+| `tests/call_entry.test.mjs` | the Call link, the confirmed "call is on" line, faked frames, the notes it hands Messages |
+| `tests/call_record.test.mjs` | Spring's markers read back, names with every character the marker uses, malformed records |
+| `tests/call_notes.test.mjs` | the start and end lines, durations, role labels, people left out, Join only on a call still on, names as text |
 | `tests/call_link.test.mjs` | the link addresses |
 | `tests/module_classes.test.mjs` | every module exports only classes |
 | `tests/system.test.mjs` | published paths, `./` imports, every string in `data/calls.yml` used, the vendored Galène client and its license |

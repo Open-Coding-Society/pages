@@ -92,6 +92,8 @@ export function createThread({
   // conversation (local-prefs.js), and @mentions of mentionPeople().
   threads = false, onOpenThread = null, onThreadActivity = () => {}, onSaveMessage = null, isMessageSaved = null,
   onCopyLink = null, drafts = null, mentionPeople = null,
+  // Lines another system writes into the chat, such as a call's start and end (message-log.js).
+  notes = null,
 }) {
   if (emptyState !== null && (typeof emptyState !== 'object' || typeof emptyState.title !== 'string')) {
     throw new TypeError('createThread: emptyState must be null or { title, hint }');
@@ -189,6 +191,7 @@ export function createThread({
     isSaved: isMessageSaved,
     onCopyLink,
     mentionNames: mentionPeople ? () => [...mentionPeople().map(person => person?.name), me.name] : null,
+    notes,
   };
   const log = createMessageLog(elements.messages, logOptions);
 

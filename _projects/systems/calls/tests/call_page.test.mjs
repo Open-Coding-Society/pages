@@ -557,13 +557,36 @@ test('a DM call has the conversation beside it', async () => {
   assert.equal(env.root.querySelector('h1').textContent, env.t.dm_title);
 });
 
-test('a course call has no chat beside it', async () => {
+test('the chat beside a call is the one Spring keeps the call\'s record in, with no Join of its own', async () => {
+  const env = await open({ routes: spring({ 'POST /api/calls': answer(200, { ...ROOM, chat: { contextType: 'GROUP', contextKey: '12' } }) }) });
+  const [chat] = env.embed.mounts;
+  assert.equal(chat.kind, 'group');
+  assert.equal(chat.options.groupId, 12);
+  const line = chat.options.notes.draw({ body: '[[call:started|7|GROUP|12]]', sentAt: '2026-12-09T18:00:00Z' }, { name: 'Ada', log: document.createElement('div') });
+  assert.ok(line, 'the notes draw a call\'s start');
+  assert.equal(line.some((part) => part?.tagName === 'A'), false, 'you are already on this call');
+});
+
+test('a course call has its class group\'s chat beside it', async () => {
   const env = await open({
     search: '?course=csa',
-    routes: spring({ 'POST /api/calls': answer(200, { ...ROOM, contextType: 'COURSE', contextKey: 'CSA', title: 'CSA' }) }),
+    routes: spring({ 'POST /api/calls': answer(200, { ...ROOM, contextType: 'COURSE', contextKey: 'CSA', title: 'CSA', chat: { contextType: 'GROUP', contextKey: '20' } }) }),
   });
-  assert.equal(env.embed.mounts.length, 0);
-  assert.equal(hook(env.root, 'chat'), null);
+  const [chat] = env.embed.mounts;
+  assert.equal(chat.kind, 'group');
+  assert.equal(chat.options.groupId, 20);
+  assert.ok(hook(env.root, 'chat'));
+});
+
+test('a course with no class group, or a Spring that names no chat, has no chat beside its call', async () => {
+  for (const chat of [null, undefined]) {
+    const env = await open({
+      search: '?course=csa',
+      routes: spring({ 'POST /api/calls': answer(200, { ...ROOM, contextType: 'COURSE', contextKey: 'CSA', title: 'CSA', chat }) }),
+    });
+    assert.equal(env.embed.mounts.length, 0);
+    assert.equal(hook(env.root, 'chat'), null);
+  }
 });
 
 test('destroyStopsTracksAndListeners', async () => {

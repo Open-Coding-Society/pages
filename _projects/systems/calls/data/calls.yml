@@ -100,3 +100,16 @@ text:
   # the line shown while a call is on there.
   call: Call
   live_call: "A call is on with {count} in it."
+
+  # The lines Spring writes into a chat when its call starts and ends, drawn by js/call-notes.js.
+  # {time} is the time of day, {duration} one of the duration_ texts, {people} the names, each
+  # with record_role when they have a role label, and record_more when Spring left some out.
+  record_started: "{name} started a call at {time}."
+  record_started_untimed: "{name} started a call."
+  record_ended: "The call ended at {time}, after {duration}."
+  record_people: "In it: {people}."
+  record_role: "{name} ({roles})"
+  record_more: "{people} and {count} more"
+  duration_short: less than a minute
+  duration_minutes: "{minutes} min"
+  duration_hours: "{hours} h {minutes} min"
