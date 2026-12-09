@@ -611,6 +611,23 @@ test('a call\'s record shows nothing where no notes are given, and a message men
   assert.equal(bodyOf(element, 'm2').textContent, `see ${CALL}`);
 });
 
+test('a day whose only message is a call\'s record that shows nothing gets no day line', () => {
+  const { element, log } = makeLog();
+  log.append(message('m1', 'hello', { sentAt: '2026-12-01T18:00:00Z' }), false);
+  log.append(message('m2', CALL, { sentAt: '2026-12-02T18:00:00Z' }), false);
+  assert.equal(element.querySelectorAll('.chat-day').length, 1);
+  log.append(message('m3', 'next day', { sentAt: '2026-12-02T18:05:00Z' }), false);
+  assert.equal(element.querySelectorAll('.chat-day').length, 2, 'the next message shown that day gets it');
+});
+
+test('a call\'s record that shows nothing doesn\'t split one person\'s run of messages', () => {
+  const { element, log } = makeLog();
+  log.append(message('m1', 'one', { sentAt: '2026-12-01T18:00:00Z' }), false);
+  log.append(message('m2', CALL, { sentAt: '2026-12-01T18:01:00Z' }), false);
+  log.append(message('m3', 'two', { sentAt: '2026-12-01T18:02:00Z' }), false);
+  assert.equal(rowOf(element, 'm3').classList.contains('is-continued'), true);
+});
+
 test('a record the notes can\'t draw, or a hook that fails, still shows no marker', t => {
   const warn = t.mock.method(console, 'warn', () => {});
   const { element, log } = makeLog({ notes: { draw() { throw new Error('boom'); } } });

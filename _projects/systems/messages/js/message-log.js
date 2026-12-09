@@ -598,11 +598,11 @@ export function createMessageLog(element, {
   }
 
   // A note is one line, like a pin's, with no buttons. A call's record that no notes drew is
-  // kept but not shown.
+  // kept but not shown, so the messages around it still group.
   function appendNote(message, parts, isSelf) {
-    lastRow = null;
     messages.set(message.key, { ...messages.get(message.key), isSelf, note: true });
     if (!parts) return;
+    lastRow = null;
     const row = document.createElement('div');
     row.className = 'chat-note';
     row.dataset.key = message.key;
@@ -723,9 +723,15 @@ export function createMessageLog(element, {
       return;
     }
 
+    // An edited message is never a pin (Conversation.currentPins), so it draws as text.
+    const pin = message.deleted || message.edited ? null : Conversation.extractPinMarker(stored.body);
+    const noteParts = pin?.action || message.deleted ? null : drawNote(stored, isSelf);
+    // A call's record that no notes drew shows nothing, so it adds no day line either.
+    const hidden = !pin?.action && !noteParts && !message.deleted && Conversation.isCallRecord(stored.body);
+
     const sentAt = message.sentAt ? new Date(message.sentAt) : null;
     const when = sentAt && !Number.isNaN(sentAt.getTime()) ? sentAt : null;
-    if (when && dayKey(when) !== lastDay) {
+    if (when && !hidden && dayKey(when) !== lastDay) {
       lastRow = null;
       lastDay = dayKey(when);
       const divider = document.createElement('div');
@@ -735,8 +741,6 @@ export function createMessageLog(element, {
       element.appendChild(divider);
     }
 
-    // An edited message is never a pin (Conversation.currentPins), so it draws as text.
-    const pin = message.deleted || message.edited ? null : Conversation.extractPinMarker(stored.body);
     if (pin?.action) {
       appendPinNote(message, pin, isSelf);
       refreshPins();
@@ -744,8 +748,7 @@ export function createMessageLog(element, {
       onChange();
       return;
     }
-    const noteParts = message.deleted ? null : drawNote(stored, isSelf);
-    if (noteParts || (!message.deleted && Conversation.isCallRecord(stored.body))) {
+    if (noteParts || hidden) {
       appendNote(message, noteParts, isSelf);
       if (stickToBottom) element.scrollTop = element.scrollHeight;
       onChange();
