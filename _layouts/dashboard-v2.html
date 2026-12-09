@@ -26,7 +26,7 @@ active_tab: dashboard
 
         <!-- tab content container -->
         <div id="tab-content-container" class="ocs__tabs-panels">
-            <!-- Admin Evaluation UI (hidden by default, shown only for admins) -->
+            <!-- Admin Evaluation UI (hidden by default, shown only for teachers and admins) -->
             <div id="admin-only" style="display:none;">
                 <div id="admin-evaluation" class="ocs__tabs-panel ocs__dashboard-tab-content">
                     <h2 class="ocs__section-title">Admin: Search &amp; Evaluate Users</h2>
@@ -49,7 +49,7 @@ active_tab: dashboard
                     Admin Evaluation logic is defined in the script at the bottom
                     of this file (see "Admin Evaluation Module"). It exposes
                     window.adminFetchPeople(), which the DOMContentLoaded handler
-                    calls after confirming the user is an admin.
+                    calls after confirming the user is a teacher or admin.
                 -->
                 </div>
             </div>
@@ -373,7 +373,7 @@ active_tab: dashboard
 
 <!-- Your GitHub analytics JS integrated -->
 <script type="module">
-    import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
+    import { javaURI, fetchOptions, springEnabled } from '{{ site.baseurl }}/assets/js/api/config.js';
 
     // Initialize dashboard on DOM ready
     // Tab switcher with the sliding underline: tab-X shows #tab-content-X
@@ -406,17 +406,20 @@ active_tab: dashboard
 
     document.addEventListener('DOMContentLoaded', async () => {
         setUnderline(document.querySelector(".tab-btn.active"));
-        // Check admin status and gate UI
+        // Teachers and admins get the evaluation panel. Same check as /submissions: Spring's
+        // user-info says isAdmin for ROLE_ADMIN or ROLE_TEACHER. Flask-only sites don't ask Spring.
         try {
-            const userRes = await fetch(`${javaURI}/api/user/info`, fetchOptions);
-            if (userRes.ok) {
+            const userRes = springEnabled
+                ? await fetch(`${javaURI}/api/assignment-submission-view/user-info`, fetchOptions)
+                : null;
+            if (userRes?.ok) {
                 // Guard: make sure the response is actually JSON before parsing
                 const contentType = userRes.headers.get('content-type') || '';
                 if (!contentType.includes('application/json')) {
                     console.warn('Admin check: expected JSON but got', contentType);
                 } else {
                     const user = await userRes.json();
-                    const isAdmin = user?.role === "admin";
+                    const isAdmin = user?.isAdmin === true;
                     if (isAdmin) {
                         document.getElementById("admin-only").style.display = "block";
                         // Trigger admin evaluation fetch
@@ -695,7 +698,7 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
 
     // ── Expose globally ─────────────────────────────────────────
     // The DOMContentLoaded handler in the dashboard init script
-    // calls window.adminFetchPeople() after confirming admin role.
+    // calls window.adminFetchPeople() after confirming a teacher or admin.
     window.adminFetchPeople = fetchPeople;
 })();
 </script>
