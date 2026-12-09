@@ -143,16 +143,10 @@ initQuickAccess();
         <label for="topic-id" class="ocs__label">Topic</label>
         <input id="topic-id" name="topicId" type="text" class="ocs__input microblog-topic-input" readonly>
       </div>
-<<<<<<< HEAD:_includes/microblog_foundation.html
-      <div class="microblog-form-group">
-        <label for="content" class="microblog-form-label"><span id="content-label-text">Content</span> <span class="required">*</span></label>
-        <textarea id="content" name="content" maxlength="280" aria-describedby="microblog-content-count" required></textarea>
-        <small id="microblog-content-count" class="microblog-character-count" aria-live="polite">0 / 280 characters</small>
-=======
       <div class="ocs__field">
         <label for="content" class="ocs__label"><span id="content-label-text">Content</span> <span class="required">*</span></label>
-        <textarea class="ocs__input" id="content" name="content" required></textarea>
->>>>>>> 516f2cd4b0597f492c49314292a42022e03e3fe3:_projects/systems/microblog/navigation/microblog_foundation.html
+        <textarea class="ocs__input" id="content" name="content" maxlength="280" aria-describedby="microblog-content-count" required></textarea>
+        <small id="microblog-content-count" class="microblog-character-count" aria-live="polite">0 / 280 characters</small>
       </div>
       <!-- Survey builder: new posts only (votes point at choices by position, so
            choices can't change once people vote) -->
@@ -217,15 +211,9 @@ initQuickAccess();
 <!--JavaScript Logic for MicroBlog -->
 <script type="module">
 // Imports for APIs used on this page
-<<<<<<< HEAD:_includes/microblog_foundation.html
-import { fetchPosts, createPost, updatePost, deletePost, createReply, fetchReplies, fetchCurrentUser, setPostResolved, setReplyResolved, isStatusMarker, getResolution, getReplyResolution, normalizeAuthorUids, postChannel, matchesViewFilter, matchesSearch, normalizeSurveyOptions, getSurveyResults, voteInSurvey, SURVEY_LIMITS } from '/assets/js/api/microblog.js';
-import { markMicroblogSeen } from '/assets/js/api/microblog-notifications.js';
-import { buildReviewUrl, POST_LIMIT } from '/assets/js/api/microblog-review.js';
-=======
 import { fetchPosts, createPost, updatePost, deletePost, createReply, fetchReplies, fetchCurrentUser, setPostResolved, setReplyResolved, isStatusMarker, getResolution, getReplyResolution, normalizeAuthorUids, postChannel, matchesViewFilter, matchesSearch, normalizeSurveyOptions, getSurveyResults, voteInSurvey, SURVEY_LIMITS } from '{{ site.baseurl }}/assets/js/projects/microblog/microblog.js';
 import { markMicroblogSeen } from '{{ site.baseurl }}/assets/js/projects/microblog/microblog-notifications.js';
-import { buildReviewUrl, topicWithParam } from '{{ site.baseurl }}/assets/js/projects/microblog/microblog-review.js';
->>>>>>> 516f2cd4b0597f492c49314292a42022e03e3fe3:_projects/systems/microblog/navigation/microblog_foundation.html
+import { buildReviewUrl, POST_LIMIT, topicWithParam } from '{{ site.baseurl }}/assets/js/projects/microblog/microblog-review.js';
 
 // Default Key for New MicroBlog Posts. A page can split its posts per item with
 // `microblog_topic_param`: the named query parameter becomes a topic subpath

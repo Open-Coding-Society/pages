@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
 const html = await readFile(new URL('../_projects/systems/microblog/navigation/microblog_foundation.html', import.meta.url), 'utf8');
+const scss = await readFile(new URL('../_projects/systems/microblog/sass/microblog.scss', import.meta.url), 'utf8');
 
 test('Microblog is registered for development builds', async () => {
     const registry = await readFile(new URL('../_projects/.makeprojects', import.meta.url), 'utf8');
@@ -233,9 +234,14 @@ test('microblog posts longer than the API limit are rejected before sending', as
 });
 
 test('the post editor shows a live counter matching the API character limit', () => {
-    assert.match(html, /id="content" name="content" maxlength="280" aria-describedby="microblog-content-count"/);
+    assert.match(html, /<div class="ocs__field">\s*<label for="content" class="ocs__label">[\s\S]*?<textarea class="ocs__input" id="content" name="content" maxlength="280" aria-describedby="microblog-content-count" required><\/textarea>\s*<small id="microblog-content-count" class="microblog-character-count" aria-live="polite">0 \/ 280 characters<\/small>/);
     assert.match(html, /id="microblog-content-count"[^>]*>0 \/ 280 characters/);
     assert.match(html, /postContentCount\.textContent = `\$\{length\} \/ \$\{POST_LIMIT\} characters`/);
+});
+
+test('Microblog source files contain no merge markers', () => {
+    assert.doesNotMatch(html, /^(<<<<<<<|=======|>>>>>>>)/m);
+    assert.doesNotMatch(scss, /^(<<<<<<<|=======|>>>>>>>)/m);
 });
 
 test('surveyHtml escapes survey choices and the post id before they join the markup', () => {

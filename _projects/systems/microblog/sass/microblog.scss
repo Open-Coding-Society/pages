@@ -1,107 +1,11 @@
-<<<<<<< HEAD:_sass/open-coding/microblog.scss
-/* Microblog form group and label */
-.microblog-form-group {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.microblog-character-count {
-  margin-top: 0.25rem;
-  color: #cbd5e1;
-  font-size: 0.8rem;
-  text-align: right;
+.microblog-modal {
+  z-index: 1200;
 }
 
 .microblog-character-count.is-over-limit {
-  color: #fca5a5;
-}
-
-.microblog-form-label {
-  font-size: 1rem;
-  font-weight: 500;
-  color: #f1f5f9;
-  margin-bottom: 0.25rem;
-}
-
-.microblog-form-label .required {
-  color: #ef4444;
-}
-
-
-/* Modal overlay background: dark semi-transparent */
-#microblog-modal,
-#microblog-qr-modal,
-#reply-modal {
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 1200;
-}
-
-#microblog-modal,
-#microblog-qr-modal,
-#reply-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 1200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
-  transition: opacity 0.2s;
-}
-
-#microblog-modal.hidden,
-#microblog-qr-modal.hidden,
-#reply-modal.hidden {
-  display: none;
-}
-
-/* Modal Panel: matches microblog panel pattern */
-.microblog-modal-panel {
-  background: var(--green-bg);
-  color: var(--white);
-  border-radius: 0.5rem;
-  box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
-  width: 100%;
-  max-width: 32rem;
-  margin: 0 0.5rem;
-  padding: 1.5rem;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-}
-
-.microblog-modal-content {
-  /* Remove background and color, handled by .microblog-modal-panel */
-  width: 100%;
-  padding: 0;
-  background: none;
-  color: inherit;
-}
-
-.microblog-modal-close {
-  background: none;
-  border: none;
-  color: #e5e7eb;
-  font-size: 2rem;
-  cursor: pointer;
-  transition: color 0.2s;
-  margin-right: 0.5rem;
-}
-
-.microblog-modal-close:hover {
-  color: #fff;
-}
-
-.microblog-modal-title {
-  font-size: 1.3rem;
+  color: var(--pref-accent-color);
   font-weight: 700;
-  margin-bottom: 0;
 }
-=======
-.microblog-modal.ocs__modal { z-index: 1200; }
-.microblog-modal.ocs__modal.hidden { display: none; }
->>>>>>> 516f2cd4b0597f492c49314292a42022e03e3fe3:_projects/systems/microblog/sass/microblog.scss
 
 .microblog-form {
   display: flex;
@@ -233,11 +137,11 @@
     box-shadow: $shadow-sm;
   }
 
-  .microblog-modal.ocs__modal {
+  .microblog-modal {
     padding: 4rem 1rem 1rem;
   }
 
-  .microblog-modal-panel.ocs__modal-card {
+  .microblog-modal-panel {
     max-height: calc(100vh - 5rem);
   }
 }
@@ -537,16 +441,6 @@
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-/* Create / reply modals */
-.microblog-modal-title.ocs__modal-title {
-  font-size: 1.2rem;
-  font-weight: 700;
-}
-
-.microblog-modal-panel .microblog-form {
-  margin-top: 1rem;
 }
 
 .microblog-survey-toggle { gap: 0.35rem; }
