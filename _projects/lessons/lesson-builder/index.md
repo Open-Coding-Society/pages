@@ -21,6 +21,14 @@ Start from a template. Each one is a short working lesson, so you can see every 
       <a class="ocs__btn pill" href="https://github.com/{{ site.github_username }}/{{ site.github_repo }}/blob/main/_projects/lessons/lesson-builder/notebooks/2026-12-01-template-javascript-lesson.ipynb">Notebook</a>
     </div>
   </div>
+  <div class="ocs__grid-cell">
+    <h3>Frontend lesson</h3>
+    <p>HTML runners built from <code>ocs__</code> classes instead of CSS: the same classes the UI Builder uses. Turned in as one Gist. Use it for About pages, layouts and OCS Sass.</p>
+    <div class="ocs__links">
+      <a class="ocs__btn pill accent fill" href="{{ site.baseurl }}/lesson-builder/templates/frontend/">Preview</a>
+      <a class="ocs__btn pill" href="https://github.com/{{ site.github_username }}/{{ site.github_repo }}/blob/main/_projects/lessons/lesson-builder/notebooks/2026-12-01-template-frontend-lesson.ipynb">Notebook</a>
+    </div>
+  </div>
 </div>
 
 ## Make a lesson from a template
@@ -108,13 +116,23 @@ A lesson becomes an assignment when its front matter has `assignment: true`. Mer
 
 `assignment_submission_type` decides what students turn in:
 
-- **`code`**: students click **➕ Add to submission** on the runners they want graded (code, HTML, MCQ and reflection runners), then **Submit Code**. The runners are saved as one Gist, and the AI grader reads the Gist. The JavaScript template uses this.
+- **`code`**: students click **➕ Add to submission** on the runners they want graded (code, HTML, MCQ and reflection runners), then **Submit Code**. The runners are saved as one Gist, and the AI grader reads the Gist. The JavaScript and frontend templates use this.
 - **`link`**: students paste a link. The AI grader only reads a **GitHub file link** (`https://github.com/you/repo/blob/main/file.js`) or a **GitHub issue link**. A github.io page link is not graded, so everything graded goes in that one file. An issue link is a good way to grade planning work: students write their plan as an issue and submit its link.
 
 The grader also reads the lesson page itself:
 
 - **Weighted hacks.** A heading worded `Hack #1 (Weight: 20%)` gives that hack its weight, and the grader scores it against the instructions right under the heading (the first 600 characters). It needs at least two weighted hacks. Keep the headings the templates use, and keep each set of instructions short and checkable.
 - **The rubric.** The backend writes each assignment's rubric from the lesson page. Until it has one, the grader uses a default rubric and regrades later. A clear objective, grading plan and hack instructions make a better rubric.
+
+## Styling: OCS Sass elements, not page CSS
+
+Plain CSS styles one page: its colors and sizes are written into that page. OCS Sass styles a type of thing once for the whole site, such as a card, a grid or a button, and every page reuses it by class name. The `ocs__` classes read the reader's saved theme, so a page built from them still reads well under Midnight or Light. Colors written into a page stay the same, and can become unreadable.
+
+- **Compose existing elements.** `ocs__card`, `ocs__grid`, `ocs__links`, `ocs__btn`, `ocs__table`, `ocs__callout`.
+- **No styles in a lesson.** No `<style>` block, no `style="..."` attribute, no colors written as `#hex`, `rgb()`, `white` or `black`, and no new class names. The only CSS in the frontend template is the "before" code that students rewrite.
+- **New Sass goes in a shared element.** When no class does the job, add or extend an element under `_sass/open-coding/elements/`, built from the mixins in `_sass/open-coding/mixins/` and named by type (a `grid`, not a `grades-grid`), so any page can use it. That is its own PR, never part of a lesson.
+
+Learn the classes in the [SASS Reference]({{ site.baseurl }}/navigation/sass/) and the lesson [Designing SASS Utilities and Runners like Tailwind]({{ site.baseurl }}/csa/unit_03/sass-utilities-runners). The [UI Builder]({{ site.baseurl }}/ui-builder/) builds whole pages from these classes.
 
 ## Before you open a PR
 
