@@ -1,0 +1,56 @@
+# Data for the OCS Education capstone page.
+# Read by _projects/systems/capstone/posts/2026-2027/2026-12-09-ocs-education.md. Edit here to change the
+# intro, themes, workstreams or their status. The page uses only the shared ocs__ grammar
+# (_sass/open-coding/elements), so there is no page-specific CSS.
+Title: "OCS Education"
+Tagline: "Making OCS lessons and tools engaging: Socratic, gamified and AI-infused."
+Description: "OCS already has courses, builders and standards. This project makes them engaging. We explore Socratic education, gamification, AI grading, communication and help across the OCS lessons and builders, working from Mr. Mortensen's list of ideas. The VR work for CSP Unit 4 has its own page."
+Team: ["Yash P"]
+
+# The themes to explore across every workstream
+Themes: ["Socratic education", "Gamification", "AI grading", "Communication", "Help"]
+
+# The workstreams. status: started, exists, prototype or idea. links are existing OCS pages.
+Workstreams:
+  - name: "CSA Anatomy of a Class"
+    status: "exists"
+    problem: "This is in the APCSA material but lacks engagement."
+    goal: "Turn the lesson into something students do, not just read: Socratic questions and small challenges about how a class is put together."
+  - name: "OCS UI Builder and Game Builder"
+    status: "exists"
+    problem: "These tools exist but lack templates and have hiccups."
+    goal: "Add starter templates and fix the rough spots, so a student can make something good in their first session."
+    links:
+      - label: "UI Builder"
+        url: "/ui-builder/"
+      - label: "Game Builder"
+        url: "/gamebuilder/v2/"
+  - name: "OCS Lesson Builder"
+    status: "exists"
+    problem: "We have standards, but lessons built with them are not engaging, such as Socratic or AI-infused."
+    goal: "Give the Lesson Builder Socratic and AI-infused patterns, so every lesson made with it asks students to think."
+    links:
+      - label: "Lesson Builder"
+        url: "/lesson-builder/"
+  - name: "OCS Home page and a Builder menu"
+    status: "idea"
+    problem: "OCS has no front door for its builders or for Socratic education."
+    goal: "A new home page and a top-level Builder menu: make OCS a web design standard, give builders a building center, and give a Socratic education center to groups like Qikr."
+  - name: "Identity Forge, Toolchain Trail and Wayfinding World"
+    status: "prototype"
+    problem: "Some work is done, but the prototypes are incomplete."
+    goal: "The greater vision that the work above leads into, and a Master's thesis or beyond. Wayfinding includes student teaching."
+    links:
+      - label: "Onboarding"
+        url: "/onboarding/"
+      - label: "Toolchain Trail"
+        url: "/capstone/toolchain-trail/"
+      - label: "Wayfinding"
+        url: "/capstone/wayfinding/"
+
+# Related work that lives on another page
+Related:
+  - label: "CSP Unit 4, Systems and Networks (OCS VR)"
+    url: "/capstone/ocsvr/"
+  - label: "OCS VR Projects"
+    url: "/capstone/ocs-vr-projects/"

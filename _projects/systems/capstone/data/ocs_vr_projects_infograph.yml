@@ -1,0 +1,32 @@
+# Data for the OCS VR Projects overview page.
+# Read by _projects/systems/capstone/posts/2026-2027/2026-12-09-ocs-vr-projects.md. Edit here to change the
+# intro, team, projects or their status. The page uses only the shared ocs__ grammar
+# (_sass/open-coding/elements), so there is no page-specific CSS.
+Title: "OCS VR Projects"
+Tagline: "One VR team, three projects: OCS Education VR, QIKR AI and ODIN Diagnostics."
+Description: "This page collects the work of the OCS VR team. We build VR training for OCS courses, bring Qikr's AI into OCS learning, and build the website for ODIN Diagnostics, a company that makes an eye-tracking headset. Each project has its own page with its plan and progress."
+Team: ["Yash P"]
+
+# The projects. status: active, planned or done. page is the project's own Capstone page, if it has one.
+Projects:
+  - name: "OCS Education VR"
+    status: "active"
+    summary: "AP CSP Unit 4 (Computer Systems and Networks) as VR missions for the Meta Quest: build a computer, then build a network. Each mission's score is saved to a Flask backend."
+    stack: ["Godot 4", "OpenXR", "Meta Quest", "Flask"]
+    page: "/capstone/ocsvr/"
+    extras:
+      - label: "My progress"
+        url: "/capstone/ocsvr/progress/"
+      - label: "PC Build Checker"
+        url: "/capstone/ocsvr/pc-builder/"
+      - label: "Route Finder"
+        url: "/capstone/ocsvr/route-finder/"
+  - name: "QIKR AI"
+    status: "planned"
+    summary: "Bringing Qikr's AI features into OCS learning, so students get Socratic, question-led help in lessons instead of answers."
+    stack: ["AI", "Flask", "Spring"]
+  - name: "ODIN Diagnostics"
+    status: "active"
+    summary: "The website for ODIN Diagnostics, makers of an eye-tracking concussion assessment headset. Built on the OCS Pages template, with every page's content served by Flask."
+    stack: ["Jekyll", "SASS", "Flask", "SQLAlchemy"]
+    page: "/capstone/odin/"
