@@ -4,7 +4,7 @@ layout: post
 title: OCS VR, PC Build Checker
 description: Pick a CPU, motherboard, RAM, graphics card, storage and power supply, and the Flask API checks that the parts work together.
 permalink: /capstone/ocsvr/pc-builder/
-year: "2026-2027"
+school_year: "2026-2027"
 ---
 
 <!-- This code was generated using Claude (Anthropic). -->
