@@ -7,3 +7,5 @@ import '../_projects/systems/calls/tests/call_entry.test.mjs';
 import '../_projects/systems/calls/tests/call_link.test.mjs';
 import '../_projects/systems/calls/tests/module_classes.test.mjs';
 import '../_projects/systems/calls/tests/system.test.mjs';
+import '../_projects/systems/calls/tests/call_record.test.mjs';
+import '../_projects/systems/calls/tests/call_notes.test.mjs';
