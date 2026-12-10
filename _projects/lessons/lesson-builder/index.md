@@ -10,7 +10,16 @@ date: 2026-12-01
 
 Lesson Building is the next step after Wayfinding and tool setup. You write a lesson as a Jupyter notebook, and the site turns its marked cells into runners: code that runs on the page, an MCQ, a reflection box or a game. A lesson built this way can be graded by the AI grader, because students turn in their runners or a link that it can read.
 
-Start from a template. Each one is a short working lesson, so you can see every part run before you replace it with your own topic.
+The fastest way to start is the form. Fill in your lesson and it writes the notebook for you: front matter, runner markers, weighted hack headings and every part below. Each example asks students to predict before they run, popcorn hacks come in Beginner, Intermediate and Advanced, and checks beside the form catch what would break the page or the AI grader before you download.
+
+<div class="ocs__callout">
+  <p><strong>New lesson form.</strong> Pick Java, Python or JavaScript, fill in the parts, and download a notebook that is ready for your lesson folder. Open the sample, a predict-first Anatomy of a Class, to see a finished one.</p>
+  <div class="ocs__links">
+    <a class="ocs__btn pill accent fill" href="{{ site.baseurl }}/lesson-builder/new/">Build a lesson</a>
+  </div>
+</div>
+
+Or start from a template. Each one is a short working lesson, so you can see every part run before you replace it with your own topic.
 
 <div class="ocs__grid ocs__grid--standard cols-3">
   <div class="ocs__grid-cell">
