@@ -471,6 +471,7 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
     let people = [];            // All fetched people
     let currentPerson = null;   // Person whose modal is open
     let hasExistingEval = false; // Whether an admin eval already exists for currentPerson
+    let lastOpened = 0;         // Counts card clicks, so answers for an earlier click are dropped
 
     // ── Slider field definitions ────────────────────────────────
     // Each object maps a snake_case key (used on sliders) to a
@@ -563,6 +564,9 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
     // from the backend, then renders sliders pre-filled with those
     // values.
     async function openEvalModal(person) {
+        // A teacher can click another card before this card's answers arrive. Only the last
+        // click fills the modal, so one person's scores never show (or save) under another name.
+        const opened = ++lastOpened;
         currentPerson = person;
         hasExistingEval = false;
         modalTitle.innerHTML = `Evaluate: <span></span> <span class="text-sm text-neutral-400 font-normal"></span>`;
@@ -571,13 +575,14 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
 
         // --- Fetch existing admin evaluation (if any) ---
         let evalData = null;
+        let evalExists = false;
         try {
             const res = await fetch(`${javaURI}/api/admin-evaluation/get/${person.id}`, fetchOptions);
             if (res.ok) {
                 const json = await res.json();
                 if (json && typeof json === 'object' && json.evaluation) {
                     evalData = json.evaluation;
-                    hasExistingEval = true;
+                    evalExists = true;
                 }
             }
         } catch (e) {
@@ -595,6 +600,9 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
         } catch (e) {
             console.error("Error fetching student eval", e);
         }
+
+        if (opened !== lastOpened) return; // another card was clicked while these answers loaded
+        hasExistingEval = evalExists;
 
         // Show a small status line under the title
         if (!studentEvalData) {
