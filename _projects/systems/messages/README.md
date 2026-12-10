@@ -104,8 +104,8 @@ import them by name, like the UI Builder's chat block with `mountGroupChat`.
   `POST /api/dm/conversations/{id}/typing` or `POST /api/groups/chat/{id}/typing` (Spring
   names the sender from the session, and sends at most one every 2 s), and emptying the box,
   sending, five idle seconds or leaving posts `DELETE` on the same route. Others see
-  "Grace is typing…", "Grace and Alan are typing…" or "Several people are typing…" in the
-  composer's bottom margin, so nothing below moves. A DM's frames come on
+  "Grace is typing…", "Grace and Alan are typing…" or "Several people are typing…" in a small
+  line floating just above the composer, so nothing moves. A DM's frames come on
   `/topic/dm/{id}/status` (`typing`, `stopped-typing`), a group's on its own topic
   (`typingStartServer`, `typingStopServer`). A name goes away when that person's message
   arrives, or after 6 s with no new frame. Guest mode, read-only panes and a conversation

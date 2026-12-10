@@ -87,6 +87,13 @@ export class EventViewer {
         removeClasses: ['microblog-fab', 'microblog-fab-top', 'fill', 'pill'],
       });
     }
+    // The Help Desk's Help button (Course Viewer toolbar) follows Microblog into this bar: the viewer hides that toolbar.
+    const help = this.document.querySelector('[data-help-desk-open]');
+    if (help) {
+      this.toolbar.mountViewerAction(this.bar.querySelector('[data-viewer-actions]'), help, {
+        removeClasses: ['document-reader__help', 'microblog-fab', 'help-desk-fab', 'fill', 'pill'],
+      });
+    }
     return this;
   }
 

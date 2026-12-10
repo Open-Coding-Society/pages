@@ -42,6 +42,18 @@
   max-width: 48rem;
 }
 
+dialog.ocs__modal-card {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: calc(100% - 2rem);
+  color: var(--pref-text-color);
+
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+  }
+}
+
 .ocs__card.ocs__modal-card {
   margin-bottom: 0;
 }

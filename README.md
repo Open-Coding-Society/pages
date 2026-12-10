@@ -173,10 +173,16 @@ git merge upstream/main --allow-unrelated-histories -X theirs # destructive reso
 # resolve conflicts, for instance VSCode will have them in Version Control secton with Continue button 
 ```
 
-#### Windows WSL and/or Ubuntu or Kali Users
+#### Windows WSL and/or Ubuntu, Kali, or Mint Users
 
-- Execute the script: `./scripts/activate_ubuntu.sh` or `./scripts/activate_kali.sh`
+- Execute the script: `./scripts/activate_ubuntu.sh`
 - Then run `./scripts/verifyTools.sh` to confirm your setup.
+
+On Ubuntu, the setup script refreshes APT's package index and installs
+`libssl-dev` and `pkg-config` before building Ruby gems. If an OpenSSL gem
+install fails on an existing setup, update the checkout, rerun
+`./scripts/activate_ubuntu.sh`, and then rerun `./scripts/venv.sh`. If it
+still fails, inspect the `gem_make.out` path printed by Bundler.
 
 #### macOS Users
 

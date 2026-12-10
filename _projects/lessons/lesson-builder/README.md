@@ -7,10 +7,44 @@ This is the Lesson Building step that follows Wayfinding.
 
 - `index.md` is the guide, published at `/lesson-builder/`. It covers the parts of a lesson,
   the runner markers, the `code` and `link` submission types, the AI grader's weighted hacks,
-  and a pre-PR checklist.
-- `notebooks/` holds the template. Each is a short working lesson, published as a preview:
+  OCS Sass styling, and a pre-PR checklist.
+- `notebooks/` holds the two templates. Each is a short working lesson, published as a preview:
   - `2026-12-01-template-javascript-lesson.ipynb` at `/lesson-builder/templates/javascript/`:
     code runners, an MCQ, a homework hack with PASS checks and a reflection, turned in as one Gist.
+  - `2026-12-01-template-frontend-lesson.ipynb` at `/lesson-builder/templates/frontend/`:
+    HTML runners built from `ocs__` classes, turned in as one Gist.
+
+## The lesson form (`/lesson-builder/new/`)
+
+`pages/new.html` is a form that writes a lesson notebook. It is OCS grammar only (no page
+stylesheet), and it keeps everything in the browser: the draft in `localStorage`, the notebook as
+a download.
+
+- `js/lesson-spec.js`: the lesson spec the form edits (defaults, starter code per language,
+  permalink and language switching). Pure.
+- `js/lesson-notebook.js`: spec to notebook. Writes the front matter, the runner markers the
+  converter reads, `Hack #N (Weight: N%)` headings for weighted hacks only, and the spec itself in
+  `metadata.lesson_builder`, so the form can reopen the notebook. Pure.
+- `js/lesson-checks.js`: what the form shows beside the lesson. Errors (the notebook would break
+  or grade wrong) disable the download; tips coach the lesson (an opening question, predict-first
+  examples, three ideas, a tech talk under 120 words). Pure.
+- `js/lesson-sample.js`: a finished sample, a predict-first Anatomy of a Class, that passes every check.
+- `js/lesson-form.js`: binds the page to those modules.
+
+Things the checks guard against:
+
+- The converter writes front matter back as `key: value` without quotes, so a title, description
+  or author with `: `, `#` or a leading YAML character would break the published page.
+- A `|` in runner text starts the runner's options, and `-->` ends a comment marker.
+- The Java runner starts at `public class Main` and refuses words such as File, Thread and sleep,
+  even in comments.
+- The AI grader needs at least two weighted hacks, weights that add to 100, and reads the first
+  600 characters of each hack's instructions.
+
+Tests: `node --test _projects/lessons/lesson-builder/tests/*.test.mjs`, and
+`venv/bin/python -m unittest tests.test_lesson_builder_notebook`, which runs the sample's notebook
+(`tests/fixtures/lesson-builder/anatomy-of-a-class.ipynb`) through the real converter. After a
+deliberate change to the notebook, rewrite the fixture with `UPDATE_FIXTURES=1` on the node test.
 
 ## Why the templates stay out of catalogs and assignments
 

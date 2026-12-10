@@ -349,7 +349,7 @@ test('live updates follow the Help Desk topic and reload once per burst', async 
 test('a lesson’s parts come from its headings, and its course from the Course Viewer', () => {
   installFakeDom();
   const main = document.createElement('div');
-  ['Popcorn Hack 1', 'Homework'].forEach(text => {
+  ['Loops', 'Popcorn Hack 1', 'Homework'].forEach(text => {
     const heading = document.createElement('h2');
     heading.textContent = text;
     main.append(heading);
@@ -384,8 +384,66 @@ test('a visitor who isn’t signed in is asked to sign in, and nothing else is f
   });
   assert.equal(me, null);
   dialog.open();
+  await settle();
   const link = document.body.querySelector('.help-desk__signin').querySelector('a');
   assert.equal(link.href, '/pages/login');
   assert.deepEqual(urls, ['https://spring.example/api/person/get']);
   assert.equal(count.hidden, true);
+});
+
+test('the Help button opens the dialog at once, before the sign-in check is back', async () => {
+  installFakeDom();
+  globalThis.window.addEventListener = () => {};
+  const button = document.createElement('button');
+  document.body.append(button);
+  let answer;
+  const pending = HelpDeskStart.lessonButton(button, {
+    javaURI: 'https://spring.example', fetchOptions: {},
+    fetchImpl: () => new Promise(resolve => { answer = resolve; }),
+  });
+  button.dispatchEvent(fakeEvent('click'));
+  const modal = document.body.querySelector('.help-desk-modal');
+  assert.ok(!modal.classList.contains('hidden'), 'the dialog shows while Spring is still answering');
+  assert.ok(modal.querySelector('.ocs__loading'), 'with a loading line');
+
+  answer({ ok: false, status: 401, text: async () => '' });
+  await pending;
+  await settle();
+  assert.ok(modal.querySelector('.help-desk__signin'));
+});
+
+test('a server without the Help Desk is named in words, not as HTTP 404', async () => {
+  const api = new HelpDeskApi({
+    javaURI: 'https://spring.example',
+    fetchImpl: async () => ({ ok: false, status: 404, text: async () => JSON.stringify({ status: 404, error: 'Not Found', path: '/api/help-desk/requests' }) }),
+  });
+  const error = await api.board().catch(caught => caught);
+  assert.equal(error.reason, 'unavailable');
+  assert.equal(error.message, HelpDeskApi.UNAVAILABLE);
+
+  const missing = new HelpDeskApi({
+    javaURI: 'https://spring.example',
+    fetchImpl: async () => ({ ok: false, status: 404, text: async () => JSON.stringify({ error: 'No such help request.' }) }),
+  });
+  assert.equal((await missing.resolve('gone').catch(caught => caught)).message, 'No such help request.');
+});
+
+test('live updates wait for a socket that loads on demand, and live without one that fails', async () => {
+  const followed = [];
+  const socket = { connect: async () => true, follow: topic => followed.push(topic), disconnect() {} };
+  assert.equal(await new HelpDeskLive({ socket: Promise.resolve(socket), onChange() {} }).start(), true);
+  assert.deepEqual(followed, ['/topic/help-desk']);
+  const broken = new HelpDeskLive({ socket: Promise.reject(new Error('no chat-socket.js')), onChange() {} });
+  assert.equal(await broken.start(), false);
+  broken.stop();
+});
+
+test('the client calls fetch the way the browser requires, not as its own method', async () => {
+  // The browser's fetch throws "Illegal invocation" unless `this` is the window.
+  function strictFetch() {
+    if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+    return Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify({ uid: 'alan', name: 'Alan Turing' }) });
+  }
+  const api = new HelpDeskApi({ javaURI: 'https://spring.example', fetchImpl: strictFetch });
+  assert.equal((await api.me()).uid, 'alan');
 });

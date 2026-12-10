@@ -15,7 +15,8 @@ export class HelpDeskLive {
 
   /**
    * @param {object} options
-   * @param {{connect: Function, follow: Function, disconnect: Function}|null} options.socket
+   * @param {{connect: Function, follow: Function, disconnect: Function}|Promise|null} options.socket the socket, or
+   *   a promise of it (the page loads Messages' chat-socket.js only when the Help Desk opens)
    * @param {Function} options.onChange called after frames arrive
    * @param {Function} [options.setTimer]
    * @param {Function} [options.clearTimer]
@@ -29,12 +30,14 @@ export class HelpDeskLive {
 
   /** Connects and follows the topic. Resolves whether it is live; offline, the page still works. */
   async start() {
-    if (!this.#socket) return false;
     let connected = false;
     try {
+      this.#socket = await this.#socket;
+      if (!this.#socket) return false;
       connected = await this.#socket.connect();
     } catch (error) {
       console.debug('Help Desk: live updates are off', error);
+      this.#socket = null;
     }
     if (connected) this.#socket.follow(HelpDeskLive.TOPIC, this.#onFrame);
     return Boolean(connected);
@@ -43,7 +46,7 @@ export class HelpDeskLive {
   /** Stops following and disconnects. */
   stop() {
     this.#clearTimer(this.#timer);
-    this.#socket?.disconnect();
+    if (typeof this.#socket?.disconnect === 'function') this.#socket.disconnect();
   }
 
   #onFrame = frame => {
