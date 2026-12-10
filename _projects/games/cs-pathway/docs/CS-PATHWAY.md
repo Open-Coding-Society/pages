@@ -5,8 +5,16 @@
 The site homepage introduces Open Coding Society, followed by a hub of links to
 the site's main destinations and a playable course syllabus explorer. The root
 `index.md` is a thin entry point for `navigation/ocs-home.html` in this project.
-Edit `data/landing.yml` for the hub cards; all layout uses the shared OCS Sass
-grammar, with no landing-page stylesheet.
+Edit `landing.cards` in the root `_config.yml` for the hub cards, independently
+of `minima.nav_pages`. Each card has a `title`, `page`, `icon`, `description`, and
+`action`. The `page` is its distributed Jekyll path (not its `_projects` source
+or permalink). Only destinations present in `site.pages` or `site.posts`
+produce cards; the link uses the destination's URL and respects `baseurl`.
+Posts are supported because Messages and Game Builder publish as posts.
+Kit installations can remove or reorder entries without editing this project,
+and undistributed destinations are omitted automatically. The introductory
+Onboard link also disappears when its page is absent.
+All layout uses the shared OCS Sass grammar, with no landing-page stylesheet.
 
 The explorer uses the shared GameRunner and existing course character sprites.
 `js/syllabus-game.js` opens syllabus dialogs through `js/syllabus-dialogs.js`.

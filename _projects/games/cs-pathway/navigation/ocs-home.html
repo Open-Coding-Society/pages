@@ -8,7 +8,10 @@
     <p class="ocs__description">A community of learners who turn curiosity into code.</p>
     <p>Learn computer science by making things that matter. Explore ideas, build games and applications, and work with others to solve real problems. From your first line of code to a capstone project, there is a place for you here.</p>
     <div class="ocs__links">
-      <a class="ocs__btn accent fill" href="{{ '/onboarding/' | relative_url }}">Start with onboarding</a>
+      {% assign onboard_page = site.pages | where: "path", "navigation/projects/onboarding/index.md" | first %}
+      {% if onboard_page %}
+      <a class="ocs__btn accent fill" href="{{ onboard_page.url | relative_url }}">Start with onboarding</a>
+      {% endif %}
       <a class="ocs__btn" href="#explore-ocs">Explore the society</a>
       <a class="ocs__btn" href="#course-explorer">Meet the courses</a>
     </div>
@@ -18,13 +21,17 @@
     <h2 class="ocs__section-title" id="explore-ocs-title">Find your next step</h2>
     <p>Get oriented, follow a course, explore a topic, or create something of your own.</p>
     <div class="ocs__hub-grid">
-      {% for card in site.data.projects.cs-pathway.landing.cards %}
-      <a class="ocs__nav-card" href="{{ card.url | relative_url }}">
+      {% assign landing_destinations = site.pages | concat: site.posts %}
+      {% for card in site.landing.cards %}
+      {% assign destination = landing_destinations | where: "path", card.page | first %}
+      {% if destination %}
+      <a class="ocs__nav-card" href="{{ destination.url | relative_url }}">
         <i class="fas {{ card.icon }}" aria-hidden="true"></i>
         <strong class="ocs__nav-card-title">{{ card.title | escape }}</strong>
         <p>{{ card.description | escape }}</p>
         <b class="ocs__btn small accent fill">{{ card.action | escape }} <i class="fas fa-arrow-right" aria-hidden="true"></i></b>
       </a>
+      {% endif %}
       {% endfor %}
     </div>
   </section>
