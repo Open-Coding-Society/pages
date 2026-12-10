@@ -322,3 +322,14 @@ test('Update after two quick clicks creates an evaluation when only the first pe
     body: { user_id: 6, ...everyField(4) },
   }]);
 });
+
+// Spring stores every score as a Double, so this can't come from Spring today; the window still
+// writes a score into its HTML only as a number.
+test('a score that is not a number adds no markup to the window', async () => {
+  const page = await openPanel({
+    evaluations: { 4: { ...scores(2), attendance: '<img src=x onerror=alert(1)>' } },
+    selfEvaluations: { 4: { ...scores(3), behavior: '<img src=x onerror=alert(2)>' } },
+  });
+  await page.card('Avery Lin').click();
+  assert.equal(page.form.querySelectorAll('img').length, 0);
+});

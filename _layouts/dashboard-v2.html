@@ -612,12 +612,13 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
         }
 
         // --- Build slider HTML for every evaluation field ---
+        // Scores go into the HTML below only as numbers, whatever the answer holds.
         evalForm.innerHTML = sliderFields.map(f => {
             // Resolve the admin value (default 4 if no prior eval)
             let val = 4;
             if (evalData) {
                 const apiKey = Object.keys(apiToSliderKey).find(k => apiToSliderKey[k] === f.key);
-                if (apiKey && evalData[apiKey] != null) val = evalData[apiKey];
+                if (apiKey && evalData[apiKey] != null) val = Number(evalData[apiKey]);
             }
 
             // Resolve the student self-eval value (or "N/A")
@@ -625,9 +626,9 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
             if (studentEvalData) {
                 const apiKey = Object.keys(apiToSliderKey).find(k => apiToSliderKey[k] === f.key);
                 if (apiKey && studentEvalData[apiKey] != null) {
-                    studentVal = studentEvalData[apiKey];
+                    studentVal = Number(studentEvalData[apiKey]);
                 } else if (studentEvalData[f.key] != null) {
-                    studentVal = studentEvalData[f.key];
+                    studentVal = Number(studentEvalData[f.key]);
                 }
             }
 
