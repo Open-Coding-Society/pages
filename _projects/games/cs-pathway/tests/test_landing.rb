@@ -73,7 +73,7 @@ class OcsLandingTest < Minitest::Test
   def test_all_syllabuses_render_current_course_data_and_work_without_the_game
     %w[csse csp csa csh].each do |code|
       data = YAML.load_file(File.join(COURSES, "#{code}.yml"), aliases: true)
-      syllabus = @page.at_css("details#syllabus-#{code}")
+      syllabus = @page.at_css("template[data-syllabus='#{code}']")
       refute_nil syllabus
       assert_includes syllabus.text, data.fetch("course").fetch("mission")
       assert_equal data.fetch("course").fetch("learning_journey"),
@@ -83,9 +83,11 @@ class OcsLandingTest < Minitest::Test
       end
       assert_equal expected, syllabus.css("ol li").map(&:text)
       assert syllabus.at_css("a[href='/preview/navigation/courses/#{code}/']")
-      assert @page.at_css("a[data-syllabus-open='#{code}'][href='#syllabus-#{code}']")
+      assert @page.at_css("button[type='button'][data-syllabus-open='#{code}']")
     end
-    assert @page.at_css("dialog[aria-labelledby='syllabus-dialog-title'] form[method='dialog'] button")
+    assert_empty @page.css("[data-ocs-home] details")
+    close = @page.at_css("dialog[aria-labelledby='syllabus-dialog-title'] form[method='dialog'] button")
+    assert_equal "Close", close.text.strip
   end
 
   def test_old_pathway_bookmark_goes_to_the_homepage_explorer

@@ -25,30 +25,30 @@ function setup() {
     dialog.open = false;
     dialog.dispatchEvent(fakeEvent('close'));
   };
-  const links = ['csse', 'csh'].map(code => {
-    const link = element('a', { 'data-syllabus-open': code });
-    const syllabus = element('details', {
+  const buttons = ['csse', 'csh'].map(code => {
+    const button = element('button', { 'data-syllabus-open': code });
+    const syllabus = element('template', {
       'data-syllabus': code, 'data-course-title': code.toUpperCase(),
     });
-    const content = element('div', { 'data-syllabus-content': '' }, syllabus);
-    content.cloneNode = () => {
+    syllabus.content = document.createDocumentFragment();
+    syllabus.content.cloneNode = () => {
       const copy = document.createElement('p');
       copy.textContent = `${code} mission and roadmap`;
       return copy;
     };
-    return link;
+    return button;
   });
   mountSyllabuses(root);
-  return { root, document, dialog, title, body, links, status, pause };
+  return { root, document, dialog, title, body, buttons, status, pause };
 }
 
-test('direct syllabus links open the right course and restore focus after Escape', () => {
-  const { root, dialog, title, body, links, document } = setup();
+test('syllabus buttons open template content and restore focus after Escape', () => {
+  const { root, dialog, title, body, buttons, document } = setup();
   const lifecycle = [];
   root.addEventListener('ocs:syllabus-opened', () => lifecycle.push('opened'));
   root.addEventListener('ocs:syllabus-closed', () => lifecycle.push('closed'));
   for (const [index, code] of ['csse', 'csh'].entries()) {
-    links[index].dispatchEvent(fakeEvent('click'));
+    buttons[index].dispatchEvent(fakeEvent('click'));
     assert.equal(dialog.open, true);
     assert.equal(title.textContent, `${code.toUpperCase()} syllabus`);
     assert.equal(body.textContent, `${code} mission and roadmap`);
@@ -57,7 +57,7 @@ test('direct syllabus links open the right course and restore focus after Escape
     assert.equal(escape.defaultPrevented, true);
     assert.equal(escape.propagationStopped, true);
     assert.equal(dialog.open, false);
-    assert.equal(document.activeElement, links[index]);
+    assert.equal(document.activeElement, buttons[index]);
     assert.equal(body.children.length, 0);
   }
   assert.deepEqual(lifecycle, ['opened', 'closed', 'opened', 'closed']);

@@ -11,8 +11,9 @@ grammar, with no landing-page stylesheet.
 The explorer uses the shared GameRunner and existing course character sprites.
 `js/syllabus-game.js` opens syllabus dialogs through `js/syllabus-dialogs.js`.
 Each syllabus reads its mission, learning journey, and sprint roadmap from the
-Courses project's course YAML, not a second curriculum copy. Syllabus links also
-work without starting the game; without JavaScript they open inline disclosures.
+Courses project's course YAML, not a second curriculum copy. Syllabus buttons
+also work without starting the game. Syllabuses are kept in inert templates and
+shown only in the dialog, not as a second set of expandable sections.
 The game starts only when Play is pressed and pauses while its syllabus is open.
 Closing the native dialog restores focus and resumes a game it paused.
 

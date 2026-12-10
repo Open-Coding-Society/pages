@@ -42,17 +42,16 @@
       {% assign course_keys = "csse,csp,csa,csh" | split: "," %}
       {% for key in course_keys %}
         {% assign course = site.data[key].course %}
-        <a class="ocs__btn" href="#syllabus-{{ key }}" data-syllabus-open="{{ key }}">{{ course.code | escape }} syllabus</a>
+        <button type="button" class="ocs__btn" data-syllabus-open="{{ key }}">{{ course.code | escape }} syllabus</button>
       {% endfor %}
     </div>
-    <noscript><p>The game needs JavaScript. You can still read every syllabus below and follow the course links.</p></noscript>
+    <noscript><p>The course game and syllabus buttons need JavaScript.</p></noscript>
   </section>
 
   {% for key in course_keys %}
     {% assign course = site.data[key].course %}
-    <details class="ocs__card" id="syllabus-{{ key }}" data-syllabus="{{ key }}" data-course-title="{{ course.title | escape }}">
-      <summary>{{ course.code | escape }} syllabus: {{ course.subtitle | escape }}</summary>
-      <div class="ocs__stack" data-syllabus-content>
+    <template data-syllabus="{{ key }}" data-course-title="{{ course.title | escape }}">
+      <div class="ocs__stack">
         <h3>{{ course.title | escape }}</h3>
         <p>{{ course.mission | escape }}</p>
         <h4>What you will explore</h4>
@@ -70,13 +69,13 @@
         </ol>
         <p><a class="ocs__btn accent fill" href="{{ '/navigation/courses/' | append: key | append: '/' | relative_url }}">Open {{ course.code | escape }} course</a></p>
       </div>
-    </details>
+    </template>
   {% endfor %}
 
   <dialog class="ocs__modal-card ocs__modal-card--wide" aria-labelledby="syllabus-dialog-title" data-syllabus-dialog>
     <div class="ocs__modal-header">
       <h2 class="ocs__modal-title" id="syllabus-dialog-title"></h2>
-      <form method="dialog"><button class="ocs__btn small" autofocus>Close syllabus</button></form>
+      <form method="dialog"><button class="ocs__btn small" aria-label="Close syllabus" autofocus>Close</button></form>
     </div>
     <div data-syllabus-body></div>
   </dialog>

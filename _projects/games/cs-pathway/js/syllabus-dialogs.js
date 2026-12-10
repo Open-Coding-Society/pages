@@ -5,23 +5,22 @@ export function mountSyllabuses(root) {
   const status = root.querySelector('[data-syllabus-status]');
   let opener = null;
 
-  function open(code, link) {
+  function open(code, trigger) {
     const syllabus = [...root.querySelectorAll('[data-syllabus]')]
       .find(element => element.dataset.syllabus === code);
     if (!syllabus) throw new Error(`Unknown course syllabus: ${code}`);
     if (dialog.open) return;
     title.textContent = `${syllabus.dataset.courseTitle} syllabus`;
-    body.replaceChildren(syllabus.querySelector('[data-syllabus-content]').cloneNode(true));
-    opener = link || root.querySelector('[data-hook="pause"]');
+    body.replaceChildren(syllabus.content.cloneNode(true));
+    opener = trigger || root.querySelector('[data-hook="pause"]');
     dialog.showModal();
     root.dispatchEvent(new Event('ocs:syllabus-opened'));
     status.textContent = `Exploring ${syllabus.dataset.courseTitle}.`;
   }
 
-  root.querySelectorAll('[data-syllabus-open]').forEach(link => {
-    link.addEventListener('click', event => {
-      event.preventDefault();
-      open(link.dataset.syllabusOpen, link);
+  root.querySelectorAll('[data-syllabus-open]').forEach(button => {
+    button.addEventListener('click', () => {
+      open(button.dataset.syllabusOpen, button);
     });
   });
   root.addEventListener('ocs:course-syllabus', event => {
