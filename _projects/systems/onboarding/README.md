@@ -1,7 +1,8 @@
 # Onboarding
 
-The home page redirects to `/onboarding/`, the card grid for individual
-experiences, with a link to the unchanged `/cs-pathway`. Each gated experience
+The Open Coding Society home page links to `/onboarding/`, the card grid for
+individual experiences. Onboarding also appears before Courses in the top menu;
+its games and saved unlocks are unchanged. Each gated experience
 declares its own gate in `js/onboarding-data.js`: Identity Forge uses its
 moving-cookie gate, Toolchain Trail uses a Snake gate, and Wayfinding World uses
 a signpost maze gate.

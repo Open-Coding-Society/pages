@@ -4,7 +4,7 @@ layout: post
 title: OCS VR, My Progress
 description: Each OCS VR mission you finish in the headset or on the laptop, with your best score, read from the team's Flask training API.
 permalink: /capstone/ocsvr/progress/
-year: "2026-2027"
+school_year: "2026-2027"
 ---
 
 {% assign data = site.data.projects.capstone.ocsvr_infograph %}

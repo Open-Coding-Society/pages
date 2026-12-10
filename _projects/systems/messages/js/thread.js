@@ -265,7 +265,7 @@ export function createThread({
     else elements.form.insertBefore(replyBar.element, elements.form.firstChild);
   }
 
-  // "Alex is typing…" under the composer. /dm passes its own line; an embed gets one made here,
+  // "Alex is typing…" just above the composer. /dm passes its own line; an embed gets one made here,
   // after its composer. Signals go out only from a composer whose API has the typing calls (a
   // guest's doesn't), so a read-only pane or an older host sends none.
   const typingElement = elements.typing || (composer && elements.form.parentNode ? document.createElement('p') : null);
@@ -767,8 +767,21 @@ export function createThread({
   // Someone else started or stopped typing here. Your own frames (another tab of yours) aren't shown.
   function showTyping(kind, change) {
     if (!typingLine || !change.key || change.key === kinds[kind].selfKey) return;
-    if (change.typing) typingLine.show(change.key, change.name);
-    else typingLine.hide(change.key);
+    if (change.typing) {
+      typingLine.show(change.key, change.name);
+      placeTypingLine();
+    } else {
+      typingLine.hide(change.key);
+    }
+  }
+
+  // The line floats just above the composer, or above the reply bar when that shows (sass/_composer.scss).
+  // Measured when it shows, since the composer grows with what you type.
+  function placeTypingLine() {
+    const box = typingElement?.offsetParent;
+    const anchor = replyBar && !replyBar.element.hidden ? replyBar.element : elements.form;
+    if (!box || !anchor || anchor.offsetParent !== box || !Number.isFinite(anchor.offsetTop)) return;
+    typingElement.style.bottom = `${Math.max(0, box.clientHeight - anchor.offsetTop)}px`;
   }
 
   // A frame from a DM's status topic. Typing is live, so it never waits for the history.

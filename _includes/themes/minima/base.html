@@ -11,9 +11,24 @@
         {% for viewer in page.page_viewers %}{% include page-viewer.html viewer=viewer %}{% endfor %}
 
         {% comment %} Team-taught assignment pages always get the panel: lesson feedback lives in its Ratings tab {% endcomment %}
+        {% comment %}
+          The Help Desk's Help button (_projects/systems/help-desk) sits beside the floating Microblog button on every
+          lesson outside the Course Viewer, whose toolbar has its own; a lesson without Microblog gets it in the same spot.
+          A lesson is a page with Microblog, an assignment or a course placement. Only when that project is built.
+        {% endcomment %}
+        {%- assign help_desk_script = site.static_files | where: "path", "/assets/js/projects/help-desk/help-desk-start.js" | first -%}
+        {%- assign help_desk_floating = false -%}
+        {%- if help_desk_script and page.document_reader == nil -%}
+          {%- if page.microblog or page.assignment or page.team_teach or page.courses -%}{%- assign help_desk_floating = true -%}{%- endif -%}
+        {%- endif -%}
         {% if page.microblog or page.team_teach and page.assignment %}
           <div class="micro-actions-wrapper">
             {% include projects/microblog/microblog_foundation.html %}
+            {% if help_desk_floating %}{% include projects/help-desk/help-desk-button.html placement="floating" %}{% endif %}
+          </div>
+        {% elsif help_desk_floating %}
+          <div class="micro-actions-wrapper">
+            {% include projects/help-desk/help-desk-button.html placement="floating" %}
           </div>
         {% endif %}
 

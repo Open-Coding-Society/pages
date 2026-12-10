@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -e
+
 # Show the tools versions
 python --version
 bundle --version

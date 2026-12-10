@@ -1,0 +1,95 @@
+<!-- markdownlint-capture -->
+<!-- markdownlint-disable MD033 -->
+{::nomarkdown}
+<div class="ocs__container ocs__stack ocs__stack--wide" data-ocs-home>
+  <header class="ocs__card">
+    <p class="ocs__badge">Learn. Build. Belong.</p>
+    <h2 aria-level="1">Open Coding Society</h2>
+    <p class="ocs__description">A community of learners who turn curiosity into code.</p>
+    <p>Learn computer science by making things that matter. Explore ideas, build games and applications, and work with others to solve real problems. From your first line of code to a capstone project, there is a place for you here.</p>
+    <div class="ocs__links">
+      {% assign onboard_page = site.pages | where: "path", "navigation/projects/onboarding/index.md" | first %}
+      {% if onboard_page %}
+      <a class="ocs__btn accent fill" href="{{ onboard_page.url | relative_url }}">Start with onboarding</a>
+      {% endif %}
+      <a class="ocs__btn" href="#explore-ocs">Explore the society</a>
+      <a class="ocs__btn" href="#course-explorer">Meet the courses</a>
+    </div>
+  </header>
+
+  <section id="explore-ocs" aria-labelledby="explore-ocs-title">
+    <h2 class="ocs__section-title" id="explore-ocs-title">Find your next step</h2>
+    <p>Get oriented, follow a course, explore a topic, or create something of your own.</p>
+    <div class="ocs__hub-grid">
+      {% assign landing_destinations = site.pages | concat: site.posts %}
+      {% for card in site.landing.cards %}
+      {% assign destination = landing_destinations | where: "path", card.page | first %}
+      {% if destination %}
+      <a class="ocs__nav-card" href="{{ destination.url | relative_url }}">
+        <i class="fas {{ card.icon }}" aria-hidden="true"></i>
+        <strong class="ocs__nav-card-title">{{ card.title | escape }}</strong>
+        <p>{{ card.description | escape }}</p>
+        <b class="ocs__btn small accent fill">{{ card.action | escape }} <i class="fas fa-arrow-right" aria-hidden="true"></i></b>
+      </a>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </section>
+
+  <section id="course-explorer" class="ocs__card" aria-labelledby="course-explorer-title">
+    <h2 class="ocs__section-title" id="course-explorer-title">Meet your course. Explore your possibilities.</h2>
+    <p>Press Play to explore. Move with WASD or the touch controls, then press E near a course character to open its syllabus. You can also click a character or use the syllabus buttons below. No sign-in or game unlock is needed.</p>
+    {% capture syllabus_game_code %}
+      import { gameLevelClasses, GameControl } from '@assets/js/projects/cs-pathway/syllabus-game.js';
+      export { gameLevelClasses, GameControl };
+    {% endcapture %}
+    {% include runners/game.html runner_id="ocs-syllabus" code=syllabus_game_code hide_edit="true" hide_engine_select="true" hide_level_select="true" height="360px" %}
+    <p role="status" data-syllabus-status>Choose a syllabus below, or press Play to meet the course characters.</p>
+    <div class="ocs__links" aria-label="Course syllabuses">
+      {% assign course_keys = "csse,csp,csa,csh" | split: "," %}
+      {% for key in course_keys %}
+        {% assign course = site.data[key].course %}
+        <button type="button" class="ocs__btn" data-syllabus-open="{{ key }}">{{ course.code | escape }} syllabus</button>
+      {% endfor %}
+    </div>
+    <noscript><p>The course game and syllabus buttons need JavaScript.</p></noscript>
+  </section>
+
+  {% for key in course_keys %}
+    {% assign course = site.data[key].course %}
+    <template data-syllabus="{{ key }}" data-course-title="{{ course.title | escape }}">
+      <div class="ocs__stack">
+        <h3>{{ course.title | escape }}</h3>
+        <p>{{ course.mission | escape }}</p>
+        <h4>What you will explore</h4>
+        <ul>
+          {% for step in course.learning_journey %}<li>{{ step | escape }}</li>{% endfor %}
+        </ul>
+        <h4>Course roadmap</h4>
+        <ol>
+          {% for entry in site.data[key] %}
+            {% assign prefix = entry[0] | slice: 0, 6 %}
+            {% if prefix == "Sprint" %}
+              <li>{{ entry[1].title | default: entry[1].shared | default: entry[0] | escape }}</li>
+            {% endif %}
+          {% endfor %}
+        </ol>
+        <p><a class="ocs__btn accent fill" href="{{ '/navigation/courses/' | append: key | append: '/' | relative_url }}">Open {{ course.code | escape }} course</a></p>
+      </div>
+    </template>
+  {% endfor %}
+
+  <dialog class="ocs__modal-card ocs__modal-card--wide" aria-labelledby="syllabus-dialog-title" data-syllabus-dialog>
+    <div class="ocs__modal-header">
+      <h2 class="ocs__modal-title" id="syllabus-dialog-title"></h2>
+      <form method="dialog"><button class="ocs__btn small" aria-label="Close syllabus" autofocus>Close</button></form>
+    </div>
+    <div data-syllabus-body></div>
+  </dialog>
+</div>
+<script type="module">
+  import { mountSyllabuses } from '{{ "/assets/js/projects/cs-pathway/syllabus-dialogs.js" | relative_url }}';
+  mountSyllabuses(document.querySelector('[data-ocs-home]'));
+</script>
+{:/}
+<!-- markdownlint-restore -->
