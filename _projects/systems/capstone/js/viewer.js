@@ -44,6 +44,13 @@ export function startViewer(bar, { setViewerLink, mountViewerAction, fitViewerAb
         removeClasses: ['microblog-fab', 'microblog-fab-top', 'document-reader__microblog', 'fill', 'pill'],
       });
     }
+    // The Help Desk's Help button (Course Viewer toolbar) follows Microblog into this bar: the viewer hides that toolbar.
+    const help = document.querySelector('[data-help-desk-open]');
+    if (help) {
+      mountViewerAction(bar.querySelector('[data-viewer-actions]'), help, {
+        removeClasses: ['document-reader__help', 'microblog-fab', 'help-desk-fab', 'fill', 'pill'],
+      });
+    }
     const reader = document.querySelector('[data-document-reader]');
     if (reader) fitViewerAbove(bar, reader);
 

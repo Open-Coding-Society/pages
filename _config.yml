@@ -36,6 +36,11 @@ google_client_id: "65827797404-ccjleg7jg4g2an8ddpmhnlca4ii2gk8q.apps.googleuserc
 # isn't loaded. See _projects/systems/login/README.md.
 spring: true
 
+# OCS AI (Open-Coding-Society/OCS-Intelligence): the chat site and student API keys. When set,
+# /profile shows the OCS AI card, which gets the signed-in student's key from <ocs_ai_url>/ocs/key
+# and links to the chat. Leave it out on sites that don't use OCS AI.
+ocs_ai_url: https://ai.opencodingsociety.com
+
 # Events (_projects/systems/events/README.md): site defaults that each event's front matter can
 # override. start_time and end_time are wall-clock times in timezone; keep it the same as Flask's
 # Event Service default time zone (the build checks it against the tz database). features is what
@@ -66,20 +71,6 @@ calendar_ticker:
 # spring: false never shows them. See _projects/systems/calls/README.md.
 calls:
   enabled: false
-
-# Exclude from Jekyll watch - these are processed by our conversion scripts
-# This prevents double-regeneration when saving notebooks/docx files
-exclude:
-# Jekyll defaults
-  - vendor
-# Custom excludes
-  - Makefile
-  - _notebooks
-  - _docx
-  - _projects
-  - venv
-# Note: / auto-excluded by Jekyll (underscore prefix)
-
 
 # Build settings
 # --------------
@@ -170,10 +161,73 @@ minima:
     - { platform: x, user_url: "https://x.com/Open_Coding" }
     - { platform: youtube, user_url: "https://www.youtube.com/@OpenCodingSociety" } 
   nav_pages:
+    - navigation/projects/onboarding/index.md
     - navigation/course.md
     - navigation/projects/topics/topics.md
     - navigation/projects/grades/index.md
     - navigation/projects/capstone/capstone.md
+
+# Independent of the top menu; cards appear only when their destination is published.
+landing:
+  cards:
+    - title: Onboarding
+      page: navigation/projects/onboarding/index.md
+      icon: fa-compass
+      description: Start here. Set up your identity, discover your tools, and get ready to learn through playful challenges.
+      action: Get started
+    - title: Courses
+      page: navigation/course.md
+      icon: fa-graduation-cap
+      description: Follow CSSE, CSP, CSA, or CSH through announcements, weekly lessons, and project milestones.
+      action: Find your course
+    - title: Topics
+      page: navigation/projects/topics/topics.md
+      icon: fa-magnifying-glass
+      description: Follow your curiosity. Search lessons and coding references by subject, beyond a single course.
+      action: Explore topics
+    - title: Capstone
+      page: navigation/projects/capstone/capstone.md
+      icon: fa-lightbulb
+      description: See what students create. Explore team projects, play their games, and find inspiration for your own work.
+      action: Discover projects
+    - title: Grades
+      page: navigation/projects/grades/index.md
+      icon: fa-chart-line
+      description: Submit your work, read feedback, and reflect on your progress. Teachers can manage lessons and submissions.
+      action: Review your progress
+    - title: Events
+      page: navigation/projects/events/index.md
+      icon: fa-calendar
+      description: Discover community events, showcases, and opportunities to share what you have built.
+      action: See events
+    - title: Messages
+      page: _posts/projects/messages/2026-09-12-dm.md
+      icon: fa-comments
+      description: Connect with classmates and project teams. Share ideas, code, and files in one conversation.
+      action: Join the conversation
+    - title: Profile
+      page: navigation/projects/profile/index.md
+      icon: fa-user
+      description: Make this space yours. Manage your account, choose your courses, and reflect on your skills.
+      action: Set up your profile
+    - title: Game Builder
+      page: _posts/projects/2026-04-15-gamebuilder.md
+      icon: fa-gamepad
+      description: Turn an idea into a playable game. Experiment with code, characters, and your own game worlds.
+      action: Build a game
+    - title: UI Builder
+      page: navigation/ui-builder/editor.md
+      icon: fa-window-maximize
+      description: Design a page with reusable blocks, preview the result, and explore the code behind your interface.
+      action: Build a page
+    - title: Help Desk
+      page: navigation/projects/help-desk/help-desk.md
+      icon: fa-circle-question
+      description: Find guidance when you are stuck and take the next step in your coding journey.
+      action: Find help
+
+# Sources below are published by the registered-project and conversion pipeline,
+# not directly by Jekyll.
 exclude:
 # Jekyll defaults
   - vendor

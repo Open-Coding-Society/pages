@@ -1,7 +1,7 @@
 # Profile
 
 Profile is the student's settings page and sidebar hub at `/profile`: who they are, their account
-details, classes, persona, skill check-in, Face ID and GitHub Gist connection. It
+details, classes, persona, skill check-in, Face ID, GitHub Gist connection and OCS AI key. It
 uses the OCS grammar (`_sass/open-coding/elements/`, documented in
 `_sass/open-coding/README.md`), with a small Gist card stylesheet.
 
@@ -26,6 +26,7 @@ What Profile does in each:
 | Pathway evidence | reads saved game progress from Flask | reads saved game progress from Flask |
 | Face ID and GitHub Gist cards | left out | shown; both save in Spring |
 | Optional AI connections (grading and AI themes) | left out | Gemini/Groq keys save independently in Spring |
+| OCS AI card (API key and chat link) | shown when `ocs_ai_url` is set in `_config.yml` | same |
 | Setup list | Classes, Persona | Classes, Persona, Face ID, GitHub |
 
 The page leaves the Spring cards out, and its starter picks the profile class once: a

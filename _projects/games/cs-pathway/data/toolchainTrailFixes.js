@@ -27,7 +27,15 @@ const MAC_TOOLS = [
   'Then click Check again.',
 ];
 
+// Only Debian/Ubuntu-style Linux (and WSL Ubuntu) is asked for these; the backend picks which OS must update.
+const SYSTEM_UPDATE = [
+  { text: 'Update your system. Enter your password when asked (nothing shows while you type it):', commands: ['sudo apt update', 'sudo apt upgrade -y'] },
+  'Wait until both finish, then click Check again. Your agent keeps running.',
+];
+
 export const FIXES = Object.freeze({
+  'apt-lists-refreshed': { all: SYSTEM_UPDATE },
+  'apt-upgrades': { all: SYSTEM_UPDATE },
   'working-folder': {
     all: [{ text: 'Start the agent from a terminal inside your project folder, then use Pair a new agent:', commands: ['cd {project}', '{agent}'] }],
   },

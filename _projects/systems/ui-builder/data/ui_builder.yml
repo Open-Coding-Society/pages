@@ -964,5 +964,8 @@ text:
     viewThread: View thread
     inThread: "replied to a thread:"
     guestStorageFull: This browser has no room left for guest messages. Delete a few images, or sign in.
+    typingOne: "{name} is typing…"
+    typingTwo: "{first} and {second} are typing…"
+    typingMany: Several people are typing…
     idleTitle: Pick a conversation
     idleHint: Or start a new chat, or find a group to join.

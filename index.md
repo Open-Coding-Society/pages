@@ -1,10 +1,9 @@
 ---
-layout: post
+layout: opencs
 hide: true
-title: Open Coding Society Index
-description: Redirect to Onboarding.
+title: Open Coding Society
+description: Learn to code, build with others, and create projects that matter.
+permalink: /
 ---
 
-<script>
-  window.location.replace("{{ site.baseurl }}/onboarding");
-</script>
+{% include projects/cs-pathway/ocs-home.html %}

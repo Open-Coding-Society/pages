@@ -362,6 +362,86 @@
   color: var(--dm-ink);
 }
 
+// ── Who is typing ────────────────────────────────────────────────────────────────
+// "Alex is typing…" (js/typing-indicator.js) floats just above the composer (or the reply bar when it
+// shows), over the last few pixels of the messages: out of the flow, so the page moves nothing when it
+// shows or hides. thread.js sets `bottom` from where the composer starts; .dm__thread is its box.
+.dm .dm__typing {
+  position: absolute;
+  bottom: 0;
+  left: var(--dm-gutter);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  max-width: calc(100% - 2 * var(--dm-gutter));
+  margin: 0 0 var(--dm-space-xs);
+  padding: 0.15rem var(--dm-space-sm);
+  border-radius: $radius-pill;
+  background: var(--dm-bg);
+  font-family: var(--dm-font);
+  font-size: $text-sm;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+// Quieter words and dots, not a quieter pill: its background has to hide the message behind it.
+.dm .dm__typing-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  @include dm-quiet;
+}
+
+.dm .dm__typing-dots {
+  display: inline-flex;
+  flex: none;
+  gap: 3px;
+  @include dm-quiet;
+}
+
+// Background, not color: a theme recolors span text, but leaves fills alone.
+.dm .dm__typing-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: $radius-pill;
+  background: var(--dm-ink);
+  animation: dm-typing 1.2s ease-in-out infinite;
+
+  &:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+
+  &:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+}
+
+@keyframes dm-typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+
+  30% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm .dm__typing-dot {
+    animation: none;
+  }
+}
+
 // ── Slash commands ──────────────────────────────────────────────────────────────
 // The menu (the grammar's ocs__menu, elements/menus) rises from the composer's top edge.
 .dm__command-host {
