@@ -65,7 +65,7 @@ class OcsLandingTest < Minitest::Test
 
   def test_navigation_keeps_onboarding_before_course_entry
     links = @page.css(".trigger > a")
-    assert_equal "Onboarding", links.first.text.strip
+    assert_equal "Onboard", links.first.text.strip
     assert_equal "/preview/onboarding/", links.first["href"]
     assert links[1].key?("data-course-entry")
   end
