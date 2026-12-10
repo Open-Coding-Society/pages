@@ -303,6 +303,24 @@ test("two quick clicks show the second person's scores when the first answer com
   assert.deepEqual(page.studentScores(), everyField('3'));
 });
 
+test("a second click shows the second person's scores when the first self-evaluation comes last", async () => {
+  const slow = '/api/student-evaluation/get/4';
+  const page = await openPanel({
+    evaluations: { 4: scores(2), 6: scores(5) },
+    selfEvaluations: { 4: scores(1), 6: scores(3) },
+    slow: [slow],
+  });
+  page.card('Avery Lin').click();
+  await settle(); // Avery's saved scores are in, and her self-evaluation is still on its way
+  page.card('Jordan Patel').click();
+  await settle();
+  page.release(slow);
+  await settle();
+  assert.match(page.title(), /Jordan Patel/);
+  assert.deepEqual(page.sliders(), everyField('5'));
+  assert.deepEqual(page.studentScores(), everyField('3'));
+});
+
 test("Update after two quick clicks saves the second person's scores to them", async () => {
   const page = await clickBothQuickly({ evaluations: { 4: scores(2), 6: scores(5) } });
   await page.update();
@@ -324,11 +342,14 @@ test('Update after two quick clicks creates an evaluation when only the first pe
 });
 
 // Spring stores every score as a Double, so this can't come from Spring today; the window still
-// writes a score into its HTML only as a number.
+// writes a score into its HTML only as a number. A self-evaluation score missing under its
+// camelCase name is read under its snake_case name, so work_habits covers that path.
 test('a score that is not a number adds no markup to the window', async () => {
   const page = await openPanel({
     evaluations: { 4: { ...scores(2), attendance: '<img src=x onerror=alert(1)>' } },
-    selfEvaluations: { 4: { ...scores(3), behavior: '<img src=x onerror=alert(2)>' } },
+    selfEvaluations: {
+      4: { ...scores(3), behavior: '<img src=x onerror=alert(2)>', workHabits: null, work_habits: '<img src=x onerror=alert(3)>' },
+    },
   });
   await page.card('Avery Lin').click();
   assert.equal(page.form.querySelectorAll('img').length, 0);
