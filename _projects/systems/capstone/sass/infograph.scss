@@ -122,6 +122,14 @@ $infograph-overlay: color-mix(in srgb, var(--pref-bg-color, #000000) 50%, transp
   overflow-wrap: anywhere;
 }
 
+// A path or class name in a key point or tag has no space to wrap at. Written as <code>, it can break
+// anywhere instead of running out of the card, like code on the OCS-in-a-Kit page (ocs-kit.scss).
+// Ordinary words keep wrapping at spaces: the key point text itself gets no min-width: 0 or anywhere.
+[class$="-infograph"] [class$="-keypoint"] code,
+[class$="-infograph"] [class$="-tech-tag"] code {
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 1024px) {
   [class$="-infograph"] [class$="-card-grid"] {
     grid-template-columns: 1fr 1fr;

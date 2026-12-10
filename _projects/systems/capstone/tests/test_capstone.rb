@@ -96,6 +96,30 @@ class CapstoneTest < Minitest::Test
     assert_match(/\.ocs__viewer\[hidden\] \{\s*display: none;/, css)
   end
 
+  def test_infograph_code_in_key_points_and_tags_breaks_anywhere_but_their_words_do_not
+    source = File.read(File.expand_path("../sass/infograph.scss", __dir__))
+    rules = Sass::Engine.new(source, syntax: :scss).render.scan(/([^{}]+)\{([^{}]*)\}/)
+      .map { |list, body| [list.split(",").map(&:strip), body] }
+    wrap_anywhere = rules.select { |_, body| body.include?("overflow-wrap: anywhere") }.flat_map(&:first)
+    can_shrink = rules.select { |_, body| body.include?("min-width: 0;") }.flat_map(&:first)
+
+    assert_includes wrap_anywhere, '[class$="-infograph"] [class$="-keypoint"] code'
+    assert_includes wrap_anywhere, '[class$="-infograph"] [class$="-tech-tag"] code'
+    # Breaking every key point or tag anywhere would split ordinary words on every team's phone layout.
+    assert_empty (wrap_anywhere + can_shrink).grep(/-keypoint|-tech-tag/).reject { |selector| selector.end_with?(" code") }
+  end
+
+  def test_comms_key_points_and_tags_keep_long_names_in_code
+    data = YAML.load_file(File.expand_path("../data/communication_system_infograph.yml", __dir__))
+    texts = data.fetch("Topics").flat_map { |topic| topic.fetch("keyPoints", []) + topic.fetch("tech", []) }
+    # The page's ordinary words are under 20 characters. Anything longer with no space is a path or a name:
+    # outside <code> it can't wrap, and on a phone it runs out of the card and makes the page scroll sideways.
+    long_runs = texts.flat_map { |text| text.gsub(%r{<code>.*?</code>}, " ").split(/\s+/) }.select { |word| word.length >= 20 }
+
+    refute_empty texts
+    assert_empty long_runs
+  end
+
   def test_viewer_is_opted_in_for_catalog_projects_their_descendants_and_games
     project = document("Presence", "/capstone/presence/", { "course" => "CSH" })
     child = document("Phase", "/capstone/presence/phases/", nil)
