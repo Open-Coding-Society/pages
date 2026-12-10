@@ -112,15 +112,22 @@ export class PreferencesAPI {
     static backendPrefsExist = false;
     static javaURI = null;
     static fetchOptions = null;
+    static usesSpring = true;
 
-    /** Initialize with API config */
-    static init(javaURI, fetchOptions) {
+    /** Initialize with API config; springEnabled is false on a Flask-only site (spring: false) */
+    static init(javaURI, fetchOptions, springEnabled = true) {
         PreferencesAPI.javaURI = javaURI;
         PreferencesAPI.fetchOptions = fetchOptions;
+        PreferencesAPI.usesSpring = springEnabled;
     }
 
-    /** Check login by hitting the person endpoint */
+    /** Check login by hitting the person endpoint. A Flask-only site has no Spring account to
+     *  sync with, so it counts as a guest without asking: preferences stay in this browser. */
     static async checkLogin() {
+        if (!PreferencesAPI.usesSpring) {
+            PreferencesAPI.isLoggedIn = false;
+            return false;
+        }
         try {
             const res = await fetch(`${PreferencesAPI.javaURI}/api/person/get`, PreferencesAPI.fetchOptions);
             PreferencesAPI.isLoggedIn = res.ok;
@@ -773,7 +780,7 @@ export class NodCursorCalibrationManager {
     }
 
     static async _getCurrentUserId() {
-        if (!PreferencesAPI.javaURI || !PreferencesAPI.fetchOptions) return null;
+        if (!PreferencesAPI.usesSpring || !PreferencesAPI.javaURI || !PreferencesAPI.fetchOptions) return null;
         const res = await fetch(`${PreferencesAPI.javaURI}/api/person/get`, PreferencesAPI.fetchOptions);
         if (!res.ok) return null;
         const person = await res.json();
@@ -923,6 +930,15 @@ export class NodCursorController {
         NodCursorController.refs.saveCalibrationBtn = document.getElementById('head-calibration-save');
         NodCursorController.refs.loadCalibrationBtn = document.getElementById('head-calibration-load');
         NodCursorController.refs.resetCalibrationBtn = document.getElementById('head-calibration-reset');
+
+        // Save and Load Calibration go through Spring. A Flask-only site keeps the calibration in
+        // this browser (every capture is saved there), so it leaves those two buttons out.
+        if (!PreferencesAPI.usesSpring) {
+            NodCursorController.refs.saveCalibrationBtn?.remove();
+            NodCursorController.refs.loadCalibrationBtn?.remove();
+            NodCursorController.refs.saveCalibrationBtn = null;
+            NodCursorController.refs.loadCalibrationBtn = null;
+        }
 
         if (!NodCursorController.refs.toggle || !NodCursorController.refs.status) return;
 
@@ -1508,9 +1524,9 @@ export class PreferencesController {
 // ============================================
 // PUBLIC API: Initialize the preferences module
 // ============================================
-export function initializePreferences(javaURI, fetchOptions) {
+export function initializePreferences(javaURI, fetchOptions, springEnabled = true) {
     // Initialize API config
-    PreferencesAPI.init(javaURI, fetchOptions);
+    PreferencesAPI.init(javaURI, fetchOptions, springEnabled);
 
     // Boot orchestrator — module scripts are deferred so DOMContentLoaded
     // may have already fired by the time this runs. Handle both cases.

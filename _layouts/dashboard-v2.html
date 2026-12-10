@@ -336,17 +336,18 @@ active_tab: dashboard
                     </div>
                 </div>
                 <!-- Preferences UI: Now fetches/saves preferences from Spring backend API.
-                     Falls back to localStorage for guests (not logged in).
+                     Falls back to localStorage for guests (not logged in) and on Flask-only
+                     sites (spring: false), which send nothing to Spring.
                      Uses config.js for API endpoints. -->
                 <script type="module">
-                import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
+                import { javaURI, fetchOptions, springEnabled } from '{{ site.baseurl }}/assets/js/api/config.js';
                 import { initializePreferences } from '{{ site.baseurl }}/assets/js/pages/dashboard/preferences.js';
                 import { initAiTheme } from '{{ site.baseurl }}/assets/js/pages/dashboard/ai-theme.js';
                 import { initPreferencesLayout } from '{{ site.baseurl }}/assets/js/pages/dashboard/preferences-layout.js';
 
                 // Initialize the preferences module with API configuration
-                initializePreferences(javaURI, fetchOptions);
-                initAiTheme({ javaURI, fetchOptions });
+                initializePreferences(javaURI, fetchOptions, springEnabled);
+                initAiTheme({ javaURI, fetchOptions, springEnabled });
                 initPreferencesLayout();
                 </script>
 
