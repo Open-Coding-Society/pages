@@ -14,6 +14,7 @@
 
 // Import SASS variables first (required by mixins)
 @import "root-color-map";
+@import "open-coding/mixins/variables";
 
 // Import mixins
 @import "open-coding/mixins/buttons";
@@ -90,7 +91,6 @@ h2 {
 }
 
 #calendar {
-  margin-left: 20px;
   box-sizing: border-box;
   z-index: 0;
   overflow: visible;
@@ -120,6 +120,24 @@ h2 {
 
 .fc-toolbar-title {
   color: var(--text) !important;
+}
+
+// FullCalendar keeps its toolbar on one line, so on a phone, or with a button for each of a student's
+// groups, the view buttons ran past the screen. Let the toolbar and a long row of buttons wrap.
+.calendar-stage .fc-header-toolbar {
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+}
+
+.calendar-stage .fc-button-group {
+  flex-wrap: wrap;
+}
+
+// On screens up to 800px the minima theme makes every table a scrolling block (meant for Markdown tables).
+// FullCalendar's grid is made of tables, so it shrank to a strip about 266px wide. Keep them tables.
+.calendar-stage table {
+  display: table;
+  overflow-x: visible;
 }
 
 .fc-view.fc-dayGridDay-view {
