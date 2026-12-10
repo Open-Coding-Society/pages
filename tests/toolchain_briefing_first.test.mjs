@@ -9,7 +9,7 @@ const styleEntry = readFileSync(new URL('../_projects/games/cs-pathway/sass/main
 
 test('the pairing code is offered only after the Mission Briefing', () => {
   const gate = source.indexOf('id="svt-briefing-gate"');
-  const getCode = source.indexOf('id="svt-get-code-step" class="svt-hidden"');
+  const getCode = source.indexOf('id="svt-get-code-step" class="hidden"');
   assert.ok(gate >= 0, 'the briefing gate is missing');
   assert.ok(getCode > gate, 'Get pairing code must start hidden, after the briefing gate');
   assert.match(source, /_moveBriefingStep\(direction\) \{[\s\S]*?this\._showGetCodeStep\(true\)/);
@@ -32,8 +32,10 @@ test('the briefing shows one complete instruction step at a time', () => {
 test('Toolchain Trail popup styles use the shared setup-check SCSS', () => {
   assert.doesNotMatch(source, /<style>/);
   assert.match(source, /class="cs-pathway-mac-check__progress"/);
-  assert.match(source, /class="cs-pathway-mac-check__step"/);
-  assert.match(styles, /\.svt-overlay\s*\{/);
+  assert.match(source, /class="ocs__card cs-pathway-mac-check__step"/);
+  assert.match(source, /<progress id="svt-briefing-progress" class="ocs__progress/);
+  assert.match(source, /this\.briefingProgressEl\.value = current/);
+  assert.match(styles, /\.ocs__modal\.svt-overlay\s*\{/);
   assert.match(styles, /\.cs-pathway-mac-check__progress,/);
   assert.match(styleEntry, /@import "setup-check";/);
 });
@@ -41,6 +43,9 @@ test('Toolchain Trail popup styles use the shared setup-check SCSS', () => {
 test('Toolchain Trail level overlays use SCSS classes instead of embedded styles', () => {
   assert.doesNotMatch(levelSource, /style\.cssText|style="/);
   assert.doesNotMatch(levelSource, /_ensureFailureStyles|createElement\('style'\)/);
+  assert.match(levelSource, /className = 'ocs__modal tt-modal-overlay tt-os-picker'/);
+  assert.match(levelSource, /className = 'ocs__modal-card tt-modal-card'/);
+  assert.match(levelSource, /className = 'ocs__callout tt-fail-banner tt-fail-banner--floating'/);
   for (const className of [
     'tt-os-picker', 'tt-reset-modal', 'tt-modal-card', 'tt-loading-overlay',
     'tt-fail-banner--floating', 'tt-fail-banner--panel', 'tt-preview-banner',
@@ -48,4 +53,6 @@ test('Toolchain Trail level overlays use SCSS classes instead of embedded styles
   ]) {
     assert.match(styles, new RegExp(`\\.${className}\\b`), `${className} needs a SCSS rule`);
   }
+  assert.doesNotMatch(styles, /\.tt-modal-option--(danger|quiet)/);
+  assert.doesNotMatch(styles, /\.tt-modal-overlay\s*\{\s*position:/);
 });

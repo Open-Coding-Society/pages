@@ -66,50 +66,48 @@ export default class StationVerificationTrial {
 
   _render() {
     this.overlay = document.createElement('div');
-    this.overlay.className = 'svt-overlay';
+    this.overlay.className = 'ocs__modal svt-overlay';
 
     this.briefingSteps = Array.isArray(this.station.instructions) ? this.station.instructions : [];
 
     this.overlay.innerHTML = `
-      <div class="svt-modal">
-        <div class="svt-header">
+      <div class="ocs__modal-card ocs__modal-card--wide svt-modal">
+        <div class="ocs__modal-header svt-header">
           <div>
             <div class="svt-title">⚙ ${this._escape(this.station.name || 'Station')}</div>
             <div class="svt-skill">${this._escape(this.station.skill || '')}</div>
             <div class="svt-hook">${this._escape(this.station.narrativeHook || '')}</div>
           </div>
-          <button class="svt-close" id="svt-close">✕ Close</button>
+          <button class="ocs__btn small alert-red svt-close" id="svt-close">✕ Close</button>
         </div>
 
-        <div class="svt-body">
-          <div class="svt-panel">
-            <h4>MISSION BRIEFING</h4>
+        <div class="ocs__grid ocs__grid--col2 svt-body">
+          <div class="ocs__card svt-panel">
+            <h4 class="ocs__section-title">MISSION BRIEFING</h4>
             <div class="cs-pathway-mac-check__progress">
               <span id="svt-briefing-count" aria-live="polite"></span>
-              <div id="svt-briefing-progress" class="cs-pathway-mac-check__progress-track" role="progressbar" aria-label="Mission briefing progress" aria-valuemin="0" aria-valuemax="${this.briefingSteps.length}" aria-valuenow="0">
-                <div class="cs-pathway-mac-check__progress-fill" id="svt-briefing-progress-fill"></div>
-              </div>
+              <progress id="svt-briefing-progress" class="ocs__progress cs-pathway-mac-check__progress-track" aria-label="Mission briefing progress" max="${Math.max(this.briefingSteps.length, 1)}" value="0"></progress>
             </div>
             <div id="svt-briefing-content" aria-live="polite"></div>
             <div class="cs-pathway-mac-check__navigation">
-              <button class="cs-pathway-mac-check__previous" id="svt-briefing-previous">← Previous</button>
-              <button class="cs-pathway-mac-check__next" id="svt-briefing-next">Next step →</button>
+              <button class="ocs__btn small cs-pathway-mac-check__previous" id="svt-briefing-previous">← Previous</button>
+              <button class="ocs__btn small cs-pathway-mac-check__next" id="svt-briefing-next">Next step →</button>
             </div>
-            <div class="svt-verify"><strong>FINAL STEP, VERIFY:</strong> the Toolchain agent on your computer runs the real commands and reports them to the server. Start it once; it keeps running in the background for the whole trail.</div>
+            <div class="ocs__callout svt-verify"><strong>FINAL STEP, VERIFY:</strong> the Toolchain agent on your computer runs the real commands and reports them to the server. Start it once; it keeps running in the background for the whole trail.</div>
           </div>
 
-          <div class="svt-panel" id="svt-agent-panel">
-            <h4>VERIFY WITH THE TOOLCHAIN AGENT</h4>
-            <div id="svt-agent-start" class="svt-hidden">
+          <div class="ocs__card svt-panel" id="svt-agent-panel">
+            <h4 class="ocs__section-title">VERIFY WITH THE TOOLCHAIN AGENT</h4>
+            <div id="svt-agent-start" class="hidden">
               <div id="svt-briefing-gate">
-                <div class="svt-prompt">Work through the Mission Briefing one step at a time. When you finish, the pairing-code option will appear here.</div>
+                <div class="ocs__callout svt-prompt">Work through the Mission Briefing one step at a time. When you finish, the pairing-code option will appear here.</div>
               </div>
-              <div id="svt-get-code-step" class="svt-hidden">
-                <div class="svt-prompt">Get a one-time pairing code and paste it into the agent. You only do this once for the whole trail.</div>
-                <button class="svt-btn primary" id="svt-get-code">Get pairing code</button>
+              <div id="svt-get-code-step" class="hidden">
+                <div class="ocs__callout svt-prompt">Get a one-time pairing code and paste it into the agent. You only do this once for the whole trail.</div>
+                <button class="ocs__btn small accent fill" id="svt-get-code">Get pairing code</button>
               </div>
             </div>
-            <div id="svt-agent-pairing" class="svt-hidden">
+            <div id="svt-agent-pairing" class="hidden">
               <ol class="svt-agent-steps">
                 <li>Open a terminal and <code>cd</code> into your pages repository.</li>
                 <li>Run the agent:
@@ -119,26 +117,26 @@ export default class StationVerificationTrial {
                 <li>The agent then runs in the background until you finish the trail, so keep using the same terminal for your setup commands.</li>
               </ol>
               <div class="svt-code">
-                <input id="svt-code" type="text" readonly spellcheck="false" aria-label="Pairing code">
-                <button class="svt-btn" id="svt-copy-code">Copy</button>
+                <input class="ocs__input" id="svt-code" type="text" readonly spellcheck="false" aria-label="Pairing code">
+                <button class="ocs__btn small" id="svt-copy-code">Copy</button>
               </div>
               <div class="svt-hint" id="svt-code-expiry"></div>
             </div>
             <div class="svt-status" id="svt-agent-status"></div>
             <div class="svt-checks" id="svt-agent-checks"></div>
             <div class="svt-agent-actions">
-              <button class="svt-btn primary svt-hidden" id="svt-check-again">Check again</button>
-              <button class="svt-link svt-hidden" id="svt-new-agent">Pair a new agent</button>
+              <button class="ocs__btn small accent fill hidden" id="svt-check-again">Check again</button>
+              <button class="ocs__btn small hidden" id="svt-new-agent">Pair a new agent</button>
             </div>
           </div>
 
-          <div class="svt-panel svt-hidden" id="svt-paste-panel">
-            <h4>PRACTICE CHECK (OFFLINE)</h4>
-            <div class="svt-prompt">${this._escape(PASTE_PROMPTS[this.station.id] || 'Run the command and paste its output.')}</div>
-            <div class="svt-terminal">
-              <textarea class="svt-paste" id="svt-input" spellcheck="false" placeholder="Paste your terminal output here..."></textarea>
+          <div class="ocs__card svt-panel hidden" id="svt-paste-panel">
+            <h4 class="ocs__section-title">PRACTICE CHECK (OFFLINE)</h4>
+            <div class="ocs__callout svt-prompt">${this._escape(PASTE_PROMPTS[this.station.id] || 'Run the command and paste its output.')}</div>
+            <div class="ocs__frame svt-terminal">
+              <textarea class="ocs__input svt-paste" id="svt-input" spellcheck="false" placeholder="Paste your terminal output here..."></textarea>
             </div>
-            <div class="svt-hint">
+            <div class="ocs__callout svt-hint">
               Paste terminal output for practice feedback. This page cannot confirm that a command ran on your computer. Never paste passwords, tokens, or private keys.
             </div>
             <div class="svt-status" id="svt-status"></div>
@@ -146,9 +144,9 @@ export default class StationVerificationTrial {
           </div>
         </div>
 
-        <div class="svt-actions">
-          <button class="svt-btn" id="svt-cancel">Not Now</button>
-          <button class="svt-btn primary svt-hidden" id="svt-run" disabled>Verify Output</button>
+        <div class="ocs__modal-actions svt-actions">
+          <button class="ocs__btn small" id="svt-cancel">Not Now</button>
+          <button class="ocs__btn small accent fill hidden" id="svt-run" disabled>Verify Output</button>
         </div>
       </div>
     `;
@@ -163,7 +161,6 @@ export default class StationVerificationTrial {
     this.briefingContentEl = this.overlay.querySelector('#svt-briefing-content');
     this.briefingCountEl = this.overlay.querySelector('#svt-briefing-count');
     this.briefingProgressEl = this.overlay.querySelector('#svt-briefing-progress');
-    this.briefingProgressFillEl = this.overlay.querySelector('#svt-briefing-progress-fill');
     this.briefingPreviousBtn = this.overlay.querySelector('#svt-briefing-previous');
     this.briefingNextBtn = this.overlay.querySelector('#svt-briefing-next');
 
@@ -210,8 +207,9 @@ export default class StationVerificationTrial {
     if (!step) {
       this.briefingCountEl.textContent = total ? '' : 'No steps available';
       this.briefingContentEl.innerHTML = '<div class="svt-prompt">No setup steps are available for this station.</div>';
+      this.briefingProgressEl.max = 1;
+      this.briefingProgressEl.value = 0;
       this.briefingProgressEl.setAttribute('aria-valuenow', '0');
-      this.briefingProgressFillEl.style.width = '0%';
       this.briefingPreviousBtn.disabled = true;
       this.briefingNextBtn.disabled = true;
       return;
@@ -221,11 +219,12 @@ export default class StationVerificationTrial {
     const current = this.briefingStepIndex + 1;
     const isLastStep = current === total;
     this.briefingCountEl.textContent = `STEP ${current} OF ${total}`;
+    this.briefingProgressEl.max = total;
+    this.briefingProgressEl.value = current;
     this.briefingProgressEl.setAttribute('aria-valuenow', String(current));
     this.briefingProgressEl.setAttribute('aria-valuetext', `Step ${current} of ${total}`);
-    this.briefingProgressFillEl.style.width = `${(current / total) * 100}%`;
     this.briefingContentEl.innerHTML = `
-      <div class="cs-pathway-mac-check__step">
+      <div class="ocs__card cs-pathway-mac-check__step">
         <div class="cs-pathway-mac-check__visual" aria-hidden="true">
           <span class="cs-pathway-mac-check__visual-icon">${icon}</span>
           <span class="cs-pathway-mac-check__visual-label">${this._escape(label)}</span>
@@ -269,7 +268,7 @@ export default class StationVerificationTrial {
   }
 
   _show(selector, visible) {
-    this.overlay?.querySelector(selector)?.classList.toggle('svt-hidden', !visible);
+    this.overlay?.querySelector(selector)?.classList.toggle('hidden', !visible);
   }
 
   /** A first pairing waits until the student says the briefing is done; a re-pair (message) skips that. */
@@ -444,8 +443,8 @@ export default class StationVerificationTrial {
   _showPasteFallback() {
     const pastePanel = this.overlay?.querySelector('#svt-paste-panel');
     if (!pastePanel) return;
-    pastePanel.classList.remove('svt-hidden');
-    this.runBtn?.classList.remove('svt-hidden');
+    pastePanel.classList.remove('hidden');
+    this.runBtn?.classList.remove('hidden');
     // The panel opens below the fold on small windows; bring it into view so the next step is visible.
     pastePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
@@ -499,7 +498,7 @@ export default class StationVerificationTrial {
       const fixSteps = c.passed ? '' : this._renderFixSteps(c.id);
       const hint = !c.passed && !fixSteps && c.detail ? `<span class="svt-check-detail">${this._escape(c.detail)}</span>` : '';
       return `
-      <div class="svt-check ${c.passed ? 'pass' : 'fail'}">
+      <div class="ocs__callout svt-check ${c.passed ? 'pass' : 'fail'}">
         ${c.passed ? '✓' : '✗'} ${this._escape(c.label)}
         ${hint}${fixSteps}
       </div>`;
@@ -528,7 +527,9 @@ export default class StationVerificationTrial {
 
   _setStatus(kind, text, target = this.statusEl) {
     if (!target) return;
-    target.className = `svt-status ${kind}`;
+    const tone = kind === 'ok' ? 'good' : kind === 'pending' ? 'warn' : 'bad';
+    target.className = 'ocs__callout svt-status';
+    target.dataset.state = tone;
     target.textContent = text;
   }
 
@@ -557,8 +558,8 @@ export default class StationVerificationTrial {
   }
 
   _commandRow(command) {
-    return `<div class="svt-cmdrow"><code>${this._escape(command)}</code>`
-      + `<button type="button" class="svt-copy" aria-label="Copy command">Copy</button></div>`;
+    return `<div class="svt-cmdrow"><code class="ocs__frame">${this._escape(command)}</code>`
+      + `<button type="button" class="ocs__btn small svt-copy" aria-label="Copy command">Copy</button></div>`;
   }
 
   _escape(value = '') {

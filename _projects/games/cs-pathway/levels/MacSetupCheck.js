@@ -63,7 +63,7 @@ class MacSetupCheck {
     if (visible && !this.button) {
       this.button = document.createElement('button');
       this.button.type = 'button';
-      this.button.className = 'cs-pathway-mac-check-button';
+      this.button.className = 'ocs__btn pill accent fill cs-pathway-mac-check-button';
       this.button.textContent = '🍎 Set up & check my Mac';
       this.button.addEventListener('click', () => this.open());
       document.body.appendChild(this.button);
@@ -78,28 +78,26 @@ class MacSetupCheck {
     if (this.overlay) return;
     this.stepIndex = 0;
     this.overlay = document.createElement('div');
-    this.overlay.className = 'cs-pathway-mac-check';
+    this.overlay.className = 'ocs__modal cs-pathway-mac-check';
     this.overlay.innerHTML = `
-      <div class="cs-pathway-mac-check__dialog" role="dialog" aria-modal="true" aria-labelledby="mac-check-title">
-        <button type="button" class="cs-pathway-mac-check__close" aria-label="Close">×</button>
+      <div class="ocs__modal-card cs-pathway-mac-check__dialog" role="dialog" aria-modal="true" aria-labelledby="mac-check-title">
+        <button type="button" class="ocs__btn ocs__btn--icon small alert-red ocs__modal-close cs-pathway-mac-check__close" aria-label="Close">×</button>
         <h2 id="mac-check-title">Set up &amp; check my Mac</h2>
         <p>Open <strong>Terminal</strong> on your Mac and <code>cd</code> into your <code>blueprints_pages</code> folder.
           Follow the steps in order. Each step keeps its command and explanation together.</p>
         <div class="cs-pathway-mac-check__progress">
           <span class="cs-pathway-mac-check__count" aria-live="polite"></span>
-          <span class="cs-pathway-mac-check__progress-track" role="progressbar" aria-label="Mac setup progress" aria-valuemin="0" aria-valuemax="${SETUP_STEPS.length}" aria-valuenow="1">
-            <span class="cs-pathway-mac-check__progress-fill"></span>
-          </span>
+          <progress class="ocs__progress cs-pathway-mac-check__progress-track" aria-label="Mac setup progress" max="${SETUP_STEPS.length}" value="1"></progress>
         </div>
         <div class="cs-pathway-mac-check__current-step" aria-live="polite"></div>
         <div class="cs-pathway-mac-check__navigation">
-          <button type="button" class="cs-pathway-mac-check__previous">← Previous</button>
-          <button type="button" class="cs-pathway-mac-check__next">Next step →</button>
+          <button type="button" class="ocs__btn small cs-pathway-mac-check__previous">← Previous</button>
+          <button type="button" class="ocs__btn small cs-pathway-mac-check__next">Next step →</button>
         </div>
         <section class="cs-pathway-mac-check__verification" hidden>
           <p class="cs-pathway-mac-check__status" aria-live="polite">After running the verify command, paste its results here.</p>
-          <textarea rows="7" spellcheck="false" placeholder="Environment verification for ..."></textarea>
-          <button type="button" class="cs-pathway-mac-check__submit">Check my results</button>
+          <textarea class="ocs__input" rows="7" spellcheck="false" placeholder="Environment verification for ..."></textarea>
+          <button type="button" class="ocs__btn small accent fill cs-pathway-mac-check__submit">Check my results</button>
           <div class="cs-pathway-mac-check__results" aria-live="polite"></div>
         </section>
       </div>`;
@@ -127,7 +125,7 @@ class MacSetupCheck {
 
   renderStep(step) {
     const item = document.createElement('article');
-    item.className = 'cs-pathway-mac-check__step';
+    item.className = 'ocs__card cs-pathway-mac-check__step';
 
     const visual = document.createElement('div');
     visual.className = 'cs-pathway-mac-check__visual';
@@ -147,12 +145,12 @@ class MacSetupCheck {
 
     const commandRows = step.commands.map((commandText) => {
       const commandRow = document.createElement('div');
-      commandRow.className = 'cs-pathway-mac-check__command';
+      commandRow.className = 'ocs__callout cs-pathway-mac-check__command';
       const command = document.createElement('code');
       command.textContent = commandText;
       const copyButton = document.createElement('button');
       copyButton.type = 'button';
-      copyButton.className = 'cs-pathway-mac-check__copy';
+      copyButton.className = 'ocs__btn small cs-pathway-mac-check__copy';
       copyButton.textContent = 'Copy';
       // Read the command when clicked: the verify step's command changes once a report code arrives.
       copyButton.addEventListener('click', () => copyToClipboard(command.textContent, copyButton));
@@ -178,9 +176,10 @@ class MacSetupCheck {
     const count = this.overlay.querySelector('.cs-pathway-mac-check__count');
 
     count.textContent = `STEP ${current} OF ${total}`;
+    progress.max = total;
+    progress.value = current;
     progress.setAttribute('aria-valuenow', String(current));
     progress.setAttribute('aria-valuetext', `Step ${current} of ${total}`);
-    progress.querySelector('.cs-pathway-mac-check__progress-fill').style.width = `${(current / total) * 100}%`;
     this.overlay.querySelector('.cs-pathway-mac-check__current-step').replaceChildren(this.stepItems[this.stepIndex]);
     this.overlay.querySelector('.cs-pathway-mac-check__verification').hidden = !isLastStep;
 
@@ -251,7 +250,7 @@ class MacSetupCheck {
     results.replaceChildren();
 
     const summary = document.createElement('p');
-    summary.className = 'cs-pathway-mac-check__summary';
+    summary.className = 'ocs__callout cs-pathway-mac-check__summary';
     if (report.error) {
       summary.textContent = report.error;
       summary.classList.add('is-error');

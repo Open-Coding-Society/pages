@@ -1152,13 +1152,13 @@ class GameLevelCsPath4Toolchain {
       if (!forceShow && this.selectedOS) return;
 
       const overlay = document.createElement('div');
-      overlay.className = 'tt-modal-overlay tt-os-picker';
+      overlay.className = 'ocs__modal tt-modal-overlay tt-os-picker';
 
       const box = document.createElement('div');
-      box.className = 'tt-modal-card';
+      box.className = 'ocs__modal-card tt-modal-card';
 
       const optionButtonsHtml = OS_OPTIONS.map((opt) => `
-        <button class="tt-os-option" data-os="${opt.id}">${opt.label}</button>
+        <button type="button" class="ocs__btn tt-modal-option tt-os-option" data-os="${opt.id}">${opt.label}</button>
       `).join('');
 
       box.innerHTML = `
@@ -1194,10 +1194,10 @@ class GameLevelCsPath4Toolchain {
      */
     this._showResetModal = function () {
       const overlay = document.createElement('div');
-      overlay.className = 'tt-modal-overlay tt-reset-modal';
+      overlay.className = 'ocs__modal tt-modal-overlay tt-reset-modal';
 
       const box = document.createElement('div');
-      box.className = 'tt-modal-card';
+      box.className = 'ocs__modal-card tt-modal-card';
 
       box.innerHTML = `
         <div class="tt-modal-title">🔄 Reset Toolchain Trail</div>
@@ -1206,10 +1206,10 @@ class GameLevelCsPath4Toolchain {
           Identity Forge, Wayfinding World, and Mission Tools are untouched.
         </div>
         <div class="tt-modal-options">
-          <button id="tt-reset-confirm" class="tt-modal-option tt-modal-option--danger">
+          <button type="button" id="tt-reset-confirm" class="ocs__btn alert-red tt-modal-option">
             Reset This Level
           </button>
-          <button id="tt-reset-cancel" class="tt-modal-option tt-modal-option--quiet">
+          <button type="button" id="tt-reset-cancel" class="ocs__btn tt-modal-option">
             Cancel
           </button>
         </div>`;
@@ -1237,7 +1237,7 @@ class GameLevelCsPath4Toolchain {
   _showLoading(message) {
     if (this._loadingOverlay) return;
     const overlay = document.createElement('div');
-    overlay.className = 'tt-loading-overlay';
+    overlay.className = 'ocs__modal tt-loading-overlay';
     overlay.textContent = message;
     document.body.appendChild(overlay);
     this._loadingOverlay = overlay;
@@ -1647,7 +1647,7 @@ class GameLevelCsPath4Toolchain {
 
     if (!this._failureBannerEl) {
       const el = document.createElement('div');
-      el.className = 'tt-fail-banner tt-fail-banner--floating';
+      el.className = 'ocs__callout tt-fail-banner tt-fail-banner--floating';
       el.setAttribute('role', 'alert');
       document.body.appendChild(el);
       this._failureBannerEl = el;
@@ -1728,7 +1728,7 @@ class GameLevelCsPath4Toolchain {
   _showPreviewBanner(message) {
     this._hidePreviewBanner();
     const el = document.createElement('div');
-    el.className = 'tt-preview-banner';
+    el.className = 'ocs__callout tt-preview-banner';
     el.setAttribute('role', 'status');
     el.textContent = message;
     document.body.appendChild(el);
@@ -1762,7 +1762,7 @@ class GameLevelCsPath4Toolchain {
     this._hidePanelFailureAlert();
 
     const el = document.createElement('div');
-    el.className = 'tt-fail-banner tt-fail-banner--panel';
+    el.className = 'ocs__callout tt-fail-banner tt-fail-banner--panel';
     el.setAttribute('role', 'alertdialog');
     el.setAttribute('aria-live', 'assertive');
 
@@ -1770,7 +1770,7 @@ class GameLevelCsPath4Toolchain {
     close.type = 'button';
     close.textContent = '✕';
     close.setAttribute('aria-label', 'Close failure alert');
-    close.className = 'tt-fail-banner__close';
+    close.className = 'ocs__btn ocs__btn--icon small alert-red ocs__modal-close';
     close.onclick = () => {
       if (this.failureState) {
         this.failureState.panelAlertDismissed = true;

@@ -34,7 +34,7 @@ class SystemSetupCheck {
     if (!this.button) {
       this.button = document.createElement('button');
       this.button.type = 'button';
-      this.button.className = 'cs-pathway-system-check-button';
+      this.button.className = 'ocs__btn pill accent fill cs-pathway-system-check-button';
       this.button.addEventListener('click', () => this.open());
       document.body.appendChild(this.button);
     }
@@ -48,43 +48,41 @@ class SystemSetupCheck {
     this.stepIndex = 0;
 
     this.overlay = document.createElement('div');
-    this.overlay.className = 'cs-pathway-system-check';
+    this.overlay.className = 'ocs__modal cs-pathway-system-check';
     this.overlay.innerHTML = `
-      <div class="cs-pathway-system-check__dialog" role="dialog" aria-modal="true" aria-labelledby="system-check-title">
-        <button type="button" class="cs-pathway-system-check__close" aria-label="Close">×</button>
+      <div class="ocs__modal-card cs-pathway-system-check__dialog" role="dialog" aria-modal="true" aria-labelledby="system-check-title">
+        <button type="button" class="ocs__btn ocs__btn--icon small alert-red ocs__modal-close cs-pathway-system-check__close" aria-label="Close">×</button>
         <h2 id="system-check-title">${config.icon} Check my ${this._escape(config.label)} setup</h2>
         <p>Follow these two steps to check your setup. The check only reads tool versions and settings.</p>
         <div class="cs-pathway-system-check__progress">
           <span class="cs-pathway-system-check__count" aria-live="polite"></span>
-          <span class="cs-pathway-system-check__progress-track" role="progressbar" aria-label="Setup check progress" aria-valuemin="0" aria-valuemax="2" aria-valuenow="1">
-            <span class="cs-pathway-system-check__progress-fill"></span>
-          </span>
+          <progress class="ocs__progress cs-pathway-system-check__progress-track" aria-label="Setup check progress" max="2" value="1"></progress>
         </div>
-        <section class="cs-pathway-system-check__step" data-step="0" aria-live="polite">
+        <section class="ocs__card cs-pathway-system-check__step" data-step="0" aria-live="polite">
           <div class="cs-pathway-system-check__visual" aria-hidden="true">${config.icon}</div>
           <div>
             <h3>Run the setup check</h3>
             <p>In your ${this._escape(config.terminalName)}, go to your pages folder (<code>cd ~/opencs/pages</code>) and run:</p>
-            <div class="cs-pathway-system-check__command">
+            <div class="ocs__callout cs-pathway-system-check__command">
               <code></code>
-              <button type="button" class="cs-pathway-system-check__copy">Copy command</button>
+              <button type="button" class="ocs__btn small cs-pathway-system-check__copy">Copy command</button>
             </div>
             <p class="cs-pathway-system-check__note">The agent only reads versions and settings; it does not install or change anything.
               ${this.os === 'windows' ? 'Run this inside WSL Ubuntu. The report is also copied to the Windows clipboard when <code>clip.exe</code> is available.' : ''}</p>
           </div>
         </section>
-        <section class="cs-pathway-system-check__step" data-step="1" aria-live="polite" hidden>
+        <section class="ocs__card cs-pathway-system-check__step" data-step="1" aria-live="polite" hidden>
           <div class="cs-pathway-system-check__visual" aria-hidden="true">📋</div>
           <div>
             <h3>Review the report</h3>
             <p class="cs-pathway-system-check__status" aria-live="polite">After running the command, paste the complete report here.</p>
-            <textarea rows="7" spellcheck="false" placeholder="=== ${config.reportSystem} SETUP CHECK v1 === ..."></textarea>
-            <button type="button" class="cs-pathway-system-check__submit">Check my setup</button>
+            <textarea class="ocs__input" rows="7" spellcheck="false" placeholder="=== ${config.reportSystem} SETUP CHECK v1 === ..."></textarea>
+            <button type="button" class="ocs__btn small accent fill cs-pathway-system-check__submit">Check my setup</button>
           </div>
         </section>
         <div class="cs-pathway-system-check__navigation">
-          <button type="button" class="cs-pathway-system-check__previous">← Previous</button>
-          <button type="button" class="cs-pathway-system-check__next">Next step →</button>
+          <button type="button" class="ocs__btn small cs-pathway-system-check__previous">← Previous</button>
+          <button type="button" class="ocs__btn small cs-pathway-system-check__next">Next step →</button>
         </div>
         <div class="cs-pathway-system-check__results" aria-live="polite"></div>
       </div>`;
@@ -121,9 +119,10 @@ class SystemSetupCheck {
     const isLastStep = current === steps.length;
     const progress = this.overlay.querySelector('.cs-pathway-system-check__progress-track');
     this.overlay.querySelector('.cs-pathway-system-check__count').textContent = `STEP ${current} OF ${steps.length}`;
+    progress.max = steps.length;
+    progress.value = current;
     progress.setAttribute('aria-valuenow', String(current));
     progress.setAttribute('aria-valuetext', `Step ${current} of ${steps.length}`);
-    progress.querySelector('.cs-pathway-system-check__progress-fill').style.width = `${(current / steps.length) * 100}%`;
     this.overlay.querySelector('.cs-pathway-system-check__previous').disabled = this.stepIndex === 0;
     const next = this.overlay.querySelector('.cs-pathway-system-check__next');
     next.disabled = isLastStep;
@@ -193,7 +192,7 @@ class SystemSetupCheck {
     results.replaceChildren();
 
     const summary = document.createElement('p');
-    summary.className = 'cs-pathway-system-check__summary';
+    summary.className = 'ocs__callout cs-pathway-system-check__summary';
     if (report.error) {
       summary.textContent = report.error;
       summary.classList.add('is-error');
