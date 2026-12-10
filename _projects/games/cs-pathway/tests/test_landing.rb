@@ -1,0 +1,97 @@
+require "minitest/autorun"
+require "jekyll"
+require "nokogiri"
+require "tmpdir"
+require "fileutils"
+require "json"
+
+class OcsLandingTest < Minitest::Test
+  ROOT = File.expand_path("../../../..", __dir__)
+  PROJECT = File.expand_path("..", __dir__)
+  COURSES = File.join(ROOT, "_projects/systems/courses/data")
+
+  def setup
+    @source = Dir.mktmpdir("ocs-landing-")
+    files = {
+      File.join(ROOT, "index.md") => "index.md",
+      File.join(ROOT, "_projects/systems/onboarding/index.md") => "navigation/projects/onboarding/index.md",
+      File.join(ROOT, "_includes/themes/minima/header.html") => "_includes/themes/minima/header.html",
+      File.join(ROOT, "_includes/runners/game.html") => "_includes/runners/game.html",
+      File.join(PROJECT, "navigation/ocs-home.html") => "_includes/projects/cs-pathway/ocs-home.html",
+      File.join(PROJECT, "data/landing.yml") => "_data/projects/cs-pathway/landing.yml"
+    }
+    %w[csse csp csa csh].each do |code|
+      files[File.join(COURSES, "#{code}.yml")] = "_data/#{code}.yml"
+    end
+    files.each do |source, target|
+      destination = File.join(@source, target)
+      FileUtils.mkdir_p(File.dirname(destination))
+      FileUtils.cp(source, destination)
+    end
+    FileUtils.mkdir_p(File.join(@source, "_layouts"))
+    File.write(File.join(@source, "_layouts/opencs.html"),
+               '{% include themes/minima/header.html %}<main>{{ content }}</main>')
+    config = YAML.load_file(File.join(ROOT, "_config.yml"))
+    site = Jekyll::Site.new(Jekyll.configuration(
+      "source" => @source, "destination" => File.join(@source, "_site"),
+      "layouts_dir" => File.join(@source, "_layouts"),
+      "config" => [], "plugins" => [], "quiet" => true, "baseurl" => "/preview",
+      "minima" => config.fetch("minima")
+    ))
+    site.process
+    @html = File.read(File.join(@source, "_site/index.html"))
+    @page = Nokogiri::HTML(@html)
+  end
+
+  def teardown
+    FileUtils.remove_entry(@source)
+  end
+
+  def test_home_introduces_ocs_then_cards_then_the_optional_game
+    assert_equal "Open Coding Society", @page.at_css("main header h2").text
+    assert @html.index('id="explore-ocs"') < @html.index('id="course-explorer"')
+    cards = @page.css("#explore-ocs .ocs__nav-card")
+    assert_operator cards.size, :>=, 4
+    %w[Onboarding Courses Topics Capstone].each do |title|
+      assert cards.any? { |card| card.at_css("strong").text == title }, "Missing #{title} card"
+    end
+    cards.each do |card|
+      assert card["href"].start_with?("/preview/"), "Card must respect baseurl"
+      refute_empty card.at_css("p").text.strip
+    end
+    refute_includes @html, "window.location.replace"
+    assert @page.at_css("#game-runner-ocs-syllabus")
+  end
+
+  def test_navigation_keeps_onboarding_before_course_entry
+    links = @page.css(".trigger > a")
+    assert_equal "Onboarding", links.first.text.strip
+    assert_equal "/preview/onboarding/", links.first["href"]
+    assert links[1].key?("data-course-entry")
+  end
+
+  def test_all_syllabuses_render_current_course_data_and_work_without_the_game
+    %w[csse csp csa csh].each do |code|
+      data = YAML.load_file(File.join(COURSES, "#{code}.yml"), aliases: true)
+      syllabus = @page.at_css("details#syllabus-#{code}")
+      refute_nil syllabus
+      assert_includes syllabus.text, data.fetch("course").fetch("mission")
+      assert_equal data.fetch("course").fetch("learning_journey"),
+                   syllabus.css("ul li").map(&:text)
+      expected = data.select { |key, _| key.start_with?("Sprint") }.map do |key, sprint|
+        sprint["title"] || sprint["shared"] || key
+      end
+      assert_equal expected, syllabus.css("ol li").map(&:text)
+      assert syllabus.at_css("a[href='/preview/navigation/courses/#{code}/']")
+      assert @page.at_css("a[data-syllabus-open='#{code}'][href='#syllabus-#{code}']")
+    end
+    assert @page.at_css("dialog[aria-labelledby='syllabus-dialog-title'] form[method='dialog'] button")
+  end
+
+  def test_old_pathway_bookmark_goes_to_the_homepage_explorer
+    notebook = JSON.parse(File.read(File.join(PROJECT, "index.ipynb")))
+    content = notebook.fetch("cells").map { |cell| cell.fetch("source").join }.join
+    assert_includes content, "permalink: /cs-pathway"
+    assert_includes content, "window.location.replace({{ '/' | relative_url | jsonify }} + '#course-explorer')"
+  end
+end

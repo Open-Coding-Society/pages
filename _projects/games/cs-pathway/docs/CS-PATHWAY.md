@@ -1,17 +1,47 @@
-# CS Pathway Game - Educational Design
+# Open Coding Society Landing and Pathway Games
+
+## Landing page
+
+The site homepage introduces Open Coding Society, followed by a hub of links to
+the site's main destinations and a playable course syllabus explorer. The root
+`index.md` is a thin entry point for `navigation/ocs-home.html` in this project.
+Edit `data/landing.yml` for the hub cards; all layout uses the shared OCS Sass
+grammar, with no landing-page stylesheet.
+
+The explorer uses the shared GameRunner and existing course character sprites.
+`js/syllabus-game.js` opens syllabus dialogs through `js/syllabus-dialogs.js`.
+Each syllabus reads its mission, learning journey, and sprint roadmap from the
+Courses project's course YAML, not a second curriculum copy. Syllabus links also
+work without starting the game; without JavaScript they open inline disclosures.
+The game starts only when Play is pressed and pauses while its syllabus is open.
+Closing the native dialog restores focus and resumes a game it paused.
+
+The existing Onboarding system remains at `/onboarding/`, with its top-menu
+entry before Courses. The old `/cs-pathway` notebook now redirects to the
+homepage's course explorer, retaining the notebook's output path so existing
+checkouts overwrite the old generated page. The shared levels used by
+Onboarding remain in this project.
+
+Publish using `make -C _projects/games/cs-pathway build`. The project remains
+part of the existing default dev set. Tests:
+
+```sh
+bundle exec ruby _projects/games/cs-pathway/tests/test_landing.rb
+node --import ./assets/js/GameEnginev1.1/test/register-assets.mjs --test _projects/games/cs-pathway/tests/syllabus*.test.mjs
+```
 
 ## Overview
 
 The CS Pathway Game is an **immersive educational experience** designed to onboard students into Computer Science through **exploratory gameplay** rather than traditional instruction. Students progress through a gamified journey that introduces core concepts naturally through interaction and discovery.
 
 The separate [Onboarding system](../../../systems/onboarding/README.md) provides
-a card-based entry point to these games without replacing `/cs-pathway`.
+the card-based entry point to the hands-on challenges described below.
 
 ## Design Philosophy
 
 ### Player Movement and Animation
 
-Every player definition, including the Course Brief Explorer preview, Code Hub,
+Every player definition, including the syllabus explorer, Code Hub,
 and Empathy Epic, uses `ANIMATION_FPS: 8` with GameEngine v1.1. Sprite timing is
 elapsed-time-based and independent of movement and display refresh rate.
 Single-frame avatar directions remain single-frame; this setting does not invent
@@ -26,9 +56,9 @@ avatar-selection behavior are unchanged.
 
 Movement remains update-count-based; fixed-timestep movement is a separate
 engine improvement. Edit project sources, then use
-`make -C _projects/games/cs-pathway build` and convert the distributed index with
-`make convert-single NOTEBOOK_FILE="_notebooks/projects/cs-pathway/2026-04-15-cs-pathway.ipynb"`.
-Do not hand-edit distributed JavaScript or generated posts.
+`make -C _projects/games/cs-pathway build`, which also converts its notebooks.
+The former course-picker notebook is now a compatibility redirect. Do not
+hand-edit distributed JavaScript or generated posts.
 
 ### Learn by Playing, Not Reading
 

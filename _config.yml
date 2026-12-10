@@ -72,20 +72,6 @@ calendar_ticker:
 calls:
   enabled: false
 
-# Exclude from Jekyll watch - these are processed by our conversion scripts
-# This prevents double-regeneration when saving notebooks/docx files
-exclude:
-# Jekyll defaults
-  - vendor
-# Custom excludes
-  - Makefile
-  - _notebooks
-  - _docx
-  - _projects
-  - venv
-# Note: / auto-excluded by Jekyll (underscore prefix)
-
-
 # Build settings
 # --------------
 #
@@ -175,10 +161,13 @@ minima:
     - { platform: x, user_url: "https://x.com/Open_Coding" }
     - { platform: youtube, user_url: "https://www.youtube.com/@OpenCodingSociety" } 
   nav_pages:
+    - navigation/projects/onboarding/index.md
     - navigation/course.md
     - navigation/projects/topics/topics.md
     - navigation/projects/grades/index.md
     - navigation/projects/capstone/capstone.md
+# Sources below are published by the registered-project and conversion pipeline,
+# not directly by Jekyll.
 exclude:
 # Jekyll defaults
   - vendor
