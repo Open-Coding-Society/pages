@@ -675,6 +675,9 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
     // Uses PUT if an evaluation already exists, POST otherwise.
     updateBtn.onclick = async () => {
         if (!currentPerson) return;
+        // The teacher can close this window and open another card before Spring answers, so
+        // the answer only changes the window while it still shows the person it saved.
+        const savedFor = currentPerson.id;
         updateBtn.disabled = true;
         statusEl.textContent = 'Updating...';
 
@@ -698,10 +701,12 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
             });
             if (!res.ok) throw new Error('Failed to update');
 
-            statusEl.textContent = '✅ Updated successfully!';
-            hasExistingEval = true; // Future saves should PUT
+            if (currentPerson?.id === savedFor) {
+                statusEl.textContent = '✅ Updated successfully!';
+                hasExistingEval = true; // Future saves should PUT
+            }
         } catch (e) {
-            statusEl.textContent = '❌ Error updating.';
+            if (currentPerson?.id === savedFor) statusEl.textContent = '❌ Error updating.';
         }
         updateBtn.disabled = false;
     };

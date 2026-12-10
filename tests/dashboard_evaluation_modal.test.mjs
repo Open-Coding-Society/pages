@@ -263,6 +263,8 @@ async function openPanel(spring) {
     teacherScores: () => byField((slider) => byId(`admin-val-${slider.attributes.get('name')}`).textContent),
     studentScores: () => byField((slider) => slider.parentNode.textContent.match(/Student:\s*(\S+)/)?.[1]),
     update: () => byId('admin-eval-update-btn').click(),
+    close: () => byId('admin-eval-modal-close').click(),
+    status: () => byId('admin-eval-status').textContent,
     saves: () => backend.requests.filter((request) => request.method !== 'GET'),
   };
 }
@@ -339,6 +341,25 @@ test('Update after two quick clicks creates an evaluation when only the first pe
     url: `${JAVA_URI}/api/admin-evaluation/post`,
     body: { user_id: 6, ...everyField(4) },
   }]);
+});
+
+// The teacher saves Avery's scores, closes her window before Spring answers and opens Jordan's,
+// who has no evaluation yet. Avery's answer then arrives while Jordan's window is open.
+test("a save that lands after another card opened leaves that card's window alone", async () => {
+  const slow = '/api/admin-evaluation/update/4';
+  const page = await openPanel({ evaluations: { 4: scores(2) }, slow: [slow] });
+  await page.card('Avery Lin').click();
+  page.update();
+  page.close();
+  await page.card('Jordan Patel').click();
+  page.release(slow);
+  await settle();
+  assert.equal(page.status(), '');
+  await page.update();
+  assert.deepEqual(page.saves(), [
+    { method: 'PUT', url: `${JAVA_URI}/api/admin-evaluation/update/4`, body: { user_id: 4, ...everyField(2) } },
+    { method: 'POST', url: `${JAVA_URI}/api/admin-evaluation/post`, body: { user_id: 6, ...everyField(4) } },
+  ]);
 });
 
 // Spring stores every score as a Double, so this can't come from Spring today; the window still
