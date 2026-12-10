@@ -72,7 +72,7 @@ export async function startToolchainSession(stationId) {
  * @param {string} sessionId
  * @returns {Promise<{sessionId: string, stationId: string,
  *   status: 'WAITING_FOR_AGENT'|'CHECKING'|'VERIFIED'|'FAILED'|'EXPIRED'|'AGENT_EXPIRED',
- *   checks: {id: string, label: string, passed: boolean, detail: string}[]}>}
+ *   checks: {id: string, label: string, passed: boolean, detail: string, reason?: string}[]}>}
  */
 export async function getToolchainSession(sessionId) {
   const response = await fetch(`${BASE_URL}/sessions/${encodeURIComponent(sessionId)}`, {

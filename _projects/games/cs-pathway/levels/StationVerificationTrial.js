@@ -665,10 +665,12 @@ export default class StationVerificationTrial {
         break;
       case 'FAILED': {
         this._stopCountdown('Code used. The agent is paired and running in the background.');
+        if (view.updatedAt && view.updatedAt === this.shownResultsAt) break; // same results: keep the student's place
+        this.shownResultsAt = view.updatedAt;
         const checks = view.checks || [];
         const passed = checks.filter((c) => c.passed).length;
         this._renderChecks(checks, this.agentChecksEl);
-        this._setAgentStatus('err', `${passed}/${checks.length} checks passed. Fix the ✗ items, then click Check again.`);
+        this._setAgentStatus('err', `${passed}/${checks.length} checks passed. Fix the ✗ items. This updates by itself when your agent sees the fix; if it does not, click Check again.`);
         this._show('#svt-check-again', true);
         this._show('#svt-new-agent', true);
         break;
@@ -778,13 +780,15 @@ export default class StationVerificationTrial {
   _renderChecks(checks = [], target = this.checksEl) {
     if (!target) return;
     target.innerHTML = checks.map((c) => {
+      // The reason is what was wrong on this computer (older servers do not send one).
+      const reason = !c.passed && c.reason ? `<span class="svt-check-detail">${this._escape(c.reason)}</span>` : '';
       // A failed check shows its exact fix commands; the server's one-line hint is the fallback.
       const fixSteps = c.passed ? '' : this._renderFixSteps(c.id);
       const hint = !c.passed && !fixSteps && c.detail ? `<span class="svt-check-detail">${this._escape(c.detail)}</span>` : '';
       return `
       <div class="svt-check ${c.passed ? 'pass' : 'fail'}">
         ${c.passed ? '✓' : '✗'} ${this._escape(c.label)}
-        ${hint}${fixSteps}
+        ${reason}${hint}${fixSteps}
       </div>`;
     }).join('');
   }
@@ -834,8 +838,8 @@ export default class StationVerificationTrial {
    * { bold } shown extra-bold in bright white (e.g. how to open the terminal).
    */
   _renderStep(step) {
+    if (typeof step === 'string') return this._escape(step); // first: every string has a built-in .bold method
     if (step?.bold) return `<strong class="svt-bold-step">${this._escape(step.bold)}</strong>`;
-    if (typeof step === 'string') return this._escape(step);
     return this._escape(step.text) + (step.commands || []).map((command) => this._commandRow(command)).join('');
   }
 
