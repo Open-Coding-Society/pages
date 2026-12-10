@@ -113,6 +113,50 @@ card buys its power-up when there are enough points, and it can be bought
 again. Per-click power-ups add to every click; auto-click power-ups add points
 each second. Earned points count toward the goal even after they are spent.
 
+## Guided tutorial
+
+The first time a student opens the v2 workbench, a prompt asks whether they
+want a short tour. **Start tour** dims the page, outlines one area at a time
+and explains it in a small card (Next/Back/Skip, arrow keys, Escape to quit).
+**No thanks**, Skip, or finishing stores `declined`/`completed` under
+`localStorage` `ocs-gamebuilder-tutorial`, so the prompt is not shown again;
+the **Tutorial** header button replays the tour any time. Blocked storage just
+means the prompt appears again next visit.
+
+- `js/tutorial-steps.mjs` is the ordered content. Selectors are queried inside
+  the workbench root; `highlight` widens the outline to an ancestor (a whole
+  label or fieldset) and `needsBuilder` re-opens a hidden builder panel. A step
+  whose target is missing is skipped with a console warning.
+- `js/tutorial-model.mjs` holds the pure rules (sequence validation, progress,
+  the remembered answer, card placement) and `js/tutorial.mjs` the DOM.
+- **Gamification placeholders:** checkpoints between step groups have
+  `reward: null`, render an empty `[data-gamification-slot="<id>"]` box and
+  dispatch `ocs:gamebuilder-tutorial-checkpoint` on `window` with
+  `{ id, reward }`. A future XP/badge system can listen for that event and fill
+  the slot without changing the tour.
+
+- **Snake game checkpoints:** for now every checkpoint (`game: 'snake'`,
+  `goal: 3`) runs a snake game instead of the reward placeholder. Continue
+  stays locked until the snake eats 3 cookies; **Skip game** moves on without
+  playing and Skip tour still ends the tour. Arrow keys, WASD or the on-screen
+  arrows steer (arrow keys do not page the tour while it runs). A crash
+  restarts the snake but keeps the cookies already eaten.
+  - It is a GameEngine level built the GameBuilder way: `js/snake-level.mjs`
+    defines `GameLevelSnackBreak`, whose constructor lists `this.classes`
+    exactly like generated levels (a `GameEnvBackground` from the GameBuilder
+    catalog, then a `SnakeObject` game object). Engine classes are passed in,
+    so `tests/snake-level.test.mjs` runs it with fakes.
+  - `js/snake-game.mjs` loads the engine (`ENGINE_VERSION`, currently
+    `GameEnginev1.1`; change that one constant for a newer engine) and runs
+    the level with the engine's own `GameControl` inside the card. It skips
+    `GameCore`, so no pause menu, backend login or engine Escape handler is
+    installed (Escape belongs to the tour), and `destroy()` tears the level
+    down the way `Game.returnHome` does.
+  - Rules stay pure in `js/snake-model.mjs` (`tests/snake-model.test.mjs`).
+
+`tests/tutorial.test.mjs` checks that every step selector exists in this page
+or the GAME_RUNNER includes, so update the steps when that markup changes.
+
 ## Protecting workspace work
 
 The v2 workspace now keeps an automatic browser-local recovery draft of the
