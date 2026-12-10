@@ -1,6 +1,6 @@
 ---
 layout: opencs
-title: Onboarding
+title: Onboard
 description: Explore the CS Pathway through games and hands-on challenges.
 permalink: /onboarding/
 full_width: true
