@@ -17,11 +17,46 @@ views load their live data from Spring APIs.
 ## Where Grades starts
 
 The top nav's **Grades** link (`navigation/projects/grades/index.md` in `_config.yml`'s
-`nav_pages`) opens `/grades/`. That hub page loops over `data/grades_hub.yml`
+`nav_pages`) opens `/grades/`. On a site with Spring the page starts with the
+**overview** (below). Under it, the hub loops over `data/grades_hub.yml`
 and shows three native `<details>` cards: Grade, Reflect and Submissions. All start
 collapsed; opening a card reveals links to existing pages and sections. Their
 shared `name` lets supporting browsers keep one card open at a time. No extra
 JavaScript is needed for disclosure.
+
+## Overview and View Grades
+
+The landing page's overview shows four things:
+
+- a stats row: Overall, Graded, Awaiting a grade, and Due in 7 days
+- **Coming up**: work due in the next 14 days, grouped as this week, next week and later
+- **Recent grades**
+- **By course**: points earned over points possible for each course
+
+View Grades (`/student/view-grades`) reuses the stats row and adds a course filter and
+one row per assignment, with a **Total** row (points earned over points possible).
+The modules in `js/overview/` are split as follows:
+
+| Module | Job |
+|---|---|
+| `grades-data.js` | Fetches only. Spring: `user-info`, `person/uid`, `assignment-submission-view/list`, and `assignments/debug` (the only list with `contentUrl` and `dueDate`). Flask: `/api/user/class`, the student's courses (null when unavailable, meaning every course). The site: `assets/data/assignment-course-manifest.json`. 401/403 from Spring is a `SignedOutError`. |
+| `grade-summary.js` | Pure. The viewer's newest submission per assignment. Points come from the assignment with the same **id**, never a matching name. Totals, by course, recent. |
+| `deadlines.js` | Pure. Due dates and the upcoming window. |
+| `grades-landing.js`, `view-grades.js`, `stats-view.js`, `problem-view.js`, `dom.js` | Rendering with OCS elements (`ocs__stats`, `ocs__nav-card--compact`, `ocs__bar-list`, `ocs__table`, `ocs__status-pill`). Text is set as text. Source and Final pills come from `grading.js`'s `gradePills`, and History is its `showGradingHistory`. |
+
+**Due dates.** A due date the teacher set in Spring (`dueDate`, `MM/DD/YYYY`) wins.
+Otherwise the due date is the Friday of the lesson's course week (`courses.<course>.week`
+in the manifest), taken from `_data/school_calendar.yml`, which `index.md` writes as
+`#gradesSchoolWeeks`. Weeks off (`skip_week`) give no date. When a lesson is in two of
+the student's courses, the earlier Friday wins. Manifest and Spring addresses are
+compared by path (`normalizeContentUrl`), with origin, baseurl and trailing slash removed.
+
+**Upcoming only.** Coming up never lists overdue, missing or required work. Required
+lessons and completion are a separate feature; keep them out of this page.
+
+Text and settings (`days_ahead`, `soon_days`, `recent_count`) are in
+`data/grades_overview.yml`, which both pages write as `#gradesOverviewSettings`.
+Without Spring (`spring: false`) the landing page writes no overview and no script.
 
 ## Sidebar
 
@@ -172,4 +207,7 @@ compatibility URLs; the publisher tracks the other files by directory.
 The tests live in `tests/` here and read the sources, not the published copies,
 so they pass before a build. `scripts/test_grades_hub.rb`,
 `tests/test_submission_grading.mjs` and `tests/test_creator_dashboard.mjs` load
-them with one line each.
+them with one line each. The overview's tests are `deadlines.test.mjs`,
+`grade_summary.test.mjs` and `overview_pages.test.mjs`. The last of these runs both
+pages on the Messages fake DOM with a fake fetch. Run them with
+`node --test _projects/systems/grades/tests/*.test.mjs`.

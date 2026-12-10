@@ -1,9 +1,6 @@
-// Page-scoped styles for /student/view-grades.
-.ocs__view-grades-card {
-    color: var(--pref-text-color);
-}
-
-.ocs__view-grades-title {
-    text-align: center;
-    margin-bottom: 1.5rem;
+// Page-scoped styles for /student/view-grades: only what the OCS elements leave out.
+// A long assignment title wraps instead of widening the table.
+.ocs__view-grades-page .ocs__table td:first-child {
+    min-width: 12rem;
+    overflow-wrap: anywhere;
 }

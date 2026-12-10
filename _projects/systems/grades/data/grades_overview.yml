@@ -1,0 +1,60 @@
+# Text and settings for the overview on the Grades landing page (/grades/) and for
+# View Grades (/student/view-grades). Both pages read it as
+# site.data.projects.grades.grades_overview and hand it to js/overview/ as JSON.
+# "{days}" is replaced with the matching setting.
+days_ahead: 14      # Coming up lists work due from today through this many days ahead
+soon_days: 7        # the "Due soon" stat counts work due this many days ahead
+recent_count: 5     # rows in Recent grades
+
+text:
+  title: Your overview
+  intro: What's due soon and how your graded work is going.
+  loading: Loading your grades…
+  signed_out: Sign in to see your deadlines and grades.
+  sign_in: Sign in
+  error: "Could not load your grades:"
+  stats:
+    overall: Overall
+    graded: Graded
+    awaiting: Awaiting a grade
+    due_soon: "Due in {days} days"
+  upcoming:
+    title: Coming up
+    hint: A due date your teacher set, otherwise the Friday of the lesson's course week.
+    empty: "Nothing due in the next {days} days."
+    error: "Could not load upcoming work:"
+    groups:
+      this_week: This week
+      next_week: Next week
+      later: Later
+    today: Today
+    tomorrow: Tomorrow
+    week: Week
+    set_by_teacher: Date set by teacher
+    submitted: Submitted
+    not_submitted: Not submitted yet
+  recent:
+    title: Recent grades
+    empty: No graded work yet.
+    see_all: See all grades
+  courses:
+    title: By course
+    empty: Course totals appear once work is graded.
+    graded: graded
+  gradebook:
+    title: Your grades
+    filter_label: Show course
+    all_courses: All
+    assignment: Assignment
+    course: Course
+    grade: Grade
+    source: Source
+    feedback: Feedback
+    actions: Details
+    awaiting: Awaiting a grade
+    no_feedback: No feedback yet
+    history: History
+    request_review: Request review
+    total: Total
+    empty: No submissions yet.
+    empty_course: No submissions in this course yet.

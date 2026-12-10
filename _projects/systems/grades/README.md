@@ -14,8 +14,8 @@ flow and priorities for moving to local AI with durable background grading.
 
 | Page | Address | Sidebar item |
 |---|---|---|
-| Grades hub: expandable Grade, Reflect and Submissions groups | `/grades/` | Grading hub |
-| View Grades | `/student/view-grades` | View Grades |
+| Grades hub: overview (stats, Coming up, Recent grades, By course), then expandable Grade, Reflect and Submissions groups | `/grades/` | Grading hub |
+| View Grades: stats, course filter, one row per assignment and a Total | `/student/view-grades` | View Grades |
 | Analytics Dashboard: OCS Analytics, GitHub Analytics, Grade Predictor, Skill Passport | `/analytics-dashboard` | Analytics Dashboard |
 | Retrospective: Sprint Reflection, Growth Over Time, Forecast Retrospective | `/retrospective` | Retrospective |
 | Submissions: My Submissions, Teacher Dashboard, All Submissions | `/submissions` | Submissions |
@@ -49,10 +49,10 @@ get it too.
 | Source | Published to | What it is |
 |---|---|---|
 | `index.md` | `navigation/projects/grades/index.md` | the `/grades/` hub |
-| `data/` | `_data/projects/grades/` | hub links and sidebar, accessed as `site.data.projects.grades` |
+| `data/` | `_data/projects/grades/` | hub links, sidebar, and the overview's text and settings (`grades_overview.yml`), accessed as `site.data.projects.grades` |
 | `pages/` | `navigation/projects/grades/` | all Grades pages, with unchanged permalinks |
 | `_includes/` | `_includes/projects/grades/` | the Teacher Dashboard section |
-| `js/` | `assets/js/projects/grades/` | analytics, grading and shared-section modules |
+| `js/` | `assets/js/projects/grades/` | analytics, grading, overview (`js/overview/`: the landing page's overview and View Grades) and shared-section modules |
 | `sass/` | `_sass/projects/grades/` | page styles, imported in `_sass/open-coding/_main.scss` |
 | `compatibility/` | `assets/js/` | re-exports for cached pages using old module URLs |
 

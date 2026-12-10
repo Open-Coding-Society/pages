@@ -9,145 +9,58 @@ permalink: /student/view-grades
 comments: false
 ---
 
+{% comment %}
+  View Grades: the signed-in person's grade for each assignment, with the same stats as the
+  Grades landing page, a course filter, and a Total of points earned over points possible.
+  js/overview/view-grades.js fills it; text is in data/grades_overview.yml (text.gradebook).
+{% endcomment %}
+
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable MD033 -->
 
+{::nomarkdown}
+{% assign overview = site.data.projects.grades.grades_overview %}
 <div class="ocs__view-grades-page">
-  <div class="ocs__card ocs__view-grades-card">
-    <h2 class="ocs__section-title ocs__view-grades-title">Your Grades</h2>
-    <div class="ocs__table-wrap">
-      <table id="gradesTable" class="ocs__table">
-        <thead>
-          <tr>
-            <th>Assignment</th>
-            <th>Grade</th>
-            <th>Feedback</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody id="gradesTableBody">
-          <!-- Grade rows will be dynamically added here -->
-        </tbody>
-      </table>
+  <section class="ocs__card ocs__stack" data-view-grades aria-labelledby="view-grades-title">
+    <h2 class="ocs__section-title" id="view-grades-title">{{ overview.text.gradebook.title }}</h2>
+    <p data-hook="status"><span class="ocs__spinner" aria-hidden="true"></span> {{ overview.text.loading }}</p>
+    <div class="ocs__stack" data-hook="body" hidden>
+      <div class="ocs__stats" data-hook="stats"></div>
+      <div role="group" aria-label="{{ overview.text.gradebook.filter_label }}">
+        <div class="ocs__links" data-hook="filter"></div>
+      </div>
+      <div class="ocs__table-wrap">
+        <table class="ocs__table" data-hook="table">
+          <thead>
+            <tr>
+              <th scope="col">{{ overview.text.gradebook.assignment }}</th>
+              <th scope="col">{{ overview.text.gradebook.course }}</th>
+              <th scope="col">{{ overview.text.gradebook.grade }}</th>
+              <th scope="col">{{ overview.text.gradebook.source }}</th>
+              <th scope="col">{{ overview.text.gradebook.feedback }}</th>
+              <th scope="col">{{ overview.text.gradebook.actions }}</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </div>
     </div>
-  </div>
+  </section>
 </div>
-
-<style>
-  .status-badge {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 20px;
-    font-size: 0.72rem;
-    font-weight: 600;
-    text-transform: uppercase;
-  }
-  .status-graded  { background: rgb(30,64,175);  color: rgb(219,234,254); }
-  .status-late    { background: rgb(153,27,27);  color: rgb(254,226,226); }
-  .status-pending { background: rgb(120,53,15);  color: rgb(254,243,199); }
-</style>
+<script id="gradesOverviewSettings" type="application/json">{{ overview | jsonify }}</script>
 
 <script type="module">
-    import { javaURI, fetchOptions } from '{{site.baseurl}}/assets/js/api/config.js';
+  import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
+  import { startViewGrades } from '{{ site.baseurl }}/assets/js/projects/grades/overview/view-grades.js';
 
-    const tableBody = document.getElementById('gradesTableBody');
-
-    function statusBadge(submission) {
-        if (submission.grade != null) return '<span class="status-badge status-graded">Graded</span>';
-        if (submission.isLate)        return '<span class="status-badge status-late">Late</span>';
-        return '<span class="status-badge status-pending">Pending Review</span>';
-    }
-
-    function escapeHtml(text) {
-        if (!text) return '';
-        const div = document.createElement('div');
-        div.textContent = String(text);
-        return div.innerHTML;
-    }
-
-    async function loadGrades() {
-        try {
-            // Step 1: get username from user-info endpoint
-            const userInfoResp = await fetch(`${javaURI}/api/assignment-submission-view/user-info`, fetchOptions);
-            if (!userInfoResp.ok) throw new Error(`Could not get user info: ${userInfoResp.status}`);
-            const { username } = await userInfoResp.json();
-
-            if (!username) throw new Error('Not logged in');
-
-            // Step 2: resolve userId from username
-            const personResp = await fetch(`${javaURI}/api/person/uid/${encodeURIComponent(username)}`, fetchOptions);
-            if (!personResp.ok) throw new Error(`Could not resolve user: ${personResp.status}`);
-            const person = await personResp.json();
-            const userId = person.id;
-
-            // Step 3: fetch submissions and assignment totals
-            const [listResp, assignmentsResp] = await Promise.all([
-              fetch(`${javaURI}/api/assignment-submission-view/list`, fetchOptions),
-              fetch(`${javaURI}/api/assignments/debug`, fetchOptions)
-            ]);
-            if (!listResp.ok) throw new Error(`Could not get submissions: ${listResp.status}`);
-            if (!assignmentsResp.ok) throw new Error(`Could not get assignments: ${assignmentsResp.status}`);
-            const submissions = await listResp.json();
-            const assignments = await assignmentsResp.json();
-            const pointsByName = new Map(
-              (Array.isArray(assignments) ? assignments : [])
-                .filter(assignment => assignment.name && assignment.points != null)
-                .map(assignment => [assignment.name, Number(assignment.points)])
-            );
-
-            // Step 4: keep only this user's submissions
-            const mine = (Array.isArray(submissions) ? submissions : [])
-                .filter(s => s.submitterId === userId);
-
-            if (mine.length === 0) {
-                tableBody.innerHTML = '<tr><td colspan="4" class="px-4 py-4 text-center text-gray-400">No submissions yet.</td></tr>';
-                return;
-            }
-
-            // Step 5: render rows
-            tableBody.innerHTML = '';
-            mine.forEach(submission => {
-              const assignmentPoints = pointsByName.get(submission.assignmentName);
-                const gradeDisplay = submission.grade != null
-                ? `<span style="font-weight:600;color:rgb(134,239,172);">${submission.grade}${assignmentPoints != null ? `/${assignmentPoints}` : ''}</span>`
-                    : '<em style="color:#6b7280">—</em>';
-                const feedbackDisplay = submission.feedback
-                    ? escapeHtml(submission.feedback)
-                    : '<em style="color:#6b7280">No feedback yet</em>';
-
-                const row = document.createElement('tr');
-                row.innerHTML = `
-                    <td class="border border-neutral-600 px-4 py-2"><strong>${escapeHtml(submission.assignmentName || 'Unknown')}</strong></td>
-                    <td class="border border-neutral-600 px-4 py-2">${gradeDisplay}</td>
-                    <td class="border border-neutral-600 px-4 py-2">${feedbackDisplay}</td>
-                    <td class="border border-neutral-600 px-4 py-2">${statusBadge(submission)}</td>
-                `;
-                tableBody.appendChild(row);
-            });
-
-            // Step 6: summarize graded submissions using their actual assignment totals
-            const graded = mine
-              .map(submission => ({ submission, points: pointsByName.get(submission.assignmentName) }))
-              .filter(({ submission, points }) => submission.grade != null && points != null);
-            if (graded.length > 0) {
-              const earned = graded.reduce((sum, { submission }) => sum + Number(submission.grade), 0);
-              const possible = graded.reduce((sum, { points }) => sum + points, 0);
-                const avgRow = document.createElement('tr');
-                avgRow.innerHTML = `
-                    <td class="border border-neutral-600 px-4 py-2 font-bold">Average (${graded.length} graded)</td>
-                <td class="border border-neutral-600 px-4 py-2 font-bold" style="color:rgb(134,239,172);">${earned.toFixed(2)}/${possible}</td>
-                    <td class="border border-neutral-600 px-4 py-2" colspan="2"></td>
-                `;
-                tableBody.appendChild(avgRow);
-            }
-
-        } catch (error) {
-            console.error('Error loading grades:', error);
-            tableBody.innerHTML = '<tr><td colspan="4" class="px-4 py-4 text-center text-red-400">Failed to load grades. Please log in and try again.</td></tr>';
-        }
-    }
-
-    window.onload = loadGrades;
+  startViewGrades(document.querySelector('[data-view-grades]'), {
+    javaURI,
+    fetchOptions,
+    baseurl: {{ site.baseurl | jsonify }},
+    settings: JSON.parse(document.getElementById('gradesOverviewSettings').textContent),
+  });
 </script>
+{:/}
 
 <!-- markdownlint-restore -->

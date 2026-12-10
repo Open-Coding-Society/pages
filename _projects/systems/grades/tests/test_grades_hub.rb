@@ -7,6 +7,7 @@ require "jekyll"
 require "nokogiri"
 require "tmpdir"
 require "fileutils"
+require "json"
 
 class GradesHubTest < Minitest::Test
   ROOT = File.expand_path("../../../..", __dir__)
@@ -108,6 +109,56 @@ class GradesHubTest < Minitest::Test
     end
   end
 
+  # The overview on top of the hub: empty panels the script fills, its settings and the
+  # school weeks as JSON, and the start-up script (js/overview/grades-landing.js).
+  def assert_overview_renders(document)
+    overview = document.at_css("section[data-grades-overview]")
+    refute_nil overview, "The hub shows the overview when the site has Spring"
+    %w[status body stats upcoming recent courses].each do |hook|
+      refute_nil overview.at_css(%([data-hook="#{hook}"])), "overview needs data-hook=#{hook}"
+    end
+    assert overview.at_css('[data-hook="body"]').key?("hidden"), "panels stay hidden until loaded"
+    settings = JSON.parse(document.at_css("#gradesOverviewSettings").text)
+    assert_equal YAML.load_file(File.join(SYSTEM, "data/grades_overview.yml")), settings
+    weeks = JSON.parse(document.at_css("#gradesSchoolWeeks").text)
+    refute_empty weeks, "Coming up needs the school weeks for week Fridays"
+    assert weeks.values.all? { |week| week.key?("friday") }, "every school week has its Friday"
+    assert_includes document.to_html, "assets/js/projects/grades/overview/grades-landing.js"
+  end
+
+  # Without Spring there is nothing to load, so the overview and its script are not written.
+  def test_overview_is_only_written_for_sites_with_spring
+    source = File.read(File.join(SYSTEM, "index.md")).gsub(/\{% comment %\}.*?\{% endcomment %\}/m, "")
+    blocks = source.scan(/\{% if site\.spring != false %\}(.*?)\{% endif %\}/m).flatten
+    assert blocks.any? { |block| block.include?("data-grades-overview") }, "overview markup is inside the Spring check"
+    assert blocks.any? { |block| block.include?("grades-landing.js") }, "overview script is inside the Spring check"
+    outside = source.gsub(/\{% if site\.spring != false %\}.*?\{% endif %\}/m, "")
+    refute_includes outside, "grades-landing.js"
+    refute_includes outside, "data-grades-overview"
+  end
+
+  def test_overview_settings_have_numbers_and_every_text
+    settings = YAML.load_file(File.join(SYSTEM, "data/grades_overview.yml"))
+    %w[days_ahead soon_days recent_count].each { |key| assert_kind_of Integer, settings[key], key }
+    # Every text the pages and js/overview/ read.
+    used = {
+      "" => %w[title intro loading signed_out sign_in error],
+      "stats" => %w[overall graded awaiting due_soon],
+      "upcoming" => %w[title hint empty error today tomorrow week set_by_teacher submitted not_submitted],
+      "upcoming.groups" => %w[this_week next_week later],
+      "recent" => %w[title empty see_all],
+      "courses" => %w[title empty graded],
+      "gradebook" => %w[title filter_label all_courses assignment course grade source feedback actions awaiting
+                        no_feedback history request_review total empty empty_course],
+    }
+    used.each do |group, keys|
+      keys.each do |key|
+        path = ["text", *group.split("."), key]
+        refute_empty settings.dig(*path).to_s.strip, "grades_overview.yml needs #{path.join('.')}"
+      end
+    end
+  end
+
   def test_hub_layout_has_no_project_nudge_or_empty_title_row
     Dir.mktmpdir("grades-layout-") do |source|
       FileUtils.mkdir_p(File.join(source, "_layouts"))
@@ -131,6 +182,8 @@ class GradesHubTest < Minitest::Test
       File.write(File.join(source, "_includes/themes/minima/header.html"), "<header>Header</header>")
       File.write(File.join(source, "_includes/themes/minima/footer.html"), "<footer>Footer</footer>")
       File.write(File.join(source, "_includes/mermaid.html"), "")
+      FileUtils.mkdir_p(File.join(source, "_data"))
+      FileUtils.cp(File.join(ROOT, "_data/school_calendar.yml"), File.join(source, "_data"))
       File.write(File.join(source, "_layouts/profile.html"), "---\nlayout: opencsplus\n---\n<p>Profile layout</p>{{ content }}")
       File.write(File.join(source, "grades.html"), File.read(File.join(SYSTEM, "index.md")))
       File.write(File.join(source, "profile.html"), "---\nlayout: profile\ntitle: Profile\nopencsplus: true\n---\n<p>Profile content</p>\n")
@@ -168,6 +221,7 @@ class GradesHubTest < Minitest::Test
       assert_equal %w[Grade Reflect Submissions], categories.map { |node| node.at_css("summary strong").text }
       assert categories.all? { |node| !node.key?("open") }, "Hub tools start collapsed"
       assert_equal LINKS.size, grades_document.css(".ocs__hub-grid .ocs__nav-card").size
+      assert_overview_renders(grades_document)
       grades_document.css('nav[aria-label="Grades"]').each do |nav|
         assert_equal %w[Grade Reflect Submissions], nav.css("details > summary").map { |node| node.text.strip }
         assert_empty nav.css("details[open]"), "No sidebar group opens on the hub"
