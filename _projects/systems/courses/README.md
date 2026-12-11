@@ -13,7 +13,7 @@ and browser paths. Do not edit those generated copies.
 | Source here | Responsibility | Published destination |
 | --- | --- | --- |
 | `navigation/{csse,csp,csa,csh}.md` | Course home entry pages | Dated posts in `_posts/projects/courses/` |
-| `pages/course.md`, `pages/blog.md` | Legacy course chooser and global Blogs catalog | `navigation/course.md`, `navigation/blog.md` |
+| `pages/course.md`, `pages/blog.md` | Legacy course chooser and global Blogs catalog | `navigation/projects/courses/course.md`, `navigation/blog.md` |
 | `_includes/course-document-player.html` | Course branch used by the Blogs-owned post layout | `_includes/course-document-player.html` |
 | `layouts/sprint.html`, `layouts/courses.html` | Legacy sprint view and course wrapper | `_layouts/` |
 | `_includes/course-*.html` | Course pills and selected course title | `_includes/` |

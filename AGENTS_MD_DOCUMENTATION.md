@@ -4,6 +4,8 @@ NOTE: This file serves as the English documentation and explanation for `AGENTS.
 
 # Agent Programming Guidelines
 
+* Landing card `page` entries use published `navigation/projects/<name>/` paths. Keep sources in their projects, map application `index.md` pages with stable permalinks, and publish before Jekyll. Cards for unpublished projects stay hidden. A distribution mapping's `legacy` field safely migrates an uncached generated post only when it is untracked and matches its source. Tests: `bundle exec ruby _projects/games/cs-pathway/tests/test_landing.rb` and `bundle exec ruby scripts/test_system_project_distribution.rb`.
+
 ## Core Principles
 
 ### Single Responsibility Principle (SRP)

@@ -19,7 +19,7 @@ The Calendar System is a full-featured dashboard that integrates:
 _projects/systems/calendar/
 ├── README.md                   # This file
 ├── Makefile                    # Build and deploy configuration (auto-generated)
-├── index.md                    # Main calendar page (deployed to _posts/projects/)
+├── index.md                    # Main calendar page
 ├── js/                         # JavaScript modules
 │   ├── CalendarData.js        # School calendar data + date utilities
 │   ├── EventBuilder.js        # Event construction helpers
@@ -39,9 +39,9 @@ When built via `make build`, files are copied to:
 - **JavaScript**: `assets/js/projects/calendar/` (first)
 - **SASS**: `_sass/projects/calendar/` (second)
 - **CSS**: `assets/css/projects/calendar/` (third)
-- **Page**: `_posts/projects/2026-04-15-calendar.md` (LAST - triggers Jekyll rebuild)
+- **Page**: `navigation/projects/calendar/index.md`
 
-**Build Order is Critical**: The page is copied LAST to ensure all assets (JS/CSS/SASS) are in place before Jekyll processes the page. This prevents timing issues where Jekyll might try to build a page before its dependencies are ready.
+Registered projects are published before Jekyll starts, so the page can be detected by the home card.
 
 **Note**: All distribution files are in `.gitignore` and regenerated during builds.
 
@@ -195,14 +195,12 @@ The `CalendarTests.js` file contains comprehensive test suites for all calendar 
 
 The calendar page is deployed to `/calendar` via:
 1. **Source**: `_projects/systems/calendar/index.md`
-2. **Build**: The project Makefile copies it to `_posts/projects/2026-04-15-calendar.md` after the assets.
+2. **Build**: The project publisher copies it to `navigation/projects/calendar/index.md`.
 3. **Jekyll**: Builds the page with the `opencsplus` layout.
 
 The old `/student/calendar` and `/student/calendar/v2` addresses redirect to
 `/calendar`, preserving query parameters and fragments when JavaScript is enabled.
 The home page's Calendar card appears only when the project is published.
-
-**Timing is Critical**: The page file is copied LAST to prevent Jekyll from building the page before JavaScript and CSS assets are ready.
 
 The page requires:
 - `permalink: /calendar` for the URL path

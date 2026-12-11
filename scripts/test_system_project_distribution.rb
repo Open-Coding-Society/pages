@@ -402,6 +402,81 @@ class SystemProjectDistributionTest < Minitest::Test
     end
   end
 
+  def test_card_pages_publish_before_jekyll_without_legacy_posts
+    in_workspace do |workspace|
+      {
+        "calendar" => ["index.md", "_posts/projects/2026-04-15-calendar.md", "navigation/projects/calendar/index.md", "/calendar"],
+        "gamebuilder" => ["index.md", "_posts/projects/2026-04-15-gamebuilder.md", "navigation/projects/gamebuilder/index.md", "/gamebuilder/v2/"],
+        "messages" => ["pages/dm.md", "_posts/projects/messages/2026-09-12-dm.md", "navigation/projects/messages/dm.md", "/dm"]
+      }.each do |name, (source, old_path, page_path, url)|
+        project = project_copy(workspace, name)
+        old = File.join(workspace, old_path)
+        FileUtils.mkdir_p(File.dirname(old))
+        FileUtils.cp(File.join(project, source), old)
+        command("make", "-f", TEMPLATE, "-C", project, "index", "WORKSPACE_ROOT=#{workspace}")
+        refute File.exist?(old), old_path
+        assert_equal File.binread(File.join(project, source)), File.binread(File.join(workspace, page_path))
+
+        site = Jekyll::Site.new(Jekyll.configuration(
+          "source" => workspace, "destination" => File.join(workspace, "_site"),
+          "config" => [], "plugins_dir" => [], "quiet" => true
+        ))
+        site.read
+        assert_equal 1, (site.pages + site.posts.docs).count { |page| page.url == url }, url
+      end
+    end
+  end
+
+  def test_legacy_post_migration_rejects_modified_and_tracked_files
+    %w[modified tracked].each do |state|
+      in_workspace do |workspace|
+        project = project_copy(workspace, "messages")
+        old = File.join(workspace, "_posts/projects/messages/2026-09-12-dm.md")
+        FileUtils.mkdir_p(File.dirname(old))
+        FileUtils.cp(File.join(project, "pages/dm.md"), old)
+        if state == "modified"
+          File.write(old, "edited output")
+        else
+          command("git", "-C", workspace, "add", "-f", old)
+        end
+        error = assert_raises(RuntimeError) { ProjectPublisher.run("publish", project, workspace) }
+        assert_includes error.message, "Refusing to remove tracked or modified legacy output"
+        assert File.file?(old)
+        refute File.exist?(File.join(workspace, "navigation/projects/messages/dm.md"))
+      end
+    end
+  end
+
+  def test_cached_card_pages_move_without_leaving_duplicate_routes
+    in_workspace do |workspace|
+      {
+        "courses" => ["pages/course.md", "navigation/course.md", "navigation/projects/courses/course.md", "/navigation/courses/"],
+        "ui-builder" => ["pages/editor.md", "navigation/ui-builder/editor.md", "navigation/projects/ui-builder/editor.md", "/ui-builder/"]
+      }.each do |name, (source, old_path, page_path, url)|
+        project = project_copy(workspace, name)
+        manifest_path = File.join(project, "distribution.json")
+        manifest = JSON.parse(File.read(manifest_path))
+        old_manifest = Marshal.load(Marshal.dump(manifest))
+        entry = old_manifest.fetch("files").find { |item| item["source"] == (name == "courses" ? source : "pages") }
+        entry["destination"] = name == "courses" ? old_path : "navigation/ui-builder"
+        File.write(manifest_path, JSON.generate(old_manifest))
+        ProjectPublisher.run("publish", project, workspace)
+        assert File.file?(File.join(workspace, old_path))
+        File.write(manifest_path, JSON.generate(manifest))
+        ProjectPublisher.run("publish", project, workspace)
+        refute File.exist?(File.join(workspace, old_path))
+        assert_equal File.binread(File.join(project, source)), File.binread(File.join(workspace, page_path))
+
+        site = Jekyll::Site.new(Jekyll.configuration(
+          "source" => workspace, "destination" => File.join(workspace, "_site"),
+          "config" => [], "plugins_dir" => [], "quiet" => true
+        ))
+        site.read
+        assert_equal 1, (site.pages + site.posts.docs).count { |page| page.url == url }, url
+      end
+    end
+  end
+
   def test_class_management_publishes_moved_posts_with_original_routes
     expected = {
       "class_manage" => {

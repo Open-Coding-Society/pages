@@ -9,7 +9,7 @@
     { "source": "navigation/csp.md", "destination": "_posts/projects/courses/2026-09-12-csp.md" },
     { "source": "navigation/csse.md", "destination": "_posts/projects/courses/2026-09-12-csse.md" },
     { "source": "navigation/csh.md", "destination": "_posts/projects/courses/2026-09-12-csh.md" },
-    { "source": "pages/course.md", "destination": "navigation/course.md" },
+    { "source": "pages/course.md", "destination": "navigation/projects/courses/course.md" },
     { "source": "pages/blog.md", "destination": "navigation/blog.md" },
     { "source": "js/player/course-entry.js", "destination": "assets/js/course-entry.js" },
     { "source": "js/player/course-navigation-state.js", "destination": "assets/js/course-navigation-state.js" },

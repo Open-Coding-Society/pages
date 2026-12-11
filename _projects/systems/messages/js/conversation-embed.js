@@ -131,7 +131,7 @@ function signInNote(label, href) {
   return line;
 }
 
-// The part of /dm's thread pane (navigation/dm.md) that thread.js uses, with its classes.
+// The part of /dm's thread pane (pages/dm.md) that thread.js uses, with its classes.
 // No ids except the heading's, which is numbered, because a page can hold several embeds.
 function buildPane(t, { heading, readOnly }) {
   const section = make('section', 'dm__thread');

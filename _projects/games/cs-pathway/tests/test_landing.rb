@@ -31,16 +31,16 @@ class OcsLandingTest < Minitest::Test
     File.write(File.join(@source, "_layouts/opencs.html"),
                '{% include themes/minima/header.html %}<main>{{ content }}</main>')
     {
-      "navigation/course.md" => "courses/pages/course.md",
+      "navigation/projects/courses/course.md" => "courses/pages/course.md",
       "navigation/projects/topics/topics.md" => "topics/pages/topics.md",
       "navigation/projects/capstone/capstone.md" => "capstone/pages/capstone.md",
       "navigation/projects/grades/index.md" => "grades/index.md",
       "navigation/projects/events/index.md" => "events/index.md",
-      "_posts/projects/2026-04-15-calendar.md" => "calendar/index.md",
-      "_posts/projects/messages/2026-09-12-dm.md" => "messages/navigation/dm.md",
+      "navigation/projects/calendar/index.md" => "calendar/index.md",
+      "navigation/projects/messages/dm.md" => "messages/pages/dm.md",
       "navigation/projects/profile/index.md" => "profile/index.md",
-      "_posts/projects/2026-04-15-gamebuilder.md" => "gamebuilder/index.md",
-      "navigation/ui-builder/editor.md" => "ui-builder/pages/editor.md",
+      "navigation/projects/gamebuilder/index.md" => "gamebuilder/index.md",
+      "navigation/projects/ui-builder/editor.md" => "ui-builder/pages/editor.md",
       "navigation/projects/help-desk/help-desk.md" => "help-desk/pages/help-desk.md"
     }.each do |destination, source|
       front_matter = File.read(File.join(ROOT, "_projects/systems", source)).split("---", 3)[1]
@@ -70,6 +70,9 @@ class OcsLandingTest < Minitest::Test
   end
 
   def test_home_introduces_ocs_then_cards_then_the_optional_game
+    @config.fetch("landing").fetch("cards").each do |card|
+      assert_match %r{\Anavigation/projects/[^/]+/[^/]+\.md\z}, card.fetch("page")
+    end
     assert_equal "Open Coding Society", @page.at_css("main header h2").text
     assert @html.index('id="explore-ocs"') < @html.index('id="course-explorer"')
     cards = @page.css("#explore-ocs .ocs__nav-card")
@@ -89,7 +92,7 @@ class OcsLandingTest < Minitest::Test
 
   def test_kit_omits_cards_and_intro_link_for_undistributed_destinations
     %w[navigation/projects/onboarding/index.md navigation/projects/profile/index.md
-       _posts/projects/2026-04-15-gamebuilder.md _posts/projects/2026-04-15-calendar.md].each do |path|
+       navigation/projects/gamebuilder/index.md navigation/projects/calendar/index.md].each do |path|
       FileUtils.rm(File.join(@source, path))
     end
     render_site

@@ -2,7 +2,7 @@
 
 The source of the GameBuilder pages and their supporting files lives in this
 registered project. The project build distributes `index.md` as the v2
-`/gamebuilder/v2/` workbench and publishes `docs/BuilderWorkbenchV1.md` as the
+`/gamebuilder/v2/` workbench at `navigation/projects/gamebuilder/index.md` and publishes `docs/BuilderWorkbenchV1.md` as the
 original `/gamebuilder/` page. Other documentation is published from `docs/`.
 
 ## Source layout

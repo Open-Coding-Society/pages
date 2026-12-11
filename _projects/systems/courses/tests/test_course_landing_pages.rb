@@ -87,7 +87,7 @@ Dir.mktmpdir("course-landing-") do |source|
     "includes_dir" => File.join(source, "_includes"),
     "config" => [], "plugins" => [], "baseurl" => "/preview", "quiet" => true,
     "incremental" => false, "default_course" => "csse",
-    "minima" => { "nav_pages" => ["navigation/course.md"] }
+    "minima" => { "nav_pages" => ["navigation/projects/courses/course.md"] }
   ))
   site.process
 
