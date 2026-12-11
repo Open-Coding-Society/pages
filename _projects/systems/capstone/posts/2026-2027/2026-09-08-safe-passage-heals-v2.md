@@ -252,6 +252,10 @@ capstone_project:
         <strong>Yiming Yin</strong>
         <p>Technologist / Developer</p>
     </div>
+    <div class="ocs__grid-cell">
+        <strong>Hsu-Cheng Lin</strong>
+        <p>Technologist / Developer</p>
+    </div>
     <div class="ocs__grid-cell ocs__grid-cell--accent">
         <strong>Noor Saif Bijapur</strong>
         <p>Technologist / Developer</p>
