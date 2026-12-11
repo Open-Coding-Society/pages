@@ -1,15 +1,17 @@
 // /calls/: the page a group's, DM's or course's call happens on. It asks Spring for the room the
 // link names, shows the lobby, gets a pass for Galène (waiting, and asking again, while the safety
 // rules say a teacher has to be there first or a teacher has paused you), then runs the call with
-// the room's chat and people beside it. When Spring sends you out to wait, the page goes back to the
-// lobby. A Flask-only site sends nothing. The page script imports config.js, rich-text.js and
-// Messages' conversation-embed.js with {{ site.baseurl }} and hands them in, so the modules here
-// only import each other.
+// the room's chat and people beside it. The chat is the one Spring writes the call's start and end
+// into (the room's chat: the group's, the DM's, or a course's class group's), drawn by CallNotes.
+// When Spring sends you out to wait, the page goes back to the lobby. A Flask-only site sends
+// nothing. The page script imports config.js, rich-text.js and Messages' conversation-embed.js
+// with {{ site.baseurl }} and hands them in, so the modules here only import each other.
 import { CallConfirm } from './call-confirm.js';
 import { CallControls } from './call-controls.js';
 import { CallDom } from './call-dom.js';
 import { CallLobby } from './call-lobby.js';
 import { CallModel } from './call-model.js';
+import { CallNotes } from './call-notes.js';
 import { CallPeople } from './call-people.js';
 import { CallRoom } from './call-room.js';
 import { CallStage } from './call-stage.js';
@@ -135,15 +137,19 @@ export class CallPage {
     this.confirm = new CallConfirm({ root: this.root, strings: this.strings });
   }
 
-  // A group's or DM's own chat, through Messages' embed; a course call has none.
+  // The chat that keeps the call's record, through Messages' embed: Spring names it (room.chat),
+  // and a Spring that doesn't gets a group's or DM's own chat. A course with no class group has none.
   async mountChat() {
-    const { contextType, contextKey } = this.context;
-    if (contextType === 'COURSE' || !this.embed) return;
+    const own = this.context.contextType === 'COURSE' ? null : this.context;
+    const { contextType, contextKey } = this.room.chat === undefined ? (own ?? {}) : (this.room.chat ?? {});
+    if (!['GROUP', 'DM'].includes(contextType) || !this.embed) return;
     const card = CallDom.el('div', 'ocs__card ocs__stack', { attrs: { 'data-call': 'chat' } });
     const holder = CallDom.el('div');
     card.append(CallDom.el('h2', 'ocs__section-title', { text: this.t.chat }), holder);
     this.aside.appendChild(card);
-    const options = { config: this.config, richText: this.richText, heading: '' };
+    // You are on this call, so its start offers no Join here.
+    const notes = new CallNotes({ strings: this.strings, baseurl: this.baseurl, join: false });
+    const options = { config: this.config, richText: this.richText, heading: '', notes };
     try {
       this.chat = contextType === 'GROUP'
         ? await this.embed.mountGroupChat(holder, { ...options, groupId: Number(contextKey) })

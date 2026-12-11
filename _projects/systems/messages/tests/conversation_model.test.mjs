@@ -79,3 +79,12 @@ test('linksIn reads a named link’s address, and keeps a link’s own closing p
   assert.deepEqual(urls('see https://en.wikipedia.org/wiki/Computer_(programming).'), ['https://en.wikipedia.org/wiki/Computer_(programming)']);
   assert.deepEqual(urls('(docs at https://example.com/guide)'), ['https://example.com/guide']);
 });
+
+test('a call\'s record is a message whose whole body is one [[call:…]] marker', () => {
+  assert.equal(Conversation.isCallRecord('[[call:started|5|GROUP|12]]'), true);
+  assert.equal(Conversation.isCallRecord('  [[call:ended|5|GROUP|12|a|b|Bo:|0]]\n'), true);
+  assert.equal(Conversation.isCallRecord('look [[call:started|5|GROUP|12]]'), false);
+  assert.equal(Conversation.isCallRecord('[[pin:5]]'), false);
+  assert.equal(Conversation.isCallRecord('[[call:started|5|GROUP|12]][[call:started|6|GROUP|12]]'), false);
+  assert.equal(Conversation.isCallRecord(null), false);
+});

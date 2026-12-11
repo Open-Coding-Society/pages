@@ -8,6 +8,9 @@ import { FilesMarker, SharedFiles } from './files-model.js';
 import { pfpSrc } from './messages-model.js';
 
 const PIN_PATTERN = /^\s*\[\[(pin|unpin):([^\]|]+)\]\]\s*$/;
+// A call's start or end, which only Spring writes into a chat (the calls system's CallRecord
+// reads its fields): a body that is one whole [[call:…]] marker.
+const CALL_RECORD = /^\s*\[\[call:[^[\]]*\]\]\s*$/;
 
 function checkedId(id) {
   const text = String(id ?? '').trim();
@@ -18,7 +21,7 @@ function checkedId(id) {
 const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
 const decode = text => text.replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, entity => ENTITIES[entity]);
 // The chat's markers: never words, and a code block's text is escaped but its quotes aren't.
-const MARKERS = /\[\[(?:reply|event|lesson|files|code|pin|unpin):[^\]]*\]\]/g;
+const MARKERS = /\[\[(?:reply|event|lesson|files|code|pin|unpin|call):[^\]]*\]\]/g;
 const URL_PATTERN = /https?:\/\/[^\s<>"']+/g;
 const HREF_PATTERN = /href\s*=\s*"(https?:\/\/[^"]+)"/gi;
 const count = (text, character) => text.split(character).length - 1;
@@ -64,6 +67,16 @@ export class Conversation {
     const text = String(raw ?? '');
     const match = text.match(PIN_PATTERN);
     return match ? { action: match[1], id: match[2].trim(), html: '' } : { action: null, id: null, html: text };
+  }
+
+  /**
+   * Whether a body is a call's start or end as Spring writes it. The log draws one with the
+   * calls system's CallNotes when the host hands those in, and shows nothing for it otherwise.
+   * @param {string} body
+   * @returns {boolean}
+   */
+  static isCallRecord(body) {
+    return typeof body === 'string' && CALL_RECORD.test(body);
   }
 
   /**

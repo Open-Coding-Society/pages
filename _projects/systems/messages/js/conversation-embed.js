@@ -66,18 +66,19 @@ export function signInHref(baseurl = '') {
 
 // A group's chat. readOnly shows it without the composer, and without edit or delete on
 // your own messages. formatBody(body, message) changes what each message shows; its
-// result is still sanitized.
+// result is still sanitized. notes draws lines another system writes into the chat, such
+// as the calls system's CallNotes for a call's start and end (message-log.js).
 export async function mountGroupChat(root, {
-  groupId, config, richText, readOnly = false, heading = '', texts = {}, formatBody = null,
+  groupId, config, richText, readOnly = false, heading = '', texts = {}, formatBody = null, notes = null,
 } = {}) {
-  return mount('group', root, { id: groupId, config, richText, readOnly, heading, texts, formatBody });
+  return mount('group', root, { id: groupId, config, richText, readOnly, heading, texts, formatBody, notes });
 }
 
 // A direct message. Opening it marks it read, as /dm does, which updates the navbar bell.
 export async function mountConversation(root, {
-  conversationId, config, richText, heading = '', texts = {},
+  conversationId, config, richText, heading = '', texts = {}, notes = null,
 } = {}) {
-  return mount('dm', root, { id: conversationId, config, richText, readOnly: false, heading, texts, formatBody: null });
+  return mount('dm', root, { id: conversationId, config, richText, readOnly: false, heading, texts, formatBody: null, notes });
 }
 
 function describe(value) {
@@ -85,7 +86,7 @@ function describe(value) {
 }
 
 // A wrong call fails here, saying what is wrong, rather than as a chat that half works.
-function checkOptions(kind, root, { id, config, richText, readOnly, heading, texts, formatBody }) {
+function checkOptions(kind, root, { id, config, richText, readOnly, heading, texts, formatBody, notes }) {
   const name = MOUNTERS[kind];
   if (typeof root?.replaceChildren !== 'function') throw new TypeError(`${name}: root must be an element`);
   if (readId(id) === null) {
@@ -106,6 +107,9 @@ function checkOptions(kind, root, { id, config, richText, readOnly, heading, tex
   }
   if (formatBody !== null && typeof formatBody !== 'function') {
     throw new TypeError(`${name}: formatBody must be a function or null`);
+  }
+  if (notes !== null && (typeof notes !== 'object' || typeof notes.draw !== 'function')) {
+    throw new TypeError(`${name}: notes must be null or an object with draw(message, context)`);
   }
 }
 
@@ -194,7 +198,7 @@ async function whoIsSignedIn(api) {
 
 async function mount(kind, root, options) {
   checkOptions(kind, root, options);
-  const { config, richText, readOnly, heading, formatBody } = options;
+  const { config, richText, readOnly, heading, formatBody, notes } = options;
   const id = readId(options.id);
   const t = embedTexts(kind, options.texts);
   // A second embed in the same element would leave the first one's socket open.
@@ -251,7 +255,7 @@ async function mount(kind, root, options) {
     // GitHub links get their cards here too, read the same way as on /dm.
     githubCards = new GitHubCards({ source: new GitHubSource({ readGist: id => api.readGist(id), storage: GitHubSource.browserStorage() }) });
     thread = createThread({
-      api, socket, richText, me, readOnly, formatBody,
+      api, socket, richText, me, readOnly, formatBody, notes,
       groupFiles: files ? () => files : null,
       viewer,
       linkCards: html => githubCards.forBody(html),

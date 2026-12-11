@@ -66,3 +66,8 @@ test('excerpts and search results leave out /dm’s pin and unpin messages', () 
   assert.equal(replyExcerpt('[[thread:401]] <p>in a thread</p>'), 'in a thread');
   assert.equal(replyExcerpt('[[unpin:g7]] '), '');
 });
+
+test('excerpts and search results leave out a call\'s start and end, which Spring writes', () => {
+  assert.equal(stripChatMarkers('[[call:started|5|GROUP|12]]'), '');
+  assert.equal(replyExcerpt('[[call:ended|5|GROUP|12|2026-12-09T18:00:00Z|2026-12-09T18:23:00Z|Ada%20Lovelace:ROLE_TEACHER|0]]'), '');
+});

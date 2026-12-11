@@ -113,9 +113,11 @@ class CallsPageTest < Minitest::Test
     assert fragment.at_css("p#messagesCallNotice.dm__notice")
     script = fragment.css("script[type=module]").last.text
     assert_includes script, "import { CallEntry } from '/preview/assets/js/projects/calls/call-entry.js';"
-    call = script[/calls: new CallEntry\(\{ javaURI, fetchOptions, baseurl: "\/preview", text: (\{.*\}) \}\) \}\);/, 1]
+    call = script.match(/calls: new CallEntry\(\{ javaURI, fetchOptions, baseurl: "\/preview", text: (\{.*\}), roles: (\{.*\}) \}\) \}\);/)
     refute_nil call, "startMessagesPage gets a CallEntry"
-    assert_equal STRINGS["text"], JSON.parse(call)
+    assert_equal STRINGS["text"], JSON.parse(call[1])
+    # The role labels go with it, for the names on a call's end in the chat (CallNotes).
+    assert_equal STRINGS["roles"], JSON.parse(call[2])
   end
 end
 
