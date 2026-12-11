@@ -481,3 +481,27 @@ test('the calendar store\'s errors carry the HTTP status, so a signed-out answer
   const store = createLiveCalendarStore({ course: 'csa', javaURI: SPRING, fetchOptions: FETCH_OPTIONS });
   await assert.rejects(store.listRange('2026-11-20', '2026-12-04'), (error) => error.status === 401);
 });
+
+test('a page that serves every course reads the bar\'s course from its address', async () => {
+  const { wrapper, track, mount } = setUp();
+  wrapper.setAttribute('data-course', 'all');
+  wrapper.setAttribute('data-course-param', 'course');
+  mount({ location: { origin: ORIGIN, href: `${ORIGIN}/calls/display/?course=CSP` } });
+  await settle();
+  assert.deepEqual(links(lists(track)[0]).map((link) => link.textContent), [`${formatShortDate('2026-12-02')}: CSP lab day`]);
+});
+
+test('without a course in the address, or one that isn\'t a course code, that bar asks nothing and stays hidden', async () => {
+  for (const href of [`${ORIGIN}/calls/display/?group=12`, `${ORIGIN}/calls/display/?course=c%20s`, `${ORIGIN}/calls/display/?course=`,
+    `${ORIGIN}/calls/display/?course=csa&course=csp`]) {
+    const { wrapper, calls, mount } = setUp();
+    wrapper.setAttribute('data-course-param', 'course');
+    assert.equal(CalendarTicker.courseOf(wrapper, { origin: ORIGIN, href }), null, href);
+    assert.deepEqual(mount({ location: { origin: ORIGIN, href } }), [], href);
+    await settle();
+    assert.equal(calls.length, 0, href);
+    assert.equal(wrapper.hidden, true, href);
+  }
+  const { wrapper } = setUp();
+  assert.equal(CalendarTicker.courseOf(wrapper, { origin: ORIGIN, href: `${ORIGIN}/?course=csp` }), 'csa', 'no data-course-param: the address is never read');
+});

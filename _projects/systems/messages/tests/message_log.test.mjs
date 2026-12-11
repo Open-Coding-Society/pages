@@ -569,3 +569,86 @@ test('the reaction menu marks the reactions that are yours', () => {
   assert.deepEqual(checked, ['Love']);
   assert.equal(rowOf(element, '1').querySelector('.ocs__menu').getAttribute('aria-orientation'), 'horizontal');
 });
+
+// ── Notes ────────────────────────────────────────────────────────────────────────────
+// A line another system writes into the chat, such as a call's start (the calls system's
+// CallNotes, handed in as `notes`): one line like a pin's, with no buttons of its own.
+const CALL = '[[call:started|5|GROUP|12]]';
+const callNotes = drawn => ({
+  draw(stored, context) {
+    if (!stored.body.startsWith('[[call:')) return null;
+    drawn.push({ key: stored.key, ...context });
+    const link = document.createElement('a');
+    link.textContent = 'Join';
+    return [`${context.name} started a call. `, link];
+  },
+});
+
+test('a note another system draws shows as one line with no buttons of its own', () => {
+  const drawn = [];
+  const { element, log } = makeLog({ notes: callNotes(drawn), onReply() {}, onPin() {}, onReact: async () => {} });
+  log.append(message('m1', 'hello'), false);
+  log.append(message('m2', CALL), true);
+  const row = element.querySelector('[data-key="m2"]');
+  assert.equal(row.className, 'chat-note');
+  const line = row.querySelector('p.chat-system');
+  assert.equal(line.textContent, 'You started a call. Join');
+  assert.equal(row.querySelector('button'), null, 'no reply, edit, delete, pin or react');
+  assert.deepEqual(drawn, [{ key: 'm2', name: 'You', log: element }]);
+  log.setReactions('m2', [{ reaction: 'like', users: [{ uid: 'ada', name: 'Ada' }] }]);
+  assert.equal(row.querySelector('.chat-reactions'), null);
+  assert.equal(log.lastOwnMessage(), null, 'the arrow key never edits a note');
+  assert.equal(log.get('m2').note, true);
+  assert.equal(element.querySelector('[data-key="m1"]').querySelector('.chat-msg-body').textContent, 'hello');
+});
+
+test('a call\'s record shows nothing where no notes are given, and a message mentioning one shows as sent', () => {
+  const { element, log } = makeLog();
+  log.append(message('m1', CALL), false);
+  log.append(message('m2', `see ${CALL}`), false);
+  assert.equal(element.querySelector('[data-key="m1"]'), null);
+  assert.equal(log.get('m1').note, true);
+  assert.equal(bodyOf(element, 'm2').textContent, `see ${CALL}`);
+});
+
+test('a day whose only message is a call\'s record that shows nothing gets no day line', () => {
+  const { element, log } = makeLog();
+  log.append(message('m1', 'hello', { sentAt: '2026-12-01T18:00:00Z' }), false);
+  log.append(message('m2', CALL, { sentAt: '2026-12-02T18:00:00Z' }), false);
+  assert.equal(element.querySelectorAll('.chat-day').length, 1);
+  log.append(message('m3', 'next day', { sentAt: '2026-12-02T18:05:00Z' }), false);
+  assert.equal(element.querySelectorAll('.chat-day').length, 2, 'the next message shown that day gets it');
+});
+
+test('a call\'s record that shows nothing doesn\'t split one person\'s run of messages', () => {
+  const { element, log } = makeLog();
+  log.append(message('m1', 'one', { sentAt: '2026-12-01T18:00:00Z' }), false);
+  log.append(message('m2', CALL, { sentAt: '2026-12-01T18:01:00Z' }), false);
+  log.append(message('m3', 'two', { sentAt: '2026-12-01T18:02:00Z' }), false);
+  assert.equal(rowOf(element, 'm3').classList.contains('is-continued'), true);
+});
+
+test('a record the notes can\'t draw, or a hook that fails, still shows no marker', t => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const { element, log } = makeLog({ notes: { draw() { throw new Error('boom'); } } });
+  log.append(message('m1', CALL), false);
+  assert.equal(element.querySelector('[data-key="m1"]'), null);
+  assert.equal(warn.mock.callCount(), 1);
+  const quiet = makeLog({ notes: { draw: () => null } });
+  quiet.log.append(message('m1', CALL), false);
+  assert.equal(quiet.element.querySelector('[data-key="m1"]'), null);
+});
+
+test('a note isn\'t changed by an edit and a delete takes its line away', () => {
+  const { element, log } = makeLog({ notes: callNotes([]) });
+  log.append(message('m1', CALL), false);
+  log.updateBody('m1', 'changed');
+  assert.equal(element.querySelector('[data-key="m1"]').textContent, 'Grace Hopper started a call. Join');
+  log.markDeleted('m1');
+  assert.equal(element.querySelector('[data-key="m1"]'), null);
+});
+
+test('notes must be an object with draw', () => {
+  assert.throws(() => makeLog({ notes: () => [] }), TypeError);
+  assert.throws(() => makeLog({ notes: {} }), TypeError);
+});

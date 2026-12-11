@@ -557,13 +557,36 @@ test('a DM call has the conversation beside it', async () => {
   assert.equal(env.root.querySelector('h1').textContent, env.t.dm_title);
 });
 
-test('a course call has no chat beside it', async () => {
+test('the chat beside a call is the one Spring keeps the call\'s record in, with no Join of its own', async () => {
+  const env = await open({ routes: spring({ 'POST /api/calls': answer(200, { ...ROOM, chat: { contextType: 'GROUP', contextKey: '12' } }) }) });
+  const [chat] = env.embed.mounts;
+  assert.equal(chat.kind, 'group');
+  assert.equal(chat.options.groupId, 12);
+  const line = chat.options.notes.draw({ body: '[[call:started|7|GROUP|12]]', sentAt: '2026-12-09T18:00:00Z' }, { name: 'Ada', log: document.createElement('div') });
+  assert.ok(line, 'the notes draw a call\'s start');
+  assert.equal(line.some((part) => part?.tagName === 'A'), false, 'you are already on this call');
+});
+
+test('a course call has its class group\'s chat beside it', async () => {
   const env = await open({
     search: '?course=csa',
-    routes: spring({ 'POST /api/calls': answer(200, { ...ROOM, contextType: 'COURSE', contextKey: 'CSA', title: 'CSA' }) }),
+    routes: spring({ 'POST /api/calls': answer(200, { ...ROOM, contextType: 'COURSE', contextKey: 'CSA', title: 'CSA', chat: { contextType: 'GROUP', contextKey: '20' } }) }),
   });
-  assert.equal(env.embed.mounts.length, 0);
-  assert.equal(hook(env.root, 'chat'), null);
+  const [chat] = env.embed.mounts;
+  assert.equal(chat.kind, 'group');
+  assert.equal(chat.options.groupId, 20);
+  assert.ok(hook(env.root, 'chat'));
+});
+
+test('a course with no class group, or a Spring that names no chat, has no chat beside its call', async () => {
+  for (const chat of [null, undefined]) {
+    const env = await open({
+      search: '?course=csa',
+      routes: spring({ 'POST /api/calls': answer(200, { ...ROOM, contextType: 'COURSE', contextKey: 'CSA', title: 'CSA', chat }) }),
+    });
+    assert.equal(env.embed.mounts.length, 0);
+    assert.equal(hook(env.root, 'chat'), null);
+  }
 });
 
 test('destroyStopsTracksAndListeners', async () => {
@@ -800,4 +823,61 @@ test('the lobby\'s status sits right under its heading, above the preview', asyn
   const [heading, status] = card.children;
   assert.equal(heading.tagName, 'H2');
   assert.equal(status.textContent, env.t.waiting_supervisor);
+});
+
+const displayButton = (env, identity) => hook(env.root, 'screens').querySelector(`[data-action="display"][data-identity="${identity}"]`);
+
+test('a teacher puts a shared screen on the room display and takes it off', async () => {
+  const env = await joinCall({ routes: moderator() });
+  const ada = sc(env).someoneJoins({ identity: 'ada-id', name: 'Ada' });
+  sc(env).offer(ada, 'screenshare', ['video']);
+  await settle();
+  const button = displayButton(env, 'ada-id');
+  assert.equal(button.textContent, env.t.show_on_display);
+  assert.equal(button.getAttribute('aria-pressed'), 'false');
+
+  await click(button);
+  assert.ok(env.calls.some((c) => c.method === 'POST' && c.path === '/api/calls/7/participants/ada-id/show'));
+  // Spring marks her share as the one on the display.
+  sc(env).list({ ...ME, 'ada-id': { name: 'Ada', roles: [], paused: false, onDisplay: true } });
+  await settle();
+  assert.equal(displayButton(env, 'ada-id').getAttribute('aria-pressed'), 'true');
+  assert.ok(pills(hook(env.root, 'screens')).includes(env.t.on_display));
+
+  await click(displayButton(env, 'ada-id'));
+  assert.ok(env.calls.some((c) => c.method === 'POST' && c.path === '/api/calls/7/participants/ada-id/hide'));
+});
+
+test('only a teacher gets the room display button, but everyone sees what is on it', async () => {
+  const env = await joinCall();
+  const ada = sc(env).someoneJoins({ identity: 'ada-id', name: 'Ada' });
+  sc(env).offer(ada, 'screenshare', ['video']);
+  sc(env).list({ ...ME, 'ada-id': { name: 'Ada', roles: [], paused: false, onDisplay: true } });
+  await settle();
+  assert.equal(displayButton(env, 'ada-id'), null);
+  assert.equal(hook(env.root, 'display-link'), null);
+  assert.ok(pills(hook(env.root, 'screens')).includes(env.t.on_display));
+  // Off the display, a student's share has no row under it at all: ocs__links sets display, so
+  // an empty row would only be hidden by taking it out.
+  sc(env).list({ ...ME, 'ada-id': { name: 'Ada', roles: [], paused: false, onDisplay: false } });
+  await settle();
+  assert.equal(hook(env.root, 'screens').querySelectorAll('.ocs__links').length, 0);
+});
+
+test('a teacher can open the room\'s display in a new tab, for the classroom screen', async () => {
+  const env = await joinCall({ routes: moderator() });
+  const link = hook(env.root, 'display-link');
+  assert.equal(link.textContent, env.t.open_display);
+  assert.equal(link.getAttribute('href'), '/calls/display/?group=12');
+  assert.equal(link.getAttribute('target'), '_blank');
+  assert.equal(link.getAttribute('rel'), 'noopener');
+});
+
+test('a pick Spring refuses says why', async () => {
+  const env = await joinCall({ routes: moderator({ 'POST /api/calls/7/participants/ada-id/show': answer(404, { reason: 'PARTICIPANT_NOT_FOUND' }) }) });
+  const ada = sc(env).someoneJoins({ identity: 'ada-id', name: 'Ada' });
+  sc(env).offer(ada, 'screenshare', ['video']);
+  await settle();
+  await click(displayButton(env, 'ada-id'));
+  assert.ok(callouts(env.root).includes(env.t.participant_gone));
 });

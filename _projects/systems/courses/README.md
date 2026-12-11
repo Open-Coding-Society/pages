@@ -308,7 +308,11 @@ This is a reusable frontend kit, not a standalone backend or complete theme:
   `CalendarAlerts.js`) shows it that many days before its date instead, at most
   `alert_limit_days` ahead (30 when unset). Spring's calendar answers only signed-in
   visitors, so signed out, with nothing coming up, or on `spring: false` there is
-  no bar. Tests: `node --test tests/calendar_ticker.test.mjs`,
+  no bar. A page that serves every course passes `course_param` with the address
+  parameter that names its course: the calls room display (`/calls/display/`) uses
+  `course_param="course"`, so `?course=CSA` shows CSA's events, and an address with
+  no course code gets no bar and asks Spring nothing (`CalendarTicker.courseOf`).
+  Tests: `node --test tests/calendar_ticker.test.mjs`,
   `bundle exec ruby scripts/test_calendar_ticker.rb`.
 - The generator creates sprint and Blogs pages, and week pages only for weeks
   with lessons. Sidebar links and generated URLs must stay aligned.

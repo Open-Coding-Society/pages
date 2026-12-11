@@ -117,6 +117,14 @@ class CalendarTickerIncludeTest < Minitest::Test
     assert_equal label["id"], wrapper.at_css("section")["aria-labelledby"]
   end
 
+  def test_a_page_for_every_course_can_name_the_address_parameter_with_its_course
+    html = render(%({% include ocs_calendar_ticker.html course_param="course" %}))
+    wrapper = Nokogiri::HTML.fragment(html).at_css("[data-ocs-calendar-ticker]")
+    assert_equal "course", wrapper["data-course-param"]
+    plain = Nokogiri::HTML.fragment(render("{% include ocs_calendar_ticker.html %}")).at_css("[data-ocs-calendar-ticker]")
+    refute plain.key?("data-course-param"), "only a page that asks for it"
+  end
+
   def test_a_flask_only_site_gets_no_bar_and_no_script
     html = render("{% include ocs_calendar_ticker.html %}", { "course" => "csa" }, spring: false)
     assert_equal "", html.strip

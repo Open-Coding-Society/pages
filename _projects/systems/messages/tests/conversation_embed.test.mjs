@@ -216,6 +216,8 @@ test('a wrong call is refused with a TypeError that names the problem, and mount
     [mountGroupChat, root, { groupId: 7, config, richText, formatBody: 'upper' }, /formatBody/],
     [mountGroupChat, root, { groupId: 7, config, richText, texts: null }, /texts/],
     [mountGroupChat, root, { groupId: 7, config, richText, readOnly: 'yes' }, /readOnly/],
+    [mountGroupChat, root, { groupId: 7, config, richText, notes: () => [] }, /notes/],
+    [mountConversation, root, { conversationId: 3, config, richText, notes: {} }, /notes/],
     [mountConversation, root, { config, richText }, /conversationId/],
   ];
   for (const [mount, target, options, problem] of cases) {
@@ -400,6 +402,32 @@ test('formatBody changes what each message shows, including live ones', async ()
   assert.match(logOf(root).textContent, /Grace Hopper said first/);
   assert.match(logOf(root).textContent, /Grace Hopper said second/);
   chat.destroy();
+});
+
+test('notes draw the lines another system writes, such as a call\'s start, in a group chat and a DM', async () => {
+  const record = '[[call:started|5|GROUP|7]]';
+  const notes = { draw: (message, { name }) => (message.body === record ? [`${name} started a call.`] : null) };
+  fakeSpring({
+    'GET /api/groups/chat/7/messages': { body: [saved('m1', 'Grace Hopper', record), saved('m2', 'Grace Hopper', 'hi')] },
+    'GET /api/dm/conversations/3/messages': { body: [{ id: 9, conversationId: 3, senderId: 2, senderUid: 'grace', senderName: 'Grace Hopper', body: record, sentAt: '2026-10-20T10:00:00Z', edited: false, deleted: false }] },
+    'POST /api/dm/conversations/3/read': { status: 200 },
+  });
+  fakeStomp();
+  const groupRoot = newRoot();
+  const group = await mountGroupChat(groupRoot, { groupId: 7, config, richText: stubRichText(), notes });
+  const dmRoot = newRoot();
+  const dm = await mountConversation(dmRoot, { conversationId: 3, config, richText: stubRichText(), notes });
+  const bare = newRoot();
+  const plain = await mountGroupChat(bare, { groupId: 7, config, richText: stubRichText() });
+  await settle();
+  assert.equal(logOf(groupRoot).querySelector('.chat-note').textContent, 'Grace Hopper started a call.');
+  assert.equal(logOf(dmRoot).querySelector('.chat-note').textContent, 'Grace Hopper started a call.');
+  assert.equal(logOf(bare).querySelector('.chat-note'), null);
+  assert.doesNotMatch(logOf(bare).textContent, /\[\[call:/, 'without notes a call\'s record shows nothing');
+  assert.match(logOf(bare).textContent, /hi/);
+  group.destroy();
+  dm.destroy();
+  plain.destroy();
 });
 
 test('a dropped connection says live updates are off', async () => {

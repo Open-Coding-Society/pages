@@ -1,15 +1,18 @@
 // /calls/: the page a group's, DM's or course's call happens on. It asks Spring for the room the
 // link names, shows the lobby, gets a pass for Galène (waiting, and asking again, while the safety
 // rules say a teacher has to be there first or a teacher has paused you), then runs the call with
-// the room's chat and people beside it. When Spring sends you out to wait, the page goes back to the
-// lobby. A Flask-only site sends nothing. The page script imports config.js, rich-text.js and
-// Messages' conversation-embed.js with {{ site.baseurl }} and hands them in, so the modules here
-// only import each other.
+// the room's chat and people beside it. The chat is the one Spring writes the call's start and end
+// into (the room's chat: the group's, the DM's, or a course's class group's), drawn by CallNotes.
+// When Spring sends you out to wait, the page goes back to the lobby. A Flask-only site sends
+// nothing. The page script imports config.js, rich-text.js and Messages' conversation-embed.js
+// with {{ site.baseurl }} and hands them in, so the modules here only import each other.
 import { CallConfirm } from './call-confirm.js';
 import { CallControls } from './call-controls.js';
 import { CallDom } from './call-dom.js';
+import { CallLink } from './call-link.js';
 import { CallLobby } from './call-lobby.js';
 import { CallModel } from './call-model.js';
+import { CallNotes } from './call-notes.js';
 import { CallPeople } from './call-people.js';
 import { CallRoom } from './call-room.js';
 import { CallStage } from './call-stage.js';
@@ -135,15 +138,19 @@ export class CallPage {
     this.confirm = new CallConfirm({ root: this.root, strings: this.strings });
   }
 
-  // A group's or DM's own chat, through Messages' embed; a course call has none.
+  // The chat that keeps the call's record, through Messages' embed: Spring names it (room.chat),
+  // and a Spring that doesn't gets a group's or DM's own chat. A course with no class group has none.
   async mountChat() {
-    const { contextType, contextKey } = this.context;
-    if (contextType === 'COURSE' || !this.embed) return;
+    const own = this.context.contextType === 'COURSE' ? null : this.context;
+    const { contextType, contextKey } = this.room.chat === undefined ? (own ?? {}) : (this.room.chat ?? {});
+    if (!['GROUP', 'DM'].includes(contextType) || !this.embed) return;
     const card = CallDom.el('div', 'ocs__card ocs__stack', { attrs: { 'data-call': 'chat' } });
     const holder = CallDom.el('div');
     card.append(CallDom.el('h2', 'ocs__section-title', { text: this.t.chat }), holder);
     this.aside.appendChild(card);
-    const options = { config: this.config, richText: this.richText, heading: '' };
+    // You are on this call, so its start offers no Join here.
+    const notes = new CallNotes({ strings: this.strings, baseurl: this.baseurl, join: false });
+    const options = { config: this.config, richText: this.richText, heading: '', notes };
     try {
       this.chat = contextType === 'GROUP'
         ? await this.embed.mountGroupChat(holder, { ...options, groupId: Number(contextKey) })
@@ -279,11 +286,18 @@ export class CallPage {
       onShare: () => this.toggle('screen'),
       onLeave: () => this.call?.disconnect(),
     });
-    this.stage = new CallStage({ root: this.main, strings: this.strings });
+    const canModerate = Boolean(token.canModerate);
+    this.stage = new CallStage({
+      root: this.main,
+      strings: this.strings,
+      canModerate,
+      onDisplay: (screen) => this.moderate(screen.onDisplay ? 'hide' : 'show', screen),
+    });
     this.people = new CallPeople({
       root: this.aside,
       strings: this.strings,
-      canModerate: Boolean(token.canModerate),
+      canModerate,
+      displayUrl: canModerate ? this.displayUrl() : null,
       onAction: (action, person) => this.moderate(action, person),
       onEnd: () => this.endForAll(),
     });
@@ -385,6 +399,12 @@ export class CallPage {
       const words = action === 'resume' && CallModel.isWaiting(reason) ? this.t.stays_paused : CallModel.reasonText(reason, this.strings);
       this.notice('error', CallDom.callout(words));
     }
+  }
+
+  // The room display for this call's group or course; a DM call has none.
+  displayUrl() {
+    const place = { contextType: this.room.contextType ?? this.context.contextType, contextKey: this.room.contextKey ?? this.context.contextKey };
+    return place.contextType === 'DM' ? null : CallLink.forDisplay(place, this.baseurl);
   }
 
   async endForAll() {

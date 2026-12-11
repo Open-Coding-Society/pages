@@ -1,13 +1,16 @@
 // Who is in the call, beside it: each person's name and role, then anyone a moderator paused (they
 // wait in their lobby). A moderator (a teacher, by Spring's calls.policy.moderator-roles) also gets
-// End call for everyone, and, behind each person's Manage, Pause or Resume and Remove. Nobody gets
-// tools on themselves.
+// End call for everyone, the link that opens the room display in a new tab, and, behind each
+// person's Manage, Pause or Resume and Remove. Nobody gets tools on themselves.
 import { CallDom } from './call-dom.js';
 import { CallModel } from './call-model.js';
 
-/** new CallPeople({...}); render(snapshot) after every change. onAction(action, person) and onEnd() do the asking. */
+/**
+ * new CallPeople({...}); render(snapshot) after every change. onAction(action, person) and onEnd()
+ * do the asking; displayUrl is the room display's address (CallLink.forDisplay), or null for none.
+ */
 export class CallPeople {
-  constructor({ root, strings, canModerate, onAction, onEnd }) {
+  constructor({ root, strings, canModerate, displayUrl = null, onAction, onEnd }) {
     this.strings = strings;
     this.t = strings.text;
     this.canModerate = canModerate;
@@ -24,7 +27,17 @@ export class CallPeople {
       header.appendChild(this.end);
     }
     this.list = CallDom.el('ul', 'ocs__stack');
-    this.card.append(header, this.list);
+    this.card.append(header);
+    if (canModerate && displayUrl) {
+      // A new tab, to drag onto the classroom screen; noopener keeps it from reaching back into this call.
+      const link = CallDom.link(this.t.open_display, displayUrl, 'ocs__btn small', 'display-link');
+      link.setAttribute('target', '_blank');
+      link.setAttribute('rel', 'noopener');
+      const row = CallDom.el('p', 'ocs__links');
+      row.appendChild(link);
+      this.card.appendChild(row);
+    }
+    this.card.appendChild(this.list);
     root.appendChild(this.card);
     this.buttons = []; // [button, handler] to take back on the next render
     this.manage = new Map(); // identity -> its Manage <details>

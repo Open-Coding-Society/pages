@@ -23,7 +23,7 @@ same way they reach a direct message.
 | `js/attachments.js` | `Attachments`: the tray above the composer: what waits to be shared, what was left out and why, and each item's upload progress. `Attachments.fromInput` and `Attachments.fromDrop` read a picker and a dropped folder. |
 | `js/files-panel.js` | `FilesTab`: the Shared panel's Files tab: a group's files as folders, with breadcrumbs, a name filter, previews, downloads and a folder as .zip. |
 | `js/conversation-panel.js` | `ConversationPanel`: the Shared panel. Files (groups only), Media, Links (GitHub first) and Pinned, in the grammar's tabs, each with Show in the chat. |
-| `js/conversation-model.js` | `Conversation`, static: pin and unpin markers, which messages are pinned, and the links and media in the loaded messages. |
+| `js/conversation-model.js` | `Conversation`, static: pin and unpin markers, which messages are pinned, whether a message is a call's line (`isCallRecord`), and the links and media in the loaded messages. |
 | `js/file-actions.js`, `js/file-viewer.js` | `FileActions` and `FileViewer`: what a shared file's buttons do (download, preview, open a folder, .zip), and the preview: an image, video, sound, PDF or the start of a text file. |
 | `js/zip-store.js` | `ZipStore`, static: a stored (uncompressed) ZIP writer, so a shared folder downloads as one file. |
 | `js/popup-menu.js` | `PopupMenu`: a menu a button opens (`ocs__menu`), with the arrow keys, Escape and click-away. |
@@ -119,8 +119,12 @@ import them by name, like the UI Builder's chat block with `mountGroupChat`.
   `call` change (`messages-model.js`), which thread.js passes to `onCall`. CallEntry shows
   "A call is on with N in it" and a Join link, but only after `GET /api/calls/{id}`
   confirms a live call in that same conversation. A call frame never becomes a message.
-  With calls off, none of this is on the page and nothing is asked of Spring. See
-  [the calls system](../calls/README.md).
+  When a call starts and ends, Spring writes a line into its chat, a message whose whole
+  body is a `[[call:…]]` marker that only Spring can write. CallEntry's `notes` (the calls
+  system's `CallNotes`) draws it as one line, like a pin's: who started the call and when,
+  with Join while it is on, then when it ended, how long it ran and who was in it. With
+  calls off, none of this is on the page, nothing is asked of Spring, and a call's line
+  shows nothing. See [the calls system](../calls/README.md).
 - **The bell** counts conversations waiting: each person with unread DMs, plus each
   group with unread messages. Spring counts a group by reading its whole chat file, so
   the bell asks about groups when a page loads, when the tab comes back to the front
@@ -314,8 +318,8 @@ The build copies it with the other modules, so a page imports it from
 
 | Call | Options |
 | --- | --- |
-| `mountGroupChat(root, options)` | `groupId` (required), `config`, `richText`, `readOnly = false`, `heading = ''`, `texts = {}`, `formatBody = null` |
-| `mountConversation(root, options)` | `conversationId` (required), `config`, `richText`, `heading = ''`, `texts = {}` |
+| `mountGroupChat(root, options)` | `groupId` (required), `config`, `richText`, `readOnly = false`, `heading = ''`, `texts = {}`, `formatBody = null`, `notes = null` |
+| `mountConversation(root, options)` | `conversationId` (required), `config`, `richText`, `heading = ''`, `texts = {}`, `notes = null` |
 
 - `config` is `assets/js/api/config.js`: `javaURI`, `javaWebSocketURI` and `fetchOptions`,
   `baseurl` for the sign-in link, and `springEnabled`. With `springEnabled: false` (a
@@ -329,6 +333,10 @@ The build copies it with the other modules, so a page imports it from
   as sent.
 - `texts` is the host's wording for any key in the table below. Other keys, and values
   that aren't strings, are ignored, so a host can pass a bigger table.
+- `notes` draws lines another system writes into the chat. The call page passes the calls
+  system's `CallNotes` for a call's start and end. Without it, a call's line shows nothing.
+  `notes.draw(message, { name, log })` returns the parts of one line, or `null` for a message
+  that isn't one of its lines (`message-log.js`).
 
 Both return a promise of `{ state, destroy() }`. A wrong call rejects with a `TypeError`
 that names the problem, and mounts nothing.

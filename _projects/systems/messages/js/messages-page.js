@@ -172,6 +172,8 @@ export async function startMessagesPage({ config, richText, push, calls = null }
     groupFiles,
     viewer,
     linkCards: html => githubCards.forBody(html),
+    // A call's start and end in the chat, drawn by the calls system (CallEntry's CallNotes).
+    notes: calls?.notes ?? null,
     // The Shared panel's Media, Links and Pinned follow the chat while it's open.
     onChanged: (kind, id) => {
       panel?.refreshMessages(kind, id);

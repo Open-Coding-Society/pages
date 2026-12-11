@@ -829,6 +829,33 @@ an `ocs__status-pill ocs__status-pill--bad` pill at the start of its link instea
 Course homes fill one from the calendar with `{% include ocs_calendar_ticker.html %}`: Courses'
 `calendar-ticker.js` builds both lists and moves the bar only when its links don't fit on one row.
 
+### Screen
+
+A page that fills the window, or the whole screen once it asks for full screen, for something a
+room watches from across the room. It is a column: a header row, then one part that takes the
+rest of the height.
+
+```html
+<section class="ocs__screen" aria-labelledby="screen-title">
+  <div class="ocs__card-header">
+    <h1 id="screen-title">Team Turing</h1>
+    <b class="ocs__status-pill ocs__status-pill--good">Ada’s screen</b>
+  </div>
+  <video class="ocs__screen-fill" autoplay playsinline muted aria-label="Ada’s screen"></video>
+</section>
+```
+
+- `ocs__screen`: the surface, at least the window's height, in the theme's page background and
+  text colors. A browser paints a full-screen element black unless it has a background, so this
+  keeps the theme on a classroom TV too.
+- `ocs__screen-fill`: the part that takes the height left over, such as a `<video>`. It keeps a
+  picture whole (`object-fit: contain`), letterboxed rather than cropped.
+
+Ask for full screen from a click (`element.requestFullscreen()`): browsers allow it, and sound,
+only after one. The calls room display (`/calls/display/`) shows the shared screen a teacher
+picks in `ocs__screen-fill`, and the course's Coming up ticker while nothing is picked. See
+[`elements/screens`](elements/screens).
+
 ## Theme file reference
 
 `user-preferences.scss` defines the current user-selectable theme contract.

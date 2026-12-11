@@ -105,3 +105,18 @@ test('a body that can\'t be read is a CallsApiError too', async () => {
   const refused = apiWith(() => broken(403)).api;
   await assert.rejects(refused.get(7), (error) => error instanceof CallsApiError && error.status === 403 && error.reason === null);
 });
+
+test('a room display\'s pass and a moderator\'s pick of the shared screen it shows', async () => {
+  const PASS = { url: 'ws://localhost:8443/ws', group: 'ocs/call-7', token: 'watch', expiresIn: 60, canModerate: false };
+  const { api, calls } = apiWith((method, path) => (path.endsWith('/display') ? answer(200, PASS) : answer(204)));
+  assert.deepEqual(await api.display(7), PASS);
+  assert.equal(await api.show(7, 'Ab_-9'), undefined);
+  await api.hide(7, 'Ab_-9');
+  assert.deepEqual(calls.map((c) => `${c.method} ${c.path}`), [
+    'POST /api/calls/7/display',
+    'POST /api/calls/7/participants/Ab_-9/show',
+    'POST /api/calls/7/participants/Ab_-9/hide',
+  ]);
+  assert.throws(() => api.show(7, '../end'), TypeError);
+  assert.throws(() => api.display('7'), TypeError);
+});

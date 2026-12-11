@@ -1,20 +1,26 @@
-// Calls' one hook in Messages (/dm): a Call link for the open group or DM, and a line with a
-// Join link while a call is on there. Spring tells open chats about a call with a frame on their
-// topic ({"context":"callServer","callId",...}), but anyone who can send on a group topic could
-// fake one, so the line shows only after GET /api/calls/{id} confirms a live call in this same
-// group or DM that the viewer may join. Messages makes one only when calls are on.
+// Calls' one hook in Messages (/dm): a Call link for the open group or DM, a line with a Join
+// link while a call is on there, and the notes that draw a call's start and end in the chat
+// (CallNotes). Spring tells open chats about a call with a frame on their topic
+// ({"context":"callServer","callId",...}), but anyone who can send on a group topic could fake
+// one, so the line shows only after GET /api/calls/{id} confirms a live call in this same group
+// or DM that the viewer may join. Messages makes one only when calls are on.
 import { CallLink } from './call-link.js';
 import { CallModel } from './call-model.js';
+import { CallNotes } from './call-notes.js';
 import { CallsApi } from './calls-api.js';
 
 const CONTEXT_TYPES = Object.freeze({ group: 'GROUP', dm: 'DM' });
 
-/** new CallEntry({javaURI, fetchOptions, baseurl, text}); attach({link, notice}); then open() and frame() as Messages goes. */
+/**
+ * new CallEntry({javaURI, fetchOptions, baseurl, text, roles}); attach({link, notice}); then open()
+ * and frame() as Messages goes. Its notes go to Messages' log (createThread's notes).
+ */
 export class CallEntry {
-  constructor({ javaURI, fetchOptions, baseurl = '', text, fetch = null }) {
+  constructor({ javaURI, fetchOptions, baseurl = '', text, roles = {}, fetch = null }) {
     this.api = new CallsApi({ javaURI, fetchOptions, fetch });
     this.baseurl = baseurl;
     this.t = text;
+    this.notes = new CallNotes({ strings: { text, roles }, baseurl });
     this.link = null;
     this.notice = null;
     this.current = null; // the open conversation, {kind, id}

@@ -15,7 +15,7 @@ function setUp(route = () => answer(200, LIVE_GROUP)) {
   const { document } = installFakeDom();
   const strings = readStrings();
   const scripted = scriptedFetch(CONFIG.javaURI, route);
-  const entry = new CallEntry({ javaURI: CONFIG.javaURI, fetchOptions: CONFIG.fetchOptions, baseurl: '/pages', text: strings.text, fetch: scripted.fetch });
+  const entry = new CallEntry({ javaURI: CONFIG.javaURI, fetchOptions: CONFIG.fetchOptions, baseurl: '/pages', text: strings.text, roles: strings.roles, fetch: scripted.fetch });
   const link = document.createElement('a');
   link.className = 'dm__action hidden';
   const notice = document.createElement('p');
@@ -111,4 +111,15 @@ test('before attach, every call is safe', () => {
   entry.open('group', 12);
   entry.frame('group', 12, frame());
   entry.close();
+});
+
+test('the chat\'s call lines come from the entry\'s notes, with role labels and Join to the call', () => {
+  const { entry, t } = setUp();
+  const strings = readStrings();
+  const log = document.createElement('div');
+  const started = entry.notes.draw({ body: '[[call:started|5|GROUP|12]]', sentAt: '2026-12-09T18:00:00Z' }, { name: 'Ada', log });
+  assert.equal(started.at(-1).getAttribute('href'), '/pages/calls/?group=12');
+  assert.equal(started.at(-1).textContent, t.join);
+  const ended = entry.notes.draw({ body: '[[call:ended|5|GROUP|12|2026-12-09T18:00:00Z|2026-12-09T18:23:00Z|Mort:ROLE_TEACHER|0]]' }, { name: 'Ada', log });
+  assert.match(ended.map((part) => (typeof part === 'string' ? part : part.textContent)).join(''), new RegExp(`Mort \\(${strings.roles.ROLE_TEACHER}\\)`));
 });
