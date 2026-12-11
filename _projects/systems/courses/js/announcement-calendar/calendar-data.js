@@ -28,7 +28,7 @@ function normalizeDate(value) {
 const toClassPeriod = (periods = []) => periods.map((p) => `P${p}`).join(',');
 const fromClassPeriod = (value) => (String(value || '').match(/\d/g) || []);
 
-// /student/calendar reads priority from a "[Px]" title prefix, so events are
+// /calendar reads priority from a "[Px]" title prefix, so events are
 // stored as "[P2] 📅 Title" and unwrapped here for display.
 export function normalizeBackendEvent(raw) {
   const title = String(raw?.title || '');

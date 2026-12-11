@@ -1,6 +1,6 @@
 ---
 title: Calendar
-permalink: /student/calendar
+permalink: /calendar
 tailwind: true
 layout: opencsplus
 active_tab: calendar

@@ -19,7 +19,7 @@ The Calendar System is a full-featured dashboard that integrates:
 _projects/systems/calendar/
 ├── README.md                   # This file
 ├── Makefile                    # Build and deploy configuration (auto-generated)
-├── index.md                    # Main calendar page (deployed to _posts/projects/)
+├── index.md                    # Main calendar page
 ├── js/                         # JavaScript modules
 │   ├── CalendarData.js        # School calendar data + date utilities
 │   ├── EventBuilder.js        # Event construction helpers
@@ -39,9 +39,9 @@ When built via `make build`, files are copied to:
 - **JavaScript**: `assets/js/projects/calendar/` (first)
 - **SASS**: `_sass/projects/calendar/` (second)
 - **CSS**: `assets/css/projects/calendar/` (third)
-- **Page**: `_posts/projects/2026-04-15-calendar.md` (LAST - triggers Jekyll rebuild)
+- **Page**: `navigation/projects/calendar/index.md`
 
-**Build Order is Critical**: The page is copied LAST to ensure all assets (JS/CSS/SASS) are in place before Jekyll processes the page. This prevents timing issues where Jekyll might try to build a page before its dependencies are ready.
+Registered projects are published before Jekyll starts, so the page can be detected by the home card.
 
 **Note**: All distribution files are in `.gitignore` and regenerated during builds.
 
@@ -89,7 +89,7 @@ For detailed module documentation, see [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Recurring event support
 - Linked docs: an event's **Linked Doc** field picks a site doc (from the Topics catalog, `site.data.topics_catalog`) or takes any web link
   - Spring's `CalendarEvent` has no doc column, so the link is the description's last line, `Linked doc: <url>` ([CalendarDocLinks.js](js/CalendarDocLinks.js)); sprint-synced lesson URLs in a description count as the linked doc
-  - Every doc page (Blogs `post.html`) has an **Add to Calendar** button that opens `/student/calendar?doc=<url>&title=<title>` with the Add New Event modal filled in
+  - Every doc page (Blogs `post.html`) has an **Add to Calendar** button that opens `/calendar?doc=<url>&title=<title>` with the Add New Event modal filled in
   - Edits always send a `period` (the backend requires one); events with no course are saved as `Personal`, which the calendar treats as no course
   - Test: `node --test tests/calendar_doc_links.test.mjs`
 - Ticker alerts: an event's **Ticker alert** field sets how many days before its date the course home's calendar ticker starts showing it (0 means only on the day; blank means the ticker's default, `calendar_ticker` in `_config.yml`)
@@ -178,7 +178,7 @@ Add `:dev` suffix in `_projects/.makeprojects` to control dev mode behavior:
 **With `:dev`** (`systems/calendar:dev`):
 - Auto-builds during `make dev`
 - Auto-rebuilds on file changes
-- Calendar available at `/student/calendar`
+- Calendar available at `/calendar`
 
 **Without `:dev`** (`systems/calendar`):
 - Only builds during `make build` or explicit project build
@@ -193,15 +193,17 @@ The `CalendarTests.js` file contains comprehensive test suites for all calendar 
 
 ## Page Deployment
 
-The calendar page is deployed to `/student/calendar` via:
-1. **Source**: `_projects/systems/calendar/calendar.md`
-2. **Build**: Makefile copies to `_posts/projects/calendar.md` (LAST operation after all assets)
-3. **Jekyll**: Detects new file in `_posts/` and triggers incremental rebuild with `aesthetihawk` layout
+The calendar page is deployed to `/calendar` via:
+1. **Source**: `_projects/systems/calendar/index.md`
+2. **Build**: The project publisher copies it to `navigation/projects/calendar/index.md`.
+3. **Jekyll**: Builds the page with the `opencsplus` layout.
 
-**Timing is Critical**: The page file is copied LAST to prevent Jekyll from building the page before JavaScript and CSS assets are ready.
+The old `/student/calendar` and `/student/calendar/v2` addresses redirect to
+`/calendar`, preserving query parameters and fragments when JavaScript is enabled.
+The home page's Calendar card appears only when the project is published.
 
 The page requires:
-- `permalink: /student/calendar` for the URL path
+- `permalink: /calendar` for the URL path
 - `tailwind: true` for utility classes
 - `active_tab: calendar` for sidebar highlighting
 - Scripts loaded via `_includes/calendar.html`
@@ -219,10 +221,10 @@ All API calls use the `fetchOptions` configuration from `/assets/js/api/config.j
 ## Page Integration
 
 The calendar is used on:
-- `/student/calendar` (main calendar page)
+- `/calendar` (main calendar page)
 - Embedded in other dashboards via `_includes/calendar.html`
 
-The page uses the `aesthetihawk` layout and requires:
+The page uses the `opencsplus` layout and requires:
 - `tailwind: true` for utility classes
 - `active_tab: calendar` for sidebar highlighting
 

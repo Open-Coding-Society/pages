@@ -8,7 +8,7 @@ import test from 'node:test';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('dm.md imports push-notifications.js and passes push to startMessagesPage', () => {
-  const page = read('../navigation/dm.md');
+  const page = read('../pages/dm.md');
   assert.match(page, /import \* as push from '\{\{ site\.baseurl \}\}\/assets\/js\/api\/push-notifications\.js';/);
   assert.match(page, /startMessagesPage\(\{[^;]*\bpush\b[^;]*\}\);/);
   assert.match(page, /id="messagesNotify"/);

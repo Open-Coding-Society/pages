@@ -12,7 +12,7 @@ class CallsPageTest < Minitest::Test
   ROOT = File.expand_path("../../../..", __dir__)
   PROJECT = File.expand_path("..", __dir__)
   PAGE = File.join(PROJECT, "pages/calls.md")
-  DM = "_projects/systems/messages/navigation/dm.md".freeze
+  DM = "_projects/systems/messages/pages/dm.md".freeze
   STRINGS = SafeYAML.load_file(File.join(PROJECT, "data/calls.yml"))
   SCRIPTS = %w[
     /preview/assets/js/api/config.js

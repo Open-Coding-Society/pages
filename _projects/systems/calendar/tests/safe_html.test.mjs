@@ -1,4 +1,4 @@
-// Event text on /student/calendar comes from any signed-in account, so it must never run as
+// Event text on /calendar comes from any signed-in account, so it must never run as
 // code. CalendarSafeHtml escapes plain text and cleans HTML with DOMPurify, and when DOMPurify
 // didn't load it escapes instead of passing the HTML through.
 import test from 'node:test';

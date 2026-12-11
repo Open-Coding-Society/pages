@@ -235,10 +235,10 @@ function h(doc, tag, attributes = {}, ...children) {
 // The card as the include writes it; with no course or title it is the
 // template=true copy (test_calendar_card.rb checks the include).
 function includedCard(doc, { course = '', title = '' } = {}) {
-  return h(doc, 'section', { class: 'ocs__card ocs__keypoints', 'data-ocs-calendar': '', 'data-course': course, 'data-sample': 'false', 'data-calendar-url': '/preview/student/calendar', 'aria-label': title },
+  return h(doc, 'section', { class: 'ocs__card ocs__keypoints', 'data-ocs-calendar': '', 'data-course': course, 'data-sample': 'false', 'data-calendar-url': '/preview/calendar', 'aria-label': title },
     h(doc, 'div', { class: 'ocs__links' },
       h(doc, 'strong', {}, h(doc, 'i', { class: 'fas fa-calendar-alt', 'aria-hidden': 'true' }), ` ${title}`),
-      h(doc, 'a', { class: 'ocs__btn small pill', href: '/preview/student/calendar' }, 'Open calendar')),
+      h(doc, 'a', { class: 'ocs__btn small pill', href: '/preview/calendar' }, 'Open calendar')),
     h(doc, 'div', { class: 'ocs__text', 'data-hook': 'status', role: 'status', hidden: '' }),
     h(doc, 'div', { 'data-hook': 'mount' }),
     h(doc, 'div', { 'data-hook': 'detail', hidden: '' }));

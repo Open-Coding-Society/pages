@@ -170,6 +170,11 @@ its cached outputs on the next assets build. Examples: `systems/topics` and
 `systems/capstone`.
 Validate with `bundle exec ruby scripts/test_system_project_distribution.rb`.
 
+For an uncached legacy post, an individual file mapping can declare `"legacy":
+"_posts/projects/<name>/<dated-file>.md"`. Publication removes it only if it
+is untracked and identical to the mapped source; otherwise it stops for review.
+This is for migrating old generated pages, not for tracked or authored posts.
+
 ### CSA Curriculum Source Ownership
 
 CSA sources are registered lesson projects under `lessons/cs112`, `lessons/cs113`,

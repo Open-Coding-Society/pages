@@ -13,7 +13,10 @@ permalink: /gamebuilder/v2/
 
   <header class="ocs__gamebuilder-workbench-header">
     <h1>GameBuilder Workbench</h1>
-    <button class="ocs__btn" type="button" data-action="toggle-builder" aria-expanded="true" aria-controls="gamebuilder-builder-panel">Hide builder</button>
+    <div class="ocs__gamebuilder-header-actions">
+      <button class="ocs__btn" type="button" data-action="start-tutorial">Tutorial</button>
+      <button class="ocs__btn" type="button" data-action="toggle-builder" aria-expanded="true" aria-controls="gamebuilder-builder-panel">Hide builder</button>
+    </div>
   </header>
 
   <div class="ocs__gamebuilder-workspace" data-role="workspace">

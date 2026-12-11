@@ -13,7 +13,7 @@ and browser paths. Do not edit those generated copies.
 | Source here | Responsibility | Published destination |
 | --- | --- | --- |
 | `navigation/{csse,csp,csa,csh}.md` | Course home entry pages | Dated posts in `_posts/projects/courses/` |
-| `pages/course.md`, `pages/blog.md` | Legacy course chooser and global Blogs catalog | `navigation/course.md`, `navigation/blog.md` |
+| `pages/course.md`, `pages/blog.md` | Legacy course chooser and global Blogs catalog | `navigation/projects/courses/course.md`, `navigation/blog.md` |
 | `_includes/course-document-player.html` | Course branch used by the Blogs-owned post layout | `_includes/course-document-player.html` |
 | `layouts/sprint.html`, `layouts/courses.html` | Legacy sprint view and course wrapper | `_layouts/` |
 | `_includes/course-*.html` | Course pills and selected course title | `_includes/` |
@@ -264,7 +264,7 @@ This is a reusable frontend kit, not a standalone backend or complete theme:
   be built; courses being `:dev` does not itself enable calendar's whole dashboard.
   The calendar ticker links events to their linked docs with calendar's
   `CalendarDocLinks.js`, imported only when calendar is built (`site.static_files`);
-  without it every item opens `/student/calendar`. A doc on another site opens the
+  without it every item opens `/calendar`. A doc on another site opens the
   calendar too, because any signed-in account can add an event.
 - **Curriculum reporting:** college topic maps, report templates, reference
   navigation, and curriculum-specific tests remain with the curriculum system.

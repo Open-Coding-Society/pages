@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
-const page = read('../navigation/dm.md');
+const page = read('../pages/dm.md');
 const script = read('../js/messages-page.js');
 // assert.match would print the whole file when it fails; this names what is missing.
 const has = (text, pattern, what) => assert.ok(pattern.test(text), what);

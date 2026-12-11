@@ -1,0 +1,6 @@
+{
+  "standard": true,
+  "files": [
+    { "source": "index.md", "destination": "navigation/projects/calendar/index.md" }
+  ]
+}
