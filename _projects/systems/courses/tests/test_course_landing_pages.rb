@@ -106,7 +106,7 @@ Dir.mktmpdir("course-landing-") do |source|
     assert(chat["aria-label"] == "#{course.upcase} Announcements",
            "#{course} announcements keep their name for screen readers")
     tools = chat.at_css('[data-hook="calendar-tools"]')
-    assert(tools&.at_css('a.ocs__btn[href="/preview/student/calendar"] > i.fa-calendar') &&
+    assert(tools&.at_css('a.ocs__btn[href="/preview/calendar"] > i.fa-calendar') &&
            tools.at_css("#announcementChatStatusPill"),
            "#{course} hands its calendar button and connection pill to the week calendar's row")
     assert(!home.include?('class="timeline-container"'), "#{course} has no duplicate sprint timeline")

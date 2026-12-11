@@ -38,10 +38,10 @@
 {% assign ocs_cal_title = include.title | default: ocs_cal_default_title %}
 {% assign ocs_cal_sample = include.sample | default: false -%}
 {% if include.template %}{% assign ocs_cal_course = "" %}{% assign ocs_cal_title = "" %}{% assign ocs_cal_sample = false %}{% endif -%}
-{% capture ocs_cal_section %}<section class="ocs__card ocs__keypoints" data-ocs-calendar data-course="{{ ocs_cal_course | escape }}" data-sample="{{ ocs_cal_sample }}" data-calendar-url="{{ site.baseurl }}/student/calendar" aria-label="{{ ocs_cal_title | escape }}">
+{% capture ocs_cal_section %}<section class="ocs__card ocs__keypoints" data-ocs-calendar data-course="{{ ocs_cal_course | escape }}" data-sample="{{ ocs_cal_sample }}" data-calendar-url="{{ site.baseurl }}/calendar" aria-label="{{ ocs_cal_title | escape }}">
   <div class="ocs__links">
     <strong><i class="fas fa-calendar-alt" aria-hidden="true"></i> {{ ocs_cal_title | escape }}</strong>
-    <a class="ocs__btn small pill" href="{{ site.baseurl }}/student/calendar">Open calendar</a>
+    <a class="ocs__btn small pill" href="{{ site.baseurl }}/calendar">Open calendar</a>
   </div>
   <div class="ocs__text" data-hook="status" role="status" hidden></div>
   <div data-hook="mount"></div>

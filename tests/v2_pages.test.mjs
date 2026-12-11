@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -19,7 +20,7 @@ const PAGES = [
   ['_projects/systems/grades/pages/analytics-dashboard.md', null, '/analytics-dashboard', { layout: 'opencsplus', wrapper: 'ocs__analytics-page' }],
   ['_projects/systems/grades/pages/submissions.md', null, '/submissions', { layout: 'opencsplus', wrapper: 'ocs__submissions-page' }],
   ['navigation/toolkit/bathroom_pass.md', 'navigation/toolkit/bathroom_pass-v2.md', '/student/bathroom_pass', { wrapper: 'ocs__bathroompass-v2-page' }],
-  ['_projects/systems/calendar/index.md', '_projects/systems/calendar/navigation/calendar-v2.md', '/student/calendar', { wrapper: 'ocs__calendar-v2-page' }],
+  ['_projects/systems/calendar/index.md', null, '/calendar', { wrapper: 'ocs__calendar-v2-page' }],
   ['_projects/systems/grades/pages/view-grades.md', null, '/student/view-grades', { wrapper: 'ocs__view-grades-page' }],
 ];
 
@@ -43,10 +44,27 @@ test('remaining /v2 addresses send visitors to the main page', () => {
   }
 });
 
-// Calendar's navigation/ pages are copied into _posts and otherwise appear in Blogs.
-test('the calendar /v2 stub stays out of the Blogs catalog', () => {
-  const stub = '_projects/systems/calendar/navigation/calendar-v2.md';
-  assert.equal(frontMatter(read(stub)).hide, 'true', stub);
+test('legacy calendar URLs preserve query and fragment when redirecting', () => {
+  for (const [file, address] of [
+    ['calendar-legacy.md', '/student/calendar'],
+    ['calendar-v2.md', '/student/calendar/v2'],
+  ]) {
+    const stub = `_projects/systems/calendar/navigation/${file}`;
+    const text = read(stub);
+    assert.equal(frontMatter(text).permalink, address);
+    assert.equal(frontMatter(text).hide, 'true');
+    const script = text.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+    assert.ok(script, `${stub} has a redirect`);
+    let destination;
+    const location = {
+      search: '?doc=%2Flesson&title=Hello%20world',
+      hash: '#details',
+      replace: (value) => { destination = value; },
+    };
+    runInNewContext(script.replace("{{ '/calendar' | relative_url | jsonify }}", '"/preview/calendar"'), { window: { location } });
+    assert.equal(destination, '/preview/calendar?doc=%2Flesson&title=Hello%20world#details');
+    assert.ok(text.includes("{{ '/calendar' | relative_url }}"), 'fallback link respects baseurl');
+  }
 });
 
 // The old dashboard's only tab had the admin tab's id, so clicking it hid Preferences (#1924).

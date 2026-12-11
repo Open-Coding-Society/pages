@@ -15,7 +15,7 @@ categories: []
 
 ## Why
 
-With Slack, a post like `[Thu]: Live Reviews` in the class channel landed on the [class calendar]({{site.baseurl}}/student/calendar) by itself ([how that worked]({{site.baseurl}}/docs/calendar)). Announcements now live on the course site ([chat migration]({{site.baseurl}}/csa/chat-migration)), and that link didn't come with them. These demos bring it back. Each one reuses the calendar endpoints the backend already has, so none of them needs backend changes.
+With Slack, a post like `[Thu]: Live Reviews` in the class channel landed on the [class calendar]({{site.baseurl}}/calendar) by itself ([how that worked]({{site.baseurl}}/docs/calendar)). Announcements now live on the course site ([chat migration]({{site.baseurl}}/csa/chat-migration)), and that link didn't come with them. These demos bring it back. Each one reuses the calendar endpoints the backend already has, so none of them needs backend changes.
 
 ## The two versions
 

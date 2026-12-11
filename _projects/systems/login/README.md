@@ -39,7 +39,7 @@ chats embedded with Messages' `conversation-embed.js`, and the site's analytics 
 (`assets/js/ocs-analytics-tracker.js`), which `_includes/head-custom.html` leaves out
 with `spring: false`.
 
-Many pages that use Spring don't read it yet, such as `/dm`, `/student/calendar` and
+Many pages that use Spring don't read it yet, such as `/dm`, `/calendar` and
 the announcement chats, and some links still lead to pages that call Spring: Profile's
 Reset password (`/support`) and Skill Passport (`/analytics-dashboard`), and the
 toolkit sidebar's Calendar and Bathroom Pass. View Grades moved to the Grades sidebar.

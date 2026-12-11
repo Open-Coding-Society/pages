@@ -195,6 +195,11 @@ landing:
       icon: fa-chart-line
       description: Submit your work, read feedback, and reflect on your progress. Teachers can manage lessons and submissions.
       action: Review your progress
+    - title: Calendar
+      page: _posts/projects/2026-04-15-calendar.md
+      icon: fa-calendar-days
+      description: Keep track of your events, assignments, and course activities.
+      action: Open calendar
     - title: Events
       page: navigation/projects/events/index.md
       icon: fa-calendar

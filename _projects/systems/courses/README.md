@@ -264,7 +264,7 @@ This is a reusable frontend kit, not a standalone backend or complete theme:
   be built; courses being `:dev` does not itself enable calendar's whole dashboard.
   The calendar ticker links events to their linked docs with calendar's
   `CalendarDocLinks.js`, imported only when calendar is built (`site.static_files`);
-  without it every item opens `/student/calendar`. A doc on another site opens the
+  without it every item opens `/calendar`. A doc on another site opens the
   calendar too, because any signed-in account can add an event.
 - **Curriculum reporting:** college topic maps, report templates, reference
   navigation, and curriculum-specific tests remain with the curriculum system.
