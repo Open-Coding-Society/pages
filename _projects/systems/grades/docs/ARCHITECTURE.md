@@ -104,6 +104,7 @@ The `created-assignments` section of `/submissions`
 | `dashboard-creator-picker.js` | The "Created by" search box and its suggestions |
 | `dashboard-incoming.js`, `dashboard-lessons.js`, `dashboard-analytics.js` | Tab bodies (HTML strings) |
 | `submission-detail.js` | The View modal: content, AI summary, grading, Save & next |
+| `similarity.js` | Teachers' Check similarity modal: Spring requests, polling, results and Compare |
 
 Data sources: Spring's `/api/assignments/managed` and `/api/assignment-submission-view/managed`.
 `assets/data/assignment-course-manifest.json` adds each lesson's frontmatter `categories`
@@ -134,6 +135,24 @@ a time. The unit picker has its own search (`searchUnitTree`), which narrows the
 filtering the dashboard. "Created by" is an `ocs__combobox` (`dashboard-creator-picker.js`) that suggests
 creators as the teacher types, each with what picking them would show on the open tab:
 submissions on Incoming, lessons on Lessons, counted with the other filters applied.
+
+### Similarity
+
+Teachers and admins (the dashboard's `teacherView`, the same `isAdmin` check as the rest of the
+page) get a Check similarity button on every Lessons row; creators and graders who aren't
+teachers never see it, and Spring answers them 403. A click posts
+`/api/assignments/{id}/similarity/scan`: Spring compares every student's latest submission (code
+from the runners they selected, and text answers), sends the closest pairs to OCS Intelligence
+with the teacher's own key, and keeps the pairs it judged similar. `similarity.js` keeps the parts
+apart: `SimilarityRequests` turns each answer into a typed result (`started`, `running`,
+`keyRequired`, `forbidden`, …), `SimilarityPoller` reads `GET /similarity` every 3 seconds until
+the scan is DONE or FAILED and stops when the modal closes, `SimilarityView` draws the results,
+and `SimilarityCheck` runs the `#creator-similarity` modal. Results say when the scan ran and how
+much it checked, then list flagged pairs by score (an `ocs__status-pill`, bad from 80, warn from
+50) with the AI's reason; Compare (`GET /similarity/pairs/{flagId}`) shows both compared texts side
+by side in an `ocs__split`. No flags is an `ocs__callout`; `AI_KEY_REQUIRED` is a callout linking to
+Profile's AI connections (`/profile#ai-connections`), where OCS Intelligence sits beside Gemini
+and Groq. Every name, reason and text goes through `escapeHtml`.
 
 Analytics lists (needs grading, by topic, by creator) are `ocs__bar-list` rows and show their first five. A longer list
 gets its own search box and Show all, which scroll inside the card. Rows are shortcuts that

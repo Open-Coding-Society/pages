@@ -1,5 +1,8 @@
 // The layout/include supplies shared configuration, so this module works before
 // and after the Profile project's files are published to assets/js/projects/profile/.
+const PROVIDER_LABELS = { gemini: 'Gemini', groq: 'Groq', ocs: 'OCS Intelligence' };
+// OCS Intelligence keys are for teachers' similarity checks, not grading.
+const MODEL_MISSING = { ocs: ' — OCS Intelligence is not configured on this server; contact support' };
 export function initAiConnections(root, { request = fetch, javaURI, fetchOptions } = {}) {
   if (!root) return Promise.resolve();
   const availability = root.querySelector('[data-ai-availability]');
@@ -29,9 +32,11 @@ export function initAiConnections(root, { request = fetch, javaURI, fetchOptions
       : 'Personal key storage is unavailable. Contact support; system grading and submission saving are unaffected.';
     for (const row of rows) {
       const provider = status.providers[row.provider] || {};
-      row.state.textContent = provider.connected ? `${row.provider === 'gemini' ? 'Gemini' : 'Groq'} key saved`
+      row.state.textContent = provider.connected ? `${PROVIDER_LABELS[row.provider] || row.provider} key saved`
         : 'No personal key saved';
-      if (!provider.modelConfigured) row.state.textContent += ' — grading model not configured; contact support';
+      if (!provider.modelConfigured) {
+        row.state.textContent += MODEL_MISSING[row.provider] || ' — grading model not configured; contact support';
+      }
       row.state.dataset.connected = String(Boolean(provider.connected));
       // Long model-configuration guidance must wrap rather than overflow a pill.
       row.state.className = provider.modelConfigured
@@ -67,7 +72,9 @@ export function initAiConnections(root, { request = fetch, javaURI, fetchOptions
       pending = true; updateControls(); row.message.textContent = '';
       try {
         render(await api('PUT', row.provider, { key: row.key.value.trim() }));
-        row.message.textContent = 'Key saved. Grading quota is checked when a request runs.';
+        row.message.textContent = row.provider === 'ocs'
+          ? 'Key saved. You can now check similarity on the Submissions page.'
+          : 'Key saved. Grading quota is checked when a request runs.';
       } catch (error) { row.message.textContent = error.message; }
       finally { row.key.value = ''; pending = false; updateControls(); }
     });

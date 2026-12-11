@@ -9,11 +9,21 @@ class ProfileSourceInclude < Liquid::Tag
 
   def initialize(name, markup, tokens)
     super
-    @filename = markup.strip.delete_prefix('projects/profile/')
-    raise 'Unexpected Profile include' unless %w[profile-gist-connection.html profile-ai-connections.html].include?(@filename)
+    @path = markup.strip
+    @filename = @path.delete_prefix('projects/profile/')
+    # Other systems' includes (Onboarding's evidence card) are not what these tests check.
+    return unless profile_include?
+    raise 'Unexpected Profile include' unless %w[profile-gist-connection.html profile-ai-connections.html
+                                                 profile-ocs-ai.html].include?(@filename)
+  end
+
+  def profile_include?
+    @path.start_with?('projects/profile/')
   end
 
   def render(context)
+    return '' unless profile_include?
+
     Liquid::Template.parse(File.read(File.join(DIRECTORY, @filename))).render!(context)
   end
 end
@@ -23,10 +33,10 @@ Liquid::Template.register_tag('include', ProfileSourceInclude)
 class AiProfileLayoutTest < Minitest::Test
   PROFILE = File.expand_path('../_projects/systems/profile', __dir__)
 
-  def render_profile(spring)
+  def render_profile(spring, site = {})
     source = File.read(File.join(PROFILE, 'index.md')).sub(/\A---\s*\n.*?\n---\s*\n/m, '')
     Liquid::Template.parse(source, error_mode: :strict).render!(
-      'site' => { 'spring' => spring, 'baseurl' => '/preview', 'data' => {} }
+      'site' => { 'spring' => spring, 'baseurl' => '/preview', 'data' => {} }.merge(site)
     )
   end
 
@@ -34,10 +44,12 @@ class AiProfileLayoutTest < Minitest::Test
     html = render_profile(true)
     document = Nokogiri::HTML.fragment(html)
     assert_equal 1, document.css('#ai-connections').size
-    assert_equal 2, document.css('#ai-connections form[data-ai-form]').size
+    assert_equal 3, document.css('#ai-connections form[data-ai-form]').size
     assert_empty document.css('#profileSettingsForm [data-ai-form]')
     assert_operator html.index('id="github"'), :<, html.index('id="ai-connections"')
-    %w[gemini groq].each do |provider|
+    assert_equal 'OCS Intelligence', document.at_css('#ai-ocs-heading').text.strip
+    assert_includes document.at_css("label[for='ai-ocs-key']").text, 'OCS Intelligence API key'
+    %w[gemini groq ocs].each do |provider|
       input = document.at_css("#ai-#{provider}-key")
       assert_equal 'password', input['type']
       assert_equal 'off', input['autocomplete']
@@ -64,11 +76,18 @@ class AiProfileLayoutTest < Minitest::Test
   def test_shared_controls_and_direct_key_links
     document = Nokogiri::HTML.fragment(render_profile(true))
     assert document.at_css('#ai-connections.ocs__card')
-    assert_equal 2, document.css('#ai-connections .ocs__status-pill[data-ai-state]').size
-    assert_equal 2, document.css('#ai-connections .hidden[data-ai-disconnect]').size
+    assert_equal 3, document.css('#ai-connections .ocs__status-pill[data-ai-state]').size
+    assert_equal 3, document.css('#ai-connections .hidden[data-ai-disconnect]').size
     assert document.at_css('a[href="https://aistudio.google.com/api-keys"]')
     assert document.at_css('a[href="https://console.groq.com/keys"]')
+    assert document.at_css('[data-ai-provider="ocs"] a[href="/preview/capstone/ocs-intelligence/"]')
     assert_empty document.css('#ai-connections style, #ai-connections [style]')
+  end
+
+  def test_ocs_key_points_to_the_ocs_ai_card_when_the_site_has_one
+    document = Nokogiri::HTML.fragment(render_profile(true, 'ocs_ai_url' => 'https://ai.example.test'))
+    assert document.at_css('#ocs-ai')
+    assert document.at_css('[data-ai-provider="ocs"] a[href="#ocs-ai"]')
   end
 
   def test_existing_distribution_publishes_ai_sources_without_parent_imports
