@@ -271,7 +271,7 @@ capstone_project:
 ## Project goal
 
 <div class="ocs__grid ocs__grid--standard cols-2">
-    <div class="ocs__grid-cell ocs__grid-cell--header">Building a more connected experience</div>
+    <div class="ocs__grid-cell ocs__grid-cell--header">Building a more connected experience.</div>
     <div class="ocs__grid-cell ocs__grid-cell--accent">
         <strong>V2.0 direction</strong>
         <p>Build a clearer system for managing Safe Passage Heals media and community information while making the recovery simulation easier to explore and connect with the rest of the project.</p>
