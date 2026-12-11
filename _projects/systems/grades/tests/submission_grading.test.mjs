@@ -280,7 +280,7 @@ test("history shows an instructor grade carried over to a new revision", () => {
 });
 
 test("the grading UI uses OCS grammar with no literal colors", async () => {
-  for (const file of ["../js/submissions/grading.js", "../js/submissions/creator-dashboard.js"]) {
+  for (const file of ["../js/submissions/grading.js", "../js/submissions/creator-dashboard.js", "../js/submissions/similarity.js"]) {
     const source = await readFile(new URL(file, import.meta.url), "utf8");
     assert.doesNotMatch(source, /#[0-9a-fA-F]{3,6}\b|rgba?\(|style="/, `${file} hardcodes a color or inline style`);
   }

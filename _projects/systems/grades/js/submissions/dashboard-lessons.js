@@ -1,7 +1,8 @@
 // The Lessons tab: one compact row per lesson with its submission counts.
 // Buttons in a row carry data attributes the dashboard handles:
-// data-show-lesson (open Incoming for that lesson), data-creator (filter by creator)
-// and data-lesson-summary (teachers' Lesson Summary for team-taught lessons).
+// data-show-lesson (open Incoming for that lesson), data-creator (filter by creator),
+// data-lesson-summary (teachers' Lesson Summary for team-taught lessons) and
+// data-check-similarity (teachers' similarity check, similarity.js).
 import { countsFor, gradedPercent } from "./dashboard-analytics.js";
 
 /** "Java · Unit 2" for the small line under a lesson's name. */
@@ -16,9 +17,11 @@ export function lessonKicker(lesson, topicLabel) {
  * @param {object[]} lessons
  * @param {Map<string, object>} counts from lessonCounts()
  * @param {{ escapeHtml: Function, lessonLink: (lesson) => string, topicLabel: (key) => string,
- *           showLessonFeedback: boolean, emptyMessage: string }} helpers
+ *           showLessonFeedback: boolean, showSimilarity?: boolean, emptyMessage: string }} helpers
  */
-export function renderLessonsTable(lessons, counts, { escapeHtml, lessonLink, topicLabel, showLessonFeedback, emptyMessage }) {
+export function renderLessonsTable(lessons, counts, {
+  escapeHtml, lessonLink, topicLabel, showLessonFeedback, showSimilarity = false, emptyMessage,
+}) {
   const text = (value) => escapeHtml(String(value ?? ""));
   if (!lessons.length) return `<p class="ocs__description">${text(emptyMessage)}</p>`;
 
@@ -42,6 +45,8 @@ export function renderLessonsTable(lessons, counts, { escapeHtml, lessonLink, to
       <td>${percent == null ? "—" : `<progress class="ocs__progress" max="100" value="${percent}">${percent}%</progress> ${percent}%`}</td>
       <td>${creators}</td>
       ${showLessonFeedback ? `<td>${feedback}</td>` : ""}
+      ${showSimilarity ? `<td><button type="button" class="ocs__btn small" data-check-similarity="${text(lesson.id)}"
+        aria-label="Check similarity of ${text(lesson.name || "this lesson")}">Check similarity</button></td>` : ""}
     </tr>`;
   }).join("");
 
@@ -50,6 +55,7 @@ export function renderLessonsTable(lessons, counts, { escapeHtml, lessonLink, to
       <thead><tr>
         <th>Lesson</th><th>Courses</th><th>Due</th><th>Submissions</th><th>Pending</th><th>Graded</th><th>Created by</th>
         ${showLessonFeedback ? "<th>Lesson feedback</th>" : ""}
+        ${showSimilarity ? "<th>Similarity</th>" : ""}
       </tr></thead>
       <tbody>${rows}</tbody>
     </table>`;

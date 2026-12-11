@@ -187,6 +187,21 @@
   </div>
 </section>
 
+<!-- Check similarity modal (teachers): similarity.js renders the body -->
+<div id="creator-similarity" class="ocs__modal hidden" role="dialog" aria-modal="true"
+     aria-labelledby="creator-similarity-title" aria-hidden="true">
+  <div class="ocs__card ocs__modal-card ocs__modal-card--wide">
+    <div class="ocs__modal-header">
+      <div>
+        <p class="ocs__section-title">Similarity check</p>
+        <h3 id="creator-similarity-title" class="ocs__modal-title"></h3>
+      </div>
+      <button type="button" class="ocs__btn ocs__btn--icon small" data-close-similarity aria-label="Close similarity check">&times;</button>
+    </div>
+    <div id="creator-similarity-body" class="ocs__stack" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
 <!-- View modal: submission-detail.js renders the body -->
 <div id="creator-submission-detail" class="ocs__modal hidden" role="dialog" aria-modal="true"
      aria-labelledby="creator-detail-title" aria-hidden="true">

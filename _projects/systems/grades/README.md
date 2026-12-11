@@ -61,6 +61,13 @@ hub and compatibility URLs as exceptions (see `_projects/REGISTRATION.md`).
 The publisher removes obsolete cached outputs and handles new or deleted files.
 Git ignores the published copies: edit the sources here.
 
+## Similarity
+
+Teachers and admins check an assignment for copied work from the Teacher Dashboard's Lessons
+tab (Check similarity, `js/submissions/similarity.js`). Spring runs the scan with the teacher's
+own OCS Intelligence key, which they connect under AI connections on Profile; see
+[the architecture](docs/ARCHITECTURE.md#similarity).
+
 ## Styles
 
 The pages reuse OCS cards, tables, controls, status and loading elements.
@@ -77,7 +84,8 @@ Analytics retains its responsive chart layout and modal sizing.
 - `node --test _projects/systems/grades/tests/page_sections.test.mjs`: which section
   a hash opens, and which sidebar link is marked.
 - `node --test tests/test_submission_grading.mjs tests/test_creator_dashboard.mjs`:
-  the grading calls and the creator dashboard.
+  the grading calls and the creator dashboard, including the similarity check
+  (`tests/similarity.test.mjs`).
 - `node --test tests/v2_pages.test.mjs`: the main pages, remaining `/v2` redirects,
   and that the Grades and remaining `-v2` stylesheets are imported.
 - `bundle exec ruby scripts/test_system_project_distribution.rb`: publication and

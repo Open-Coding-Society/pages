@@ -3,7 +3,8 @@
 // bar; Analytics always covers every lesson, and its rows open the other tabs. This module loads
 // the data, owns the filter state and wires the parts: dashboard-filters.js (pure filtering),
 // dashboard-filter-panel.js (the bar, with dashboard-creator-picker.js), dashboard-incoming.js,
-// dashboard-lessons.js, dashboard-analytics.js (tab bodies) and submission-detail.js (View modal).
+// dashboard-lessons.js, dashboard-analytics.js (tab bodies), submission-detail.js (View modal) and
+// similarity.js (teachers' Check similarity modal).
 import { applyGradingState, hasManualOverride, isFinal, requestAiRegrade } from "./grading.js";
 import {
   CLASS_ORDER, UNASSIGNED_COURSE, VIEWS, classesInOrder, clearedFilters, describeLessons, filterLessons, filterSubmissions, filtersForView,
@@ -14,6 +15,7 @@ import { lessonKicker, renderLessonsTable } from "./dashboard-lessons.js";
 import { pageOf, renderIncomingTable, renderPagination } from "./dashboard-incoming.js";
 import { createFilterPanel } from "./dashboard-filter-panel.js";
 import { createSubmissionDetail } from "./submission-detail.js";
+import { SimilarityCheck } from "./similarity.js";
 
 // "More categories" in Advanced lists a non-primary category once this many lessons share it.
 const MIN_CATEGORY_LESSONS = 2;
@@ -161,6 +163,10 @@ export function createCreatorDashboard(options) {
     submissionFor, pointsFor, lessonLink: submissionLessonLink, onChanged: () => render(),
   });
   const panel = createFilterPanel({ escapeHtml, getState: () => state, setState });
+  // Teachers and admins only: a scan reads every student's work and spends the teacher's AI key.
+  const similarity = new SimilarityCheck({
+    javaURI, fetchOptions, escapeHtml, profileUrl: `${String(baseUrl || "").replace(/\/$/, "")}/profile#ai-connections`,
+  });
 
   function setState(next) {
     state = next;
@@ -288,6 +294,7 @@ export function createCreatorDashboard(options) {
       lessonLink,
       topicLabel,
       showLessonFeedback: showsLessonFeedback(),
+      showSimilarity: teacherView,
       emptyMessage: !lessons.length && !teacherView
         ? "You are not listed as the creator of any assignments yet."
         : lessons.length ? "No lessons match these filters." : "No assignments exist yet.",
@@ -374,6 +381,7 @@ export function createCreatorDashboard(options) {
   function onShortcut(event, { fromAnalytics = false } = {}) {
     const closest = (selector) => event.target.closest(selector);
     const summary = closest("[data-lesson-summary]");
+    const similar = closest("[data-check-similarity]");
     const showLesson = closest("[data-show-lesson]");
     const creator = closest("[data-creator]");
     const topic = closest("[data-analytics-topic]");
@@ -382,6 +390,9 @@ export function createCreatorDashboard(options) {
     if (summary) {
       const lesson = lessonById(summary.dataset.lessonSummary);
       if (lesson && openLessonSummary) openLessonSummary(lesson);
+    } else if (similar) {
+      const lesson = lessonById(similar.dataset.checkSimilarity);
+      if (lesson && teacherView) similarity.open(lesson);
     } else if (showLesson) {
       setState({ ...base, lessons: [showLesson.dataset.showLesson], units: [], status: "", view: "incoming" });
     } else if (creator) {
@@ -437,6 +448,7 @@ export function createCreatorDashboard(options) {
     element("creator-analytics-container").addEventListener("click", (event) => onShortcut(event, { fromAnalytics: true }));
     element("creator-analytics-container").addEventListener("input", onAnalyticsInput);
     detail.bind();
+    similarity.bind();
   }
 
   // Teachers manage every lesson, so the in-page heading names the teacher dashboard rather

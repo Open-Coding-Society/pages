@@ -158,3 +158,28 @@ test('an unexpected server response leaves controls disabled with useful guidanc
   assert.match(root.availability.textContent, /unexpected AI connection response/);
   assert.equal(root.providers[0].fields['[data-ai-key]'].disabled, true);
 });
+
+test('OCS Intelligence is offered with its own name and a similarity-check message', async () => {
+  const root = fixture();
+  root.providers.push((() => {
+    const fields = Object.fromEntries(['form', 'key', 'save', 'disconnect', 'state', 'message']
+      .map(name => [`[data-ai-${name}]`, element()]));
+    return { dataset: { aiProvider: 'ocs' }, fields, querySelector(selector) { return fields[selector]; } };
+  })());
+  const withOcs = { available: true, providers: { ...disconnected.providers, ocs: { connected: false, modelConfigured: true } } };
+  const saved = { available: true, providers: { ...withOcs.providers, ocs: { connected: true, modelConfigured: true } } };
+  const requests = [];
+  await initAiConnections(root, { request: async (...args) => {
+    requests.push(args);
+    return response(requests.length === 1 ? withOcs : saved);
+  } });
+  const row = root.providers[2];
+  assert.equal(row.fields['[data-ai-state]'].textContent, 'No personal key saved');
+  row.fields['[data-ai-key]'].value = 'ocs-secret';
+  await submit(row);
+  assert.equal(requests[1][0], 'http://spring.test/api/ai-connections/ocs');
+  assert.equal(row.fields['[data-ai-state]'].textContent, 'OCS Intelligence key saved');
+  assert.equal(row.fields['[data-ai-message]'].textContent, 'Key saved. You can now check similarity on the Submissions page.');
+  assert.equal(row.fields['[data-ai-key]'].value, '', 'the key is cleared and never echoed');
+  assert.doesNotMatch(JSON.stringify(row.fields), /ocs-secret/);
+});
