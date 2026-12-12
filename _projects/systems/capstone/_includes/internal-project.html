@@ -4,7 +4,7 @@
   <a class="ocs__btn small" href="#team-calendar-title">Calendar</a>
   <a class="ocs__btn small" href="#team-chat-title">Chat</a>
   {% endif %}
-  {% if page.capstone_project.product_owner or page.capstone_project.scrum_master %}
+  {% if page.capstone_project.product_owner or page.capstone_project.scrum_master or include.show_empty_roles %}
   <a class="ocs__btn small" href="#team-roles-title">Leadership</a>
   {% endif %}
   <a class="ocs__btn small" href="#project-board">Kanban</a>
@@ -15,8 +15,12 @@
   <h2 id="project-research">{{ page.capstone_project.title | escape }}</h2>
   <p>{{ page.capstone_project.description | escape }}</p>
 </section>
-{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
+{% include projects/capstone/capstone-team-chat.html calendar_first=true show_empty_roles=include.show_empty_roles %}
 <div id="project-board">
+  {% if include.board_content %}
+  {{ include.board_content }}
+  {% else %}
   {% include ocs_kanban_board.html url=include.board_url title=include.board_title filter=include.board_filter columns=include.board_columns %}
+  {% endif %}
 </div>
 <div id="project-details"></div>

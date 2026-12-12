@@ -97,6 +97,30 @@ class CapstonePostsTest < Minitest::Test
     assert_empty html.css("pre code")
   end
 
+  def test_jarvis_shows_collaboration_before_its_existing_board
+    site = build_site("/preview")
+    path = "_projects/systems/capstone/posts/Jarvis3000/2026-09-01-jarvis-capstone.md"
+    html = render(site, path)
+    assert_equal "Jarvis3000", html.at_css("[data-team-chat]")["data-team-group"]
+    selectors = ["#project-research", "#team-calendar-title", "#team-chat-title",
+                 "#team-roles-title", "#project-board", "#project-details"]
+    assert_equal selectors, html.css(selectors.join(", ")).map { |node| "##{node['id']}" }
+    assert_includes html.at_css("#team-roles-title").parent.text, "Leadership has not been listed."
+    assert_equal 1, html.css("#project-board [data-jarvis-kanban]").size
+    assert_empty html.css("[data-ocs-kanban]")
+    html.css('nav[aria-label="Project sections"] a').each do |link|
+      assert html.at_css(link["href"]), "missing #{link['href']}"
+    end
+    assert html.at_css("#project-details").next_element
+
+    site.config["spring"] = false
+    without_spring = render(site, path)
+    assert_nil without_spring.at_css("[data-team-chat]")
+    assert_nil without_spring.at_css("[data-team-calendar]")
+    assert without_spring.at_css("#team-roles-title")
+    assert without_spring.at_css("#project-board [data-jarvis-kanban]")
+  end
+
   def test_ocs_kit_uses_the_site_theme_without_overriding_preferences
     html = render(build_site(""), "_projects/systems/capstone/posts/OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md")
     styles = File.read(File.join(ROOT, "_sass/open-coding/elements/capstone/ocs-kit.scss"))

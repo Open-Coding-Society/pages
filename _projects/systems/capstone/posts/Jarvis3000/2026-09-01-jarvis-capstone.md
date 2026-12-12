@@ -13,6 +13,8 @@ capstone_project:
   school_year: "2026-2027"
   title: "Jarvis3000"
   image: "/images/capstone/jarvis.jpg"
+  description: "A classroom object-understanding system that uses cameras and AI to track hardware and detect changes over time."
+  team_group: "Jarvis3000"
   team:
     - Arnav Mittal
     - Shriya Paladagu
@@ -32,13 +34,7 @@ capstone_project:
 
   {% include projects/capstone/jarvis-nav.html %}
 
-  <!-- Header -->
-  <div class="jv-header">
-    <div class="ocs__badge">Design-Based Research Capstone · Jarvis Project Proposal · {{ data.Year }}</div>
-    <h1 class="jv-title">{{ data.Title }}</h1>
-    <p class="ocs__description">{{ data.Description }}</p>
-  </div>
-
+  {% capture jarvis_board_content %}
   {% if data.Board %}
   <div class="jv-kanban">
     <h2 class="ocs__section-title" id="team-kanban-board">Team Kanban Board</h2>
@@ -82,6 +78,16 @@ capstone_project:
 <!-- markdownlint-restore -->
   </div>
   {% endif %}
+  {% endcapture %}
+
+  {% include projects/capstone/internal-project.html board_content=jarvis_board_content show_empty_roles=true %}
+
+  <!-- Header -->
+  <div class="jv-header">
+    <div class="ocs__badge">Design-Based Research Capstone · Jarvis Project Proposal · {{ data.Year }}</div>
+    <h1 class="jv-title">{{ data.Title }}</h1>
+    <p class="ocs__description">{{ data.Description }}</p>
+  </div>
 
   <figure class="jv-figure">
     <img src="{{ '/images/jarvis/jarvis3000-overview-image.png' | relative_url }}" alt="How Jarvis3000 works: classroom cameras observe the room, Jarvis detects objects, and the system reports objects that moved" width="1774" height="887">
