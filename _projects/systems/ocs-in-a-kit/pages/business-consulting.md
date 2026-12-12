@@ -52,9 +52,12 @@ Student development may be free when approved. The organization pays for its cho
 
 [Cost examples, services, and support](#appendix-costs)
 
-## Appendix: Detailed information
+---
 
-The following details support planning and development. Use the links above to jump to a topic and the return links to resume the meeting overview.
+## Student Supporting Details
+{: #appendix-detailed-information }
+
+The overview above is intended for the initial conversation. The following details support student planning and can be explored during discussion or clarification. Use the links above to jump to a topic and the return links to resume the overview.
 
 ### A. The 16-week project
 
