@@ -13,7 +13,7 @@ capstone_project:
   team: "Aryan M, Aaditya P, Chetan T, Ishaan S, Jake R, Kashyap T, Ryden B, Yash P"
   links:
     frontend: https://github.com/Open-Coding-Society/ocs_frontend
-    backend: https://github.com/Open-Coding-Society/ocs_backend
+    backend: https://github.com/Open-Coding-Society/vr-backend
 ---
 
 <!-- markdownlint-capture -->
@@ -67,11 +67,21 @@ capstone_project:
 
 <div class="ocs__card">
 <h2 class="ocs__section-title">Build plan</h2>
-<p class="ocs__lead">Laptop first, then the headset, in Mr. Mortensen's order.</p>
+<p class="ocs__lead">One phase at a time on the team board, laptop first, then the headset.</p>
 <ul class="ocs__checklist">
 {% for item in data.BuildPlan %}<li{% if item.status == "done" %} class="done"{% elsif item.status == "active" %} class="open"{% endif %}><span class="ocs__checklist-box"></span><span><strong>Step {{ item.step }}: {{ item.name }}.</strong> {{ item.detail }} {% if item.status == "done" %}<span class="ocs__status-pill ocs__status-pill--good">Done</span>{% else %}<span class="ocs__status-pill ocs__status-pill--neutral">Next</span>{% endif %}</span></li>
 {% endfor %}</ul>
 </div>
+
+{% if data.Cpt %}
+<div class="ocs__card">
+<h2 class="ocs__section-title">Create tasks inside OCS VR</h2>
+<p class="ocs__lead">Each teammate's AP CSP Create task is one small, full-stack part of OCS VR, with a procedure they write themselves.</p>
+<div class="ocs__grid ocs__grid--standard">
+{% for item in data.Cpt %}<div class="ocs__grid-cell"><strong>{{ item.person | escape }}: {{ item.feature | escape }}</strong><br><code>{{ item.procedure | escape }}</code><br>{{ item.detail | escape }}</div>
+{% endfor %}</div>
+</div>
+{% endif %}
 
 <div class="ocs__card">
 <h2 class="ocs__section-title">How scores are saved</h2>
