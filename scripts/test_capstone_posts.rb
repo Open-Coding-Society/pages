@@ -225,7 +225,7 @@ class CapstonePostsTest < Minitest::Test
       "2026-09-11-pnec-capstone.md" => ["PNEC", "[data-ocs-kanban]"],
       "2026-09-08-sfi-foundation-2026-capstone.md" => ["SFI Foundation", "[data-ocs-kanban]"],
       "2026-09-10-friends-of-poway-library-2026-capstone.md" => ["FOPL", ".ocs__kanban-board"],
-      "2026-12-12-vr-team-1.md" => ["VR Team #1", nil],
+      "2026-12-12-qikr-capstone.md" => ["Qikr", nil],
       "2026-09-08-oncologysesh-capstone.md" => ["Oncology Sesh", "[data-ocs-kanban]"],
       "2026-09-08-ncsncf-capstone.md" => ["NCSNCF", "[data-ocs-kanban]"],
       "2026-09-03-uesl-accessible-game-maker.md" => ["UESL Game Maker", "[data-ocs-kanban]"],
@@ -233,7 +233,7 @@ class CapstonePostsTest < Minitest::Test
       "2026-09-11-shoreline-volunteer-capstone.md" => ["Shoreline", "[data-ocs-kanban]"],
       "2026-09-09-goodbrain.md" => ["My Good Brain", "[data-ocs-kanban]"],
       "2026-12-12-micropure-genomics.md" => ["MicroPure Genomics", nil],
-      "2026-11-27-odin-capstone.md" => ["VR Team #2", "[data-ocs-kanban]"],
+      "2026-11-27-odin-capstone.md" => ["OCS VR", "[data-ocs-kanban]"],
       "2026-09-08-safe-passage-heals-v2.md" => ["Safe Passage Heals", "[data-sph-board]"]
     }
     site = build_site("")
@@ -252,6 +252,32 @@ class CapstonePostsTest < Minitest::Test
     end
     safe_passage = render(site, "_projects/systems/capstone/posts/2026-2027/2026-09-08-safe-passage-heals-v2.md")
     assert_includes safe_passage.at_css("#team-roles-title").parent.text, "Leadership has not been listed."
+  end
+
+  def test_ocs_vr_workstreams_use_their_groups_and_link_to_one_another
+    paths = {
+      "2026-11-17-ocsvr-capstone.md" => "OCS VR",
+      "2026-11-27-odin-capstone.md" => "OCS VR",
+      "2026-12-12-qikr-capstone.md" => "Qikr"
+    }
+    site = build_site("/preview")
+    pages = paths.map do |path, group|
+      html = render(site, "_projects/systems/capstone/posts/2026-2027/#{path}")
+      assert_equal group, html.at_css("[data-team-chat]")["data-team-group"], path
+      assert html.at_css("[data-team-calendar]"), path
+      links = html.css('nav[aria-label="OCS VR workstreams"] a').map { |link| link["href"] }
+      assert_equal %w[/preview/capstone/ocsvr/ /preview/capstone/odin/ /preview/capstone/vr-team-1/], links, path
+      assert_includes html.text, "Qikr has its own Messages group and calendar events."
+      html
+    end
+    odin = pages[1]
+    assert odin.at_css('a[href="https://odin-diagnostics.com/"]')
+    assert odin.at_css('a[href="https://open-coding-society.github.io/ODIN_Frontend/"]')
+    assert_includes odin.text, "scope and arrangements are not yet finalized"
+    assert_includes odin.text, "consent and privacy protections"
+    assert_includes odin.text, "investigational"
+    assert pages[2].at_css('a[href="https://www.qikr.ai/"]')
+    assert_includes pages[2].text, "scope are still being discussed"
   end
 
   def test_project_group_pages_each_mount_collaboration_once

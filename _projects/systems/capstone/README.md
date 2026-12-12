@@ -141,6 +141,11 @@ capstone_project:
   appear in that order. Use `show_empty_roles=true` when the leadership names
   are not yet listed; it does not assign roles. MicroPure Genomics and VR Team 1
   do not yet have project boards.
+- OCS VR and ODIN Diagnostics use the `OCS VR` Messages group; Qikr AI uses its
+  own `Qikr` group. Each page shows calendar events for its group. The Qikr page keeps its
+  `/capstone/vr-team-1/` URL. The ODIN page distinguishes the student website
+  prototype from ODIN's official site and labels proposed collaboration as
+  unfinalized. Switching groups on a page does not move older chats or events.
 - Without `team_group`, or on a Flask-only site (`spring: false`), the include
   does not render chat or calendar. Optional `product_owner` and `scrum_master`
   are public project information and render even on Flask-only sites. The generator

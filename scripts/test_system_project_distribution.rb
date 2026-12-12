@@ -203,6 +203,25 @@ class SystemProjectDistributionTest < Minitest::Test
     end
   end
 
+  def test_renamed_qikr_post_replaces_its_old_published_copy
+    in_workspace do |workspace|
+      project = project_copy(workspace, "capstone")
+      source_dir = File.join(project, "posts/2026-2027")
+      old_name = "2026-12-12-vr-team-1.md"
+      new_name = "2026-12-12-qikr-capstone.md"
+      FileUtils.mv(File.join(source_dir, new_name), File.join(source_dir, old_name))
+      ProjectPublisher.run("publish", project, workspace)
+      output_dir = File.join(workspace, "_posts/projects/capstone/2026-2027")
+      assert File.file?(File.join(output_dir, old_name))
+
+      FileUtils.mv(File.join(source_dir, old_name), File.join(source_dir, new_name))
+      ProjectPublisher.run("publish", project, workspace)
+      refute File.exist?(File.join(output_dir, old_name))
+      assert File.file?(File.join(output_dir, new_name))
+      assert_includes File.read(File.join(output_dir, new_name)), "permalink: /capstone/vr-team-1/"
+    end
+  end
+
   def test_onboarding_index_replaces_old_page_without_duplicate_permalink
     in_workspace do |workspace|
       project = project_copy(workspace, "onboarding")

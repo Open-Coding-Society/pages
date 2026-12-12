@@ -23,6 +23,7 @@ capstone_project:
 <!-- markdownlint-disable -->
 {% assign data = site.data.projects.capstone.ocsvr_infograph %}
 {% include projects/capstone/internal-project.html board_url=data.Board.url board_title=data.Board.title %}
+{% include projects/capstone/ocs-vr-projects.html %}
 {% comment %}
   Capstone page body for /capstone/ocsvr/ (OCS VR team).
   Built only from shared ocs__ grammar (_sass/open-coding/elements): no page-specific classes or styles.
