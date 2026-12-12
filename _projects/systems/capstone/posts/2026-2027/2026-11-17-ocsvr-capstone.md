@@ -90,7 +90,7 @@ capstone_project:
 <h2 class="ocs__section-title">How scores are saved</h2>
 <div class="ocs__callout"><strong>Headset to Flask:</strong> when a mission ends, the game sends its score, attempts and time as JSON. The backend stores it per signed-in student.</div>
 <div class="ocs__grid ocs__grid--standard">
-{% for endpoint in data.Api %}<div class="ocs__grid-cell"><strong><code>{{ endpoint.route }}</code></strong><br>{{ endpoint.use }}</div>
+{% for endpoint in data.Api %}<div class="ocs__grid-cell"><strong><code>{{ endpoint.route | escape }}</code></strong><br>{{ endpoint.use | escape }}</div>
 {% endfor %}</div>
 </div>
 

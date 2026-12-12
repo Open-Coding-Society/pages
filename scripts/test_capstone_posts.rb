@@ -162,6 +162,20 @@ class CapstonePostsTest < Minitest::Test
     assert_nil without_spring.at_css("[data-team-calendar]")
   end
 
+  def test_ocs_vr_api_routes_do_not_capture_the_collaboration_sections
+    site = build_site("")
+    html = render(site, "_projects/systems/capstone/posts/2026-2027/2026-11-17-ocsvr-capstone.md")
+    heading = html.css("h2").find { |node| node.text == "How scores are saved" }
+    card = heading.parent
+    routes = site.data.fetch("projects").fetch("capstone").fetch("ocsvr_infograph").fetch("Api")
+
+    assert_equal routes.map { |endpoint| endpoint.fetch("route") }, card.css(".ocs__grid-cell code").map(&:text)
+    assert_nil card.at_css("[data-team-chat]")
+    assert_nil card.at_css("[data-team-calendar]")
+    assert html.at_css("[data-team-chat]")
+    assert html.at_css("[data-team-calendar]")
+  end
+
   def test_project_group_pages_each_mount_collaboration_once
     with_groups = POSTS.select { |_, text| text.match?(/^\s+team_group:/) }
     refute_empty with_groups
