@@ -59,14 +59,27 @@ These three repositories are shared OCS templates, not a customer's site.
 
 The Pages workflow's `GITHUB_TOKEN` cannot write other repositories. Instead:
 
-1. In the organization settings, open **Developer settings > GitHub Apps >
-   New GitHub App**. Register a uniquely named private app, for example
+1. In the organization settings, open **Developer settings > Registered
+   GitHub Apps** or https://github.com/organizations/Open-Coding-Society/settings/apps
+   then click **New GitHub App**. Register a uniquely named
+   private app, for example
    `OCS Derivative Builder`, using the Pages repository URL as its homepage.
    Select **Only on this account** and turn off the webhook: the Pages workflow,
    not an app webhook, starts construction.
-2. Under **Repository permissions**, grant **Contents: Read and write**.
-   Grant **Workflows: Read and write** if the constructor writes or changes
-   `.github/workflows/` in the derivatives. Leave unrelated permissions off.
+   Organization owners can register apps without enabling a separate setting.
+   If **Registered GitHub Apps** is missing, verify you opened the
+   organization's settings (profile menu > **Your organizations** >
+   **Open-Coding-Society** > **Settings**), not your personal settings. See GitHub's
+   [app registration instructions](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app).
+   **OAuth Apps** are a different integration and cannot be used for this
+   workflow.
+2. In the GitHub App's settings, open **Permissions & events**. Under
+   **Repository permissions**, grant **Contents: Read and write**.
+   Grant **Workflows: Read and write** only if the constructor will create or
+   change files under `.github/workflows/` in the derivatives, such as their
+   own Pages deployment workflow. This is an implementation decision: the
+   constructor is not implemented yet, so confirm whether it will generate
+   those files before enabling writes. Otherwise, leave this permission off.
    This app does not need repository administration or permission to create
    repositories.
 3. Generate a private key in the app settings. In the **Pages** repository,
@@ -79,7 +92,9 @@ The Pages workflow's `GITHUB_TOKEN` cannot write other repositories. Instead:
    `Open-Coding-Society`, and select **Only select repositories**: `website`,
    `business`, and `education`. An organization owner may need to approve the
    installation or later permission changes.
-5. Configure a branch ruleset or protection for each `main` so only the
+5. **Before enabling automatic writes** (this is not required for initial
+   setup), configure a branch ruleset or protection for `main` in each
+   derivative repository (`website`, `business`, and `education`) so only the
    authorized app can bypass restrictions for generated commits. Keep normal
    contributors from directly changing the branch. Verify the app's bypass
    works with the organization's rules before enabling automatic writes.
