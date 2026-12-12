@@ -22,6 +22,7 @@ capstone_project:
 {% assign topic = data.Topics[0] %}
 {% assign gift = data.donation %}
 {% assign now = data.current %}
+{% include projects/capstone/internal-project.html board_url="https://github.com/Open-Coding-Society/OCS-Intelligence/issues" board_title="OCS Intelligence issues" %}
 
 <div class="ocs-intelligence-infograph">
   <div class="ocs-intelligence-header">
@@ -406,5 +407,3 @@ capstone_project:
   </div>
 </div>
 <!-- markdownlint-restore -->
-
-{% include projects/capstone/capstone-team-chat.html %}

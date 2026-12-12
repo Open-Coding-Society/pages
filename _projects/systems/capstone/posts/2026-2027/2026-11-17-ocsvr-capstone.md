@@ -22,6 +22,7 @@ capstone_project:
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable -->
 {% assign data = site.data.projects.capstone.ocsvr_infograph %}
+{% include projects/capstone/internal-project.html board_url=data.Board.url board_title=data.Board.title %}
 {% comment %}
   Capstone page body for /capstone/ocsvr/ (OCS VR team).
   Built only from shared ocs__ grammar (_sass/open-coding/elements): no page-specific classes or styles.
@@ -46,10 +47,6 @@ capstone_project:
 <div class="ocs__visual"><div class="ocs__team"><span class="ocs__team-label">Built with</span><span class="ocs__team-name">{% for tech in data.Stack %}<span class="ocs__status-pill">{{ tech }}</span> {% endfor %}</span></div></div>
 </div>
 </div>
-
-{% if data.Board %}
-{% include ocs_kanban_board.html url=data.Board.url title=data.Board.title %}
-{% endif %}
 
 {% for module in data.Modules %}
 <div class="ocs__card">
@@ -96,5 +93,3 @@ capstone_project:
 
 </div>
 <!-- markdownlint-restore -->
-
-{% include projects/capstone/capstone-team-chat.html %}

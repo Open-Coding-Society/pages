@@ -15,6 +15,8 @@ capstone_project:
   scrum_master: "Vanshika"
   team_group: "Shoreline"
 ---
+{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
+
 {% assign shoreline_data = site.data.projects.capstone.shoreline_volunteer %}
 <!-- markdownlint-disable MD033 -->
 <style>
@@ -245,5 +247,3 @@ Follow our team's actual issues, assignments, and progress on GitHub.
 
 </div>
 <!-- markdownlint-enable MD033 -->
-
-{% include projects/capstone/capstone-team-chat.html %}

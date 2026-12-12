@@ -17,6 +17,8 @@ capstone_project:
   team_group: "My Good Brain"
 ---
 
+{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
+
 [Our My Good Brain Website Prototype](https://mgb.opencodingsociety.com/)
 
 [My Good Brain Actual Website](https://www.mygoodbrain.org/)
@@ -208,5 +210,3 @@ Team: Aashni, Rashi, Noah, and Kelervia
 **Powered by OCS grids and buttons**
 
 [Buttons]({{ '/navigation/sass/buttons/' | relative_url }}) | [Grids]({{ '/navigation/sass/grids/' | relative_url }})
-
-{% include projects/capstone/capstone-team-chat.html %}

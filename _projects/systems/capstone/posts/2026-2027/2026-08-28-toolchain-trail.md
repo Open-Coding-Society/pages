@@ -26,6 +26,7 @@ capstone_project:
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable -->
 {% assign data = site.data.projects.capstone.toolchain-trail-capstone %}
+{% include projects/capstone/internal-project.html board_url=data.Board.url board_title="Toolchain Trail Kanban Board" %}
 
 <style>
 .toolchain-trail-infograph {
@@ -400,10 +401,6 @@ capstone_project:
     <div class="toolchain-trail-stat"><strong>{{ data.Stations.size | minus: 1 }}</strong>core stations</div>
   </div>
 
-  {% if data.Board %}
-  {% include ocs_kanban_board.html url=data.Board.url title="Toolchain Trail Kanban Board" %}
-  {% endif %}
-
   <div class="toolchain-trail-section">
     <h2>Project Stages</h2>
     <div class="toolchain-trail-section-grid">
@@ -525,5 +522,3 @@ capstone_project:
   </div>
 </div>
 <!-- markdownlint-restore -->
-
-{% include projects/capstone/capstone-team-chat.html %}

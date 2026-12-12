@@ -176,12 +176,91 @@ class CapstonePostsTest < Minitest::Test
     assert html.at_css("[data-team-calendar]")
   end
 
+  def test_internal_capstones_show_shared_sections_before_project_details
+    projects = {
+      "2026-2027/2026-08-27-communication-system-capstone.md" => "https://github.com/orgs/UGRC-CSA/projects/1",
+      "2026-2027/2026-08-31-submissions-capstone.md" => "https://github.com/orgs/AAApages/projects/2/views/1",
+      "2026-2027/2026-08-28-toolchain-trail.md" => "https://github.com/orgs/the7blueprints/projects/3/views/1",
+      "2026-2027/2026-11-17-ocsvr-capstone.md" => "https://github.com/orgs/Open-Coding-Society/projects/8/views/1",
+      "Intelligence/2026-08-31-ocs-intelligence-capstone.md" => "https://github.com/Open-Coding-Society/OCS-Intelligence/issues",
+      "Presence/2026-09-12-presence-system-capstone.md" => "https://github.com/vibha1019/crowpi-attendance/issues",
+      "OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md" => "https://github.com/orgs/CSA-Admin-OCS/projects/17"
+    }
+    site = build_site("/preview")
+    projects.each do |path, board_url|
+      source = "_projects/systems/capstone/posts/#{path}"
+      assert_equal "post", SafeYAML.load(File.read(File.join(ROOT, source)).split("---", 3)[1])["layout"], path
+      html = render(site, source)
+      assert_equal board_url, html.at_css("[data-ocs-kanban]")["data-board-url"], path
+      assert_equal 1, html.css("[data-ocs-kanban]").size, path
+      if path.include?("communication-system")
+        board = html.at_css("[data-ocs-kanban]")
+        assert_equal "Team", board["data-filter"]
+        columns = JSON.parse(board.at_css('script[data-hook="columns"]').text)
+        assert columns.any? { |column| column["status"] == "Team Map" && column["hidden"] }
+      end
+      selectors = ["#project-research", "#team-calendar-title", "#team-chat-title",
+                   "#team-roles-title", "#project-board", "#project-details"]
+      ordered = html.css(selectors.join(", ")).map { |node| "##{node['id']}" }
+      assert_equal selectors, ordered, path
+      assert html.at_css("#project-details").next_element, "#{path}: missing project details"
+      html.css('nav[aria-label="Project sections"] a').each do |link|
+        assert html.at_css(link["href"]), "#{path}: missing #{link['href']}"
+      end
+      refute html.at_css("#project-board").ancestors.any? { |node|
+        node["class"].to_s.split.any? { |name| name.end_with?("-infograph") }
+      }, path
+    end
+
+    site.config["spring"] = false
+    html = render(site, "_projects/systems/capstone/posts/2026-2027/2026-08-27-communication-system-capstone.md")
+    assert_nil html.at_css('nav[aria-label="Project sections"] a[href="#team-calendar-title"]')
+    assert_nil html.at_css('nav[aria-label="Project sections"] a[href="#team-chat-title"]')
+    assert html.at_css("#team-roles-title")
+  end
+
+  def test_client_capstones_show_collaboration_before_their_board
+    projects = {
+      "2026-11-12-xrcare.md" => ["XRCare", "[data-ocs-kanban]"],
+      "2026-09-11-pnec-capstone.md" => ["PNEC", "[data-ocs-kanban]"],
+      "2026-09-08-sfi-foundation-2026-capstone.md" => ["SFI Foundation", "[data-ocs-kanban]"],
+      "2026-09-10-friends-of-poway-library-2026-capstone.md" => ["FOPL", ".ocs__kanban-board"],
+      "2026-12-12-vr-team-1.md" => ["VR Team #1", nil],
+      "2026-09-08-oncologysesh-capstone.md" => ["Oncology Sesh", "[data-ocs-kanban]"],
+      "2026-09-08-ncsncf-capstone.md" => ["NCSNCF", "[data-ocs-kanban]"],
+      "2026-09-03-uesl-accessible-game-maker.md" => ["UESL Game Maker", "[data-ocs-kanban]"],
+      "2026-09-10-pvo-2026-capstone.md" => ["PVO", "[data-ocs-kanban]"],
+      "2026-09-11-shoreline-volunteer-capstone.md" => ["Shoreline", "[data-ocs-kanban]"],
+      "2026-09-09-goodbrain.md" => ["My Good Brain", "[data-ocs-kanban]"],
+      "2026-12-12-micropure-genomics.md" => ["MicroPure Genomics", nil],
+      "2026-11-27-odin-capstone.md" => ["VR Team #2", "[data-ocs-kanban]"],
+      "2026-09-08-safe-passage-heals-v2.md" => ["Safe Passage Heals", "[data-sph-board]"]
+    }
+    site = build_site("")
+    projects.each do |path, (group, board_selector)|
+      html = render(site, "_projects/systems/capstone/posts/2026-2027/#{path}")
+      assert_equal group, html.at_css("[data-team-chat]")["data-team-group"], path
+      selectors = ["#team-calendar-title", "#team-chat-title", "#team-roles-title"]
+      ordered = html.css(selectors.join(", ")).map { |node| "##{node['id']}" }
+      assert_equal selectors, ordered, path
+      next unless board_selector
+
+      board = html.at_css(board_selector)
+      refute_nil board, "#{path}: missing project board"
+      nodes = html.css("*")
+      assert_operator nodes.index(html.at_css("#team-roles-title")), :<, nodes.index(board), path
+    end
+    safe_passage = render(site, "_projects/systems/capstone/posts/2026-2027/2026-09-08-safe-passage-heals-v2.md")
+    assert_includes safe_passage.at_css("#team-roles-title").parent.text, "Leadership has not been listed."
+  end
+
   def test_project_group_pages_each_mount_collaboration_once
     with_groups = POSTS.select { |_, text| text.match?(/^\s+team_group:/) }
     refute_empty with_groups
     site = build_site("")
     with_groups.each do |path, text|
-      assert_equal 1, text.scan("{% include projects/capstone/capstone-team-chat.html %}").size, path
+      includes = text.scan(/\{% include projects\/capstone\/(?:capstone-team-chat|internal-project)\.html\b/).size
+      assert_equal 1, includes, path
       html = render(site, path.delete_prefix("#{ROOT}/"))
       assert_equal 1, html.css("[data-team-chat]").size, path
       assert_equal 1, html.css("[data-team-calendar]").size, path

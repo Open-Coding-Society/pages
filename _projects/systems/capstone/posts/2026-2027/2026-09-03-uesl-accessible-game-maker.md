@@ -22,6 +22,8 @@ capstone_project:
     demo: "https://gamemaker-csp.github.io/Frontend/"
 ---
 
+{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
+
 > We are Advay, Samarth, Rohan, and Ishan. We are building an accessible space where UESL participants can create and play their own games, learn through experimentation, and eventually share those experiences with others.
 
 <div class="ocs__links ocs__links--wide">
@@ -286,5 +288,3 @@ These are acceptance criteria for the guided mode, not the current Play walkthro
     <a class="ocs__btn alert-green fill" href="https://github.com/GameMaker-CSP/Frontend/issues/1" target="_blank" rel="noopener noreferrer">View Team Plan</a>
     <a class="ocs__btn" href="https://github.com/GameMaker-CSP/Frontend" target="_blank" rel="noopener noreferrer">View Repository</a>
 </div>
-
-{% include projects/capstone/capstone-team-chat.html %}

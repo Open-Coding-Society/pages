@@ -14,9 +14,9 @@ capstone_project:
   team_group: "MicroPure Genomics"
 ---
 
+{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
+
 ## MicroPure Genomics
 
 The student team is exploring a capstone project with MicroPure Genomics.
-The team can use the chat and calendar below to coordinate with the client and mentors.
-
-{% include projects/capstone/capstone-team-chat.html %}
+The team can use the chat and calendar above to coordinate with the client and mentors.

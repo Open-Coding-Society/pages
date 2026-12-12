@@ -21,6 +21,8 @@ capstone_project:
     backend: "https://github.com/samanviy17-crypto/pnec-backend-review"
     demo: "https://samanviy17-crypto.github.io/pnec-frontend-review/"
 ---
+{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
+
  {% assign pnec_data = site.data.projects.capstone.pnec_capstone %}
 
   <section class="ocs__card" aria-labelledby="pnec-story">
@@ -300,5 +302,3 @@ capstone_project:
     <p class="ocs__callout">Built with standard OCS components and shared Sass. Explore the <a href="https://github.com/samanviy17-crypto/pages/tree/main/_sass/open-coding/elements/buttons">OCS button styles</a> and <a href="https://github.com/samanviy17-crypto/pages/tree/main/_sass/open-coding/elements/grids">OCS grid styles</a>.</p>
   </section>
 </div>
-
-{% include projects/capstone/capstone-team-chat.html %}

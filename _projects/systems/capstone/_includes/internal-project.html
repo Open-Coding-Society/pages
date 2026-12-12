@@ -1,0 +1,22 @@
+<nav class="ocs__links" aria-label="Project sections">
+  <a class="ocs__btn small" href="#project-research">Overview</a>
+  {% if site.spring != false and page.capstone_project.team_group %}
+  <a class="ocs__btn small" href="#team-calendar-title">Calendar</a>
+  <a class="ocs__btn small" href="#team-chat-title">Chat</a>
+  {% endif %}
+  {% if page.capstone_project.product_owner or page.capstone_project.scrum_master %}
+  <a class="ocs__btn small" href="#team-roles-title">Leadership</a>
+  {% endif %}
+  <a class="ocs__btn small" href="#project-board">Kanban</a>
+  <a class="ocs__btn small" href="#project-details">Project details</a>
+</nav>
+<section class="ocs__card" aria-labelledby="project-research">
+  <div class="ocs__badge">Design-Based Research Capstone</div>
+  <h2 id="project-research">{{ page.capstone_project.title | escape }}</h2>
+  <p>{{ page.capstone_project.description | escape }}</p>
+</section>
+{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
+<div id="project-board">
+  {% include ocs_kanban_board.html url=include.board_url title=include.board_title filter=include.board_filter columns=include.board_columns %}
+</div>
+<div id="project-details"></div>

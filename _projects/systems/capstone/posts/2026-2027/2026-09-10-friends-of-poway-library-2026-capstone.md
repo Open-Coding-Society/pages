@@ -24,6 +24,8 @@ capstone_project:
     demo: "https://fopl.opencodingsociety.com/home"
 ---
 
+{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
+
 > **Student capstone · In development.** This project continues the 2025–26 Friends of the Poway Library prototype. It is a student-built concept and is not the official Friends of the Poway Library or San Diego County Library website.
 
 <div class="ocs__grid ocs__grid--standard cols-2">
@@ -356,5 +358,3 @@ Sprint work from the team's GitHub project, including planning and frontend issu
     <a class="ocs__btn large iridescent" href="https://github.com/FOPL-Team-2026/bb-flask" target="_blank" rel="noreferrer noopener">View Backend Repository</a>
     <a class="ocs__btn large iridescent" href="{{ '/capstone/poway-library/' | relative_url }}">View 2025–26 Project Page</a>
 </div>
-
-{% include projects/capstone/capstone-team-chat.html %}

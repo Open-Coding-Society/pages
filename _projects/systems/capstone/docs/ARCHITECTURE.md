@@ -51,6 +51,14 @@ default dev set; opt in with `make dev systems/capstone`.
 
 ## Team chat
 
+A shared internal-project include places section navigation, the project research
+overview, team calendar, chat, leadership and an existing GitHub Kanban board
+before the authored project details. Its board URL and optional filter and
+columns come from the page's existing board data; GitHub issue trackers can
+also supply boards. It reuses the same collaboration include as other projects.
+The selected client project pages place that include before their existing
+boards, with calendar first. They keep their own board implementations.
+
 A project page can hold its team's group chat. The page names an existing
 Messages group (`capstone_project.team_group`); the Capstone system adds no
 store of its own, and Spring's groups stay the one record of who is on a team.

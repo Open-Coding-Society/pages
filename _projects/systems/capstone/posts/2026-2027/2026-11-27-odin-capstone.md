@@ -19,6 +19,8 @@ capstone_project:
     backend: https://github.com/Open-Coding-Society/ODIN_Backend
 ---
 
+{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
+
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable -->
 {% assign data = site.data.projects.capstone.odin_infograph %}
@@ -86,5 +88,3 @@ capstone_project:
 
 </div>
 <!-- markdownlint-restore -->
-
-{% include projects/capstone/capstone-team-chat.html %}

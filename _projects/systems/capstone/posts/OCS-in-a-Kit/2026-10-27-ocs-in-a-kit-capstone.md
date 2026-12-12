@@ -23,6 +23,7 @@ capstone_project:
 <!-- markdownlint-disable MD033 -->
 
 {% assign data = site.data.projects.capstone.ocs_in_a_kit_infograph %}
+{% include projects/capstone/internal-project.html board_url="https://github.com/orgs/CSA-Admin-OCS/projects/17" board_title="OCS in a Kit Kanban Board" %}
 <div class="ocs__container ocskit-capstone">
 
 <header class="ocskit-hero" id="top">
@@ -526,7 +527,6 @@ capstone_project:
   <p class="ocskit-note">Open source supports portability, but changing providers still takes work. Domain, hosting, data services, security, and support costs vary; operations and ongoing assistance require an explicit agreement.</p>
 </div>
 
-{% include ocs_kanban_board.html url="https://github.com/orgs/CSA-Admin-OCS/projects/17" title="OCS in a Kit Kanban Board" %}
 
 <div class="ocs__capstone-footer">
   <div class="ocs__team"><span class="ocs__team-label">Project Team</span><span class="ocs__team-name">{{ data.Team | join: ", " }}</span></div>
@@ -535,5 +535,3 @@ capstone_project:
 </div>
 
 <!-- markdownlint-restore -->
-
-{% include projects/capstone/capstone-team-chat.html %}

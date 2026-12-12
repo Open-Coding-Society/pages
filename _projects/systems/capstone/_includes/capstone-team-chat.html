@@ -9,7 +9,7 @@
     capstone_project:
       team_group: "OCS Communication Systems"
 
-  It renders nothing without team_group, and nothing on a Flask-only site (spring: false).
+  Chat and calendar require team_group and Spring; leadership is always public.
   Place it outside a *-infograph wrapper: _projects/systems/capstone/sass/infograph.scss styles everything in
   one by the end of its class name (any "-title" there is 2.75rem), which would restyle the chat.
   The chat is Messages' group chat embed (mountGroupChat), loaded only when the person may
@@ -17,7 +17,8 @@
   chat" in the Capstone README). The words are in _data/projects/capstone/team_chat.yml, and
   go to the script as JSON with every "<" escaped, so no value can end the script early.
 {% endcomment %}
-{%- if page.capstone_project.product_owner or page.capstone_project.scrum_master -%}
+{%- capture team_roles -%}
+{%- if page.capstone_project.product_owner or page.capstone_project.scrum_master or include.show_empty_roles -%}
 <section class="ocs__card" aria-labelledby="team-roles-title">
   <h2 id="team-roles-title">Project leadership</h2>
   {%- if page.capstone_project.product_owner %}
@@ -26,11 +27,16 @@
   {%- if page.capstone_project.scrum_master %}
   <p><strong>Scrum Master:</strong> {{ page.capstone_project.scrum_master | escape }}</p>
   {%- endif %}
+  {%- unless page.capstone_project.product_owner or page.capstone_project.scrum_master %}
+  <p>Leadership has not been listed.</p>
+  {%- endunless %}
 </section>
 {%- endif -%}
+{%- endcapture -%}
 {%- assign team_group = page.capstone_project.team_group -%}
 {%- if site.spring != false and team_group -%}
 {%- assign team_chat_text = site.data.projects.capstone.team_chat -%}
+{%- capture team_chat -%}
 <section class="ocs__card" aria-labelledby="team-chat-title">
   <h2 id="team-chat-title">{{ team_chat_text.title | escape }}</h2>
   <p class="ocs__lead">{{ team_chat_text.lead | escape }}</p>
@@ -63,10 +69,18 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) calendar.refresh(); });
   </script>
 </section>
+{%- endcapture -%}
+{%- capture team_calendar -%}
 <section class="ocs__card" aria-labelledby="team-calendar-title">
   <h2 id="team-calendar-title">{{ team_chat_text.calendar.title | escape }}</h2>
   <p>{{ team_chat_text.calendar.lead | escape }}</p>
   <div data-team-calendar role="status"></div>
   <a class="ocs__btn small" href="{{ '/calendar' | relative_url }}">{{ team_chat_text.calendar.open | escape }}</a>
 </section>
+{%- endcapture -%}
+{%- endif -%}
+{%- if include.calendar_first -%}
+  {{ team_calendar }}{{ team_chat }}{{ team_roles }}
+{%- else -%}
+  {{ team_roles }}{{ team_chat }}{{ team_calendar }}
 {%- endif -%}

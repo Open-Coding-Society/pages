@@ -18,6 +18,8 @@ capstone_project:
   team_group: "Safe Passage Heals"
 ---
 
+{% include projects/capstone/capstone-team-chat.html calendar_first=true show_empty_roles=true %}
+
 <link rel="stylesheet" href="{{ '/assets/css/safe-passage-board.css' | relative_url }}">
 
 <section class="sph-about" aria-labelledby="sph-about-title">
@@ -288,5 +290,3 @@ capstone_project:
     <a class="ocs__btn large alert-blue iridescent" href="https://github.com/YimingYin1213/backend" target="_blank" rel="noreferrer noopener">View Backend Repository ↗</a>
     <a class="ocs__btn large alert-blue iridescent" href="https://github.com/users/YimingYin1213/projects/7/views/1" target="_blank" rel="noreferrer noopener">View Live Kanban Board ↗</a>
 </div>
-
-{% include projects/capstone/capstone-team-chat.html %}

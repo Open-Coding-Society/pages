@@ -21,6 +21,7 @@ capstone_project:
 
 <!-- markdownlint-disable MD033 MD010 MD012 -->
 {% assign data = site.data.projects.capstone.presence_system_infograph %}
+{% include projects/capstone/internal-project.html board_url="https://github.com/vibha1019/crowpi-attendance/issues" board_title="Presence system issues" %}
 <div class="rfid-presence-infograph">
   <div class="rfid-presence-header">
     <div class="ocs__badge">Overview</div>
@@ -80,5 +81,3 @@ capstone_project:
 
   {% include projects/capstone/presence-system-team.html %}
 </div>
-
-{% include projects/capstone/capstone-team-chat.html %}

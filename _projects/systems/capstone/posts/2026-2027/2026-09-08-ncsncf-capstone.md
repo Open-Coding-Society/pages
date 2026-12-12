@@ -18,6 +18,8 @@ capstone_project:
     demo: "https://ncsncf-redesign.github.io/NCSNCF-FE/"
 ---
 
+{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
+
 ## Our Story: North County Special Needs Community Foundation
 
 The North County Special Needs Community Foundation (NCSNCF) was established in 2011 to support adults with developmental disabilities and their families throughout Poway and North County San Diego.
@@ -337,5 +339,3 @@ We use issues and a Kanban board to manage tasks, review changes through pull re
 
 </div>
 <!-- markdownlint-restore -->
-
-{% include projects/capstone/capstone-team-chat.html %}

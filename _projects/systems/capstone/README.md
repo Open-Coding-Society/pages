@@ -110,6 +110,15 @@ distribution cache, which must be kept during migration.
 
 ## Team chat
 
+A 2026–27 internal project can start with
+`projects/capstone/internal-project.html`: it shows section navigation, uses
+the project's title and description for the research overview, then shows
+calendar, chat, leadership and a live Kanban board before the project's own details. Pass the
+existing board as `board_url`, with optional `board_title`, `board_filter` and
+`board_columns`. Intelligence and Presence use their existing GitHub issue
+trackers as boards. Keep the include outside any `*-infograph` wrapper, and
+do not include a second board or team chat in that page.
+
 A project post can show its team's group chat, where the team and its mentors
 talk. It is the same group the team has in Messages (`/dm`), so the mentor gets
 its alerts there too. Place the include where the chat should go, and name the
@@ -127,6 +136,11 @@ capstone_project:
 {% include projects/capstone/capstone-team-chat.html %}
 ```
 
+- The 2026–27 client project pages place this include before their existing
+  project board with `calendar_first=true`, so calendar, chat and leadership
+  appear in that order. Use `show_empty_roles=true` when the leadership names
+  are not yet listed; it does not assign roles. MicroPure Genomics and VR Team 1
+  do not yet have project boards.
 - Without `team_group`, or on a Flask-only site (`spring: false`), the include
   does not render chat or calendar. Optional `product_owner` and `scrum_master`
   are public project information and render even on Flask-only sites. The generator

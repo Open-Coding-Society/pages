@@ -23,6 +23,7 @@ capstone_project:
 <!-- markdownlint-disable -->
 {% assign data = site.data.projects.capstone.submissions_capstone_infograph %}
 {% assign issue_base = "https://github.com/AAApages/AAApages/issues/" %}
+{% include projects/capstone/internal-project.html board_url=data.Board.url board_title=data.Board.title %}
 {% comment %}
   Capstone page for /capstone/submissions/ (OCS Assignments System).
   Built only from shared ocs__ grammar (_sass/open-coding/elements): no page-specific classes or styles.
@@ -79,10 +80,6 @@ capstone_project:
 </div>
 {% endfor %}
 
-{% if data.Board %}
-{% include ocs_kanban_board.html url=data.Board.url title=data.Board.title %}
-{% endif %}
-
 <div class="ocs__card">
 <h2 class="ocs__section-title">Supporting work</h2>
 <div class="ocs__grid ocs__grid--standard cols-2">
@@ -103,5 +100,3 @@ capstone_project:
 
 </div>
 <!-- markdownlint-restore -->
-
-{% include projects/capstone/capstone-team-chat.html %}

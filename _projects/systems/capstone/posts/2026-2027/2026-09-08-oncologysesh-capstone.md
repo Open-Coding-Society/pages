@@ -29,6 +29,8 @@ capstone_project:
     backend: "https://github.com/CSP-Oncology/OCS-Kit-Flask"
 ---
 
+{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
+
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable -->
 <div style="text-align: center; margin: 1.5rem 0 2rem;">
@@ -313,5 +315,3 @@ Source: [Sesh — organization, collaborators, contact, and news](https://www.on
     Aashi Hegu · Scrum Master · <a href="mailto:aashihegu1@gmail.com">aashihegu1@gmail.com</a><br>
     Jailene Tang · Education Liaison · <a href="mailto:tangjailene@gmail.com">tangjailene@gmail.com</a></small>
 </footer>
-
-{% include projects/capstone/capstone-team-chat.html %}

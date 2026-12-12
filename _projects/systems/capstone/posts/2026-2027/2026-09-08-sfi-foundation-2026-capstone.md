@@ -26,6 +26,8 @@ capstone_project:
     demo: "https://sfi-foundation.github.io/Frontend/"
 ---
 
+{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
+
 > **Student capstone · In development.** This project explores a clearer way to discover and organize motorsports safety information. It is not an official SFI Foundation product and does not replace official SFI standards, labels, or PDF documents.
 
 <div class="ocs__grid ocs__grid--standard cols-2">
@@ -257,5 +259,3 @@ This is SFI Foundation's public contact information. For feedback on this studen
         <p><a href="mailto:cbowden@sfifoundation.com">cbowden@sfifoundation.com</a></p>
     </div>
 </div>
-
-{% include projects/capstone/capstone-team-chat.html %}

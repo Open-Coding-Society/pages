@@ -24,6 +24,7 @@ capstone_project:
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable -->
 {% assign data = site.data.projects.capstone.communication_system_infograph %}
+{% include projects/capstone/internal-project.html board_url=data.Board.url board_filter=data.Board.filter board_columns=data.Board.columns %}
 
 <div class="comms-infograph">
   <!-- Header Section -->
@@ -32,11 +33,6 @@ capstone_project:
     <h1 class="comms-title">{{ data.Title }}</h1>
     <p class="comms-description">{{ data.Description }}</p>
   </div>
-
-  <!-- Sprint Board: live from the team's GitHub project -->
-  {% if data.Board %}
-  {% include ocs_kanban_board.html url=data.Board.url filter=data.Board.filter columns=data.Board.columns %}
-  {% endif %}
 
   <!-- Project Cards -->
   {% for topic in data.Topics %}
@@ -137,5 +133,4 @@ capstone_project:
   {% endif %}
 </div>
 
-{% include projects/capstone/capstone-team-chat.html %}
 <!-- markdownlint-restore -->
