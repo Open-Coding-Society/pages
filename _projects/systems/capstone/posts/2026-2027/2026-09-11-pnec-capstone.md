@@ -12,7 +12,14 @@ capstone_project:
   title: "Poway Neighborhood Emergency Corps 2026–2027"
   image: "/images/capstone/powaynec-logo-white.png"
   description: "Continuing the PNEC project with proposed household preparedness, volunteer coordination, and community information tools."
-  team: "Samanvi, Joan, Ainsley"
+  team: "Samanvi, Joan, Ainsley, Isha, Mateo"
+  product_owner: "Samanvi"
+  scrum_master: "Joan"
+  team_group: "PNEC"
+  links:
+    frontend: "https://github.com/samanviy17-crypto/pnec-frontend-review/tree/feature/mortenson-website-redesign-20261116"
+    backend: "https://github.com/samanviy17-crypto/pnec-backend-review"
+    demo: "https://samanviy17-crypto.github.io/pnec-frontend-review/"
 ---
  {% assign pnec_data = site.data.projects.capstone.pnec_capstone %}
 
@@ -222,7 +229,7 @@ capstone_project:
     <div class="ocs__grid ocs__grid--col2">
       <div class="ocs__visual"><h3>Joan Kim</h3><p>Scrum Master / Developer</p></div>
       <div class="ocs__visual"><h3>Ainsley Albert</h3><p>Technologist / Developer 1</p></div>
-      <div class="ocs__visual"><h3>Samanvi Yachareni</h3><p>Technologist / Developer 2</p></div>
+      <div class="ocs__visual"><h3>Samanvi Yachareni</h3><p>Product Owner / Developer</p></div>
       <div class="ocs__visual"><h3>Isha Chaturvedi</h3><p>Technologist / Developer 3</p></div>
       <div class="ocs__visual"><h3>Mateo Durand</h3><p>Technologist / Developer 4</p></div>
     </div>
@@ -237,7 +244,7 @@ capstone_project:
   <section class="ocs__card" aria-labelledby="delivery-lifecycle">
     <p class="ocs__badge">GitHub issues · Evidence · Review</p>
     <h2 id="delivery-lifecycle">Our five-stage Kanban lifecycle</h2>
-    <p>Mr. Mortensen is our Product Owner. Samanvi, Joan, and Ainsley are the Scrum Team. These are the required stage criteria, not claims that our cards have already passed them. All 20 proposals in the <a href="https://github.com/samanviy17-crypto/team-portfolio/issues/42">Product Backlog #42</a> await his approval.</p>
+    <p>Samanvi is the student Product Owner and Joan is the Scrum Master. The team works with Mr. Mortensen and PNEC on priorities and review. These are the required stage criteria, not claims that our cards have already passed them. The 20 proposals in the <a href="https://github.com/samanviy17-crypto/team-portfolio/issues/42">Product Backlog #42</a> await review.</p>
     <p class="ocs__callout">October 21 board audit: the current columns are Backlog, Todo, In Progress, Testing and Done. Renaming Testing to In Review requires teacher approval. Issues <a href="https://github.com/samanviy17-crypto/team-portfolio/issues/31">#31</a>–<a href="https://github.com/samanviy17-crypto/team-portfolio/issues/34">#34</a> still need scope, priority and owner decisions; Done issues <a href="https://github.com/samanviy17-crypto/team-portfolio/issues/1">#1</a> and <a href="https://github.com/samanviy17-crypto/team-portfolio/issues/5">#5</a>–<a href="https://github.com/samanviy17-crypto/team-portfolio/issues/9">#9</a> lack confirmed acceptance evidence in the reviewed records. These gaps remain pending; no board statuses or assignments were changed.</p>
     <div class="ocs__grid ocs__grid--col2">
       <section class="ocs__visual"><h3>1 · Parking Lot (Backlog)</h3>
@@ -293,3 +300,5 @@ capstone_project:
     <p class="ocs__callout">Built with standard OCS components and shared Sass. Explore the <a href="https://github.com/samanviy17-crypto/pages/tree/main/_sass/open-coding/elements/buttons">OCS button styles</a> and <a href="https://github.com/samanviy17-crypto/pages/tree/main/_sass/open-coding/elements/grids">OCS grid styles</a>.</p>
   </section>
 </div>
+
+{% include projects/capstone/capstone-team-chat.html %}

@@ -12,6 +12,9 @@ capstone_project:
   image: "/images/capstone/ocs-intelligence.png"
   description: "Donated GTX 1070 rigs serve open-weight coding models to every OCS student through one OpenAI-compatible API, and a 29-node Mac mini pool is set up for what comes next."
   team: "Nikhil Maturi, Adi Katre, Mihir Bapat, Yash Parikh, Anvay Vahia, Yash Patil"
+  product_owner: "Yash Parikh"
+  scrum_master: "Nikhil Maturi"
+  team_group: "OCS Intelligence"
 ---
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable -->
@@ -403,3 +406,5 @@ capstone_project:
   </div>
 </div>
 <!-- markdownlint-restore -->
+
+{% include projects/capstone/capstone-team-chat.html %}

@@ -14,6 +14,9 @@ capstone_project:
   image: "/images/OCS-Kit-Capstone.png"
   description: "OCS-in-a-Kit explores how to turn Open Coding Society's platform into three derivatives: Website for static websites, Business for organizational applications, and Education for instructional tools. Shared development continues in Pages; each derivative selects and tests the capabilities and services it needs."
   team: "Shayan, Dhyan, Darshan, Jim"
+  product_owner: "Dhyan"
+  scrum_master: "Darshan"
+  team_group: "OCS-in-a-Kit and Topics"
 ---
 
 <!-- markdownlint-capture -->
@@ -532,3 +535,5 @@ capstone_project:
 </div>
 
 <!-- markdownlint-restore -->
+
+{% include projects/capstone/capstone-team-chat.html %}

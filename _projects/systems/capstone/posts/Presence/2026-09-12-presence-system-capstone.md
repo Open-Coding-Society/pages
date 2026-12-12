@@ -13,7 +13,10 @@ capstone_project:
   school_year: "2026-2027"
   title: "Classroom Presence System"
   description: "A design-based research project asking whether classroom presence can be measured with zero teacher effort. Three low-effort inputs, RFID tap, QR scan, and face scan, are evaluated in parallel against a shared presence engine and the bell schedule to track instructional minutes and show who is missing in real time."
-  team: "Vibha Mandayam (RFID), Ruta Sirdeshmukh (QR), Kush Shah (Camera)"
+  team: "Xavier Thompson, Arnav Mittal, Vibha Mandayam (RFID), Ruta Sirdeshmukh (QR), Kush Shah (Camera)"
+  product_owner: "Xavier Thompson"
+  scrum_master: "Arnav Mittal"
+  team_group: "OCS Presence"
 ---
 
 <!-- markdownlint-disable MD033 MD010 MD012 -->
@@ -77,3 +80,5 @@ capstone_project:
 
   {% include projects/capstone/presence-system-team.html %}
 </div>
+
+{% include projects/capstone/capstone-team-chat.html %}

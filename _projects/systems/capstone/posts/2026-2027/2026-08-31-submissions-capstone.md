@@ -11,6 +11,9 @@ capstone_project:
   title: "OCS Assignments System"
   description: "Students are making OCS grading faster, fairer, and cheaper to run. Submissions are graded by AI, first with each student's own key and then by the AI models hosted in the classroom, and a Grading Hub on the Pages frontend lets teachers, graders, and students do their work without the Spring admin views."
   team: ["Katherine", "Aditya", "William", "Arnav", "Leon", "Akshaj", "Jacob", "Bridget", "Avantika", "Aaryav", "Nick", "Aneesh", "Rishabh"]
+  product_owner: "Katherine"
+  scrum_master: "Aditya"
+  team_group: "OCS Grade Hub"
   links:
     frontend: https://github.com/Open-Coding-Society/pages
     backend: https://github.com/Open-Coding-Society/spring
@@ -100,3 +103,5 @@ capstone_project:
 
 </div>
 <!-- markdownlint-restore -->
+
+{% include projects/capstone/capstone-team-chat.html %}

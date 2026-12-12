@@ -145,6 +145,38 @@ class CapstonePostsTest < Minitest::Test
     assert page.at_css('a[href="/preview/capstone/ocs-in-a-kit/construction/"]')
   end
 
+  def test_project_collaboration_renders_chat_calendar_and_public_roles
+    path = "_projects/systems/capstone/posts/2026-2027/2026-11-12-xrcare.md"
+    site = build_site("/preview")
+    html = render(site, path)
+    assert_equal "XRCare", html.at_css("[data-team-chat]")["data-team-group"]
+    assert html.at_css("[data-team-calendar]")
+    assert html.at_css('a[href="/preview/calendar"]')
+    assert_includes html.at_css("#team-roles-title").parent.text, "Product Owner: Adya"
+    assert_includes html.text, "team-calendar.js"
+
+    site.config["spring"] = false
+    without_spring = render(site, path)
+    assert without_spring.at_css("#team-roles-title")
+    assert_nil without_spring.at_css("[data-team-chat]")
+    assert_nil without_spring.at_css("[data-team-calendar]")
+  end
+
+  def test_project_group_pages_each_mount_collaboration_once
+    with_groups = POSTS.select { |_, text| text.match?(/^\s+team_group:/) }
+    refute_empty with_groups
+    site = build_site("")
+    with_groups.each do |path, text|
+      assert_equal 1, text.scan("{% include projects/capstone/capstone-team-chat.html %}").size, path
+      html = render(site, path.delete_prefix("#{ROOT}/"))
+      assert_equal 1, html.css("[data-team-chat]").size, path
+      assert_equal 1, html.css("[data-team-calendar]").size, path
+      refute html.at_css("[data-team-chat]").ancestors.any? { |node|
+        node["class"].to_s.split.any? { |name| name.end_with?("-infograph") }
+      }, "#{path}: chat is inside an infograph"
+    end
+  end
+
   private
 
   def build_site(baseurl)

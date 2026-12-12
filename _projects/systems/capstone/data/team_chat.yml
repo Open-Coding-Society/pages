@@ -1,7 +1,7 @@
 # The words of a capstone page's team chat (_includes/capstone-team-chat.html, js/team-chat.js,
 # js/team-mentors.js). {group} is the team group's name. The code has no visible text of its own.
 title: Team chat
-lead: The team and its mentors talk here. It's the same group the team has in Messages.
+lead: The team, client, and mentors can talk here. It's the same group the team has in Messages.
 loading: Loading the team chat…
 signIn: Sign in to see the team chat.
 unavailable: The team chat isn't available right now.
@@ -9,6 +9,14 @@ notMember: "This chat is for {group}'s members and mentors. A member can add you
 mentorWaiting: "You'll see this chat once a member of {group} adds you and the group has at least 2 members who aren't mentors."
 notFound: "There's no group named {group} in Messages yet. Make it in Messages, then add the team."
 openInMessages: Open in Messages
+calendar:
+  title: Team calendar
+  lead: Upcoming events assigned to this group. Calendar events use the site's existing visibility rules.
+  loading: Loading team events…
+  signIn: Sign in to see team events.
+  empty: No upcoming team events.
+  unavailable: The team calendar isn't available right now.
+  open: Open calendar to add or edit events
 # Words for the chat itself (Messages' embed); any key from the Messages README's embed table.
 embed:
   emptyHint: Say hi to your team.

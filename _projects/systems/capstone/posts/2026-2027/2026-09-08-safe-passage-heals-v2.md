@@ -15,6 +15,7 @@ capstone_project:
   image: "/images/capstone/sph.png"
   description: "An updated version of the Safe Passage Heals project focused on media management tools and an interactive recovery simulation that builds on the original project."
   team: "Yiming Yin, Noor Saif Bijapur, Luke Sanders"
+  team_group: "Safe Passage Heals"
 ---
 
 <link rel="stylesheet" href="{{ '/assets/css/safe-passage-board.css' | relative_url }}">
@@ -287,3 +288,5 @@ capstone_project:
     <a class="ocs__btn large alert-blue iridescent" href="https://github.com/YimingYin1213/backend" target="_blank" rel="noreferrer noopener">View Backend Repository ↗</a>
     <a class="ocs__btn large alert-blue iridescent" href="https://github.com/users/YimingYin1213/projects/7/views/1" target="_blank" rel="noreferrer noopener">View Live Kanban Board ↗</a>
 </div>
+
+{% include projects/capstone/capstone-team-chat.html %}

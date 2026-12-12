@@ -173,9 +173,14 @@ class SystemProjectDistributionTest < Minitest::Test
       site.read
       Capstone::LegacyImagesGenerator.new.generate(site)
 
-      %w[/capstone/toolchain-trail/ /capstone/jarvis/ /capstone/presence-system/ /capstone/ocs-in-a-kit/].each do |url|
+      %w[/capstone/toolchain-trail/ /capstone/jarvis/ /capstone/presence-system/ /capstone/ocs-in-a-kit/ /capstone/micropure-genomics/ /capstone/vr-team-1/].each do |url|
         assert_equal 1, site.posts.docs.count { |post| post.url == url }, url
       end
+      catalog = Capstone.catalog(site)
+      %w[/capstone/micropure-genomics/ /capstone/vr-team-1/].each do |url|
+        assert catalog.any? { |project| project["url"] == url }, url
+      end
+      assert File.file?(File.join(workspace, "assets/js/projects/capstone/team-calendar.js"))
       assert site.data.dig("projects", "capstone", "jarvis_infograph")
       {
         "/images/capstone/nested/example.png" => "image bytes",

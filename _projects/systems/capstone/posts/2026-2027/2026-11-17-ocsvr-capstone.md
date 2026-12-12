@@ -11,6 +11,9 @@ capstone_project:
   title: "OCS VR"
   description: "Immersive AP CSP Unit 4 training built in Godot with OpenXR for the Meta Quest. Students assemble a computer and build a network step by step; the game checks and scores each mission and saves progress to the team's Flask backend."
   team: "Aryan M, Aaditya P, Chetan T, Ishaan S, Jake R, Kashyap T, Ryden B, Yash P"
+  product_owner: "Yash Patil, Aryan, Ryden"
+  scrum_master: "Aaditya, Ishaan"
+  team_group: "OCS VR"
   links:
     frontend: https://github.com/Open-Coding-Society/ocs_frontend
     backend: https://github.com/Open-Coding-Society/vr-backend
@@ -93,3 +96,5 @@ capstone_project:
 
 </div>
 <!-- markdownlint-restore -->
+
+{% include projects/capstone/capstone-team-chat.html %}

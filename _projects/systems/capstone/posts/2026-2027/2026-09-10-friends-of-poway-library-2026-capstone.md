@@ -14,10 +14,14 @@ capstone_project:
   title: "Friends of the Poway Library 2026–27"
   image: "/images/capstone/poway_library.png"
   description: "A CSP capstone developing a Friends of the Poway Library website focused on a searchable bookstore catalog, events, newsletters, community history, volunteer and contact information, and member profiles."
-  team: "Pranav Sai — Scrum Master & Product Owner; Nathan Trieu — System Architect; Raadin Ansari — System Architect; Luke Sanders — Education Liaison"
+  team: "Pranav Sai, Nathan Trieu, Raadin Ansari, Luke Sanders"
+  product_owner: "Nathan"
+  scrum_master: "Pranav"
+  team_group: "FOPL"
   links:
     frontend: "https://github.com/FOPL-Team-2026/bb-pages"
     backend: "https://github.com/FOPL-Team-2026/bb-flask"
+    demo: "https://fopl.opencodingsociety.com/home"
 ---
 
 > **Student capstone · In development.** This project continues the 2025–26 Friends of the Poway Library prototype. It is a student-built concept and is not the official Friends of the Poway Library or San Diego County Library website.
@@ -318,11 +322,11 @@ Sprint work from the team's GitHub project, including planning and frontend issu
     <div class="ocs__grid-cell ocs__grid-cell--header">Current project team</div>
     <div class="ocs__grid-cell ocs__grid-cell--accent">
         <strong>Pranav Sai</strong>
-        <p>Scrum Master & Product Owner</p>
+        <p>Scrum Master</p>
     </div>
     <div class="ocs__grid-cell">
         <strong>Nathan Trieu</strong>
-        <p>System Architect</p>
+        <p>Product Owner</p>
     </div>
     <div class="ocs__grid-cell">
         <strong>Raadin Ansari</strong>
@@ -352,3 +356,5 @@ Sprint work from the team's GitHub project, including planning and frontend issu
     <a class="ocs__btn large iridescent" href="https://github.com/FOPL-Team-2026/bb-flask" target="_blank" rel="noreferrer noopener">View Backend Repository</a>
     <a class="ocs__btn large iridescent" href="{{ '/capstone/poway-library/' | relative_url }}">View 2025–26 Project Page</a>
 </div>
+
+{% include projects/capstone/capstone-team-chat.html %}

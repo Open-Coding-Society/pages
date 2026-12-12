@@ -11,7 +11,10 @@ capstone_project:
   title: "My Good Brain"
   image: "/images/capstone/my_good_brain.png"
   description: "An interactive hub bridging psychology, neuroscience, and art to support youth mental and emotional wellness"
-  team: "Rashi Gaurav, Aashni Katari, Kelervia Fang"
+  team: "Rashi Gaurav, Aashni Katari, Kelervia Fang, Noah"
+  product_owner: "Aashni"
+  scrum_master: "Rashi"
+  team_group: "My Good Brain"
 ---
 
 [Our My Good Brain Website Prototype](https://mgb.opencodingsociety.com/)
@@ -205,3 +208,5 @@ Team: Aashni, Rashi, Noah, and Kelervia
 **Powered by OCS grids and buttons**
 
 [Buttons]({{ '/navigation/sass/buttons/' | relative_url }}) | [Grids]({{ '/navigation/sass/grids/' | relative_url }})
+
+{% include projects/capstone/capstone-team-chat.html %}

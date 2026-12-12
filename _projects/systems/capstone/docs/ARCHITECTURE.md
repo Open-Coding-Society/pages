@@ -64,6 +64,13 @@ capstone-team-chat.html (only with team_group, only with spring)
           └── TeamMentorsPanel: the team's mentors; Add and Remove for the team and teachers
 ```
 
+Optional `product_owner` and `scrum_master` are public front-matter text shown
+with the collaboration section, even when Spring is disabled. The team calendar
+reads `/api/calendar/events`, showing upcoming events whose `groupName` exactly
+matches the Messages group. Events are created and edited in `/calendar`, and
+returning to the project refreshes the list. Neither the calendar filter nor
+ordinary Messages groups provide an invitation-only privacy boundary.
+
 Spring decides who may read and post (`MentorRules`): a mentor uses only a
 group they were added to, with at least 2 members who aren't mentors, and never
 a direct message. `TeamChatAccess` chooses a view from what Spring answers: a

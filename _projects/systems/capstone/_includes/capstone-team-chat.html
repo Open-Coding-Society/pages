@@ -17,6 +17,17 @@
   chat" in the Capstone README). The words are in _data/projects/capstone/team_chat.yml, and
   go to the script as JSON with every "<" escaped, so no value can end the script early.
 {% endcomment %}
+{%- if page.capstone_project.product_owner or page.capstone_project.scrum_master -%}
+<section class="ocs__card" aria-labelledby="team-roles-title">
+  <h2 id="team-roles-title">Project leadership</h2>
+  {%- if page.capstone_project.product_owner %}
+  <p><strong>Product Owner:</strong> {{ page.capstone_project.product_owner | escape }}</p>
+  {%- endif %}
+  {%- if page.capstone_project.scrum_master %}
+  <p><strong>Scrum Master:</strong> {{ page.capstone_project.scrum_master | escape }}</p>
+  {%- endif %}
+</section>
+{%- endif -%}
 {%- assign team_group = page.capstone_project.team_group -%}
 {%- if site.spring != false and team_group -%}
 {%- assign team_chat_text = site.data.projects.capstone.team_chat -%}
@@ -29,6 +40,7 @@
     import * as config from '{{ site.baseurl }}/assets/js/api/config.js';
     import { CapstoneTeamChat } from '{{ site.baseurl }}/assets/js/projects/capstone/team-chat.js';
     import { TeamGroupApi } from '{{ site.baseurl }}/assets/js/projects/capstone/team-group-api.js';
+    import { TeamCalendar } from '{{ site.baseurl }}/assets/js/projects/capstone/team-calendar.js';
 
     const root = document.querySelector('[data-team-chat]');
     const texts = JSON.parse(document.querySelector('[data-team-chat-texts]').textContent);
@@ -42,6 +54,19 @@
         richText: () => import('{{ site.baseurl }}/assets/js/chat/rich-text.js'),
       },
     }).start();
+    const calendar = new TeamCalendar(document.querySelector('[data-team-calendar]'), {
+      groupName: root.dataset.teamGroup, javaURI: config.javaURI,
+      fetchOptions: config.fetchOptions, texts: texts.calendar,
+    });
+    calendar.refresh();
+    window.addEventListener('pageshow', event => { if (event.persisted) calendar.refresh(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) calendar.refresh(); });
   </script>
+</section>
+<section class="ocs__card" aria-labelledby="team-calendar-title">
+  <h2 id="team-calendar-title">{{ team_chat_text.calendar.title | escape }}</h2>
+  <p>{{ team_chat_text.calendar.lead | escape }}</p>
+  <div data-team-calendar role="status"></div>
+  <a class="ocs__btn small" href="{{ '/calendar' | relative_url }}">{{ team_chat_text.calendar.open | escape }}</a>
 </section>
 {%- endif -%}

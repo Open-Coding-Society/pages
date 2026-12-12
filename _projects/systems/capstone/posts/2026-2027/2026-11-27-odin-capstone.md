@@ -11,6 +11,9 @@ capstone_project:
   title: "ODIN Diagnostics"
   description: "Website for ODIN Diagnostics, makers of an eye-tracking headset for concussion assessments. The Jekyll frontend handles layout with OCS SASS, and a Flask backend serves every page's text and images."
   team: "Aryan M, Chetan T, Ryden B, Aarav N, Ishaan S"
+  product_owner: "Ryden"
+  scrum_master: "Ishaan"
+  team_group: "VR Team #2"
   links:
     frontend: https://github.com/Open-Coding-Society/ODIN_Frontend
     backend: https://github.com/Open-Coding-Society/ODIN_Backend
@@ -83,3 +86,5 @@ capstone_project:
 
 </div>
 <!-- markdownlint-restore -->
+
+{% include projects/capstone/capstone-team-chat.html %}

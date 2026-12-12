@@ -61,6 +61,18 @@ class CapstoneTest < Minitest::Test
       error = assert_raises(Jekyll::Errors::FatalException) do
         Capstone.catalog(Site.new(posts: Posts.new([bad]), pages: [], data: {}))
       end
+
+      def test_project_leadership_fields_must_be_nonempty_text
+        %w[product_owner scrum_master].each do |field|
+          [[], " ", 42].each do |value|
+            bad = document("Bad", "/bad/", { "course" => "CSP", field => value })
+            error = assert_raises(Jekyll::Errors::FatalException) do
+              Capstone.catalog(Site.new(posts: Posts.new([bad]), pages: [], data: {}))
+            end
+            assert_includes error.message, "capstone_project.#{field}"
+          end
+        end
+      end
       assert_includes error.message, "capstone_project.team_group"
     end
   end

@@ -18,6 +18,9 @@ capstone_project:
     - Anika Marathe
     - Avantika Chittari
     - Laya Balaji
+  product_owner: "Anishka, Perry"
+  scrum_master: "Hope"
+  team_group: "OCS Profile and Onboard"
 ---
 
 <!-- markdownlint-capture -->
@@ -522,3 +525,5 @@ capstone_project:
   </div>
 </div>
 <!-- markdownlint-restore -->
+
+{% include projects/capstone/capstone-team-chat.html %}
