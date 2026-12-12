@@ -118,7 +118,10 @@ access check** workflow can confirm that the app can read `website` and record
 the current Pages revision and Website `main` head in its run summary. It
 requests a read-only token and does not construct files or change either
 repository. The workflow must be available on the Pages default branch before
-it can be run from GitHub Actions.
+it can be run from GitHub Actions. If `DERIVATIVE_APP_CLIENT_ID` is not set as
+an Actions variable, enter the app's Client ID in the optional `client_id`
+field when dispatching the workflow. The private key must still be configured
+as the `DERIVATIVE_APP_PRIVATE_KEY` Actions secret.
 
 1. Implement the constructor and a manually dispatched, non-writing preview
    job in Pages. Record the exact Pages commit, construction version, target

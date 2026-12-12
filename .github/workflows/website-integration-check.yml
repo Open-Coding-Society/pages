@@ -2,18 +2,31 @@ name: Website integration access check
 
 on:
   workflow_dispatch:
+    inputs:
+      client_id:
+        description: GitHub App client ID (overrides the repository variable)
+        required: false
+        type: string
 
 permissions: {}
 
 jobs:
   check-access:
     runs-on: ubuntu-latest
+    env:
+      APP_CLIENT_ID: ${{ inputs.client_id || vars.DERIVATIVE_APP_CLIENT_ID }}
     steps:
+      - name: Check GitHub App configuration
+        run: |
+          if [[ -z "${APP_CLIENT_ID//[[:space:]]/}" ]]; then
+            echo "::error::Set the DERIVATIVE_APP_CLIENT_ID Actions variable or provide client_id when running this workflow."
+            exit 1
+          fi
       - name: Create read-only Website token
         id: app-token
         uses: actions/create-github-app-token@v2
         with:
-          app-id: ${{ vars.DERIVATIVE_APP_CLIENT_ID }}
+          app-id: ${{ env.APP_CLIENT_ID }}
           private-key: ${{ secrets.DERIVATIVE_APP_PRIVATE_KEY }}
           owner: Open-Coding-Society
           repositories: website

@@ -7,8 +7,28 @@ require "yaml"
 
 class WebsiteAccessCheckTest < Minitest::Test
   WORKFLOW = File.expand_path("../../../../.github/workflows/website-integration-check.yml", __dir__)
-  SCRIPT = YAML.load_file(WORKFLOW).fetch("jobs").fetch("check-access")
-               .fetch("steps").last.fetch("run")
+  CONFIG = YAML.load_file(WORKFLOW)
+  JOB = CONFIG.fetch("jobs").fetch("check-access")
+  SCRIPT = JOB.fetch("steps").last.fetch("run")
+
+  def test_client_id_can_be_supplied_at_dispatch_or_as_a_variable
+    input = CONFIG.fetch(true).fetch("workflow_dispatch").fetch("inputs").fetch("client_id")
+    assert_equal false, input.fetch("required")
+    assert_equal "${{ inputs.client_id || vars.DERIVATIVE_APP_CLIENT_ID }}", JOB.fetch("env").fetch("APP_CLIENT_ID")
+    assert_equal "${{ env.APP_CLIENT_ID }}", JOB.fetch("steps")[1].fetch("with").fetch("app-id")
+  end
+
+  def test_missing_client_id_reports_configuration_error
+    script = JOB.fetch("steps").first.fetch("run")
+    ["", "   "].each do |client_id|
+      output, _, status = Open3.capture3({ "APP_CLIENT_ID" => client_id }, "bash", "-c", script)
+      refute status.success?
+      assert_includes output, "DERIVATIVE_APP_CLIENT_ID"
+      assert_includes output, "client_id"
+    end
+    _, _, status = Open3.capture3({ "APP_CLIENT_ID" => "client-id" }, "bash", "-c", script)
+    assert status.success?
+  end
 
   def run_check(default_branch: "main", fail_api: false)
     Dir.mktmpdir do |dir|
