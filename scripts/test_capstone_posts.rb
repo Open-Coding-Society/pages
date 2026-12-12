@@ -243,6 +243,26 @@ class CapstonePostsTest < Minitest::Test
     assert html.at_css("#team-roles-title")
   end
 
+  def test_intelligence_phase_menu_precedes_the_team_calendar
+    site = build_site("/preview")
+    path = "_projects/systems/capstone/posts/Intelligence/2026-08-31-ocs-intelligence-capstone.md"
+    html = render(site, path)
+    menu = html.at_css('nav[aria-label="OCS Intelligence LLM implementation phases"]')
+    calendar = html.at_css("#team-calendar-title")
+    refute_nil menu
+    refute_nil calendar
+    nodes = html.css("*")
+    assert_operator nodes.index(menu), :<, nodes.index(calendar)
+    expected = ["/preview/capstone/ocs-intelligence/"] +
+      site.data.fetch("projects").fetch("capstone").fetch("ocs_intelligence_infograph").fetch("stages")
+        .map { |stage| "/preview/capstone/ocs-intelligence/#{stage.fetch('slug')}/" }
+    assert_equal expected, menu.css("a").map { |link| link["href"] }
+    assert_equal expected.first, menu.at_css('a[aria-current="page"]')["href"]
+    refute html.at_css("[data-team-chat]").ancestors.any? { |node|
+      node["class"].to_s.split.include?("ocs-intelligence-infograph")
+    }
+  end
+
   def test_client_capstones_show_collaboration_before_their_board
     projects = {
       "2026-11-12-xrcare.md" => ["XRCare", "[data-ocs-kanban]"],

@@ -22,7 +22,6 @@ capstone_project:
 {% assign topic = data.Topics[0] %}
 {% assign gift = data.donation %}
 {% assign now = data.current %}
-{% include projects/capstone/internal-project.html board_url="https://github.com/Open-Coding-Society/OCS-Intelligence/issues" board_title="OCS Intelligence issues" %}
 
 <div class="ocs-intelligence-infograph">
   <div class="ocs-intelligence-header">
@@ -43,7 +42,11 @@ capstone_project:
     </a>
     {% endfor %}
   </nav>
+</div>
 
+{% include projects/capstone/internal-project.html board_url="https://github.com/Open-Coding-Society/OCS-Intelligence/issues" board_title="OCS Intelligence issues" %}
+
+<div class="ocs-intelligence-infograph">
   <section class="ocs__card" aria-labelledby="ocs-now">
     <p class="ocs-intelligence-gift-kicker">Where it stands · {{ now.asOf }}</p>
     <h2 id="ocs-now" class="ocs__section-title">A live API, and a pool ready for what's next</h2>
