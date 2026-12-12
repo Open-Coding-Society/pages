@@ -38,7 +38,7 @@ Research and client feedback guide each sprint. The team demonstrates progress a
 
 {% include projects/ocs-in-a-kit/handoff-roadmap.svg theme=true %}
 
-The organization gains control of its technology, accounts, and data, along with a practical plan for operating the application. It can manage content updates independently where tools are available or arrange support under an agreement. Each operating choice has costs to consider.
+The organization gains control of its technology, accounts, and data, along with a practical plan for operating the application. It can manage content updates independently where tools are available or arrange support under an agreement. Any costs discussed here are for operating the application after handoff, not for the planning process.
 
 [Independence, ownership, and technology options](#appendix-independence)
 
