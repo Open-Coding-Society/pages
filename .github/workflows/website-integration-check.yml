@@ -1,0 +1,43 @@
+name: Website integration access check
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check-access:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create read-only Website token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.DERIVATIVE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DERIVATIVE_APP_PRIVATE_KEY }}
+          owner: Open-Coding-Society
+          repositories: website
+          permission-contents: read
+      - name: Check target and record branch head
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PAGES_REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          repo=Open-Coding-Society/website
+          default_branch=$(gh api "repos/$repo" --jq .default_branch)
+          if [ "$default_branch" != main ]; then
+            echo "::error::Website's default branch is not main."
+            exit 1
+          fi
+          target_head=$(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha)
+          {
+            echo "## Website integration access check"
+            echo
+            echo "- Pages revision: \`$PAGES_REVISION\`"
+            echo "- Target: \`$repo\`"
+            echo "- Target branch: \`main\`"
+            echo "- Target head: \`$target_head\`"
+            echo
+            echo "Read access confirmed. No files were generated or changed."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -113,6 +113,13 @@ jobs must obtain a fresh one when needed. See GitHub's
 Start with `website`; repeat for `business` and `education` only when their
 constructors and checks are ready:
 
+Before the preview is ready, the manually dispatched **Website integration
+access check** workflow can confirm that the app can read `website` and record
+the current Pages revision and Website `main` head in its run summary. It
+requests a read-only token and does not construct files or change either
+repository. The workflow must be available on the Pages default branch before
+it can be run from GitHub Actions.
+
 1. Implement the constructor and a manually dispatched, non-writing preview
    job in Pages. Record the exact Pages commit, construction version, target
    repository, and target branch head. Construct a clean Website source tree,
@@ -263,5 +270,6 @@ does not publish them as site pages.
 
 ```sh
 ruby _projects/systems/ocs-in-a-kit/tests/website_plan_test.rb
+ruby _projects/systems/ocs-in-a-kit/tests/website_access_check_test.rb
 bundle exec ruby scripts/test_system_project_distribution.rb
 ```
