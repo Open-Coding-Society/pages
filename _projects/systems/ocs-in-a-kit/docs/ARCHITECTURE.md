@@ -16,8 +16,11 @@ describes the student project separately; it is not the source of the kit's
 construction tools.
 
 The construction approach is a **proposal**, not an implemented pipeline.
-The current Website planning script prints a read-only list of candidates and
-open work. It does not select files, build a site, or create a repository.
+The Website planning script prints a read-only list of candidates and open
+work. An initial staging script copies selected sources locally, but does not
+produce a buildable site or update a repository. `make website` instead provides
+a local Pages-based preview with the Website home and About example; it retains
+Pages content and backend integrations and does not construct the derivative.
 
 ## Proposed products
 
@@ -56,7 +59,7 @@ reconciliation state are not yet implemented.
 ## Current sources and guides
 
 - The [system README](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/ocs-in-a-kit/README.md)
-  documents the proposed workflow, setup, and read-only planning script.
+  documents the proposed workflow, setup, planning and source staging scripts.
 - The [construction guide]({{ '/capstone/ocs-in-a-kit/construction/' | relative_url }})
   explains product boundaries, selection, and outstanding design decisions.
 - The [business guide]({{ '/capstone/ocs-in-a-kit/business-path/' | relative_url }})

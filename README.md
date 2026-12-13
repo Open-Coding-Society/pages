@@ -357,6 +357,14 @@ Fast Build
   make dev
   ```
 
+For a local Website-themed preview, use `make website`. It uses the same Pages
+development server and watchers, adds the `website`-tagged projects and the
+OCS-in-a-Kit preview helper to the normal dev projects, and displays the
+Website home and About example. The preview menu is Index, Topics, About and
+Login, and the home shows GameBuilder and UI Builder cards. It still
+contains Pages content and backend integrations; it is not the isolated
+Website repository. Stop it with `make stop`.
+
 For easier build failure logging, run:
 
 ```bash

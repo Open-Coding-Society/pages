@@ -1,0 +1,194 @@
+# frozen_string_literal: true
+
+require "fileutils"
+require "jekyll"
+require "minitest/autorun"
+require "nokogiri"
+require "open3"
+require "tmpdir"
+require "yaml"
+require_relative "../plugins/website_preview"
+require_relative "../../../../scripts/publish_project"
+
+class WebsitePreviewTest < Minitest::Test
+  ROOT = File.expand_path("../../../..", __dir__)
+
+  def with_site
+    Dir.mktmpdir("website-preview-") do |directory|
+      source = File.realpath(directory)
+      %w[
+        index.md
+        _projects/systems/ocs-in-a-kit/website/index.md
+        _projects/lessons/about/examples/about.md
+        _projects/lessons/about/_includes/about-example.html
+      ].each do |path|
+        target = File.join(source, path)
+        FileUtils.mkdir_p(File.dirname(target))
+        FileUtils.cp(File.join(ROOT, path), target)
+      end
+      FileUtils.mkdir_p(File.join(source, "_layouts"))
+      %w[post opencs].each do |layout|
+        File.write(File.join(source, "_layouts/#{layout}.html"), '{% include themes/minima/header.html %}<main>{{ content }}</main>')
+      end
+      FileUtils.mkdir_p(File.join(source, "_includes/themes/minima"))
+      FileUtils.cp(File.join(ROOT, "_includes/themes/minima/header.html"),
+                   File.join(source, "_includes/themes/minima/header.html"))
+      {
+        "navigation/projects/onboarding/index.md" => ["Onboard", "/onboarding/"],
+        "navigation/projects/courses/course.md" => ["Courses", "/courses/"],
+        "navigation/projects/topics/topics.md" => ["Topics", "/topics/"],
+        "navigation/projects/grades/index.md" => ["Grades", "/grades/"],
+        "navigation/projects/capstone/capstone.md" => ["Capstone", "/capstone/"]
+      }.each do |path, (title, url)|
+        target = File.join(source, path)
+        FileUtils.mkdir_p(File.dirname(target))
+        File.write(target, "---\ntitle: #{title}\npermalink: #{url}\n---\n")
+      end
+      FileUtils.mkdir_p(File.join(source, "_includes/projects/cs-pathway"))
+      FileUtils.mkdir_p(File.join(source, "_includes/projects/about"))
+      FileUtils.cp(File.join(ROOT, "_projects/lessons/about/_includes/about-example.html"),
+                   File.join(source, "_includes/projects/about/about-example.html"))
+      File.write(File.join(source, "_includes/projects/cs-pathway/ocs-home.html"), "Pages home")
+      yield source
+    end
+  end
+
+  def build(source, preview)
+    minima = YAML.safe_load_file(File.join(ROOT, "_config.yml")).fetch("minima")
+    if preview
+      minima = minima.merge(YAML.safe_load_file(File.join(ROOT, "_projects/systems/ocs-in-a-kit/website/_config.preview.yml")).fetch("minima"))
+    end
+    config = Jekyll.configuration(
+      "config" => [], "source" => source, "destination" => File.join(source, "_site"),
+      "plugins" => [], "incremental" => true, "quiet" => true, "website_preview" => preview,
+      "minima" => minima, "baseurl" => "/preview"
+    )
+    Dir.chdir(source) { Jekyll::Site.new(config).process }
+  end
+
+  def test_switches_home_and_about_without_leaving_preview_pages_in_normal_mode
+    with_site do |source|
+      build(source, false)
+      assert_includes File.read(File.join(source, "_site/index.html")), "Pages home"
+
+      build(source, true)
+      home = File.read(File.join(source, "_site/index.html"))
+      assert_includes home, "This is a starting point for your website."
+      page = Nokogiri::HTML(home)
+      assert_equal ["Index", "Topics", "About", "Login"], page.css(".trigger > a").map { |link| link.text.strip }
+      assert_equal ["/preview/", "/preview/topics/", "/preview/about/", "/preview/login"],
+                   page.css(".trigger > a").map { |link| link["href"] }
+      assert_equal ["GameBuilder", "UI Builder"], page.css("main .ocs__nav-card strong").map { |card| card.text.strip }
+      assert_equal ["/preview/gamebuilder/v2/", "/preview/ui-builder/"],
+                   page.css("main .ocs__nav-card").map { |card| card["href"] }
+      assert_includes File.read(File.join(source, "_site/about/index.html")), "As a conversation Starter"
+
+      build(source, false)
+      normal = File.read(File.join(source, "_site/index.html"))
+      assert_includes normal, "Pages home"
+      assert_equal ["Onboard", "CSSE", "Topics", "Grades", "Capstone", "Login"],
+                   Nokogiri::HTML(normal).css(".trigger > a").map { |link| link.text.strip }
+      refute File.exist?(File.join(source, "_site/about/index.html"))
+    end
+  end
+
+  def test_preview_omits_topics_when_its_page_is_not_published
+    with_site do |source|
+      FileUtils.rm(File.join(source, "navigation/projects/topics/topics.md"))
+      build(source, true)
+      page = Nokogiri::HTML(File.read(File.join(source, "_site/index.html")))
+      assert_equal ["Index", "About", "Login"], page.css(".trigger > a").map { |link| link.text.strip }
+    end
+  end
+
+  def test_reports_a_conflicting_about_page
+    with_site do |source|
+      File.write(File.join(source, "other.md"), "---\npermalink: /about/\n---\nAnother page\n")
+      error = assert_raises(RuntimeError) { build(source, true) }
+      assert_includes error.message, "another page already uses /about/"
+    end
+  end
+
+  def test_website_command_uses_dev_with_the_preview_configuration
+    output, status = Open3.capture2e("make", "-s", "website", "MAKE=echo", chdir: ROOT)
+    assert status.success?, output
+    %w[dev games/gamify lessons/about systems/gamebuilder systems/ocs-in-a-kit systems/ui-builder].each do |project|
+      assert_includes output, project
+    end
+    assert_includes output, "_config.yml,_projects/systems/ocs-in-a-kit/website/_config.preview.yml"
+  end
+
+  def test_dev_selection_includes_the_website_projects
+    goals = "dev games/gamify lessons/about systems/gamebuilder systems/ocs-in-a-kit systems/ui-builder"
+    makefile = "website-selection:\n\t@echo $(ACTIVE_DEV_PROJECTS)\n"
+    output, status = Open3.capture2e("make", "-s", "-f", "Makefile", "-f", "-", "website-selection",
+                                     "ORIGINAL_GOALS=#{goals}", chdir: ROOT, stdin_data: makefile)
+    assert status.success?, output
+    goals.split.drop(1).each { |project| assert_includes output.split, project }
+  end
+
+  def test_registry_tags_select_exact_matches_in_any_order
+    Dir.mktmpdir("project-tags-") do |directory|
+      registry = File.join(directory, "projects")
+      File.write(registry, <<~PROJECTS)
+        # ignored:dev,website
+          # also ignored:business
+        games/first:website,dev
+        games/second:dev,website
+        games/third:business,dev,education
+        games/prefix:development,websites
+        games/untagged
+      PROJECTS
+      makefile = "selection:\n\t@echo all=$(ALL_PROJECTS)\n\t@echo dev=$(DEV_PROJECTS)\n\t@echo website=$(WEBSITE_PROJECTS)\n\t@echo business=$(BUSINESS_PROJECTS)\n\t@echo education=$(EDUCATION_PROJECTS)\n"
+      output, status = Open3.capture2e("make", "-s", "-f", "Makefile", "-f", "-", "selection",
+                                       "PROJECT_FILE=#{registry}", "ORIGINAL_GOALS=", chdir: ROOT, stdin_data: makefile)
+      assert status.success?, output
+      lines = output.lines.map(&:strip)
+      assert_equal "all=games/first games/second games/third games/prefix games/untagged", lines[0]
+      assert_equal "dev=games/first games/second games/third", lines[1]
+      assert_equal "website=games/first games/second", lines[2]
+      assert_equal "business=games/third", lines[3]
+      assert_equal "education=games/third", lines[4]
+    end
+  end
+
+  def test_website_command_uses_the_registry_selection
+    Dir.mktmpdir("website-tags-") do |directory|
+      registry = File.join(directory, "projects")
+      File.write(registry, "games/selected:dev,website\ngames/not-selected:dev\n")
+      output, status = Open3.capture2e("make", "-s", "website", "MAKE=echo", "PROJECT_FILE=#{registry}", chdir: ROOT)
+      assert status.success?, output
+      assert_includes output, "games/selected"
+      refute_includes output, "games/not-selected"
+      assert_includes output, "systems/ocs-in-a-kit"
+    end
+  end
+
+  def test_server_and_rebuild_use_the_same_preview_configuration
+    config = "_config.yml,_projects/systems/ocs-in-a-kit/website/_config.preview.yml"
+    %w[jekyll-serve watch-rebuild].each do |target|
+      output, status = Open3.capture2e("make", "-n", target, "JEKYLL_CONFIG=#{config}", chdir: ROOT)
+      assert status.success?, output
+      assert_includes output, %(--config "#{config}")
+    end
+  end
+
+  def test_published_plugin_is_loaded_by_jekyll
+    with_site do |source|
+      ProjectPublisher.run("publish", File.join(ROOT, "_projects/systems/ocs-in-a-kit"), source)
+      minima = YAML.safe_load_file(File.join(ROOT, "_config.yml")).fetch("minima")
+      File.write(File.join(source, "_config.yml"), YAML.dump("plugins" => [], "minima" => minima))
+      config = "_projects/systems/ocs-in-a-kit/website/_config.preview.yml"
+      FileUtils.cp(File.join(ROOT, config), File.join(source, config))
+      output, status = Open3.capture2e({ "BUNDLE_GEMFILE" => File.join(ROOT, "Gemfile") },
+                                      "bundle", "exec", "jekyll", "build", "--config", "_config.yml,#{config}",
+                                      chdir: source)
+      assert status.success?, output
+      home = File.read(File.join(source, "_site/index.html"))
+      assert_includes home, "This is a starting point for your website."
+      assert_equal ["Index", "Topics", "About", "Login"],
+                   Nokogiri::HTML(home).css(".trigger > a").map { |link| link.text.strip }
+      assert File.file?(File.join(source, "_site/about/index.html"))
+    end
+  end
+end

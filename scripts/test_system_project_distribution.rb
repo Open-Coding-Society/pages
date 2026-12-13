@@ -76,8 +76,9 @@ class SystemProjectDistributionTest < Minitest::Test
 
   def test_ocs_kit_guides_and_roadmaps_publish_with_stable_routes
     registry = File.readlines(File.join(ROOT, "_projects/.makeprojects"), chomp: true)
-    assert_includes registry, "systems/ocs-in-a-kit"
-    refute_includes registry, "systems/ocs-in-a-kit:dev"
+    kit = registry.find { |line| line.split(":", 2).first == "systems/ocs-in-a-kit" }
+    refute_nil kit
+    refute_includes kit.split(":", 2).fetch(1, "").split(","), "dev"
     %w[2026-12-04-derivative-construction.md 2026-12-05-business-consulting.md].each do |name|
       refute File.exist?(File.join(ROOT, "_posts/capstone/OCS-in-a-Kit", name))
     end

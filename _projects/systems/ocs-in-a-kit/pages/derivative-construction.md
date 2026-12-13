@@ -77,9 +77,9 @@ selection rules, replacement files, and their locations still need design.
 
 The first tool under
 [`_projects/systems/ocs-in-a-kit`](https://github.com/Open-Coding-Society/pages/tree/main/_projects/systems/ocs-in-a-kit)
-is a read-only Website planning script. It lists candidates and open work; it
-does not yet select files, construct a repository, or run Jekyll. Its README
-documents how to run it when ready.
+includes a read-only Website planning script and an initial local source
+staging script. The staged sources are not yet a buildable repository; neither
+script runs Jekyll or updates GitHub. Its README documents both scripts.
 
 The variant-specific files above are **shared template defaults**. An
 organization later creates its own repository from a derivative and customizes
@@ -98,6 +98,9 @@ tool and automatic update workflow do not exist yet.
 
 - Pages registers projects in
   [`.makeprojects`](https://github.com/Open-Coding-Society/pages/blob/main/_projects/.makeprojects).
+  Its comma-separated `website` tags select the extra projects in the local
+  Website preview. Business and Education project assignments remain undecided;
+  staging and workflows do not yet consume kit tags.
   Its [Makefile](https://github.com/Open-Coding-Society/pages/blob/main/Makefile)
   distributes registered projects, converts content, and generates Sass imports
   before the Jekyll build. The

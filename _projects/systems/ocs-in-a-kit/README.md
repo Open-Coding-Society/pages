@@ -33,8 +33,9 @@ that separate repository is owner-managed and is never a construction target.
 ## One-time setup
 
 These are instructions for an organization administrator, not steps the
-current planning script performs. The access check exists; the constructor and
-preview workflow must still be implemented before initialization.
+current planning script performs. The access check and initial source staging
+exist; the complete constructor and preview workflow must still be implemented
+before initialization.
 
 ### Before you begin: Create the target repositories
 
@@ -129,7 +130,7 @@ jobs must obtain a fresh one when needed. See GitHub's
 Start with `website`; repeat for `business` and `education` only when their
 constructors and checks are ready:
 
-1. Implement the constructor and a manually dispatched, non-writing preview
+1. Complete the constructor and implement a manually dispatched, non-writing preview
    job in Pages. Record the exact Pages commit, construction version, target
    repository, and target branch head. Construct a clean Website source tree,
    run its project build, Jekyll and Website checks, and retain the generated
@@ -247,6 +248,47 @@ manual changes or its branch changes during an update, stop and report the
 conflict rather than force-pushing or silently overwriting it. Credentials must
 be limited to the required repositories and never written into generated files.
 
+## Local Website preview
+
+Run `make website` from the Pages root. It runs `make dev` with Gamify, About,
+OCS-in-a-Kit, GameBuilder and UI Builder included alongside the normal dev
+projects. Gamify, About and the builders are selected by `website` tags in
+`_projects/.makeprojects`; OCS-in-a-Kit is added to support the preview.
+The preview menu shows Index, Topics (when published), About and Login; its
+home has GameBuilder and UI Builder cards. The Website home and About example
+replace the Pages home for this preview; `make dev` retains the normal Pages home. Changes
+use the existing dev watchers, and `make stop` stops the server.
+
+This is a Pages-based preview, not the isolated Website derivative: other Pages
+content and backend integrations remain present. Kit tags are not yet consumed
+by the source staging script or any GitHub workflow; they do not select shared
+assets or dependencies. Business and Education assignments are undecided. The
+preview does not update GitHub.
+
+## Website source staging
+
+To collect the first set of Website sources locally, choose a **new** directory
+outside the Pages checkout whose parent already exists:
+
+```sh
+ruby _projects/systems/ocs-in-a-kit/scripts/website_stage.rb /tmp/ocs-website-sources
+```
+
+The script refuses an existing destination. It copies Gamify, UI Builder and
+GameBuilder project sources, excluding tests and GameBuilder lesson notebooks,
+alongside selected shared runner, Sass and engine sources. Gamify's own
+`index.ipynb` is included. It also copies a simple Website home and the shared
+About example and its images. It does not copy posts, contact GitHub, or change
+the Website repository. The About example includes personal text and photos;
+review them before any public release.
+
+**This is an incomplete source bundle, not a buildable or publishable Website
+preview.** About, Gamify and the GameBuilder template images are staged from
+their projects, not the top-level image directory. Project distribution,
+remaining dependencies, site configuration, build tooling and backend-free
+behavior still need to be implemented and verified before the first full
+preview.
+
 ## Website plan
 
 From the Pages repository root:
@@ -261,11 +303,11 @@ copy or change files, invoke Jekyll, or create a repository. It rejects argument
 because construction and build options do not exist yet. In particular,
 `spring: false` alone does not make the current site backend-free.
 
-Before adding construction, decide the file and project selections, trace the
+Before completing construction, review the initial source selection, trace the
 local UI Builder and GameBuilder dependencies, and design Website-specific
-configuration, homepage, README, Makefile, and deployment workflow. Build and
-test a staged source tree separately; never use an organization-owned
-repository as the construction destination.
+configuration, README, Makefile, and deployment workflow. Build and test a
+staged source tree separately; never use an organization-owned repository as
+the construction destination.
 
 The project is registered without `:dev` to keep the default development build
 small. A full build publishes the guides and SVGs; to include them in a dev
@@ -281,5 +323,7 @@ does not publish them as site pages.
 ```sh
 ruby _projects/systems/ocs-in-a-kit/tests/website_plan_test.rb
 ruby _projects/systems/ocs-in-a-kit/tests/website_access_check_test.rb
+ruby _projects/systems/ocs-in-a-kit/tests/website_stage_test.rb
+bundle exec ruby _projects/systems/ocs-in-a-kit/tests/website_preview_test.rb
 bundle exec ruby scripts/test_system_project_distribution.rb
 ```

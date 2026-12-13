@@ -107,8 +107,8 @@ permalink: /gamebuilder/v1/
                     <div class="upload-instructions" style="margin-top:6px;">
                         <button id="bg-instructions-btn" class="btn btn-sm">Upload Instructions ▸</button>
                         <div id="bg-instructions-panel" class="instructions-panel" style="display:none; font-size:0.75em; margin-top:6px;">
-                            To add your own backgrounds, place files under <code>images/gamebuilder/bg</code> and then press the Refresh Assets button. See <a href="{{ site.baseurl }}/gamebuilder/doc" target="_blank" rel="noopener noreferrer">upload instructions</a>.
-                            <div style="margin-top:4px;">Backgrounds json: <a href="{{ site.baseurl }}/images/gamebuilder/bg/index.json" target="_blank" rel="noopener noreferrer">images/gamebuilder/bg/index.json</a></div>
+                            To add your own backgrounds, place files under <code>_projects/systems/gamebuilder/images/bg</code> and then press the Refresh Assets button. See <a href="{{ site.baseurl }}/gamebuilder/doc" target="_blank" rel="noopener noreferrer">upload instructions</a>.
+                            <div style="margin-top:4px;">Backgrounds json: <a href="{{ site.baseurl }}/images/projects/gamebuilder/bg/index.json" target="_blank" rel="noopener noreferrer">images/projects/gamebuilder/bg/index.json</a></div>
                         </div>
                     </div>
                 </div>
@@ -126,8 +126,8 @@ permalink: /gamebuilder/v1/
                     <div class="upload-instructions" style="margin-top:6px;">
                         <button id="sprite-instructions-btn" class="btn btn-sm">Upload Instructions ▸</button>
                         <div id="sprite-instructions-panel" class="instructions-panel" style="display:none; font-size:0.75em; margin-top:6px;">
-                            To add your own spritesheets, place files under <code>images/gamebuilder/sprites</code> (and set rows/cols in index.json). Then press Refresh Assets. See <a href="{{ site.baseurl }}/gamebuilder/doc" target="_blank" rel="noopener noreferrer">upload instructions</a>.
-                            <div style="margin-top:4px;">Sprites json: <a href="{{ site.baseurl }}/images/gamebuilder/sprites/index.json" target="_blank" rel="noopener noreferrer">images/gamebuilder/sprites/index.json</a></div>
+                            To add your own spritesheets, place files under <code>_projects/systems/gamebuilder/images/sprites</code> (and set rows/cols in index.json). Then press Refresh Assets. See <a href="{{ site.baseurl }}/gamebuilder/doc" target="_blank" rel="noopener noreferrer">upload instructions</a>.
+                            <div style="margin-top:4px;">Sprites json: <a href="{{ site.baseurl }}/images/projects/gamebuilder/sprites/index.json" target="_blank" rel="noopener noreferrer">images/projects/gamebuilder/sprites/index.json</a></div>
                         </div>
                     </div>
                     <label>X Position</label>
@@ -236,8 +236,8 @@ permalink: /gamebuilder/v1/
                     <div class="upload-instructions" style="margin-top:6px;">
                         <button id="npc-sprite-instructions-btn" class="btn btn-sm">Upload Instructions ▸</button>
                         <div id="npc-sprite-instructions-panel" class="instructions-panel" style="display:none; font-size:0.75em; margin-top:6px;">
-                            NPCs use the same spritesheet system as the Player. Place files under <code>images/gamebuilder/sprites</code> and set <code>rows</code>/<code>cols</code> in index.json, then press Refresh Assets. See <a href="{{ site.baseurl }}/gamebuilder/doc" target="_blank" rel="noopener noreferrer">upload instructions</a>.
-                            <div style="margin-top:4px;">Sprites json: <a href="{{ site.baseurl }}/images/gamebuilder/sprites/index.json" target="_blank" rel="noopener noreferrer">images/gamebuilder/sprites/index.json</a></div>
+                            NPCs use the same spritesheet system as the Player. Place files under <code>_projects/systems/gamebuilder/images/sprites</code> and set <code>rows</code>/<code>cols</code> in index.json, then press Refresh Assets. See <a href="{{ site.baseurl }}/gamebuilder/doc" target="_blank" rel="noopener noreferrer">upload instructions</a>.
+                            <div style="margin-top:4px;">Sprites json: <a href="{{ site.baseurl }}/images/projects/gamebuilder/sprites/index.json" target="_blank" rel="noopener noreferrer">images/projects/gamebuilder/sprites/index.json</a></div>
                             <div style="margin-top:6px;">
                                 Interaction: Walk up to an NPC and press <strong>E</strong> to open their dialogue. Interactions trigger on collision or close proximity. Ensure the NPC has either a <code>greeting</code> or <code>dialogues</code> set for text to appear.
                             </div>
@@ -306,18 +306,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const SITE_BASE = "{{ site.baseurl }}" || "";
     const assets = {
         bg: {
-            desert: { src: "/images/gamify/desert.png", h: 580, w: 1038 },
-            alien: { src: "/images/gamebuilder/bg/alien_planet.jpg", h: 600, w: 1000 },
-            skykingdom: { src: "/images/gamebuilder/bg/clouds.jpg", h: 720, w: 1280 }
+            desert: { src: "/images/projects/gamebuilder/bg/desert.png", h: 580, w: 1038 },
+            alien: { src: "/images/projects/gamebuilder/bg/alien_planet.jpg", h: 600, w: 1000 },
+            skykingdom: { src: "/images/projects/gamebuilder/bg/clouds.jpg", h: 720, w: 1280 }
         },
         sprites: {
-            tux: { src: "/images/gamify/tux.png", h:256, w:352, rows:8, cols:11 },
-            chillguy: { src: "/images/gamify/chillguy.png", h:512, w:384, rows:4, cols:3 },
-            r2d2: { src: "/images/gamify/r2_idle.png", h:223, w:505, rows:1, cols:3 }
+            tux: { src: "/images/projects/gamebuilder/sprites/tux.png", h:256, w:352, rows:8, cols:11 },
+            chillguy: { src: "/images/projects/gamebuilder/sprites/chillguy.png", h:512, w:384, rows:4, cols:3 },
+            r2d2: { src: "/images/projects/gamebuilder/sprites/r2_idle.png", h:223, w:505, rows:1, cols:3 }
         }
     };
-    const GB_BG_DIRS = ['/images/gamebuilder/bg'];
-    const GB_SPR_DIRS = ['/images/gamebuilder/sprites'];
+    const GB_BG_DIRS = ['/images/projects/gamebuilder/bg'];
+    const GB_SPR_DIRS = ['/images/projects/gamebuilder/sprites'];
     const IMG_EXT_RE = /\.(png|jpg|jpeg|gif|webp|bmp)$/i;
 
     async function fetchJson(url) {

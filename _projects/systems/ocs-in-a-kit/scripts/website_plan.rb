@@ -27,7 +27,7 @@ puts <<~PLAN
      _config.yml: branding, production origin, baseurl, SEO, and exclusions
      index.md: editable homepage and crawlable navigation
      README.md, Makefile, and deployment workflow: setup, build, and launch
-     These replacement files and their source locations have not been designed.
+     The initial home exists; the remaining replacements still need design.
 
   4. Before implementing construction
      Define an explicit file and project manifest and resolve dependencies.
