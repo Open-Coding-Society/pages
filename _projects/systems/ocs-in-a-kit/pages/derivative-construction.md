@@ -77,9 +77,10 @@ selection rules, replacement files, and their locations still need design.
 
 The first tool under
 [`_projects/systems/ocs-in-a-kit`](https://github.com/Open-Coding-Society/pages/tree/main/_projects/systems/ocs-in-a-kit)
-includes a read-only Website planning script and an initial local source
-staging script. The staged sources are not yet a buildable repository; neither
-script runs Jekyll or updates GitHub. Its README documents both scripts.
+includes a read-only Website planning script and a staging script for a broad
+Website trial. A manual workflow builds the staged sources and pushes a review
+branch to Website. It does not update Website main. Its README documents the
+scripts, workflow, and managed-file deletion policy.
 
 The variant-specific files above are **shared template defaults**. An
 organization later creates its own repository from a derivative and customizes
@@ -88,19 +89,18 @@ owner files are outside the Pages construction workflow.
 
 Jekyll produces a **deployable site**, not automatically a maintainable source
 repository: its `_site/` output alone does not include the source, Makefile, or
-README needed to develop the next version. After a Pages update, a proposed
-asynchronous action would assemble and check affected derivatives, then commit
-updates to their shared repositories. Each organization separately manages
-whether and how to bring those updates into its own repository. The construction
-tool and automatic update workflow do not exist yet.
+README needed to develop the next version. When Pages is stable, the Website
+transfer workflow can be run manually to prepare a review branch. Each
+organization separately manages whether and how to bring updates into its own
+repository. Publishing Pages does not trigger a Website transfer.
 
 ### Existing starting points
 
 - Pages registers projects in
   [`.makeprojects`](https://github.com/Open-Coding-Society/pages/blob/main/_projects/.makeprojects).
   Its comma-separated `website` tags select the extra projects in the local
-  Website preview. Business and Education project assignments remain undecided;
-  staging and workflows do not yet consume kit tags.
+  Website preview and, together with `dev`, the Website trial source set.
+  Business and Education project assignments remain undecided.
   Its [Makefile](https://github.com/Open-Coding-Society/pages/blob/main/Makefile)
   distributes registered projects, converts content, and generates Sass imports
   before the Jekyll build. The
@@ -255,32 +255,20 @@ with the template, so simply adding a remote does not guarantee a normal merge
 or pull; document and validate a compatible update strategy rather than
 assuming one.
 
-### Asynchronous derivative updates
+### Manual Website updates
 
-The proposed workflow runs **per Pages update**, not on a weekly schedule:
+When Pages is stable, run **Prepare Website transfer** manually from Pages
+Actions. It builds the selected source snapshot and, if it changed, pushes a
+Website review branch. Open and review a pull request before merging. It does
+not copy the Pages commit history, run on every Pages publication, or modify
+organization repositories. The
+[system README](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/ocs-in-a-kit/README.md)
+has the complete procedure and managed-file deletion policy.
 
-1. A merge to the Pages development branch triggers an asynchronous action,
-   independent of site deployment. Record the exact source revision.
-2. Select affected derivatives using their feature and dependency inventory;
-   when impact is uncertain, rebuild all potentially affected variants. For
-   each, construct a clean source tree and use Jekyll to build its site.
-3. Check source and output for excluded or sensitive material and run the
-   variant's tests. Automated scrubbing is not a guarantee and does not
-   replace review of what is published.
-4. If checks pass and the output changed, commit the update to the appropriate
-   derivative repository. If there is no change, record a no-op instead of
-   creating an empty commit. Organization repositories are not modified.
-5. Report results per derivative, including source revision and failures.
-   Allow safe retries, isolate failures, and prevent an older concurrent run
-   from replacing a newer update. A derivative's own workflow can build and
-   deploy it after the commit.
-
-Use narrowly scoped repository permissions and retain a way to roll back.
-Organization owners handle their own upstream updates separately from the
-managed derivative repositories. Repeated clean builds should produce equivalent
-outputs, subject to documented build inputs and timestamps. Backend repositories
-need their own trigger and versioning strategy; a Pages action alone does not
-synchronize Flask or Spring.
+Website's own workflow can build and deploy after a merge. Business and
+Education still need their own construction and update procedures. Backend
+repositories also need their own versioning strategy; the Website transfer
+does not synchronize Flask or Spring.
 
 ## Business SEO and launch criteria
 
@@ -399,8 +387,8 @@ the existing Portfolio home or an assertion that those pages already exist.
    custom-domain and GitHub Pages subpath examples.
 4. Define Education's scrub and selection policy, then validate the selected
    classroom and communication flows. Feed fixes back into Pages.
-5. Implement and test per-update asynchronous derivative construction and
-   commits. Decide how the profiles relate to the student kit's
+5. Develop and test manual derivative construction and review workflows.
+   Decide how the profiles relate to the student kit's
    installer, backend feature catalog, release pins, and runtime switches.
    Establish permissions, conflict handling, upgrade tests, and rollback before
    enabling updates to existing repositories.

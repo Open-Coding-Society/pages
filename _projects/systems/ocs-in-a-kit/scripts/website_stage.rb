@@ -2,77 +2,90 @@
 # frozen_string_literal: true
 
 require "fileutils"
+require "json"
 require "open3"
+require "yaml"
 
 ROOT = File.expand_path("../../../..", __dir__)
-SOURCES = %w[
-  LICENSE
-  _includes/runners
-  _sass/open-coding
-  assets/js/GameEnginev1
-  assets/js/GameEnginev1.1
-  assets/js/pages/runners
-  assets/js/vendor/acorn.mjs
-  assets/js/vendor/acorn-LICENSE
-  assets/js/vendor/README.md
-  _projects/games/gamify
-  _projects/systems/gamebuilder
-  _projects/systems/ui-builder
+REGISTRY = "_projects/.makeprojects"
+KIT = "_projects/systems/ocs-in-a-kit"
+COMMON = %w[
+  .gitignore .hintrc 404.html Gemfile Gemfile_Patch.rb LICENSE Makefile
+  requirements.txt _data _includes _layouts _sass _themes assets images scripts
+  _projects/_template
 ].freeze
-ABOUT = "_projects/lessons/about/examples/about.md"
-ABOUT_INCLUDE = "_projects/lessons/about/_includes/about-example.html"
-ABOUT_DISTRIBUTION = "_projects/lessons/about/distribution.json"
-INDEX = "_projects/systems/ocs-in-a-kit/website/index.md"
+MANIFEST = ".website-managed-files.json"
 
 def fail_with(message)
   warn "Website staging: #{message}"
   exit 1
 end
 
-fail_with("usage: ruby _projects/systems/ocs-in-a-kit/scripts/website_stage.rb NEW_DIRECTORY") unless ARGV.length == 1
+fail_with("usage: ruby #{__FILE__} NEW_DIRECTORY") unless ARGV.length == 1
 destination = File.expand_path(ARGV.first)
 fail_with("destination already exists: #{destination}") if File.exist?(destination) || File.symlink?(destination)
 parent = File.dirname(destination)
 fail_with("destination parent does not exist: #{parent}") unless File.directory?(parent)
-resolved_parent = File.realpath(parent)
-resolved_destination = File.join(resolved_parent, File.basename(destination))
-fail_with("destination must be outside the Pages checkout") if resolved_destination == ROOT || resolved_destination.start_with?("#{ROOT}/")
+destination = File.join(File.realpath(parent), File.basename(destination))
+fail_with("destination must be outside the Pages checkout") if destination == ROOT || destination.start_with?("#{ROOT}/")
 
-files, errors, status = Open3.capture3("git", "-C", ROOT, "ls-files", "-z", "--", *SOURCES)
+registry = File.readlines(File.join(ROOT, REGISTRY), chomp: true)
+projects = registry.filter_map do |line|
+  next if line.strip.empty? || line.lstrip.start_with?("#")
+
+  path, tags = line.split(":", 2)
+  path if (tags.to_s.split(",") & %w[dev website]).any?
+end
+projects << "systems/ocs-in-a-kit"
+projects.uniq!
+sources = COMMON + projects.map { |project| "_projects/#{project}" }
+sources.concat(Dir.glob(File.join(ROOT, "_projects/*/_includes")).map { |path| path.delete_prefix("#{ROOT}/") })
+files, errors, status = Open3.capture3("git", "-C", ROOT, "ls-files", "-z", "--", *sources)
 fail_with("cannot list tracked sources: #{errors.strip}") unless status.success?
-files = files.split("\0").reject do |path|
-  (path.split("/") & %w[test tests]).any? ||
-    (path.start_with?("_projects/systems/gamebuilder/notebooks/") && path.end_with?(".ipynb"))
-end
-missing = SOURCES.reject { |source| files.any? { |file| file == source || file.start_with?("#{source}/") } }
-fail_with("no tracked files for: #{missing.join(', ')}") unless missing.empty?
-files.concat([ABOUT, ABOUT_INCLUDE, ABOUT_DISTRIBUTION, INDEX])
-%w[
-  _projects/games/gamify/images
-  _projects/lessons/about/images
-  _projects/systems/gamebuilder/images
-].each do |directory|
-  images = Dir.glob(File.join(ROOT, directory, "**", "*")).select { |path| File.file?(path) }
-  fail_with("no images in #{directory}") if images.empty?
-  files.concat(images.map { |path| path.delete_prefix("#{ROOT}/") })
-end
-files.uniq!
-files.each do |path|
-  absolute = File.join(ROOT, path)
-  fail_with("source is missing or is a symlink: #{path}") unless File.file?(absolute) && !File.symlink?(absolute)
-end
+files = files.split("\0")
+missing = projects.reject { |project| files.any? { |file| file.start_with?("_projects/#{project}/") } }
+fail_with("no tracked files for projects: #{missing.join(', ')}") unless missing.empty?
 
-Dir.mkdir(resolved_destination)
-files.each do |path|
-  target = case path
-           when ABOUT then "navigation/about.md"
-           when INDEX then "index.md"
-           else path
-           end
-  output = File.join(resolved_destination, target)
+Dir.mkdir(destination)
+managed = []
+copy = lambda do |source, target = source|
+  input = File.join(ROOT, source)
+  fail_with("source is missing or is a symlink: #{source}") unless File.file?(input) && !File.symlink?(input)
+
+  output = File.join(destination, target)
   FileUtils.mkdir_p(File.dirname(output))
-  FileUtils.copy_file(File.join(ROOT, path), output)
+  FileUtils.copy_file(input, output)
+  File.chmod(File.stat(input).mode & 0o777, output)
+  managed << target
 end
+files.each { |file| copy.call(file) }
+%w[
+  website/README.md website/jekyll-gh-pages.yml scripts/website_sync.rb tests/website_sync_test.rb
+].each { |path| copy.call("#{KIT}/#{path}") }
+copy.call("#{KIT}/website/index.md", "index.md")
+copy.call("_projects/lessons/about/examples/about.md", "navigation/about.md")
+copy.call("#{KIT}/website/README.md", "README.md")
+copy.call("#{KIT}/website/jekyll-gh-pages.yml", ".github/workflows/jekyll-gh-pages.yml")
 
-puts "Staged #{files.length} source files in #{resolved_destination}."
-puts "This is an incomplete source bundle, not a buildable or publishable Website preview."
+selected = registry.select do |line|
+  !line.strip.empty? && !line.lstrip.start_with?("#") && projects.include?(line.split(":", 2).first)
+end
+selected << "systems/ocs-in-a-kit" unless selected.any? { |line| line.split(":", 2).first == "systems/ocs-in-a-kit" }
+File.write(File.join(destination, REGISTRY), "# Website trial projects\n#{selected.join("\n")}\n")
+managed << REGISTRY
+
+config = YAML.safe_load_file(File.join(ROOT, "_config.yml"))
+config["github_repo"] = "website"
+config["baseurl"] = "/website"
+navigation = %w[index.md navigation/projects/topics/topics.md navigation/about.md]
+config.fetch("minima")["nav_pages"] = navigation
+File.write(File.join(destination, "_config.yml"), YAML.dump(config))
+managed << "_config.yml"
+preview_config = "#{KIT}/website/_config.preview.yml"
+File.write(File.join(destination, preview_config), YAML.dump("website_preview" => false, "minima" => { "nav_pages" => navigation }))
+managed << preview_config
+managed << MANIFEST
+File.write(File.join(destination, MANIFEST), JSON.pretty_generate(managed.uniq.sort) + "\n")
+
+puts "Staged #{managed.uniq.length} files in #{destination}."
+puts "The staged site must be built and reviewed before it is published."

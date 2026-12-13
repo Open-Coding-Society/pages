@@ -1,0 +1,59 @@
+name: Build and deploy Website
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.1'
+          bundler-cache: true
+      - name: Install Python dependencies
+        run: |
+          python -m venv venv
+          venv/bin/pip install -r requirements.txt
+      - name: Build registered projects
+        run: |
+          make generate-makefiles
+          make build-registered-projects
+      - name: Build and check Website
+        run: |
+          bundle exec jekyll build
+          test -f _site/index.html
+          test -f _site/about/index.html
+          test -f _site/topics/index.html
+          test -f _site/ui-builder/index.html
+          test -f _site/gamebuilder/v2/index.html
+          test -f _site/assets/js/projects/messages/messages-model.js
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

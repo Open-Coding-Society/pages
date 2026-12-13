@@ -15,12 +15,12 @@ system project. The [Capstone catalog]({{ '/systems/capstone/architecture/' | re
 describes the student project separately; it is not the source of the kit's
 construction tools.
 
-The construction approach is a **proposal**, not an implemented pipeline.
-The Website planning script prints a read-only list of candidates and open
-work. An initial staging script copies selected sources locally, but does not
-produce a buildable site or update a repository. `make website` instead provides
-a local Pages-based preview with the Website home and About example; it retains
-Pages content and backend integrations and does not construct the derivative.
+The Website staging script assembles a broad source trial using shared Pages
+files and the `dev` and `website` projects. A manual workflow builds it and
+pushes a Website review branch. It preserves Website-only files and removes
+only previously managed files absent from the new transfer. The Website trial
+still needs pruning and backend review; Business and Education construction
+remain proposals. `make website` in Pages is a separate local preview.
 
 ## Proposed products
 
@@ -53,8 +53,8 @@ Pages is the development source for the shared derivatives. The proposed
 constructor would produce a maintainable source tree, not just Jekyll's
 `_site/` output. An organization-owned repository is separate: the
 organization controls its content and decides whether and how to adopt updates.
-The proposed derivative repositories, constructors, update workflow, and
-reconciliation state are not yet implemented.
+Business and Education constructors and automatic reconciliation are not yet
+implemented.
 
 ## Current sources and guides
 
