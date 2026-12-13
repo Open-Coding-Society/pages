@@ -50,3 +50,10 @@ test('plain text steps show their text, not the built-in String bold method', ()
   assert.equal(trial._renderStep('Open Terminal.'), 'Open Terminal.');
   assert.match(trial._renderStep({ bold: 'Press Cmd' }), /<strong[^>]*>Press Cmd</);
 });
+
+test('the station panel is styled from cs-pathway SASS, not an inline style block', () => {
+  const sass = (name) => readFileSync(new URL(`../_projects/games/cs-pathway/sass/${name}`, import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /<style[\s>]/);
+  assert.match(sass('main.scss'), /^@import "station-verification";$/m);
+  for (const name of ['svt-overlay', 'svt-check-detail', 'svt-hidden']) assert.match(sass('station-verification.scss'), new RegExp(`\\.${name}\\b`));
+});
