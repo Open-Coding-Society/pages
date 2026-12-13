@@ -50,7 +50,7 @@ permalink: /gamebuilder/v1/
 
 <main class="ocs__gamebuilder-system">
 <header class="ocs__gamebuilder-header">
-  {% include projects/cs-pathway/cs-pathway-menu.html %}
+  {% include projects/gamebuilder/gamebuilder-menu.html %}
   <div class="ocs__gamebuilder-header-actions">
     <a href="{{ '/gamebuilder/v2/' | relative_url }}" aria-label="Open the GameBuilder v2 workbench" title="Open the GameBuilder v2 workbench">Workbench</a>
     <a href="{{ '/gamebuilder/doc' | relative_url }}" target="_blank" rel="noopener noreferrer" aria-label="GameBuilder documentation" title="GameBuilder documentation">📜</a>

@@ -23,6 +23,10 @@ the backend routes and the tests.
   members edit together, and published pages show at `/ui-builder/view/?page=<address>` and in
   `/ui-builder/gallery/`.
 
+Sites without Courses or Messages can also set `courses_enabled: false` and
+`messages_enabled: false`. Their blocks and incompatible templates are hidden; existing
+pages retain the block data and display an unavailable notice instead of loading them.
+
 ## Try it
 
 1. Run Spring (`./mvnw spring-boot:run`, ports 8585 and 8589) with the local cookie settings in

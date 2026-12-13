@@ -33,8 +33,15 @@ class WebsiteStageTest < Minitest::Test
       assert File.file?(File.join(destination, "_projects/systems/ui-builder/data/ui_builder_school.yml"))
       assert File.file?(File.join(destination, "_projects/systems/gamebuilder/index.md"))
       assert File.file?(File.join(destination, "_projects/systems/gamebuilder/distribution.json"))
-      assert File.file?(File.join(destination, "_projects/systems/ocs-in-a-kit/website/README.md"))
-      assert File.file?(File.join(destination, "_projects/systems/ocs-in-a-kit/scripts/website_sync.rb"))
+      assert File.file?(File.join(destination, "_projects/systems/gamebuilder/_includes/gamebuilder-menu.html"))
+      %w[onboarding class_manage grades events blogs calls profile help-desk ocs-in-a-kit courses messages].each do |project|
+        refute Dir.exist?(File.join(destination, "_projects/systems", project)), project
+      end
+      %w[login microblog topics].each do |project|
+        assert Dir.exist?(File.join(destination, "_projects/systems", project)), project
+      end
+      refute Dir.exist?(File.join(destination, "_projects/games/cs-pathway"))
+      refute Dir.exist?(File.join(destination, "_projects/games/racing-game"))
       assert File.file?(File.join(destination, "_projects/systems/gamebuilder/images/bg/desert.png"))
       templates = JSON.parse(File.read(File.join(destination, "_projects/systems/gamebuilder/js/game-templates.json")))
       templates.each do |template|
@@ -52,15 +59,34 @@ class WebsiteStageTest < Minitest::Test
       assert File.file?(File.join(destination, "_projects/games/gamify/index.ipynb"))
       assert File.file?(File.join(destination, "assets/js/GameEnginev1.1/essentials/Player.js"))
       assert File.file?(File.join(destination, "assets/js/vendor/acorn-LICENSE"))
+      sass = File.read(File.join(destination, "_sass/open-coding/_main.scss"))
+      assert_includes sass, '@import "blogs";'
+      refute_includes sass, '@import "announcement-calendar";'
+      refute_includes sass, '@import "projects/grades/submissions";'
+      assert_includes sass, '@import "projects/microblog/microblog";'
       refute File.exist?(File.join(destination, "_posts"))
       config = YAML.safe_load_file(File.join(destination, "_config.yml"))
       assert_equal %w[index.md navigation/projects/topics/topics.md navigation/about.md], config.fetch("minima").fetch("nav_pages")
-      preview = YAML.safe_load_file(File.join(destination, "_projects/systems/ocs-in-a-kit/website/_config.preview.yml"))
-      assert_equal false, preview.fetch("website_preview")
-      assert_equal config.fetch("minima").fetch("nav_pages"), preview.fetch("minima").fetch("nav_pages")
+      assert_equal false, config["courses_enabled"]
+      assert_equal false, config["messages_enabled"]
+      assert_equal false, config["spring"]
+      assert_equal false, config["profile_enabled"]
+      projects = File.readlines(File.join(destination, "_projects/.makeprojects"), chomp: true)
+                     .reject { |line| line.empty? || line.start_with?("#") }.map { |line| line.split(":").first }
+      assert_equal %w[games/gamify lessons/about systems/login systems/microblog systems/topics systems/gamebuilder systems/ui-builder], projects
       managed = JSON.parse(File.read(File.join(destination, ".website-managed-files.json")))
       %w[README.md index.md _config.yml _projects/.makeprojects .github/workflows/jekyll-gh-pages.yml
          .website-managed-files.json navigation/about.md].each { |path| assert_includes managed, path }
+      refute managed.any? { |path| path.start_with?("_projects/systems/onboarding/") }
+      assert_includes managed, "_layouts/projects/courses/reader-redirect.html"
+      assert_includes managed, "_includes/blog-catalog.html"
+      assert_equal File.read(File.join(ROOT, "_projects/systems/blogs/layouts/post.html")),
+                   File.read(File.join(destination, "_layouts/post.html"))
+      assert_includes managed, "_layouts/post.html"
+      %w[lesson-completion.js lesson-completion-bigsix.js].each do |file|
+        assert_includes managed, "assets/js/#{file}"
+        assert File.file?(File.join(destination, "assets/js", file))
+      end
     end
   end
 

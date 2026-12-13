@@ -15,18 +15,19 @@ system project. The [Capstone catalog]({{ '/systems/capstone/architecture/' | re
 describes the student project separately; it is not the source of the kit's
 construction tools.
 
-The Website staging script assembles a broad source trial using shared Pages
-files and the `dev` and `website` projects. A manual workflow builds it and
+The Website staging script assembles a source trial using shared Pages files
+and only `website`-tagged projects. A manual workflow builds it and
 pushes a Website review branch. It preserves Website-only files and removes
-only previously managed files absent from the new transfer. The Website trial
-still needs pruning and backend review; Business and Education construction
-remain proposals. `make website` in Pages is a separate local preview.
+only previously managed files absent from the new transfer. Courses, Messages
+and CS Pathway are excluded; their UI Builder blocks are unavailable. Shared
+files and backends still need review. Business and Education construction remain
+proposals. `make website` in Pages is a separate local preview.
 
 ## Proposed products
 
 | Product | Intended use | Intended backend |
 | --- | --- | --- |
-| Website | A static site for an individual or organization | None |
+| Website | A site for an individual or organization | Flask |
 | Business | An organization's application | Flask, with Spring where explicitly needed |
 | Education | A school or learning community | Flask and Spring, subject to deployment choices |
 

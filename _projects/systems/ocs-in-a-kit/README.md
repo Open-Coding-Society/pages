@@ -146,8 +146,8 @@ construction rules.
 
 Each run transfers the selected source **snapshot** at the chosen revision,
 including accumulated net changes since the last transfer. It does not copy
-individual Pages commits or Git history. The `dev` and `website` project sets
-and shared source directories determine what is supplied.
+individual Pages commits or Git history. Only `website`-tagged projects and
+the shared source directories determine what is supplied.
 
 The transfer overwrites matching files and removes only files recorded in the
 previous `.website-managed-files.json` that are no longer supplied. Other
@@ -192,10 +192,10 @@ replace the Pages home for this preview; `make dev` retains the normal Pages hom
 use the existing dev watchers, and `make stop` stops the server.
 
 This is a Pages-based preview, not the isolated Website derivative: other Pages
-content and backend integrations remain present. The staging script uses the
-`dev` and `website` tags for its project set, but does not use tags to prune
-shared assets or dependencies. Business and Education assignments are
-undecided. The preview does not update GitHub.
+content and backend integrations remain present. Website uses `spring: false`, disables course and Messages navigation and the UI
+Builder's corresponding blocks, including on existing pages; their saved data is
+retained. UI Builder pages save locally or export as files rather than publishing
+through Spring. The preview does not update GitHub.
 
 ## Website source staging
 
@@ -207,14 +207,17 @@ ruby _projects/systems/ocs-in-a-kit/scripts/website_stage.rb /tmp/ocs-website-so
 ```
 
 The script refuses an existing destination. It copies tracked shared source
-directories and the `dev` and `website` projects, plus OCS-in-a-Kit for the
-local preview. It supplies Website's home, About example, config, README and
+directories and only the projects explicitly tagged `website`. It does not
+include Courses, Messages, CS Pathway, or the OCS-in-a-Kit preview helper. It
+supplies Website's home, About example, config, README and
 deployment workflow; it does not copy root posts or notebooks, contact GitHub,
 or change the Website repository. It records transferred paths in
-`.website-managed-files.json`.
+`.website-managed-files.json`. GameBuilder's documentation catalog and Topics'
+legacy redirects use a few shared Blogs and Courses source files, copied as
+individual managed files without transferring those projects.
 
-The result is a broad trial, not an isolated or backend-free product. Build and
-review it before publication, including the personal About text and photos.
+The shared directories are not yet pruned. Website uses Flask, not Spring. Build and
+review the result before publication, including the personal About text and photos.
 
 ## Website plan
 

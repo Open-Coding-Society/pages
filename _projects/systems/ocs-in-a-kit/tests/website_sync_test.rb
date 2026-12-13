@@ -22,13 +22,19 @@ class WebsiteSyncTest < Minitest::Test
       write(source, WebsiteSync::MANIFEST, JSON.generate(["index.md", WebsiteSync::MANIFEST]))
       write(target, "index.md", "old")
       write(target, "removed.md", "old")
+      write(target, "_projects/systems/courses/index.md", "old")
+      write(target, "_projects/games/cs-pathway/index.md", "old")
+      write(target, "_projects/systems/courses/personal.md", "keep")
       write(target, "personal.md", "keep")
-      write(target, WebsiteSync::MANIFEST, JSON.generate(["index.md", "removed.md", WebsiteSync::MANIFEST]))
+      write(target, WebsiteSync::MANIFEST, JSON.generate(["index.md", "removed.md", "_projects/systems/courses/index.md", "_projects/games/cs-pathway/index.md", WebsiteSync::MANIFEST]))
 
       WebsiteSync.run(source, target)
 
       assert_equal "new", File.read(File.join(target, "index.md"))
       refute File.exist?(File.join(target, "removed.md"))
+      refute File.exist?(File.join(target, "_projects/systems/courses/index.md"))
+      refute File.exist?(File.join(target, "_projects/games/cs-pathway/index.md"))
+      assert_equal "keep", File.read(File.join(target, "_projects/systems/courses/personal.md"))
       assert_equal "keep", File.read(File.join(target, "personal.md"))
     end
   end

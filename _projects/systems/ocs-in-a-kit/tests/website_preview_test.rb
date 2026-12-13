@@ -55,13 +55,17 @@ class WebsitePreviewTest < Minitest::Test
 
   def build(source, preview)
     minima = YAML.safe_load_file(File.join(ROOT, "_config.yml")).fetch("minima")
+    settings = {}
     if preview
-      minima = minima.merge(YAML.safe_load_file(File.join(ROOT, "_projects/systems/ocs-in-a-kit/website/_config.preview.yml")).fetch("minima"))
+      settings = YAML.safe_load_file(File.join(ROOT, "_projects/systems/ocs-in-a-kit/website/_config.preview.yml"))
+      minima = minima.merge(settings.fetch("minima"))
     end
     config = Jekyll.configuration(
       "config" => [], "source" => source, "destination" => File.join(source, "_site"),
       "plugins" => [], "incremental" => true, "quiet" => true, "website_preview" => preview,
-      "minima" => minima, "baseurl" => "/preview"
+      "minima" => minima, "baseurl" => "/preview", "spring" => settings["spring"],
+      "courses_enabled" => settings["courses_enabled"], "messages_enabled" => settings["messages_enabled"],
+      "profile_enabled" => settings["profile_enabled"]
     )
     Dir.chdir(source) { Jekyll::Site.new(config).process }
   end
@@ -79,6 +83,9 @@ class WebsitePreviewTest < Minitest::Test
       assert_equal ["/preview/", "/preview/topics/", "/preview/about/", "/preview/login"],
                    page.css(".trigger > a").map { |link| link["href"] }
       assert_equal ["GameBuilder", "UI Builder"], page.css("main .ocs__nav-card strong").map { |card| card.text.strip }
+      refute_includes home, "/assets/js/course-entry.js"
+      refute_includes home, "/assets/js/api/dm-notifications.js"
+      assert_includes home, "profileEnabled: false"
       assert_equal ["/preview/gamebuilder/v2/", "/preview/ui-builder/"],
                    page.css("main .ocs__nav-card").map { |card| card["href"] }
       assert_includes File.read(File.join(source, "_site/about/index.html")), "As a conversation Starter"
@@ -98,6 +105,37 @@ class WebsitePreviewTest < Minitest::Test
       build(source, true)
       page = Nokogiri::HTML(File.read(File.join(source, "_site/index.html")))
       assert_equal ["Index", "About", "Login"], page.css(".trigger > a").map { |link| link.text.strip }
+    end
+  end
+
+  def test_flask_only_lessons_do_not_load_course_or_spring_features
+    with_site do |source|
+      FileUtils.cp(File.join(ROOT, "_projects/systems/blogs/layouts/post.html"),
+                   File.join(source, "_layouts/post.html"))
+      FileUtils.cp(File.join(ROOT, "_includes/reading_time.html"),
+                   File.join(source, "_includes/reading_time.html"))
+      File.write(File.join(source, "lesson.md"), <<~PAGE)
+        ---
+        layout: post
+        title: Lesson
+        permalink: /lesson/
+        courses: { csse: { week: 1 } }
+        assignment: true
+        chat: true
+        show_reading_time: false
+        ---
+        Lesson content
+      PAGE
+
+      build(source, true)
+      lesson = File.read(File.join(source, "_site/lesson/index.html"))
+      assert_includes lesson, "Lesson content"
+      refute_includes lesson, "Submit Assignment"
+      refute_includes lesson, "data-add-doc-to-calendar"
+
+      File.write(File.join(source, "lesson.md"), "---\nlayout: post\ntitle: Lesson\npermalink: /lesson/\n---\nLesson content\n")
+      build(source, false)
+      assert_includes File.read(File.join(source, "_site/lesson/index.html")), "data-add-doc-to-calendar"
     end
   end
 
@@ -155,12 +193,26 @@ class WebsitePreviewTest < Minitest::Test
   def test_website_command_uses_the_registry_selection
     Dir.mktmpdir("website-tags-") do |directory|
       registry = File.join(directory, "projects")
-      File.write(registry, "games/selected:dev,website\ngames/not-selected:dev\n")
+      File.write(registry, "games/selected:dev,website\ngames/not-selected:dev\nsystems/ocs-in-a-kit\n")
       output, status = Open3.capture2e("make", "-s", "website", "MAKE=echo", "PROJECT_FILE=#{registry}", chdir: ROOT)
       assert status.success?, output
       assert_includes output, "games/selected"
       refute_includes output, "games/not-selected"
       assert_includes output, "systems/ocs-in-a-kit"
+    end
+
+  end
+
+  def test_website_command_uses_site_configuration_without_the_preview_helper
+    Dir.mktmpdir("website-tags-") do |directory|
+      registry = File.join(directory, "projects")
+      File.write(registry, "games/selected:website\n")
+      output, status = Open3.capture2e("make", "-s", "website", "MAKE=echo", "PROJECT_FILE=#{registry}", chdir: ROOT)
+      assert status.success?, output
+      assert_includes output, "games/selected"
+      refute_includes output, "systems/ocs-in-a-kit"
+      assert_includes output, 'JEKYLL_CONFIG=_config.yml'
+      refute_includes output, "_config.preview.yml"
     end
   end
 

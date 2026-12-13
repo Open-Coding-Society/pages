@@ -99,7 +99,8 @@ repository. Publishing Pages does not trigger a Website transfer.
 - Pages registers projects in
   [`.makeprojects`](https://github.com/Open-Coding-Society/pages/blob/main/_projects/.makeprojects).
   Its comma-separated `website` tags select the extra projects in the local
-  Website preview and, together with `dev`, the Website trial source set.
+  Website preview and the Website trial source set; `dev` alone does not include
+  a project in the transfer.
   Business and Education project assignments remain undecided.
   Its [Makefile](https://github.com/Open-Coding-Society/pages/blob/main/Makefile)
   distributes registered projects, converts content, and generates Sass imports

@@ -459,8 +459,13 @@ watch-rebuild:
 
 # Development mode: incremental project build, then converts files on save.
 # Runs in background - use 'make stop' to stop, 'tail -f /tmp/jekyll4500.log' to view logs
-WEBSITE_PREVIEW_PROJECTS := $(sort $(WEBSITE_PROJECTS) systems/ocs-in-a-kit)
+WEBSITE_PREVIEW_HELPER := $(filter systems/ocs-in-a-kit,$(ALL_PROJECTS))
+WEBSITE_PREVIEW_PROJECTS := $(sort $(WEBSITE_PROJECTS) $(WEBSITE_PREVIEW_HELPER))
+ifneq ($(WEBSITE_PREVIEW_HELPER),)
 WEBSITE_CONFIG := _config.yml,_projects/systems/ocs-in-a-kit/website/_config.preview.yml
+else
+WEBSITE_CONFIG := _config.yml
+endif
 
 website:
 	@$(MAKE) dev $(WEBSITE_PREVIEW_PROJECTS) ORIGINAL_GOALS="dev $(WEBSITE_PREVIEW_PROJECTS)" JEKYLL_CONFIG="$(WEBSITE_CONFIG)"

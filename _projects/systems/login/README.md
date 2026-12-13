@@ -30,10 +30,9 @@ In dual login, Flask's step must work. If only Spring's step fails, sign-up and 
 still work in Flask, and the login page warns that DMs, calendar and announcements
 won't; at sign-in it also offers Continue anyway.
 
-On `/login`, `/logout` and in the navbar, the setting decides whether sign-up,
+On `/login`, `/signup`, `/guestlogin`, `/logout` and in the navbar, the setting decides whether sign-up,
 sign-in and logout use Spring, and whether the navbar checks the Spring sign-in and
-loads the student's theme from Spring. `/signup` and `/guestlogin` don't read it yet,
-so they call Spring even with `spring: false`. Outside this system it covers Profile,
+loads the student's theme from Spring. Outside this system it covers Profile,
 the navbar's DM bell (its unread count), the Courses calendar card, the UI Builder,
 chats embedded with Messages' `conversation-embed.js`, and the site's analytics tracker
 (`assets/js/ocs-analytics-tracker.js`), which `_includes/head-custom.html` leaves out

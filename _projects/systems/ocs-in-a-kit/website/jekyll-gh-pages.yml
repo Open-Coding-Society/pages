@@ -39,7 +39,9 @@ jobs:
           test -f _site/topics/index.html
           test -f _site/ui-builder/index.html
           test -f _site/gamebuilder/v2/index.html
-          test -f _site/assets/js/projects/messages/messages-model.js
+          test -f _site/assets/js/projects/ui-builder/registry.js
+          test -f _site/assets/js/projects/gamebuilder/tutorial-steps.mjs
+          ! grep -Eq '^(systems/(courses|messages)|games/cs-pathway)(:|$)' _projects/.makeprojects
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

@@ -15,6 +15,12 @@ COMMON = %w[
   _projects/_template
 ].freeze
 MANIFEST = ".website-managed-files.json"
+OPTIONAL_SASS_IMPORTS = {
+  "systems/blogs" => %w[lesson-player],
+  "systems/courses" => %w[announcement-calendar timeline],
+  "systems/grades" => %w[projects/grades/submissions projects/grades/analytics-dashboard projects/grades/view-grades projects/grades/retrospective],
+  "systems/profile" => %w[projects/profile/profile-gist-connection]
+}.freeze
 
 def fail_with(message)
   warn "Website staging: #{message}"
@@ -34,9 +40,8 @@ projects = registry.filter_map do |line|
   next if line.strip.empty? || line.lstrip.start_with?("#")
 
   path, tags = line.split(":", 2)
-  path if (tags.to_s.split(",") & %w[dev website]).any?
+  path if tags.to_s.split(",").include?("website")
 end
-projects << "systems/ocs-in-a-kit"
 projects.uniq!
 sources = COMMON + projects.map { |project| "_projects/#{project}" }
 sources.concat(Dir.glob(File.join(ROOT, "_projects/*/_includes")).map { |path| path.delete_prefix("#{ROOT}/") })
@@ -59,9 +64,29 @@ copy = lambda do |source, target = source|
   managed << target
 end
 files.each { |file| copy.call(file) }
-%w[
-  website/README.md website/jekyll-gh-pages.yml scripts/website_sync.rb tests/website_sync_test.rb
-].each { |path| copy.call("#{KIT}/#{path}") }
+{
+  "_projects/systems/blogs/layouts/blogs.html" => "_layouts/blogs.html",
+  "_projects/systems/blogs/layouts/post.html" => "_layouts/post.html",
+  "_projects/systems/blogs/_includes/blog-catalog.html" => "_includes/blog-catalog.html",
+  "_projects/systems/blogs/_includes/post_list_image_card.html" => "_includes/post_list_image_card.html",
+  "_projects/systems/blogs/js/post-search.js" => "assets/js/blogs/post-search.js",
+  "_projects/systems/blogs/js/lesson-completion.js" => "assets/js/lesson-completion.js",
+  "_projects/systems/blogs/js/lesson-completion-bigsix.js" => "assets/js/lesson-completion-bigsix.js",
+  "_projects/systems/blogs/sass/blogs.scss" => "_sass/open-coding/blogs.scss",
+  "_projects/systems/courses/reader/redirect.html" => "_layouts/projects/courses/reader-redirect.html"
+}.each { |source, target| copy.call(source, target) }
+sass_path = File.join(destination, "_sass/open-coding/_main.scss")
+sass = File.read(sass_path)
+OPTIONAL_SASS_IMPORTS.each do |project, imports|
+  next if projects.include?(project)
+
+  imports.each do |import|
+    line = %(@import "#{import}";\n)
+    fail_with("expected one Sass import for #{project}: #{import}") unless sass.scan(line).length == 1
+    sass = sass.sub(line, "")
+  end
+end
+File.write(sass_path, sass)
 copy.call("#{KIT}/website/index.md", "index.md")
 copy.call("_projects/lessons/about/examples/about.md", "navigation/about.md")
 copy.call("#{KIT}/website/README.md", "README.md")
@@ -70,20 +95,20 @@ copy.call("#{KIT}/website/jekyll-gh-pages.yml", ".github/workflows/jekyll-gh-pag
 selected = registry.select do |line|
   !line.strip.empty? && !line.lstrip.start_with?("#") && projects.include?(line.split(":", 2).first)
 end
-selected << "systems/ocs-in-a-kit" unless selected.any? { |line| line.split(":", 2).first == "systems/ocs-in-a-kit" }
 File.write(File.join(destination, REGISTRY), "# Website trial projects\n#{selected.join("\n")}\n")
 managed << REGISTRY
 
 config = YAML.safe_load_file(File.join(ROOT, "_config.yml"))
 config["github_repo"] = "website"
 config["baseurl"] = "/website"
+config["spring"] = false
+config["courses_enabled"] = false
+config["messages_enabled"] = false
+config["profile_enabled"] = false
 navigation = %w[index.md navigation/projects/topics/topics.md navigation/about.md]
 config.fetch("minima")["nav_pages"] = navigation
 File.write(File.join(destination, "_config.yml"), YAML.dump(config))
 managed << "_config.yml"
-preview_config = "#{KIT}/website/_config.preview.yml"
-File.write(File.join(destination, preview_config), YAML.dump("website_preview" => false, "minima" => { "nav_pages" => navigation }))
-managed << preview_config
 managed << MANIFEST
 File.write(File.join(destination, MANIFEST), JSON.pretty_generate(managed.uniq.sort) + "\n")
 

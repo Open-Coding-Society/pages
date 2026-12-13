@@ -53,11 +53,11 @@ systems/calendar
 systems/class_manage:dev
 systems/onboarding:dev
 systems/profile:dev
-systems/login:dev
-systems/microblog:dev
+systems/login:dev,website
+systems/microblog:dev,website
 systems/grades:dev
 systems/blogs:dev
-systems/topics:dev
+systems/topics:dev,website
 systems/capstone
 systems/events:dev
 systems/courses:dev

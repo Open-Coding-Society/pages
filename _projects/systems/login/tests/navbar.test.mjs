@@ -48,7 +48,7 @@ function fakePage() {
 // browser's localStorage already holds, and `classes` is Flask's list of the student's classes.
 // Everything printed to the console while the navbar starts is kept in `printed`: the navbar's
 // own logs, and those of the session it was given, which runs outside the vm.
-async function startNavbar({ session, spring = null, preferences, saved = {}, classes = [] }) {
+async function startNavbar({ session, spring = null, preferences, saved = {}, classes = [], courseEnabled = true, profileEnabled = true }) {
   const page = fakePage();
   const theme = { applied: [], resets: 0, applyPreferences(prefs) { this.applied.push(prefs); }, resetPreferences() { this.resets += 1; } };
   const window = { location: { href: 'https://site.test/preview/' }, SitePreferences: theme };
@@ -74,7 +74,8 @@ async function startNavbar({ session, spring = null, preferences, saved = {}, cl
     context.startNavbarLogin({
       session, spring, baseurl: '/preview', pythonURI: 'http://flask.test', fetchOptions: {},
       addLoginReturn: (...args) => returns.push(args), FormatConverter,
-      courseEntry: { savedCourse: () => null, selectEntryCourse: (classes, saved, fallback) => fallback, courseEntryUrl: (base, course) => `${base}/navigation/courses/${course}/` },
+      courseEntry: courseEnabled ? { savedCourse: () => null, selectEntryCourse: (classes, saved, fallback) => fallback, courseEntryUrl: (base, course) => `${base}/navigation/courses/${course}/` } : null,
+      profileEnabled,
     });
     for (const listener of page.listeners.DOMContentLoaded) listener();
     await new Promise((resolve) => setTimeout(resolve));
@@ -98,6 +99,14 @@ test('a Flask-only navbar shows the account menu and never asks Spring', async (
   assert.deepEqual(menu.added, []);
   assert.deepEqual(flask.calls, ['GET /api/id']);
   assert.deepEqual(fetched.map(({ url }) => url), ['http://flask.test/api/user/class']);
+});
+
+test('a site without Courses or Profile avoids their navigation and enrollment request', async () => {
+  const flask = fakeBackend({ 'GET /api/id': ada });
+  const { loginArea, fetched } = await startNavbar({ session: new FlaskSession({ flask }), courseEnabled: false, profileEnabled: false });
+  assert.doesNotMatch(loginArea.innerHTML, /\/profile/);
+  assert.match(loginArea.innerHTML, /\/logout/);
+  assert.deepEqual(fetched, []);
 });
 
 // The navbar runs on every page, so anything it prints shows in the console of every page a student
