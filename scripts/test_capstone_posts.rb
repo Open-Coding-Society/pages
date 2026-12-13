@@ -162,11 +162,19 @@ class CapstonePostsTest < Minitest::Test
   end
 
   def test_ocs_kit_guide_links_work_under_a_baseurl
-    site = build_site("/preview")
-    page = render(site, "_projects/systems/capstone/posts/OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md")
+    ["", "/preview"].each do |baseurl|
+      page = render(build_site(baseurl), "_projects/systems/capstone/posts/OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md")
+      assert page.at_css(%(#business-comparison a[href="#{baseurl}/capstone/ocs-in-a-kit/business-path/"]))
+      assert page.at_css(%(#how-its-built a[href="#{baseurl}/systems/ocs-in-a-kit/architecture/"]))
+      assert page.at_css(%(#how-its-built a[href="#{baseurl}/capstone/ocs-in-a-kit/construction/"]))
+      assert page.at_css(%(#install a[href="#{baseurl}/capstone/ocs-in-a-kit/construction/#organization-setup-and-seo"]))
+      assert page.at_css('#future a[href="https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/ocs-in-a-kit/README.md"]')
 
-    assert page.at_css('#business-comparison a[href="/preview/capstone/ocs-in-a-kit/business-path/"]')
-    assert page.at_css('a[href="/preview/capstone/ocs-in-a-kit/construction/"]')
+      assert_includes page.at_css("#who").text, "Selected account features use Flask; Spring is disabled"
+      assert_includes page.at_css("#who").text, "Business uses Flask and Spring"
+      assert_includes page.at_css("#considerations").text, "person opens and reviews a PR"
+      assert_includes page.at_css("#progress").text, "Education remains deferred"
+    end
   end
 
   def test_project_collaboration_renders_chat_calendar_and_public_roles

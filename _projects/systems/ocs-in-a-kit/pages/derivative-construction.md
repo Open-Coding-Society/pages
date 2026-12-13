@@ -36,6 +36,13 @@ maintainable derivative repositories for people and organizations:
 | Business | Organizational application platform for a company or nonprofit | Flask and Spring | Courses and CS Pathway |
 | Education | Proposed instructional platform for a school or learning community | To be decided; Pages uses Flask and Spring | Selection and removal of school-specific material remain to be designed |
 
+Website: [repository](https://github.com/Open-Coding-Society/website) ·
+[published trial](https://open-coding-society.github.io/website/) ·
+[transfer workflow](https://github.com/Open-Coding-Society/pages/actions/workflows/website-transfer.yml).
+Business: [repository](https://github.com/Open-Coding-Society/business) ·
+[published trial](https://open-coding-society.github.io/business/) ·
+[transfer workflow](https://github.com/Open-Coding-Society/pages/actions/workflows/business-transfer.yml).
+
 Website's UI Builder saves locally or exports rather than publishing through
 Spring. Business enables Profile and Messages, and includes Calendar and Events;
 Calls remain disabled until the site, Spring, and a Galene server are configured.

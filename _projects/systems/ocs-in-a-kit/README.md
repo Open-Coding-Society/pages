@@ -18,6 +18,13 @@ The [architecture](https://pages.opencodingsociety.com/systems/ocs-in-a-kit/arch
 and [business guide](https://pages.opencodingsociety.com/capstone/ocs-in-a-kit/business-path/)
 are also published on the site.
 
+## Derivative links
+
+| Derivative | Repository | Published trial | Transfer |
+| --- | --- | --- | --- |
+| Website | [Source](https://github.com/Open-Coding-Society/website) | [Website](https://open-coding-society.github.io/website/) | [Prepare Website transfer](https://github.com/Open-Coding-Society/pages/actions/workflows/website-transfer.yml) |
+| Business | [Source](https://github.com/Open-Coding-Society/business) | [Business](https://open-coding-society.github.io/business/) | [Prepare Business transfer](https://github.com/Open-Coding-Society/pages/actions/workflows/business-transfer.yml) |
+
 ## Before a transfer
 
 1. Make and review changes in Pages. Commit and push the stable revision to a
@@ -72,9 +79,11 @@ They do not create a PR or update the target's `main`.
    could replace.
 4. Merge the PR under the derivative repository's review and branch-protection
    rules. Then check that repository's **Actions** and deployment status and
-   verify the resulting site. If deployment did not run, inspect its workflow
-   triggers and repository Actions and Pages settings; run it manually only
-   if that workflow supports manual dispatch.
+   verify the resulting [Website](https://open-coding-society.github.io/website/)
+   or [Business](https://open-coding-society.github.io/business/) site. If
+   deployment did not run, inspect its workflow triggers and repository
+   Actions and Pages settings; run it manually only if that workflow supports
+   manual dispatch.
 
 Website's deployment workflow is supplied by Pages; Business's existing
 deployment workflow is maintained in Business and is not transferred. Merging

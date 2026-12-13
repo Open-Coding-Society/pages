@@ -55,8 +55,8 @@ client-facing overview and student appendix, see the
 | Repository | Role |
 | --- | --- |
 | [Open-Coding-Society/pages](https://github.com/Open-Coding-Society/pages) | Primary development source, selection rules, scripts, and transfer workflows |
-| [Open-Coding-Society/website](https://github.com/Open-Coding-Society/website) | Website derivative; Flask, with Spring disabled |
-| [Open-Coding-Society/business](https://github.com/Open-Coding-Society/business) | Business derivative; Flask and Spring, with Courses disabled |
+| [Open-Coding-Society/website](https://github.com/Open-Coding-Society/website) | Website derivative; Flask, with Spring disabled. [Published trial](https://open-coding-society.github.io/website/) · [Transfer](https://github.com/Open-Coding-Society/pages/actions/workflows/website-transfer.yml) |
+| [Open-Coding-Society/business](https://github.com/Open-Coding-Society/business) | Business derivative; Flask and Spring, with Courses disabled. [Published trial](https://open-coding-society.github.io/business/) · [Transfer](https://github.com/Open-Coding-Society/pages/actions/workflows/business-transfer.yml) |
 | Education | Future instructional derivative; no selection or transfer rules yet |
 
 These are shared OCS repositories, not customer-owned sites. An organization
