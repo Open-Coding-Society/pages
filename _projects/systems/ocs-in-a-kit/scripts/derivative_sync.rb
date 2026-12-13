@@ -3,17 +3,20 @@
 require "fileutils"
 require "json"
 
-module WebsiteSync
-  MANIFEST = ".website-managed-files.json"
+module DerivativeSync
+  MANIFESTS = {
+    "website" => ".website-managed-files.json",
+    "business" => ".business-managed-files.json"
+  }.freeze
 
-  def self.paths(root, required:)
-    file = File.join(root, MANIFEST)
+  def self.paths(root, manifest:, required:)
+    file = File.join(root, manifest)
     raise "Managed-file list is a symlink: #{file}" if File.symlink?(file)
     return [] if !required && !File.exist?(file)
 
     entries = JSON.parse(File.read(file))
     unless entries.is_a?(Array) && entries.all? { |path| path.is_a?(String) } && entries.uniq == entries
-      raise "Invalid Website managed-file list in #{file}"
+      raise "Invalid managed-file list in #{file}"
     end
     entries.each do |path|
       parts = path.split("/", -1)
@@ -29,15 +32,16 @@ module WebsiteSync
     entries
   end
 
-  def self.run(source, target)
+  def self.run(source, target, kit:)
+    manifest = MANIFESTS.fetch(kit) { raise "Unknown derivative: #{kit}" }
     source = File.realpath(source)
     target = File.realpath(target)
-    raise "Website target must be a Git checkout" unless File.directory?(File.join(target, ".git"))
+    raise "Derivative target must be a Git checkout" unless File.directory?(File.join(target, ".git"))
     raise "Source and target must be separate" if source == target || source.start_with?("#{target}/") || target.start_with?("#{source}/")
 
-    incoming = paths(source, required: true)
-    raise "Website managed-file list must include itself" unless incoming.include?(MANIFEST)
-    previous = paths(target, required: false)
+    incoming = paths(source, manifest: manifest, required: true)
+    raise "Managed-file list must include itself" unless incoming.include?(manifest)
+    previous = paths(target, manifest: manifest, required: false)
     incoming.each do |path|
       raise "Missing staged file: #{path}" unless File.file?(File.join(source, path))
     end
@@ -66,6 +70,7 @@ module WebsiteSync
 end
 
 if $PROGRAM_NAME == __FILE__
-  abort "Usage: ruby #{__FILE__} STAGED_DIRECTORY WEBSITE_CHECKOUT" unless ARGV.length == 2
-  WebsiteSync.run(*ARGV)
+  abort "Usage: ruby #{__FILE__} website|business STAGED_DIRECTORY TARGET_CHECKOUT" unless ARGV.length == 3
+  kit, source, target = ARGV
+  DerivativeSync.run(source, target, kit: kit)
 end

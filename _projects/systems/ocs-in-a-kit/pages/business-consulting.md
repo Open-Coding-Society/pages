@@ -59,6 +59,8 @@ Student development may be free when approved. The organization pays for its cho
 
 The overview above is intended for the initial conversation. The following details support student planning and can be explored during discussion or clarification. Use the links above to jump to a topic and the return links to resume the overview.
 
+For the technical construction and transfer process, see the [architecture]({{ '/systems/ocs-in-a-kit/architecture/' | relative_url }}) and its [detailed construction guide]({{ '/capstone/ocs-in-a-kit/construction/' | relative_url }}).
+
 ### A. The 16-week project
 
 <!-- markdownlint-disable-next-line MD033 -->

@@ -2,6 +2,7 @@ require "minitest/autorun"
 require "tmpdir"
 require "fileutils"
 require "json"
+require "digest"
 require "jekyll"
 require "nokogiri"
 require "open3"
@@ -87,7 +88,16 @@ class SystemProjectDistributionTest < Minitest::Test
 
     in_workspace do |workspace|
       project = project_copy(workspace, "ocs-in-a-kit")
+      old_path = "_plugins/projects/ocs-in-a-kit/website_preview.rb"
+      old_file = File.join(workspace, old_path)
+      FileUtils.mkdir_p(File.dirname(old_file))
+      File.write(old_file, "old preview plugin")
+      cache = File.join(workspace, ".project-distribution-cache/ocs-in-a-kit.json")
+      FileUtils.mkdir_p(File.dirname(cache))
+      File.write(cache, JSON.generate(old_path => Digest::SHA256.file(old_file).hexdigest))
       command("make", "-f", TEMPLATE, "-C", project, "assets", "WORKSPACE_ROOT=#{workspace}")
+      refute File.exist?(old_file)
+      assert File.file?(File.join(workspace, "_plugins/projects/ocs-in-a-kit/derivative_preview.rb"))
       %w[technical-roadmap cost-roadmap handoff-roadmap research-scrum-roadmap].each do |name|
         assert_equal File.binread(File.join(project, "_includes/#{name}.svg")),
           File.binread(File.join(workspace, "_includes/projects/ocs-in-a-kit/#{name}.svg"))
@@ -116,6 +126,8 @@ class SystemProjectDistributionTest < Minitest::Test
         end
         guide = Nokogiri::HTML.fragment(File.read(File.join(site.dest, "capstone/ocs-in-a-kit/business-path/index.html")))
         assert guide.at_css(%(a[href="#{baseurl}/capstone/ocs-in-a-kit/#business-comparison"]))
+        assert guide.at_css(%(a[href="#{baseurl}/systems/ocs-in-a-kit/architecture/"]))
+        assert guide.at_css(%(a[href="#{baseurl}/capstone/ocs-in-a-kit/construction/"]))
         assert_equal 4, guide.css("svg.ocs-kit-roadmap").size
         sections = {
           "the-16-week-project" => ["appendix-project", "technical-roadmap-title"],
@@ -144,7 +156,10 @@ class SystemProjectDistributionTest < Minitest::Test
         assert_operator guide.css("table").size, :>=, 4
         assert_includes guide.text, "Three ways to operate"
         assert_includes guide.text, "Mentorship and biweekly checkpoints"
-        assert_includes File.read(File.join(site.dest, "capstone/ocs-in-a-kit/construction/index.html")), "Construction strategy"
+        construction = Nokogiri::HTML.fragment(File.read(File.join(site.dest, "capstone/ocs-in-a-kit/construction/index.html")))
+        assert_includes construction.text, "Construction strategy"
+        assert construction.at_css(%(a[href="#{baseurl}/systems/ocs-in-a-kit/architecture/"]))
+        assert construction.at_css(%(a[href="#{baseurl}/capstone/ocs-in-a-kit/business-path/"]))
       end
     end
   end

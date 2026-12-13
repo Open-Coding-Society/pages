@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "OCS Derivative Construction and SEO Guide"
-description: "Proposed criteria for building Website, Business, and Education derivatives from the Pages development platform."
+description: "How Website and Business derivatives are constructed from Pages, with proposed Education and SEO work."
 date: 2026-12-04
 permalink: /capstone/ocs-in-a-kit/construction/
 hide: true
@@ -9,13 +9,20 @@ hide: true
 
 ## Construction strategy
 
-This is a **working proposal**, not an implemented build system. It complements
-the [student OCS-in-a-Kit design]({{ '/capstone/ocs-in-a-kit/' | relative_url }}).
-The proposed products are **Website** (a static website platform), **Business**
-(an organizational application platform), and **Education** (an instructional
-platform). A standalone login-only product is not proposed: accounts are useful
-when paired with Business or Education services. How the existing kit's runtime
-feature switches fit with separately constructed variants remains an open decision.
+This is the detailed technical companion to the
+[OCS-in-a-Kit architecture]({{ '/systems/ocs-in-a-kit/architecture/' | relative_url }}):
+it expands the architecture's source selection and transfer steps into product
+boundaries, dependencies, verification, and proposed organization setup and SEO.
+For the transfer and PR procedure, use the
+[README runbook](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/ocs-in-a-kit/README.md).
+The [business guide]({{ '/capstone/ocs-in-a-kit/business-path/' | relative_url }})
+provides the client overview and student process details instead. The
+[student OCS-in-a-Kit design]({{ '/capstone/ocs-in-a-kit/' | relative_url }})
+presents the Capstone project.
+**Website** and **Business** have local previews, source staging, and separate
+manual transfer workflows. **Education** remains a proposal. Website and
+Business are trials: shared content, service configuration, and the journeys
+they support still need review before use by an organization.
 
 ## Purpose and boundaries
 
@@ -25,14 +32,15 @@ maintainable derivative repositories for people and organizations:
 
 | Variant | Audience and purpose | Backend boundary | Intended exclusions |
 |---|---|---|---|
-| Website | Static website platform for a student, individual, nonprofit, or client | No Flask, Spring, or database required or contacted | Authentication, classroom, and communication services |
-| Business | Organizational application platform for a company or nonprofit | Flask; Spring may be added explicitly for features that require it | Classroom-specific lessons, grading, and student workflows |
-| Education | School or learning community | Flask and Spring, subject to deployment choices | School-specific material that is inappropriate for a new organization |
+| Website | Website platform for a student, individual, nonprofit, or client | Flask; Spring disabled | Courses, Messages, and CS Pathway |
+| Business | Organizational application platform for a company or nonprofit | Flask and Spring | Courses and CS Pathway |
+| Education | Proposed instructional platform for a school or learning community | To be decided; Pages uses Flask and Spring | Selection and removal of school-specific material remain to be designed |
 
-These are **construction targets**, not claims that the current repositories
-already satisfy them. Static websites can contain browser-side JavaScript, but
-cannot provide server-side accounts, private data, or authenticated services
-without a backend. A feature must not be advertised merely because its link or
+Website's UI Builder saves locally or exports rather than publishing through
+Spring. Business enables Profile and Messages, and includes Calendar and Events;
+Calls remain disabled until the site, Spring, and a Galene server are configured.
+Neither selection guarantees that every shared file or integration is suitable
+for a public site. A feature must not be advertised merely because its link or
 editor is present.
 
 Website is the platform name, not the name visitors see. A template can be
@@ -44,43 +52,60 @@ the addresses of the published sites.
 
 ## Source-to-site map
 
-Think of construction as selecting and preparing **files for a new repository**,
-not as Jekyll turning Pages directly into three different sites. The proposed
-inputs are:
+Construction selects and prepares **source files**, not just Jekyll's rendered
+site. The implemented Website and Business paths use:
 
 ```text
 Pages repository
   Standard site files:
-    _data/, _includes/, _layouts/, _plugins/, _sass/, assets/, ...
-    → select shared files needed by each product
+    _data/, _includes/, _layouts/, _sass/, assets/, ...
+    → copy tracked shared files; review them for each product
 
   Projects:
     _projects/ and _projects/.makeprojects
-    → select projects and their dependencies for each product
+    → select projects with the website or business tag
 
-  Variant-specific files (proposed):
-    _config.yml, index.md, README.md, Makefile, navigation, workflow, ...
-    → supply or adapt defaults for Website, Business, and Education
+  Variant-specific files:
+    _projects/systems/ocs-in-a-kit/{website,business}/
+    → supply home, README, configuration and navigation defaults
 
-  Construction rules (proposed):
-    → decide what to include, exclude, or replace for each product
-
-    → assemble a complete derivative source repository
-    → run its project build and Jekyll; check the resulting site
+  Shared staging and sync scripts:
+    → assemble a source snapshot and its managed-file manifest
+    → apply it to the target checkout, build, and check the site
+    → push a review branch; a person reviews and merges the pull request
 ```
 
-The standard directories are starting points, not a promise to copy everything:
-some contain school-specific or backend-dependent content. Selecting projects
-also requires their shared dependencies and generated output; changing the
-project list alone will not remove unrelated pages or assets. The exact
-selection rules, replacement files, and their locations still need design.
+The stager copies tracked files from selected shared directories, tagged projects,
+and individual shared dependencies. These directories are not fully pruned and
+can contain school-specific or backend-dependent content. Changing the project
+list or hiding navigation alone does not remove every unrelated asset.
 
-The first tool under
+The tools under
 [`_projects/systems/ocs-in-a-kit`](https://github.com/Open-Coding-Society/pages/tree/main/_projects/systems/ocs-in-a-kit)
-includes a read-only Website planning script and shared staging for Website and
-Business trials. A manual workflow builds the Website sources and pushes a review
-branch to Website. It does not update Website main. Its README documents the
-scripts, workflow, and managed-file deletion policy.
+include `derivative_stage.rb` and `derivative_sync.rb`, shared by both products.
+Separate manual workflows check target access, build the selected sources, and
+push review branches. They do not create pull requests or update either `main`
+branch. Each derivative's managed-file manifest permits removal only of
+previously managed paths no longer supplied; unlisted target files remain.
+Website's deployment workflow is supplied by Pages; Business's existing
+deployment workflow is maintained in Business. The
+[README](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/ocs-in-a-kit/README.md)
+documents setup and execution.
+
+Website and Business are shared repositories in the Open Coding Society
+organization, distinct from sites an organization later creates and manages.
+Pages uses an organization-owned GitHub App installed on each target; Website
+requires Contents and Workflows write permissions, while Business requires
+Contents write. Each workflow requests a target-scoped token and checks its
+target's `main` before checkout. The run summary records both revisions;
+passing access checks does not guarantee that a later push will succeed.
+
+Run the appropriate workflow manually from Pages Actions after it is available
+on the Pages default branch, selecting the stable Pages branch to transfer. A
+changed snapshot produces a `pages-sync/` branch for human review and a pull
+request; an unchanged snapshot is reported without a branch. Merging and
+deployment are separate decisions. The transfer does not copy Pages history
+or synchronize the Flask or Spring repositories.
 
 The variant-specific files above are **shared template defaults**. An
 organization later creates its own repository from a derivative and customizes
@@ -89,10 +114,10 @@ owner files are outside the Pages construction workflow.
 
 Jekyll produces a **deployable site**, not automatically a maintainable source
 repository: its `_site/` output alone does not include the source, Makefile, or
-README needed to develop the next version. When Pages is stable, the Website
+README needed to develop the next version. When Pages is stable, either
 transfer workflow can be run manually to prepare a review branch. Each
 organization separately manages whether and how to bring updates into its own
-repository. Publishing Pages does not trigger a Website transfer.
+repository. Publishing Pages does not trigger a derivative transfer.
 
 ### Existing starting points
 
@@ -101,7 +126,7 @@ repository. Publishing Pages does not trigger a Website transfer.
   Its comma-separated `website` tags select the extra projects in the local
   Website preview and the Website trial source set; `dev` alone does not include
   a project in the transfer.
-  `business` tags also select the local Business preview and staging trial;
+  `business` tags also select the local Business preview and source staging;
   Education project assignments remain undecided.
   Its [Makefile](https://github.com/Open-Coding-Society/pages/blob/main/Makefile)
   distributes registered projects, converts content, and generates Sass imports
@@ -109,8 +134,8 @@ repository. Publishing Pages does not trigger a Website transfer.
   [project registration guide](https://github.com/Open-Coding-Society/pages/blob/main/_projects/REGISTRATION.md)
   explains source and generated-file ownership.
 - The existing [Portfolio repository](https://github.com/Open-Coding-Society/portfolio)
-  is a hand-crafted starting point for Website, not yet a verified output of
-  this proposal. Plan to retire it once Website construction is established
+  is a separate hand-crafted starting point, not an output of the Website
+  construction workflow. Consider retiring it once Website construction is established
   and migration is ready; it has not been renamed or retired. Preserve its
   existing homepage and user customization. Pages also has a
   [Portfolio system](https://github.com/Open-Coding-Society/pages/tree/main/_projects/systems/portfolio)
@@ -127,16 +152,15 @@ repository. Publishing Pages does not trigger a Website transfer.
 
 ## Feature and dependency map
 
-| Capability | Website | Business | Education | Construction work |
+| Capability | Website | Business | Education | Remaining work |
 |---|---|---|---|---|
-| OCS Sass grammar, themes, static assets | Core | Core | Core | Include only needed assets and preserve licenses. |
-| GameEngine v1 and browser games | Core target | Shared foundation target | Shared foundation target | Trace game modules, images, and runner dependencies; verify without backends. |
-| UI Builder | Static/local authoring target | Local mode with Flask; Spring publishing optional | Full mode where configured | Its local store and export exist; audit imports, live blocks, and network calls before claiming static support. |
-| Game Builder | Static/local workbench target | Shared foundation target | Shared foundation target | Include its runner, game assets, and dependencies; separate classroom documentation from the workbench. |
-| Static pages, navigation, contact links | Core | Core | Core | Supply variant-specific navigation and editable homepage. A working contact form needs a separately chosen service. |
-| Login, profile, microblog, events | Static event content only; exclude backend features | Accounts, profiles, events and posts as supported by selected services | Available where configured | Trace pages, APIs, storage, and roles; `spring: false` is not proof of Flask-only compatibility. |
-| Messages, calendar, calls, live collaboration | Exclude | Optional only with required services | Available where configured | Current Messages, Calendar, Calls, and UI Builder publishing have Spring dependencies; calls also need LiveKit. Do not promise them with Flask alone. |
-| Courses, assignments, grading, analytics, hall pass | Exclude | Exclude | Include as applicable | Remove pages, navigation, scripts, generated content, and backend requirements together. |
+| OCS Sass grammar, themes, static assets | Shared | Shared | To be selected | Review shared assets and preserve licenses. |
+| GameEngine and browser games | Gamify and GameBuilder selected | Gamify and GameBuilder selected | To be selected | Verify game modules, images, and runner dependencies in each artifact. |
+| UI Builder | Local storage and export; Spring publishing unavailable | Spring-backed features when configured | To be selected | Test selected blocks and service dependencies. |
+| Pages, navigation, contact links | Website home and About example | Business home and navigation | To be designed | Review content; a working contact form needs a service. |
+| Login and microblog | Selected; Flask services apply | Selected with Flask and Spring | To be selected | Verify accounts, APIs, storage, and roles. |
+| Profile, Messages, Calendar, Events, Calls | Not selected | Selected; Calls disabled until configured | To be selected | Configure and test Spring-dependent features and Galene for Calls. |
+| Courses, assignments, grading, classroom workflows | Not selected | Not selected | To be designed | Review shared content and dependencies as well as navigation. |
 
 For each retained feature, inventory its source, published paths, includes,
 layouts, assets, project dependencies, external services, configuration,
@@ -146,25 +170,22 @@ same as Spring publishing. Likewise, static JavaScript games are different from
 leaderboards or multiplayer services. Verify all features in the actual
 variant, not only in Pages.
 
-The research compilation's shared static foundation, customer-owned sites, and
-progression from a static website to Business and Education are the intended
-direction. The compilation calls the static product Portfolio; Website is the
-broader name chosen for both personal and organizational sites.
-Two implementation distinctions follow from the code: a Jekyll build alone
-does not construct a source repository, and the current Messages and Calendar
-systems require Spring rather than Flask alone. Business communication therefore
-requires Spring where those implementations are selected, or a separately
-implemented and tested alternative. Email, storage, AI, and hosting are
-potential services, not assumed to be installed or production-ready.
+Website is the broader name chosen for both personal and organizational sites.
+A Jekyll build alone does not construct a source repository, and Messages and
+Calendar require Spring. Email, storage, AI, and hosting are potential services,
+not assumed to be installed or production-ready.
 
-## Proposed construction criteria
+## Construction and remaining verification
 
-1. **Declare the selection.** Define a versioned, reviewable manifest for each
-   variant and a shared feature inventory covering source paths, published
-   files, dependencies, configuration, backend requirements, and explicit
-   exclusions. Reuse the existing project distribution mechanism where
-   practical; the full build currently publishes all registered projects, not
-   these variants.
+The staging and transfer workflows implement the source selection, fresh staging
+directory, managed-file tracking, and review-branch process described above.
+These criteria guide further work; a successful build does not prove that the
+entire derivative is ready for an organization.
+
+1. **Review the selection.** The registry tags select projects and each staged
+   manifest records managed files. Continue inventorying published files,
+   dependencies, configuration, backend requirements, and exclusions. A
+   normal Pages full build publishes all registered projects.
 2. **Build in isolation.** Construct into a fresh staging directory, with
    variant-specific project registration and configuration. Do not remove
    files or reset history in an existing derivative. Review generated
@@ -173,13 +194,13 @@ potential services, not assumed to be installed or production-ready.
 3. **Separate ownership.** Pages constructs the shared derivative repositories,
    not the independent organization repositories created from their templates.
    The organization owns its `index.md`, README, configuration, branding,
-   content, and domain. Pin the Pages source revision and record the variant
-   and construction version so derivative updates can be reproduced.
+   content, and domain. Each transfer records the Pages revision and target
+   head; continue evaluating release versioning and reproducibility.
 4. **Supply complete site entry points.** Provide an editable homepage, a
    site-specific README with a launch checklist, a supported Makefile/build
-   entry point, configuration, navigation, and deployment workflow for each
-   derivative. Prefer shared build tooling plus small variant-specific
-   configuration over three independently maintained copies. Do not replace
+   entry point,    configuration, navigation, and deployment workflow appropriate for each
+   derivative. Keep shared build tooling and small variant-specific
+   configuration rather than independently maintained copies. Do not replace
    the working Portfolio homepage silently; offer the business example as an
    opt-in starting point.
 5. **Scrub before publishing.** Review names, school references, student
@@ -189,18 +210,15 @@ potential services, not assumed to be installed or production-ready.
    even when its navigation hides a page.
 6. **Verify the actual artifact.** Build from a clean checkout, inspect the
    published paths and links, and test the core user journeys and assets.
-   Website must load and use its selected local features without Flask or
-   Spring or a database, with browser network requests checked for unintended
-   backend calls; its build must not require Docker or a database.
-   Business must exercise selected Flask features with Spring unavailable, then
-   separately test any explicitly selected Spring features. Education must
-   exercise its selected classroom and communication flows.
+   Website should be checked with Spring disabled, including intended Flask
+   calls and local-only UI Builder behavior. Business should exercise its
+   selected Flask and Spring journeys with configured services. Education will
+   need verification of its selected classroom and communication flows.
 
-Possible entry points are `make build-website`, `make build-business`, and
-`make build-education`, each writing a separate staging output. These names are
-examples, not existing targets. Each resulting source repository needs its own
-documented local build and deployment workflow; Business and Education also
-need instructions for the services they actually use.
+`make website` and `make business` provide Pages-based local previews, not
+isolated derivative builds. Use `derivative_stage.rb website|business NEW_DIRECTORY`
+for an isolated source trial; the README gives the commands and transfer steps.
+There is no Education target or staging rule yet.
 
 ### Organization setup and SEO
 
@@ -236,18 +254,18 @@ implemented:
    optional purchased custom domain. Entering a domain alone does not configure
    or verify it.
 
-Website setup must not require a database, Flask, Spring, or Docker. Business
-and Education may offer separate setup for their selected services; credentials
-must never be written to public Jekyll files or committed to repositories.
+Website uses Flask and does not use Spring; Business uses both. Setup for
+organization-owned sites and services remains to be designed. Credentials must
+never be written to public Jekyll files or committed to repositories.
 
 ### Operating and updating sites
 
 The customer owns its branding, content, domain, and data; OCS maintains shared
 templates, tooling, and upstream improvements. Hosting, backups, support, costs,
 security, and service operation belong to whichever party agrees to them; the
-customer's service agreement must make that responsibility explicit. Website
-should be deployable by its owner through GitHub Pages without OCS-hosted
-application services.
+customer's service agreement must make that responsibility explicit. GitHub
+Pages hosts the rendered site; backend-dependent features also require their
+configured services.
 
 The organization is responsible for establishing an upstream connection to its
 chosen derivative and choosing when and how to incorporate updates. Its
@@ -257,20 +275,20 @@ with the template, so simply adding a remote does not guarantee a normal merge
 or pull; document and validate a compatible update strategy rather than
 assuming one.
 
-### Manual Website updates
+### Manual Website and Business updates
 
-When Pages is stable, run **Prepare Website transfer** manually from Pages
-Actions. It builds the selected source snapshot and, if it changed, pushes a
-Website review branch. Open and review a pull request before merging. It does
-not copy the Pages commit history, run on every Pages publication, or modify
-organization repositories. The
+When Pages is stable, run **Prepare Website transfer** or **Prepare Business
+transfer** manually from Pages Actions. Each checks its own target access,
+builds the selected source snapshot and, if it changed, pushes a review branch.
+Open and review a pull request before merging. Neither copies Pages commit
+history, runs on every Pages publication, or modifies organization repositories. The
 [system README](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/ocs-in-a-kit/README.md)
 has the complete procedure and managed-file deletion policy.
 
-Website's own workflow can build and deploy after a merge. Business and
-Education still need their own construction and update procedures. Backend
-repositories also need their own versioning strategy; the Website transfer
-does not synchronize Flask or Spring.
+Each target has its own deployment workflow, separate from the transfer.
+Education still needs construction and update procedures. Backend repositories
+also need their own versioning strategy; neither transfer synchronizes Flask
+or Spring.
 
 ## Business SEO and launch criteria
 
@@ -376,28 +394,17 @@ the existing Portfolio home or an assertion that those pages already exist.
 
 ## Suggested sequence and decisions
 
-1. Inventory the current Portfolio repository against Pages and preserve
-   existing customizations when planning the Website template. Plan its
-   retirement only after a validated Website replacement and a reviewed
-   migration for existing users, links, and rollback.
-2. Trace the smallest static dependency set for OCS grammar, GameEngine,
-   UI Builder, and Game Builder. Build a reproducible Website proof of
-   concept and test it with no backend services.
-3. Define Business's first real communication journeys and verify their Flask
-   and optional Spring dependencies. Create its configuration, homepage,
-   README, Makefile entry point, and SEO support; build and inspect both
-   custom-domain and GitHub Pages subpath examples.
-4. Define Education's scrub and selection policy, then validate the selected
-   classroom and communication flows. Feed fixes back into Pages.
-5. Develop and test manual derivative construction and review workflows.
-   Decide how the profiles relate to the student kit's
-   installer, backend feature catalog, release pins, and runtime switches.
-   Establish permissions, conflict handling, upgrade tests, and rollback before
-   enabling updates to existing repositories.
+1. Review Website and Business shared content, dependencies, service
+   configuration, and actual user journeys. Feed fixes back into Pages.
+2. Exercise transfers and deployment separately, including review of managed
+   file deletions, upgrade behavior, and rollback.
+3. Inventory the Portfolio repository before any retirement or migration;
+   preserve existing customizations and plan for links and rollback.
+4. Define the organization setup and SEO work above, including both custom
+   domains and GitHub Pages subpaths.
+5. Return to Education later: define its selection and scrub policy, then
+   validate its classroom and communication flows.
 
-Open questions: Which repositories are canonical for each variant? What
-upstream strategy supports independently created customer repositories, and
-how will backend changes trigger their own workflows? Which business communication journeys are required in the first
-Flask-only release? Who owns customer customization, hosting, security, and SEO
-sign-off? These decisions should precede enabling automated updates or
-migrating the existing Portfolio repository.
+Open questions include how independently created customer repositories adopt
+updates, how backend versions are coordinated, and who owns customer
+customization, hosting, security, and SEO sign-off.

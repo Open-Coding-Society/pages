@@ -25,6 +25,33 @@ jobs:
           repositories: website
           permission-contents: write
           permission-workflows: write
+      - name: Explain Website token failure
+        if: failure() && steps.app-token.outcome == 'failure'
+        run: echo "::error::Could not create the Website app token. Check the Pages app credentials, Website installation, and Contents and Workflows write permissions."
+      - name: Check Website access
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PAGES_REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          repo=Open-Coding-Society/website
+          if ! default_branch=$(gh api "repos/$repo" --jq .default_branch); then
+            echo "::error::Cannot access $repo. Check the app installation and repository permissions."
+            exit 1
+          fi
+          if [ "$default_branch" != main ]; then
+            echo "::error::$repo default branch is not main."
+            exit 1
+          fi
+          if ! target_head=$(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha); then
+            echo "::error::Cannot read $repo main. Check the app's Contents permission."
+            exit 1
+          fi
+          {
+            echo "## Website transfer access"
+            echo "- Pages revision: \`$PAGES_REVISION\`"
+            echo "- Target: \`$repo\` at \`$target_head\`"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Check out Website main
         uses: actions/checkout@v5
         with:
@@ -40,7 +67,7 @@ jobs:
           INCOMING: ${{ runner.temp }}/website-incoming
         run: |
           set -euo pipefail
-          ruby _projects/systems/ocs-in-a-kit/scripts/website_stage.rb "$STAGED"
+          ruby _projects/systems/ocs-in-a-kit/scripts/derivative_stage.rb website "$STAGED"
           ruby -rjson -ropen3 -e '
             staged, target, all, incoming = ARGV
             name = ".website-managed-files.json"
@@ -53,7 +80,7 @@ jobs:
             File.binwrite(all, (new_paths + old_paths).uniq.join("\0") + "\0")
             File.binwrite(incoming, new_paths.join("\0") + "\0")
           ' "$STAGED" "$TARGET" "$PATHSPEC" "$INCOMING"
-          ruby _projects/systems/ocs-in-a-kit/scripts/website_sync.rb "$STAGED" "$TARGET"
+          ruby _projects/systems/ocs-in-a-kit/scripts/derivative_sync.rb website "$STAGED" "$TARGET"
           git -C "$TARGET" add -f -N --pathspec-from-file="$INCOMING" --pathspec-file-nul
       - name: Install Website Ruby dependencies
         uses: ruby/setup-ruby@v1

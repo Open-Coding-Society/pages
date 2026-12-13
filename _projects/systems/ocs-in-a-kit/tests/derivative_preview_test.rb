@@ -7,10 +7,10 @@ require "nokogiri"
 require "open3"
 require "tmpdir"
 require "yaml"
-require_relative "../plugins/website_preview"
+require_relative "../plugins/derivative_preview"
 require_relative "../../../../scripts/publish_project"
 
-class WebsitePreviewTest < Minitest::Test
+class DerivativePreviewTest < Minitest::Test
   ROOT = File.expand_path("../../../..", __dir__)
 
   def with_site

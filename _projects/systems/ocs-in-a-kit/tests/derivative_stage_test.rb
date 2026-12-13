@@ -7,14 +7,14 @@ require "open3"
 require "tmpdir"
 require "yaml"
 
-class WebsiteStageTest < Minitest::Test
-  SCRIPT = File.expand_path("../scripts/website_stage.rb", __dir__)
+class DerivativeStageTest < Minitest::Test
+  SCRIPT = File.expand_path("../scripts/derivative_stage.rb", __dir__)
   ROOT = File.expand_path("../../../..", __dir__)
 
   def test_stages_the_website_preview_with_shared_sources_and_a_managed_file_list
     Dir.mktmpdir do |dir|
       destination = File.join(dir, "website")
-      output, error, status = Open3.capture3("ruby", SCRIPT, destination)
+      output, error, status = Open3.capture3("ruby", SCRIPT, "website", destination)
 
       assert status.success?, error
       assert_includes output, "must be built and reviewed"
@@ -94,7 +94,7 @@ class WebsiteStageTest < Minitest::Test
     Dir.mktmpdir do |dir|
       marker = File.join(dir, "keep")
       File.write(marker, "keep")
-      _, error, status = Open3.capture3("ruby", SCRIPT, dir)
+      _, error, status = Open3.capture3("ruby", SCRIPT, "website", dir)
 
       refute status.success?
       assert_includes error, "destination already exists"
@@ -106,8 +106,7 @@ class WebsiteStageTest < Minitest::Test
   def test_stages_business_with_its_selected_projects_and_spring
     Dir.mktmpdir do |dir|
       destination = File.join(dir, "business")
-      script = File.expand_path("../scripts/derivative_stage.rb", __dir__)
-      _, error, status = Open3.capture3("ruby", script, "business", destination)
+      _, error, status = Open3.capture3("ruby", SCRIPT, "business", destination)
       assert status.success?, error
 
       config = YAML.safe_load_file(File.join(destination, "_config.yml"))
@@ -128,6 +127,46 @@ class WebsiteStageTest < Minitest::Test
       assert File.file?(File.join(destination, ".business-managed-files.json"))
       refute File.exist?(File.join(destination, ".website-managed-files.json"))
       refute File.exist?(File.join(destination, ".github/workflows/jekyll-gh-pages.yml"))
+    end
+  end
+
+  def test_business_transfer_stages_actual_sources_and_preserves_business_workflow
+    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/business-transfer.yml"))
+    assert workflow.fetch(true).key?("workflow_dispatch")
+    steps = workflow.fetch("jobs").fetch("prepare").fetch("steps")
+    assert_equal "business", steps.find { |step| step["id"] == "app-token" }.dig("with", "repositories")
+    stage = steps.find { |step| step["name"] == "Stage and transfer sources" }
+    bundle = steps.index { |step| step.dig("with", "working-directory") == "business-checkout" && step.dig("with", "bundler-cache") == true }
+    build = steps.index { |step| step["name"] == "Build and verify Business" }
+    push = steps.index { |step| step["name"] == "Push review branch" }
+    assert_operator steps.index(stage), :<, bundle
+    assert_operator bundle, :<, build
+    assert_operator build, :<, push
+
+    Dir.mktmpdir do |dir|
+      target = File.join(dir, "target")
+      Dir.mkdir(target)
+      _, error, status = Open3.capture3("git", "init", "-q", target)
+      assert status.success?, error
+      workflow_path = File.join(target, ".github/workflows/jekyll.yml")
+      FileUtils.mkdir_p(File.dirname(workflow_path))
+      File.write(workflow_path, "keep deployment")
+      File.write(File.join(target, "old.md"), "old")
+      manifest = ".business-managed-files.json"
+      File.write(File.join(target, manifest), JSON.generate([manifest, "old.md"]))
+      _, error, status = Open3.capture3("git", "-C", target, "add", ".")
+      assert status.success?, error
+      env = {
+        "STAGED" => File.join(dir, "source"), "TARGET" => target,
+        "PATHSPEC" => File.join(dir, "paths"), "INCOMING" => File.join(dir, "incoming")
+      }
+      _, error, status = Open3.capture3(env, "bash", "-c", stage.fetch("run"), chdir: ROOT)
+      assert status.success?, error
+      assert_equal "keep deployment", File.read(workflow_path)
+      refute File.exist?(File.join(target, "old.md"))
+      assert File.file?(File.join(target, "_projects/systems/profile/index.md"))
+      assert_includes File.binread(env.fetch("PATHSPEC")).split("\0"), "old.md"
+      assert_includes File.binread(env.fetch("INCOMING")).split("\0"), manifest
     end
   end
 end
