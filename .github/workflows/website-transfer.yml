@@ -15,7 +15,6 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.1'
-          bundler-cache: true
       - name: Create Website token
         id: app-token
         uses: actions/create-github-app-token@v2
@@ -56,6 +55,12 @@ jobs:
           ' "$STAGED" "$TARGET" "$PATHSPEC" "$INCOMING"
           ruby _projects/systems/ocs-in-a-kit/scripts/website_sync.rb "$STAGED" "$TARGET"
           git -C "$TARGET" add -f -N --pathspec-from-file="$INCOMING" --pathspec-file-nul
+      - name: Install Website Ruby dependencies
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.1'
+          working-directory: website-checkout
+          bundler-cache: true
       - name: Install Python dependencies
         working-directory: website-checkout
         run: |

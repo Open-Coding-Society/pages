@@ -33,10 +33,10 @@ DESTINATION_DIRECTORY = _posts
 PROJECT_FILE := _projects/.makeprojects
 
 # All registered projects (strip comments/blank lines, ignore metadata)
-ALL_PROJECTS := $(shell awk -F: '/^[[:space:]]*(\#|$$)/ { next } { print $$1 }' $(PROJECT_FILE))
+ALL_PROJECTS := $(shell awk -F: '/^[[:space:]]*(\043|$$)/ { next } { print $$1 }' $(PROJECT_FILE))
 
 # Match complete comma-separated tags, independent of their order.
-projects_with_tag = $(shell awk -F: -v tag='$(1)' '/^[[:space:]]*(\#|$$)/ { next } { n = split($$2, tags, ","); for (i = 1; i <= n; i++) if (tags[i] == tag) { print $$1; break } }' $(PROJECT_FILE))
+projects_with_tag = $(shell awk -F: -v tag='$(1)' '/^[[:space:]]*(\043|$$)/ { next } { n = split($$2, tags, ","); for (i = 1; i <= n; i++) if (tags[i] == tag) { print $$1; break } }' $(PROJECT_FILE))
 DEV_PROJECTS := $(call projects_with_tag,dev)
 WEBSITE_PROJECTS := $(call projects_with_tag,website)
 BUSINESS_PROJECTS := $(call projects_with_tag,business)

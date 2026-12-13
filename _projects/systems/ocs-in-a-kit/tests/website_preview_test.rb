@@ -178,9 +178,10 @@ class WebsitePreviewTest < Minitest::Test
         games/untagged
       PROJECTS
       makefile = "selection:\n\t@echo all=$(ALL_PROJECTS)\n\t@echo dev=$(DEV_PROJECTS)\n\t@echo website=$(WEBSITE_PROJECTS)\n\t@echo business=$(BUSINESS_PROJECTS)\n\t@echo education=$(EDUCATION_PROJECTS)\n"
-      output, status = Open3.capture2e("make", "-s", "-f", "Makefile", "-f", "-", "selection",
-                                       "PROJECT_FILE=#{registry}", "ORIGINAL_GOALS=", chdir: ROOT, stdin_data: makefile)
-      assert status.success?, output
+      output, error, status = Open3.capture3("make", "-s", "-f", "Makefile", "-f", "-", "selection",
+                                             "PROJECT_FILE=#{registry}", "ORIGINAL_GOALS=", chdir: ROOT, stdin_data: makefile)
+      assert status.success?, error
+      assert_empty error
       lines = output.lines.map(&:strip)
       assert_equal "all=games/first games/second games/third games/prefix games/untagged", lines[0]
       assert_equal "dev=games/first games/second games/third", lines[1]
@@ -188,6 +189,24 @@ class WebsitePreviewTest < Minitest::Test
       assert_equal "business=games/third", lines[3]
       assert_equal "education=games/third", lines[4]
     end
+  end
+
+  def test_transfer_installs_website_bundle_after_sync_and_before_build
+    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/website-transfer.yml"))
+    steps = workflow.fetch("jobs").fetch("prepare").fetch("steps")
+    sync = steps.index { |step| step["name"] == "Stage and transfer sources" }
+    bundle = steps.index do |step|
+      step["uses"] == "ruby/setup-ruby@v1" &&
+        step.dig("with", "working-directory") == "website-checkout" &&
+        step.dig("with", "bundler-cache") == true
+    end
+    build = steps.index { |step| step["name"] == "Build and verify Website" }
+
+    refute_nil sync
+    refute_nil bundle
+    refute_nil build
+    assert_operator sync, :<, bundle
+    assert_operator bundle, :<, build
   end
 
   def test_website_command_uses_the_registry_selection
