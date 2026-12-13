@@ -45,7 +45,7 @@ SYSTEM_DOC_PROJECTS := $(foreach proj,$(filter systems/%,$(ALL_PROJECTS)),$(if $
 
 # Known top-level targets (add to this if needed)
 KNOWN_TARGETS := \
-	default dev website serve build clean stop reload refresh help \
+	default dev website business serve build clean stop reload refresh help \
 	serve-minima serve-cayman serve-yat serve-so-simple serve-hydejack \
 	build-minima build-cayman build-yat build-so-simple \
 	convert convert-docx convert-docx-config convert-single convert-registered-notebooks \
@@ -470,6 +470,16 @@ endif
 website:
 	@$(MAKE) dev $(WEBSITE_PREVIEW_PROJECTS) ORIGINAL_GOALS="dev $(WEBSITE_PREVIEW_PROJECTS)" JEKYLL_CONFIG="$(WEBSITE_CONFIG)"
 
+BUSINESS_PREVIEW_PROJECTS := $(sort $(BUSINESS_PROJECTS) $(WEBSITE_PREVIEW_HELPER))
+ifneq ($(WEBSITE_PREVIEW_HELPER),)
+BUSINESS_CONFIG := _config.yml,_projects/systems/ocs-in-a-kit/business/_config.preview.yml
+else
+BUSINESS_CONFIG := _config.yml
+endif
+
+business:
+	@$(MAKE) dev $(BUSINESS_PREVIEW_PROJECTS) ORIGINAL_GOALS="dev $(BUSINESS_PREVIEW_PROJECTS)" JEKYLL_CONFIG="$(BUSINESS_CONFIG)"
+
 dev: stop
 	@echo "DEV Projects: $(ACTIVE_DEV_PROJECTS)"
 	@$(MAKE) generate-makefiles
@@ -625,6 +635,7 @@ help:
 	@echo "  make              - Full conversion, serve, and watch for file changes (auto-convert on save)"
 	@echo "  make dev          - Fast dev mode (auto-detect :dev projects)"
 	@echo "  make website      - Dev preview with Website home, About, Gamify and builders"
+	@echo "  make business     - Dev preview with the Business hub and selected systems"
 	@echo "  make dev <proj>   - Dev mode + include additional project(s), replace <proj> with project: make dev gamify"
 	@echo "  make dev p1 p2    - Include multiple projects"
 	@echo "  make serve        - Convert and serve (no auto-convert watching)"
@@ -692,7 +703,7 @@ list-projects:
 		fi; \
 	done || echo "  None found"
 
-.PHONY: website generate-makefiles build-project-includes list-projects build-registered-projects convert-registered-notebooks build-registered-docs build-system-docs watch-registered-projects clean-registered-projects clean-removed-projects clean-generated-makefiles
+.PHONY: website business generate-makefiles build-project-includes list-projects build-registered-projects convert-registered-notebooks build-registered-docs build-system-docs watch-registered-projects clean-registered-projects clean-removed-projects clean-generated-makefiles
 
 ###########################################
 # Allow unknown targets (project selectors)

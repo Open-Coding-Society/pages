@@ -365,6 +365,10 @@ Login, and the home shows GameBuilder and UI Builder cards. It still
 contains Pages content and backend integrations; it is not the isolated
 Website repository. Stop it with `make stop`.
 
+For a Business-themed preview, use `make business`. It adds the `business`-tagged
+projects to the normal dev set and enables Spring, Messages and the Business hub.
+Like `make website`, it is a Pages preview rather than an isolated derivative.
+
 For easier build failure logging, run:
 
 ```bash

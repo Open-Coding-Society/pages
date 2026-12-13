@@ -102,4 +102,32 @@ class WebsiteStageTest < Minitest::Test
       assert_equal ["keep"], Dir.children(dir)
     end
   end
+
+  def test_stages_business_with_its_selected_projects_and_spring
+    Dir.mktmpdir do |dir|
+      destination = File.join(dir, "business")
+      script = File.expand_path("../scripts/derivative_stage.rb", __dir__)
+      _, error, status = Open3.capture3("ruby", script, "business", destination)
+      assert status.success?, error
+
+      config = YAML.safe_load_file(File.join(destination, "_config.yml"))
+      assert_equal true, config.fetch("spring")
+      assert_equal false, config.fetch("courses_enabled")
+      assert_equal true, config.fetch("messages_enabled")
+      assert_equal true, config.fetch("profile_enabled")
+      assert_equal "/business", config.fetch("baseurl")
+      %w[calendar events microblog messages calls scraper gamebuilder ui-builder profile].each do |project|
+        assert Dir.exist?(File.join(destination, "_projects/systems", project)), project
+      end
+      refute Dir.exist?(File.join(destination, "_projects/systems/courses"))
+      assert File.file?(File.join(destination, "_projects/systems/scraper/distribution.json"))
+      _, publish_error, published = Open3.capture3("ruby", File.join(destination, "scripts/publish_project.rb"),
+                                                    "publish", File.join(destination, "_projects/systems/scraper"), destination)
+      assert published.success?, publish_error
+      assert File.file?(File.join(destination, "_posts/projects/scraper/2026-04-15-scraper-index.md"))
+      assert File.file?(File.join(destination, ".business-managed-files.json"))
+      refute File.exist?(File.join(destination, ".website-managed-files.json"))
+      refute File.exist?(File.join(destination, ".github/workflows/jekyll-gh-pages.yml"))
+    end
+  end
 end

@@ -77,8 +77,8 @@ selection rules, replacement files, and their locations still need design.
 
 The first tool under
 [`_projects/systems/ocs-in-a-kit`](https://github.com/Open-Coding-Society/pages/tree/main/_projects/systems/ocs-in-a-kit)
-includes a read-only Website planning script and a staging script for a broad
-Website trial. A manual workflow builds the staged sources and pushes a review
+includes a read-only Website planning script and shared staging for Website and
+Business trials. A manual workflow builds the Website sources and pushes a review
 branch to Website. It does not update Website main. Its README documents the
 scripts, workflow, and managed-file deletion policy.
 
@@ -101,7 +101,8 @@ repository. Publishing Pages does not trigger a Website transfer.
   Its comma-separated `website` tags select the extra projects in the local
   Website preview and the Website trial source set; `dev` alone does not include
   a project in the transfer.
-  Business and Education project assignments remain undecided.
+  `business` tags also select the local Business preview and staging trial;
+  Education project assignments remain undecided.
   Its [Makefile](https://github.com/Open-Coding-Society/pages/blob/main/Makefile)
   distributes registered projects, converts content, and generates Sass imports
   before the Jekyll build. The

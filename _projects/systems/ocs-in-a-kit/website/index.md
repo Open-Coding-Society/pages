@@ -1,5 +1,5 @@
 ---
-layout: post
+layout: opencs
 title: Index
 permalink: /
 ---

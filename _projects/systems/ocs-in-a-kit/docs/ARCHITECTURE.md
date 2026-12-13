@@ -20,15 +20,17 @@ and only `website`-tagged projects. A manual workflow builds it and
 pushes a Website review branch. It preserves Website-only files and removes
 only previously managed files absent from the new transfer. Courses, Messages
 and CS Pathway are excluded; their UI Builder blocks are unavailable. Shared
-files and backends still need review. Business and Education construction remain
-proposals. `make website` in Pages is a separate local preview.
+files and backends still need review. The same staging mechanics produce a local
+Business trial with Spring and its own selected projects; Business has no transfer
+workflow yet. Education construction remains a proposal. `make website` and
+`make business` in Pages are separate local previews.
 
 ## Proposed products
 
 | Product | Intended use | Intended backend |
 | --- | --- | --- |
 | Website | A site for an individual or organization | Flask |
-| Business | An organization's application | Flask, with Spring where explicitly needed |
+| Business | An organization's application | Flask and Spring |
 | Education | A school or learning community | Flask and Spring, subject to deployment choices |
 
 These are intended boundaries, not claims about existing build outputs. In
@@ -54,8 +56,8 @@ Pages is the development source for the shared derivatives. The proposed
 constructor would produce a maintainable source tree, not just Jekyll's
 `_site/` output. An organization-owned repository is separate: the
 organization controls its content and decides whether and how to adopt updates.
-Business and Education constructors and automatic reconciliation are not yet
-implemented.
+Business staging is local only; Business transfer and Education construction
+are not yet implemented.
 
 ## Current sources and guides
 

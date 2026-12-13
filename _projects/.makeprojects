@@ -14,7 +14,7 @@ games/astronaut-platformer-game
 games/castle-game
 games/cs-pathway:dev
 games/escape-the-tower
-games/gamify:website
+games/gamify:website,business
 games/heist-exe
 games/kirby-minigames
 games/mansionGame
@@ -49,26 +49,26 @@ lessons/ds2
 
 # Systems
 systems/ai-ab-engine
-systems/calendar
+systems/calendar:business
 systems/class_manage:dev
 systems/onboarding:dev
-systems/profile:dev
-systems/login:dev,website
-systems/microblog:dev,website
+systems/profile:dev,business
+systems/login:dev,website,business
+systems/microblog:dev,website,business
 systems/grades:dev
 systems/blogs:dev
-systems/topics:dev,website
+systems/topics:dev,website,business
 systems/capstone
-systems/events:dev
+systems/events:dev,business
 systems/courses:dev
-systems/gamebuilder:dev,website
+systems/gamebuilder:dev,website,business
 systems/ocs-in-a-kit
 systems/auto-generator
 systems/auto-generator-ui
-systems/scraper
-systems/messages:dev
-systems/calls:dev
-systems/ui-builder:website
+systems/scraper:business
+systems/messages:dev,business
+systems/calls:dev,business
+systems/ui-builder:website,business
 systems/lesson-feedback:dev
 systems/help-desk:dev
 systems/test-project

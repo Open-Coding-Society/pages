@@ -25,7 +25,8 @@ The proposed Open Coding Society repositories are:
 | `Open-Coding-Society/business` | Organizational application template | Pages construction automation only |
 | `Open-Coding-Society/education` | Instructional platform template | Pages construction automation only |
 
-Website has a first transfer path; Business and Education remain proposals.
+Website has a transfer path; Business has a local preview and staging trial.
+Education remains a proposal.
 An organization can create its own repository from a derivative; that separate
 repository is owner-managed and is never a construction target.
 
@@ -165,7 +166,8 @@ repositories, and it should continue to run independently.
 
 [`website_plan.rb`](scripts/website_plan.rb) remains a read-only proposal.
 The Website workflow instead runs `website_stage.rb` and `website_sync.rb`;
-Business and Education still need their own construction rules.
+Business has a local staging trial but needs a transfer workflow; Education
+still needs construction rules.
 
 The derivative repositories may also contain their own deployment workflows,
 generated as part of their source trees. Those workflows build and deploy their
@@ -218,6 +220,26 @@ individual managed files without transferring those projects.
 
 The shared directories are not yet pruned. Website uses Flask, not Spring. Build and
 review the result before publication, including the personal About text and photos.
+
+## Business preview and staging
+
+`make business` uses the normal Pages dev server and watchers, adding the projects
+tagged `business`. Its Business hub enables Spring, Messages and Profile but not
+Courses. Events uses Microblog for discussion. Calls are included but remain off
+until configured in both the site and Spring with a Galene server.
+Profile omits High school, Student ID and class enrollment when Courses is disabled;
+existing school data is left unchanged.
+
+To stage an isolated Business trial without transferring or publishing it:
+
+```sh
+ruby _projects/systems/ocs-in-a-kit/scripts/derivative_stage.rb business /tmp/ocs-business-sources
+```
+
+The shared stager also powers `website_stage.rb`; the two preview configuration
+files define their respective backend and navigation settings. Business records its
+own `.business-managed-files.json` and has no transfer or deployment workflow yet.
+Review its contents and backend configuration before using it.
 
 ## Website plan
 

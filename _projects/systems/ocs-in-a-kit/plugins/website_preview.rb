@@ -5,16 +5,18 @@ module WebsitePreview
     priority :low
 
     def generate(site)
-      return unless site.config["website_preview"] == true
+      website = site.config["website_preview"] == true
+      business = site.config["business_preview"] == true
+      raise "Only one derivative preview may be enabled" if website && business
+      return unless website || business
 
       home = site.pages.find { |page| page.relative_path == "index.md" }
-      raise "Website preview: root index.md not found" unless home
-      raise "Website preview: another page already uses /about/" if site.pages.any? { |page| page.url == "/about/" }
+      raise "Derivative preview: root index.md not found" unless home
+      raise "Website preview: another page already uses /about/" if website && site.pages.any? { |page| page.url == "/about/" }
 
-      pages = [
-        ["_projects/systems/ocs-in-a-kit/website", "index.md"],
-        ["_projects/lessons/about/examples", "about.md"]
-      ].map do |directory, name|
+      sources = [["_projects/systems/ocs-in-a-kit/#{website ? 'website' : 'business'}", "index.md"]]
+      sources << ["_projects/lessons/about/examples", "about.md"] if website
+      pages = sources.map do |directory, name|
         page = Jekyll::Page.new(site, site.source, directory, name)
         page.data["regenerate"] = true
         page

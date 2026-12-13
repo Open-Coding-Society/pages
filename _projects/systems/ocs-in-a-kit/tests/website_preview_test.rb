@@ -19,6 +19,7 @@ class WebsitePreviewTest < Minitest::Test
       %w[
         index.md
         _projects/systems/ocs-in-a-kit/website/index.md
+        _projects/systems/ocs-in-a-kit/business/index.md
         _projects/lessons/about/examples/about.md
         _projects/lessons/about/_includes/about-example.html
       ].each do |path|
@@ -27,9 +28,8 @@ class WebsitePreviewTest < Minitest::Test
         FileUtils.cp(File.join(ROOT, path), target)
       end
       FileUtils.mkdir_p(File.join(source, "_layouts"))
-      %w[post opencs].each do |layout|
-        File.write(File.join(source, "_layouts/#{layout}.html"), '{% include themes/minima/header.html %}<main>{{ content }}</main>')
-      end
+      File.write(File.join(source, "_layouts/opencs.html"), '{% include themes/minima/header.html %}<main>{{ content }}</main>')
+      File.write(File.join(source, "_layouts/post.html"), '{% include themes/minima/header.html %}<main><h1>{{ page.title }}</h1><p class="reading-time">Reading time</p>{{ content }}</main>')
       FileUtils.mkdir_p(File.join(source, "_includes/themes/minima"))
       FileUtils.cp(File.join(ROOT, "_includes/themes/minima/header.html"),
                    File.join(source, "_includes/themes/minima/header.html"))
@@ -38,6 +38,9 @@ class WebsitePreviewTest < Minitest::Test
         "navigation/projects/courses/course.md" => ["Courses", "/courses/"],
         "navigation/projects/topics/topics.md" => ["Topics", "/topics/"],
         "navigation/projects/grades/index.md" => ["Grades", "/grades/"],
+        "navigation/projects/events/index.md" => ["Events", "/events/"],
+        "navigation/projects/calendar/index.md" => ["Calendar", "/calendar"],
+        "navigation/projects/messages/dm.md" => ["Messages", "/dm"],
         "navigation/projects/capstone/capstone.md" => ["Capstone", "/capstone/"]
       }.each do |path, (title, url)|
         target = File.join(source, path)
@@ -53,21 +56,48 @@ class WebsitePreviewTest < Minitest::Test
     end
   end
 
-  def build(source, preview)
+  def build(source, preview, business: false)
     minima = YAML.safe_load_file(File.join(ROOT, "_config.yml")).fetch("minima")
     settings = {}
-    if preview
-      settings = YAML.safe_load_file(File.join(ROOT, "_projects/systems/ocs-in-a-kit/website/_config.preview.yml"))
+    if preview || business
+      kit = business ? "business" : "website"
+      settings = YAML.safe_load_file(File.join(ROOT, "_projects/systems/ocs-in-a-kit/#{kit}/_config.preview.yml"))
       minima = minima.merge(settings.fetch("minima"))
     end
     config = Jekyll.configuration(
       "config" => [], "source" => source, "destination" => File.join(source, "_site"),
-      "plugins" => [], "incremental" => true, "quiet" => true, "website_preview" => preview,
+      "plugins" => [], "incremental" => true, "quiet" => true, "website_preview" => preview, "business_preview" => business,
       "minima" => minima, "baseurl" => "/preview", "spring" => settings["spring"],
       "courses_enabled" => settings["courses_enabled"], "messages_enabled" => settings["messages_enabled"],
       "profile_enabled" => settings["profile_enabled"]
     )
     Dir.chdir(source) { Jekyll::Site.new(config).process }
+  end
+
+  def test_business_preview_has_its_own_hub_and_spring_enabled
+    with_site do |source|
+      build(source, false, business: true)
+      home = File.read(File.join(source, "_site/index.html"))
+      page = Nokogiri::HTML(home)
+      assert_empty page.css("main h1, main .reading-time")
+      assert_equal ["Index", "Topics", "Events", "Calendar", "Messages", "Login"],
+                   page.css(".trigger > a").map { |link| link.text.strip }
+      assert_equal %w[Events Calendar Messages Topics GameBuilder], page.css(".ocs__nav-card-title").map { |card| card.text.strip }.first(5)
+      assert_includes home, "/assets/js/api/dm-notifications.js"
+      assert_includes home, "profileEnabled: true"
+      refute_includes home, "/assets/js/course-entry.js"
+      config = YAML.safe_load_file(File.join(ROOT, "_projects/systems/ocs-in-a-kit/business/_config.preview.yml"))
+      assert_equal true, config.fetch("spring")
+    end
+  end
+
+  def test_business_command_selects_business_tags
+    output, status = Open3.capture2e("make", "-s", "business", "MAKE=echo", chdir: ROOT)
+    assert status.success?, output
+    %w[systems/calendar systems/events systems/messages systems/calls systems/scraper systems/microblog systems/profile systems/ocs-in-a-kit].each do |project|
+      assert_includes output, project
+    end
+    assert_includes output, "_projects/systems/ocs-in-a-kit/business/_config.preview.yml"
   end
 
   def test_switches_home_and_about_without_leaving_preview_pages_in_normal_mode
@@ -79,6 +109,7 @@ class WebsitePreviewTest < Minitest::Test
       home = File.read(File.join(source, "_site/index.html"))
       assert_includes home, "This is a starting point for your website."
       page = Nokogiri::HTML(home)
+      assert_empty page.css("main h1, main .reading-time")
       assert_equal ["Index", "Topics", "About", "Login"], page.css(".trigger > a").map { |link| link.text.strip }
       assert_equal ["/preview/", "/preview/topics/", "/preview/about/", "/preview/login"],
                    page.css(".trigger > a").map { |link| link["href"] }
