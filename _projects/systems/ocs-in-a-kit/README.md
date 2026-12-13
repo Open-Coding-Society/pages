@@ -33,10 +33,10 @@ that separate repository is owner-managed and is never a construction target.
 ## One-time setup
 
 These are instructions for an organization administrator, not steps the
-current planning script performs. The constructor and workflow described below
-must be implemented before the initial integration.
+current planning script performs. The access check exists; the constructor and
+preview workflow must still be implemented before initialization.
 
-### 1. Create the target repositories
+### Before you begin: Create the target repositories
 
 1. In GitHub, use **New repository**, select the `Open-Coding-Society` owner,
    and create `website`, `business`, and `education` separately. Choose
@@ -55,49 +55,65 @@ must be implemented before the initial integration.
 See GitHub's [repository creation instructions](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository).
 These three repositories are shared OCS templates, not a customer's site.
 
-### 2. Establish the cross-repository token
+### 1. Create the app in the organization
 
-The Pages workflow's `GITHUB_TOKEN` cannot write other repositories. Instead:
+The Pages workflow's `GITHUB_TOKEN` cannot write other repositories, so the
+planned integration uses an organization-owned GitHub App.
 
-1. In the organization settings, open **Developer settings > Registered
-   GitHub Apps** or https://github.com/organizations/Open-Coding-Society/settings/apps
-   then click **New GitHub App**. Register a uniquely named
-   private app, for example
-   `OCS Derivative Builder`, using the Pages repository URL as its homepage.
-   Select **Only on this account** and turn off the webhook: the Pages workflow,
-   not an app webhook, starts construction.
-   Organization owners can register apps without enabling a separate setting.
-   If **Registered GitHub Apps** is missing, verify you opened the
-   organization's settings (profile menu > **Your organizations** >
-   **Open-Coding-Society** > **Settings**), not your personal settings. See GitHub's
-   [app registration instructions](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app).
-   **OAuth Apps** are a different integration and cannot be used for this
-   workflow.
-2. In the GitHub App's settings, open **Permissions & events**. Under
-   **Repository permissions**, grant **Contents: Read and write**.
-   Grant **Workflows: Read and write** only if the constructor will create or
-   change files under `.github/workflows/` in the derivatives, such as their
-   own Pages deployment workflow. This is an implementation decision: the
-   constructor is not implemented yet, so confirm whether it will generate
-   those files before enabling writes. Otherwise, leave this permission off.
-   This app does not need repository administration or permission to create
-   repositories.
-3. Generate a private key in the app settings. In the **Pages** repository,
-   open **Settings > Secrets and variables > Actions** and add the app's
-   **Client ID** as a repository variable `DERIVATIVE_APP_CLIENT_ID` and the
-   entire private key as a repository secret `DERIVATIVE_APP_PRIVATE_KEY`.
-   The client ID is not the app ID. Keep the key out of source, logs, artifacts,
-   and generated repositories; rotate it if exposed.
-4. In the app settings, choose **Install App**, install it on
-   `Open-Coding-Society`, and select **Only select repositories**: `website`,
-   `business`, and `education`. An organization owner may need to approve the
-   installation or later permission changes.
-5. **Before enabling automatic writes** (this is not required for initial
-   setup), configure a branch ruleset or protection for `main` in each
-   derivative repository (`website`, `business`, and `education`) so only the
-   authorized app can bypass restrictions for generated commits. Keep normal
-   contributors from directly changing the branch. Verify the app's bypass
-   works with the organization's rules before enabling automatic writes.
+Open [Open-Coding-Society > Settings > Developer settings > Registered GitHub
+Apps](https://github.com/organizations/Open-Coding-Society/settings/apps), then
+click **New GitHub App**. **OAuth Apps** are a different integration.
+
+| Location | Setting | Value |
+|---|---|---|
+| App registration | GitHub App name | A globally unique name, for example `OCS Derivative Builder` |
+| App registration | Homepage URL | `https://github.com/Open-Coding-Society/pages` |
+| App registration | Webhook Active | Off |
+| App registration | Where can this app be installed? | **Only on this account** |
+| App settings > Permissions & events > Repository permissions | Contents | **Read and write** for the planned constructor |
+| App settings > Permissions & events > Repository permissions | Workflows | **Read and write** only if the constructor will create or change `.github/workflows/` in a derivative; otherwise leave off |
+| App settings > Install App | Repositories | Install on `Open-Coding-Society`, selecting `website`; add `business` and `education` when ready |
+
+Leave unrelated permissions off. Repository administration and repository
+creation permissions are not needed. An organization owner may need to approve
+the installation or later permission changes. See GitHub's
+[app registration instructions](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app).
+
+### 2. Set the Pages workflow variable and secret
+
+On the app's **General** page, copy its **Client ID** (not its App ID).
+Under **Private keys**, click **Generate a private key** to download a `.pem`
+file. In the **Pages repository**, open **Settings > Secrets and variables >
+Actions** and add these two separate entries:
+
+| Location | Key | Value |
+|---|---|---|
+| [Variables > Repository variables](https://github.com/Open-Coding-Society/pages/settings/variables/actions) | `DERIVATIVE_APP_CLIENT_ID` | The app's Client ID |
+| [Secrets > Repository secrets](https://github.com/Open-Coding-Society/pages/settings/secrets/actions) | `DERIVATIVE_APP_PRIVATE_KEY` | The entire downloaded `.pem` file, including its BEGIN and END lines |
+
+The Client ID must be in **Variables** for the workflow to read it; a secret
+with the same name is not a substitute. GitHub does not display saved secret
+values. Keep the private key out of source, logs, artifacts, and generated
+repositories; rotate it if exposed.
+
+### 3. Run the access-check workflow
+
+The check is already implemented in
+[`website-integration-check.yml`](../../../.github/workflows/website-integration-check.yml);
+there is no need to create it again. Once it is on the Pages default branch:
+
+1. Open [Website integration access check](https://github.com/Open-Coding-Society/pages/actions/workflows/website-integration-check.yml).
+2. Select **Run workflow**, choose `main`, and select **Run workflow** again.
+   A push does not start this check automatically.
+3. Open the run summary. A successful check confirms app authentication and
+   read access to `website` and records both the Pages revision and Website
+   `main` head. It does not test write access, build a preview, or modify
+   either repository.
+
+Before enabling automatic writes, configure branch protection or a ruleset for
+`main` in each derivative repository (`website`, `business`, and `education`).
+Keep normal contributors from directly changing the branch and verify the
+authorized app can bypass the restrictions for generated commits.
 
 The planned Pages job will use
 [`actions/create-github-app-token`](https://github.com/actions/create-github-app-token)
@@ -108,17 +124,10 @@ not save the token in a repository or print it. Tokens expire, so long-running
 jobs must obtain a fresh one when needed. See GitHub's
 [app authentication guide](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/making-authenticated-api-requests-with-a-github-app-in-a-github-actions-workflow).
 
-### 3. First integration and initialization
+### Next: First integration and initialization
 
 Start with `website`; repeat for `business` and `education` only when their
 constructors and checks are ready:
-
-Before the preview is ready, the manually dispatched **Website integration
-access check** workflow can confirm that the app can read `website` and record
-the current Pages revision and Website `main` head in its run summary. It
-requests a read-only token and does not construct files or change either
-repository. The workflow must be available on the Pages default branch before
-it can be run from GitHub Actions.
 
 1. Implement the constructor and a manually dispatched, non-writing preview
    job in Pages. Record the exact Pages commit, construction version, target
@@ -128,7 +137,8 @@ it can be run from GitHub Actions.
    not that constructor and cannot perform this step.
 2. Review the artifact, file additions and removals, replacement configuration,
    SEO defaults, licenses, and absence of education or backend functionality.
-   Verify that the destination contains only the approved initial placeholder.
+   Verify that the destination contains only the approved initial placeholder
+   or other content explicitly approved for replacement.
    Do not include an organization's private content or credentials.
 3. Once approved, run a separate, explicitly authorized initialization job.
    It must apply the exact reviewed artifact (or verify an identical rebuild
