@@ -65,3 +65,20 @@ test('new cells and line splitting match what Jupyter writes', () => {
   assert.deepEqual(notebook.cells[1], { cell_type: 'markdown', metadata: {}, source: ['## Hi'] });
   assert.equal(notebook.nbformat, 4);
 });
+
+test('every lesson notebook in the repo opens and writes back unchanged', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const root = new URL('../../../../', import.meta.url);
+  const files = execFileSync('git', ['ls-files', '*.ipynb'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
+  assert.ok(files.length > 100, `found only ${files.length} notebooks`);
+  for (const file of files) {
+    const text = readFileSync(new URL(file, root), 'utf8');
+    const original = JSON.parse(text);
+    assert.deepEqual(JSON.parse(writeNotebook(readNotebook(text))), normalized(original), file);
+  }
+});
+
+// Jupyter may store a source as one string; the builder always writes lines. Same text either way.
+function normalized(notebook) {
+  return { ...notebook, cells: notebook.cells.map((cell) => ({ ...cell, source: sourceLines(Array.isArray(cell.source) ? cell.source.join('') : cell.source) })) };
+}
