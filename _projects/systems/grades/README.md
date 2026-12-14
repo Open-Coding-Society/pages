@@ -64,8 +64,9 @@ Git ignores the published copies: edit the sources here.
 ## Similarity
 
 Teachers and admins check an assignment for copied work from the Teacher Dashboard's Lessons
-tab (Check similarity, `js/submissions/similarity.js`). Spring runs the scan with the teacher's
-own OCS Intelligence key, which they connect under AI connections on Profile; see
+tab (Check similarity, `js/submissions/similarity.js`). Spring asks the AI through the same path as
+grading (the house model, such as OCS Intelligence, then personal and school keys), so teachers
+need no key of their own; see
 [the architecture](docs/ARCHITECTURE.md#similarity).
 
 ## Styles

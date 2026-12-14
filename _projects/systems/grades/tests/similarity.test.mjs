@@ -38,7 +38,6 @@ test("each Spring answer becomes one typed result", async () => {
   assert.equal(await kind(200, { status: "DONE", flags: [] }), "scan");
   assert.equal(await kind(200, { flagId: 3 }, "pair"), "pair");
   assert.equal(await kind(409, { code: "SCAN_RUNNING", scanId: 29 }, "start"), "running");
-  assert.equal(await kind(409, { code: "AI_KEY_REQUIRED", error: "Connect a key" }, "start"), "keyRequired");
   assert.equal(await kind(403, { code: "NOT_PERMITTED" }, "start"), "forbidden");
   assert.equal(await kind(401, null), "signedOut");
   assert.equal(await kind(404, { code: "NO_SCAN" }), "noScan");
@@ -127,7 +126,7 @@ test("polling stops on a refusal and when stopped, even mid-read", async () => {
   assert.equal(timers.count, 0, "and nothing more is scheduled");
 });
 
-const view = new SimilarityView({ escapeHtml, profileUrl: "/base/profile#ai-connections" });
+const view = new SimilarityView({ escapeHtml });
 
 test("names, reasons and texts are escaped", () => {
   const html = view.scan({
@@ -159,12 +158,15 @@ test("results list flags by score with a pill, or say there are none", () => {
   assert.match(html, /12 submissions compared, 4 close pairs checked/);
 
   assert.match(view.scan({ ...base, flags: [] }), /<p class="ocs__callout">No similar pairs were found/);
-  assert.match(view.scan({ ...base, status: "FAILED", errorCode: "AI_KEY_REJECTED", flags: [] }), /ocs__callout">OCS Intelligence refused your key/);
+  assert.match(view.scan({ ...base, status: "FAILED", errorCode: "AI_UNAVAILABLE", flags: [] }), /ocs__callout">No AI model answered/);
+  assert.match(view.scan({ ...base, status: "FAILED", errorCode: "SOMETHING_NEW", flags: [] }), /ocs__callout">The scan stopped with an error/);
   assert.match(view.scan({ ...base, status: "RUNNING" }), /Scanning…/);
 });
 
-test("without an OCS Intelligence key the modal links to Profile's AI connections", () => {
-  assert.match(view.keyRequired(), /<p class="ocs__callout">[\s\S]*href="\/base\/profile#ai-connections"/);
+test("the modal never asks for an AI key: scans use the grading path", () => {
+  const html = view.scan({ status: "FAILED", errorCode: "AI_UNAVAILABLE", startedAt: "2026-12-10T17:00:00Z",
+    submissionsCompared: 2, pairsSentToAi: 1, pairsSkipped: 1, flags: [] });
+  assert.doesNotMatch(html, /profile|key on your/i);
 });
 
 // A modal with a body, a title and a close button; every other id is a plain stub.
@@ -198,7 +200,7 @@ test("the modal scans, polls to the result, and closing stops polling", async ()
       flags: [{ flagId: 1, score: 88, reason: "Same loop.", a: { name: "Ana" }, b: { name: "Ben" } }] }),
   ];
   const requests = new SimilarityRequests({ javaURI: "", fetchOptions, request: async () => answers.shift() });
-  const check = new SimilarityCheck({ escapeHtml, profileUrl: "/profile#ai-connections", requests, pollerOptions: timers });
+  const check = new SimilarityCheck({ escapeHtml, requests, pollerOptions: timers });
   const body = () => elements.get("creator-similarity-body").innerHTML;
 
   await check.open({ id: 7, name: "Loops <b>" });
@@ -220,10 +222,12 @@ test("the modal scans, polls to the result, and closing stops polling", async ()
   assert.equal(check.isOpen(), false);
 });
 
-test("the modal shows the Profile link when the teacher has no key", async () => {
+test("a refused start shows Spring's message, escaped, and does not poll", async () => {
   const elements = modalDom();
-  const requests = requestsAnswering(409, { code: "AI_KEY_REQUIRED", error: "Connect an OCS Intelligence key" });
-  const check = new SimilarityCheck({ escapeHtml, profileUrl: "/profile#ai-connections", requests, pollerOptions: manualTimers() });
+  const timers = manualTimers();
+  const requests = requestsAnswering(409, { code: "SCAN_ELSEWHERE", error: "Busy <b>now</b>" });
+  const check = new SimilarityCheck({ escapeHtml, requests, pollerOptions: timers });
   await check.open({ id: 7, name: "Loops" });
-  assert.match(elements.get("creator-similarity-body").innerHTML, /href="\/profile#ai-connections"/);
+  assert.match(elements.get("creator-similarity-body").innerHTML, /<p class="ocs__callout">Busy &lt;b&gt;now&lt;\/b&gt;<\/p>/);
+  assert.equal(timers.count, 0);
 });

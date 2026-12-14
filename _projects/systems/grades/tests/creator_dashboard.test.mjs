@@ -271,7 +271,7 @@ test("teachers get Check similarity on every lesson, and a click opens the simil
   const posted = [];
   globalThis.fetch = async (url, options) => {
     posted.push({ url, method: options?.method });
-    return { status: 409, ok: false, json: async () => ({ code: "AI_KEY_REQUIRED", error: "Connect a key" }) };
+    return { status: 403, ok: false, json: async () => ({ code: "NOT_PERMITTED", error: "Only teachers and admins can check similarity." }) };
   };
   const button = { dataset: { checkSimilarity: "7" } };
   container.listeners.click({ target: { closest: (selector) => (selector === "[data-check-similarity]" ? button : null) } });
@@ -281,7 +281,7 @@ test("teachers get Check similarity on every lesson, and a click opens the simil
   assert.equal(posted[0].method, "POST");
   assert.equal(elements.get("creator-similarity").classList.contains("hidden"), false);
   assert.equal(elements.get("creator-similarity-title").textContent, "Loops");
-  assert.match(elements.get("creator-similarity-body").innerHTML, /href="\/profile#ai-connections"/);
+  assert.match(elements.get("creator-similarity-body").innerHTML, /ocs__callout">Only teachers and admins can check similarity\.</);
 });
 
 test("creators and graders who aren't teachers never see Check similarity", async () => {

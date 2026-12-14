@@ -163,10 +163,8 @@ export function createCreatorDashboard(options) {
     submissionFor, pointsFor, lessonLink: submissionLessonLink, onChanged: () => render(),
   });
   const panel = createFilterPanel({ escapeHtml, getState: () => state, setState });
-  // Teachers and admins only: a scan reads every student's work and spends the teacher's AI key.
-  const similarity = new SimilarityCheck({
-    javaURI, fetchOptions, escapeHtml, profileUrl: `${String(baseUrl || "").replace(/\/$/, "")}/profile#ai-connections`,
-  });
+  // Teachers and admins only: a scan reads every student's work.
+  const similarity = new SimilarityCheck({ javaURI, fetchOptions, escapeHtml });
 
   function setState(next) {
     state = next;

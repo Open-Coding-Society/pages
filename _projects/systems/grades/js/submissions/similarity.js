@@ -1,6 +1,7 @@
 // "Check similarity" on the Teacher Dashboard's Lessons tab (teachers and admins only). Spring
-// compares the latest submission of every student to one assignment, sends the closest pairs to
-// OCS Intelligence with the teacher's own key, and keeps the pairs it judged similar.
+// compares the latest submission of every student to one assignment, asks the AI about the closest
+// pairs through the same path as grading (the house model, such as OCS Intelligence, then personal
+// and school keys), and keeps the pairs it judged similar. Teachers need no key of their own.
 // Spring: POST /api/assignments/{id}/similarity/scan, GET /api/assignments/{id}/similarity,
 // GET /api/assignments/{id}/similarity/pairs/{flagId}.
 // SimilarityRequests talks to Spring, SimilarityPoller repeats a read until the scan ends,
@@ -9,18 +10,16 @@
 const MODAL_ID = "creator-similarity";
 const POLL_MS = 3000;
 
-/** Why a FAILED scan stopped, in the words the modal shows. AI_KEY_REQUIRED adds a Profile link. */
+/** Why a FAILED scan stopped, in the words the modal shows. */
 const FAILURE_TEXT = {
-  AI_KEY_REQUIRED: "Your OCS Intelligence key was removed before the scan ran.",
-  AI_KEY_REJECTED: "OCS Intelligence refused your key. Replace it on your Profile and scan again.",
-  AI_UNAVAILABLE: "OCS Intelligence did not answer. Try again later.",
+  AI_UNAVAILABLE: "No AI model answered: neither the school's model (OCS Intelligence) nor an AI key grading can use. Try again later.",
   INTERRUPTED: "Spring restarted during the scan. Run it again.",
   SCAN_ERROR: "The scan stopped with an error. Run it again.",
 };
 
 /**
  * Spring's similarity routes, each answered with a typed result:
- * { kind: "started" | "scan" | "pair" | "running" | "keyRequired" | "forbidden" | "notFound" | "noScan"
+ * { kind: "started" | "scan" | "pair" | "running" | "forbidden" | "notFound" | "noScan"
  *   | "signedOut" | "error", data?, message }.
  */
 export class SimilarityRequests {
@@ -68,7 +67,6 @@ export class SimilarityRequests {
     if (status === 401) return { kind: "signedOut", message: "Sign in to Spring to check similarity." };
     if (status === 403) return { kind: "forbidden", message: message || "Only teachers and admins can check similarity." };
     if (status === 409 && data?.code === "SCAN_RUNNING") return { kind: "running", data, message };
-    if (status === 409 && data?.code === "AI_KEY_REQUIRED") return { kind: "keyRequired", data, message };
     if (status === 404 && data?.code === "NO_SCAN") return { kind: "noScan", message };
     if (status === 404) return { kind: "notFound", message: message || "Not found." };
     return { kind: "error", message: message || `Spring answered HTTP ${status}.` };
@@ -127,10 +125,9 @@ export class SimilarityPoller {
 
 /** OCS markup for scans, pairs and refusals. Every name, reason and text goes through escapeHtml. */
 export class SimilarityView {
-  /** @param {{ escapeHtml: (value: string) => string, profileUrl: string }} options */
-  constructor({ escapeHtml, profileUrl }) {
+  /** @param {{ escapeHtml: (value: string) => string }} options */
+  constructor({ escapeHtml }) {
     this.escapeHtml = escapeHtml;
-    this.profileUrl = profileUrl;
   }
 
   text(value) {
@@ -142,18 +139,13 @@ export class SimilarityView {
     return score >= 80 ? "bad" : score >= 50 ? "warn" : "good";
   }
 
-  keyRequired() {
-    return `<p class="ocs__callout">A similarity check uses your own OCS Intelligence key.
-      <a href="${this.text(this.profileUrl)}">Connect an OCS Intelligence key on your Profile</a>, then check again.</p>`;
-  }
-
   message(message) {
     return `<p class="ocs__callout">${this.text(message)}</p>`;
   }
 
   scanning(scan) {
     const started = scan?.startedAt ? ` Started ${this.text(SimilarityView.when(scan.startedAt))}.` : "";
-    return `<p class="ocs__description">Scanning… OCS Intelligence reads each close pair, so this can take a few minutes.${started}</p>`;
+    return `<p class="ocs__description">Scanning… The AI reads each close pair, so this can take a few minutes.${started}</p>`;
   }
 
   /** A finished (or failed) scan: when it ran, what it checked, then flagged pairs by score. */
@@ -163,18 +155,17 @@ export class SimilarityView {
     const facts = [
       `Scanned ${this.text(SimilarityView.when(scan.finishedAt || scan.startedAt))}.`,
       `${plural(scan.submissionsCompared, "submission")} compared,`,
-      `${plural(scan.pairsSentToAi, "close pair")} checked by OCS Intelligence.`,
+      `${plural(scan.pairsSentToAi, "close pair")} checked by the AI.`,
       scan.submissionsUnreadable ? `${plural(scan.submissionsUnreadable, "submission")} could not be read.` : "",
       scan.pairsSkipped ? `${plural(scan.pairsSkipped, "pair")} got no usable answer.` : "",
     ].filter(Boolean).join(" ");
     const summary = `<p class="ocs__description">${facts}</p>`;
     if (scan.status === "FAILED") {
-      const failure = scan.errorCode === "AI_KEY_REQUIRED" ? this.keyRequired()
-        : this.message(FAILURE_TEXT[scan.errorCode] || FAILURE_TEXT.SCAN_ERROR);
+      const failure = this.message(FAILURE_TEXT[scan.errorCode] || FAILURE_TEXT.SCAN_ERROR);
       return summary + failure + (scan.flags?.length ? this.flags(scan.flags) : "");
     }
     if (!scan.flags?.length) {
-      return `${summary}<p class="ocs__callout">No similar pairs were found. OCS Intelligence judged every close pair as independent work.</p>`;
+      return `${summary}<p class="ocs__callout">No similar pairs were found. The AI judged every close pair as independent work.</p>`;
     }
     return summary + this.flags(scan.flags);
   }
@@ -217,13 +208,13 @@ export class SimilarityView {
 
 /**
  * The modal: open(lesson) starts a scan and polls; Compare shows a pair; closing stops polling.
- * @param {{ javaURI, fetchOptions, escapeHtml, profileUrl, requests?: SimilarityRequests,
+ * @param {{ javaURI, fetchOptions, escapeHtml, requests?: SimilarityRequests,
  *           pollerOptions?: object }} options
  */
 export class SimilarityCheck {
-  constructor({ javaURI, fetchOptions, escapeHtml, profileUrl, requests, pollerOptions = {} }) {
+  constructor({ javaURI, fetchOptions, escapeHtml, requests, pollerOptions = {} }) {
     this.requests = requests || new SimilarityRequests({ javaURI, fetchOptions });
-    this.view = new SimilarityView({ escapeHtml, profileUrl });
+    this.view = new SimilarityView({ escapeHtml });
     this.pollerOptions = pollerOptions;
     this.poller = null;
     this.lesson = null;
@@ -280,7 +271,7 @@ export class SimilarityCheck {
   }
 
   showRefusal(result) {
-    this.show(result.kind === "keyRequired" ? this.view.keyRequired() : this.view.message(result.message));
+    this.show(this.view.message(result.message));
   }
 
   async compare(flagId) {

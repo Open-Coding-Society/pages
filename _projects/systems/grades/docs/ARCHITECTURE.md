@@ -142,17 +142,17 @@ Teachers and admins (the dashboard's `teacherView`, the same `isAdmin` check as 
 page) get a Check similarity button on every Lessons row; creators and graders who aren't
 teachers never see it, and Spring answers them 403. A click posts
 `/api/assignments/{id}/similarity/scan`: Spring compares every student's latest submission (code
-from the runners they selected, and text answers), sends the closest pairs to OCS Intelligence
-with the teacher's own key, and keeps the pairs it judged similar. `similarity.js` keeps the parts
+from the runners they selected, and text answers), asks the AI about the closest pairs through the
+same path as grading (Spring's `AiGradingRouter`: the house model, such as OCS Intelligence, then
+personal and school keys), and keeps the pairs it judged similar. Teachers need no key of their own. `similarity.js` keeps the parts
 apart: `SimilarityRequests` turns each answer into a typed result (`started`, `running`,
-`keyRequired`, `forbidden`, …), `SimilarityPoller` reads `GET /similarity` every 3 seconds until
+`forbidden`, `noScan`, …), `SimilarityPoller` reads `GET /similarity` every 3 seconds until
 the scan is DONE or FAILED and stops when the modal closes, `SimilarityView` draws the results,
 and `SimilarityCheck` runs the `#creator-similarity` modal. Results say when the scan ran and how
 much it checked, then list flagged pairs by score (an `ocs__status-pill`, bad from 80, warn from
 50) with the AI's reason; Compare (`GET /similarity/pairs/{flagId}`) shows both compared texts side
-by side in an `ocs__split`. No flags is an `ocs__callout`; `AI_KEY_REQUIRED` is a callout linking to
-Profile's AI connections (`/profile#ai-connections`), where OCS Intelligence sits beside Gemini
-and Groq. Every name, reason and text goes through `escapeHtml`.
+by side in an `ocs__split`. No flags is an `ocs__callout`, and so is a refusal or a failed scan (`AI_UNAVAILABLE` when no AI
+route answered). Every name, reason and text goes through `escapeHtml`.
 
 Analytics lists (needs grading, by topic, by creator) are `ocs__bar-list` rows and show their first five. A longer list
 gets its own search box and Show all, which scroll inside the card. Rows are shortcuts that
