@@ -48,7 +48,7 @@ test("the AI's cell is refused when it would change what the cell is or break th
 test('a review request numbers every cell and cuts a long lesson', () => {
   const { prompt, text, cut } = reviewRequest(lesson);
   assert.match(prompt, /at most six bullet points/);
-  assert.match(text, /^\[Cell 1: front matter\] title: Variables\n\n\[Cell 2: text\]\n## 1\./);
+  assert.match(text, /^\[Cell 1: front matter\] title: Variables\n\n\[Cell 2: text cell\]\n## 1\./);
   assert.match(text, /\[Cell 3: code runner, Python\]/);
   assert.equal(cut, false);
   const long = { ...lesson, cells: [...lesson.cells, newCell('markdown', 'x'.repeat(MAX_REVIEW_LENGTH))] };

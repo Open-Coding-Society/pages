@@ -11,7 +11,7 @@ const LANGUAGE_NAMES = { javascript: 'JavaScript', python: 'Python', java: 'Java
 
 const KIND_NAMES = {
   'front-matter': 'front matter',
-  markdown: 'text',
+  markdown: 'text cell',
   reflection: 'reflection runner',
   mcq: 'MCQ runner',
   code: 'code runner',
