@@ -5,7 +5,8 @@ import { classifyCell, frontMatterFields, readLessonFile, readNotebook, sections
 import {
   blankCell, insertCell, lessonFileName, lessonLanguage, makeRunner, moveCell, nextRunnerId, removeCell, updateCellSource,
 } from './lesson-editor-model.js';
-import { drawKind, drawPreview, KIND_LABELS } from './lesson-preview.js';
+import { aiErrorMessage, canRewrite, cellRequest, reviewRequest, suggestionFrom } from './lesson-ai.js';
+import { drawKind, drawMarkdown, drawPreview, KIND_LABELS } from './lesson-preview.js';
 
 const DRAFT_KEY = 'ocs-lesson-editor-draft';
 const SAVE_DELAY_MS = 400;
@@ -26,9 +27,10 @@ function rowsFor(text) {
 /**
  * Starts the editor.
  * @param {HTMLElement} root the page's #lessonEditor
- * @param {{storage: Storage|null, runCode: Function, starterUrl: string, fetchText?: Function}} options
+ * @param {{storage: Storage|null, runCode: Function, starterUrl: string, askAi?: Function, fetchText?: Function}} options
+ *   askAi({prompt, text}) resolves to the AI's reply; without it the page shows no AI help.
  */
-export function startLessonEditor(root, { storage, runCode, starterUrl, fetchText = defaultFetchText }) {
+export function startLessonEditor(root, { storage, runCode, starterUrl, askAi = null, fetchText = defaultFetchText }) {
   const cellsHost = root.querySelector('[data-cells]');
   const cellTemplate = document.querySelector('template[data-template="cell"]');
   const message = root.querySelector('[data-message]');
@@ -70,6 +72,7 @@ export function startLessonEditor(root, { storage, runCode, starterUrl, fetchTex
     card.querySelector('[data-cell-action="up"]').disabled = index <= firstMovable;
     card.querySelector('[data-cell-action="down"]').disabled = index < firstMovable || index === lesson.cells.length - 1;
     card.dataset.kind = info.kind;
+    card.querySelector('[data-ai-tools]').hidden = !askAi || !canRewrite(info.kind);
     return info;
   }
 
@@ -92,6 +95,12 @@ export function startLessonEditor(root, { storage, runCode, starterUrl, fetchTex
       source.value = cell.source;
       source.rows = rowsFor(cell.source);
       card.querySelector('[data-add]').setAttribute('aria-label', `Add a cell after cell ${index + 1}`);
+      const request = card.querySelector('[data-ai-request]');
+      request.id = `le-ai-request-${index}`;
+      card.querySelector('[data-ai-label]').htmlFor = request.id;
+      const suggestion = card.querySelector('[data-ai-source]');
+      suggestion.id = `le-ai-source-${index}`;
+      card.querySelector('[data-ai-source-label]').htmlFor = suggestion.id;
       cellsHost.append(card);
       drawCell(card, index);
     });
@@ -148,6 +157,73 @@ export function startLessonEditor(root, { storage, runCode, starterUrl, fetchTex
       }
     }
     outline.append(tree);
+  }
+
+  /** Asks the AI for a new version of one cell and shows it beside its preview, to use or discard. */
+  async function askForCell(card, index, button) {
+    const status = card.querySelector('[data-ai-message]');
+    const request = cellRequest(lesson, index, card.querySelector('[data-ai-request]').value);
+    if (request.error) {
+      status.textContent = request.error;
+      return;
+    }
+    button.disabled = true;
+    status.textContent = 'Asking the AI...';
+    try {
+      const reply = await askAi(request);
+      // Adding, moving or deleting cells redraws the list; this card's answer no longer has a place.
+      if (!card.isConnected) return;
+      const result = suggestionFrom(reply, lesson, index);
+      if (result.error) {
+        status.textContent = result.error;
+        return;
+      }
+      showSuggestion(card, index, result.source);
+      status.textContent = "Here is the AI's version. Check it, then use it or discard it.";
+    } catch (error) {
+      status.textContent = aiErrorMessage(error);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function showSuggestion(card, index, source) {
+    const box = card.querySelector('[data-ai-source]');
+    box.value = source;
+    box.rows = rowsFor(source);
+    const cells = lesson.cells.map((cell, at) => (at === index ? { ...cell, source } : cell));
+    drawPreview(card.querySelector('[data-ai-preview]'), { ...lesson, cells }, index, runCode);
+    card.querySelector('[data-ai-suggestion]').hidden = false;
+  }
+
+  function hideSuggestion(card) {
+    card.querySelector('[data-ai-suggestion]').hidden = true;
+    card.querySelector('[data-ai-source]').value = '';
+    card.querySelector('[data-ai-preview]').replaceChildren();
+    card.querySelector('[data-ai-message]').textContent = '';
+  }
+
+  async function reviewLesson(button) {
+    const status = root.querySelector('[data-review-message]');
+    const output = root.querySelector('[data-review]');
+    if (!lesson) {
+      status.textContent = 'Open a lesson first.';
+      return;
+    }
+    const request = reviewRequest(lesson);
+    button.disabled = true;
+    status.textContent = `Asking the AI to review ${lesson.cells.length} cells...`;
+    output.replaceChildren();
+    try {
+      drawMarkdown(output, await askAi(request));
+      status.textContent = request.cut
+        ? 'Review of the first part of the lesson (it was too long to send all of it):'
+        : 'Review of the lesson as it is now:';
+    } catch (error) {
+      status.textContent = aiErrorMessage(error);
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async function openFile(file) {
@@ -231,6 +307,15 @@ export function startLessonEditor(root, { storage, runCode, starterUrl, fetchTex
     } else if (action === 'make-runner') {
       setLesson(updateCellSource(lesson, index, makeRunner(lesson.cells[index].source)), { focus: index });
       say(`Cell ${index + 1} is a code runner now. Its challenge is the CODE_RUNNER line: change it to tell students what to do.`);
+    } else if (action === 'ask-ai') {
+      askForCell(card, index, button);
+    } else if (action === 'use-ai') {
+      setLesson(updateCellSource(lesson, index, card.querySelector('[data-ai-source]').value), { focus: index });
+      say(`Cell ${index + 1} now has the AI's version.`);
+    } else if (action === 'discard-ai') {
+      hideSuggestion(card);
+    } else if (button.dataset.action === 'review') {
+      reviewLesson(button);
     } else if (button.dataset.addKind) {
       const kind = button.dataset.addKind;
       const cell = blankCell(kind, languageSelect.value, nextRunnerId(lesson, kind));
@@ -243,6 +328,14 @@ export function startLessonEditor(root, { storage, runCode, starterUrl, fetchTex
     }
   });
 
+  // Enter in a cell's AI request asks, like clicking Ask AI.
+  root.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || !event.target.matches?.('[data-ai-request]')) return;
+    event.preventDefault();
+    event.target.closest('[data-cell]').querySelector('[data-cell-action="ask-ai"]').click();
+  });
+
+  root.querySelector('[data-ai-card]').hidden = !askAi;
   root.querySelector('[data-action="open"]').addEventListener('change', (event) => {
     const [file] = event.target.files;
     event.target.value = '';
