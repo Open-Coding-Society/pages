@@ -82,3 +82,41 @@ test('every lesson notebook in the repo opens and writes back unchanged', async 
 function normalized(notebook) {
   return { ...notebook, cells: notebook.cells.map((cell) => ({ ...cell, source: sourceLines(Array.isArray(cell.source) ? cell.source.join('') : cell.source) })) };
 }
+
+const MARKDOWN_FIXTURE = new URL('../../../../tests/fixtures/lesson-builder/imported-lesson.md', import.meta.url);
+const IMPORTED_FIXTURE = new URL('../../../../tests/fixtures/lesson-builder/imported-lesson.ipynb', import.meta.url);
+
+test('a Markdown lesson opens as cells: sections, runners and example code in place', async () => {
+  const { readMarkdown } = await import('../js/lesson-cells.js');
+  const lesson = readMarkdown(readFileSync(MARKDOWN_FIXTURE, 'utf8'));
+  const kinds = lesson.cells.map((cell, index) => classifyCell(cell, index).kind);
+  assert.deepEqual(kinds, ['front-matter', 'markdown', 'reflection', 'markdown', 'markdown', 'code', 'code', 'ui',
+    'markdown', 'mcq', 'markdown', 'reflection']);
+  const reference = lesson.cells[3].source;
+  assert.match(reference, /^~~~js\nlet score = 0; \/\/ an example, not a runner\n~~~$/m, 'example code stays as tilde-fenced text');
+  assert.ok(!lesson.cells.some((cell, index) => kinds[index] === 'markdown' && cell.source.includes('```')), 'no backtick fences in markdown cells');
+  assert.equal(lesson.cells[5].source.split('\n')[0], '%%js');
+  assert.equal(lesson.cells[7].source.split('\n')[0], '%%html');
+  assert.match(lesson.cells[9].source, /^<!-- MCQ_RUNNER: Variables Check \| id: imported-mcq -->\n```json\n/);
+});
+
+test('the imported Markdown lesson is saved as the checked-in notebook fixture', async () => {
+  const { readMarkdown } = await import('../js/lesson-cells.js');
+  const written = writeNotebook(readMarkdown(readFileSync(MARKDOWN_FIXTURE, 'utf8')));
+  if (process.env.UPDATE_FIXTURES) (await import('node:fs')).writeFileSync(IMPORTED_FIXTURE, written);
+  assert.equal(written, readFileSync(IMPORTED_FIXTURE, 'utf8'), 'rerun with UPDATE_FIXTURES=1 after a deliberate change');
+});
+
+test('files open by their kind', async () => {
+  const { readLessonFile } = await import('../js/lesson-cells.js');
+  assert.equal(readLessonFile('lesson.MD', '## Hi').cells.length, 1);
+  assert.equal(readLessonFile('lesson.ipynb', '{"cells": []}').cells.length, 0);
+  assert.throws(() => readLessonFile('lesson.docx', ''), /Open a \.ipynb notebook or a \.md lesson/);
+});
+
+test('a fence with no end and tildes inside example code stay readable', async () => {
+  const { readMarkdown } = await import('../js/lesson-cells.js');
+  const tildes = readMarkdown('```bash\necho ~~~\n~~~ inside\n```').cells[0].source;
+  assert.equal(tildes, '~~~~bash\necho ~~~\n~~~ inside\n~~~~');
+  assert.equal(readMarkdown('```js\nlet a;').cells[0].source, '~~~js\nlet a;\n~~~');
+});
