@@ -92,7 +92,7 @@ The `created-assignments` section of `/submissions`
 
 | Tab | Shows |
 | --- | --- |
-| Incoming submissions | One compact row per submission (student, lesson, status, grade, quality, View) |
+| Incoming submissions | One compact row per submission (student, lesson, status, grade, submitted time, View); quality is in the View modal. The time is Spring's `submittedAt`, "—" when unknown or when Spring doesn't send it yet |
 | Lessons | One row per lesson with its submission counts, graded share and creators |
 | Analytics | Totals, grading progress, grade spread, and lists of lessons to grade and of topics and creators |
 
