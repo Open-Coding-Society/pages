@@ -109,6 +109,7 @@ export function safeHref(href) {
  */
 export function inlineSpans(text) {
   const source = String(text ?? '')
+    .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, '')
     .replace(/<code>(.*?)<\/code>/gi, '`$1`')
     .replace(/<br\s*\/?>/gi, ' ')
     .replace(/<\/?[A-Za-z][^>]*>/g, '')

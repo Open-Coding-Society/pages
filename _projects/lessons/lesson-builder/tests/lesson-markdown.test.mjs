@@ -36,6 +36,7 @@ test('inline Markdown becomes spans, and HTML tags inside a line are dropped', (
     { type: 'text', text: ' with ' }, { type: 'code', text: 'x' }, { type: 'text', text: ' here & ' },
     { type: 'link', text: 'MDN', href: 'https://developer.mozilla.org' }, { type: 'text', text: '.' },
   ]);
+  assert.deepEqual(inlineSpans('a<script>alert(1)</script>b<style>p{}</style>c'), [{ type: 'text', text: 'abc' }]);
   assert.deepEqual(inlineSpans('snake_case_name stays'), [{ type: 'text', text: 'snake_case_name stays' }]);
 });
 
