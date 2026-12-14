@@ -11,7 +11,14 @@ capstone_project:
   image: "/images/capstone/ncsncf.jpg"
   description: "This capstone project involves refurbishing the North County Special Needs Community Foundation website to be more streamlined, organized, and professional. It will also overhaul and add new features such as an events backend and will update the Event Calendar to include categories."
   team: "Raymond Liu, Pranay Kamath, Tristan, and Yue (Barbara)"
+  product_owner: "Tristan"
+  scrum_master: "Pranay"
+  team_group: "NCSNCF"
+  links:
+    demo: "https://ncsncf-redesign.github.io/NCSNCF-FE/"
 ---
+
+{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
 
 ## Our Story: North County Special Needs Community Foundation
 

@@ -13,21 +13,21 @@ import { initialsOf, setupSteps } from './profile-model.js';
 
 const byId = id => document.getElementById(id);
 
-function renderIdentity(user) {
+function renderIdentity(user, coursesEnabled) {
     const name = user.name?.trim() || 'Your profile';
     byId('profileName').textContent = name;
     const avatar = byId('profileAvatar');
     avatar.textContent = initialsOf(user.name);
     avatar.title = name;
     byId('profileHandle').textContent = [user.uid && `@${user.uid}`, user.email].filter(Boolean).join(' · ');
-    byId('profileSchool').textContent = user.school || '';
+    if (coursesEnabled) byId('profileSchool').textContent = user.school || '';
 }
 
 // Returns update(partial): merge what one part of the page learned and redraw the list.
-function createSetupChecklist(list, usesSpring) {
+function createSetupChecklist(list, usesSpring, coursesEnabled) {
     const state = {};
     function render() {
-        list.replaceChildren(...setupSteps(state, { usesSpring }).map(step => {
+        list.replaceChildren(...setupSteps(state, { usesSpring, coursesEnabled }).map(step => {
             const item = document.createElement('li');
             const mark = document.createElement('span');
             mark.className = 'ocs__check';
@@ -71,8 +71,8 @@ function readCourses() {
     }
 }
 
-export function initProfilePage({ profile }) {
-    const updateSetup = createSetupChecklist(byId('profileSetup'), profile.usesSpring);
+export function initProfilePage({ profile, coursesEnabled = true }) {
+    const updateSetup = createSetupChecklist(byId('profileSetup'), profile.usesSpring, coursesEnabled);
     const report = part => error => console.error(`Error starting the ${part}:`, error);
 
     initAccountForm({
@@ -80,20 +80,23 @@ export function initProfilePage({ profile }) {
         form: byId('profileSettingsForm'),
         saveButton: byId('saveChangesBtn'),
         status: byId('saveStatus'),
-        onSaved: renderIdentity,
+        coursesEnabled,
+        onSaved: user => renderIdentity(user, coursesEnabled),
     }).then(user => {
-        if (user) renderIdentity(user);
+        if (user) renderIdentity(user, coursesEnabled);
     }).catch(report('account form'));
 
-    initClasses({
-        profile,
-        list: byId('classesContainer'),
-        form: byId('addClassForm'),
-        select: byId('addClassSelect'),
-        status: byId('classesStatus'),
-        courses: readCourses(),
-        onChange: classes => updateSetup({ classes }),
-    }).catch(report('classes'));
+    if (coursesEnabled) {
+        initClasses({
+            profile,
+            list: byId('classesContainer'),
+            form: byId('addClassForm'),
+            select: byId('addClassSelect'),
+            status: byId('classesStatus'),
+            courses: readCourses(),
+            onChange: classes => updateSetup({ classes }),
+        }).catch(report('classes'));
+    }
 
     initPersonas({
         profile,

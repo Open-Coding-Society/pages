@@ -90,10 +90,9 @@ parsed answer.
 | Navbar | `GET /api/id`, then `GET /api/user/class` | `GET /api/person/get` (the sign-in warning) and `GET /api/user/preferences` (the student's theme) |
 | Logout | `DELETE /api/authenticate` | then `POST /api/logout` |
 
-`/signup` and `/guestlogin` still keep their scripts inline, and they don't read
-`springEnabled` yet, so they call Spring even on a Flask-only site. `/signup` creates
-the account in Flask (`POST /api/user`), then Spring (`POST /api/person/create`), and
-`/guestlogin` creates a guest (`POST /api/user/guest`) and signs in to both backends.
+`/signup` and `/guestlogin` keep their scripts inline and read `springEnabled`.
+`/signup` creates the Flask account and, only when enabled, the Spring account.
+`/guestlogin` creates a Flask guest and signs in to Spring only when enabled.
 
 ## Changing `spring`
 

@@ -19,9 +19,17 @@ The fastest way to start is the form. Fill in your lesson and it writes the note
   </div>
 </div>
 
-Or start from a template. Each one is a short working lesson, so you can see every part run before you replace it with your own topic.
+Or start from a notebook. The sections starter has every part of a lesson with a one-line prompt and nothing to delete. The other two are short working lessons, so you can see every part run before you replace it with your own topic.
 
 <div class="ocs__grid ocs__grid--standard cols-3">
+  <div class="ocs__grid-cell">
+    <h3>Sections starter</h3>
+    <p>Every section in order, from the opening question to the references, with a working runner in each place. Fill in each ✏️ line from top to bottom. JavaScript, for CSSE.</p>
+    <div class="ocs__links">
+      <a class="ocs__btn pill accent fill" href="{{ site.baseurl }}/lesson-builder/templates/sections/">Preview</a>
+      <a class="ocs__btn pill" href="https://github.com/{{ site.github_username }}/{{ site.github_repo }}/blob/main/_projects/lessons/lesson-builder/notebooks/2026-12-11-template-lesson-sections.ipynb">Notebook</a>
+    </div>
+  </div>
   <div class="ocs__grid-cell">
     <h3>JavaScript lesson</h3>
     <p>Code runners, a popcorn hack, an MCQ, a homework hack with PASS checks, and a reflection. Turned in as one Gist. Use it for Teaching JavaScript, or switch the cells to Python or Java.</p>
@@ -49,7 +57,7 @@ Or start from a template. Each one is a short working lesson, so you can see eve
 
 ## The parts of a lesson
 
-Every template follows the layout of the site's current lessons, such as [1.09 Method Signatures]({{ site.baseurl }}/csa/unit_01/1_9):
+Every template follows the layout of the site's current lessons, such as [1.09 Method Signatures]({{ site.baseurl }}/csa/unit_01/1_9). The sections starter also opens with an **Opening Question**, a reflection runner students answer in the first five minutes, and puts the Lesson Plan before the Reference Guide.
 
 1. **Reference Guide**: the words and syntax, one example each.
 2. **Lesson Plan**: one learning objective, its success criteria, and a five-minute tech talk.

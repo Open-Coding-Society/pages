@@ -8,7 +8,10 @@ This is the Lesson Building step that follows Wayfinding.
 - `index.md` is the guide, published at `/lesson-builder/`. It covers the parts of a lesson,
   the runner markers, the `code` and `link` submission types, the AI grader's weighted hacks,
   OCS Sass styling, and a pre-PR checklist.
-- `notebooks/` holds the two templates. Each is a short working lesson, published as a preview:
+- `notebooks/` holds the templates, each published as a preview:
+  - `2026-12-11-template-lesson-sections.ipynb` at `/lesson-builder/templates/sections/`: every
+    section with a one-line ✏️ prompt and a working runner in each place, and no sample lesson to
+    delete. Its runner ids start with `starter-`, which authors change to their topic.
   - `2026-12-01-template-javascript-lesson.ipynb` at `/lesson-builder/templates/javascript/`:
     code runners, an MCQ, a homework hack with PASS checks and a reflection, turned in as one Gist.
   - `2026-12-01-template-frontend-lesson.ipynb` at `/lesson-builder/templates/frontend/`:
@@ -41,7 +44,9 @@ Things the checks guard against:
 - The AI grader needs at least two weighted hacks, weights that add to 100, and reads the first
   600 characters of each hack's instructions.
 
-Tests: `node --test _projects/lessons/lesson-builder/tests/*.test.mjs`, and
+Tests: `node --test _projects/lessons/lesson-builder/tests/*.test.mjs`,
+`venv/bin/python -m unittest tests.test_lesson_sections_starter` (the sections starter's sections,
+runners and hack headings after conversion), and
 `venv/bin/python -m unittest tests.test_lesson_builder_notebook`, which runs the sample's notebook
 (`tests/fixtures/lesson-builder/anatomy-of-a-class.ipynb`) through the real converter. After a
 deliberate change to the notebook, rewrite the fixture with `UPDATE_FIXTURES=1` on the node test.
