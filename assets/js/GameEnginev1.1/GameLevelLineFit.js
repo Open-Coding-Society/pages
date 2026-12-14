@@ -14,7 +14,7 @@ const HOLD_FRAMES = 200;
 const EPOCHS_PER_FRAME = 1 / 5;
 
 class GameLevelLineFit extends MLCanvasLevel {
-  static displayName = 'Training a least-squares line';
+  static displayName = 'Training a best-fit line';
 
   constructor(gameEnv) {
     super(gameEnv);
@@ -61,7 +61,7 @@ class GameLevelLineFit extends MLCanvasLevel {
     const pad = 14;
     const wide = w >= 560;
     const top = 40;
-    this.heading('Training a line with gradient descent', 'Training a line', pad, 24, w - pad * 2 - 96);
+    this.heading('Training a model to fit a line', 'Training a line', pad, 24, w - pad * 2 - 96);
     this.button({ x: w - pad - 84, y: 8, w: 84, h: 24 }, 'Replay ↺', () => this.restart(), { size: 12 });
 
     const left = 34;
@@ -100,8 +100,8 @@ class GameLevelLineFit extends MLCanvasLevel {
     });
     for (const p of this.points) this.dot(plot.toX(p.x), plot.toY(p.y), 4, ML_COLORS.point);
 
-    const equation = `ŷ = ${this.line.slope.toFixed(2)}x + ${this.line.intercept.toFixed(2)}`;
-    this.text(this.trained ? `${equation}  ✓ matches the LSRL` : equation, rect.x + 8, rect.y + 18,
+    const equation = `y = ${this.line.slope.toFixed(2)}x + ${this.line.intercept.toFixed(2)}`;
+    this.text(this.trained ? `${equation}  ✓ best possible line` : equation, rect.x + 8, rect.y + 18,
       { size: 12, weight: 700, color: this.trained ? ML_COLORS.accent : ML_COLORS.line });
   }
 
@@ -124,7 +124,7 @@ class GameLevelLineFit extends MLCanvasLevel {
     const align = 'right';
     const x = rect.x + rect.w - 8;
     this.text(`Epoch ${this.epoch}`, x, rect.y + 18, { size: 12, weight: 700, align });
-    this.text(`Loss (MSE) ${last.toFixed(2)}`, x, rect.y + 34, { size: 12, weight: 700, color: ML_COLORS.bad, align });
+    this.text(`Loss ${last.toFixed(2)}`, x, rect.y + 34, { size: 12, weight: 700, color: ML_COLORS.bad, align });
     this.text(`lowest possible ${this.bestLoss.toFixed(2)}`, x, rect.y + 50, { size: 11, color: ML_COLORS.accent, align });
   }
 }
