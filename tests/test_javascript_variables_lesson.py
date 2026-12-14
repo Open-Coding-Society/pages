@@ -41,6 +41,11 @@ class JavascriptVariablesLessonTest(unittest.TestCase):
             if index == 3:
                 self.assertIn("Show the starting values and updates", instructions)
                 self.assertIn("leave the provided checks unchanged", instructions)
+            if index == 4:
+                self.assertIn("index or About page", instructions)
+                self.assertIn("public link", instructions)
+                self.assertIn('runner_id="variables-apply"', section)
+                self.assertIn("include a public link", section)
 
 
 if __name__ == "__main__":
