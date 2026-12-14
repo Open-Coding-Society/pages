@@ -44,7 +44,10 @@ original `/gamebuilder/` page. Other documentation is published from `docs/`.
 - `docs/` retains the existing asset guidance, workbench page, and GameBuilder
   v2 proposal.
 - `images/templates/` contains the pictures used by the game type picker.
-  Their originals remain with the base games.
+  Their originals remain with the base games. The Platform sprite directory
+  also owns the deer, Tux penguin, narwhal, and Santa animation sheets; they publish
+  under `/images/projects/gamebuilder/templates/platform/sprites/`. Other
+  projects retain their own Tux copies.
 - Lesson image references use `/images/projects/gamebuilder/`: `bg/` contains
   their backgrounds, `sprites/` their character and projectile images, and
   `lessons/` their instructional illustrations. Copies used by other games are
@@ -102,7 +105,8 @@ that jumps with W and uses the panel's gravity and jump strength, and the
 engine's `PlatformChallenge` with the coins and enemies (X/Y is their centre).
 Collecting every coin wins; touching an enemy sends the player back to the
 start, and enemies walk a short way left and right. Player pictures carry their
-sprite sheet layout in the JSON; enemy and coin pictures carry their size.
+sprite sheet layout in the JSON, including deer, penguin, narwhal and Santa players;
+enemy and coin pictures carry their size.
 
 Clicker (`generators/clicker.mjs`) builds a plain-colour `GameEnvBackground`
 and the engine's `ClickerGame`, which draws the targets (still or bouncing),

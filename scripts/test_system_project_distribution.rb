@@ -75,6 +75,19 @@ class SystemProjectDistributionTest < Minitest::Test
     project
   end
 
+  def test_gamebuilder_publishes_winter_sprite_sheets
+    in_workspace do |workspace|
+      project = project_copy(workspace, "gamebuilder")
+      FileUtils.cp_r(File.join(ROOT, "_projects/systems/gamebuilder/images"), project)
+      command("make", "-f", TEMPLATE, "-C", project, "assets", "WORKSPACE_ROOT=#{workspace}")
+      %w[deerMaleCalciumtrice.png tux.png narwhal_boss.png santa.png].each do |name|
+        source = File.join(project, "images/templates/platform/sprites", name)
+        published = File.join(workspace, "images/projects/gamebuilder/templates/platform/sprites", name)
+        assert_equal File.binread(source), File.binread(published), name
+      end
+    end
+  end
+
   def test_ocs_kit_guides_and_roadmaps_publish_with_stable_routes
     registry = File.readlines(File.join(ROOT, "_projects/.makeprojects"), chomp: true)
     kit = registry.find { |line| line.split(":", 2).first == "systems/ocs-in-a-kit" }
