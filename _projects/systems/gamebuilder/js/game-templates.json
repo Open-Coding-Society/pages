@@ -166,6 +166,42 @@
           "down": { "row": 0, "start": 7, "columns": 1 },
           "left": { "row": 1, "start": 0, "columns": 15 },
           "right": { "row": 0, "start": 0, "columns": 15 }
+        },
+        {
+          "name": "Deer",
+          "src": "/images/projects/gamebuilder/templates/platform/sprites/deerMaleCalciumtrice.png",
+          "pixels": { "width": 160, "height": 160 },
+          "orientation": { "rows": 5, "columns": 5 },
+          "down": { "row": 0, "start": 0, "columns": 1 },
+          "left": { "row": 2, "start": 0, "columns": 5, "mirror": true },
+          "right": { "row": 2, "start": 0, "columns": 5 }
+        },
+        {
+          "name": "Penguin",
+          "src": "/images/projects/gamebuilder/templates/platform/sprites/tux.png",
+          "pixels": { "width": 256, "height": 352 },
+          "orientation": { "rows": 11, "columns": 8 },
+          "down": { "row": 5, "start": 0, "columns": 1 },
+          "left": { "row": 2, "start": 0, "columns": 8, "mirror": true },
+          "right": { "row": 2, "start": 0, "columns": 8 }
+        },
+        {
+          "name": "Narwhal",
+          "src": "/images/projects/gamebuilder/templates/platform/sprites/narwhal_boss.png",
+          "pixels": { "width": 884, "height": 1036 },
+          "orientation": { "rows": 7, "columns": 4 },
+          "down": { "row": 1, "start": 0, "columns": 1 },
+          "left": { "row": 2, "start": 0, "columns": 4 },
+          "right": { "row": 3, "start": 0, "columns": 4 }
+        },
+        {
+          "name": "Santa",
+          "src": "/images/projects/gamebuilder/templates/platform/sprites/santa.png",
+          "pixels": { "width": 384, "height": 192 },
+          "orientation": { "rows": 2, "columns": 4 },
+          "down": { "row": 0, "start": 0, "columns": 1 },
+          "left": { "row": 1, "start": 0, "columns": 4 },
+          "right": { "row": 0, "start": 0, "columns": 4 }
         }
       ],
       "enemies": [

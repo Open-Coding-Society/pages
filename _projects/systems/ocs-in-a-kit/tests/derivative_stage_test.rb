@@ -43,6 +43,9 @@ class DerivativeStageTest < Minitest::Test
       refute Dir.exist?(File.join(destination, "_projects/games/cs-pathway"))
       refute Dir.exist?(File.join(destination, "_projects/games/racing-game"))
       assert File.file?(File.join(destination, "_projects/systems/gamebuilder/images/bg/desert.png"))
+      %w[deerMaleCalciumtrice.png tux.png narwhal_boss.png santa.png].each do |name|
+        assert File.file?(File.join(destination, "_projects/systems/gamebuilder/images/templates/platform/sprites", name)), name
+      end
       templates = JSON.parse(File.read(File.join(destination, "_projects/systems/gamebuilder/js/game-templates.json")))
       templates.each do |template|
         template.fetch("assets", {}).each_value do |items|
