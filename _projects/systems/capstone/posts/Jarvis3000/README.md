@@ -1,5 +1,9 @@
 # Jarvis project board
 
+The overview uses the `Jarvis3000` Messages group for team chat and calendar.
+Its leadership roles are not yet listed. The shared internal-project sections
+appear before the existing board; the board remains the saved snapshot below.
+
 The overview's board markup lives in `2026-09-01-jarvis-capstone.md` and uses
 the existing OCS Kanban styles. Its wider layout is scoped to `.jv-kanban` in
 `_projects/systems/capstone/sass/jarvis.scss`. Repeated cards still use

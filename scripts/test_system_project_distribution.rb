@@ -2,6 +2,7 @@ require "minitest/autorun"
 require "tmpdir"
 require "fileutils"
 require "json"
+require "digest"
 require "jekyll"
 require "nokogiri"
 require "open3"
@@ -76,8 +77,9 @@ class SystemProjectDistributionTest < Minitest::Test
 
   def test_ocs_kit_guides_and_roadmaps_publish_with_stable_routes
     registry = File.readlines(File.join(ROOT, "_projects/.makeprojects"), chomp: true)
-    assert_includes registry, "systems/ocs-in-a-kit"
-    refute_includes registry, "systems/ocs-in-a-kit:dev"
+    kit = registry.find { |line| line.split(":", 2).first == "systems/ocs-in-a-kit" }
+    refute_nil kit
+    refute_includes kit.split(":", 2).fetch(1, "").split(","), "dev"
     %w[2026-12-04-derivative-construction.md 2026-12-05-business-consulting.md].each do |name|
       refute File.exist?(File.join(ROOT, "_posts/capstone/OCS-in-a-Kit", name))
     end
@@ -86,7 +88,16 @@ class SystemProjectDistributionTest < Minitest::Test
 
     in_workspace do |workspace|
       project = project_copy(workspace, "ocs-in-a-kit")
+      old_path = "_plugins/projects/ocs-in-a-kit/website_preview.rb"
+      old_file = File.join(workspace, old_path)
+      FileUtils.mkdir_p(File.dirname(old_file))
+      File.write(old_file, "old preview plugin")
+      cache = File.join(workspace, ".project-distribution-cache/ocs-in-a-kit.json")
+      FileUtils.mkdir_p(File.dirname(cache))
+      File.write(cache, JSON.generate(old_path => Digest::SHA256.file(old_file).hexdigest))
       command("make", "-f", TEMPLATE, "-C", project, "assets", "WORKSPACE_ROOT=#{workspace}")
+      refute File.exist?(old_file)
+      assert File.file?(File.join(workspace, "_plugins/projects/ocs-in-a-kit/derivative_preview.rb"))
       %w[technical-roadmap cost-roadmap handoff-roadmap research-scrum-roadmap].each do |name|
         assert_equal File.binread(File.join(project, "_includes/#{name}.svg")),
           File.binread(File.join(workspace, "_includes/projects/ocs-in-a-kit/#{name}.svg"))
@@ -115,6 +126,8 @@ class SystemProjectDistributionTest < Minitest::Test
         end
         guide = Nokogiri::HTML.fragment(File.read(File.join(site.dest, "capstone/ocs-in-a-kit/business-path/index.html")))
         assert guide.at_css(%(a[href="#{baseurl}/capstone/ocs-in-a-kit/#business-comparison"]))
+        assert guide.at_css(%(a[href="#{baseurl}/systems/ocs-in-a-kit/architecture/"]))
+        assert guide.at_css(%(a[href="#{baseurl}/capstone/ocs-in-a-kit/construction/"]))
         assert_equal 4, guide.css("svg.ocs-kit-roadmap").size
         sections = {
           "the-16-week-project" => ["appendix-project", "technical-roadmap-title"],
@@ -143,7 +156,10 @@ class SystemProjectDistributionTest < Minitest::Test
         assert_operator guide.css("table").size, :>=, 4
         assert_includes guide.text, "Three ways to operate"
         assert_includes guide.text, "Mentorship and biweekly checkpoints"
-        assert_includes File.read(File.join(site.dest, "capstone/ocs-in-a-kit/construction/index.html")), "Construction strategy"
+        construction = Nokogiri::HTML.fragment(File.read(File.join(site.dest, "capstone/ocs-in-a-kit/construction/index.html")))
+        assert_includes construction.text, "Construction strategy"
+        assert construction.at_css(%(a[href="#{baseurl}/systems/ocs-in-a-kit/architecture/"]))
+        assert construction.at_css(%(a[href="#{baseurl}/capstone/ocs-in-a-kit/business-path/"]))
       end
     end
   end
@@ -173,9 +189,14 @@ class SystemProjectDistributionTest < Minitest::Test
       site.read
       Capstone::LegacyImagesGenerator.new.generate(site)
 
-      %w[/capstone/toolchain-trail/ /capstone/jarvis/ /capstone/presence-system/ /capstone/ocs-in-a-kit/].each do |url|
+      %w[/capstone/toolchain-trail/ /capstone/jarvis/ /capstone/presence-system/ /capstone/ocs-in-a-kit/ /capstone/micropure-genomics/ /capstone/vr-team-1/].each do |url|
         assert_equal 1, site.posts.docs.count { |post| post.url == url }, url
       end
+      catalog = Capstone.catalog(site)
+      %w[/capstone/micropure-genomics/ /capstone/vr-team-1/].each do |url|
+        assert catalog.any? { |project| project["url"] == url }, url
+      end
+      assert File.file?(File.join(workspace, "assets/js/projects/capstone/team-calendar.js"))
       assert site.data.dig("projects", "capstone", "jarvis_infograph")
       {
         "/images/capstone/nested/example.png" => "image bytes",
@@ -195,6 +216,25 @@ class SystemProjectDistributionTest < Minitest::Test
       site.read
       error = assert_raises(Jekyll::Errors::FatalException) { Capstone::LegacyImagesGenerator.new.generate(site) }
       assert_includes error.message, "/images/capstone/nested/example.png"
+    end
+  end
+
+  def test_renamed_qikr_post_replaces_its_old_published_copy
+    in_workspace do |workspace|
+      project = project_copy(workspace, "capstone")
+      source_dir = File.join(project, "posts/2026-2027")
+      old_name = "2026-12-12-vr-team-1.md"
+      new_name = "2026-12-12-qikr-capstone.md"
+      FileUtils.mv(File.join(source_dir, new_name), File.join(source_dir, old_name))
+      ProjectPublisher.run("publish", project, workspace)
+      output_dir = File.join(workspace, "_posts/projects/capstone/2026-2027")
+      assert File.file?(File.join(output_dir, old_name))
+
+      FileUtils.mv(File.join(source_dir, old_name), File.join(source_dir, new_name))
+      ProjectPublisher.run("publish", project, workspace)
+      refute File.exist?(File.join(output_dir, old_name))
+      assert File.file?(File.join(output_dir, new_name))
+      assert_includes File.read(File.join(output_dir, new_name)), "permalink: /capstone/vr-team-1/"
     end
   end
 
@@ -399,6 +439,81 @@ class SystemProjectDistributionTest < Minitest::Test
       command("make", "-f", TEMPLATE, "-C", project, "index", "WORKSPACE_ROOT=#{workspace}")
       refute File.exist?(post)
       assert File.file?(File.join(workspace, "navigation/projects/example/index.md"))
+    end
+  end
+
+  def test_card_pages_publish_before_jekyll_without_legacy_posts
+    in_workspace do |workspace|
+      {
+        "calendar" => ["index.md", "_posts/projects/2026-04-15-calendar.md", "navigation/projects/calendar/index.md", "/calendar"],
+        "gamebuilder" => ["index.md", "_posts/projects/2026-04-15-gamebuilder.md", "navigation/projects/gamebuilder/index.md", "/gamebuilder/v2/"],
+        "messages" => ["pages/dm.md", "_posts/projects/messages/2026-09-12-dm.md", "navigation/projects/messages/dm.md", "/dm"]
+      }.each do |name, (source, old_path, page_path, url)|
+        project = project_copy(workspace, name)
+        old = File.join(workspace, old_path)
+        FileUtils.mkdir_p(File.dirname(old))
+        FileUtils.cp(File.join(project, source), old)
+        command("make", "-f", TEMPLATE, "-C", project, "index", "WORKSPACE_ROOT=#{workspace}")
+        refute File.exist?(old), old_path
+        assert_equal File.binread(File.join(project, source)), File.binread(File.join(workspace, page_path))
+
+        site = Jekyll::Site.new(Jekyll.configuration(
+          "source" => workspace, "destination" => File.join(workspace, "_site"),
+          "config" => [], "plugins_dir" => [], "quiet" => true
+        ))
+        site.read
+        assert_equal 1, (site.pages + site.posts.docs).count { |page| page.url == url }, url
+      end
+    end
+  end
+
+  def test_legacy_post_migration_rejects_modified_and_tracked_files
+    %w[modified tracked].each do |state|
+      in_workspace do |workspace|
+        project = project_copy(workspace, "messages")
+        old = File.join(workspace, "_posts/projects/messages/2026-09-12-dm.md")
+        FileUtils.mkdir_p(File.dirname(old))
+        FileUtils.cp(File.join(project, "pages/dm.md"), old)
+        if state == "modified"
+          File.write(old, "edited output")
+        else
+          command("git", "-C", workspace, "add", "-f", old)
+        end
+        error = assert_raises(RuntimeError) { ProjectPublisher.run("publish", project, workspace) }
+        assert_includes error.message, "Refusing to remove tracked or modified legacy output"
+        assert File.file?(old)
+        refute File.exist?(File.join(workspace, "navigation/projects/messages/dm.md"))
+      end
+    end
+  end
+
+  def test_cached_card_pages_move_without_leaving_duplicate_routes
+    in_workspace do |workspace|
+      {
+        "courses" => ["pages/course.md", "navigation/course.md", "navigation/projects/courses/course.md", "/navigation/courses/"],
+        "ui-builder" => ["pages/editor.md", "navigation/ui-builder/editor.md", "navigation/projects/ui-builder/editor.md", "/ui-builder/"]
+      }.each do |name, (source, old_path, page_path, url)|
+        project = project_copy(workspace, name)
+        manifest_path = File.join(project, "distribution.json")
+        manifest = JSON.parse(File.read(manifest_path))
+        old_manifest = Marshal.load(Marshal.dump(manifest))
+        entry = old_manifest.fetch("files").find { |item| item["source"] == (name == "courses" ? source : "pages") }
+        entry["destination"] = name == "courses" ? old_path : "navigation/ui-builder"
+        File.write(manifest_path, JSON.generate(old_manifest))
+        ProjectPublisher.run("publish", project, workspace)
+        assert File.file?(File.join(workspace, old_path))
+        File.write(manifest_path, JSON.generate(manifest))
+        ProjectPublisher.run("publish", project, workspace)
+        refute File.exist?(File.join(workspace, old_path))
+        assert_equal File.binread(File.join(project, source)), File.binread(File.join(workspace, page_path))
+
+        site = Jekyll::Site.new(Jekyll.configuration(
+          "source" => workspace, "destination" => File.join(workspace, "_site"),
+          "config" => [], "plugins_dir" => [], "quiet" => true
+        ))
+        site.read
+        assert_equal 1, (site.pages + site.posts.docs).count { |page| page.url == url }, url
+      end
     end
   end
 

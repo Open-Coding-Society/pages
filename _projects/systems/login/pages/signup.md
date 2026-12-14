@@ -5,7 +5,7 @@ permalink: /signup
 search_exclude: true
 ---
 
-{% include nav/homejava.html %}
+{% if site.spring != false %}{% include nav/homejava.html %}{% endif %}
 
 <style>
   .login-container {
@@ -74,7 +74,7 @@ search_exclude: true
 </div>
 
 <script type="module">
-  import { javaURI, pythonURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
+  import { javaURI, pythonURI, fetchOptions, springEnabled } from '{{ site.baseurl }}/assets/js/api/config.js';
   import { SPRING_PASSWORD_RULES, meetsSpringPasswordRules, attachPasswordChecklist } from '{{ site.baseurl }}/assets/js/api/passwordRules.js';
 
   // Show each password rule under the field, ticking off as the user types
@@ -137,7 +137,7 @@ search_exclude: true
       signupMessage.innerText = "Sign up successful!";
 
       // Spring write is best-effort so API/MVC path issues do not block signup.
-      fetch(springURL, springRequest)
+      if (springEnabled) fetch(springURL, springRequest)
         .then(async (springResponse) => {
           const springRaw = await springResponse.text();
           if (!springResponse.ok) {

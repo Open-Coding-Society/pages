@@ -13,12 +13,18 @@ capstone_project:
   title: "UESL Accessible Game Maker 2.0"
   image: "/images/capstone/uesl_foundation.svg"
   description: "An accessible game creation platform guiding participants through templates, live themes, and IDD-focused comfort profiles before keyboard-friendly playtesting. Versioned state validates choices, restores browser drafts, and exports engine-ready configurations for UESL’s advanced editor and GameEnginev1.2."
-  team: "Ishan, Rohan, Adhvay"
+  team: "Advay, Samarth, Ishan, Rohan"
+  product_owner: "Advay"
+  scrum_master: "Samarth"
+  team_group: "UESL Game Maker"
   links:
     frontend: "https://github.com/RazorCrest00/uesl-accessible-game-maker"
+    demo: "https://gamemaker-csp.github.io/Frontend/"
 ---
 
-> We are Adhvay, Rohan, and Ishan. We are building an accessible space where UESL participants can create and play their own games, learn through experimentation, and eventually share those experiences with others.
+{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
+
+> We are Advay, Samarth, Rohan, and Ishan. We are building an accessible space where UESL participants can create and play their own games, learn through experimentation, and eventually share those experiences with others.
 
 <div class="ocs__links ocs__links--wide">
     <a class="ocs__btn alert-green fill large" href="#two-minute-demo">Explore the project</a>
@@ -190,11 +196,11 @@ These are acceptance criteria for the guided mode, not the current Play walkthro
     </div>
 
     <div class="ocs__grid-cell ocs__grid-cell--accent">
-        <strong>Ishan Srivastava · Scrum Master / Developer</strong>
-        <p>Own the accessible preview while coordinating the sprint and integration checkpoints.</p>
+        <strong>Ishan Srivastava · Developer</strong>
+        <p>Own the accessible preview and integration checkpoints.</p>
         <ul>
             <li>Build presets and stable preview controls.</li>
-            <li>Run standups and maintain the Kanban board.</li>
+            <li>Contribute to standups and the Kanban board.</li>
             <li>Lead reviews, unblock dependencies, and record revisions.</li>
         </ul>
         <p><strong>Done when:</strong> three settings affect the preview and every sprint gate has evidence.</p>

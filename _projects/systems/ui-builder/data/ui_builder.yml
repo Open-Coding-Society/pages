@@ -654,6 +654,7 @@ text:
     runner_failed: "The code runner couldn't load, so here the code is text."
     table_empty: This table is empty.
     team_role_none: Team member
+    live_disabled: This block is not available on this site.
     sample_chat: "Live chat for {group} shows here on the published page."
     sample_members: "Names of everyone in {group} show here on the published page."
     sample_message_me: "Visitors press this button to message you."

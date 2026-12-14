@@ -14,13 +14,14 @@ async function loadAccount(profile) {
 
 // Resolves with the loaded details, or null when the student isn't signed in. Each field is
 // saved through the profile: to Flask and, on a site that runs Spring, to Spring's copy too.
-export async function initAccountForm({ profile, form, saveButton, status, onSaved }) {
+export async function initAccountForm({ profile, form, saveButton, status, onSaved, coursesEnabled = true }) {
+    const fields = coursesEnabled ? ACCOUNT_FIELDS : ACCOUNT_FIELDS.filter(field => field.key !== 'school' && field.key !== 'sid');
     const inputFor = field => document.getElementById(field.inputId);
-    const readValues = () => Object.fromEntries(ACCOUNT_FIELDS.map(field => [field.key, inputFor(field).value]));
+    const readValues = () => Object.fromEntries(fields.map(field => [field.key, inputFor(field).value]));
     // The values the page loaded. Compared only after they arrive: comparing against the
     // still-empty fields made every field look edited, so Save re-sent all of them, the User ID included.
     let loaded = null;
-    const pending = () => (loaded ? changedFields(loaded, readValues()) : []);
+    const pending = () => (loaded ? changedFields(loaded, readValues(), fields) : []);
 
     function refresh() {
         const dirty = pending().length > 0;
@@ -71,7 +72,7 @@ export async function initAccountForm({ profile, form, saveButton, status, onSav
         status.textContent = "Couldn't load your account. Are you signed in?";
         return null;
     }
-    for (const field of ACCOUNT_FIELDS) inputFor(field).value = found[field.key] ?? '';
+    for (const field of fields) inputFor(field).value = found[field.key] ?? '';
     // Read back from the inputs: a school that isn't in the list leaves the select empty.
     loaded = readValues();
     refresh();

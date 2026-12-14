@@ -3,10 +3,10 @@
 # Supports both flat and nested structures:
 #   - Flat: <project-name>
 #   - Nested: <category>/<project-name>
-# Projects with :dev suffix are auto-built in dev mode
+# Optional comma-separated tags select projects for dev or future kits.
 #
-# Format: <project-path> or <project-path>:dev
-# Example: games/cs-pathway:dev
+# Format: <project-path>[:<tag>,<tag>,...]
+# Example: systems/gamebuilder:dev,website
 
 # === NESTED STRUCTURE (organized by category) ===
 # Games
@@ -14,7 +14,7 @@ games/astronaut-platformer-game
 games/castle-game
 games/cs-pathway:dev
 games/escape-the-tower
-games/gamify
+games/gamify:website,business
 games/heist-exe
 games/kirby-minigames
 games/mansionGame
@@ -28,6 +28,7 @@ games/voidstriker
 games/racing-game:dev
 
 # Lessons
+lessons/about:website
 lessons/ap-frq-simulator
 lessons/cpt-concepts
 lessons/game-lessons
@@ -48,26 +49,26 @@ lessons/ds2
 
 # Systems
 systems/ai-ab-engine
-systems/calendar
+systems/calendar:business
 systems/class_manage:dev
 systems/onboarding:dev
-systems/profile:dev
-systems/login:dev
-systems/microblog:dev
+systems/profile:dev,business
+systems/login:dev,website,business
+systems/microblog:dev,website,business
 systems/grades:dev
 systems/blogs:dev
-systems/topics:dev
+systems/topics:dev,website,business
 systems/capstone
-systems/events:dev
+systems/events:dev,business
 systems/courses:dev
-systems/gamebuilder:dev
+systems/gamebuilder:dev,website,business
 systems/ocs-in-a-kit
 systems/auto-generator
 systems/auto-generator-ui
-systems/scraper
-systems/messages:dev
-systems/calls:dev
-systems/ui-builder
+systems/scraper:business
+systems/messages:dev,business
+systems/calls:dev,business
+systems/ui-builder:website,business
 systems/lesson-feedback:dev
 systems/help-desk:dev
 systems/test-project

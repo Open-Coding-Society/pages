@@ -29,7 +29,7 @@
 {%- assign ocs_ticker_course = include.course | default: page.course | default: "all" -%}
 {%- assign ocs_ticker_title = include.title | default: "Coming up" -%}
 {%- assign ocs_ticker_id = ocs_ticker_course | slugify | prepend: "ocs-calendar-ticker-" -%}
-<div data-ocs-calendar-ticker data-course="{{ ocs_ticker_course | escape }}" data-calendar-url="{{ site.baseurl }}/student/calendar"
+<div data-ocs-calendar-ticker data-course="{{ ocs_ticker_course | escape }}" data-calendar-url="{{ site.baseurl }}/calendar"
   data-school-days-ahead="{{ site.calendar_ticker.school_days_ahead | default: 5 | escape }}"
   data-days-ahead="{{ site.calendar_ticker.days_ahead | default: 7 | escape }}"
   data-alert-limit-days="{{ site.calendar_ticker.alert_limit_days | default: 30 | escape }}" hidden>
