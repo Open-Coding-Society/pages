@@ -306,6 +306,31 @@ class CapstonePostsTest < Minitest::Test
     assert_includes safe_passage.at_css("#team-roles-title").parent.text, "Leadership has not been listed."
   end
 
+  def test_sfi_lists_each_owners_cpt_plan_with_shared_requirements
+    html = render(build_site(""), "_projects/systems/capstone/posts/2026-2027/2026-09-08-sfi-foundation-2026-capstone.md")
+    owners = {
+      "Jupiterian" => [54, "updateRecentPages(history, pageNumber, maxPages)"],
+      "Droidsector23" => [55, "retrieve_sources(chunks, question, limit)"],
+      "ruhaanb622" => [56, "find_matching_specs(records, query, category)"],
+      "DrDeyar" => [57, "build_review_queue(records, requested_status)"]
+    }
+    cards = html.css("[data-sfi-cpt-member]")
+    assert_equal owners.keys, cards.map { |card| card["data-sfi-cpt-member"] }
+    cards.each do |card|
+      issue, procedure = owners.fetch(card["data-sfi-cpt-member"])
+      assert card.at_css(%(a[href="https://github.com/SFI-Foundation/Frontend/issues/#{issue}"])), issue.to_s
+      assert_equal procedure, card.at_css("code").text
+      assert_equal 9, card.css("details")[0].css("tbody tr").size
+      refute_empty card.css(".ocs__checklist li")
+    end
+    jumps = html.css("[data-sfi-cpt-roles] a").map { |link| link["href"] }
+    assert_equal cards.map { |card| "##{card['id']}" }, jumps
+    assert_equal 6, html.css("caption").find { |caption| caption.text.include?("Part 2 grading") }
+      .parent.css("tbody tr").size
+    # Escaped data stays text: the route placeholder must not become a tag.
+    assert_includes html.text, "GET /api/sfi/specs/<id>/pdf"
+  end
+
   def test_ocs_vr_workstreams_use_their_groups_and_link_to_one_another
     paths = {
       "2026-11-17-ocsvr-capstone.md" => "OCS VR",
