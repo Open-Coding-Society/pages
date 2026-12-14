@@ -69,3 +69,10 @@ test('each cell is labeled with what it becomes', () => {
   drawKind(label, { kind: 'plain-code', language: 'python' });
   assert.equal(label.querySelector('b').className, 'ocs__status-pill ocs__status-pill--warn');
 });
+
+test('the front matter cell shows its main fields as a list table', () => {
+  const target = document.createElement('div');
+  drawPreview(target, { rest: {}, cells: [newCell('raw', '---\ntitle: Loops\npermalink: /csse/loops/\ncourses:\n  csse: {week: 3}\n---')] }, 0, async () => {});
+  assert.equal(target.querySelector('table').className, 'ocs__table ocs__table--list');
+  assert.deepEqual(target.querySelectorAll('th').map((cell) => cell.textContent), ['title', 'permalink']);
+});

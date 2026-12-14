@@ -161,12 +161,22 @@ function uiCode(source) {
 
 function drawFrontMatter(target, lesson) {
   const fields = frontMatterFields(lesson);
-  const list = element('dl');
-  for (const key of ['title', 'description', 'author', 'permalink', 'layout']) {
-    if (!fields[key]) continue;
-    list.append(element('dt', '', key), element('dd', '', fields[key]));
+  const keys = ['title', 'description', 'author', 'permalink', 'layout'].filter((key) => fields[key]);
+  if (!keys.length) {
+    target.append(element('p', 'ocs__text', 'No title yet: set it under Details.'));
+    return;
   }
-  target.append(list.childElementCount ? list : element('p', 'ocs__text', 'No title yet: set it under Details.'));
+  const wrap = element('div', 'ocs__table-wrap');
+  const table = element('table', 'ocs__table ocs__table--list');
+  const body = element('tbody');
+  keys.forEach((key) => {
+    const row = element('tr');
+    row.append(element('th', '', key), element('td', '', fields[key]));
+    body.append(row);
+  });
+  table.append(body);
+  wrap.append(table);
+  target.append(wrap);
 }
 
 /**

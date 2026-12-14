@@ -17,9 +17,10 @@ function element(tag, className, text) {
   return node;
 }
 
-/** Rows for a text box: its line count, between 3 and 24. */
+/** Rows for a text box: its lines, counting a long line as the rows it wraps to, from 3 to 24. */
 function rowsFor(text) {
-  return Math.min(24, Math.max(3, text.split('\n').length + 1));
+  const rows = text.split('\n').reduce((total, line) => total + Math.max(1, Math.ceil(line.length / 56)), 0);
+  return Math.min(24, Math.max(3, rows + 1));
 }
 
 /**
@@ -75,6 +76,7 @@ export function startLessonEditor(root, { storage, runCode, starterUrl, fetchTex
   function drawAll() {
     root.querySelector('[data-empty]').hidden = Boolean(lesson);
     root.querySelector('[data-download-ready]').hidden = !lesson;
+    root.querySelector('[data-file-line]').hidden = !lesson;
     cellsHost.replaceChildren();
     if (!lesson) {
       drawSidebar();
