@@ -53,6 +53,22 @@ only, no page stylesheet; nothing is uploaded (the draft is kept in `localStorag
   `HtmlExecutor` from `assets/js/pages/runners/`, so a runner runs here as it will on the page:
   Python and JavaScript through Flask, Java through Spring.
 
+### AI help
+
+Under each text, code, reflection and MCQ cell, **Ask AI** takes a request ("make it shorter",
+"add a popcorn hack") and shows the AI's version of the cell beside its own preview, with
+**Use it** and **Discard**. **Review my lesson** in the side column sends every cell and shows
+at most six changes, most important first.
+
+- `js/lesson-ai.js` (pure) writes the requests: the lesson's title and language, the cell's
+  section and kind, and the converter's rules for that kind (marker lines, `##` not `#`, `~~~`
+  fences, the Java runner's banned words). It refuses a reply that would change what the cell
+  is or its language, or an MCQ that would stop the build, so a reply can't break the page.
+- The page passes `askAi`, which calls Flask's `/api/gemini` through
+  `assets/js/api/gemini.js`. On the live site the endpoint needs a logged-in user; a failed
+  request tells the author to log in, wait, or try again (`aiErrorMessage`).
+- The lesson text goes to Google's Gemini, and the card says to leave out student names.
+
 ## Notebook cells (`js/lesson-cells.js`)
 
 The start of the notebook editor: it opens any lesson, not only ones the form made. Pure.
