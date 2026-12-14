@@ -245,3 +245,65 @@ export function readLessonFile(fileName, text) {
   if (/\.(md|markdown)$/i.test(fileName)) return readMarkdown(text);
   throw new NotALessonNotebook('Open a .ipynb notebook or a .md lesson.');
 }
+
+// Front matter and outline, for the editor's header and section list.
+
+const FIELD_LINE = /^([A-Za-z_][\w-]*):(?:\s(.*))?$/;
+
+function unquote(value) {
+  const match = value.match(/^(["'])(.*)\1$/);
+  return match ? match[2] : value;
+}
+
+/** The front matter's top-level `key: value` lines, as text. Nested values are left out. */
+export function frontMatterFields(lesson) {
+  const cell = lesson.cells[0];
+  if (!cell || classifyCell(cell, 0).kind !== 'front-matter') return {};
+  const fields = {};
+  for (const line of cell.source.split('\n').slice(1)) {
+    if (line.trim() === '---') break;
+    const match = line.match(FIELD_LINE);
+    if (match && match[2] !== undefined) fields[match[1]] = unquote(match[2].trim());
+  }
+  return fields;
+}
+
+/**
+ * The lesson with one front matter field set, adding the front matter cell if there is none.
+ * Returns a new lesson; the one passed in is not changed.
+ */
+export function setFrontMatterField(lesson, key, value) {
+  if (!FIELD_LINE.test(`${key}:`)) throw new Error(`"${key}" is not a front matter key.`);
+  const cells = [...lesson.cells];
+  const hasFrontMatter = cells[0] && classifyCell(cells[0], 0).kind === 'front-matter';
+  const front = hasFrontMatter ? cells[0] : newCell('raw', '---\n---');
+  const lines = front.source.split('\n');
+  const end = lines.indexOf('---', 1) > 0 ? lines.indexOf('---', 1) : lines.length;
+  const at = lines.slice(1, end).findIndex((line) => line.match(FIELD_LINE)?.[1] === key);
+  const line = `${key}: ${value}`;
+  if (at >= 0) lines[at + 1] = line;
+  else lines.splice(end, 0, line);
+  const updated = { ...front, source: lines.join('\n') };
+  if (hasFrontMatter) cells[0] = updated;
+  else cells.unshift(updated);
+  return { ...lesson, cells };
+}
+
+/** The lesson's ## and ### headings, with the cell each is in, skipping fenced code. */
+export function sectionsOf(lesson) {
+  const sections = [];
+  lesson.cells.forEach((cell, index) => {
+    if (cell.type !== 'markdown' || classifyCell(cell, index).kind !== 'markdown') return;
+    let fence = null;
+    for (const line of cell.source.split('\n')) {
+      const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
+      if (marker && (!fence || marker.startsWith(fence))) {
+        fence = fence ? null : marker;
+        continue;
+      }
+      const heading = !fence && line.match(/^(#{2,3})\s+(.+?)\s*#*\s*$/);
+      if (heading) sections.push({ level: heading[1].length, title: heading[2], cell: index });
+    }
+  });
+  return sections;
+}

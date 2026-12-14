@@ -120,3 +120,33 @@ test('a fence with no end and tildes inside example code stay readable', async (
   assert.equal(tildes, '~~~~bash\necho ~~~\n~~~ inside\n~~~~');
   assert.equal(readMarkdown('```js\nlet a;').cells[0].source, '~~~js\nlet a;\n~~~');
 });
+
+test('front matter fields read and change one line at a time', async () => {
+  const { frontMatterFields, setFrontMatterField } = await import('../js/lesson-cells.js');
+  const lesson = { rest: {}, cells: [newCell('raw', "---\nlayout: post\ntitle: 'Loops'\ncourses:\n  csse: {week: 3}\n---"), newCell('markdown', '## A')] };
+  assert.deepEqual(frontMatterFields(lesson), { layout: 'post', title: 'Loops' });
+  const renamed = setFrontMatterField(lesson, 'title', 'While Loops');
+  assert.equal(renamed.cells[0].source, '---\nlayout: post\ntitle: While Loops\ncourses:\n  csse: {week: 3}\n---');
+  assert.equal(lesson.cells[0].source.includes("'Loops'"), true, 'the original lesson is unchanged');
+  const added = setFrontMatterField(renamed, 'author', 'Ada');
+  assert.equal(frontMatterFields(added).author, 'Ada');
+  const fresh = setFrontMatterField({ rest: {}, cells: [newCell('markdown', '## A')] }, 'title', 'New');
+  assert.equal(fresh.cells[0].source, '---\ntitle: New\n---');
+  assert.equal(classifyCell(fresh.cells[0], 0).kind, 'front-matter');
+  assert.throws(() => setFrontMatterField(lesson, 'bad key', 'x'), /not a front matter key/);
+});
+
+test('the outline lists ## and ### headings, not headings inside code or runner cells', async () => {
+  const { sectionsOf } = await import('../js/lesson-cells.js');
+  const lesson = { rest: {}, cells: [
+    newCell('raw', '---\ntitle: A\n---'),
+    newCell('markdown', '## 1. Plan\n\n### Tech Talk\n\n~~~python\n## not a heading\n~~~'),
+    newCell('code', '## comment in Python'),
+    newCell('markdown', '#### Level: too deep\n## 2. Hacks ##'),
+  ] };
+  assert.deepEqual(sectionsOf(lesson), [
+    { level: 2, title: '1. Plan', cell: 1 },
+    { level: 3, title: 'Tech Talk', cell: 1 },
+    { level: 2, title: '2. Hacks', cell: 3 },
+  ]);
+});
