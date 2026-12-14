@@ -7,11 +7,11 @@ import assert from 'node:assert/strict';
 import {
   centeredGradientStep, classifyNearest, curveError, fitPolynomial, gradientStep, kMeansStep, leastSquaresLine, lineThrough,
   makeCurveData, makeFruitData, makeLineData, meanSquaredError, seededRandom, startCentroids,
-} from '../assets/js/GameEnginev1.1/MLLessonModels.js';
-import GameLevelLineFit, { EPOCHS, LEARNING_RATE } from '../assets/js/GameEnginev1.1/GameLevelLineFit.js';
-import GameLevelTrainingLoop, { GOOD_ENOUGH, LEARNING_RATES } from '../assets/js/GameEnginev1.1/GameLevelTrainingLoop.js';
-import GameLevelSupervised from '../assets/js/GameEnginev1.1/GameLevelSupervised.js';
-import GameLevelDataLeakage from '../assets/js/GameEnginev1.1/GameLevelDataLeakage.js';
+} from '../levels/MLLessonModels.js';
+import GameLevelLineFit, { EPOCHS, LEARNING_RATE } from '../levels/GameLevelLineFit.js';
+import GameLevelTrainingLoop, { GOOD_ENOUGH, LEARNING_RATES } from '../levels/GameLevelTrainingLoop.js';
+import GameLevelSupervised from '../levels/GameLevelSupervised.js';
+import GameLevelDataLeakage from '../levels/GameLevelDataLeakage.js';
 
 // ---- models ------------------------------------------------------------------
 

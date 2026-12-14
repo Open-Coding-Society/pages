@@ -4,7 +4,7 @@ import { buildDecisionTree, classifyLeaf, deepestPath, isLeaf, treeAccuracy } fr
 /**
  * Would you survive the Titanic?
  *
- * A yes/no question game at the top of the /ml/titanic lesson. A decision tree
+ * A yes/no question game, the page of this project (/ml-titanic). A decision tree
  * learned from 712 real passengers (TitanicTree.js) asks the questions: each
  * answer follows a branch and sails the ship closer to the iceberg. The leaf the
  * player reaches classifies them, "You will survive!" or "You won't survive.",

@@ -4,7 +4,7 @@
  * the way sklearn's DecisionTreeClassifier learns in the /ml/titanic notebook:
  * each node asks the yes/no question with the lowest Gini impurity, and each
  * leaf classifies by its majority. Pure functions, tested by
- * `node --test tests/titanic_demo.test.mjs`.
+ * `node --test _projects/games/ml-titanic/tests/titanic-game.test.mjs`.
  */
 import { CHILD_AGE } from './TitanicData.js';
 

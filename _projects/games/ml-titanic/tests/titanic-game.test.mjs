@@ -1,13 +1,13 @@
-// "Would you survive the Titanic?" GameRunner game at the top of /ml/titanic:
+// "Would you survive the Titanic?" GameRunner game on /ml-titanic:
 // its data must match the notebook's pandas results, its decision tree must be
 // learned the way sklearn's is, and the level must play through on a canvas.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decodePassengers, isCleanRow, survivalStats } from '../assets/js/GameEnginev1.1/TitanicData.js';
+import { decodePassengers, isCleanRow, survivalStats } from '../levels/TitanicData.js';
 import {
   buildDecisionTree, classifyLeaf, deepestPath, giniImpurity, isLeaf, leafFor, treeAccuracy, MAX_DEPTH,
-} from '../assets/js/GameEnginev1.1/TitanicTree.js';
-import GameLevelTitanic from '../assets/js/GameEnginev1.1/GameLevelTitanic.js';
+} from '../levels/TitanicTree.js';
+import GameLevelTitanic from '../levels/GameLevelTitanic.js';
 
 const passengers = decodePassengers();
 const clean = passengers.filter(isCleanRow);

@@ -3,7 +3,7 @@
  * a least-squares line trained by gradient descent, k-nearest neighbours,
  * k-means clustering and polynomial curve fitting. Pure functions with seeded
  * data, so every visit (and every test) sees the same points. Tested by
- * `node --test tests/ml_lesson_demos.test.mjs`.
+ * `node --test _projects/games/ml-titanic/tests/ml-lesson-demos.test.mjs`.
  */
 
 /** Small seeded generator (LCG) returning numbers in [0, 1). */

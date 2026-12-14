@@ -6,7 +6,7 @@
  * The rows are seaborn's `titanic` dataset (891 passengers), encoded six
  * characters per row: survived (0/1), pclass (1-3), sex (m/f), age in whole
  * years ("..": missing) and alone (0/1). Every function here is pure, so the
- * game's numbers can be checked with `node --test tests/titanic_demo.test.mjs`.
+ * game's numbers can be checked with `node --test _projects/games/ml-titanic/tests/titanic-game.test.mjs`.
  */
 
 /** Passengers younger than this count as children in the game. */
