@@ -236,6 +236,10 @@ class TopicsTest < Minitest::Test
                       'href="/preview/systems/blogs/architecture/"'
       assert_includes File.read(File.join(source, "_site/systems/calendar/architecture/index.html")),
                       'href="/preview/calendar/tests"'
+      kit = File.read(File.join(source, "_site/systems/ocs-in-a-kit/architecture/index.html"))
+      assert_equal 2, kit.scan('class="language-mermaid"').size
+      assert_includes kit, 'href="/preview/capstone/ocs-in-a-kit/construction/#source-to-site-map"'
+      assert_includes kit, 'href="/preview/capstone/ocs-in-a-kit/business-path/"'
       names.each do |name|
         html = File.read(File.join(source, "_site/systems", name, "architecture/index.html"))
         refute_match(/href="(?:\.\.\/|\/\/)/, html, "#{name} has a source-relative or protocol-relative link")

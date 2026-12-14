@@ -217,8 +217,8 @@ class UiBuilderPagesTest < Minitest::Test
     end
     Dir.mktmpdir("ui-builder-publish-") do |workspace|
       published = ProjectPublisher.files(PROJECT, workspace).to_h { |from, to| [from.delete_prefix("#{PROJECT}/"), to.delete_prefix("#{workspace}/")] }
-      assert_equal "navigation/ui-builder/view.md", published["pages/view.md"]
-      assert_equal "navigation/ui-builder/gallery.md", published["pages/gallery.md"]
+      assert_equal "navigation/projects/ui-builder/view.md", published["pages/view.md"]
+      assert_equal "navigation/projects/ui-builder/gallery.md", published["pages/gallery.md"]
       assert_equal "_includes/projects/ui-builder/ui_builder_data.html", published["_includes/ui_builder_data.html"]
       assert_equal "_data/ui_builder.yml", published["data/ui_builder.yml"]
       %w[viewer gallery blocks-live blocks-project page-store spring-page-store draft-store].each do |name|

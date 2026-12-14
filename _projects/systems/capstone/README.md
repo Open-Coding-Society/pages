@@ -110,6 +110,15 @@ distribution cache, which must be kept during migration.
 
 ## Team chat
 
+A 2026–27 internal project can start with
+`projects/capstone/internal-project.html`: it shows section navigation, uses
+the project's title and description for the research overview, then shows
+calendar, chat, leadership and a live Kanban board before the project's own details. Pass the
+existing board as `board_url`, with optional `board_title`, `board_filter` and
+`board_columns`. Intelligence and Presence use their existing GitHub issue
+trackers as boards. Keep the include outside any `*-infograph` wrapper, and
+do not include a second board or team chat in that page.
+
 A project post can show its team's group chat, where the team and its mentors
 talk. It is the same group the team has in Messages (`/dm`), so the mentor gets
 its alerts there too. Place the include where the chat should go, and name the
@@ -119,14 +128,28 @@ group exactly as Messages shows it:
 capstone_project:
   course: CSP
   team_group: "OCS Communication Systems"
+  product_owner: "Student name"
+  scrum_master: "Student name"
 ```
 
 ```liquid
 {% include projects/capstone/capstone-team-chat.html %}
 ```
 
+- The 2026–27 client project pages place this include before their existing
+  project board with `calendar_first=true`, so calendar, chat and leadership
+  appear in that order. Use `show_empty_roles=true` when the leadership names
+  are not yet listed; it does not assign roles. MicroPure Genomics and VR Team 1
+  do not yet have project boards.
+- OCS VR and ODIN Diagnostics use the `OCS VR` Messages group; Qikr AI uses its
+  own `Qikr` group. Each page shows calendar events for its group. The Qikr page keeps its
+  `/capstone/vr-team-1/` URL. The ODIN page distinguishes the student website
+  prototype from ODIN's official site and labels proposed collaboration as
+  unfinalized. Switching groups on a page does not move older chats or events.
 - Without `team_group`, or on a Flask-only site (`spring: false`), the include
-  renders nothing. The generator stops the build if `team_group` isn't a name.
+  does not render chat or calendar. Optional `product_owner` and `scrum_master`
+  are public project information and render even on Flask-only sites. The generator
+  stops the build if `team_group` isn't a name.
 - Place the include outside a `*-infograph` wrapper. `sass/infograph.scss`
   styles everything inside one by the end of its class name (every `*-title` is
   2.75rem), so the chat's own parts, such as `chat-empty-title`, would grow.
@@ -140,6 +163,8 @@ capstone_project:
   the mentor's own, so a mentor who doesn't see it gets a note naming both steps.
   A teacher or admin sees it whether or not they're a member. Anyone else gets a
   note saying the chat is for the team.
+- Ordinary groups can be found and joined through Messages; they are not
+  invitation-only. Do not describe the chat as private.
 - Everyone looks for the group among their own groups
   (`GET /api/groups/person/{id}`) first; only a teacher or admin who isn't a
   member searches by name. So a mentor's browser never calls a route Spring
@@ -155,6 +180,11 @@ capstone_project:
   Spring refuses, the panel shows the words for Spring's `reason`.
 - The words are in `data/team_chat.yml` (published to
   `_data/projects/capstone/`); its `embed` keys go to the chat itself.
+- The same include shows upcoming central calendar events whose `groupName`
+  exactly matches `team_group`. Create and edit events in `/calendar`, choosing
+  the team group. Calendar visibility follows the existing calendar rules;
+  a group filter does not make an event private. Sign-in is required to load
+  events, and a failed request is shown rather than treated as an empty list.
 - The tests reuse Messages' fake DOM (`../../messages/tests/fake-dom.mjs`),
   since the chat is Messages' embed.
 

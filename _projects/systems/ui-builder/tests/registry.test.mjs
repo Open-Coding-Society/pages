@@ -111,6 +111,20 @@ test('the palette disables blocks this site cannot run and enforces the live lim
   assert.ok(!full.some((g) => g.category === 'layout'), 'frames are added from the section menu, not the block palette');
 });
 
+test('a site without courses or messages hides their blocks and incompatible templates', needsRuby, () => {
+  const registry = normalizeRegistry(mergeRegistry(readYaml('ui_builder.yml'), readYaml('ui_builder_school.yml')), {
+    features: { courses: false, messages: false },
+  });
+  const types = paletteOf(registry, { capabilities: { spring: true } }).flatMap((group) => group.items.map((item) => item.type));
+  for (const type of ['chat', 'members', 'message_me', 'announcements', 'calendar']) {
+    assert.ok(!types.includes(type), type);
+    assert.ok(defOf(registry, 'block', type), 'existing pages keep their block data');
+  }
+  assert.ok(types.includes('feedback'));
+  assert.ok(!registry.templates.some((template) => template.key === 'team_project'));
+  assert.ok(registry.templates.some((template) => template.key === 'project_showcase'));
+});
+
 test('templates are complete pages that only use registered frames and blocks', needsRuby, () => {
   const registry = loadRegistry();
   const keys = new Set();

@@ -39,7 +39,7 @@ function fakeElement() {
   };
 }
 
-function startPage({ session, referrer = '' }) {
+function startPage({ session, referrer = '', profileEnabled = true }) {
   const elements = new Map();
   const element = (id) => elements.get(id) ?? elements.set(id, fakeElement()).get(id);
   const link = () => ({ href: '', textContent: '', listeners: {}, addEventListener(type, listener) { this.listeners[type] = listener; } });
@@ -59,7 +59,7 @@ function startPage({ session, referrer = '' }) {
     session, pythonURI: 'http://flask.test', javaURI: 'http://spring.test', fetchOptions: {}, GOOGLE_CLIENT_ID: 'client-id',
     loginReturnPath, reverifyNeeded, staffMustVerify, reverify: async () => ({ ok: true, message: '' }),
     SPRING_PASSWORD_RULES, meetsSpringPasswordRules, attachPasswordChecklist() {},
-    baseurl: '/preview',
+    baseurl: '/preview', profileEnabled,
   });
   const settle = () => new Promise((resolve) => setImmediate(resolve));
   return {
@@ -88,6 +88,12 @@ test('a Flask-only site hides the Spring status and signs in to /profile', async
   assert.equal(page.element('springStatus').style.display, 'none');
   await page.signIn();
   assert.equal(page.window.location.href, '/preview/profile');
+});
+
+test('a site without Profile returns to its home after direct login', async () => {
+  const page = startPage({ session: new FlaskSession({ flask: signedIn() }), profileEnabled: false });
+  await page.signIn();
+  assert.equal(page.window.location.href, '/preview/');
 });
 
 test('signing in returns to the page the visitor came from, if it is on this site', async () => {
