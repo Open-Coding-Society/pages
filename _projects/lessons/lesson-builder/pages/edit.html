@@ -1,0 +1,147 @@
+---
+layout: opencs
+title: Lesson Editor
+description: Open a lesson notebook or Markdown file, edit it cell by cell, and see each part as students will, with code runners you can run.
+permalink: /lesson-builder/edit/
+search_exclude: true
+full_width: true
+---
+{%- comment -%}
+The Lesson Builder's notebook editor. All ocs__ grammar, with no page stylesheet: each notebook cell is
+an ocs__card with its text beside a live preview (ocs__split), the file, details and outline are cards
+in the narrow column (ocs__split--aside). Cells come from <template data-template="cell">, which
+js/lesson-editor.js clones. Code runs through the site's own runner executors, passed in below, so a
+runner here runs the way it will on the built page. Nothing is uploaded: the draft is kept in this
+browser and the notebook is a download.
+{%- endcomment -%}
+<div class="ocs__container ocs__container--fill" id="lessonEditor">
+<div class="ocs__stack ocs__stack--wide">
+
+  <div class="ocs__card">
+    <div class="ocs__card-header">
+      <h2 class="ocs__section-title">Lesson Builder: Edit a Lesson</h2>
+      <div class="ocs__links">
+        <a class="ocs__btn pill" href="{{ site.baseurl }}/lesson-builder/">Guide</a>
+        <a class="ocs__btn pill" href="{{ site.baseurl }}/lesson-builder/new/">New lesson form</a>
+      </div>
+    </div>
+    <p class="ocs__description">Open a lesson notebook or Markdown file, or start from the sections starter. Each cell shows what students will see next to its text, and code runners run right here. Download the notebook when you are done.</p>
+    <noscript><p class="ocs__callout">The lesson editor needs JavaScript.</p></noscript>
+  </div>
+
+  <div class="ocs__split ocs__split--aside">
+
+    <div class="ocs__stack">
+      <section class="ocs__card ocs__stack" aria-labelledby="le-file-title">
+        <h3 class="ocs__section-title" id="le-file-title">Lesson file</h3>
+        <div class="ocs__links">
+          <button type="button" class="ocs__btn pill accent fill" data-action="starter">Sections starter</button>
+          <label class="ocs__btn pill">Open a file<input type="file" accept=".ipynb,.md,.markdown" data-action="open" hidden></label>
+        </div>
+        <p class="ocs__text" role="status" aria-live="polite" data-message></p>
+        <p class="ocs__text" data-summary></p>
+        <div data-download-ready hidden>
+          <div class="ocs__links">
+            <button type="button" class="ocs__btn pill accent fill" data-action="download">Download notebook</button>
+          </div>
+        </div>
+        <p class="ocs__text">Save it as <code data-file-name></code>. Your draft is kept in this browser as you type.</p>
+      </section>
+
+      <section class="ocs__card ocs__stack" aria-labelledby="le-details-title">
+        <h3 class="ocs__section-title" id="le-details-title">Details</h3>
+        <div class="ocs__field">
+          <label class="ocs__label" for="le-title">Title</label>
+          <input class="ocs__input" id="le-title" data-front="title" autocomplete="off">
+        </div>
+        <div class="ocs__field">
+          <label class="ocs__label" for="le-description">Description</label>
+          <input class="ocs__input" id="le-description" data-front="description" autocomplete="off">
+        </div>
+        <div class="ocs__field">
+          <label class="ocs__label" for="le-author">Author</label>
+          <input class="ocs__input" id="le-author" data-front="author" autocomplete="off">
+        </div>
+        <div class="ocs__field">
+          <label class="ocs__label" for="le-permalink">Permalink</label>
+          <input class="ocs__input" id="le-permalink" data-front="permalink" autocomplete="off" aria-describedby="le-permalink-help">
+          <small id="le-permalink-help">Other front matter is in the first cell.</small>
+        </div>
+        <div class="ocs__field">
+          <label class="ocs__label" for="le-language">New code runners in</label>
+          <select class="ocs__input" id="le-language" data-language>
+            <option value="javascript">JavaScript</option>
+            <option value="python">Python</option>
+            <option value="java">Java</option>
+            <option value="html">HTML</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="ocs__card ocs__stack" aria-labelledby="le-outline-title">
+        <h3 class="ocs__section-title" id="le-outline-title">Outline</h3>
+        <div data-outline></div>
+      </section>
+    </div>
+
+    <div class="ocs__stack ocs__stack--wide">
+      <div class="ocs__stack ocs__stack--wide" data-cells></div>
+      <div class="ocs__card ocs__stack" data-empty hidden>
+        <p class="ocs__text">No lesson open. Start from the sections starter, or open a <code>.ipynb</code> notebook or a <code>.md</code> lesson.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<template data-template="cell">
+  <article class="ocs__card ocs__stack" data-cell>
+    <div class="ocs__card-header">
+      <p class="ocs__text" data-kind></p>
+      <div class="ocs__links">
+        <button type="button" class="ocs__btn small pill" data-cell-action="up">Move up</button>
+        <button type="button" class="ocs__btn small pill" data-cell-action="down">Move down</button>
+        <button type="button" class="ocs__btn small pill" data-cell-action="remove">Delete</button>
+      </div>
+    </div>
+    <div class="ocs__split">
+      <div class="ocs__field">
+        <label class="ocs__label" data-source-label>Cell text</label>
+        <textarea class="ocs__input" data-source spellcheck="false"></textarea>
+      </div>
+      <div class="ocs__stack" data-preview></div>
+    </div>
+    <div class="ocs__links" role="group" data-add>
+      <button type="button" class="ocs__btn small pill" data-add-kind="markdown">Add text</button>
+      <button type="button" class="ocs__btn small pill" data-add-kind="code">Add code runner</button>
+      <button type="button" class="ocs__btn small pill" data-add-kind="reflection">Add reflection</button>
+      <button type="button" class="ocs__btn small pill" data-add-kind="mcq">Add MCQ</button>
+    </div>
+  </article>
+</template>
+
+<script type="module">
+  import { startLessonEditor } from '{{ site.baseurl }}/assets/js/projects/lesson-builder/lesson-editor.js';
+  import { CodeExecutor, HtmlExecutor } from '{{ site.baseurl }}/assets/js/pages/runners/index.js';
+  import { pythonURI, javaURI, fetchOptions, springEnabled } from '{{ site.baseurl }}/assets/js/api/config.js';
+
+  // Storage can throw when site data is blocked; the editor then works without keeping a draft.
+  function browserStorage() {
+    try { return window.localStorage; } catch (error) { return null; }
+  }
+
+  // Runs one runner's code with the site's own executors, the same path a lesson page uses.
+  async function runCode({ language, code, outputElement, timeElement }) {
+    const editor = { getValue: () => code };
+    if (language === 'html') return new HtmlExecutor({ editor, outputElement }).run();
+    const languageSelect = { value: language };
+    return new CodeExecutor({ editor, outputElement, execTimeElement: timeElement, languageSelect, pythonURI, javaURI, fetchOptions, springEnabled }).run();
+  }
+
+  startLessonEditor(document.getElementById('lessonEditor'), {
+    storage: browserStorage(),
+    runCode,
+    starterUrl: 'https://raw.githubusercontent.com/{{ site.github_username | strip }}/{{ site.github_repo }}/main/_projects/lessons/lesson-builder/notebooks/2026-12-11-template-lesson-sections.ipynb',
+  });
+</script>
