@@ -26,6 +26,13 @@ You can build a lesson in the browser two ways. The editor opens any lesson and 
   </div>
 </div>
 
+<div class="ocs__callout">
+  <p><strong>VR game.</strong> Turn the lesson you are building into a VR game that practices what it teaches: sorting, loops, arrays, conditions, binary, or the lesson's own code, with a new round every time. Try it here, then scan the QR code with a Meta Quest to play it in the headset. Share my view shows the class what the player sees.</p>
+  <div class="ocs__links">
+    <a class="ocs__btn pill accent fill" href="{{ site.baseurl }}/lesson-builder/vr/">Create a VR game</a>
+  </div>
+</div>
+
 Or start from a notebook. The sections starter has every part of a lesson with a one-line prompt and nothing to delete. The other two are short working lessons, so you can see every part run before you replace it with your own topic.
 
 <div class="ocs__grid ocs__grid--standard cols-3">

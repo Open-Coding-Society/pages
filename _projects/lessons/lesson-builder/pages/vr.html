@@ -1,0 +1,236 @@
+---
+layout: opencs
+title: VR Game for a Lesson
+description: Turn the lesson you're building into a VR game, try it here, and open it on a Meta Quest with a QR code.
+permalink: /lesson-builder/vr/
+search_exclude: true
+full_width: true
+---
+{%- comment -%}
+The lesson VR game page, linked from the Lesson Builder's guide, form and editor ("Create VR game").
+It reads the lesson you're building from this browser (the form's or the editor's draft, the same
+storage those pages keep), picks the games that fit what it teaches (js/lesson-vr-recipe.js), and
+plays a new round each time (js/lesson-vr-games.js). The QR code opens /lesson-builder/vr/play/ with
+the recipe in its link. Nothing is uploaded. OCS grammar only, no page stylesheet.
+{%- endcomment -%}
+<div class="ocs__container ocs__container--fill" id="vrLesson">
+<div class="ocs__stack ocs__stack--wide">
+
+  <div class="ocs__card">
+    <div class="ocs__card-header">
+      <h2 class="ocs__section-title">Lesson Builder: VR Game</h2>
+      <div class="ocs__links">
+        <a class="ocs__btn pill" href="{{ site.baseurl }}/lesson-builder/">Guide</a>
+        <a class="ocs__btn pill" href="{{ site.baseurl }}/lesson-builder/new/">New lesson form</a>
+        <a class="ocs__btn pill" href="{{ site.baseurl }}/lesson-builder/edit/">Edit a lesson</a>
+      </div>
+    </div>
+    <p class="ocs__description">Your lesson becomes a VR game that practices what it teaches: sorting, loops, arrays, conditions, binary, or its own code. Every round is different.</p>
+    <ol class="ocs__text">
+      <li>Pick your lesson. The games below come from what it teaches.</li>
+      <li>Try a round here: click to play, and hit <strong>New round</strong> for a different game.</li>
+      <li>On the Quest, scan the QR code (or type the link into the Quest's Browser), then press <strong>Enter VR</strong>.</li>
+      <li>To show the class, press <strong>Share my view</strong> on the Quest and open <strong>Watch live</strong> on the projector.</li>
+    </ol>
+    <noscript><p class="ocs__callout">The VR game needs JavaScript.</p></noscript>
+  </div>
+
+  <div class="ocs__split ocs__split--aside">
+
+    <section class="ocs__card ocs__stack" aria-labelledby="vr-lesson-title">
+      <h3 class="ocs__section-title" id="vr-lesson-title">Your lesson</h3>
+      <div class="ocs__field">
+        <label class="ocs__label" for="vr-source">Make the game from</label>
+        <select class="ocs__input" id="vr-source" data-source>
+          <option value="form">The lesson in the New lesson form</option>
+          <option value="edit">The lesson open in the editor</option>
+          <option value="topic">A topic I type</option>
+        </select>
+      </div>
+      <div class="ocs__field" data-topic-field style="display: none">
+        <label class="ocs__label" for="vr-topic">Topic</label>
+        <input class="ocs__input" id="vr-topic" data-topic maxlength="80" placeholder="for loops, sorting, binary..." autocomplete="off">
+      </div>
+      <div class="ocs__field" data-language-field style="display: none">
+        <label class="ocs__label" for="vr-language">Language</label>
+        <select class="ocs__input" id="vr-language" data-language>
+          <option value="java">Java</option>
+          <option value="python">Python</option>
+          <option value="javascript">JavaScript</option>
+        </select>
+      </div>
+      <p class="ocs__text" role="status" aria-live="polite" data-found></p>
+      <div data-games></div>
+      <div class="ocs__field">
+        <label class="ocs__label" for="vr-course">Share the view with</label>
+        <select class="ocs__input" id="vr-course" data-course>
+          <option value="">No one</option>
+          <option value="csa">CSA</option>
+          <option value="csp">CSP</option>
+          <option value="csse">CSSE</option>
+        </select>
+      </div>
+    </section>
+
+    <div class="ocs__stack ocs__stack--wide">
+      <section class="ocs__card ocs__stack" aria-labelledby="vr-try-title">
+        <div class="ocs__card-header">
+          <h3 class="ocs__section-title" id="vr-try-title">Try it</h3>
+          <div class="ocs__links">
+            <button type="button" class="ocs__btn pill" data-action="round" disabled>New round</button>
+          </div>
+        </div>
+        <p class="ocs__text" role="status" aria-live="polite" data-message>Loading the game...</p>
+        <div data-game></div>
+      </section>
+
+      <section class="ocs__card ocs__stack" aria-labelledby="vr-quest-title">
+        <h3 class="ocs__section-title" id="vr-quest-title">Open on Quest</h3>
+        <div style="max-width: 280px" data-qr></div>
+        <p class="ocs__text"><a data-link target="_blank" rel="noopener"></a></p>
+        <div class="ocs__links">
+          <a class="ocs__btn pill accent fill" data-open target="_blank" rel="noopener">Open the Quest page here</a>
+          <a class="ocs__btn pill" data-watch target="_blank" rel="noopener" style="display: none">Watch live</a>
+        </div>
+      </section>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script type="module">
+  import { readNotebook } from '{{ site.baseurl }}/assets/js/projects/lesson-builder/lesson-cells.js';
+  import { GAMES, cleanRecipe, packedRecipeLink, recipeFromNotebook, recipeFromSpec, recipeFromTopic } from '{{ site.baseurl }}/assets/js/projects/lesson-builder/lesson-vr-recipe.js';
+  import { playRecipe } from '{{ site.baseurl }}/assets/js/projects/lesson-builder/lesson-vr-games.js';
+  import { loadQr } from '{{ site.baseurl }}/assets/js/projects/lesson-builder/lesson-vr.js';
+
+  const baseurl = '{{ site.baseurl }}';
+  const root = document.getElementById('vrLesson');
+  const source = root.querySelector('[data-source]');
+  const topic = root.querySelector('[data-topic]');
+  const language = root.querySelector('[data-language]');
+  const course = root.querySelector('[data-course]');
+  const found = root.querySelector('[data-found]');
+  const message = root.querySelector('[data-message]');
+  const roundButton = root.querySelector('[data-action="round"]');
+  // ocs__ elements that set display beat the hidden attribute, so these are shown and hidden with display.
+  const show = (element, visible) => { element.style.display = visible ? '' : 'none'; };
+
+  function stored(key) {
+    try { return JSON.parse(window.localStorage.getItem(key) || 'null'); } catch (error) { return null; }
+  }
+
+  // The lessons this browser has drafts of: the form's spec and the editor's notebook.
+  function lessonFrom(kind) {
+    if (kind === 'form') {
+      const spec = stored('ocs-lesson-builder-draft');
+      return spec && spec.title ? { recipe: recipeFromSpec(spec), title: spec.title } : null;
+    }
+    if (kind === 'edit') {
+      const draft = stored('ocs-lesson-editor-draft');
+      if (!draft?.notebook) return null;
+      try {
+        const recipe = recipeFromNotebook(readNotebook(draft.notebook));
+        return { recipe, title: recipe.title };
+      } catch (error) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  let game = null;
+  let current = null;
+
+  function recipeNow() {
+    show(root.querySelector('[data-topic-field]'), source.value === 'topic');
+    show(root.querySelector('[data-language-field]'), source.value === 'topic');
+    let recipe;
+    if (source.value === 'topic') {
+      recipe = recipeFromTopic(topic.value, language.value);
+      found.textContent = topic.value.trim() ? `Games for "${topic.value.trim()}":` : 'Type what your lesson is about, or play the general games:';
+    } else {
+      const lesson = lessonFrom(source.value);
+      if (lesson) {
+        recipe = lesson.recipe;
+        found.textContent = `"${lesson.title}" in ${recipe.language === 'javascript' ? 'JavaScript' : recipe.language === 'python' ? 'Python' : 'Java'}. Its games:`;
+      } else {
+        recipe = recipeFromTopic('', 'java');
+        found.textContent = source.value === 'form'
+          ? 'No lesson in the New lesson form in this browser yet. Give it a title there, or pick another option. Meanwhile, the general games:'
+          : 'No lesson open in the editor in this browser. Open one there, or pick another option. Meanwhile, the general games:';
+      }
+    }
+    return cleanRecipe({ ...recipe, course: course.value });
+  }
+
+  function drawGames(recipe) {
+    const list = document.createElement('ul');
+    list.className = 'ocs__text';
+    for (const key of recipe.games) {
+      const item = document.createElement('li');
+      const name = document.createElement('strong');
+      name.textContent = GAMES[key].name;
+      item.append(name, ` practices ${GAMES[key].teaches}.`);
+      list.append(item);
+    }
+    root.querySelector('[data-games]').replaceChildren(list);
+  }
+
+  async function drawQr(recipe) {
+    const link = await packedRecipeLink(location.origin, baseurl, recipe);
+    const anchor = root.querySelector('[data-link]');
+    anchor.href = link;
+    anchor.textContent = link;
+    root.querySelector('[data-open]').href = link;
+    const watch = root.querySelector('[data-watch]');
+    show(watch, Boolean(recipe.course));
+    watch.href = `${baseurl}/calls/?course=${recipe.course}`;
+    const box = root.querySelector('[data-qr]');
+    try {
+      const qrcode = await loadQr(baseurl);
+      const code = qrcode(0, 'M');
+      code.addData(link);
+      code.make();
+      box.innerHTML = code.createSvgTag({ cellSize: 6, margin: 12, scalable: true, title: 'QR code to open this lesson game on a Quest' });
+    } catch (error) {
+      box.textContent = `${error.message} Type the link into the Quest's Browser instead.`;
+    }
+  }
+
+  let building = Promise.resolve();
+  function update({ keepCourse = true } = {}) {
+    const recipe = recipeNow();
+    if (!keepCourse && !course.value) {
+      // The lesson's own course, the first time it is read.
+      const lesson = lessonFrom(source.value);
+      if (lesson?.recipe.course) course.value = lesson.recipe.course;
+    }
+    const next = cleanRecipe({ ...recipe, course: course.value });
+    drawGames(next);
+    drawQr(next);
+    const same = current && JSON.stringify({ ...current, course: '' }) === JSON.stringify({ ...next, course: '' });
+    current = next;
+    if (same) return;
+    roundButton.disabled = true;
+    building = building.then(() => playRecipe(root.querySelector('[data-game]'), next, {
+      onRound: ({ name }) => { message.textContent = `Round: ${name}. Click on the game to play.`; },
+    })).then((started) => {
+      game = started;
+      roundButton.disabled = false;
+    }).catch((error) => { message.textContent = error.message; });
+  }
+
+  // Start from where the Create VR game link came from, or from whichever lesson this browser has.
+  const from = new URLSearchParams(location.search).get('from');
+  source.value = ['form', 'edit', 'topic'].includes(from) ? from : lessonFrom('form') ? 'form' : lessonFrom('edit') ? 'edit' : 'topic';
+
+  let typing = null;
+  source.addEventListener('change', () => update({ keepCourse: false }));
+  language.addEventListener('change', () => update());
+  course.addEventListener('change', () => update());
+  topic.addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(() => update(), 400); });
+  roundButton.addEventListener('click', () => game?.nextRound());
+  update({ keepCourse: false });
+</script>

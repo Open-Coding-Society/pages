@@ -53,6 +53,49 @@ only, no page stylesheet; nothing is uploaded (the draft is kept in `localStorag
   `HtmlExecutor` from `assets/js/pages/runners/`, so a runner runs here as it will on the page:
   Python and JavaScript through Flask, Java through Spring.
 
+## VR games (`/lesson-builder/vr/`)
+
+**Create VR game**, in the guide and in the header of the form and the editor, opens `pages/vr.html`.
+It turns the lesson you are building into a VR game that practices what the lesson teaches. Nothing
+about the form or the editor changes; the page reads their drafts from this browser's storage.
+
+1. **Read the lesson** (`js/lesson-vr-recipe.js`, pure and tested). From the form's draft (title,
+   topic, terms, examples, popcorn hacks, MCQs) or the editor's notebook, `gamesFor` finds what the
+   lesson teaches by its code-shaped words (`for (`, `arr[0]`, `if (`, `binary`...; plain English
+   "for", "if" and "list" don't count), and `codeLinesFrom` takes up to six of its own code lines. A
+   typed topic works when there is no lesson.
+2. **Play a round** (`js/lesson-vr-games.js`). Each round is one of the lesson's games, with random
+   numbers, rules, layout and colors, and the games take turns, so no two rounds are the same:
+
+   | Game | Practices | The player |
+   |---|---|---|
+   | Crate Sort | sorting | swaps crates into order, scored against the fewest swaps possible |
+   | Loop Launcher | loops | sets a loop's start, end and step so a robot lands on every gem and nothing else |
+   | Index Lockers | arrays | opens the locker an index names: `arr[3]`, the last one, `arr[i + 1]`... |
+   | Logic Gate | conditions | sends each number through TRUE or FALSE for an `if` condition |
+   | Bit Lights | binary | switches on bits until they add up to the number |
+   | Code Builder | the lesson's own code | picks its scrambled lines in order to rebuild it |
+
+   Code is shown in the lesson's language (Java, JavaScript or Python syntax).
+3. **QR code.** `packedRecipeLink` puts the recipe (title, games, language, course, and the code
+   lines deflated and base64url-encoded in `z`) in a link to `pages/vr-play.html`
+   (`/lesson-builder/vr/play/`), so the lesson doesn't have to be published and nothing is saved.
+   About 250 characters for a lesson with code.
+4. **On the Quest**, the play page reads the recipe back (`readPackedRecipe`) and plays the same
+   games. **Enter VR** goes into the headset: point a controller and pull the trigger. **New round**
+   starts a different one.
+5. **Share my view** (shown when a class is picked and calls are on) joins that class's call through
+   Calls (Spring's passes and safety rules, so a student waits for a teacher) and sends what the
+   player sees as a shared screen, with no camera or microphone. **Watch live** opens that call.
+
+`js/lesson-vr.js` holds what both pages share: A-Frame (pinned as `AFRAME_URL`, loaded once), the
+site's QR library, and `ocs-spectator`, a second small renderer (960×540, 20 fps) that draws what the
+player sees. In the headset A-Frame draws into the XR layer and the page's canvas stops changing, so
+this separate canvas is what gets sent.
+
+Not every Quest can scan a QR code. If yours can't, open the link under the code in the Quest's
+Browser.
+
 ## Notebook cells (`js/lesson-cells.js`)
 
 The start of the notebook editor: it opens any lesson, not only ones the form made. Pure.

@@ -1,0 +1,127 @@
+---
+layout: opencs
+title: VR Game
+description: Play a lesson's VR game in a Meta Quest, and share what you see with the class.
+permalink: /lesson-builder/vr/play/
+search_exclude: true
+full_width: true
+---
+{%- comment -%}
+What the lesson VR game's QR code opens on a Quest: /lesson-builder/vr/play/?t=...&g=loop.code&l=java&c=...
+The recipe in the link (js/lesson-vr-recipe.js) says which games fit the lesson; js/lesson-vr-games.js plays a
+new round of one of them each time. Enter VR goes into the headset. Share my view joins the chosen
+class's call through Calls (Spring's passes and safety rules) and sends the player's view as a shared
+screen, with no camera or microphone; the class watches on the call page. OCS grammar only.
+{%- endcomment -%}
+<div class="ocs__container ocs__container--fill" id="vrPlay">
+<div class="ocs__stack ocs__stack--wide">
+
+  <div class="ocs__card ocs__stack">
+    <div class="ocs__card-header">
+      <h2 class="ocs__section-title" data-title>VR Game</h2>
+      <div class="ocs__links">
+        <button type="button" class="ocs__btn pill accent fill" data-action="enter" disabled>Enter VR</button>
+        <button type="button" class="ocs__btn pill" data-action="round" disabled>New round</button>
+        <button type="button" class="ocs__btn pill" data-action="share" aria-pressed="false" style="display: none">Share my view</button>
+      </div>
+    </div>
+    <p class="ocs__text" role="status" aria-live="polite" data-message>Loading the game...</p>
+    <noscript><p class="ocs__callout">The VR game needs JavaScript.</p></noscript>
+  </div>
+
+  <div class="ocs__card" data-game></div>
+  <div hidden data-audio></div>
+
+</div>
+</div>
+
+<script type="module">
+  import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
+  import { readPackedRecipe } from '{{ site.baseurl }}/assets/js/projects/lesson-builder/lesson-vr-recipe.js';
+  import { playRecipe } from '{{ site.baseurl }}/assets/js/projects/lesson-builder/lesson-vr-games.js';
+  import { spectatorStream } from '{{ site.baseurl }}/assets/js/projects/lesson-builder/lesson-vr.js';
+
+  const baseurl = '{{ site.baseurl }}';
+  const callsOn = {% if site.spring != false and site.calls.enabled == true %}true{% else %}false{% endif %};
+  const root = document.getElementById('vrPlay');
+  const enter = root.querySelector('[data-action="enter"]');
+  const share = root.querySelector('[data-action="share"]');
+  const say = (text) => { root.querySelector('[data-message]').textContent = text; };
+  const settings = await readPackedRecipe(location.search);
+  const roundButton = root.querySelector('[data-action="round"]');
+  let game = null;
+  const course = settings.course.toUpperCase();
+  let scene = null;
+  let room = null;
+
+  root.querySelector('[data-title]').textContent = settings.title;
+  document.title = settings.title;
+
+  playRecipe(root.querySelector('[data-game]'), settings, { height: '70vh' }).then((started) => {
+    game = started;
+    scene = started.scene;
+    enter.disabled = false;
+    roundButton.disabled = false;
+    // ocs__btn sets display, which beats the hidden attribute, so the button is shown with display.
+    share.style.display = callsOn && settings.course ? '' : 'none';
+    say(navigator.xr
+      ? 'Press Enter VR. Point a controller and pull the trigger to play; the board above the game says what to do.'
+      : "This browser can't do VR. On a Quest, open this page in the Browser. Here you can drag to look and click to play.");
+  }).catch((error) => say(error.message));
+
+  enter.addEventListener('click', () => scene?.enterVR());
+  roundButton.addEventListener('click', () => game?.nextRound());
+
+  // Share my view: join the class's call and send the player's view as a shared screen.
+  share.addEventListener('click', async () => {
+    if (room) {
+      await room.disconnect();
+      return;
+    }
+    share.disabled = true;
+    say(`Joining the ${course} call...`);
+    try {
+      const [{ CallsApi }, { CallRoom }, { GaleneScript }] = await Promise.all([
+        import(`${baseurl}/assets/js/projects/calls/calls-api.js`),
+        import(`${baseurl}/assets/js/projects/calls/call-room.js`),
+        import(`${baseurl}/assets/js/projects/calls/galene-script.js`),
+      ]);
+      const api = new CallsApi({ javaURI, fetchOptions });
+      const ServerConnection = await GaleneScript.load(baseurl);
+      const call = await api.open({ contextType: 'COURSE', contextKey: settings.course });
+      const pass = await api.token(call.id);
+      room = new CallRoom({
+        ServerConnection,
+        devices: { getDisplayMedia: async () => spectatorStream(scene) },
+        MediaStream,
+        audioSink: root.querySelector('[data-audio]'),
+        onChange: (change) => {
+          if (change.type !== 'disconnected') return;
+          room = null;
+          share.setAttribute('aria-pressed', 'false');
+          share.textContent = 'Share my view';
+          say(change.reason === 'waiting' ? 'The call is waiting for a teacher. Press Share my view again once one joins.' : 'Stopped sharing your view.');
+        },
+      });
+      await room.connect(pass.url, pass.group, pass.token);
+      await room.setScreenShare(true);
+      share.setAttribute('aria-pressed', 'true');
+      share.textContent = 'Stop sharing';
+      say(`The class can see what you see on the ${course} call.`);
+    } catch (error) {
+      room = null;
+      const reasons = {
+        401: 'Log in on this Quest first, then try again.',
+        WAITING_FOR_SUPERVISOR: 'The call is waiting for a teacher. Try again once one joins.',
+        NOT_A_MEMBER: `You aren't in the ${course} class, so you can't share to its call.`,
+        MEDIA_UNAVAILABLE: 'The call server is down. You can still play.',
+        calls_disabled: 'Calls are off on this server. You can still play.',
+      };
+      say(reasons[error.reason] ?? reasons[error.status] ?? `Couldn't share your view (${error.reason || error.message}). You can still play.`);
+    } finally {
+      share.disabled = false;
+    }
+  });
+
+  addEventListener('pagehide', () => room?.disconnect());
+</script>
