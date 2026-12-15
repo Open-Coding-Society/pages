@@ -20,9 +20,8 @@
  *
  * @usage
  * `createGameBuilderTutorial({ root, sequence, storage, showBuilder })`
- * returns `{ offer, start, stop, currentStep }`. Call `offer()` once after the
- * page is ready; wire a button to `start()`. `currentStep()` is the open step's
- * entry, or null when the tour is closed (the Build Helper reads its title).
+ * returns `{ offer, start, stop }`. Call `offer()` once after the page is
+ * ready; wire a button to `start()`.
  */
 import {
   placePopover,
@@ -284,9 +283,5 @@ export function createGameBuilderTutorial({ root, sequence, storage, showBuilder
     if (event.key === 'ArrowLeft' && index > 0) go(-1);
   }
 
-  function currentStep() {
-    return index >= 0 ? sequence[index] : null;
-  }
-
-  return { offer, start, stop, currentStep };
+  return { offer, start, stop };
 }
