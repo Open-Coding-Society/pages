@@ -24,6 +24,8 @@ case $- in *i*) ;; *) return 0 ;; esac
 LINUX_AGENT_LOADED=1
 
 LINUX_AGENT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Lets the Toolchain Trail terminal (toolchain_terminal.py) turn this on again in its own shell.
+export TOOLCHAIN_LIVE_HELPER="$LINUX_AGENT_DIR/linux_setup_agent_live.sh"
 LINUX_AGENT_PROJECT="$(cd "$LINUX_AGENT_DIR/.." && pwd)"
 LINUX_AGENT_LOG="/tmp/toolchain-agent-$$.log"
 : > "$LINUX_AGENT_LOG"

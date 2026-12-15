@@ -23,6 +23,11 @@ How it fits together (one-time device pairing, once for the whole trail):
      and reports again when something changed, so a fix shows up in the game by
      itself. It stops after WATCH_LIMIT_SECONDS; turn it off with --no-watch.
   6. The game polls the backend and updates the quest when the station is verified.
+  7. After pairing, the student's own shell reopens with a live status bar under it
+     (toolchain_terminal.py). It works like any terminal; "exit" leaves it and the
+     agent keeps running. Its words and settings come from the backend
+     (GET /api/toolchain/terminal). Where that cannot run (Windows outside WSL, piped
+     output, an older backend), or with --plain, the agent only prints its messages.
 
 Usage (run it from inside your cloned pages repository):
     Students:             bash scripts/toolchain_agent.sh   (checks for Python first)
@@ -30,6 +35,7 @@ Usage (run it from inside your cloned pages repository):
     Windows (PowerShell): py scripts\\toolchain_agent.py
     Local backend:        python3 scripts/toolchain_agent.py --server http://localhost:8585
     Stop the agent:       python3 scripts/toolchain_agent.py --stop
+    Reopen the status bar without pairing again: add --terminal
     Keep it in this window instead of the background: add --foreground
 
 The check ids below must match ToolchainStationRules.java in blueprint-spring.
@@ -55,6 +61,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Callable, Collection, Dict, List, Optional, Tuple
 from urllib.parse import urlparse
+
+import toolchain_content
+import toolchain_status
+import toolchain_terminal
 
 DEFAULT_SERVER = "https://spring.opencodingsociety.com"
 COMMAND_TIMEOUT_SECONDS = 30
@@ -462,8 +472,12 @@ def send_evidence(server: str, session_id: str, token: str, station_id: str, os_
 def serve(server: str, session_id: str, token: str, os_name: str, repo: Path,
           poll_seconds: float = DEFAULT_POLL_SECONDS, sleep: Callable[[float], None] = time.sleep,
           still_wanted: Callable[[], bool] = lambda: True, watch_failures: bool = True,
-          clock: Callable[[], float] = time.monotonic) -> int:
-    """Wait for check requests from the game until the token expires or the agent is stopped."""
+          clock: Callable[[], float] = time.monotonic,
+          on_status: Callable[[str, Optional[Dict]], None] = lambda link, view: None) -> int:
+    """Wait for check requests from the game until the token expires or the agent is stopped.
+
+    on_status hears, on every poll, whether the server answered and what it said.
+    """
     last_request = None
     offline = False
     watch: Optional[Watch] = None
@@ -477,13 +491,16 @@ def serve(server: str, session_id: str, token: str, os_name: str, repo: Path,
             if offline:
                 print("Connected to the server again.")
                 offline = False
+            on_status(toolchain_status.CONNECTED, view)
         except AgentError as error:
             if error.status == 401:
+                on_status(toolchain_status.ENDED, None)
                 print("This pairing has ended. Run the agent again and use Pair a new agent in the game.")
                 return 1
             if not offline:  # Wi-Fi blip or server restart: keep trying quietly
                 print(f"Lost contact with the server ({error}). Retrying...")
                 offline = True
+            on_status(toolchain_status.OFFLINE, None)
             sleep(poll_seconds)
             continue
 
@@ -510,6 +527,7 @@ def serve(server: str, session_id: str, token: str, os_name: str, repo: Path,
                     watch = send_evidence(server, session_id, token, station_id, os_name, evidence)
         except AgentError as error:
             if error.status == 401:
+                on_status(toolchain_status.ENDED, None)
                 print("This pairing has ended. Run the agent again and use Pair a new agent in the game.")
                 return 1
             if error.status is None:  # the network dropped the results, not the server: try again
@@ -528,11 +546,32 @@ def stop_command() -> str:
     return f"{python} scripts/toolchain_agent.py --stop"
 
 
-def is_current_run(run_id: str) -> bool:
+def current_run_id() -> Optional[str]:
+    """The id of the background agent that should be running, or None."""
     try:
-        return RUN_FILE.read_text().strip() == run_id
+        return RUN_FILE.read_text().strip() or None
     except OSError:
-        return False
+        return None
+
+
+def is_current_run(run_id: str) -> bool:
+    return current_run_id() == run_id
+
+
+def fetch_terminal_content(server: str) -> Optional[toolchain_content.TerminalContent]:
+    """The terminal's words and settings from the backend, or None if it has none (an older server)."""
+    try:
+        body = get_json(f"{server}/api/toolchain/terminal")
+        content = toolchain_content.parse_content(body)
+    except (AgentError, ValueError):
+        return None
+    toolchain_content.save_content(body)
+    return content
+
+
+def open_status_terminal(content: toolchain_content.TerminalContent) -> None:
+    toolchain_terminal.open_terminal(
+        content, lambda: toolchain_status.read_status(current_run_id(), content.silent_seconds))
 
 
 def stop_background_agent() -> bool:
@@ -573,7 +612,8 @@ def serve_paired(server: str, repo: Path, poll_seconds: float, watch_failures: b
     try:
         return serve(server, handoff["sessionId"], handoff["agentToken"], detect_os(), repo,
                      poll_seconds=poll_seconds, still_wanted=lambda: is_current_run(run_id),
-                     watch_failures=watch_failures)
+                     watch_failures=watch_failures,
+                     on_status=lambda link, view: toolchain_status.write_status(run_id, link, view))
     finally:
         if is_current_run(run_id):
             stop_background_agent()
@@ -592,6 +632,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--no-watch", action="store_true",
                         help="after a failed check, wait for Check again instead of noticing the fix by itself")
     parser.add_argument("--stop", action="store_true", help="stop the background agent")
+    parser.add_argument("--plain", action="store_true",
+                        help="only print messages; do not open the terminal with the status bar")
+    parser.add_argument("--terminal", action="store_true",
+                        help="reopen the terminal with the status bar for an agent that is already running")
     parser.add_argument("--serve-paired", action="store_true", help=argparse.SUPPRESS)  # used by the background copy
     args = parser.parse_args(argv)
     repo = Path(args.repo).resolve()
@@ -600,12 +644,26 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("Stopping the background agent." if stop_background_agent() else "No background agent is running.")
         return 0
 
+    if args.terminal:
+        if current_run_id() is None:
+            print("No background agent is running. Pair one first: run this again without --terminal.")
+            return 1
+        if not toolchain_terminal.can_open():
+            print("The status bar is already open, or this terminal cannot show it.")
+            return 1
+        content = toolchain_content.load_saved_content()
+        if content is None:
+            print("The status bar has not been set up on this computer yet. Pair an agent first.")
+            return 1
+        open_status_terminal(content)
+        return 0
+
     os_name = detect_os()
     try:
         server = require_safe_server(args.server)
         if args.serve_paired:
             return serve_paired(server, repo, args.poll_seconds, not args.no_watch)
-        print(f"Toolchain Trail agent ({os_name}). Paste the pairing code from the game.")
+        print(f"Toolchain Trail agent ({os_name}). Paste the pairing code from the game.", flush=True)  # may be a pipe: show it before the prompt
         code = getpass.getpass("Pairing code (hidden): ").strip()
         if not code:
             raise AgentError("No pairing code entered.")
@@ -617,6 +675,10 @@ def main(argv: Optional[List[str]] = None) -> int:
             return serve(server, paired["sessionId"], paired["agentToken"], os_name, repo,
                          poll_seconds=args.poll_seconds, watch_failures=not args.no_watch)
         start_in_background(server, paired, repo, args.poll_seconds, not args.no_watch)
+        content = fetch_terminal_content(server) if not args.plain and toolchain_terminal.can_open() else None
+        if content:
+            open_status_terminal(content)
+            return 0
         print("Paired! The agent is now running in the background for the rest of Toolchain Trail.")
         print("Keep using this terminal: run your install commands here, and the game updates when a failed check is fixed.")
         print(f"The agent's messages go to {LOG_FILE}. To stop it: {stop_command()}")

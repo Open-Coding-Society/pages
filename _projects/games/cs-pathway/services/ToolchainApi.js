@@ -109,6 +109,11 @@ export function usesLocalBackend() {
   return javaURI.startsWith('http://localhost');
 }
 
+const LAUNCHER = 'bash scripts/toolchain_agent.sh';
+
+/** Reopens the terminal with the status bar for an agent that is still running; needs no new code. */
+export const REOPEN_TERMINAL_COMMAND = `${LAUNCHER} --terminal`;
+
 /**
  * The command a student runs for their OS, from inside their pages repository.
  * The launcher checks for Python first and prints how to install it if it is
@@ -117,5 +122,5 @@ export function usesLocalBackend() {
 export function agentCommands(os) {
   const local = usesLocalBackend() ? ` --server ${javaURI}` : '';
   const label = os === 'windows' ? 'Ubuntu (WSL) terminal' : 'Terminal';
-  return [{ label, command: `bash scripts/toolchain_agent.sh${local}` }];
+  return [{ label, command: `${LAUNCHER}${local}` }];
 }

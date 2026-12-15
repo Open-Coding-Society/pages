@@ -3,7 +3,8 @@
  *
  * Main path (one-time device pairing, once per trail): at the first station the
  * page gets a single-use pairing code and the student starts the local agent
- * (scripts/toolchain_agent.py) with it. The agent stays open; at every later
+ * (scripts/toolchain_agent.py) with it. The student's terminal then shows a status
+ * bar (scripts/toolchain_terminal.py) and the agent keeps running; at every later
  * station the page just asks the backend to check that station, and the agent
  * runs the real commands and reports them. The backend decides pass/fail; the
  * page polls for the verdict.
@@ -18,6 +19,7 @@ import {
   getToolchainSession,
   requestStationCheck,
   agentCommands,
+  REOPEN_TERMINAL_COMMAND,
   usesLocalBackend,
   loadPairedSessionId,
   savePairedSessionId,
@@ -85,7 +87,7 @@ export default class StationVerificationTrial {
             <ol class="svt-steps">
               ${instructions.map((step) => `<li>${this._renderStep(step)}</li>`).join('')}
             </ol>
-            <div class="svt-verify"><strong>FINAL STEP, VERIFY:</strong> the Toolchain agent on your computer runs the real commands and reports them to the server. Start it once; it keeps running in the background for the whole trail.</div>
+            <div class="svt-verify"><strong>FINAL STEP, VERIFY:</strong> the Toolchain agent on your computer runs the real commands and reports them to the server. Start it once. A status bar at the bottom of your terminal shows it is connected, and it keeps running for the whole trail.</div>
           </div>
 
           <div class="svt-panel" id="svt-agent-panel">
@@ -96,7 +98,7 @@ export default class StationVerificationTrial {
                 <button class="svt-btn primary" id="svt-briefing-done">I finished the Mission Briefing</button>
               </div>
               <div id="svt-get-code-step" class="svt-hidden">
-                <div class="svt-prompt">Get a one-time pairing code and paste it into the agent. You only do this once for the whole trail.</div>
+                <div class="svt-prompt">Get a one-time pairing code and paste it into your terminal. You only do this once for the whole trail.</div>
                 <button class="svt-btn primary" id="svt-get-code">Get pairing code</button>
               </div>
             </div>
@@ -107,7 +109,7 @@ export default class StationVerificationTrial {
                   ${agentCommands(this.os).map((item) => `<div class="svt-cmd">${this._escape(item.label)}${this._commandRow(item.command)}</div>`).join('')}
                 </li>
                 <li>Paste the code below when it asks (it stays hidden while you type).</li>
-                <li>The agent then runs in the background until you finish the trail, so keep using the same terminal for your setup commands.</li>
+                <li>Your terminal then shows a <strong>Toolchain Trail</strong> box and a status bar at the bottom. That means it is connected. It is still your normal terminal, so keep using it for your setup commands.</li>
               </ol>
               <div class="svt-code">
                 <input id="svt-code" type="text" readonly spellcheck="false" aria-label="Pairing code">
@@ -120,6 +122,10 @@ export default class StationVerificationTrial {
             <div class="svt-agent-actions">
               <button class="svt-btn primary svt-hidden" id="svt-check-again">Check again</button>
               <button class="svt-link svt-hidden" id="svt-new-agent">Pair a new agent</button>
+            </div>
+            <div class="svt-hint svt-hidden" id="svt-reopen">
+              Closed your terminal or left the status bar? Open it again from your pages folder. You do not need a new code.
+              ${this._commandRow(REOPEN_TERMINAL_COMMAND)}
             </div>
           </div>
 
@@ -199,10 +205,16 @@ export default class StationVerificationTrial {
     this._showGetCodeStep(Boolean(message));
     this._show('#svt-agent-pairing', false);
     this._show('#svt-check-again', false);
-    this._show('#svt-new-agent', false);
+    this._showPairedHelp(false);
     this.getCodeBtn.disabled = false;
     this._renderChecks([], this.agentChecksEl);
     this._setAgentStatus(message ? 'err' : '', message || '');
+  }
+
+  /** Pairing again and reopening the status bar only make sense once an agent is paired. */
+  _showPairedHelp(visible) {
+    this._show('#svt-new-agent', visible);
+    this._show('#svt-reopen', visible);
   }
 
   _showGetCodeStep(visible) {
@@ -228,7 +240,7 @@ export default class StationVerificationTrial {
       return;
     }
     if (!this.overlay) return;
-    this._show('#svt-new-agent', true);
+    this._showPairedHelp(true);
     this.checkingSince = Date.now();
     this._setAgentStatus('pending', 'Your agent is running the checks...');
     this.pollTimer = setInterval(() => this._pollSession(), POLL_INTERVAL_MS);
@@ -240,7 +252,7 @@ export default class StationVerificationTrial {
     this._show('#svt-agent-start', true);
     this._showGetCodeStep(true);
     this._show('#svt-check-again', false);
-    this._show('#svt-new-agent', false);
+    this._showPairedHelp(false);
     this.getCodeBtn.disabled = true;
     this._setAgentStatus('pending', 'Getting a pairing code...');
     this._renderChecks([], this.agentChecksEl);
@@ -292,15 +304,15 @@ export default class StationVerificationTrial {
         if (this.checkingSince === null) {
           // Just paired: the agent is already running this station's checks.
           this.checkingSince = Date.now();
-          this._stopCountdown('Code used. The agent is paired and running in the background.');
-          this._show('#svt-new-agent', true);
+          this._stopCountdown('Code used. Your terminal is connected.');
+          this._showPairedHelp(true);
         }
         this._setAgentStatus('pending', Date.now() - this.checkingSince > SILENT_AGENT_HINT_MS
-          ? 'No answer from your agent yet. If you stopped it or restarted your computer, use Pair a new agent.'
+          ? 'No answer from your agent yet. Look at the status bar in your terminal. If you stopped the agent or restarted your computer, use Pair a new agent.'
           : 'Your agent is running the checks...');
         break;
       case 'FAILED': {
-        this._stopCountdown('Code used. The agent is paired and running in the background.');
+        this._stopCountdown('Code used. Your terminal is connected.');
         if (view.updatedAt && view.updatedAt === this.shownResultsAt) break; // same results: keep the student's place
         this.shownResultsAt = view.updatedAt;
         const checks = view.checks || [];
@@ -308,7 +320,7 @@ export default class StationVerificationTrial {
         this._renderChecks(checks, this.agentChecksEl);
         this._setAgentStatus('err', `${passed}/${checks.length} checks passed. Fix the ✗ items. This updates by itself when your agent sees the fix; if it does not, click Check again.`);
         this._show('#svt-check-again', true);
-        this._show('#svt-new-agent', true);
+        this._showPairedHelp(true);
         break;
       }
       case 'VERIFIED':
