@@ -12,16 +12,20 @@
  * button and panel; `destroy()` removes them. `splitAnswer` turns an answer
  * into text and code parts (CS Pathway's `splitAnswerIntoParts`), so code gets
  * a Copy button. Answers are built from text nodes and never parsed as HTML.
+ * An answer may end with `[[visual:<name>]]`; the tag is removed and the named
+ * animated diagram (`helper-visuals.mjs`) is drawn under the text.
  * `createRunErrorLog(window)` remembers the last uncaught error, which is how
  * errors thrown while a game is running reach the helper.
  */
 import { chatGreeting, recentHistory, MAX_CHAT_QUESTION_LENGTH } from './chat-context.mjs';
 import { describeFailure } from './chat-api.mjs';
+import { extractVisual } from './helper-visuals-model.mjs';
+import { renderHelperVisual } from './helper-visuals.mjs';
 
 const COPIED_LABEL_MS = 1500;
 
 export class BuildHelper {
-  #turns = []; // { role: 'student'|'helper', text, local?, element? }
+  #turns = []; // { role: 'student'|'helper', text, visual?, local?, element? }
   #sending = false;
   #greeted = false;
 
@@ -36,6 +40,7 @@ export class BuildHelper {
     this.ask = ask;
     this.getWorkbench = getWorkbench;
     this.splitAnswer = splitAnswer;
+    this.reduceMotion = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
     this.root = document.createElement('div');
     this.root.className = 'ocs__gamebuilder-helper';
@@ -102,7 +107,8 @@ export class BuildHelper {
     try {
       const answer = await this.ask({ question, workbench: this.getWorkbench(), history });
       this.#removeTurn(thinking);
-      this.#addTurn({ role: 'helper', text: answer });
+      const { text, visual } = extractVisual(answer);
+      this.#addTurn({ role: 'helper', text, visual });
     } catch (error) {
       console.warn('[BuildHelper] question failed:', error);
       this.#removeTurn(thinking);
@@ -129,6 +135,7 @@ export class BuildHelper {
     if (turn.tone) bubble.dataset.tone = turn.tone;
     if (turn.role === 'helper' && !turn.local) {
       this.#renderAnswer(bubble, turn.text);
+      if (turn.visual) this.#appendVisual(bubble, turn.visual);
     } else {
       bubble.textContent = turn.text;
     }
@@ -163,6 +170,17 @@ export class BuildHelper {
       pre.append(code);
       block.append(pre, this.#createCopyButton(part.text));
       bubble.append(block);
+    }
+  }
+
+  /** A diagram that fails to draw only costs the picture, never the answer. */
+  #appendVisual(bubble, name) {
+    try {
+      const figure = renderHelperVisual(name, { reduceMotion: this.reduceMotion });
+      figure.classList.add('ocs__gamebuilder-helper-visual');
+      bubble.append(figure);
+    } catch (error) {
+      console.warn(`[BuildHelper] could not draw the "${name}" visual:`, error);
     }
   }
 

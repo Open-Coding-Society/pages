@@ -183,10 +183,27 @@ workbench instead of a station:
   `chatAnswerParts.js`.
 - `js/mount-build-helper.mjs` loads `config.js` and that splitter from the
   published site paths and shows nothing when `spring: false`.
+- Answers are 1–3 sentences (about 40 words). When a picture helps, Gemini
+  ends the answer with `[[visual:<name>]]` on its own line.
+  `js/helper-visuals-model.mjs`'s `extractVisual` removes every tag and keeps
+  the first name the page can draw; `js/helper-visuals.mjs` draws it as a small
+  looping SVG under the answer:
+
+  | Name | Shows |
+  | --- | --- |
+  | `player-speed` | speed 2 and speed 6 players racing on the same clock |
+  | `canvas-position` | a player moving between (x, y) stops on the 0–1 canvas |
+  | `push-run` | a dot travelling Panel → Push → Code → Run → Game |
+  | `npc-dialogue` | the player walks up to an NPC and its greeting pops up |
+  | `barrier-wall`, `barrier-points`, `barrier-curve`, `barrier-hidden` | the tour's spline barrier diagrams |
+
+  Unknown names show nothing, so Gemini cannot invent a broken picture. The
+  list matches Spring's `GameBuilderChatService.VISUALS`, which writes it into
+  the prompt; change both together.
 
 The 500-character question, 8-turn history and 6000-character code limits
 match Spring's `GameBuilderChatService`; change them together. Test:
-`node --test _projects/systems/gamebuilder/tests/build-helper.test.mjs`.
+`node --test _projects/systems/gamebuilder/tests/build-helper.test.mjs _projects/systems/gamebuilder/tests/helper-visuals.test.mjs`.
 
 ## Protecting workspace work
 
