@@ -87,7 +87,7 @@ parsed answer.
 | Sign-up (`/login`) | `POST /api/user` | then `POST /api/person/create`, best effort |
 | School email re-verification (`/login`) | `POST /api/user/reverify` | |
 | Guest option (`/login`) | `GET /api/guest/window` | |
-| Navbar | `GET /api/id`, then `GET /api/user/class` | `GET /api/person/get` (the sign-in warning) and `GET /api/user/preferences` (the student's theme) |
+| Navbar | `GET /api/id`, then `GET /api/user/class` | `GET /api/person/get` (the sign-in warning), `GET /api/login-activity` (a ⚠️ linking to Profile → Security when there are failed sign-ins the student hasn't seen; skipped without Profile) and `GET /api/user/preferences` (the student's theme) |
 | Logout | `DELETE /api/authenticate` | then `POST /api/logout` |
 
 `/signup` and `/guestlogin` keep their scripts inline and read `springEnabled`.
