@@ -9,8 +9,11 @@ const UNLOCKED = 'Unlocked';
 const NOT_UNLOCKED = 'Not yet unlocked';
 const NO_PROGRESS = 'No progress saved';
 
-/** Challenges that are games, in card order; builders (`direct`) have no saved progress. */
-const GAMES = CHALLENGES.filter(challenge => !challenge.direct);
+/**
+ * Challenges that are games, in card order. Builders (`direct`) have no saved
+ * progress, and the check-in (`checkIn`) is where this record is submitted.
+ */
+const GAMES = CHALLENGES.filter(challenge => !challenge.direct && !challenge.checkIn);
 
 function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);

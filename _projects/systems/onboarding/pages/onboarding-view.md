@@ -59,14 +59,9 @@ page_viewer:
       </table>
     </div>
     <form class="ocs__stack" data-journey-form novalidate>
+      <!-- One ocs__field per question (label, textarea.ocs__input, help <small>), built by
+           js/journey-checkin-panel.js from JOURNEY_QUESTIONS -->
       <div class="ocs__stack" data-journey-questions></div>
-      <template data-journey-question>
-        <div class="ocs__field">
-          <label class="ocs__label"></label>
-          <textarea class="ocs__input" rows="4" required></textarea>
-          <small></small>
-        </div>
-      </template>
       <div class="ocs__links">
         <button class="ocs__btn accent fill medium" type="submit" data-journey-submit>Submit my journey</button>
       </div>

@@ -36,7 +36,8 @@ function setup() {
 }
 
 test('builders open directly while games use the viewer', () => {
-  assert.equal(new Set(CHALLENGES.map(item => item.id)).size, 7);
+  assert.equal(new Set(CHALLENGES.map(item => item.id)).size, 8);
+  assert.equal(CHALLENGES.find(item => item.id === 'journey-checkin').gate, undefined);
   assert.equal(CHALLENGES.find(item => item.id === 'identity-forge').gate, 'identity-cookie');
   assert.equal(CHALLENGES.find(item => item.id === 'toolchain-trail').gate, 'toolchain-snake');
   assert.equal(CHALLENGES.find(item => item.id === 'wayfinding-world').gate, 'wayfinding-signposts');
