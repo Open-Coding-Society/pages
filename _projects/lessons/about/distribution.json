@@ -1,0 +1,5 @@
+{
+  "files": [
+    { "source": "_includes", "destination": "_includes/projects/about" }
+  ]
+}

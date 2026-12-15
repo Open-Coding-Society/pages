@@ -2,6 +2,7 @@ require "minitest/autorun"
 require "tmpdir"
 require "fileutils"
 require "json"
+require "digest"
 require "jekyll"
 require "nokogiri"
 require "open3"
@@ -74,10 +75,24 @@ class SystemProjectDistributionTest < Minitest::Test
     project
   end
 
+  def test_gamebuilder_publishes_winter_sprite_sheets
+    in_workspace do |workspace|
+      project = project_copy(workspace, "gamebuilder")
+      FileUtils.cp_r(File.join(ROOT, "_projects/systems/gamebuilder/images"), project)
+      command("make", "-f", TEMPLATE, "-C", project, "assets", "WORKSPACE_ROOT=#{workspace}")
+      %w[deerMaleCalciumtrice.png tux.png narwhal_boss.png santa.png].each do |name|
+        source = File.join(project, "images/templates/platform/sprites", name)
+        published = File.join(workspace, "images/projects/gamebuilder/templates/platform/sprites", name)
+        assert_equal File.binread(source), File.binread(published), name
+      end
+    end
+  end
+
   def test_ocs_kit_guides_and_roadmaps_publish_with_stable_routes
     registry = File.readlines(File.join(ROOT, "_projects/.makeprojects"), chomp: true)
-    assert_includes registry, "systems/ocs-in-a-kit"
-    refute_includes registry, "systems/ocs-in-a-kit:dev"
+    kit = registry.find { |line| line.split(":", 2).first == "systems/ocs-in-a-kit" }
+    refute_nil kit
+    refute_includes kit.split(":", 2).fetch(1, "").split(","), "dev"
     %w[2026-12-04-derivative-construction.md 2026-12-05-business-consulting.md].each do |name|
       refute File.exist?(File.join(ROOT, "_posts/capstone/OCS-in-a-Kit", name))
     end
@@ -86,7 +101,16 @@ class SystemProjectDistributionTest < Minitest::Test
 
     in_workspace do |workspace|
       project = project_copy(workspace, "ocs-in-a-kit")
+      old_path = "_plugins/projects/ocs-in-a-kit/website_preview.rb"
+      old_file = File.join(workspace, old_path)
+      FileUtils.mkdir_p(File.dirname(old_file))
+      File.write(old_file, "old preview plugin")
+      cache = File.join(workspace, ".project-distribution-cache/ocs-in-a-kit.json")
+      FileUtils.mkdir_p(File.dirname(cache))
+      File.write(cache, JSON.generate(old_path => Digest::SHA256.file(old_file).hexdigest))
       command("make", "-f", TEMPLATE, "-C", project, "assets", "WORKSPACE_ROOT=#{workspace}")
+      refute File.exist?(old_file)
+      assert File.file?(File.join(workspace, "_plugins/projects/ocs-in-a-kit/derivative_preview.rb"))
       %w[technical-roadmap cost-roadmap handoff-roadmap research-scrum-roadmap].each do |name|
         assert_equal File.binread(File.join(project, "_includes/#{name}.svg")),
           File.binread(File.join(workspace, "_includes/projects/ocs-in-a-kit/#{name}.svg"))
@@ -115,6 +139,8 @@ class SystemProjectDistributionTest < Minitest::Test
         end
         guide = Nokogiri::HTML.fragment(File.read(File.join(site.dest, "capstone/ocs-in-a-kit/business-path/index.html")))
         assert guide.at_css(%(a[href="#{baseurl}/capstone/ocs-in-a-kit/#business-comparison"]))
+        assert guide.at_css(%(a[href="#{baseurl}/systems/ocs-in-a-kit/architecture/"]))
+        assert guide.at_css(%(a[href="#{baseurl}/capstone/ocs-in-a-kit/construction/"]))
         assert_equal 4, guide.css("svg.ocs-kit-roadmap").size
         sections = {
           "the-16-week-project" => ["appendix-project", "technical-roadmap-title"],
@@ -143,7 +169,10 @@ class SystemProjectDistributionTest < Minitest::Test
         assert_operator guide.css("table").size, :>=, 4
         assert_includes guide.text, "Three ways to operate"
         assert_includes guide.text, "Mentorship and biweekly checkpoints"
-        assert_includes File.read(File.join(site.dest, "capstone/ocs-in-a-kit/construction/index.html")), "Construction strategy"
+        construction = Nokogiri::HTML.fragment(File.read(File.join(site.dest, "capstone/ocs-in-a-kit/construction/index.html")))
+        assert_includes construction.text, "Construction strategy"
+        assert construction.at_css(%(a[href="#{baseurl}/systems/ocs-in-a-kit/architecture/"]))
+        assert construction.at_css(%(a[href="#{baseurl}/capstone/ocs-in-a-kit/business-path/"]))
       end
     end
   end

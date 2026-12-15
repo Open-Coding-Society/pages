@@ -109,7 +109,7 @@
  * leaderboard.destroy();
  */
 
-import { javaURI, fetchOptions } from '../../api/config.js';
+import { javaURI, fetchOptions, springEnabled } from '../../api/config.js';
 
 export default class Leaderboard {
     constructor(gameControl = null, options = {}) {
@@ -152,7 +152,7 @@ export default class Leaderboard {
 
         // Flag whether a backend URI is available; allow UI to mount even when
         // backend is unreachable so leaderboard can operate in offline/local mode.
-        this.hasBackend = Boolean(javaURI);
+        this.hasBackend = springEnabled && Boolean(javaURI);
 
         this.init();
     }

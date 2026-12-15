@@ -19,6 +19,7 @@ school_year: "2026-2027"
   </div>
 
   <div class="ocs__card" id="rf-message" hidden></div>
+  <div class="ocs__card" id="rf-signin" hidden></div>
 
   <form class="ocs__card ocs__stack" id="rf-form" hidden>
     <div class="ocs__grid ocs__grid--col2">
@@ -78,7 +79,8 @@ school_year: "2026-2027"
 
 <script type="module">
   // This code was generated using Claude (Anthropic).
-  import { baseurl, pythonURI, fetchOptions } from '{{site.baseurl}}/assets/js/api/config.js';
+  // OCS VR pages use the team's own backend (vr-backend) and its accounts; see ocsvr-backend.js.
+  import { vrURI, fetchOptions, mountVrSignIn } from '{{site.baseurl}}/assets/js/projects/capstone/ocsvr-backend.js';
 
   const SVG = "http://www.w3.org/2000/svg";
   const el = (id) => document.getElementById(id);
@@ -99,15 +101,20 @@ school_year: "2026-2027"
     box.hidden = false;
   }
 
+  function showVrSignIn() {
+    el("rf-message").hidden = true;
+    mountVrSignIn(el("rf-signin"), start, "Sign in with your OCS VR account, the same one you use in the game, to use the Route Finder.");
+  }
+
   async function api(path, options = {}) {
-    const res = await fetch(`${pythonURI}/api/route${path}`, { ...fetchOptions, ...options });
+    const res = await fetch(`${vrURI}/api/route${path}`, { ...fetchOptions, ...options });
     let body = null;
     try { body = await res.json(); } catch { body = null; }
     return { res, body };
   }
 
   function explain(res, body) {
-    if (res.status === 401) return showMessage("Sign in with your OCS account to use the Route Finder.", "Log in", `${baseurl}/login`);
+    if (res.status === 401) return showVrSignIn();
     if (res.status === 403) return showMessage("Guest accounts can't use the Route Finder. Sign in with your own OCS account.");
     if (res.status === 501) return showMessage("The route search (find_route) isn't on this server yet.");
     showMessage((body && body.message) || `The Route Finder API answered ${res.status}. Try again later.`);

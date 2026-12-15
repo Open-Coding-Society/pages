@@ -34,6 +34,41 @@ a download.
 - `js/lesson-sample.js`: a finished sample, a predict-first Anatomy of a Class, that passes every check.
 - `js/lesson-form.js`: binds the page to those modules.
 
+## The lesson editor (`/lesson-builder/edit/`)
+
+`pages/edit.html` opens a `.ipynb` or `.md` lesson, or the sections starter (fetched from this
+repo's `main` on GitHub), and shows each cell's text beside what students will see. OCS grammar
+only, no page stylesheet; nothing is uploaded (the draft is kept in `localStorage` under
+`ocs-lesson-editor-draft`, and the notebook is a download).
+
+- `js/lesson-editor-model.js`: adding, moving, removing and editing cells, new cells that are
+  already working runners, runner code cleaned as the converter's `clean_code` does, and MCQ
+  questions checked with the converter's rules and wording. Pure.
+- `js/lesson-markdown.js`: text cells as plain data (blocks and inline spans). Pure.
+- `js/lesson-preview.js`: draws a cell's preview with text nodes only, so an opened file can't
+  run HTML. A code runner's Run button calls the `runCode` the page passes in.
+- `js/lesson-editor.js`: binds the page. Typing redraws only that cell's preview, so the box
+  keeps its focus.
+- The page's script passes `runCode`, which uses the site's own `CodeExecutor` and
+  `HtmlExecutor` from `assets/js/pages/runners/`, so a runner runs here as it will on the page:
+  Python and JavaScript through Flask, Java through Spring.
+
+## Notebook cells (`js/lesson-cells.js`)
+
+The start of the notebook editor: it opens any lesson, not only ones the form made. Pure.
+
+- `readNotebook` / `writeNotebook`: an `.ipynb` file as a list of cells and back. Every field
+  of the file is kept, so a lesson opened and saved without edits is the same notebook. A test
+  opens every notebook in the repo and checks this.
+- `classifyCell`: what a cell becomes on the page (code, reflection, MCQ, UI, game or
+  pseudocode runner, front matter, markdown), read with the same markers and language rules as
+  `scripts/convert_notebooks.py`.
+- `readMarkdown`: a `.md` lesson as cells. Front matter becomes the first cell, each `##` heading
+  starts a cell, fenced code with a runner marker becomes a code cell, reflection and MCQ markers
+  get their own cells, and other fenced code stays in its section with `~~~` fences.
+  `readLessonFile` picks the reader by file name.
+- `frontMatterFields` / `setFrontMatterField`, and `sectionsOf` for the outline.
+
 Things the checks guard against:
 
 - The converter writes front matter back as `key: value` without quotes, so a title, description
@@ -45,6 +80,8 @@ Things the checks guard against:
   600 characters of each hack's instructions.
 
 Tests: `node --test _projects/lessons/lesson-builder/tests/*.test.mjs`,
+`venv/bin/python -m unittest tests.test_lesson_builder_import` (the imported Markdown fixture,
+`tests/fixtures/lesson-builder/imported-lesson.ipynb`, through the real converter),
 `venv/bin/python -m unittest tests.test_lesson_sections_starter` (the sections starter's sections,
 runners and hack headings after conversion), and
 `venv/bin/python -m unittest tests.test_lesson_builder_notebook`, which runs the sample's notebook

@@ -8,6 +8,7 @@ import {
 } from "../js/submissions/dashboard-filters.js";
 import { RANK_LIMIT, dashboardStats, lessonCounts, renderAnalytics, renderRankList } from "../js/submissions/dashboard-analytics.js";
 import { queuePosition, renderDetailBody } from "../js/submissions/submission-detail.js";
+import { renderIncomingTable } from "../js/submissions/dashboard-incoming.js";
 
 // The Topics rule: "1.15 …" or "Unit 2 Quiz" names the unit.
 const unitOf = (title) => {
@@ -116,6 +117,57 @@ test("submission filters: search, status, course, quality, grade source and fina
 test("needs-grading-first puts pending, then late, then graded work on top", () => {
   assert.deepEqual(ids(sortSubmissions(submissions, "pending-first", statusOf)), [13, 11, 10, 12]);
   assert.deepEqual(ids(sortSubmissions(submissions, "quality", statusOf)).slice(0, 2), [10, 12]);
+});
+
+test("newest-submitted-first sorts by the latest submit time, unknown times last", () => {
+  const dated = [
+    { id: 1, assignmentName: "A", submittedAt: "2026-12-01T09:00:00" },
+    { id: 2, assignmentName: "B" },
+    { id: 3, assignmentName: "C", submittedAt: "2026-12-03T09:00:00" },
+  ];
+  assert.deepEqual(ids(sortSubmissions(dated, "newest", statusOf)), [3, 1, 2]);
+});
+
+test("Incoming rows show when the work was last submitted, and quality moves to the View modal", () => {
+  const helpers = {
+    escapeHtml: (value) => String(value), lessonLink: () => "lesson", pointsFor: () => 4, getStatusBadge: () => "",
+  };
+  const rows = [
+    { id: 1, submitterName: "Ana", qualityScore: 5, submittedAt: "2026-12-01T14:30:00" },
+    { id: 2, submitterName: "Ben", qualityScore: 3 },
+  ];
+  const table = renderIncomingTable(rows, helpers);
+  assert.match(table, /<th>Submitted<\/th>/);
+  assert.doesNotMatch(table, /Quality/);
+  assert.match(table, /<time datetime="2026-12-01T14:30:00">[^<]*2026[^<]*<\/time>/);
+  assert.match(table, /<td>—<\/td>/);
+
+  const detail = renderDetailBody(rows[0], {
+    ...helpers, renderContent: () => "", renderAiSummary: () => "", renderQualityScore: (submission) => `${submission.qualityScore}/5`,
+    points: 4, position: { previous: null, next: null },
+  });
+  assert.match(detail, /Quality: 5\/5/);
+  assert.match(detail, /Submitted <time datetime="2026-12-01T14:30:00">/);
+});
+
+test("a Spring that doesn't send submittedAt yet shows a dash and sorts by lesson", () => {
+  const helpers = {
+    escapeHtml: (value) => String(value), lessonLink: () => "lesson", pointsFor: () => 4, getStatusBadge: () => "",
+  };
+  const undated = [
+    { id: 1, assignmentName: "B", submitterName: "Ana" },
+    { id: 2, assignmentName: "A", submitterName: "Ben", submittedAt: null },
+    { id: 3, assignmentName: "C", submitterName: "Cy", submittedAt: "not a date" },
+  ];
+  assert.deepEqual(ids(sortSubmissions(undated, "newest", statusOf)), [2, 1, 3]);
+  const table = renderIncomingTable(undated, helpers);
+  assert.equal(table.match(/<td>—<\/td>/g).length, 3);
+  assert.doesNotMatch(table, /<time/);
+  const detail = renderDetailBody(undated[0], {
+    ...helpers, renderContent: () => "", renderAiSummary: () => "", renderQualityScore: () => "—",
+    points: 4, position: { previous: null, next: null },
+  });
+  assert.match(detail, /Submitted —/);
 });
 
 test("analytics count the filtered work, grade averages and each creator's lessons", () => {

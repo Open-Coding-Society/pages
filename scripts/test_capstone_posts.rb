@@ -162,11 +162,19 @@ class CapstonePostsTest < Minitest::Test
   end
 
   def test_ocs_kit_guide_links_work_under_a_baseurl
-    site = build_site("/preview")
-    page = render(site, "_projects/systems/capstone/posts/OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md")
+    ["", "/preview"].each do |baseurl|
+      page = render(build_site(baseurl), "_projects/systems/capstone/posts/OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md")
+      assert page.at_css(%(#business-comparison a[href="#{baseurl}/capstone/ocs-in-a-kit/business-path/"]))
+      assert page.at_css(%(#how-its-built a[href="#{baseurl}/systems/ocs-in-a-kit/architecture/"]))
+      assert page.at_css(%(#how-its-built a[href="#{baseurl}/capstone/ocs-in-a-kit/construction/"]))
+      assert page.at_css(%(#install a[href="#{baseurl}/capstone/ocs-in-a-kit/construction/#organization-setup-and-seo"]))
+      assert page.at_css('#future a[href="https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/ocs-in-a-kit/README.md"]')
 
-    assert page.at_css('#business-comparison a[href="/preview/capstone/ocs-in-a-kit/business-path/"]')
-    assert page.at_css('a[href="/preview/capstone/ocs-in-a-kit/construction/"]')
+      assert_includes page.at_css("#who").text, "Selected account features use Flask; Spring is disabled"
+      assert_includes page.at_css("#who").text, "Business uses Flask and Spring"
+      assert_includes page.at_css("#considerations").text, "person opens and reviews a PR"
+      assert_includes page.at_css("#progress").text, "Education remains deferred"
+    end
   end
 
   def test_project_collaboration_renders_chat_calendar_and_public_roles
@@ -296,6 +304,31 @@ class CapstonePostsTest < Minitest::Test
     end
     safe_passage = render(site, "_projects/systems/capstone/posts/2026-2027/2026-09-08-safe-passage-heals-v2.md")
     assert_includes safe_passage.at_css("#team-roles-title").parent.text, "Leadership has not been listed."
+  end
+
+  def test_sfi_lists_each_owners_cpt_plan_with_shared_requirements
+    html = render(build_site(""), "_projects/systems/capstone/posts/2026-2027/2026-09-08-sfi-foundation-2026-capstone.md")
+    owners = {
+      "Jupiterian" => [54, "updateRecentPages(history, pageNumber, maxPages)"],
+      "Droidsector23" => [55, "retrieve_sources(chunks, question, limit)"],
+      "ruhaanb622" => [56, "find_matching_specs(records, query, category)"],
+      "DrDeyar" => [57, "build_review_queue(records, requested_status)"]
+    }
+    cards = html.css("[data-sfi-cpt-member]")
+    assert_equal owners.keys, cards.map { |card| card["data-sfi-cpt-member"] }
+    cards.each do |card|
+      issue, procedure = owners.fetch(card["data-sfi-cpt-member"])
+      assert card.at_css(%(a[href="https://github.com/SFI-Foundation/Frontend/issues/#{issue}"])), issue.to_s
+      assert_equal procedure, card.at_css("code").text
+      assert_equal 9, card.css("details")[0].css("tbody tr").size
+      refute_empty card.css(".ocs__checklist li")
+    end
+    jumps = html.css("[data-sfi-cpt-roles] a").map { |link| link["href"] }
+    assert_equal cards.map { |card| "##{card['id']}" }, jumps
+    assert_equal 6, html.css("caption").find { |caption| caption.text.include?("Part 2 grading") }
+      .parent.css("tbody tr").size
+    # Escaped data stays text: the route placeholder must not become a tag.
+    assert_includes html.text, "GET /api/sfi/specs/<id>/pdf"
   end
 
   def test_ocs_vr_workstreams_use_their_groups_and_link_to_one_another
