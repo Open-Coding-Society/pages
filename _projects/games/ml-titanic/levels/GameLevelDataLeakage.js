@@ -6,7 +6,7 @@ import { curveError, fitPolynomial, makeCurveData, truePattern } from './MLLesso
  * polynomial curve is fitted to training points; more complexity (a higher
  * degree) lets it bend through every point. The test set is the fair check,
  * unless it leaks into training: then the test error looks perfect, and only
- * brand-new "museum night" data shows what the model really learned. Shown
+ * brand-new data shows what the model really learned. Shown
  * under the data leakage paragraphs in /ml/intro.
  */
 export const FIRST_DEGREE = 3;
@@ -65,9 +65,9 @@ class GameLevelDataLeakage extends MLCanvasLevel {
     const { train, test, museum } = this.errors;
     const fair = !this.leak;
     if (!fair && this.museumShown && museum > test * 2) {
-      return `Leaked! The test error (${test.toFixed(2)}) looked great because the model had already seen those answers. On museum night, brand-new data shows its real error: ${museum.toFixed(2)}.`;
+      return `Leaked! The test error (${test.toFixed(2)}) looked great because the model had already seen those answers. Brand-new data shows its real error: ${museum.toFixed(2)}.`;
     }
-    if (!fair) return 'The test points are now in the training data, so a low test error proves nothing. Try the most complexity, then open museum night.';
+    if (!fair) return 'The test points are now in the training data, so a low test error proves nothing. Try the most complexity, then check brand-new data.';
     if (this.degree === this.maxDegree) {
       return `Memorized: the curve passes through all ${this.trainingPoints.length} training points (training error ≈ 0), but the honest test set catches it.`;
     }
@@ -113,7 +113,7 @@ class GameLevelDataLeakage extends MLCanvasLevel {
     }
     let x = rect.x + 8;
     const legend = [['● training', COLORS.train], ['○ test', COLORS.test]];
-    if (this.museumShown) legend.push(['● museum night', COLORS.museum]);
+    if (this.museumShown) legend.push(['● brand-new', COLORS.museum]);
     for (const [label, color] of legend) {
       this.text(label, x, rect.y + 16, { size: 11, weight: 700, color });
       x += this.textWidth(label, 11, 700) + 12;
@@ -141,7 +141,7 @@ class GameLevelDataLeakage extends MLCanvasLevel {
       { label: this.leak ? 'Test data leaked into training: ON' : 'Leak test data into training: OFF', onClick: () => this.toggleLeak(), active: this.leak },
     ], x, rowBottom + 10, w);
     rowBottom = this.buttonRow([
-      { label: this.museumShown ? 'Hide museum night' : 'Night of the museum: new data ▶', onClick: () => this.toggleMuseum(),
+      { label: this.museumShown ? 'Hide brand-new data' : 'Check brand-new data ▶', onClick: () => this.toggleMuseum(),
         fill: COLORS.museum, textColor: ML_COLORS.background },
     ], x, rowBottom + 10, w);
 
@@ -150,7 +150,7 @@ class GameLevelDataLeakage extends MLCanvasLevel {
     y += 10;
     y = this.errorBar('Training', this.errors.train, COLORS.train, x, y, w);
     y = this.errorBar(this.leak ? 'Test (leaked!)' : 'Test', this.errors.test, COLORS.test, x, y, w);
-    y = this.errorBar('Museum night', this.museumShown ? this.errors.museum : null, COLORS.museum, x, y, w);
+    y = this.errorBar('Brand-new', this.museumShown ? this.errors.museum : null, COLORS.museum, x, y, w);
     this.paragraph(this.message(), x, y + 14, w, { size: 12 });
   }
 
