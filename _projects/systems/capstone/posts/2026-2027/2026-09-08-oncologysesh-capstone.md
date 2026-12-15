@@ -22,14 +22,12 @@ capstone_project:
     care, inspired by OncologySesh's work in precision oncology.
   team: "Anika, Salma, Aashi, Jailene"
   product_owner: "Anika"
-  scrum_master: "Aashi"
+  scrum_master: "Salma"
   team_group: "Oncology Sesh"
   links:
     frontend: "https://github.com/CSP-Oncology/OCS-Kit-Pages"
     backend: "https://github.com/CSP-Oncology/OCS-Kit-Flask"
 ---
-
-{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
 
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable -->
@@ -37,7 +35,6 @@ capstone_project:
     <a class="ocs__btn large accent fill" href="https://oncologysesh.opencodingsociety.com/" target="_blank" rel="noopener noreferrer">Visit Our OncologySesh Website</a>
 </div>
 <!-- markdownlint-restore -->
-
 
 <div class="ocs__grid ocs__grid--standard cols-2">
     <div class="ocs__grid-cell ocs__grid-cell--header">OncologySesh · Organization</div>
@@ -49,6 +46,15 @@ capstone_project:
         <p><strong>Our motivation:</strong> Our team shares an interest in STEM and in making complex medical information easier to understand. OncologySesh’s focus on precision oncology inspired us to explore how an educational website could help patients and families learn about the science behind personalized cancer care.</p>
     </div>
 </div>
+
+
+<!-- markdownlint-capture -->
+<!-- markdownlint-disable -->
+<br>
+<!-- markdownlint-restore -->
+
+{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
+
 
 
 {% assign oak_data = site.data.projects.capstone.oak %}
@@ -287,12 +293,12 @@ Source: [Sesh — organization, collaborators, contact, and news](https://www.on
     </div>
 
     <div class="ocs__grid-cell">
-        <strong>Salma</strong>
+        <strong>Aashi</strong>
         <p>Developer</p>
     </div>
 
     <div class="ocs__grid-cell">
-        <strong>Aashi</strong>
+        <strong>Salma</strong>
         <p>Scrum Master</p>
     </div>
 
@@ -308,8 +314,8 @@ Source: [Sesh — organization, collaborators, contact, and news](https://www.on
 
 <footer aria-label="Student team contacts">
     <small>Student team contacts<br>
-    Salma Zaghloul · Developer · <a href="mailto:zaghloulsalma@hotmail.com">zaghloulsalma@hotmail.com</a><br>
+    Salma Zaghloul · Scrum Master · <a href="mailto:zaghloulsalma@hotmail.com">zaghloulsalma@hotmail.com</a><br>
     Anika Seksaria · Product Owner · <a href="mailto:anika.seksaria@gmail.com">anika.seksaria@gmail.com</a><br>
-    Aashi Hegu · Scrum Master · <a href="mailto:aashihegu1@gmail.com">aashihegu1@gmail.com</a><br>
+    Aashi Hegu · Developer · <a href="mailto:aashihegu1@gmail.com">aashihegu1@gmail.com</a><br>
     Jailene Tang · Education Liaison · <a href="mailto:tangjailene@gmail.com">tangjailene@gmail.com</a></small>
 </footer>
