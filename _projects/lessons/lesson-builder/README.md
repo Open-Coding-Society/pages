@@ -34,6 +34,22 @@ a download.
 - `js/lesson-sample.js`: a finished sample, a predict-first Anatomy of a Class, that passes every check.
 - `js/lesson-form.js`: binds the page to those modules.
 
+## Notebook cells (`js/lesson-cells.js`)
+
+The start of the notebook editor: it opens any lesson, not only ones the form made. Pure.
+
+- `readNotebook` / `writeNotebook`: an `.ipynb` file as a list of cells and back. Every field
+  of the file is kept, so a lesson opened and saved without edits is the same notebook. A test
+  opens every notebook in the repo and checks this.
+- `classifyCell`: what a cell becomes on the page (code, reflection, MCQ, UI, game or
+  pseudocode runner, front matter, markdown), read with the same markers and language rules as
+  `scripts/convert_notebooks.py`.
+- `readMarkdown`: a `.md` lesson as cells. Front matter becomes the first cell, each `##` heading
+  starts a cell, fenced code with a runner marker becomes a code cell, reflection and MCQ markers
+  get their own cells, and other fenced code stays in its section with `~~~` fences.
+  `readLessonFile` picks the reader by file name.
+- `frontMatterFields` / `setFrontMatterField`, and `sectionsOf` for the outline.
+
 Things the checks guard against:
 
 - The converter writes front matter back as `key: value` without quotes, so a title, description
@@ -45,6 +61,8 @@ Things the checks guard against:
   600 characters of each hack's instructions.
 
 Tests: `node --test _projects/lessons/lesson-builder/tests/*.test.mjs`,
+`venv/bin/python -m unittest tests.test_lesson_builder_import` (the imported Markdown fixture,
+`tests/fixtures/lesson-builder/imported-lesson.ipynb`, through the real converter),
 `venv/bin/python -m unittest tests.test_lesson_sections_starter` (the sections starter's sections,
 runners and hack headings after conversion), and
 `venv/bin/python -m unittest tests.test_lesson_builder_notebook`, which runs the sample's notebook

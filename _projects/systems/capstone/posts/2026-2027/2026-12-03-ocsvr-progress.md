@@ -17,6 +17,7 @@ school_year: "2026-2027"
   </div>
 
   <div class="ocs__card" id="vp-message" hidden></div>
+  <div class="ocs__card" id="vp-signin" hidden></div>
 
   {% for module in data.Modules %}
   <div class="ocs__card">
@@ -53,7 +54,8 @@ school_year: "2026-2027"
 </div>
 
 <script type="module">
-  import { baseurl, pythonURI, fetchOptions } from '{{site.baseurl}}/assets/js/api/config.js';
+  // OCS VR pages use the team's own backend (vr-backend) and its accounts; see ocsvr-backend.js.
+  import { vrURI, fetchOptions, mountVrSignIn } from '{{site.baseurl}}/assets/js/projects/capstone/ocsvr-backend.js';
 
   const el = (id) => document.getElementById(id);
 
@@ -99,11 +101,16 @@ school_year: "2026-2027"
     });
   }
 
+  function showVrSignIn() {
+    el("vp-message").hidden = true;
+    mountVrSignIn(el("vp-signin"), start, "Sign in with your OCS VR account, the same one you use in the game, to see your progress.");
+  }
+
   async function load(uid, label) {
     el("vp-message").hidden = true;
-    const res = await fetch(`${pythonURI}/api/learners/${encodeURIComponent(uid)}/progress`, fetchOptions);
+    const res = await fetch(`${vrURI}/api/learners/${encodeURIComponent(uid)}/progress`, fetchOptions);
     if (res.status === 401) {
-      showMessage("Sign in with your OCS account to see your progress.", "Log in", `${baseurl}/login`);
+      showVrSignIn();
       return;
     }
     if (res.status === 403) {
@@ -123,9 +130,9 @@ school_year: "2026-2027"
 
   async function start() {
     try {
-      const idRes = await fetch(`${pythonURI}/api/id`, fetchOptions);
+      const idRes = await fetch(`${vrURI}/api/id`, fetchOptions);
       if (!idRes.ok) {
-        showMessage("Sign in with your OCS account to see your progress.", "Log in", `${baseurl}/login`);
+        showVrSignIn();
         return;
       }
       const me = await idRes.json();
