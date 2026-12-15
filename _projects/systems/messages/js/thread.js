@@ -7,7 +7,7 @@
 // Replies carry a [[reply:...]] marker at the start of their body (chat-reply.js,
 // reached through `richText`); an image pasted into the composer is attached like one
 // picked with the Image control or dropped on the composer.
-import { classifyDmEvent, classifyGroupEvent, dmMessage, groupMessage } from './messages-model.js';
+import { classifyDmEvent, classifyDmStatus, classifyGroupEvent, dmMessage, groupMessage } from './messages-model.js';
 import { ChatCommands } from './chat-commands.js';
 import { CodeBlocks } from './code-model.js';
 import { CodeComposer } from './code-composer.js';
@@ -24,6 +24,7 @@ import { createMessageLog, withTexts } from './message-log.js';
 import { Reactions } from './reactions.js';
 import { SlashCommands } from './slash-commands.js';
 import { ThreadMarker } from './thread-replies.js';
+import { TypingIndicator, TypingSignal } from './typing-indicator.js';
 
 // What the pane says, worded for /dm. A host passes its own wording for any of these in
 // `texts`.
@@ -67,6 +68,8 @@ export const THREAD_TEXTS = Object.freeze({
   gistConnectLink: 'GitHub Gist connection',
   gistFailed: 'Could not save the gist. Try again.',
   guestStorageFull: 'This browser has no room left for guest messages. Delete a few images, or sign in.',
+  // The line under the composer while someone else writes (typing-indicator.js).
+  ...TypingIndicator.TEXTS,
 });
 
 // What an open conversation with no messages says, unless the host passes `emptyState`.
@@ -106,6 +109,9 @@ export function createThread({
       reactions: id => api.dmReactions(id),
       react: (id, messageId, reaction, on) => api.setDmReaction(id, messageId, reaction, on),
       topic: id => `/topic/dm/${id}`,
+      // Typing frames come on their own topic, which only participants may follow.
+      statusTopic: id => `/topic/dm/${id}/status`,
+      typing: (id, on) => api.setDmTyping(id, on),
       selfKey: me.uid,
     },
     group: {
@@ -117,6 +123,7 @@ export function createThread({
       reactions: id => api.groupReactions(id),
       react: (id, messageId, reaction, on) => api.setGroupReaction(id, messageId, reaction, on),
       topic: id => `/topic/group/${id}`,
+      typing: (id, on) => api.setGroupTyping(id, on),
       selfKey: me.name,
     },
   };
@@ -258,6 +265,16 @@ export function createThread({
     else elements.form.insertBefore(replyBar.element, elements.form.firstChild);
   }
 
+  // "Alex is typing…" just above the composer. /dm passes its own line; an embed gets one made here,
+  // after its composer. Signals go out only from a composer whose API has the typing calls (a
+  // guest's doesn't), so a read-only pane or an older host sends none.
+  const typingElement = elements.typing || (composer && elements.form.parentNode ? document.createElement('p') : null);
+  if (typingElement && !elements.typing) elements.form.parentNode.insertBefore(typingElement, elements.form.nextSibling);
+  const typingLine = typingElement ? new TypingIndicator({ element: typingElement, texts: text }) : null;
+  const typingSignal = composer && ['setDmTyping', 'setGroupTyping'].every(name => typeof api[name] === 'function')
+    ? new TypingSignal({ send: (kind, id, on) => kinds[kind].typing(id, on) })
+    : null;
+
   const isOpen = (kind, id) => current?.kind === kind && current.id === id;
   const isMine = (kind, message) => message.senderKey === kinds[kind].selfKey;
 
@@ -384,6 +401,8 @@ export function createThread({
 
   function beginEdit(message) {
     if (!composer || pending || !message || message.deleted) return;
+    // Rewriting a sent message isn't writing a new one.
+    typingSignal?.stop();
     clearReply();
     editing = message;
     // The quote isn't editable text: it is set aside and put back on save.
@@ -558,6 +577,8 @@ export function createThread({
       if (hadFocus) composer.focus();
       return;
     }
+    // The message itself takes you off everyone's typing line.
+    typingSignal?.reset();
     // The attachment and the reply went with that message; the next one starts clean.
     if (sendingImage) clearImage();
     if (reply && reply === replyingTo) clearReply();
@@ -695,6 +716,8 @@ export function createThread({
       case 'message':
         log.append(change.message, isMine(kind, change.message));
         if (isMine(kind, change.message)) break;
+        // Their message arrived, so they are no longer typing it.
+        typingLine?.hide(change.message.senderKey);
         // Arriving in the conversation you are looking at means you have read it. A
         // group advances its read marker the same way a DM does, or a message received
         // while the group was open would still be counted as unread on the next load.
@@ -733,9 +756,39 @@ export function createThread({
       case 'call':
         onCall(kind, id, change);
         break;
+      case 'typing':
+        showTyping(kind, change);
+        break;
       default:
         break;
     }
+  }
+
+  // Someone else started or stopped typing here. Your own frames (another tab of yours) aren't shown.
+  function showTyping(kind, change) {
+    if (!typingLine || !change.key || change.key === kinds[kind].selfKey) return;
+    if (change.typing) {
+      typingLine.show(change.key, change.name);
+      placeTypingLine();
+    } else {
+      typingLine.hide(change.key);
+    }
+  }
+
+  // The line floats just above the composer, or above the reply bar when that shows (sass/_composer.scss).
+  // Measured when it shows, since the composer grows with what you type.
+  function placeTypingLine() {
+    const box = typingElement?.offsetParent;
+    const anchor = replyBar && !replyBar.element.hidden ? replyBar.element : elements.form;
+    if (!box || !anchor || anchor.offsetParent !== box || !Number.isFinite(anchor.offsetTop)) return;
+    typingElement.style.bottom = `${Math.max(0, box.clientHeight - anchor.offsetTop)}px`;
+  }
+
+  // A frame from a DM's status topic. Typing is live, so it never waits for the history.
+  function handleStatus(kind, id, event) {
+    if (!isOpen(kind, id)) return;
+    const change = classifyDmStatus(event, id);
+    if (change.type === 'typing') showTyping(kind, change);
   }
 
   // Opening a conversation follows its topic before asking for its history, so nothing
@@ -743,7 +796,10 @@ export function createThread({
   function follow() {
     if (!current) return;
     const { kind, id } = current;
-    socket.follow(kinds[kind].topic(id), event => handleEvent(kind, id, event));
+    const status = kinds[kind].statusTopic && typingLine
+      ? { statusTopic: kinds[kind].statusTopic(id), onStatus: event => handleStatus(kind, id, event) }
+      : undefined;
+    socket.follow(kinds[kind].topic(id), event => handleEvent(kind, id, event), status);
   }
 
   // Called once the socket connects. A conversation opened before then asked for its
@@ -785,6 +841,8 @@ export function createThread({
     if (kind === 'group') groupFiles?.(id)?.refresh();
     early = [];
     unseenWhileHidden = false;
+    typingLine?.clear();
+    typingSignal?.setTarget({ kind, id });
     setHeading(title, subtitle);
     resetEdit();
     restoreDraft();
@@ -836,6 +894,8 @@ export function createThread({
     openCount += 1;
     current = null;
     early = [];
+    typingLine?.clear();
+    typingSignal?.setTarget(null);
     socket.unfollow();
     setHeading(text.idleTitle, '');
     log.showEmpty(text.idleTitle, text.idleHint);
@@ -857,6 +917,9 @@ export function createThread({
     openCount += 1;
     current = null;
     early = [];
+    typingSignal?.destroy();
+    typingLine?.destroy();
+    if (typingElement && !elements.typing) typingElement.remove();
     socket.unfollow();
     document.removeEventListener('visibilitychange', onVisibilityChange);
     clearTimeout(draftTimer);
@@ -931,6 +994,13 @@ export function createThread({
         beginEdit(last);
       }
     });
+    // Others see that you are writing a new message (not an edit), until you clear it or pause.
+    if (typingSignal) {
+      // On the composer's element: the editor's input events bubble to it.
+      composer.element.addEventListener('input', () => {
+        if (current?.loaded && !editing) typingSignal.noteInput(!composer.isEmpty());
+      });
+    }
     // A draft is kept a moment after the typing stops.
     if (drafts) {
       composer.editor.addEventListener('input', () => {

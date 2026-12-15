@@ -1,0 +1,37 @@
+<section class="ocs__card" id="ocs-ai" aria-labelledby="ocs-ai-heading" data-ai-url="{{ site.ocs_ai_url }}">
+  <div class="ocs__card-header">
+    <h2 class="ocs__section-title" id="ocs-ai-heading">OCS AI</h2>
+    <span class="ocs__status-pill ocs__status-pill--neutral" data-ocs-ai-state role="status" aria-live="polite">Getting your key…</span>
+  </div>
+  <div class="ocs__stack">
+    <p class="ocs__text">Chat with the OCS models in your browser, or use your personal API key in a coding agent or any
+      OpenAI-compatible tool. The models run on the OCS Intelligence GPUs. Your key is tied to your OCS account: keep it private and don't commit it.</p>
+    <div class="ocs__links">
+      <a class="ocs__btn accent fill" data-ocs-ai-chat href="{{ site.ocs_ai_url }}/" target="_blank" rel="noopener noreferrer">Open OCS AI chat</a>
+    </div>
+    <div class="ocs__field">
+      <label class="ocs__label" for="ocs-ai-key">API key</label>
+      <input class="ocs__input" id="ocs-ai-key" data-ocs-ai-key type="password" readonly autocomplete="off" spellcheck="false">
+    </div>
+    <div class="ocs__links">
+      <button class="ocs__btn" type="button" data-ocs-ai-reveal disabled>Show</button>
+      <button class="ocs__btn" type="button" data-ocs-ai-copy disabled>Copy key</button>
+      <button class="ocs__btn" type="button" data-ocs-ai-regenerate disabled>Make a new key</button>
+    </div>
+    <div class="ocs__field">
+      <label class="ocs__label" for="ocs-ai-base">Base URL</label>
+      <input class="ocs__input" id="ocs-ai-base" data-ocs-ai-base type="text" readonly value="{{ site.ocs_ai_url }}/v1">
+    </div>
+    <p class="ocs__text" data-ocs-ai-models></p>
+    <details>
+      <summary>Use it in a coding agent</summary>
+      <pre><code data-ocs-ai-snippet></code></pre>
+    </details>
+    <p class="ocs__text" data-ocs-ai-message role="status" aria-live="polite"></p>
+  </div>
+</section>
+<script type="module">
+  import { initOcsAi } from '{{ site.baseurl }}/assets/js/projects/profile/ocs-ai.js';
+  const ocsAi = document.getElementById('ocs-ai');
+  initOcsAi(ocsAi, { aiURI: ocsAi.dataset.aiUrl });
+</script>

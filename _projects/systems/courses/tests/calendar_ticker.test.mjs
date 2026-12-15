@@ -30,7 +30,7 @@ const LINKS = {
   splitLinkedDoc,
   origin: ORIGIN,
   pageUrl: `${ORIGIN}/navigation/courses/csa/`,
-  calendarUrl: '/student/calendar',
+  calendarUrl: '/calendar',
 };
 const event = (fields) => ({ id: '1', date: '2026-11-30', title: 'Live Reviews', description: '', priority: 'P2', ...fields });
 
@@ -154,25 +154,25 @@ test('an event with a linked doc on this site opens the doc', () => {
 test('a linked doc on another site opens the calendar, where the event shows its full address', () => {
   // Anyone signed in can add an event, so the home page never links straight off the site.
   const webDoc = event({ description: 'Linked doc: https://docs.google.com/document/d/abc' });
-  assert.equal(TickerItems.linkFor(webDoc, LINKS), '/student/calendar');
+  assert.equal(TickerItems.linkFor(webDoc, LINKS), '/calendar');
   const lookalike = event({ description: 'Linked doc: https://pages.opencodingsociety.com.example.net/csa/' });
-  assert.equal(TickerItems.linkFor(lookalike, LINKS), '/student/calendar');
+  assert.equal(TickerItems.linkFor(lookalike, LINKS), '/calendar');
 });
 
 test('an event without a linked doc opens the calendar', () => {
-  assert.equal(TickerItems.linkFor(event({ description: 'Bring notes' }), LINKS), '/student/calendar');
+  assert.equal(TickerItems.linkFor(event({ description: 'Bring notes' }), LINKS), '/calendar');
 });
 
 test('an event posted from this page opens the calendar, not the page you are on', () => {
   const posted = event({ description: `Unit 3\n\nPosted in CSA announcements: ${ORIGIN}/navigation/courses/csa/` });
-  assert.equal(TickerItems.linkFor(posted, LINKS), '/student/calendar');
+  assert.equal(TickerItems.linkFor(posted, LINKS), '/calendar');
   const withQuery = event({ description: `Linked doc: ${ORIGIN}/navigation/courses/csa/?context=course` });
-  assert.equal(TickerItems.linkFor(withQuery, LINKS), '/student/calendar');
+  assert.equal(TickerItems.linkFor(withQuery, LINKS), '/calendar');
 });
 
 test('without the Calendar system\'s linked-doc reader every event opens the calendar', () => {
   const linked = event({ description: `Linked doc: ${ORIGIN}/csa/frq-practice` });
-  assert.equal(TickerItems.linkFor(linked, { ...LINKS, splitLinkedDoc: null }), '/student/calendar');
+  assert.equal(TickerItems.linkFor(linked, { ...LINKS, splitLinkedDoc: null }), '/calendar');
 });
 
 /* ── The list ───────────────────────────────────────────────────────────── */
@@ -186,10 +186,10 @@ test('items come in date order, urgent first within a day', () => {
   ];
   const wed = formatShortDate('2026-12-02');
   assert.deepEqual(TickerItems.from(events, { ...LINKS, today: '2026-11-30', lastDay: '2026-12-07' }), [
-    { text: 'Today: Live Reviews', href: '/student/calendar', urgent: false },
+    { text: 'Today: Live Reviews', href: '/calendar', urgent: false },
     { text: 'Tomorrow: Sprint check-in', href: `${ORIGIN}/csa/sprint-4`, urgent: false },
-    { text: `${wed}: Unit 3 Quiz`, href: '/student/calendar', urgent: true },
-    { text: `${wed}: Office hours`, href: '/student/calendar', urgent: false },
+    { text: `${wed}: Unit 3 Quiz`, href: '/calendar', urgent: true },
+    { text: `${wed}: Office hours`, href: '/calendar', urgent: false },
   ]);
 });
 
@@ -269,7 +269,7 @@ function setUp({ status = 200, rows = ROWS, answer, reach = {} } = {}) {
   const wrapper = element('div', {
     'data-ocs-calendar-ticker': '',
     'data-course': 'csa',
-    'data-calendar-url': '/student/calendar',
+    'data-calendar-url': '/calendar',
     ...Object.fromEntries(Object.entries(lookAhead).filter(([, value]) => value !== null)),
     hidden: '',
   }, section);
@@ -352,9 +352,9 @@ test('it shows this course\'s events as links, with a hidden copy that closes th
   assert.equal(wrapper.hidden, false);
   const [list, copy] = lists(track);
   assert.deepEqual(links(list).map((link) => [link.textContent, link.getAttribute('href')]), [
-    ['Today: Live Reviews', '/student/calendar'],
+    ['Today: Live Reviews', '/calendar'],
     [`${formatShortDate('2026-12-01')}: Sprint check-in`, `${ORIGIN}/csa/sprint-4`],
-    [`Urgent ${formatShortDate('2026-12-02')}: Unit 3 Quiz`, '/student/calendar'],
+    [`Urgent ${formatShortDate('2026-12-02')}: Unit 3 Quiz`, '/calendar'],
   ]);
   assert.equal(list.getAttribute('aria-hidden'), null);
   assert.equal(copy.getAttribute('aria-hidden'), 'true');

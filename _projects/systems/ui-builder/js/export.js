@@ -8,7 +8,7 @@
 // parseBoardUrl(url)?.url), slug (the published slug, if any) and strict (tests).
 import { defOf, liveTypes, textOf } from './registry.js';
 import { renderBlock, renderPage, renderSection } from './render.js';
-import { contentRenderers, lineOf, ownValue } from './blocks-content.js';
+import { contentRenderers, lineOf, ownValue, runnerLanguage } from './blocks-content.js';
 import { slugIssue, suggestSlug } from './url-rules.js';
 import { comment, h, liquid, toHTML } from './vnode.js';
 
@@ -112,6 +112,16 @@ function calendarInclude(settings, ctx) {
   return [titleHeading(settings), liquid(`{% include ocs_calendar_card.html course="${course}" %}`)];
 }
 
+// The code runner runs only on the live page (blocks-runner.js). Its code can't go into an include,
+// because the only Liquid in a page file is built from validated values, so the file keeps the code
+// as a Code block with a note.
+function runnerAsCode(settings, ctx) {
+  const shown = contentRenderers.code({ language: runnerLanguage(settings, ctx), code: ownValue(settings, 'code') }, ctx);
+  if (!shown) return null;
+  const def = defOf(ctx.registry, 'block', 'code_runner');
+  return [comment(textOf(ctx.registry, 'blocks.runner_export_note', { label: (def && def.label) || 'code_runner' })), titleHeading(settings), shown];
+}
+
 function exportRenderer(type) {
   if (type === 'kanban') return kanbanInclude;
   if (type === 'calendar') return calendarInclude;
@@ -122,6 +132,7 @@ function exportContext(ctx) {
   if (!isObject(ctx) || !isObject(ctx.registry)) throw new Error('UI Builder export: ctx.registry is required');
   const renderers = { ...(isObject(ctx.renderers) ? ctx.renderers : contentRenderers) };
   for (const type of liveTypes(ctx.registry)) renderers[type] = exportRenderer(type);
+  renderers.code_runner = runnerAsCode;
   return { ...ctx, mode: 'export', renderers };
 }
 

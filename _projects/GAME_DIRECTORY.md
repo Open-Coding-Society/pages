@@ -4,7 +4,7 @@
 
 Project-page front matter `game_directory: true` opts a converted post into the CSSE catalog. The flag marks catalog eligibility; it does not guarantee that the page is a playable game. Some eligible entries are lessons, and titles are not guaranteed to be unique, so review the project title and author when describing the catalog.
 
-The current catalog is rendered by [`_includes/capstone-games.html`](../_includes/capstone-games.html), included at the bottom of the grid in [`navigation/capstone.md`](../navigation/capstone.md). It reads Jekyll's `site.posts`, excludes entries with `exclude_from_games: true`, and sorts by `game_order`. Each card uses the post's title, description, author/team, image, and URL. If `image` is absent, it uses the project's `favicon.png` when available.
+The current catalog is rendered by [`capstone-games.html`](systems/capstone/_includes/capstone-games.html), included at the bottom of the grid in [`capstone-browser.html`](systems/capstone/_includes/capstone-browser.html). It reads Jekyll's `site.posts`, excludes entries with `exclude_from_games: true`, and sorts by `game_order`. Each card uses the post's title, description, author/team, image, and URL. If `image` is absent, it uses the project's `favicon.png` when available.
 
 The Capstone page's CSSE filter shows these cards. A post's `school_year` is used when present. When it is blank, the card leaves `data-year` empty so the existing Capstone filter applies its normal `2025-2026` fallback. Keep this behavior consistent with other Capstone cards without an explicit year.
 
@@ -46,7 +46,7 @@ For notebook projects, the build pipeline converts the notebook to Markdown and 
 - [REGISTRATION.md](REGISTRATION.md) — project registration and build pipeline
 - [ARCHITECTURE.md](ARCHITECTURE.md) — project architecture
 - [BUILD_FILES.md](BUILD_FILES.md) — build file conventions
-- [`navigation/capstone.md`](../navigation/capstone.md) — Capstone filters and grid
-- [`_includes/capstone-games.html`](../_includes/capstone-games.html) — current CSSE card rendering
+- [`capstone-browser.html`](systems/capstone/_includes/capstone-browser.html) — Capstone filters and grid
+- [`capstone-games.html`](systems/capstone/_includes/capstone-games.html) — current CSSE card rendering
 - [`_includes/games-directory.html`](../_includes/games-directory.html) — legacy catalog include, currently unused
 - [`scripts/convert_notebooks.py`](../scripts/convert_notebooks.py) — notebook-to-post conversion

@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
 import { CHALLENGES, challengeById, challengeStatus, viewerPath } from '../js/onboarding-data.js';
 import { OnboardingStore } from '../js/onboarding-store.js';
 import { FlaskProfile } from '../../profile/js/profile-backend.js';
@@ -52,21 +51,6 @@ test('card labels say "unlock" only for games with a gate', () => {
   assert.equal(label('identity-forge', ['identity-forge']), 'Unlocked');
   assert.equal(label('wayfinding-world'), 'Open game');
   assert.equal(label('ui-builder'), 'Open builder');
-});
-
-test('home redirects to onboarding while retaining the special host destination', () => {
-  const source = readFileSync(new URL('../../../../index.md', import.meta.url), 'utf8');
-  const script = source.match(/<script>([\s\S]*?)<\/script>/)[1]
-    .replaceAll('{{ site.baseurl }}', '/pages')
-    .replace("{{ '/onboarding/' | relative_url | jsonify }}", '"/pages/onboarding/"');
-  for (const [hostname, expected] of [
-    ['localhost', '/pages/onboarding/'],
-    ['vanshikak210.github.io', '/pages/capstone/shoreline-volunteer/'],
-  ]) {
-    let destination;
-    runInNewContext(script, { window: { location: { hostname, replace: url => { destination = url; } } } });
-    assert.equal(destination, expected);
-  }
 });
 
 test('cards use distinct available illustrations rather than game backgrounds', () => {

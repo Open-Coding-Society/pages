@@ -39,3 +39,15 @@ test('the last station only checks the setup and never asks for a commit or a pu
   assert.match(summit, /You do not commit or push anything/);
 });
 
+
+test('Linux students update their system before anything else at the first station', () => {
+  const terminal = stationBlock('terminal-town-gate', 'compiler-canyon-forge');
+  const linux = terminal.slice(terminal.indexOf('linux: ['));
+  const update = linux.indexOf('sudo apt update');
+  const upgrade = linux.indexOf('sudo apt upgrade -y');
+  assert.ok(update > 0 && upgrade > update, 'Linux briefing has no sudo apt update then sudo apt upgrade -y');
+  // Right after opening the terminal: before the first cd, mkdir or git clone
+  for (const later of ['cd ~', 'mkdir -p opencs', 'git clone']) {
+    assert.ok(update < linux.indexOf(later), `the update comes after ${later}`);
+  }
+});

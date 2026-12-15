@@ -1,10 +1,11 @@
 // The page viewer at /ui-builder/view/ (DESIGN §11): ?page=<slug> shows a published page,
 // ?draft=<springId> a draft to its editors and teachers, ?local=<localId> a page saved in this
 // browser. The page is rendered with render.js and drawn with toDOM (rich text through
-// rich-content.js), then its live blocks mount (blocks-live.js) and its click-to-load embeds are
-// wired (blocks-project.js). An attribution bar above the page says who made it, with Edit for
-// people who can edit it and Report for everyone. It refuses to run inside a frame, makes no
-// Spring request on a Flask-only site, and stops every live block when the page is hidden.
+// rich-content.js), then its live blocks mount (blocks-live.js), its code runners start
+// (blocks-runner.js) and its click-to-load embeds are wired (blocks-project.js). An attribution
+// bar above the page says who made it, with Edit for people who can edit it and Report for
+// everyone. It refuses to run inside a frame, makes no Spring request on a Flask-only site, and
+// stops every live block and code runner when the page is hidden.
 //
 //   startViewer(root, {registry, config, richText, messagesModel, modules, store})
 //     → {ready, destroy()}
@@ -13,6 +14,7 @@ import { renderPage } from './render.js';
 import { contentRenderers } from './blocks-content.js';
 import { createRichHooks } from './rich-content.js';
 import { createLiveMounts } from './blocks-live.js';
+import { CodeRunnerBlock } from './blocks-runner.js';
 import { browserOffline, getJson, wireEmbeds } from './blocks-project.js';
 import { LOCAL_ID, isPageDocument, storeErrorText } from './page-store.js';
 import { hostOf, slugMatches } from './url-rules.js';
@@ -95,6 +97,7 @@ export function startViewer(root, deps = {}) {
   function teardown() {
     if (!session) return;
     session.live.destroy();
+    session.runners.destroy();
     session.embeds.destroy();
     session = null;
   }
@@ -226,8 +229,12 @@ export function startViewer(root, deps = {}) {
     const settings = isObject(page.page) ? page.page : {};
     const title = typeof settings.title === 'string' && settings.title.trim() ? settings.title.trim() : say('blocks.untitled');
     doc.title = say('view.document_title', { title });
-    const current = { live: { destroy() {} }, embeds: wireEmbeds(article, renderCtx) };
+    const current = { live: { destroy() {} }, runners: { destroy() {} }, embeds: wireEmbeds(article, renderCtx) };
     session = current;
+    // Code runners need no viewer details, and nothing runs until a visitor presses Run.
+    current.runners = CodeRunnerBlock.mountAll(article, page, {
+      registry, doc, config, springEnabled, pageKey: opened.pageKey, modules, loadModule: deps.loadModule,
+    });
     const viewer = await viewerOf(opened, types);
     if (mine !== generation) return;
     const live = createLiveMounts(article, page, {

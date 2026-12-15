@@ -131,6 +131,16 @@
                 "code": "@app.route('/api/levels')\ndef levels():\n    return jsonify(read_levels())"
               },
               "hidden": false
+            },
+            {
+              "id": "b-runner01",
+              "type": "code_runner",
+              "settings": {
+                "title": "Try our level check",
+                "language": "python",
+                "code": "levels = [1.2, 3.4, 2.8]\nprint(max(levels) > 3)"
+              },
+              "hidden": false
             }
           ]
         }

@@ -201,6 +201,21 @@ test('every other live block exports the registry note, and embeds export as lin
   assert.deepEqual(liquidIn(body), []);
 });
 
+test('a code runner exports as its code in a Code block with a note, never as Liquid', needsRuby, () => {
+  const registry = loadRegistry();
+  const { block, stack, page } = builder();
+  const runner = block('code_runner', { title: 'Try {{ it }}', language: 'java', code: 'System.out.println("{% raw %}");\n' });
+  const { body } = split(pageToMarkdown(page([stack([runner])]), ctxFor(registry)));
+  const note = escapeHTML(textOf(registry, 'blocks.runner_export_note', { label: defOf(registry, 'block', 'code_runner').label }));
+  assert.ok(body.includes(`<div data-ui-node="${runner.id}" data-ui-kind="block" data-ui-type="code_runner"><!-- ${note} -->`
+    + '<h3 class="ocs__section-title">Try &#123;&#123; it &#125;&#125;</h3>'
+    + `<figure><figcaption>${escapeHTML(textOf(registry, 'blocks.code_label', { language: 'java' }))}</figcaption>`
+    + '<pre><code>System.out.println(&quot;&#123;% raw %&#125;&quot;);\n</code></pre></figure></div>'));
+  assert.ok(!body.includes('data-ui-runner'), 'the page file has no runner markup');
+  assert.deepEqual(liquidIn(body), []);
+  assert.equal(blockHTML(block('code_runner', { language: 'python', code: ' ' }), ctxFor(registry)).includes('<pre>'), false, 'blank code exports nothing');
+});
+
 test('blockHTML shows one block as the page file would, hidden or not', needsRuby, () => {
   const registry = loadRegistry();
   const { block } = builder();

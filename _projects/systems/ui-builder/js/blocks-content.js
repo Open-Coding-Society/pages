@@ -101,7 +101,7 @@ function cardHeader(title, extra, titleAttrs = null) {
   return h('div', { class: 'ocs__card-header' }, title ? h('h3', { class: 'ocs__section-title', ...titleAttrs }, title) : null, extra);
 }
 
-// a.ocs__btn links in an ocs__links row, as in _posts/capstone/2026-2027/2026-09-11-pnec-capstone.md.
+// a.ocs__btn links in an ocs__links row, as in _projects/systems/capstone/posts/2026-2027/2026-09-11-pnec-capstone.md.
 function buttonRow(items, emphasizeFirst, ctx) {
   const buttons = [];
   for (const item of items) {
@@ -126,7 +126,7 @@ function linkCard(title, raw, ctx, message) {
 
 /* ---------- content blocks ---------- */
 
-// _posts/capstone/2026-2027/2026-09-11-pnec-capstone.md: badge, heading, ocs__lead, ocs__links. The badge is a
+// _projects/systems/capstone/posts/2026-2027/2026-09-11-pnec-capstone.md: badge, heading, ocs__lead, ocs__links. The badge is a
 // <strong> so presets keep its accent; its <div> stops ocs__stack stretching the pill full width.
 function hero(settings, ctx) {
   const badge = lineOf(settings, 'badge');
@@ -157,7 +157,7 @@ function richBlock(className) {
   };
 }
 
-// img.ocs__image-frame as in _posts/capstone/Presence/2026-10-11-presence-system-pipeline.md.
+// img.ocs__image-frame as in _projects/systems/capstone/posts/Presence/2026-10-11-presence-system-pipeline.md.
 // Images on cookie-domain hosts load without cookies; no image sends this page as the referrer.
 function image(settings, ctx) {
   const picture = safeImage(ownValue(settings, 'src'), { baseurl: ctx.baseurl, pageOrigin: ctx.pageOrigin, cookieDomain: cookieDomainOf(ctx) });
@@ -170,7 +170,7 @@ function image(settings, ctx) {
   return h('figure', null, h('img', attrs), caption ? h('figcaption', fieldMark(ctx, 'caption'), caption) : null);
 }
 
-// The ocs__links row of _posts/capstone/2026-2027/2026-09-11-pnec-capstone.md, first button accent fill.
+// The ocs__links row of _projects/systems/capstone/posts/2026-2027/2026-09-11-pnec-capstone.md, first button accent fill.
 function buttons(settings, ctx) {
   return buttonRow(listOf(settings, 'links', ctx, 'buttons'), ownValue(settings, 'emphasize_first') !== false, ctx);
 }
@@ -202,7 +202,7 @@ function keypoints(settings, ctx) {
   return points.length ? h('div', { class: 'ocs__keypoints' }, points) : null;
 }
 
-// ocs__checklist with li.done / li.open as in _posts/capstone/Presence/2026-09-12-presence-system-summary.md.
+// ocs__checklist with li.done / li.open as in _projects/systems/capstone/posts/Presence/2026-09-12-presence-system-summary.md.
 // The box carries the state as an image label: an aria-label on the <li> itself would replace the
 // task's words in some screen readers.
 function checklist(settings, ctx) {
@@ -345,6 +345,26 @@ function code(settings, ctx) {
   const language = lineOf(settings, 'language');
   const block = h('pre', null, h('code', null, source));
   return language ? h('figure', null, h('figcaption', null, say(ctx, 'blocks.code_label', { language })), block) : block;
+}
+
+// The block's language when the registry offers it, else the field's default.
+export function runnerLanguage(settings, ctx) {
+  const field = fieldOf(ctx, 'code_runner', 'language');
+  const options = Array.isArray(field.options) ? field.options.map((option) => option && option.value) : [];
+  const language = lineOf(settings, 'language');
+  return options.includes(language) ? language : (typeof field.default === 'string' ? field.default : '');
+}
+
+// The code runner: a card (ocs__card) with the code as text, like the Code block. On a published
+// page blocks-runner.js swaps the text in [data-ui-runner-mount] for the site's code runner; the
+// canvas, the page file and a browser without scripts keep the text, so nothing ever runs here.
+function codeRunner(settings, ctx) {
+  const source = textValue(ownValue(settings, 'code'));
+  if (!source.trim()) return null;
+  return h('section', { class: 'ocs__card', 'data-ui-runner': runnerLanguage(settings, ctx) },
+    cardHeader(lineOf(settings, 'title') || labelOf(ctx, 'code_runner'), null),
+    h('div', { 'data-ui-runner-status': '', role: 'status' }, ctx.mode === 'canvas' ? say(ctx, 'blocks.runner_sample') : null),
+    h('div', { 'data-ui-runner-mount': '' }, h('pre', null, h('code', null, source))));
 }
 
 /* ---------- video and embed: click-to-load ---------- */
@@ -498,6 +518,7 @@ export const contentRenderers = Object.freeze({
   link_cards: linkCards,
   team,
   code,
+  code_runner: codeRunner,
   divider: () => h('hr'),
   quote,
   timeline,

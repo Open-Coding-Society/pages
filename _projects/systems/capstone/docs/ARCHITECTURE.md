@@ -42,11 +42,22 @@ Create/Edit UI was removed: its create path stored only in `sessionStorage` and
 the edit form had no persistence path, so neither was a source of published
 project data.
 
-The project owns the landing-page source, generator, include, JavaScript and
-SCSS. Distribution publishes generated copies; edit only files under
-`_projects/systems/capstone/`.
+The project owns its posts, data, landing page, generator, includes, JavaScript,
+SCSS and project images. Distribution publishes generated copies; edit the
+sources under `_projects/systems/capstone/`. Posts remain Jekyll posts and keep
+their permalinks. The generator also publishes the prior image URLs. Two logos
+used by independent lessons remain shared site assets. The system is not in the
+default dev set; opt in with `make dev systems/capstone`.
 
 ## Team chat
+
+A shared internal-project include places section navigation, the project research
+overview, team calendar, chat, leadership and an existing GitHub Kanban board
+before the authored project details. Its board URL and optional filter and
+columns come from the page's existing board data; GitHub issue trackers can
+also supply boards. It reuses the same collaboration include as other projects.
+The selected client project pages place that include before their existing
+boards, with calendar first. They keep their own board implementations.
 
 A project page can hold its team's group chat. The page names an existing
 Messages group (`capstone_project.team_group`); the Capstone system adds no
@@ -60,6 +71,13 @@ capstone-team-chat.html (only with team_group, only with spring)
           ├── Messages' mountGroupChat(groupId) + "Open in Messages" (/dm?group=id)
           └── TeamMentorsPanel: the team's mentors; Add and Remove for the team and teachers
 ```
+
+Optional `product_owner` and `scrum_master` are public front-matter text shown
+with the collaboration section, even when Spring is disabled. The team calendar
+reads `/api/calendar/events`, showing upcoming events whose `groupName` exactly
+matches the Messages group. Events are created and edited in `/calendar`, and
+returning to the project refreshes the list. Neither the calendar filter nor
+ordinary Messages groups provide an invitation-only privacy boundary.
 
 Spring decides who may read and post (`MentorRules`): a mentor uses only a
 group they were added to, with at least 2 members who aren't mentors, and never

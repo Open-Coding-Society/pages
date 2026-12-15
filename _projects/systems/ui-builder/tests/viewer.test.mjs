@@ -5,7 +5,7 @@ import { textOf } from '../js/registry.js';
 import { LocalPageStore } from '../js/page-store.js';
 import { startViewer, viewRequest } from '../js/viewer.js';
 import { createDocument, createEvent, createStorage, createWindow, settle, text } from './fixtures/live/dom.mjs';
-import { MODULE_URLS, fakeConversationEmbed, fetchRouter, json, moduleLoader, pageOf } from './fixtures/live/pages.mjs';
+import { MODULE_URLS, fakeCodeRunner, fakeConversationEmbed, fetchRouter, json, moduleLoader, pageOf } from './fixtures/live/pages.mjs';
 import { loadRegistry, needsRuby } from './helpers.mjs';
 
 const SITE = 'https://pages.opencodingsociety.com';
@@ -215,6 +215,21 @@ test('bad addresses, missing pages and frames are refused before anything loads'
   assert.equal(out.getAttribute('target'), '_blank');
   assert.equal(out.getAttribute('rel'), 'noopener noreferrer nofollow');
   assert.deepEqual(store.calls, []);
+});
+
+test('a published page starts its code runners, and pagehide puts their code back to text', needsRuby, async () => {
+  const registry = loadRegistry();
+  const spec = pageOf([[['code_runner', { title: 'Try it', language: 'python', code: 'print(7)' }]]]);
+  const store = fakeStore({ published: async () => viewOf({ spec }) });
+  const codeRunner = fakeCodeRunner();
+  const { win, root } = await view(registry, { store, fakes: { codeRunner } });
+  assert.equal(codeRunner.runners.length, 1);
+  assert.equal(codeRunner.runners[0].options.storageKey, 'ui-builder-runner:page-flood-watch:b-000002');
+  assert.equal(codeRunner.executors[0].options.pythonURI, PYTHON);
+  assert.ok(root.querySelector('[data-ui-runner-mount] .code-runner-container'));
+  win.dispatchEvent(createEvent('pagehide'));
+  assert.equal(root.querySelector('[data-ui-runner-mount] .code-runner-container'), null);
+  assert.equal(root.querySelector('[data-ui-runner-mount] pre code').textContent, 'print(7)');
 });
 
 test('pagehide stops the live blocks; a page back from the cache loads again', needsRuby, async () => {

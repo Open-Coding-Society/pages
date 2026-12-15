@@ -180,9 +180,18 @@ export function unitGroups(documents) {
     groups.get(unit).push(document);
   }
   const byTitle = (a, b) => a.title.localeCompare(b.title, undefined, { numeric: true });
+  // A lesson with a plan week (`order`) comes after the others, in week order.
+  const weekOf = (document) => (Number.isInteger(document.order) ? document.order : null);
+  const byOrder = (a, b) => {
+    const [x, y] = [weekOf(a), weekOf(b)];
+    if (x === y) return byTitle(a, b);
+    if (x === null) return -1;
+    if (y === null) return 1;
+    return x - y;
+  };
   return [...groups].sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
     .map(([unit, members]) => {
-      const sorted = members.sort(byTitle);
+      const sorted = members.sort(byOrder);
       return {
         unit,
         documents: sorted,

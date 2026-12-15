@@ -102,13 +102,15 @@ class RemovedProjectCleanupTest < Minitest::Test
     write("_projects/lessons/newbies/index.md", "Newbies")
     sources = [
       "_projects/lessons/newbies/notebooks/2025-12-30-aboutcss-builder-lesson.ipynb",
-      "_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb"
+      "_projects/lessons/about/notebooks/2026-12-02-about-builder-lesson.ipynb"
     ]
     outputs = [
       "_posts/Foundation/C-github_pages/2025-12-30-about-builder-lesson_IPYNB_2_.md",
       "_posts/Foundation/C-github_pages/2025-12-30-about-builder-lesson_csse_IPYNB_2_.md",
       "_posts/projects/newbies/2025-12-30-about-builder-lesson_IPYNB_2_.md",
-      "_posts/projects/newbies/2025-12-30-about-builder-lesson_IPYNB_2__csp.md"
+      "_posts/projects/newbies/2025-12-30-about-builder-lesson_IPYNB_2__csp.md",
+      "_posts/projects/newbies/2026-12-02-about-builder-lesson_IPYNB_2_.md",
+      "_posts/projects/newbies/2026-12-02-about-builder-lesson_IPYNB_2__csse.md"
     ]
     outputs.each { |output| write(output) }
     clean
@@ -122,6 +124,19 @@ class RemovedProjectCleanupTest < Minitest::Test
     git("add", "-f", outputs.first)
     clean
     assert exist?(outputs.first), "Tracked files are never removed"
+  end
+
+  def test_keeps_moved_about_output_until_old_notebook_is_removed
+    old_source = "_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb"
+    new_source = "_projects/lessons/about/notebooks/2026-12-02-about-builder-lesson.ipynb"
+    output = "_posts/projects/newbies/2026-12-02-about-builder-lesson_IPYNB_2_.md"
+    [old_source, new_source, output].each { |path| write(path) }
+    clean
+    assert exist?(output)
+
+    File.delete(File.join(@workspace, old_source))
+    clean
+    refute exist?(output)
   end
 
   def test_cleans_jokes_output_and_intro_redirects_after_their_sources_move

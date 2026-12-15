@@ -29,17 +29,12 @@ export class CallControls {
     this.listeners.forEach(([button, handler]) => button.addEventListener('click', handler));
   }
 
-  /** count: people in the call; micOn, cameraOn, sharing: yours; paused: the safety rules hold your media. */
-  render({ count, micOn, cameraOn, sharing, paused }) {
+  /** count: people in the call; micOn, cameraOn, sharing: yours. */
+  render({ count, micOn, cameraOn, sharing }) {
     this.status.textContent = CallModel.format(this.t.people_count, { count });
     CallDom.setToggle(this.mic, micOn, ICONS.mic);
     CallDom.setToggle(this.camera, cameraOn, ICONS.camera);
-    this.mic.disabled = paused;
-    this.camera.disabled = paused;
-    if (this.share) {
-      CallDom.setToggle(this.share, sharing, ICONS.share);
-      this.share.disabled = paused;
-    }
+    if (this.share) CallDom.setToggle(this.share, sharing, ICONS.share);
   }
 
   destroy() {

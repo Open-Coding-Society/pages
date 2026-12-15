@@ -30,7 +30,7 @@ class JarvisKanbanTests(unittest.TestCase):
 
     def test_actual_project_columns_and_all_cards_render_without_javascript(self):
         board = self.page.select_one('[data-jarvis-kanban]')
-        source = json.loads((ROOT / '_data/jarvis_board.json').read_text())
+        source = json.loads((ROOT / '_projects/systems/capstone/data/jarvis_board.json').read_text())
         columns = board.select('.ocs__kanban-column')
         self.assertEqual([c.select_one('strong').get_text() for c in columns],
                          [c['label'] for c in source['board']['columns']])

@@ -126,3 +126,23 @@
   font-style: normal;
   color: var(--text-muted);
 }
+
+// A search box whose suggestions float under it: an ocs__input followed by its ocs__menu
+// (role="listbox"), both in an ocs__combobox. The menu takes the box's width and opens over
+// the page instead of pushing it down. In a row of controls the combobox grows like a field.
+.ocs__combobox {
+  position: relative;
+  flex: 1 1 14rem;
+
+  > .ocs__input {
+    width: 100%;
+  }
+
+  > .ocs__menu {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 0.25rem);
+    left: 0;
+    width: 100%;
+  }
+}

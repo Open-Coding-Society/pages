@@ -49,8 +49,9 @@ export function groupMessage(raw) {
   };
 }
 
-// A frame from /topic/group/{id}. Presence, typing and heartbeat frames are 'other':
-// this page doesn't show who is online.
+// A frame from /topic/group/{id}. Presence and heartbeat frames are 'other': this page
+// doesn't show who is online. Typing frames name the person by display name, which is also
+// how a group message names its sender, so `key` matches a message's senderKey.
 // Spring's {"context":"callServer","callId","state","count"} on a group or DM topic: a call there
 // started, changed or ended. The calls system's CallEntry confirms it over REST before /dm shows it.
 function callChange(event) {
@@ -79,6 +80,11 @@ export function classifyGroupEvent(event) {
       return { type: 'delete', id: asId(event.messageId) };
     case 'sendFileServer':
       return { type: 'file', sender: event.sender || '', filename: event.filename || '' };
+    case 'typingStartServer':
+    case 'typingStopServer':
+      return {
+        type: 'typing', key: event.sender || '', name: event.sender || '', typing: event.context === 'typingStartServer',
+      };
     case 'reactionsServer':
       return { type: 'reactions', id: asId(event.messageId), reactions: event.reactions || [] };
     case 'errorServer':
@@ -108,6 +114,16 @@ export function classifyDmEvent(event, activeConversationId, isKnown) {
     || (!type && isKnown(id) && body !== undefined);
   if (isEdit) return { type: 'edit', id, body: body ?? '' };
   return { type: 'message', message: dmMessage(event) };
+}
+
+// A frame from /topic/dm/{id}/status, Spring's DirectMessageStatusEvent: "typing",
+// "stopped-typing" or "read". Only the typing ones for the open conversation matter here; a
+// DM names the person by uid, which is also how a DM message names its sender.
+export function classifyDmStatus(event, activeConversationId) {
+  if (!event || String(event.conversationId) !== String(activeConversationId) || !event.uid) return { type: 'other' };
+  const kind = String(event.type || '').toLowerCase();
+  if (kind !== 'typing' && kind !== 'stopped-typing') return { type: 'other' };
+  return { type: 'typing', key: String(event.uid), name: event.name || event.uid, typing: kind === 'typing' };
 }
 
 export function conversationLabel(conversation) {

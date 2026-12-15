@@ -22,6 +22,9 @@
   }
   &__toolbar-label { font-weight: 600; }
   &__microblog { margin-left: auto; }
+  // The Help Desk's button sits at the toolbar's end too, beside Microblog when the lesson has both.
+  &__help { margin-left: auto; }
+  &__microblog + &__help { margin-left: 0; }
   // Review circle: in front of the current document in navigation.
   .document-reader__complete.ocs__btn {
     width: 2rem;
@@ -219,6 +222,6 @@
     &__main { flex: 1; padding: 0.75rem; }
     &__toolbar { justify-content: center; padding: 0.5rem; font-size: 0.9rem; }
     &__toolbar-label { display: none; }
-    &__microblog { margin-left: 0; }
+    &__microblog, &__help { margin-left: 0; }
   }
 }

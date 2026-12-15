@@ -9,7 +9,12 @@
 
   // --fill sits inside a layout that already pads its content (the sidebar
   // layout), so it drops the width cap and padding instead of doubling them.
+  // The width matters in a grid or flex layout: the auto margins above would
+  // otherwise shrink it to its content and re-center it, so the page would
+  // move sideways whenever the content got narrower (a tab or filter change).
   &--fill {
+    width: 100%;
+    min-width: 0;
     max-width: none;
     padding: 0;
   }

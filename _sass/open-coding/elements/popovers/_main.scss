@@ -1,0 +1,67 @@
+// A button that opens a panel over the page, such as a filter picker or a sheet of options.
+// It is a native <details class="ocs__popover"> whose <summary> is an ocs__btn, so it opens
+// without a script. The panel lines up with the nearest positioned ancestor, not with its
+// button, so put the popovers in a row marked ocs__popover-anchor: every panel then starts at
+// the row's left edge and never runs off a narrow screen. The panel is an overlay-panel
+// (mixins/_panel.scss); its body scrolls while a search box above it and the footer stay put.
+// Closing on Escape or on a click elsewhere, and keeping one open at a time, is the page's job.
+
+.ocs__popover-anchor {
+  position: relative;
+}
+
+.ocs__popover > summary {
+  gap: 0.4rem;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  // An optional chevron at the end of the button turns over while the panel is open.
+  .fa-chevron-down {
+    transition: transform $transition-base ease;
+  }
+}
+
+.ocs__popover[open] > summary .fa-chevron-down {
+  transform: rotate(180deg);
+}
+
+.ocs__popover-panel {
+  @include overlay-panel;
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  width: unquote("min(44rem, 100%)");
+  max-height: unquote("min(32rem, 70vh)");
+  padding: 1rem;
+  border-radius: $radius-sm;
+}
+
+// The part of the panel that scrolls when its content is taller than the panel.
+.ocs__popover-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+// Actions at the bottom of the panel, such as Clear and Done, split to its two ends.
+.ocs__popover-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ui-border);
+}
+
+@media (max-width: 640px) {
+  .ocs__popover > summary {
+    width: 100%;
+  }
+}

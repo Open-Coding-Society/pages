@@ -82,7 +82,8 @@ module Topics
     #
     # Includes categorized posts/pages, excluding hidden, draft, search-excluded,
     # and generated course-player pages. Duplicate original URLs keep the first
-    # document; results sort by title without regard to case. Course weeks are
+    # document; results sort by title without regard to case, except that lessons with
+    # an integer plan_week come last, in plan-week order. Course weeks are
     # display metadata only, never criteria for category membership.
     #
     # @param site [Jekyll::Site] Site whose documents and project YAML are loaded.
@@ -109,7 +110,12 @@ module Topics
           document.data["lesson_status"] != "draft" && document.data["search_exclude"] != true &&
           !document.data["player_page"]
       end
-      documents = documents.uniq(&:url).sort_by { |document| document.data["title"].to_s.downcase }
+      # A lesson with an integer plan_week sorts after every lesson without one,
+      # in plan-week order. Everything else sorts by title.
+      documents = documents.uniq(&:url).sort_by do |document|
+        week = document.data["plan_week"]
+        [week.is_a?(Integer) ? 1 : 0, week.is_a?(Integer) ? week : 0, document.data["title"].to_s.downcase]
+      end
       documents.each do |document|
         viewers = document.data["page_viewers"] ||= []
         unless viewers.is_a?(Array) && viewers.all? { |viewer| viewer.is_a?(Hash) } &&
@@ -132,6 +138,7 @@ module Topics
           "url" => document.url,
           "viewUrl" => "#{document.url}?context=topics",
           "content" => searchable_content(document.content),
+          "order" => (document.data["plan_week"] if document.data["plan_week"].is_a?(Integer)),
           "weeks" => (document.data["courses"] || {}).to_h.filter_map do |course, value|
             "#{course.upcase} week #{value['week']}" if value.is_a?(Hash) && value["week"]
           end

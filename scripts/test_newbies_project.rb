@@ -21,7 +21,10 @@ class NewbiesProjectTest < Minitest::Test
       assert_includes index, "/github/pages/#{lesson}", lesson
     end
     refute_includes index, "/github/pages/aboutcss"
-    notebook = JSON.parse(File.read(File.join(PROJECT, "notebooks/2026-12-02-about-builder-lesson.ipynb")))
+    notebook = JSON.parse(File.read(File.expand_path("../_projects/lessons/about/notebooks/2026-12-02-about-builder-lesson.ipynb", __dir__)))
+    lesson_metadata = frontmatter(notebook.fetch("cells").first.fetch("source").join)
+    assert_equal "/github/pages/about/", lesson_metadata.fetch("permalink")
+    assert_equal({ "csse" => { "week" => 2 }, "csp" => { "week" => 2 } }, lesson_metadata.fetch("courses"))
     assert_includes notebook.fetch("cells").flat_map { |cell| cell.fetch("source") }.join, "/github/pages/aboutcss/"
   end
 

@@ -1,0 +1,358 @@
+---
+layout: opencs
+title: New Lesson
+description: Fill in a lesson and download a notebook with every runner, front matter field and grading heading already written.
+permalink: /lesson-builder/new/
+search_exclude: true
+full_width: true
+---
+{%- comment -%}
+The Lesson Builder form. The markup is all ocs__ grammar, with no page stylesheet: fields are
+ocs__field/ocs__input, each part of the lesson is an ocs__card, the checks are an ocs__checklist and
+the outline an ocs__tree. Repeating parts (examples, popcorn hacks, MCQ questions, reference rows)
+are <template>s that js/lesson-form.js clones. It reads the form into a lesson spec
+(js/lesson-spec.js), checks it (js/lesson-checks.js) and writes the notebook (js/lesson-notebook.js).
+Nothing leaves the browser: the draft is kept in this browser's storage, and the notebook is a download.
+{%- endcomment -%}
+<div class="ocs__container ocs__container--fill" id="lessonBuilder">
+<div class="ocs__stack ocs__stack--wide">
+
+  <div class="ocs__card">
+    <div class="ocs__card-header">
+      <h2 class="ocs__section-title">Lesson Builder: New Lesson</h2>
+      <div class="ocs__links">
+        <a class="ocs__btn pill" href="{{ site.baseurl }}/lesson-builder/">Guide</a>
+      </div>
+    </div>
+    <p class="ocs__description">Fill in your lesson and the builder writes the notebook: front matter, runner markers, weighted hack headings and the parts every OCS lesson has. Each example asks students to predict before they run, and the checks beside the form keep the lesson within what the converter, the AI grader and our lesson standards need.</p>
+    <noscript><p class="ocs__callout">The Lesson Builder needs JavaScript.</p></noscript>
+  </div>
+
+  <div class="ocs__split ocs__split--aside">
+
+    <div class="ocs__stack">
+      <section class="ocs__card ocs__stack" aria-labelledby="lb-status-title">
+        <h3 class="ocs__section-title" id="lb-status-title">Notebook</h3>
+        <p role="status" aria-live="polite" data-status></p>
+        <div data-download-ready hidden>
+          <div class="ocs__links">
+            <button type="button" class="ocs__btn pill accent fill" data-action="download">Download notebook</button>
+          </div>
+        </div>
+        <p class="ocs__text" data-download-blocked>Fix each check marked Fix, and the download button appears here.</p>
+        <p class="ocs__text">Save it as <code data-file-name></code> in <code data-folder></code>, then build and check it as the guide says.</p>
+      </section>
+
+      <section class="ocs__card ocs__stack" aria-labelledby="lb-checks-title">
+        <h3 class="ocs__section-title" id="lb-checks-title">Checks</h3>
+        <ul class="ocs__checklist" data-checks></ul>
+      </section>
+
+      <section class="ocs__card ocs__stack" aria-labelledby="lb-outline-title">
+        <h3 class="ocs__section-title" id="lb-outline-title">Lesson outline</h3>
+        <div data-outline></div>
+      </section>
+
+      <section class="ocs__card ocs__stack" aria-labelledby="lb-start-title">
+        <h3 class="ocs__section-title" id="lb-start-title">Start from</h3>
+        <div class="ocs__links">
+          <button type="button" class="ocs__btn pill" data-action="sample">Sample lesson</button>
+          <button type="button" class="ocs__btn pill" data-action="blank">Blank lesson</button>
+          <label class="ocs__btn pill">Open a notebook<input type="file" accept=".ipynb,application/json" data-action="open" hidden></label>
+        </div>
+        <p class="ocs__text" role="status" aria-live="polite" data-start-message></p>
+        <p class="ocs__text">Your draft is saved in this browser as you type. Open a notebook the builder made to keep editing it.</p>
+      </section>
+    </div>
+
+    <form class="ocs__stack ocs__stack--wide" data-form novalidate>
+
+      <section class="ocs__card ocs__stack" aria-labelledby="lb-basics-title">
+        <h3 class="ocs__section-title" id="lb-basics-title">1. Basics</h3>
+        <div class="ocs__hub-grid" role="group" aria-label="Lesson language" data-languages>
+          <button type="button" class="ocs__hub-card" aria-pressed="false" data-language="java"><strong class="ocs__hub-card-title">Java</strong></button>
+          <button type="button" class="ocs__hub-card" aria-pressed="false" data-language="python"><strong class="ocs__hub-card-title">Python</strong></button>
+          <button type="button" class="ocs__hub-card" aria-pressed="false" data-language="javascript"><strong class="ocs__hub-card-title">JavaScript</strong></button>
+        </div>
+        <div class="ocs__field">
+          <label class="ocs__label" for="lb-title">Title</label>
+          <input class="ocs__input" id="lb-title" data-field="title" placeholder="Anatomy of a Class" autocomplete="off">
+        </div>
+        <div class="ocs__field">
+          <label class="ocs__label" for="lb-description">Description</label>
+          <input class="ocs__input" id="lb-description" data-field="description" placeholder="One sentence for the lesson card" autocomplete="off">
+        </div>
+        <div class="ocs__split">
+          <div class="ocs__field">
+            <label class="ocs__label" for="lb-author">Author</label>
+            <input class="ocs__input" id="lb-author" data-field="author" placeholder="Your name, or your team's" autocomplete="off">
+          </div>
+          <div class="ocs__field">
+            <label class="ocs__label" for="lb-topic">Topic</label>
+            <input class="ocs__input" id="lb-topic" data-field="topic" placeholder="Anatomy of a Class" autocomplete="off" aria-describedby="lb-topic-help">
+            <small id="lb-topic-help">Becomes <code>lesson_topic</code> and a category, for Topics.</small>
+          </div>
+        </div>
+        <div class="ocs__split">
+          <div class="ocs__field">
+            <label class="ocs__label" for="lb-course">Course</label>
+            <select class="ocs__input" id="lb-course" data-field="course">
+              <option value="csa">CSA</option>
+              <option value="csp">CSP</option>
+              <option value="csse">CSSE</option>
+              <option value="">No course</option>
+            </select>
+          </div>
+          <div class="ocs__field">
+            <label class="ocs__label" for="lb-week">Week</label>
+            <input class="ocs__input" id="lb-week" type="number" min="1" max="40" data-field="week" placeholder="3">
+          </div>
+        </div>
+        <div class="ocs__split">
+          <div class="ocs__field">
+            <label class="ocs__label" for="lb-status">Status</label>
+            <select class="ocs__input" id="lb-status" data-field="status" aria-describedby="lb-status-help">
+              <option value="draft">Draft</option>
+              <option value="ready">Ready for the course</option>
+            </select>
+            <small id="lb-status-help">A draft has <code>lesson_status: draft</code> and stays off the course timeline.</small>
+          </div>
+          <div class="ocs__field">
+            <label class="ocs__label" for="lb-permalink">Permalink</label>
+            <input class="ocs__input" id="lb-permalink" data-field="permalink" placeholder="/csa/anatomy-of-a-class/" autocomplete="off" aria-describedby="lb-permalink-help">
+            <small id="lb-permalink-help">Follows the title until you change it.</small>
+          </div>
+        </div>
+        <div class="ocs__field">
+          <label class="ocs__label" for="lb-categories">More categories</label>
+          <input class="ocs__input" id="lb-categories" data-field="categories" placeholder="CSA, Classes" autocomplete="off" aria-describedby="lb-categories-help">
+          <small id="lb-categories-help">Separated by commas. The language and topic are added for you.</small>
+        </div>
+      </section>
+
+      <section class="ocs__card ocs__stack" aria-labelledby="lb-plan-title">
+        <h3 class="ocs__section-title" id="lb-plan-title">2. Opening question and plan</h3>
+        <div class="ocs__field">
+          <label class="ocs__label" for="lb-hook">Opening question</label>
+          <textarea class="ocs__input" id="lb-hook" rows="2" data-field="hook" placeholder="A game saves every player's name and coins. What pieces would you need to describe one player to Java?" aria-describedby="lb-hook-help"></textarea>
+          <small id="lb-hook-help">Students answer this first, in a reflection box, so they are thinking within the first five minutes. Ask something they can guess at before the lesson.</small>
+        </div>
+        <div class="ocs__field">
+          <label class="ocs__label" for="lb-objective">Learning objective</label>
+          <input class="ocs__input" id="lb-objective" data-field="objective" placeholder="Identify the fields, constructor and methods of a class" autocomplete="off">
+        </div>
+        <div class="ocs__field">
+          <label class="ocs__label" for="lb-success">Success criteria</label>
+          <input class="ocs__input" id="lb-success" data-field="success" placeholder="How a student shows they met the objective" autocomplete="off">
+        </div>
+        <div class="ocs__field">
+          <label class="ocs__label" for="lb-reallife">Real-life application</label>
+          <textarea class="ocs__input" id="lb-reallife" rows="3" data-field="realLife" placeholder="Where students meet this idea outside class"></textarea>
+        </div>
+        <div class="ocs__field">
+          <label class="ocs__label" for="lb-techtalk">Tech talk <output data-words="techTalk"></output></label>
+          <textarea class="ocs__input" id="lb-techtalk" rows="4" data-field="techTalk" placeholder="What you will say out loud: two to four sentences" aria-describedby="lb-techtalk-help"></textarea>
+          <small id="lb-techtalk-help">Keep it under 120 words. Teach three ideas well instead of ten.</small>
+        </div>
+      </section>
+
+      <section class="ocs__card ocs__stack" aria-labelledby="lb-reference-title">
+        <h3 class="ocs__section-title" id="lb-reference-title">3. Reference guide</h3>
+        <p class="ocs__text">The words and syntax of the lesson, one example each. Students read this on their own.</p>
+        <div class="ocs__stack" data-list="reference"></div>
+        <div class="ocs__links"><button type="button" class="ocs__btn small" data-add="reference">Add a term</button></div>
+      </section>
+
+      <section class="ocs__card ocs__stack" aria-labelledby="lb-examples-title">
+        <h3 class="ocs__section-title" id="lb-examples-title">4. Code examples</h3>
+        <p class="ocs__text">Each example asks a question first. Students write a prediction, run the code to check it, then change one thing.</p>
+        <div class="ocs__stack" data-list="examples"></div>
+        <div class="ocs__links"><button type="button" class="ocs__btn small" data-add="examples">Add an example</button></div>
+      </section>
+
+      <section class="ocs__card ocs__stack" aria-labelledby="lb-popcorn-title">
+        <h3 class="ocs__section-title" id="lb-popcorn-title">5. Popcorn hacks</h3>
+        <p class="ocs__text">Short tasks done in class. Use Beginner, Intermediate and Advanced, so everyone starts and nobody runs out.</p>
+        <div class="ocs__stack" data-list="popcorn"></div>
+        <div class="ocs__links"><button type="button" class="ocs__btn small" data-add="popcorn">Add a popcorn hack</button></div>
+      </section>
+
+      <section class="ocs__card ocs__stack" aria-labelledby="lb-mcq-title">
+        <h3 class="ocs__section-title" id="lb-mcq-title">6. MCQ check</h3>
+        <p class="ocs__text">Two to four choices each. The "why" is shown after a student checks, so they learn from a wrong answer.</p>
+        <div class="ocs__stack" data-list="mcq"></div>
+        <div class="ocs__links"><button type="button" class="ocs__btn small" data-add="mcq">Add a question</button></div>
+      </section>
+
+      <section class="ocs__card ocs__stack" aria-labelledby="lb-homework-title">
+        <h3 class="ocs__section-title" id="lb-homework-title">7. Homework hack</h3>
+        <div class="ocs__field">
+          <label class="ocs__label" for="lb-homework-instructions">Instructions</label>
+          <textarea class="ocs__input" id="lb-homework-instructions" rows="3" data-field="homework.instructions" placeholder="What to finish, and how students know it works" aria-describedby="lb-homework-help"></textarea>
+          <small id="lb-homework-help">The AI grader scores the homework against these, so keep them short and checkable.</small>
+        </div>
+        <div class="ocs__field">
+          <label class="ocs__label" for="lb-homework-challenge">Runner instruction</label>
+          <input class="ocs__input" id="lb-homework-challenge" data-field="homework.challenge" autocomplete="off">
+        </div>
+        <div class="ocs__field">
+          <label class="ocs__label" for="lb-homework-code">Starter code with checks</label>
+          <textarea class="ocs__input" id="lb-homework-code" rows="14" data-field="homework.code" spellcheck="false" wrap="off" aria-describedby="lb-homework-code-help"></textarea>
+          <small id="lb-homework-code-help">Starter code should fail its checks, and your solution should make every one print PASS.</small>
+        </div>
+      </section>
+
+      <section class="ocs__card ocs__stack" aria-labelledby="lb-reflect-title">
+        <h3 class="ocs__section-title" id="lb-reflect-title">8. Reflection and your project</h3>
+        <div class="ocs__field">
+          <label class="ocs__label" for="lb-reflection">Reflection question</label>
+          <textarea class="ocs__input" id="lb-reflection" rows="2" data-field="reflection" placeholder="A situation where students explain the idea in their own words"></textarea>
+        </div>
+        <div class="ocs__field">
+          <label class="ocs__label" for="lb-apply">Apply it to your project</label>
+          <textarea class="ocs__input" id="lb-apply" rows="2" data-field="apply" placeholder="Name one place in your team's project where this idea belongs" aria-describedby="lb-apply-help"></textarea>
+          <small id="lb-apply-help">Optional. Connects the lesson to what students are building.</small>
+        </div>
+      </section>
+
+      <section class="ocs__card ocs__stack" aria-labelledby="lb-grading-title">
+        <h3 class="ocs__section-title" id="lb-grading-title">9. Grading</h3>
+        <p class="ocs__text">The AI grader weights each hack by its heading. Total: <output data-weight-total></output></p>
+        <div class="ocs__split">
+          <div class="ocs__field">
+            <label class="ocs__label" for="lb-weight-popcorn">Popcorn hacks (%)</label>
+            <input class="ocs__input" id="lb-weight-popcorn" type="number" min="0" max="100" step="5" data-field="weights.popcorn">
+          </div>
+          <div class="ocs__field">
+            <label class="ocs__label" for="lb-weight-mcq">MCQ check (%)</label>
+            <input class="ocs__input" id="lb-weight-mcq" type="number" min="0" max="100" step="5" data-field="weights.mcq">
+          </div>
+        </div>
+        <div class="ocs__split">
+          <div class="ocs__field">
+            <label class="ocs__label" for="lb-weight-homework">Homework hack (%)</label>
+            <input class="ocs__input" id="lb-weight-homework" type="number" min="0" max="100" step="5" data-field="weights.homework">
+          </div>
+          <div class="ocs__field">
+            <label class="ocs__label" for="lb-weight-reflection">Reflection (%)</label>
+            <input class="ocs__input" id="lb-weight-reflection" type="number" min="0" max="100" step="5" data-field="weights.reflection">
+          </div>
+        </div>
+        <label class="ocs__toggle">
+          <input class="ocs__toggle-input" type="checkbox" data-field="assignment">
+          <span class="ocs__toggle-track"></span>
+          <span class="ocs__toggle-label">Make it an assignment when merged</span>
+        </label>
+        <div class="ocs__field">
+          <label class="ocs__label" for="lb-creators">Assignment creators</label>
+          <input class="ocs__input" id="lb-creators" data-field="creators" placeholder="your-github-id, teammate-id" autocomplete="off" aria-describedby="lb-creators-help">
+          <small id="lb-creators-help">GitHub IDs, separated by commas. Leave the assignment off until the lesson is ready to grade.</small>
+        </div>
+      </section>
+
+      <section class="ocs__card ocs__stack" aria-labelledby="lb-references-title">
+        <h3 class="ocs__section-title" id="lb-references-title">10. References</h3>
+        <div class="ocs__field">
+          <label class="ocs__label" for="lb-references">Sources, one per line, in APA style</label>
+          <textarea class="ocs__input" id="lb-references" rows="3" data-field="references" placeholder="Oracle. (n.d.). Classes. The Java Tutorials. https://docs.oracle.com/javase/tutorial/java/javaOO/classes.html"></textarea>
+        </div>
+      </section>
+    </form>
+  </div>
+</div>
+</div>
+
+<template data-template="reference">
+  <div class="ocs__card ocs__stack" data-item>
+    <div class="ocs__card-header">
+      <h4 class="ocs__section-title">Term <output data-item-number></output></h4>
+      <button type="button" class="ocs__btn small" data-remove>Remove</button>
+    </div>
+    <div class="ocs__split">
+      <div class="ocs__field"><label class="ocs__label">Term</label><input class="ocs__input" data-item-field="term" autocomplete="off"></div>
+      <div class="ocs__field"><label class="ocs__label">What it means</label><input class="ocs__input" data-item-field="meaning" autocomplete="off"></div>
+    </div>
+    <div class="ocs__field"><label class="ocs__label">Example</label><input class="ocs__input" data-item-field="example" spellcheck="false" autocomplete="off"></div>
+  </div>
+</template>
+
+<template data-template="examples">
+  <div class="ocs__card ocs__stack" data-item>
+    <div class="ocs__card-header">
+      <h4 class="ocs__section-title">Example <output data-item-letter></output></h4>
+      <button type="button" class="ocs__btn small" data-remove>Remove</button>
+    </div>
+    <div class="ocs__field"><label class="ocs__label">Title</label><input class="ocs__input" data-item-field="title" placeholder="Fields and a constructor" autocomplete="off"></div>
+    <div class="ocs__field">
+      <label class="ocs__label">Predict first</label>
+      <input class="ocs__input" data-item-field="predict" placeholder="Before you run it: what will it print, and why?" autocomplete="off">
+      <small>Students write their guess in a reflection box before the code.</small>
+    </div>
+    <div class="ocs__field"><label class="ocs__label">Runner instruction</label><input class="ocs__input" data-item-field="challenge" autocomplete="off"></div>
+    <div class="ocs__field"><label class="ocs__label">Code</label><textarea class="ocs__input" rows="12" data-item-field="code" spellcheck="false" wrap="off"></textarea></div>
+  </div>
+</template>
+
+<template data-template="popcorn">
+  <div class="ocs__card ocs__stack" data-item>
+    <div class="ocs__card-header">
+      <h4 class="ocs__section-title">Popcorn hack <output data-item-number></output></h4>
+      <button type="button" class="ocs__btn small" data-remove>Remove</button>
+    </div>
+    <div class="ocs__split">
+      <div class="ocs__field">
+        <label class="ocs__label">Level</label>
+        <select class="ocs__input" data-item-field="level">
+          <option>Beginner</option>
+          <option>Intermediate</option>
+          <option>Advanced</option>
+        </select>
+      </div>
+      <div class="ocs__field"><label class="ocs__label">Title</label><input class="ocs__input" data-item-field="title" placeholder="Label the parts" autocomplete="off"></div>
+    </div>
+    <div class="ocs__field"><label class="ocs__label">Instructions</label><textarea class="ocs__input" rows="2" data-item-field="instructions"></textarea></div>
+    <div class="ocs__field"><label class="ocs__label">Runner instruction</label><input class="ocs__input" data-item-field="challenge" autocomplete="off"></div>
+    <div class="ocs__field"><label class="ocs__label">Starter code</label><textarea class="ocs__input" rows="10" data-item-field="code" spellcheck="false" wrap="off"></textarea></div>
+  </div>
+</template>
+
+<template data-template="mcq">
+  <div class="ocs__card ocs__stack" data-item>
+    <div class="ocs__card-header">
+      <h4 class="ocs__section-title">Question <output data-item-number></output></h4>
+      <button type="button" class="ocs__btn small" data-remove>Remove</button>
+    </div>
+    <div class="ocs__field"><label class="ocs__label">Question</label><input class="ocs__input" data-item-field="q" autocomplete="off"></div>
+    <div class="ocs__field"><label class="ocs__label">Code to show (optional)</label><textarea class="ocs__input" rows="3" data-item-field="code" spellcheck="false" wrap="off"></textarea></div>
+    <div class="ocs__split">
+      <div class="ocs__field"><label class="ocs__label">Choice A</label><input class="ocs__input" data-item-field="choices.0" autocomplete="off"></div>
+      <div class="ocs__field"><label class="ocs__label">Choice B</label><input class="ocs__input" data-item-field="choices.1" autocomplete="off"></div>
+    </div>
+    <div class="ocs__split">
+      <div class="ocs__field"><label class="ocs__label">Choice C</label><input class="ocs__input" data-item-field="choices.2" autocomplete="off"></div>
+      <div class="ocs__field"><label class="ocs__label">Choice D</label><input class="ocs__input" data-item-field="choices.3" autocomplete="off"></div>
+    </div>
+    <div class="ocs__split">
+      <div class="ocs__field">
+        <label class="ocs__label">Right answer</label>
+        <select class="ocs__input" data-item-field="answer">
+          <option value="0">A</option>
+          <option value="1">B</option>
+          <option value="2">C</option>
+          <option value="3">D</option>
+        </select>
+      </div>
+      <div class="ocs__field"><label class="ocs__label">Why it is right</label><input class="ocs__input" data-item-field="why" autocomplete="off"></div>
+    </div>
+  </div>
+</template>
+
+<script type="module">
+  import { startLessonBuilder } from '{{ site.baseurl }}/assets/js/projects/lesson-builder/lesson-form.js';
+
+  // Storage can throw when site data is blocked; the form then works without keeping a draft.
+  function browserStorage() {
+    try { return window.localStorage; } catch (error) { return null; }
+  }
+  startLessonBuilder(document.getElementById('lessonBuilder'), { storage: browserStorage() });
+</script>

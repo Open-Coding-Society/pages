@@ -19,7 +19,7 @@ const DEFAULTS = hasRuby
     : null;
 const yaml = { skip: hasRuby ? false : 'needs Ruby to read _data/kanban.yml' };
 const CONFIG = DEFAULTS && boardConfig(DEFAULTS);
-// Our capstone's own columns list (_data/communication_system_infograph.yml):
+// Our capstone's own columns list (_projects/systems/capstone/data/communication_system_infograph.yml):
 // UGRC-CSA's two note columns stay off its board.
 const OUR_COLUMNS = [{ status: '📌 Team Map', hidden: true }, { status: '🪞 Reflections', hidden: true }];
 const OURS = DEFAULTS && boardConfig(DEFAULTS, OUR_COLUMNS);

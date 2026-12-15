@@ -1,0 +1,36 @@
+<svg class="ocs-kit-roadmap" xmlns="http://www.w3.org/2000/svg" width="1200" height="470" viewBox="0 0 1200 470" role="img" aria-labelledby="cost-roadmap-title cost-roadmap-description">
+  <title id="cost-roadmap-title">Costs alongside the technical roadmap</title>
+  <desc id="cost-roadmap-description">Website frontend software is free, with an optional domain. Estimate hosting and service budgets before building. Approved student development may be free, and ongoing operation and optional intern support have costs.</desc>
+  <rect class="ocs-kit-roadmap__surface" width="1200" height="470" rx="24"/>
+  <g font-family="Arial, sans-serif">
+    <text x="48" y="58" font-size="27" font-weight="700">COST ROADMAP</text>
+    <text x="48" y="82" font-size="17">The same stages, with expenses made visible</text>
+    <path class="ocs-kit-roadmap__arrow" d="M302 221h20m267 0h20m267 0h20m-580-7 8 7-8 7m287-14 8 7-8 7m287-14 8 7-8 7"/>
+    <rect class="ocs-kit-roadmap__panel" x="36" y="116" width="264" height="248" rx="16"/>
+    <rect class="ocs-kit-roadmap__panel" x="324" y="116" width="264" height="248" rx="16"/>
+    <rect class="ocs-kit-roadmap__panel" x="612" y="116" width="264" height="248" rx="16"/>
+    <rect class="ocs-kit-roadmap__panel" x="900" y="116" width="264" height="248" rx="16"/>
+    <text x="56" y="151" font-size="17" font-weight="700">01 · WEBSITE</text>
+    <text x="56" y="189" font-size="25" font-weight="700">$0 frontend</text>
+    <text x="56" y="229" font-size="19">Optional domain:</text>
+    <text x="56" y="255" font-size="19">~$10/year example.</text>
+    <text x="56" y="315" font-size="18" font-weight="700">Hosting may be free</text>
+    <text x="344" y="151" font-size="17" font-weight="700">02 · PLAN</text>
+    <text x="344" y="189" font-size="25" font-weight="700">Estimate costs</text>
+    <text x="344" y="229" font-size="19">Choose hosting, data,</text>
+    <text x="344" y="255" font-size="19">and other services.</text>
+    <text x="344" y="315" font-size="18" font-weight="700">Prices vary by use</text>
+    <text x="632" y="151" font-size="17" font-weight="700">03 · BUILD</text>
+    <text x="632" y="189" font-size="25" font-weight="700">$0 student work</text>
+    <text x="632" y="229" font-size="19">Up to 16 weeks per</text>
+    <text x="632" y="255" font-size="19">year when approved.</text>
+    <text x="632" y="315" font-size="18" font-weight="700">Capacity permitting</text>
+    <text x="920" y="151" font-size="17" font-weight="700">04 · OPERATE</text>
+    <text x="920" y="189" font-size="25" font-weight="700">Ongoing costs</text>
+    <text x="920" y="229" font-size="19">Hosting, data, and</text>
+    <text x="920" y="255" font-size="19">optional support.</text>
+    <text x="920" y="315" font-size="18" font-weight="700">~$25/hour intern example</text>
+    <text x="48" y="406" font-size="20" font-weight="700">Pay for the infrastructure and support your project needs.</text>
+    <text x="48" y="435" font-size="16">Generally, frontend hosting is free; backend hosting and enterprise features incur costs.</text>
+  </g>
+</svg>

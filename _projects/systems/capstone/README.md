@@ -53,8 +53,9 @@ now edited in the source post and deployed with the site.
 
 ## Project page content
 
-Flat project posts and the former `websites/` posts are organized under
-`_posts/capstone/<school_year>/` (currently `2025-2026/` and `2026-2027/`).
+Project posts are authored under `posts/<school_year>/` (currently
+`2025-2026/` and `2026-2027/`) and published as Jekyll posts under
+`_posts/projects/capstone/`.
 Use `capstone_project.school_year` for catalog entries; supporting posts use
 top-level `school_year` without opting into the catalog. For posts without a
 declared year, assign it from the post date with August starting the school
@@ -65,8 +66,8 @@ authoring README stays at the Capstone root. Year grouping does not change
 page style or YAML data ownership.
 
 Keep project-specific HTML and Liquid in the owning Markdown post under
-`_posts/capstone/`, not in a one-page include. Existing YAML data remains under
-`_data/`. Keep includes for genuinely shared components, such as project
+`posts/`, not in a one-page include. Project data lives in `data/` and is
+accessed as `site.data.projects.capstone.<name>`. Keep includes for genuinely shared components, such as project
 navigation, footers, repeated board cards, and the OCS Kanban board.
 
 Scope Markdown-lint suppression to embedded HTML with
@@ -80,14 +81,27 @@ hide Jekyll errors; do not wrap working Liquid in a `raw` block.
 | Source | Published destination |
 | --- | --- |
 | `pages/` | `navigation/projects/capstone/` |
-| `_includes/capstone-browser.html` | `_includes/projects/capstone/capstone-browser.html` |
+| `posts/` | `_posts/projects/capstone/` |
+| `_includes/` | `_includes/projects/capstone/` |
 | `plugins/` | `_plugins/projects/capstone/` |
+| `data/` | `_data/projects/capstone/` |
 | `js/` | `assets/js/projects/capstone/` |
-| `sass/main.scss` | `_sass/projects/capstone/main.scss` |
+| `legacy/new-capstone.css` | `assets/css/projects/capstone/new-capstone.css` |
+| `sass/` | `_sass/projects/capstone/` |
+| `images/` | `images/projects/capstone/` |
 
 Generated root copies are not authoring sources. The system is registered as
-`systems/capstone:dev` and uses the shared distribution manifest and generated
-Makefile.
+`systems/capstone`, without `:dev`. Full builds publish it; use
+`make dev systems/capstone` to include it in a development build. On a fresh
+default dev checkout, Capstone pages are unavailable; old generated copies may
+instead be stale. The project watcher still rebuilds a registered project when
+its source changes.
+
+The image folders `capstone/`, `jarvis/`, and `presence-system/` retain their
+old `/images/<folder>/...` URLs through the Capstone generator. The old
+`/assets/capstoneguide.mp4` URL is retained too. Two legacy images, the
+Shoreline and UESL logos, remain shared under `images/capstone/` because lesson
+notebooks use them even when Capstone is not built.
 
 Every output uses a generic ignored project root; no Capstone-specific ignore
 rules are required. The landing page remains a Jekyll page at `/capstone/`,
@@ -95,6 +109,15 @@ not a blog post. Publishing removes old root-level outputs using the previous
 distribution cache, which must be kept during migration.
 
 ## Team chat
+
+A 2026–27 internal project can start with
+`projects/capstone/internal-project.html`: it shows section navigation, uses
+the project's title and description for the research overview, then shows
+calendar, chat, leadership and a live Kanban board before the project's own details. Pass the
+existing board as `board_url`, with optional `board_title`, `board_filter` and
+`board_columns`. Intelligence and Presence use their existing GitHub issue
+trackers as boards. Keep the include outside any `*-infograph` wrapper, and
+do not include a second board or team chat in that page.
 
 A project post can show its team's group chat, where the team and its mentors
 talk. It is the same group the team has in Messages (`/dm`), so the mentor gets
@@ -105,15 +128,29 @@ group exactly as Messages shows it:
 capstone_project:
   course: CSP
   team_group: "OCS Communication Systems"
+  product_owner: "Student name"
+  scrum_master: "Student name"
 ```
 
 ```liquid
 {% include projects/capstone/capstone-team-chat.html %}
 ```
 
+- The 2026–27 client project pages place this include before their existing
+  project board with `calendar_first=true`, so calendar, chat and leadership
+  appear in that order. Use `show_empty_roles=true` when the leadership names
+  are not yet listed; it does not assign roles. MicroPure Genomics and VR Team 1
+  do not yet have project boards.
+- OCS VR and ODIN Diagnostics use the `OCS VR` Messages group; Qikr AI uses its
+  own `Qikr` group. Each page shows calendar events for its group. The Qikr page keeps its
+  `/capstone/vr-team-1/` URL. The ODIN page distinguishes the student website
+  prototype from ODIN's official site and labels proposed collaboration as
+  unfinalized. Switching groups on a page does not move older chats or events.
 - Without `team_group`, or on a Flask-only site (`spring: false`), the include
-  renders nothing. The generator stops the build if `team_group` isn't a name.
-- Place the include outside a `*-infograph` wrapper. `_sass/capstone/infograph.scss`
+  does not render chat or calendar. Optional `product_owner` and `scrum_master`
+  are public project information and render even on Flask-only sites. The generator
+  stops the build if `team_group` isn't a name.
+- Place the include outside a `*-infograph` wrapper. `sass/infograph.scss`
   styles everything inside one by the end of its class name (every `*-title` is
   2.75rem), so the chat's own parts, such as `chat-empty-title`, would grow.
 - `js/team-chat-access.js` (`TeamChatAccess`) holds the rules as static
@@ -126,6 +163,8 @@ capstone_project:
   the mentor's own, so a mentor who doesn't see it gets a note naming both steps.
   A teacher or admin sees it whether or not they're a member. Anyone else gets a
   note saying the chat is for the team.
+- Ordinary groups can be found and joined through Messages; they are not
+  invitation-only. Do not describe the chat as private.
 - Everyone looks for the group among their own groups
   (`GET /api/groups/person/{id}`) first; only a teacher or admin who isn't a
   member searches by name. So a mentor's browser never calls a route Spring
@@ -141,6 +180,11 @@ capstone_project:
   Spring refuses, the panel shows the words for Spring's `reason`.
 - The words are in `data/team_chat.yml` (published to
   `_data/projects/capstone/`); its `embed` keys go to the chat itself.
+- The same include shows upcoming central calendar events whose `groupName`
+  exactly matches `team_group`. Create and edit events in `/calendar`, choosing
+  the team group. Calendar visibility follows the existing calendar rules;
+  a group filter does not make an event private. Sign-in is required to load
+  events, and a failed request is shown rather than treated as an empty list.
 - The tests reuse Messages' fake DOM (`../../messages/tests/fake-dom.mjs`),
   since the chat is Messages' embed.
 

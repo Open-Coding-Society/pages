@@ -1,6 +1,7 @@
-// Who is in the call, beside it: each person's name and role. A moderator (a teacher, by
-// Spring's calls.policy.moderator-roles) also gets End call for everyone, and, behind each
-// person's Manage, Pause or Resume and Remove. Nobody gets tools on themselves.
+// Who is in the call, beside it: each person's name and role, then anyone a moderator paused (they
+// wait in their lobby). A moderator (a teacher, by Spring's calls.policy.moderator-roles) also gets
+// End call for everyone, and, behind each person's Manage, Pause or Resume and Remove. Nobody gets
+// tools on themselves.
 import { CallDom } from './call-dom.js';
 import { CallModel } from './call-model.js';
 
@@ -33,8 +34,8 @@ export class CallPeople {
   // The list redraws only when what it shows changes (talking and muting don't show here), and
   // a Manage someone had open stays open, so a teacher can reach Pause in a lively call.
   render(snapshot) {
-    const people = CallModel.order(snapshot.people);
-    const shown = JSON.stringify(people.map((p) => [p.identity, p.name, p.isSelf, p.paused, p.metadata]));
+    const people = [...CallModel.order(snapshot.people), ...CallModel.order(snapshot.paused)];
+    const shown = JSON.stringify(people.map((p) => [p.identity, p.name, p.isSelf, p.paused, p.roles]));
     if (shown === this.shown) return;
     this.shown = shown;
     const open = new Set([...this.manage].filter(([, details]) => details.open).map(([identity]) => identity));
@@ -69,8 +70,8 @@ export class CallPeople {
 
   row(person) {
     const item = CallDom.el('li', 'ocs__links', { attrs: { 'data-person': person.identity } });
-    item.appendChild(CallDom.el('strong', '', { text: person.isSelf ? `${person.name} (${this.t.you})` : person.name }));
-    CallModel.roleLabels(person.metadata, this.strings).forEach((label) => item.appendChild(CallDom.pill(label)));
+    item.appendChild(CallDom.el('strong', '', { text: CallModel.nameOf(person, this.strings) }));
+    CallModel.roleLabels(person.roles, this.strings).forEach((label) => item.appendChild(CallDom.pill(label)));
     if (person.paused) item.appendChild(CallDom.pill(this.t.paused, 'warn'));
     if (this.canModerate && !person.isSelf) item.appendChild(this.tools(person));
     return item;

@@ -164,33 +164,33 @@ class GradesHubTest < Minitest::Test
       [grades, profile, legacy, bathroom, bathroom_queue].each { |page| refute_includes page, "Got thoughts on a project?" }
       assert_includes grades, '<h1 class="ocs__hub-viewer-title">Grades</h1>'
       grades_document = Nokogiri::HTML(grades)
-      categories = grades_document.css("details.grades-category")
+      categories = grades_document.css('details[name="grades-hub"]')
       assert_equal %w[Grade Reflect Submissions], categories.map { |node| node.at_css("summary strong").text }
       assert categories.all? { |node| !node.key?("open") }, "Hub tools start collapsed"
-      assert_equal LINKS.size, grades_document.css(".grades-category__link").size
-      grades_document.css(".grades-nav").each do |nav|
+      assert_equal LINKS.size, grades_document.css(".ocs__hub-grid .ocs__nav-card").size
+      grades_document.css('nav[aria-label="Grades"]').each do |nav|
         assert_equal %w[Grade Reflect Submissions], nav.css("details > summary").map { |node| node.text.strip }
         assert_empty nav.css("details[open]"), "No sidebar group opens on the hub"
       end
       retro_document = Nokogiri::HTML(retrospective)
-      retro_document.css(".grades-nav").each do |nav|
+      retro_document.css('nav[aria-label="Grades"]').each do |nav|
         assert_equal ["Reflect"], nav.css("details[open] > summary").map { |node| node.text.strip }
         assert_equal 3, nav.css("[data-sidebar-section]").size
       end
       ids = document.css("[id]").map { |node| node["id"] }
       assert_equal ids.uniq, ids, "Desktop and mobile navigation must have unique ids"
-      assert grades_document.at_css(".ocs-workspace > aside.ocs-workspace__sidebar")
-      assert grades_document.at_css(".ocs-workspace__main > details.ocs-workspace__mobile-nav")
+      assert grades_document.at_css(".ocs__split.ocs__split--aside > .ocs__card > details[open]")
+      assert_equal 1, grades_document.css('nav[aria-label="Grades"]').size
       assert_empty grades_document.css(".lesson-sidebar"), "The hub must not inherit lesson sidebar positioning"
       assert_includes grades, "View Grades"
       assert_includes grades, '<footer>Footer</footer>'
       assert_includes grades, "opencsplus-page"
       assert_includes profile, "<p>Profile layout</p>"
       profile_document = Nokogiri::HTML(profile)
-      assert_equal 2, profile_document.css('[data-sidebar-role="default"] a[href="/profile"]').size
-      assert_equal 2, profile_document.css('[data-sidebar-role="mentor"] a[href="/capstone/"]').size
+      assert_equal 1, profile_document.css('[data-sidebar-role="default"] a[href="/profile"]').size
+      assert_equal 1, profile_document.css('[data-sidebar-role="mentor"] a[href="/capstone/"]').size
       assert_empty profile_document.css('[data-sidebar-role="mentor"] a[href="/student/bathroom_pass"]')
-      assert_equal 2, Nokogiri::HTML(bathroom).css('[data-sidebar-role="default"] a[href="/profile"]').size
+      assert_equal 1, Nokogiri::HTML(bathroom).css('[data-sidebar-role="default"] a[href="/profile"]').size
       assert_equal 1, grades.scan("<html").size
       assert_equal 1, grades.scan("<head>").size
       assert_equal 1, grades.scan("<body>").size

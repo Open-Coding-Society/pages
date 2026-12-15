@@ -1,10 +1,22 @@
+// Teacher Dashboard (/submissions#created-assignments): teachers see every lesson, creators and
+// graders see the lessons they own. Three tabs: Incoming submissions and Lessons share one filter
+// bar; Analytics always covers every lesson, and its rows open the other tabs. This module loads
+// the data, owns the filter state and wires the parts: dashboard-filters.js (pure filtering),
+// dashboard-filter-panel.js (the bar, with dashboard-creator-picker.js), dashboard-incoming.js,
+// dashboard-lessons.js, dashboard-analytics.js (tab bodies) and submission-detail.js (View modal).
+import { applyGradingState, hasManualOverride, isFinal, requestAiRegrade } from "./grading.js";
 import {
-  applyGradingState, clearManualGrade, gradePills, hasManualOverride, isFinal, parseGradeInput, requestAiRegrade,
-  saveManualGrade, showGradingHistory,
-} from "./grading.js";
+  CLASS_ORDER, UNASSIGNED_COURSE, VIEWS, classesInOrder, clearedFilters, describeLessons, filterLessons, filterSubmissions, filtersForView,
+  matchesActivity, readFilterState, sortSubmissions, unitTree, weekKeys, writeFilterState,
+} from "./dashboard-filters.js";
+import { countsFor, dashboardStats, lessonCounts, renderAnalytics, renderRankList } from "./dashboard-analytics.js";
+import { lessonKicker, renderLessonsTable } from "./dashboard-lessons.js";
+import { pageOf, renderIncomingTable, renderPagination } from "./dashboard-incoming.js";
+import { createFilterPanel } from "./dashboard-filter-panel.js";
+import { createSubmissionDetail } from "./submission-detail.js";
 
-const PAGE_SIZE = 25;
-const UNASSIGNED_COURSE = "__unassigned__";
+// "More categories" in Advanced lists a non-primary category once this many lessons share it.
+const MIN_CATEGORY_LESSONS = 2;
 
 export function assignmentPageUrl(baseUrl, contentUrl) {
   if (!contentUrl) return "";
@@ -25,6 +37,18 @@ function topicList(topics) {
   return [...new Set(values.map((topic) => String(topic).trim()).filter(Boolean))];
 }
 
+// Frontmatter course weeks, such as { csa: 12 }; courses without a week are left out.
+function courseWeeks(weeks) {
+  return Object.fromEntries(Object.entries(weeks && typeof weeks === "object" ? weeks : {})
+    .filter(([, week]) => week != null && Number.isFinite(Number(week)))
+    .map(([course, week]) => [String(course).toLowerCase(), Number(week)]));
+}
+
+// Uppercase class codes in CLASS_ORDER, the order every list on the dashboard shows them in.
+function classCodes(codes) {
+  return classesInOrder((Array.isArray(codes) ? codes : []).map((code) => String(code).trim().toUpperCase()).filter(Boolean));
+}
+
 export function withFrontmatterCourses(assignments, manifest) {
   const entriesByUrl = new Map();
   for (const entry of Array.isArray(manifest) ? manifest : []) {
@@ -33,14 +57,16 @@ export function withFrontmatterCourses(assignments, manifest) {
   }
   return assignments.map((assignment) => {
     const entry = entriesByUrl.get(normalizedContentUrl(assignment.contentUrl));
-    const codes = [...new Set((Array.isArray(entry?.courseCodes) ? entry.courseCodes : [])
-      .map((code) => String(code).trim().toUpperCase()))].filter(Boolean);
+    const codes = classCodes(entry?.courseCodes);
     return {
       ...assignment,
       // Frontmatter is authoritative for the visible label; Spring remains authoritative for access.
-      courseCodes: codes.length ? codes : assignment.courseCodes,
+      courseCodes: codes.length ? codes : classCodes(assignment.courseCodes),
       // Topics are the lesson's frontmatter categories, the same field the Topics page filters on.
       topics: topicList(entry?.topics),
+      // The frontmatter title names the unit ("1.15 …"); Spring's name may differ.
+      title: entry?.title || assignment.name || "",
+      weeks: courseWeeks(entry?.weeks),
     };
   });
 }
@@ -74,290 +100,242 @@ export function filterCreatorSubmissions(submissions, filters, getFilterStatus) 
   });
 }
 
+/** Lessons per value, as [{ key, count }] sorted by count then name. */
+function tally(values) {
+  const counts = new Map();
+  values.forEach((value) => counts.set(value, (counts.get(value) || 0) + 1));
+  return [...counts].map(([key, count]) => ({ key, count }))
+    .sort((left, right) => right.count - left.count || String(left.key).localeCompare(String(right.key), undefined, { numeric: true }));
+}
+
 export function createCreatorDashboard(options) {
   const {
-    managedAssignmentsUrl,
-    managedSubmissionsUrl,
-    javaURI,
-    courseManifestUrl,
-    fetchOptions,
-    baseUrl,
-    renderContent,
-    renderAiSummary,
-    renderQualityScore,
-    getStatusBadge,
-    getFilterStatus,
-    escapeHtml,
-    cellTitle,
+    managedAssignmentsUrl, managedSubmissionsUrl, javaURI, courseManifestUrl, fetchOptions, baseUrl,
+    renderContent, renderAiSummary, renderQualityScore, getStatusBadge, getFilterStatus, escapeHtml,
     // Opens a team-taught lesson's Lesson Summary (lesson-feedback-teacher.js); teachers only.
     openLessonSummary = null,
+    // From Topics: its primary topics, unit names and unitOf(title), so units match the Topics page.
+    // The page passes loadUnitOf, which imports Topics' model; tests may pass unitOf directly.
+    primaryTopics = [], unitNames = {}, unitOf = () => null, loadUnitOf = async () => unitOf,
   } = options;
 
-  let assignments = [];
+  let lessons = [];
   let submissions = [];
-  let currentPage = 1;
   let teacherView = false;
+  let state = readFilterState(globalThis.location?.search || "");
+  let currentPage = 1;
+  let shown = { lessons: [], scoped: [], incoming: [] };
+  // Analytics lists' "Show all" and search, by list key; page-only, not in the URL.
+  const analyticsViews = {};
+  let analyticsStats = null;
+  // Lowercase category → its frontmatter spelling, for pills and chips.
+  let categoryLabels = new Map();
+  const topicLabels = new Map(primaryTopics.map((topic) => [String(topic).toLowerCase(), String(topic)]));
 
   const element = (id) => document.getElementById(id);
   const text = (value, fallback = "") => escapeHtml(String(value ?? fallback));
-
-  function assignmentUrl(contentUrl) {
-    return assignmentPageUrl(baseUrl, contentUrl);
-  }
-
-  function assignmentLink(assignment) {
-    const name = text(assignment?.name, "Untitled assignment");
-    const url = assignmentUrl(assignment?.contentUrl);
-    return url
-      ? `<a class="creator-assignment-link" href="${text(url)}" target="_blank" rel="noopener">${name}</a>`
-      : `<strong>${name}</strong>`;
-  }
-
-  function courseList(courseCodes) {
-    return Array.isArray(courseCodes) && courseCodes.length
-      ? text(courseCodes.join(" · "))
-      : '<span class="creator-muted">Unassigned</span>';
-  }
-
-  function topicList(topics) {
-    return Array.isArray(topics) && topics.length
-      ? text(topics.join(" · "))
-      : '<span class="creator-muted">None</span>';
-  }
-
-  // Only teachers see the Lesson Summary; the teaching team (the creators) does not.
+  const topicLabel = (key) => (key === "other" ? "Other" : topicLabels.get(key) || key);
+  const lessonById = (id) => lessons.find((lesson) => String(lesson.id) === String(id));
+  const submissionFor = (id) => submissions.find((submission) => String(submission.id) === String(id));
+  const pointsFor = (submission) => lessonById(submission.assignmentId)?.points ?? null;
   const showsLessonFeedback = () => teacherView && Boolean(openLessonSummary);
 
-  function lessonFeedbackCell(assignment) {
-    return assignment.teamTeach
-      ? `<button type="button" class="ocs__btn small" data-lesson-summary="${text(assignment.id)}">Lesson Summary</button>`
-      : '<span class="creator-muted">Not team-taught</span>';
+  function lessonLink(lesson) {
+    const name = text(lesson?.name, "Untitled assignment");
+    const url = assignmentPageUrl(baseUrl, lesson?.contentUrl);
+    return url ? `<a href="${text(url)}" target="_blank" rel="noopener">${name}</a>` : `<strong>${name}</strong>`;
   }
 
-  function visibleAssignments() {
-    return assignmentsWithTopic(assignments, element("creator-filter-topic").value);
+  function submissionLessonLink(submission) {
+    const lesson = lessonById(submission.assignmentId);
+    // "Java · Unit 2 · CSSE, CSP": the classes say who the lesson is for.
+    const kicker = lesson
+      ? [lessonKicker(lesson, topicLabel), (lesson.courseCodes || []).join(", ")].filter(Boolean).join(" · ")
+      : "";
+    return lessonLink({ name: submission.assignmentName, contentUrl: submission.assignmentContentUrl })
+      + (kicker ? `<br><small>${text(kicker)}</small>` : "");
   }
 
-  function renderAssignments() {
-    const container = element("created-assignments-container");
-    const rows = visibleAssignments();
-    if (!rows.length) {
-      container.innerHTML = assignments.length
-        ? '<div class="creator-workspace__empty">No lessons match this topic.</div>'
-        : `<div class="creator-workspace__empty">${teacherView
-          ? "No assignments exist yet."
-          : "You are not listed as the creator of any assignments yet."}</div>`;
-      return;
+  const detail = createSubmissionDetail({
+    javaURI, fetchOptions, escapeHtml, renderContent, renderAiSummary, renderQualityScore, getStatusBadge,
+    submissionFor, pointsFor, lessonLink: submissionLessonLink, onChanged: () => render(),
+  });
+  const panel = createFilterPanel({ escapeHtml, getState: () => state, setState });
+
+  function setState(next) {
+    state = next;
+    currentPage = 1;
+    render();
+  }
+
+  // Lessons and submissions the open tab shows, using only the filters that tab uses
+  // (filtersForView). On Incoming, search matches students and lesson names and `scoped` leaves
+  // the status filter out so the status pills can count every status. On Lessons, search matches
+  // lesson names only and every submission of the shown lessons counts. Analytics has no filters.
+  function filterAll(filters = filtersForView(state)) {
+    const query = filters.query.trim().toLowerCase();
+    const incomingView = filters.view === "incoming";
+    let shownLessons = filterLessons(lessons, filters);
+    if (!incomingView && query) {
+      shownLessons = shownLessons.filter((lesson) =>
+        `${lesson.name || ""} ${lesson.title || ""}`.toLowerCase().includes(query));
     }
-
-    container.innerHTML = `
-      <table class="submissions-table ocs__table">
-        <thead><tr>
-          <th>Assignment</th><th>Courses</th><th>Topics</th><th>Due date</th><th>Points</th><th>Submissions</th><th>Creators</th>
-          ${showsLessonFeedback() ? "<th>Lesson feedback</th>" : ""}
-        </tr></thead>
-        <tbody>${rows.map((assignment) => {
-          const count = submissions.filter((submission) =>
-            String(submission.assignmentId) === String(assignment.id)).length;
-          return `<tr>
-            <td>${assignmentLink(assignment)}</td>
-            <td><span class="creator-course-list">${courseList(assignment.courseCodes)}</span></td>
-            <td><span class="creator-course-list">${topicList(assignment.topics)}</span></td>
-            <td>${text(assignment.dueDate, "Not set")}</td>
-            <td>${text(assignment.points, "Not set")}</td>
-            <td><button type="button" class="creator-assignment-count" data-assignment-id="${text(assignment.id)}" aria-label="Show ${count} submissions for ${text(assignment.name, "this assignment")}">${count}</button></td>
-            <td>${text((assignment.creatorUids || []).join(", "), "Unassigned")}</td>
-            ${showsLessonFeedback() ? `<td>${lessonFeedbackCell(assignment)}</td>` : ""}
-          </tr>`;
-        }).join("")}</tbody>
-      </table>`;
+    const idsOf = (rows) => new Set(rows.map((lesson) => String(lesson.id)));
+    let scoped = filterSubmissions(submissions, idsOf(shownLessons), incomingView ? filters : { ...filters, query: "" },
+      getFilterStatus, { withStatus: false });
+    if (!incomingView && filters.activity) {
+      const counts = lessonCounts(scoped, getFilterStatus);
+      shownLessons = shownLessons.filter((lesson) => matchesActivity(countsFor(counts, lesson), filters.activity));
+      const kept = idsOf(shownLessons);
+      scoped = scoped.filter((submission) => kept.has(String(submission.assignmentId)));
+    }
+    const incoming = sortSubmissions(
+      filters.status ? scoped.filter((submission) => getFilterStatus(submission) === filters.status) : scoped,
+      state.sort, getFilterStatus);
+    return { lessons: shownLessons, scoped, incoming };
   }
 
-  // The assignment list follows the topic, so it never offers a lesson the topic hides.
-  function populateAssignmentFilter() {
-    const assignmentFilter = element("creator-filter-assignment");
-    const selected = assignmentFilter.value;
-    const rows = visibleAssignments();
-    assignmentFilter.innerHTML = '<option value="">All assignments</option>'
-      + rows.map((assignment) =>
-        `<option value="${text(assignment.id)}">${text(assignment.name, "Untitled assignment")}</option>`)
-        .join("");
-    assignmentFilter.value = rows.some((assignment) => String(assignment.id) === selected) ? selected : "";
+  // Every creator with what choosing them would show on the open tab: submissions on Incoming,
+  // lessons on Lessons. The counts use the other filters, so they match the rows that appear.
+  function creatorOptions() {
+    const counts = new Map(lessons.flatMap((lesson) => lesson.creatorUids || []).map((uid) => [uid, 0]));
+    const facet = filterAll({ ...filtersForView(state), creator: "" });
+    const add = (uids) => (uids || []).forEach((uid) => counts.set(uid, counts.get(uid) + 1));
+    if (state.view === "incoming") {
+      const byId = new Map(lessons.map((lesson) => [String(lesson.id), lesson]));
+      facet.incoming.forEach((submission) => add(byId.get(String(submission.assignmentId))?.creatorUids));
+    } else {
+      facet.lessons.forEach((lesson) => add(lesson.creatorUids));
+    }
+    return [...counts].map(([uid, count]) => ({ uid, count }));
   }
 
-  function populateFilters() {
-    const courseFilter = element("creator-filter-course");
-    const topics = [...new Set(assignments.flatMap((assignment) => assignment.topics || []))]
-      .sort((left, right) => left.localeCompare(right));
-    element("creator-filter-topic").innerHTML = '<option value="">All topics</option>'
-      + topics.map((topic) => `<option value="${text(topic)}">${text(topic)}</option>`).join("");
-    populateAssignmentFilter();
+  function panelContext() {
+    // Topic counts ignore the topic and lesson picks, so every pill shows what it would add.
+    const filters = filtersForView(state);
+    const facetLessons = filterLessons(lessons, { ...filters, topics: [], categories: [], units: [], lessons: [] });
+    const topicTally = tally(facetLessons.flatMap((lesson) => lesson.topicKeys));
+    const topics = [...topicLabels.keys()].map((key) => ({ key, label: topicLabel(key), count: topicTally.find((row) => row.key === key)?.count || 0 }))
+      .filter((topic) => topic.count || state.topics.includes(topic.key));
+    const categories = topicTally.filter((row) => !topicLabels.has(row.key)
+      && (row.count >= MIN_CATEGORY_LESSONS || state.categories.includes(row.key)))
+      .map((row) => ({ ...row, label: categoryLabels.get(row.key) || row.key }));
+    // The four classes always show; a lesson for another class adds it after them.
+    const classLessons = filterLessons(lessons, { ...filters, hiddenClasses: [] });
+    const classes = classesInOrder([...CLASS_ORDER, ...lessons.flatMap((lesson) => lesson.courseCodes || [])])
+      .map((key) => ({ key, count: classLessons.filter((lesson) => (lesson.courseCodes || []).includes(key)).length }));
+    const treeLessons = filterLessons(lessons, { ...filters, units: [], lessons: [] });
+    const tree = unitTree(treeLessons, { primaryTopics, unitNames, topics: state.topics });
+    const units = new Map(tree.flatMap((group) => group.units.map((unit) => [unit.key, `${group.label} Unit ${unit.unit}`])));
+    const courses = [...new Set(submissions.flatMap((submission) => submission.submitterCourseCodes || []))].sort();
+    const statusCounts = { "": shown.scoped.length, pending: 0, late: 0, graded: 0 };
+    shown.scoped.forEach((submission) => { statusCounts[getFilterStatus(submission)] += 1; });
 
-    const courses = new Set();
-    let hasUnassigned = false;
-    submissions.forEach((submission) => {
-      const memberships = submission.submitterCourseCodes || [];
-      if (!memberships.length) hasUnassigned = true;
-      memberships.forEach((course) => courses.add(course));
+    return {
+      state,
+      topics,
+      categories,
+      classes,
+      tree,
+      creators: state.view === "analytics" ? [] : creatorOptions(),
+      courses,
+      hasUnassigned: submissions.some((submission) => !(submission.submitterCourseCodes || []).length),
+      weeks: tally(lessons.flatMap(weekKeys)).map(({ key }) => key)
+        .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+        .map((key) => { const [course, week] = key.split(":"); return { value: key, label: `${course.toUpperCase()} week ${week}` }; }),
+      statusCounts,
+      labels: {
+        topics: new Map([...topicLabels, ...categoryLabels]),
+        units,
+        lessons: new Map(lessons.map((lesson) => [String(lesson.id), lesson.name || `Lesson ${lesson.id}`])),
+      },
+    };
+  }
+
+  // Each tab's count uses that tab's own filters, so it doesn't change with the open tab.
+  function renderTabs() {
+    const rowsOf = (view) => (state.view === view ? shown : filterAll(filtersForView({ ...state, view })));
+    const counts = { incoming: rowsOf("incoming").incoming.length, lessons: rowsOf("lessons").lessons.length };
+    VIEWS.forEach((view) => {
+      const tab = element(`creator-tab-${view}`);
+      const selected = state.view === view;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      tab.classList.toggle("active", selected);
+      element(`creator-panel-${view}`).hidden = !selected;
+      const count = element(`creator-tab-count-${view}`);
+      if (count) count.textContent = view in counts ? `(${counts[view]})` : "";
     });
-    const courseOptions = [...courses].sort().map((course) =>
-      `<option value="${text(course)}">${text(course)}</option>`);
-    if (hasUnassigned) {
-      courseOptions.push(`<option value="${UNASSIGNED_COURSE}">Unassigned</option>`);
-    }
-    courseFilter.innerHTML = '<option value="">All student courses</option>' + courseOptions.join("");
   }
 
-  function filteredSubmissions() {
-    const course = element("creator-filter-course").value;
-    const assignmentId = element("creator-filter-assignment").value;
-    const student = element("creator-filter-student").value.trim().toLowerCase();
-    const status = element("creator-filter-status").value;
-    const topicAssignmentIds = element("creator-filter-topic").value
-      ? new Set(visibleAssignments().map((assignment) => String(assignment.id)))
-      : null;
-
-    return filterCreatorSubmissions(
-      submissions,
-      { course, assignmentId, student, status, topicAssignmentIds },
-      getFilterStatus,
-    );
+  function renderIncoming() {
+    const pageRows = pageOf(shown.incoming, currentPage);
+    currentPage = pageRows.page;
+    const late = shown.incoming.filter((submission) => getFilterStatus(submission) === "late").length;
+    const pending = shown.incoming.filter((submission) => getFilterStatus(submission) === "pending").length;
+    element("creator-results-summary").textContent =
+      `${shown.incoming.length} submission${shown.incoming.length === 1 ? "" : "s"} · ${pending} pending · ${late} late`;
+    element("creator-sort").value = state.sort;
+    element("creator-submissions-container").innerHTML = renderIncomingTable(pageRows.rows, {
+      escapeHtml, lessonLink: submissionLessonLink, pointsFor, getStatusBadge, renderQualityScore,
+    });
+    element("creator-pagination").innerHTML = renderPagination(pageRows, shown.incoming.length);
   }
 
-  function renderSubmissionTable(rows) {
-    const container = element("creator-submissions-container");
-    if (!rows.length) {
-      container.innerHTML = '<div class="creator-workspace__empty">No submissions match the current filters.</div>';
-      return;
-    }
-
-    container.innerHTML = `
-      <table class="submissions-table creator-submissions-table ocs__table">
-        <thead><tr>
-          <th>Student</th><th>Student course</th><th>Assignment</th><th>Submission</th><th>Status</th><th>Grade</th><th>Feedback</th><th>AI summary</th><th>Quality</th>
-        </tr></thead>
-        <tbody>${rows.map((submission) => {
-          const points = assignmentPoints(submission);
-          // Grading actions only until the assignment closes.
-          const final = isFinal(submission);
-          const pills = gradePills(submission, escapeHtml);
-          const grade = `
-            <input class="ocs__input creator-grade-input" type="number" min="0" step="0.01"
-              ${points != null ? `max="${text(points)}"` : ""}
-              value="${text(submission.grade ?? "")}"
-              placeholder="${points != null ? `0–${text(points)}` : "Points"}"
-              aria-label="Grade for ${text(submission.submitterName, "this student")}"
-              ${final ? "readonly" : ""}
-              data-grade-input>
-            ${pills ? `<div>${pills}</div>` : ""}`;
-          const actions = final ? "" : `
-              <button type="button" class="ocs__btn small accent fill" data-save-grade="${text(submission.id)}">Save grade</button>
-              <button type="button" class="ocs__btn small" data-ai-regrade="${text(submission.id)}"
-                title="Ask the AI to grade this again">AI re-grade</button>
-              ${hasManualOverride(submission)
-                ? `<button type="button" class="ocs__btn small" data-clear-grade="${text(submission.id)}"
-                    title="Remove your grade so the AI grade applies">Use AI grade</button>`
-                : ""}`;
-          const feedback = `
-            <textarea class="ocs__input creator-feedback-input" rows="2" placeholder="Feedback"
-              aria-label="Feedback for ${text(submission.submitterName, "this student")}"
-              ${final ? "readonly" : ""}
-              data-feedback-input>${text(submission.feedback ?? "")}</textarea>
-            <div class="ocs__links">${actions}
-              <button type="button" class="ocs__btn small" data-grading-history="${text(submission.id)}">History</button>
-            </div>
-            <small class="creator-grade-status" role="status" data-grade-status></small>`;
-          return `<tr>
-            <td><strong>${text(submission.submitterName, "Unknown")}</strong><span class="creator-student-uid">${text(submission.submitterUid)}</span></td>
-            <td><span class="creator-course-list">${courseList(submission.submitterCourseCodes)}</span></td>
-            <td>${assignmentLink({ name: submission.assignmentName, contentUrl: submission.assignmentContentUrl })}</td>
-            <td><div class="cell-clamp">${renderContent(submission.content)}</div></td>
-            <td>${getStatusBadge(submission)}</td>
-            <td>${grade}</td>
-            <td>${feedback}</td>
-            <td><div class="cell-clamp"${cellTitle(submission.aiSummary)}>${renderAiSummary(submission)}</div></td>
-            <td>${renderQualityScore(submission)}</td>
-          </tr>`;
-        }).join("")}</tbody>
-      </table>`;
+  function renderLessons() {
+    element("created-assignments-container").innerHTML = renderLessonsTable(shown.lessons, lessonCounts(shown.scoped, getFilterStatus), {
+      escapeHtml,
+      lessonLink,
+      topicLabel,
+      showLessonFeedback: showsLessonFeedback(),
+      emptyMessage: !lessons.length && !teacherView
+        ? "You are not listed as the creator of any assignments yet."
+        : lessons.length ? "No lessons match these filters." : "No assignments exist yet.",
+    });
   }
 
-  function assignmentPoints(submission) {
-    const assignment = assignments.find((current) => String(current.id) === String(submission.assignmentId));
-    return assignment?.points ?? null;
+  const analyticsHelpers = { escapeHtml, topicLabel };
+
+  function renderAnalyticsTab() {
+    analyticsStats = dashboardStats(shown.lessons, shown.scoped, { getFilterStatus, pointsFor });
+    element("creator-analytics-container").innerHTML = renderAnalytics(analyticsStats, analyticsHelpers, analyticsViews);
   }
 
-  function submissionFor(id) {
-    return submissions.find((current) => String(current.id) === String(id));
+  // Redraws one Analytics list after its search or "Show all" changes, leaving its search box
+  // (and the keyboard focus in it) alone.
+  function renderAnalyticsList(key) {
+    const list = element("creator-analytics-container").querySelector(`[data-analytics-list="${key}"]`);
+    if (list && analyticsStats) list.innerHTML = renderRankList(analyticsStats, key, analyticsHelpers, analyticsViews[key]);
   }
 
-  async function saveGrade(button) {
-    const row = button.closest("tr");
-    const status = row.querySelector("[data-grade-status]");
-    const submission = submissionFor(button.dataset.saveGrade);
-    if (!submission) return;
-
-    const { grade, error } = parseGradeInput(row.querySelector("[data-grade-input]").value, assignmentPoints(submission));
-    if (error) {
-      status.textContent = error;
-      return;
-    }
-    await runGradingAction(button, status, submission, () => saveManualGrade({
-      javaURI,
-      fetchOptions,
-      submissionId: submission.id,
-      grade,
-      feedback: row.querySelector("[data-feedback-input]").value,
-      revision: submission.grading?.revision,
-    }));
+  function onAnalyticsInput(event) {
+    const key = event.target.dataset?.analyticsFilter;
+    if (!key) return;
+    analyticsViews[key] = { ...analyticsViews[key], query: event.target.value };
+    renderAnalyticsList(key);
   }
 
-  async function clearGrade(button) {
-    const status = button.closest("tr").querySelector("[data-grade-status]");
-    const submission = submissionFor(button.dataset.clearGrade);
-    if (!submission) return;
-    await runGradingAction(button, status, submission, () => clearManualGrade({
-      javaURI,
-      fetchOptions,
-      submissionId: submission.id,
-      revision: submission.grading?.revision,
-    }));
+  function writeUrl() {
+    const { location, history } = globalThis;
+    if (!location || !history?.replaceState) return;
+    const query = writeFilterState(state, location.search);
+    history.replaceState(history.state, "", `${location.pathname}${query ? `?${query}` : ""}${location.hash}`);
   }
 
-  async function aiRegrade(button) {
-    const status = button.closest("tr").querySelector("[data-grade-status]");
-    const submission = submissionFor(button.dataset.aiRegrade);
-    if (!submission) return;
-    await runGradingAction(button, status, submission, () => requestAiRegrade({
-      javaURI,
-      fetchOptions,
-      submissionId: submission.id,
-    }));
-  }
-
-  async function runGradingAction(button, status, submission, action) {
-    button.disabled = true;
-    status.textContent = "Working…";
-    try {
-      const result = await action();
-      if (!result.ok) {
-        // Keep the old revision so a stale save keeps failing until the page is reloaded.
-        status.textContent = result.message;
-        button.disabled = false;
-        return;
-      }
-      applyGradingState(submission, result.grading);
-      renderSubmissions();
-    } catch (saveError) {
-      status.textContent = `Could not save grade: ${saveError.message}`;
-      button.disabled = false;
-    }
+  function render() {
+    shown = filterAll();
+    panel.render(panelContext());
+    renderTabs();
+    if (state.view === "incoming") renderIncoming();
+    else if (state.view === "lessons") renderLessons();
+    else renderAnalyticsTab();
+    writeUrl();
   }
 
   // One request at a time: the AI grader is metered and rate limited per minute.
   async function rerunAiGrading(button) {
     const status = element("creator-bulk-ai-status");
-    const candidates = aiRegradeCandidates(filteredSubmissions());
+    const candidates = aiRegradeCandidates(shown.incoming);
     if (!candidates.length) {
       status.textContent = "Nothing to re-grade: every filtered submission is final or has an instructor grade.";
       return;
@@ -383,124 +361,90 @@ export function createCreatorDashboard(options) {
         failures.push(`${submission.submitterName || submission.id}: ${regradeError.message}`);
       }
     }
-    renderSubmissions();
+    render();
     status.textContent = `AI re-graded ${graded} of ${candidates.length} ${noun}.`
       + (failures.length ? ` ${failures.length} failed: ${failures.slice(0, 3).join("; ")}`
         + (failures.length > 3 ? "…" : "") : "");
     button.disabled = false;
   }
 
-  function renderPagination(totalRows, totalPages) {
-    const pagination = element("creator-pagination");
-    if (totalPages <= 1) {
-      pagination.innerHTML = "";
-      return;
+  // Shortcuts in the Lessons and Analytics tabs: a lesson's count opens its submissions, a
+  // creator's name or a topic shows those lessons. Analytics uses no filters, so its shortcuts
+  // start from cleared filters; the Lessons tab keeps the teacher's other filters.
+  function onShortcut(event, { fromAnalytics = false } = {}) {
+    const closest = (selector) => event.target.closest(selector);
+    const summary = closest("[data-lesson-summary]");
+    const showLesson = closest("[data-show-lesson]");
+    const creator = closest("[data-creator]");
+    const topic = closest("[data-analytics-topic]");
+    const more = closest("[data-analytics-more]");
+    const base = fromAnalytics ? clearedFilters(state) : state;
+    if (summary) {
+      const lesson = lessonById(summary.dataset.lessonSummary);
+      if (lesson && openLessonSummary) openLessonSummary(lesson);
+    } else if (showLesson) {
+      setState({ ...base, lessons: [showLesson.dataset.showLesson], units: [], status: "", view: "incoming" });
+    } else if (creator) {
+      setState({ ...base, creator: creator.dataset.creator, view: "lessons" });
+    } else if (topic) {
+      setState({ ...base, topics: [topic.dataset.analyticsTopic], view: "lessons" });
+    } else if (closest("[data-show-waiting]")) {
+      setState({ ...base, sort: "pending-first", view: "incoming" });
+    } else if (more) {
+      const key = more.dataset.analyticsMore;
+      analyticsViews[key] = { ...analyticsViews[key], expanded: !analyticsViews[key]?.expanded };
+      renderAnalyticsList(key);
+      element("creator-analytics-container").querySelector(`[data-analytics-more="${key}"]`)?.focus();
     }
-    pagination.innerHTML = `
-      <button type="button" class="ocs__btn medium" data-page="previous" ${currentPage === 1 ? "disabled" : ""}>Previous</button>
-      <span>Page ${currentPage} of ${totalPages} · ${totalRows} results</span>
-      <button type="button" class="ocs__btn medium" data-page="next" ${currentPage === totalPages ? "disabled" : ""}>Next</button>`;
   }
 
-  function renderSubmissions() {
-    const filtered = filteredSubmissions();
-    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    currentPage = Math.min(currentPage, totalPages);
-    const start = (currentPage - 1) * PAGE_SIZE;
-    const visibleRows = filtered.slice(start, start + PAGE_SIZE);
-    const pending = filtered.filter((submission) => getFilterStatus(submission) === "pending").length;
-    const late = filtered.filter((submission) => getFilterStatus(submission) === "late").length;
-    const graded = filtered.filter((submission) => getFilterStatus(submission) === "graded").length;
-
-    element("creator-results-summary").textContent =
-      `${filtered.length} submission${filtered.length === 1 ? "" : "s"} · ${pending} pending · ${late} late · ${graded} graded`;
-    renderSubmissionTable(visibleRows);
-    renderPagination(filtered.length, totalPages);
+  function selectTab(view) {
+    state = { ...state, view };
+    render();
+    element(`creator-tab-${view}`).focus();
   }
 
   function bindInteractions() {
-    element("creator-submission-filters").addEventListener("submit", (event) => event.preventDefault());
-    // The topic narrows both tables, so the submissions shown match what "Re-run AI grading" will touch.
-    element("creator-filter-topic").addEventListener("input", () => {
-      populateAssignmentFilter();
-      renderAssignments();
-      currentPage = 1;
-      renderSubmissions();
+    panel.bind();
+    element("creator-tabs").addEventListener("click", (event) => {
+      const tab = event.target.closest("[data-dashboard-view]");
+      if (tab) selectTab(tab.dataset.dashboardView);
     });
+    // Arrow keys move between tabs, as in any tab list.
+    element("creator-tabs").addEventListener("keydown", (event) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      selectTab(VIEWS[(VIEWS.indexOf(state.view) + step + VIEWS.length) % VIEWS.length]);
+    });
+    element("creator-sort").addEventListener("change", (event) => setState({ ...state, sort: event.target.value }));
     element("creator-bulk-ai-regrade").addEventListener("click", (event) => rerunAiGrading(event.currentTarget));
-    ["creator-filter-course", "creator-filter-assignment", "creator-filter-student", "creator-filter-status"]
-      .forEach((id) => element(id).addEventListener("input", () => {
-        currentPage = 1;
-        renderSubmissions();
-      }));
-
-    element("creator-clear-filters").addEventListener("click", () => {
-      element("creator-submission-filters").reset();
-      populateAssignmentFilter();
-      renderAssignments();
-      currentPage = 1;
-      renderSubmissions();
-    });
-
-    element("created-assignments-container").addEventListener("click", (event) => {
-      const summaryButton = event.target.closest("[data-lesson-summary]");
-      if (summaryButton) {
-        const assignment = assignments.find((candidate) => String(candidate.id) === summaryButton.dataset.lessonSummary);
-        if (assignment) openLessonSummary(assignment);
-        return;
-      }
-      const button = event.target.closest("[data-assignment-id]");
-      if (!button) return;
-      element("creator-filter-assignment").value = button.dataset.assignmentId;
-      currentPage = 1;
-      renderSubmissions();
-      element("creator-submission-list-title").scrollIntoView({
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-        block: "start",
-      });
-    });
-
     element("creator-submissions-container").addEventListener("click", (event) => {
-      const button = event.target.closest("[data-save-grade], [data-clear-grade], [data-ai-regrade], [data-grading-history]");
-      if (!button || button.disabled) return;
-      if (button.dataset.saveGrade) saveGrade(button);
-      else if (button.dataset.clearGrade) clearGrade(button);
-      else if (button.dataset.aiRegrade) aiRegrade(button);
-      else {
-        const submission = submissionFor(button.dataset.gradingHistory);
-        showGradingHistory({
-          javaURI,
-          fetchOptions,
-          submissionId: button.dataset.gradingHistory,
-          title: `${submission?.submitterName || "Submission"} · ${submission?.assignmentName || ""}`,
-          points: submission ? assignmentPoints(submission) : null,
-          escapeHtml,
-        });
-      }
+      const view = event.target.closest("[data-view-submission]");
+      if (view) detail.open(view.dataset.viewSubmission, shown.incoming.map((submission) => String(submission.id)));
     });
-
     element("creator-pagination").addEventListener("click", (event) => {
       const button = event.target.closest("[data-page]");
       if (!button || button.disabled) return;
       currentPage += button.dataset.page === "next" ? 1 : -1;
-      renderSubmissions();
-      element("creator-submission-list-title").scrollIntoView({
+      render();
+      element("creator-tabs").scrollIntoView({
         behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
         block: "start",
       });
     });
+    element("created-assignments-container").addEventListener("click", onShortcut);
+    element("creator-analytics-container").addEventListener("click", (event) => onShortcut(event, { fromAnalytics: true }));
+    element("creator-analytics-container").addEventListener("input", onAnalyticsInput);
+    detail.bind();
   }
 
-  // Teachers manage every lesson, so the section becomes a teacher dashboard rather than "yours".
-  // Its sidebar links (side column and phone menu) are renamed to match.
+  // Teachers manage every lesson, so the in-page heading names the teacher dashboard rather
+  // than "yours". The sidebar label is static ("Teacher Dashboard"), so it never changes late.
   function showTeacherLabels() {
-    document.querySelectorAll('[data-sidebar-section="created-assignments"]')
-      .forEach((link) => { link.textContent = "Teacher Dashboard"; });
-    element("creator-workspace-eyebrow").textContent = "Teacher dashboard";
     element("creator-workspace-title").textContent = "All lessons";
     element("creator-workspace-description").textContent =
-      "Review every assignment and the submissions received from students.";
-    element("creator-assignment-list-title").textContent = "Lessons";
+      "Grade incoming submissions, review every lesson and see how the class is doing.";
   }
 
   /**
@@ -512,10 +456,11 @@ export function createCreatorDashboard(options) {
     teacherView = isTeacher;
     if (teacherView) showTeacherLabels();
     try {
-      const [assignmentsResponse, submissionsResponse, manifestResponse] = await Promise.all([
+      const [assignmentsResponse, submissionsResponse, manifestResponse, titleUnit] = await Promise.all([
         fetch(managedAssignmentsUrl, fetchOptions),
         fetch(managedSubmissionsUrl, fetchOptions),
         fetch(courseManifestUrl, { cache: "no-store" }).catch(() => null),
+        loadUnitOf(),
       ]);
       if (!assignmentsResponse.ok) {
         throw new Error(`Could not load managed assignments (HTTP ${assignmentsResponse.status})`);
@@ -527,22 +472,23 @@ export function createCreatorDashboard(options) {
       const assignmentData = await assignmentsResponse.json();
       const submissionData = await submissionsResponse.json();
       const manifest = manifestResponse?.ok ? await manifestResponse.json().catch(() => []) : [];
-      assignments = withFrontmatterCourses(Array.isArray(assignmentData) ? assignmentData : [], manifest)
+      const owned = withFrontmatterCourses(Array.isArray(assignmentData) ? assignmentData : [], manifest)
         .filter((assignment) => teacherView || (
           currentUsername
           && Array.isArray(assignment.creatorUids)
           && assignment.creatorUids.includes(currentUsername)))
-        .sort((left, right) => String(left.name || "").localeCompare(String(right.name || "")));
-      const ownedIds = new Set(assignments.map((assignment) => String(assignment.id)));
+        .sort((left, right) => String(left.name || "").localeCompare(String(right.name || ""), undefined, { numeric: true }));
+      lessons = describeLessons(owned, { primaryTopics, unitOf: titleUnit });
+      categoryLabels = new Map(lessons.flatMap((lesson) => lesson.topics.map((topic) => [topic.toLowerCase(), topic])));
+      const ownedIds = new Set(lessons.map((lesson) => String(lesson.id)));
       submissions = (Array.isArray(submissionData) ? submissionData : []).filter((submission) =>
         ownedIds.has(String(submission.assignmentId)));
 
-      element("creator-dashboard-summary").textContent =
-        `${assignments.length} ${teacherView ? "lessons" : "owned"} · ${submissions.length} submission${submissions.length === 1 ? "" : "s"}`;
-      renderAssignments();
-      populateFilters();
-      renderSubmissions();
+      const pending = submissions.filter((submission) => getFilterStatus(submission) === "pending").length;
+      element("creator-dashboard-summary").textContent = `${lessons.length} ${teacherView ? "lessons" : "owned"}`
+        + ` · ${submissions.length} submission${submissions.length === 1 ? "" : "s"} · ${pending} pending`;
       bindInteractions();
+      render();
       element("created-assignments-content").hidden = false;
     } catch (error) {
       const errorElement = element("created-assignments-error");

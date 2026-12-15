@@ -2,7 +2,7 @@
 
 The source of the GameBuilder pages and their supporting files lives in this
 registered project. The project build distributes `index.md` as the v2
-`/gamebuilder/v2/` workbench and publishes `docs/BuilderWorkbenchV1.md` as the
+`/gamebuilder/v2/` workbench at `navigation/projects/gamebuilder/index.md` and publishes `docs/BuilderWorkbenchV1.md` as the
 original `/gamebuilder/` page. Other documentation is published from `docs/`.
 
 ## Source layout
@@ -43,8 +43,11 @@ original `/gamebuilder/` page. Other documentation is published from `docs/`.
   RPG in its builder state and the others in their options as `barriers`.
 - `docs/` retains the existing asset guidance, workbench page, and GameBuilder
   v2 proposal.
-- `images/` is reserved for GameBuilder system-owned images. Game/project art
-  remains with its owning project.
+- `images/templates/` contains the pictures used by the game type picker.
+  Their originals remain with the base games. The Platform sprite directory
+  also owns the deer, Tux penguin, narwhal, and Santa animation sheets; they publish
+  under `/images/projects/gamebuilder/templates/platform/sprites/`. Other
+  projects retain their own Tux copies.
 - Lesson image references use `/images/projects/gamebuilder/`: `bg/` contains
   their backgrounds, `sprites/` their character and projectile images, and
   `lessons/` their instructional illustrations. Copies used by other games are
@@ -64,15 +67,13 @@ panels from the data file (`js/template-panel.mjs`), so options, defaults and
 list items (obstacles, platforms, enemies, coins, power-ups) change by editing
 JSON, not code. `js/game-templates.mjs` validates the file when the page loads.
 
-Each game type offers only pictures from its own base game, listed under that
-type's `assets` in the same file and referenced where the base game already
-publishes them (no copies): Racing uses the racing game's tracks, cars and
-obstacles (`/images/projects/racing-game/`); Platform uses the platformer
-backgrounds, players, enemies and coins (`/images/platformer/` and the
-astronaut platformer's astronaut); Clicker uses the cookie clicker's Cookie and
-Grandma (`/hacks/cookie-clicker/assets/`). The cookie games have no background
-picture, so Clicker offers plain background colours. A test checks that every
-listed picture exists in the repository.
+Each game type offers pictures from its base game, listed under that type's
+`assets` in the same file. Copies used by the builder live in this project's
+`images/templates/` and publish under `/images/projects/gamebuilder/templates/`,
+so the workbench does not depend on other games being published. The originals
+remain in their existing locations for those games and previously generated
+code. Clicker offers plain background colours. A test checks that every listed
+picture exists in this project.
 
 Some list items can be drawn on the preview instead of typed in. A list with
 `"draw": "box"` (Platform's platforms) gets a **Draw … on preview** button:
@@ -104,7 +105,8 @@ that jumps with W and uses the panel's gravity and jump strength, and the
 engine's `PlatformChallenge` with the coins and enemies (X/Y is their centre).
 Collecting every coin wins; touching an enemy sends the player back to the
 start, and enemies walk a short way left and right. Player pictures carry their
-sprite sheet layout in the JSON; enemy and coin pictures carry their size.
+sprite sheet layout in the JSON, including deer, penguin, narwhal and Santa players;
+enemy and coin pictures carry their size.
 
 Clicker (`generators/clicker.mjs`) builds a plain-colour `GameEnvBackground`
 and the engine's `ClickerGame`, which draws the targets (still or bouncing),
@@ -112,6 +114,50 @@ the points panel and a shop card per power-up. Clicking a target scores; a
 card buys its power-up when there are enough points, and it can be bought
 again. Per-click power-ups add to every click; auto-click power-ups add points
 each second. Earned points count toward the goal even after they are spent.
+
+## Guided tutorial
+
+The first time a student opens the v2 workbench, a prompt asks whether they
+want a short tour. **Start tour** dims the page, outlines one area at a time
+and explains it in a small card (Next/Back/Skip, arrow keys, Escape to quit).
+**No thanks**, Skip, or finishing stores `declined`/`completed` under
+`localStorage` `ocs-gamebuilder-tutorial`, so the prompt is not shown again;
+the **Tutorial** header button replays the tour any time. Blocked storage just
+means the prompt appears again next visit.
+
+- `js/tutorial-steps.mjs` is the ordered content. Selectors are queried inside
+  the workbench root; `highlight` widens the outline to an ancestor (a whole
+  label or fieldset) and `needsBuilder` re-opens a hidden builder panel. A step
+  whose target is missing is skipped with a console warning.
+- `js/tutorial-model.mjs` holds the pure rules (sequence validation, progress,
+  the remembered answer, card placement) and `js/tutorial.mjs` the DOM.
+- **Gamification placeholders:** checkpoints between step groups have
+  `reward: null`, render an empty `[data-gamification-slot="<id>"]` box and
+  dispatch `ocs:gamebuilder-tutorial-checkpoint` on `window` with
+  `{ id, reward }`. A future XP/badge system can listen for that event and fill
+  the slot without changing the tour.
+
+- **Snake game checkpoints:** for now every checkpoint (`game: 'snake'`,
+  `goal: 3`) runs a snake game instead of the reward placeholder. Continue
+  stays locked until the snake eats 3 cookies; **Skip game** moves on without
+  playing and Skip tour still ends the tour. Arrow keys, WASD or the on-screen
+  arrows steer (arrow keys do not page the tour while it runs). A crash
+  restarts the snake but keeps the cookies already eaten.
+  - It is a GameEngine level built the GameBuilder way: `js/snake-level.mjs`
+    defines `GameLevelSnackBreak`, whose constructor lists `this.classes`
+    exactly like generated levels (a `GameEnvBackground` from the GameBuilder
+    catalog, then a `SnakeObject` game object). Engine classes are passed in,
+    so `tests/snake-level.test.mjs` runs it with fakes.
+  - `js/snake-game.mjs` loads the engine (`ENGINE_VERSION`, currently
+    `GameEnginev1.1`; change that one constant for a newer engine) and runs
+    the level with the engine's own `GameControl` inside the card. It skips
+    `GameCore`, so no pause menu, backend login or engine Escape handler is
+    installed (Escape belongs to the tour), and `destroy()` tears the level
+    down the way `Game.returnHome` does.
+  - Rules stay pure in `js/snake-model.mjs` (`tests/snake-model.test.mjs`).
+
+`tests/tutorial.test.mjs` checks that every step selector exists in this page
+or the GAME_RUNNER includes, so update the steps when that markup changes.
 
 ## Protecting workspace work
 

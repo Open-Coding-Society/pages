@@ -4,11 +4,11 @@ import test from 'node:test';
 
 const root = new URL('../', import.meta.url);
 const read = filename => fs.readFileSync(new URL(filename, root), 'utf8');
-const directory = '_posts/capstone/Jarvis3000/';
+const directory = '_projects/systems/capstone/posts/Jarvis3000/';
 const pages = fs.readdirSync(new URL(directory, root)).map(file => read(directory + file));
 
 test('Jarvis navigation puts Progress and Future Plans after Research 4 and resolves every route', () => {
-    const navigation = read('_includes/jarvis-nav.html');
+    const navigation = read('_projects/systems/capstone/_includes/jarvis-nav.html');
     const routes = [...navigation.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
     assert.deepEqual(routes.slice(-3), [
         '/capstone/jarvis/research-4/', '/capstone/jarvis/progress/', '/capstone/jarvis/future-plans/'
@@ -25,7 +25,7 @@ test('new pages retain shared layout, active navigation, and footer', () => {
         assert.match(page, /^layout: post$/m);
         assert.ok(page.includes(`rp_active: ${slug}\n`));
         for (const include of ['jarvis-nav.html', 'jarvis-footer.html']) {
-            assert.ok(page.includes(`{% include ${include} %}`));
+            assert.ok(page.includes(`{% include projects/capstone/${include} %}`));
         }
 
     }

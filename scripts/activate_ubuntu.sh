@@ -51,7 +51,7 @@ fi
 # 1. APT Packages
 sudo apt update
 sudo apt install -y python3 python3-pip python-is-python3 python3-venv ruby-full build-essential \
-    zlib1g-dev jupyter-notebook sqlite3 lsof
+    zlib1g-dev libssl-dev pkg-config jupyter-notebook sqlite3 lsof
 
 # 2. Ruby Gems
 # A private top-level directory also protects gems created with a permissive umask.

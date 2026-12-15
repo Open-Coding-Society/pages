@@ -1,0 +1,669 @@
+// OCS Intelligence capstone page composition.
+// Markup is inline in the Intelligence posts under _projects/systems/capstone/posts/Intelligence/;
+// shared content lives in _projects/systems/capstone/data/ocs_intelligence_*.yml.
+//
+// Every page sits inside .ocs-intelligence-infograph, and _projects/systems/capstone/sass/infograph.scss
+// restyles descendants by class suffix (-title, -card, -status, -visual, -header, ...).
+// New parts here use other endings (-name, -body, -node, -rail, -seg) on purpose.
+// Colors come from the preference tokens only, so the page reads in every theme.
+
+.ocs-intelligence-infograph .ocs-intelligence-question {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.ocs-intelligence-infograph .ocs__team .ocs__text {
+  margin: 0.35rem 0 0;
+  text-align: center;
+}
+
+.ocs-intelligence-infograph .ocs__diagram-stack {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+.ocs-intelligence-infograph .ocs__diagram-block .ocs__diagram {
+  margin-bottom: 0;
+}
+
+.ocs-intelligence-infograph .ocs__diagram-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+@media (min-width: 900px) {
+  .ocs-intelligence-infograph .ocs__diagram-stack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.ocs-intelligence-infograph .ocs__diagram .mermaid,
+.ocs-intelligence-infograph .ocs__diagram .mermaid * {
+  box-sizing: content-box;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-figure {
+  margin: 0;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-bg);
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-figure figcaption {
+  margin-top: 0.55rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-figure a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ocs-intelligence-infograph .ocs__table-wrap {
+  margin-top: 1rem;
+}
+
+.ocs-intelligence-infograph .ocs__table td:first-child {
+  font-weight: 600;
+  min-width: 12rem;
+}
+
+.ocs-intelligence-infograph .ocs__table td:nth-child(2) {
+  white-space: nowrap;
+  width: 8rem;
+}
+
+// A table whose second column is prose, not a short value.
+.ocs-intelligence-infograph .ocs__table.ocs-intelligence-prose-table td:nth-child(2) {
+  white-space: normal;
+  width: auto;
+}
+
+// On a phone each row becomes a small block: the first cell as its heading, the second below it.
+@media (max-width: 640px) {
+  .ocs-intelligence-infograph .ocs-intelligence-prose-table thead {
+    display: none;
+  }
+
+  .ocs-intelligence-infograph .ocs-intelligence-prose-table,
+  .ocs-intelligence-infograph .ocs-intelligence-prose-table tbody,
+  .ocs-intelligence-infograph .ocs-intelligence-prose-table tr,
+  .ocs-intelligence-infograph .ocs-intelligence-prose-table td {
+    display: block;
+    width: auto;
+  }
+
+  .ocs-intelligence-infograph .ocs__table.ocs-intelligence-prose-table td:first-child {
+    min-width: 0;
+    padding-bottom: 0.2rem;
+  }
+
+  .ocs-intelligence-infograph .ocs-intelligence-prose-table tr {
+    border-bottom: 1px solid var(--ui-border);
+    padding: 0.35rem 0;
+  }
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-gpu-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.45rem;
+  width: 100%;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-gpu {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: center;
+  padding: 0.25rem;
+}
+
+// GPUs a worker holds: accent ring and tint; the label stays in the text color.
+.ocs-intelligence-infograph .ocs-intelligence-gpu--busy {
+  @include accent-tint(16%);
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-gpu--solo {
+  @include accent-tint(34%);
+  border-width: 2px;
+}
+
+.ocs-intelligence-infograph .ocs__card-grid + .ocs__stats {
+  margin-top: 1.75rem;
+}
+
+.ocs-intelligence-infograph .ocs__card-grid + .ocs__stats + .ocs__section-title {
+  margin-top: 1.75rem;
+}
+
+@media (max-width: 520px) {
+  .ocs-intelligence-infograph .ocs-intelligence-gpu-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-gift-kicker,
+.ocs-intelligence-infograph .ocs-intelligence-cost-line {
+  letter-spacing: 0.04em;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-gift-kicker {
+  margin: 0 0 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-cost-line {
+  margin: 1.25rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--pref-text-color);
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-gift .ocs__stats {
+  margin-top: 1.75rem;
+}
+
+// Pills here can carry a phrase (a rig's models, a phase's state), so they wrap on a phone
+// instead of pushing the card wider than the screen.
+.ocs-intelligence-infograph .ocs-intelligence-tech-stack .ocs__status-pill {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-stage-status {
+  display: inline-block;
+  margin-top: 1rem;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-stack-link {
+  display: block;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-stack-link:hover {
+  color: var(--pref-text-color);
+  @include accent-tint(10%);
+}
+
+// ---------------------------------------------------------------------------
+// Step rail: a numbered flow, grouped into stages (USB 1, USB 2, Ansible, ...).
+// One column on a phone, a connected row of stages on a wide screen.
+// ---------------------------------------------------------------------------
+
+.ocs-intelligence-infograph .ocs-intelligence-rail {
+  display: grid;
+  gap: 1.6rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 1000px) {
+  .ocs-intelligence-infograph .ocs-intelligence-rail--stages {
+    grid-template-columns: repeat(var(--rail-columns, 4), minmax(0, 1fr));
+    gap: 1.6rem;
+    align-items: stretch;
+  }
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-rail--three {
+  --rail-columns: 3;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-stage {
+  @include surface(14px, 1rem 1rem 1.1rem, var(--ui-border), var(--ui-bg));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+// The arrow between stages: down on a phone, right on a wide screen.
+.ocs-intelligence-infograph .ocs-intelligence-stage + .ocs-intelligence-stage::before {
+  content: "↓";
+  position: absolute;
+  top: -1.35rem;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--pref-accent-color);
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+@media (min-width: 1000px) {
+  .ocs-intelligence-infograph .ocs-intelligence-rail--stages .ocs-intelligence-stage + .ocs-intelligence-stage::before {
+    content: "→";
+    top: 2.4rem;
+    left: -1.35rem;
+    transform: none;
+  }
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-stage-kicker {
+  @include kicker(0.72rem);
+  color: var(--pref-accent-color);
+  margin: 0;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-stage-name {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-stage-where {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-steps {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: ocs-step;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-steps > li {
+  @include surface(10px, 0.55rem 0.65rem 0.55rem 2.35rem);
+  position: relative;
+  counter-increment: ocs-step;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-steps > li::before {
+  content: counter(ocs-step);
+  position: absolute;
+  top: 0.55rem;
+  left: 0.6rem;
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  border: 1px solid var(--pref-accent-color);
+  background: color-mix(in srgb, var(--pref-accent-color) 14%, var(--panel));
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-steps code,
+.ocs-intelligence-infograph .ocs-intelligence-stage-where code {
+  font-size: 0.8em;
+  overflow-wrap: anywhere;
+}
+
+// Phones: the card already pads the rail, so the stage and its steps pad less.
+@media (max-width: 520px) {
+  .ocs-intelligence-infograph .ocs-intelligence-stage {
+    padding: 0.75rem 0.6rem 0.8rem;
+  }
+
+  .ocs-intelligence-infograph .ocs-intelligence-steps > li {
+    padding: 0.5rem 0.5rem 0.5rem 2.1rem;
+  }
+
+  .ocs-intelligence-infograph .ocs-intelligence-steps > li::before {
+    left: 0.45rem;
+  }
+}
+
+// A step done by hand at the machine (plug, type, unplug).
+.ocs-intelligence-infograph .ocs-intelligence-steps > li.is-hands {
+  @include accent-tint(14%);
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-hint {
+  margin: 0.9rem 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-hint-swatch {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-right: 0.35rem;
+  vertical-align: -0.1rem;
+  border-radius: 3px;
+  border: 1px solid var(--pref-accent-color);
+  background: color-mix(in srgb, var(--pref-accent-color) 14%, var(--panel));
+}
+
+// ---------------------------------------------------------------------------
+// Minute timeline: one machine's setup, segments sized by --span (minutes).
+// ---------------------------------------------------------------------------
+
+.ocs-intelligence-infograph .ocs-intelligence-clock {
+  display: flex;
+  width: 100%;
+  margin: 1.25rem 0 0.4rem;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-seg {
+  flex: var(--span, 1) 1 0;
+  min-width: 0;
+  padding: 0.65rem 0.6rem;
+  background: var(--ui-bg);
+  border-right: 1px solid var(--ui-border);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-seg:last-child {
+  border-right: 0;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-seg--cable {
+  background: color-mix(in srgb, var(--pref-accent-color) 18%, var(--panel));
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-seg--switch {
+  background: color-mix(in srgb, var(--pref-accent-color) 34%, var(--panel));
+  font-weight: 700;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-seg--wifi {
+  background: color-mix(in srgb, var(--pref-accent-color) 6%, var(--panel));
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-seg strong {
+  display: block;
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+@media (max-width: 700px) {
+  .ocs-intelligence-infograph .ocs-intelligence-clock {
+    flex-direction: column;
+  }
+
+  .ocs-intelligence-infograph .ocs-intelligence-seg {
+    border-right: 0;
+    border-bottom: 1px solid var(--ui-border);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Fleet board: one tile per Post-it number.
+// ---------------------------------------------------------------------------
+
+.ocs-intelligence-infograph .ocs-intelligence-fleet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.1rem, 1fr));
+  gap: 0.45rem;
+  margin: 1.25rem 0 0.9rem;
+  padding: 0;
+  list-style: none;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-node {
+  @include surface(10px, 0.45rem 0.3rem);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 0.1rem;
+  min-height: 3.6rem;
+  text-align: center;
+  font-size: 0.66rem;
+  line-height: 1.15;
+  color: var(--text-muted);
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-node b {
+  font-size: 1.05rem;
+  color: var(--pref-text-color);
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-node--ready {
+  @include accent-tint(14%);
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-node--cache {
+  @include accent-tint(34%);
+  border-width: 2px;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-node--master {
+  @include accent-tint(34%);
+  border-style: double;
+  border-width: 4px;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-node--spare {
+  @include accent-tint(14%);
+  border-style: dashed;
+  border-width: 2px;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-node--out {
+  background: var(--ui-bg);
+  border-style: dotted;
+  opacity: 0.7;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-legend .ocs-intelligence-node {
+  width: 1.2rem;
+  min-height: 1.2rem;
+  padding: 0;
+}
+
+// ---------------------------------------------------------------------------
+// Diagrams drawn as inline SVG. Shapes and text take the theme's colors.
+// ---------------------------------------------------------------------------
+
+.ocs-intelligence-infograph .ocs-intelligence-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 1rem;
+  font-family: inherit;
+  color: var(--pref-text-color);
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-svg .svg-box {
+  fill: var(--ui-bg);
+  stroke: var(--ui-border);
+  stroke-width: 1.5;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-svg .svg-box--accent {
+  fill: color-mix(in srgb, var(--pref-accent-color) 14%, var(--panel));
+  stroke: var(--pref-accent-color);
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-svg .svg-box--planned {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-dasharray: 6 5;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-svg .svg-zone {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-svg .svg-line {
+  fill: none;
+  stroke: var(--pref-accent-color);
+  stroke-width: 2;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-svg .svg-line--soft {
+  stroke: var(--text-muted);
+  stroke-dasharray: 5 5;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-svg .svg-arrowhead {
+  fill: var(--pref-accent-color);
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-svg .svg-arrowhead--soft {
+  fill: var(--text-muted);
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-svg .svg-icon {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 2;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-svg .svg-icon-fill {
+  fill: var(--text-muted);
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-svg text {
+  fill: currentColor;
+  font-size: 13px;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-svg .svg-strong {
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-svg .svg-big {
+  font-weight: 800;
+  font-size: 20px;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-svg .svg-muted {
+  fill: var(--text-muted);
+  font-size: 12px;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-svg .svg-kicker {
+  fill: var(--pref-accent-color);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+// A wide diagram scrolls sideways on a phone instead of shrinking its text away.
+.ocs-intelligence-infograph .ocs-intelligence-scroll {
+  overflow-x: auto;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-scroll .ocs-intelligence-svg {
+  min-width: 680px;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-scroll-hint {
+  display: none;
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 760px) {
+  .ocs-intelligence-infograph .ocs-intelligence-scroll-hint {
+    display: block;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Dated change log ("since November 17").
+// ---------------------------------------------------------------------------
+
+.ocs-intelligence-infograph .ocs-intelligence-log {
+  display: grid;
+  gap: 0.85rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-log > li {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: start;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-log-date {
+  @include kicker(0.75rem, 0.05em);
+  @include accent-tint(14%);
+  border: 1px solid var(--pref-accent-color);
+  border-radius: 999px;
+  padding: 0.3rem 0.5rem;
+  text-align: center;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-log-body {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.ocs-intelligence-infograph .ocs-intelligence-log-body strong {
+  display: block;
+}
+
+@media (max-width: 520px) {
+  .ocs-intelligence-infograph .ocs-intelligence-log > li {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+
+  .ocs-intelligence-infograph .ocs-intelligence-log-date {
+    justify-self: start;
+  }
+}

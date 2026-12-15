@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   apiErrorText, cardEnding, chooseRoomId, currentEnrollment, enrollmentLabel, hasUnknownMember, memberRows,
   normalizeCardNumber, periodChoices, periodLabel, periodsForRoom, roomMembers,
-} from "../assets/js/capstone/presence-room-model.js";
+} from "../_projects/systems/capstone/js/presence-room-model.js";
 
 const rooms = [{ id: 3 }, { id: 7 }];
 

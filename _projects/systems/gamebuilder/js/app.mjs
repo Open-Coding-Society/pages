@@ -38,6 +38,8 @@ import { createWorkspacePersistence } from './workspace-persistence.mjs';
 import { createActionFeedback } from './action-feedback.mjs';
 import { importLevelCode } from './code-importer.mjs';
 import { styleRunnerIcons } from './runner-icons.mjs';
+import { createGameBuilderTutorial } from './tutorial.mjs';
+import { TUTORIAL_SEQUENCE } from './tutorial-steps.mjs';
 
 const root = document.querySelector('[data-gamebuilder-workbench]');
 if (!root) {
@@ -278,6 +280,25 @@ collapseButton.addEventListener('click', () => {
   builderPanel.hidden = expanded;
   workspace.classList.toggle('is-builder-collapsed', expanded);
 });
+
+function readLocalStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+// The tour only highlights existing markup, so it works even if setup below fails.
+const tutorial = createGameBuilderTutorial({
+  root,
+  sequence: TUTORIAL_SEQUENCE,
+  storage: readLocalStorage(),
+  showBuilder: () => {
+    if (collapseButton.getAttribute('aria-expanded') === 'false') collapseButton.click();
+  }
+});
+root.querySelector('[data-action="start-tutorial"]').addEventListener('click', () => tutorial.start());
 
 try {
   const [backgroundManifest, spriteManifest, templateList, runner] = await Promise.all([
@@ -749,3 +770,4 @@ try {
   console.error('GameBuilder workbench initialization failed:', error);
   setStatus(error.message || 'GameBuilder could not initialize.', 'error');
 }
+tutorial.offer();

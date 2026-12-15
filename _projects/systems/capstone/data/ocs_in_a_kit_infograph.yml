@@ -1,0 +1,40 @@
+# OCS-in-a-Kit Capstone Infographic
+Title: "OCS-in-a-Kit"
+Year: "2026-2027"
+
+Team:
+  - "Shayan"
+  - "Dhyan"
+  - "Darshan"
+  - "Jim"
+
+Topics:
+  - title: "OCS-in-a-Kit"
+    image: "OCS-Kit-Capstone.png"
+    link: "/capstone/ocs-in-a-kit/"
+    alt: "OCS-in-a-Kit, an installable version of the Open Coding Society classroom platform"
+    courseCode: "CSA"
+    subtitle: "One script installs a classroom platform any school can run"
+    description: "Open Coding Society built a full classroom platform with lessons, a code runner, grading, chat, and hall passes, but it was wired to one school. OCS-in-a-Kit turns it into a product any school or organization can install and run on its own, with no coding required."
+    keyPoints:
+      - "Three proposed products: Website (static website), Business (organizational applications), and Education (instructional platform)"
+      - "Website needs no login, Flask, Spring, or database; application features begin with Business"
+      - "Business uses Flask and may add Spring; Education uses Flask and Spring"
+      - "Pages changes will trigger asynchronous construction and update commits for affected derivatives"
+      - "A proposed setup flow personalizes branding, domain, and SEO settings for each organization"
+    tech:
+      - "Jekyll (website frontend)"
+      - "Python Flask (backend: logins, AI chat, code runner)"
+      - "Java Spring (backend: people, assignments, calendar, hall pass)"
+      - "Docker"
+      - "GitHub Actions"
+    impact:
+      - "Lets any school run its own copy of the OCS classroom tools"
+      - "Gives businesses a ready made site for members, chat, and calendars"
+      - "Aims to reduce hand copying while checking and reviewing organization-specific content"
+    status: "In Development"
+    team:
+      - "Shayan"
+      - "Dhyan"
+      - "Darshan"
+      - "Jim"

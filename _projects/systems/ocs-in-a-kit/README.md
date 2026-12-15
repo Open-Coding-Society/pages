@@ -1,0 +1,128 @@
+# OCS-in-a-Kit transfer runbook
+
+Use this runbook for the **technical workflow** of transferring content from
+Pages to the Website or Business derivative, then reviewing and processing the
+PR in that repository. Education is deferred.
+
+## Documentation map
+
+| Document | Purpose |
+| --- | --- |
+| [README](README.md) | Run a transfer and process the resulting derivative PR. |
+| [Architecture](docs/ARCHITECTURE.md) | Follow the high-level organization, source selection, and transfer steps. |
+| [Derivative construction](pages/derivative-construction.md) | Explore the detailed product boundaries, dependencies, verification, and proposed setup and SEO work behind the architecture. |
+| [Business consulting](pages/business-consulting.md) | Use the SVG overview for client conversations and its linked appendix for student process details. |
+
+The [architecture](https://pages.opencodingsociety.com/systems/ocs-in-a-kit/architecture/),
+[construction guide](https://pages.opencodingsociety.com/capstone/ocs-in-a-kit/construction/),
+and [business guide](https://pages.opencodingsociety.com/capstone/ocs-in-a-kit/business-path/)
+are also published on the site.
+
+## Derivative links
+
+| Derivative | Repository | Published trial | Transfer |
+| --- | --- | --- | --- |
+| Website | [Source](https://github.com/Open-Coding-Society/website) | [Website](https://open-coding-society.github.io/website/) | [Prepare Website transfer](https://github.com/Open-Coding-Society/pages/actions/workflows/website-transfer.yml) |
+| Business | [Source](https://github.com/Open-Coding-Society/business) | [Business](https://open-coding-society.github.io/business/) | [Prepare Business transfer](https://github.com/Open-Coding-Society/pages/actions/workflows/business-transfer.yml) |
+
+## Before a transfer
+
+1. Make and review changes in Pages. Commit and push the stable revision to a
+   Pages branch. The transfer uses that revision's source snapshot, not its
+   individual commit history.
+2. Ensure the intended transfer workflow exists on the Pages default branch.
+   The workflow also needs to be present in the selected branch.
+3. Confirm the GitHub App is installed on the intended target and its Pages
+   variable and secret are configured as described in the architecture.
+   Website needs Contents and Workflows write permissions; Business needs
+   Contents write. Each target must have `main` as its default branch.
+4. Review the intended derivative selection in
+   [`_projects/.makeprojects`](../../.makeprojects), shared files, and
+   derivative defaults. Website uses Flask without Spring; Business uses
+   Flask and Spring, with Courses disabled. Shared content and integrations
+   still need review.
+
+## Run a transfer in Pages
+
+1. Open the appropriate manual workflow:
+   - [Prepare Website transfer](https://github.com/Open-Coding-Society/pages/actions/workflows/website-transfer.yml)
+   - [Prepare Business transfer](https://github.com/Open-Coding-Society/pages/actions/workflows/business-transfer.yml)
+2. Select **Run workflow**, choose the stable Pages branch, then select
+   **Run workflow** again.
+3. Open the run and its summary. The workflow checks access to that target,
+   records the Pages revision and target `main` head, stages and syncs files,
+   then builds and checks the derivative.
+4. If the run succeeds with changes, follow its `pages-sync/` branch link to
+   the derivative repository. If it reports a no-op, there is no branch or PR
+   to process. If access, staging, build, or push fails, inspect the failed
+   step and correct the cause before trying again. An access check cannot
+   guarantee a later push will succeed.
+
+Transfers run only when manually requested, not on every Pages deployment.
+They do not create a PR or update the target's `main`.
+
+## Review and process the derivative PR
+
+1. In [Website](https://github.com/Open-Coding-Society/website) or
+   [Business](https://github.com/Open-Coding-Society/business), open the
+   `pages-sync/` branch from the run summary and choose **Compare & pull
+   request** against that repository's `main`.
+2. Review the PR's additions, modifications, and deletions. Incoming managed
+   files replace matching paths; files in the prior managed-file manifest that
+   are no longer supplied are removed. Check shared core files as well as
+   project files, configuration, backend dependencies, and site content.
+   Target-only files outside the manifest are not deleted, although an
+   incoming file at the same path will replace them.
+3. Review the PR checks and resolve problems before merging. For incorrect
+   Pages-supplied content, fix Pages and run a new transfer; review the new
+   branch rather than relying on a target-only edit that a later transfer
+   could replace.
+4. Merge the PR under the derivative repository's review and branch-protection
+   rules. Then check that repository's **Actions** and deployment status and
+   verify the resulting [Website](https://open-coding-society.github.io/website/)
+   or [Business](https://open-coding-society.github.io/business/) site. If
+   deployment did not run, inspect its workflow triggers and repository
+   Actions and Pages settings; run it manually only if that workflow supports
+   manual dispatch.
+
+Website's deployment workflow is supplied by Pages; Business's existing
+deployment workflow is maintained in Business and is not transferred. Merging
+a PR and deploying a site are separate from the Pages transfer.
+
+## Local preview and staging
+
+From the Pages root, `make website` or `make business` starts a Pages-based
+preview with the corresponding tagged projects. It also includes normal dev
+projects, so it is not an isolated derivative and does not update GitHub.
+`make stop` stops the server.
+
+To stage an isolated source trial without transferring it, select a **new**
+directory outside the Pages checkout whose parent already exists:
+
+```sh
+ruby _projects/systems/ocs-in-a-kit/scripts/derivative_stage.rb website /tmp/ocs-website-sources
+ruby _projects/systems/ocs-in-a-kit/scripts/derivative_stage.rb business /tmp/ocs-business-sources
+```
+
+The script refuses an existing destination. Build and review staged content,
+including Website's example About text and photos, before publication. For
+details of source selection and managed-file behavior, see the architecture.
+
+## Publishing the guides
+
+The kit project is not a default `:dev` project. A full build publishes its
+`pages/` guides and `_includes/` roadmap SVGs; use
+`make dev systems/ocs-in-a-kit` to include them locally. Fresh default dev
+builds do not publish the guides, and older generated copies may be stale.
+The project watcher still rebuilds registered projects when their files
+change. Restart watchers after the preview plugin's distribution path changes.
+
+## Tests
+
+```sh
+ruby _projects/systems/ocs-in-a-kit/tests/derivative_access_check_test.rb
+ruby _projects/systems/ocs-in-a-kit/tests/derivative_stage_test.rb
+ruby _projects/systems/ocs-in-a-kit/tests/derivative_sync_test.rb
+bundle exec ruby _projects/systems/ocs-in-a-kit/tests/derivative_preview_test.rb
+bundle exec ruby scripts/test_system_project_distribution.rb
+```

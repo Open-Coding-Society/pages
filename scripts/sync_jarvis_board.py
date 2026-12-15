@@ -12,7 +12,7 @@ import sys
 from urllib.request import Request, urlopen
 
 PROJECT_URL = 'https://github.com/users/Arnav210/projects/3'
-OUTPUT = Path(__file__).resolve().parents[1] / '_data/jarvis_board.json'
+OUTPUT = Path(__file__).resolve().parents[1] / '_projects/systems/capstone/data/jarvis_board.json'
 STAGES = {'backlog': 'backlog', 'ready': 'todo', 'to do': 'todo',
           'in progress': 'doing', 'in review': 'review', 'done': 'done'}
 

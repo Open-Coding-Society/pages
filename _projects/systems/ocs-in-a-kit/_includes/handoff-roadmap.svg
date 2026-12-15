@@ -1,0 +1,42 @@
+<svg class="ocs-kit-roadmap" xmlns="http://www.w3.org/2000/svg" width="1200" height="470" viewBox="0 0 1200 470" role="img" aria-labelledby="handoff-roadmap-title handoff-roadmap-description">
+  <title id="handoff-roadmap-title">A path to client independence</title>
+  <desc id="handoff-roadmap-description">Students and clients co-develop a solution, prepare it for production, and transfer operations to the client. Clients can seek maintenance help and compare service options. Returning student engagements and paid intern support offer potential help, subject to availability and agreement.</desc>
+  <rect class="ocs-kit-roadmap__surface" width="1200" height="470" rx="24"/>
+  <g font-family="Arial, sans-serif">
+    <text x="48" y="58" font-size="27" font-weight="700">CLIENT HANDOFF</text>
+    <text x="48" y="82" font-size="17">Build independence with a path back to help</text>
+    <path class="ocs-kit-roadmap__arrow" d="M253 221h10m-5-5 5 5-5 5 M481 221h10m-5-5 5 5-5 5 M709 221h10m-5-5 5 5-5 5 M937 221h10m-5-5 5 5-5 5"/>
+    <rect class="ocs-kit-roadmap__panel" x="36" y="116" width="216" height="248" rx="16"/>
+    <rect class="ocs-kit-roadmap__panel" x="264" y="116" width="216" height="248" rx="16"/>
+    <rect class="ocs-kit-roadmap__panel" x="492" y="116" width="216" height="248" rx="16"/>
+    <rect class="ocs-kit-roadmap__panel" x="720" y="116" width="216" height="248" rx="16"/>
+    <rect class="ocs-kit-roadmap__panel" x="948" y="116" width="216" height="248" rx="16"/>
+    <text x="52" y="151" font-size="17" font-weight="700">01 · BUILD</text>
+    <text x="52" y="189" font-size="22" font-weight="700">Co-develop</text>
+    <text x="52" y="229" font-size="18">Students and client</text>
+    <text x="52" y="255" font-size="18">build together.</text>
+    <text x="52" y="315" font-size="17" font-weight="700">Learn and create</text>
+    <text x="280" y="151" font-size="17" font-weight="700">02 · LAUNCH</text>
+    <text x="280" y="189" font-size="22" font-weight="700">Production</text>
+    <text x="280" y="229" font-size="18">Test, document,</text>
+    <text x="280" y="255" font-size="18">and hand off.</text>
+    <text x="280" y="315" font-size="17" font-weight="700">Ready to operate</text>
+    <text x="508" y="151" font-size="17" font-weight="700">03 · OWN</text>
+    <text x="508" y="189" font-size="22" font-weight="700">Operation</text>
+    <text x="508" y="229" font-size="18">Client manages</text>
+    <text x="508" y="255" font-size="18">content and services.</text>
+    <text x="508" y="315" font-size="17" font-weight="700">Client in control</text>
+    <text x="736" y="151" font-size="17" font-weight="700">04 · SUPPORT</text>
+    <text x="736" y="189" font-size="22" font-weight="700">Maintenance</text>
+    <text x="736" y="229" font-size="18">Seek help for fixes</text>
+    <text x="736" y="255" font-size="18">or new features.</text>
+    <text x="736" y="315" font-size="17" font-weight="700">Support options</text>
+    <text x="964" y="151" font-size="17" font-weight="700">05 · CHOOSE</text>
+    <text x="964" y="189" font-size="22" font-weight="700">Comparison</text>
+    <text x="964" y="229" font-size="18">Compare services</text>
+    <text x="964" y="255" font-size="18">and platforms.</text>
+    <text x="964" y="315" font-size="17" font-weight="700">Choose your path</text>
+    <text x="48" y="406" font-size="20" font-weight="700">Your system, your decisions, and a path to additional help.</text>
+    <text x="48" y="435" font-size="16">Returning student work and paid intern support depend on availability and agreed terms.</text>
+  </g>
+</svg>

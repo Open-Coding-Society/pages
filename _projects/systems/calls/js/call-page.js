@@ -1,7 +1,8 @@
 // /calls/: the page a group's, DM's or course's call happens on. It asks Spring for the room the
-// link names, shows the lobby, gets a join token (waiting, and asking again, while the safety
-// rules say a teacher has to be there first), then runs the call with the room's chat and people
-// beside it. A Flask-only site sends nothing. The page script imports config.js, rich-text.js and
+// link names, shows the lobby, gets a pass for Galène (waiting, and asking again, while the safety
+// rules say a teacher has to be there first or a teacher has paused you), then runs the call with
+// the room's chat and people beside it. When Spring sends you out to wait, the page goes back to the
+// lobby. A Flask-only site sends nothing. The page script imports config.js, rich-text.js and
 // Messages' conversation-embed.js with {{ site.baseurl }} and hands them in, so the modules here
 // only import each other.
 import { CallConfirm } from './call-confirm.js';
@@ -13,7 +14,7 @@ import { CallPeople } from './call-people.js';
 import { CallRoom } from './call-room.js';
 import { CallStage } from './call-stage.js';
 import { CallsApi, CallsApiError } from './calls-api.js';
-import { LiveKitScript } from './livekit-script.js';
+import { GaleneScript } from './galene-script.js';
 
 // How each way a call ends reads, and whether Rejoin makes sense after it.
 const ENDINGS = Object.freeze({
@@ -37,7 +38,7 @@ export class CallPage {
 
   constructor({
     root, strings, config, richText = null, embed = null, search = globalThis.location?.search ?? '',
-    navigator = globalThis.navigator, loadLiveKit = () => LiveKitScript.load(), fetch = null,
+    navigator = globalThis.navigator, loadGalene = null, MediaStream = globalThis.MediaStream, fetch = null,
     timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) },
   }) {
     this.root = root;
@@ -47,16 +48,19 @@ export class CallPage {
     this.richText = richText;
     this.embed = embed;
     this.search = search;
-    this.canShare = typeof navigator?.mediaDevices?.getDisplayMedia === 'function';
-    this.loadLiveKit = loadLiveKit;
+    this.devices = navigator?.mediaDevices ?? null;
+    this.canShare = typeof this.devices?.getDisplayMedia === 'function';
+    this.MediaStream = MediaStream;
     this.timers = timers;
     this.api = config.springEnabled === false ? null : new CallsApi({ javaURI: config.javaURI, fetchOptions: config.fetchOptions, fetch });
     this.baseurl = String(config.baseurl ?? '').replace(/\/+$/, '');
+    this.loadGalene = loadGalene ?? (() => GaleneScript.load(this.baseurl));
     this.state = 'loading';
     this.notices = new Map(); // kind -> its callout
     this.retry = null;
     this.waits = 0; // numbers each watch on the room while waiting, so only the newest one acts
     this.joining = false;
+    this.connecting = null; // the call whose connection is on its way
     this.destroyed = false;
   }
 
@@ -69,7 +73,7 @@ export class CallPage {
     try {
       this.room = await this.api.open(this.context);
       if (this.destroyed) return undefined;
-      this.livekit = await this.loadLiveKit();
+      this.ServerConnection = await this.loadGalene();
     } catch (error) {
       if (!this.destroyed) this.refuse(error);
       return undefined;
@@ -78,17 +82,23 @@ export class CallPage {
     this.layout();
     await this.mountChat();
     if (this.destroyed) return undefined;
-    this.lobby = new CallLobby({
-      root: this.main,
-      strings: this.strings,
-      livekit: this.livekit,
-      purpose: CallModel.purposeView(this.room.purpose ?? this.context.purpose, this.strings),
-      onJoin: () => this.join(),
-    });
-    await this.lobby.start();
+    await this.openLobby();
     // A Join pressed while the devices were opening may already be on its way.
     if (!this.destroyed && this.state === 'loading') this.state = 'lobby';
     return undefined;
+  }
+
+  // The lobby asks for the camera and microphone; wants is what you had on in a call you were sent out of.
+  openLobby(wants = null) {
+    this.lobby = new CallLobby({
+      root: this.main,
+      strings: this.strings,
+      devices: this.devices,
+      purpose: CallModel.purposeView(this.room.purpose ?? this.context.purpose, this.strings),
+      wants,
+      onJoin: () => this.join(),
+    });
+    return this.lobby.start();
   }
 
   destroy() {
@@ -99,6 +109,7 @@ export class CallPage {
     this.lobby?.destroy();
     this.lobby = null;
     this.teardownCall();
+    this.connecting?.disconnect(); // a join still on its way
     this.call?.disconnect();
     this.chat?.destroy();
     this.chat = null;
@@ -162,7 +173,8 @@ export class CallPage {
   joinRefused(error) {
     const reason = error instanceof CallsApiError ? error.reason : null;
     if (CallModel.isWaiting(reason)) {
-      // The safety rules: a mentor or a minor waits until a teacher (or a second adult) is in.
+      // The safety rules: a mentor or a minor waits until a teacher (or a second adult) is in. Or a
+      // teacher paused you, and you wait until one resumes you.
       this.lobby.setStatus(CallModel.reasonText(reason, this.strings));
       // Nothing is in flight while waiting: the toggles and Join (which asks again now) stay usable.
       this.lobby.setBusy(false);
@@ -174,7 +186,7 @@ export class CallPage {
       this.refuse(error);
       return;
     }
-    // Spring or LiveKit can't be reached right now: say so and let Join try again.
+    // Spring or Galène can't be reached right now: say so and let Join try again.
     this.lobby.setStatus(CallModel.reasonText(reason ?? 'MEDIA_UNAVAILABLE', this.strings));
     this.lobby.setBusy(false);
     this.state = 'lobby';
@@ -182,24 +194,31 @@ export class CallPage {
 
   // Every refused token shows as a red 403 line in the browser's console, so while someone waits
   // the page looks at the room instead (a 200), and asks for a token again only when someone has
-  // come or gone, Spring can't say, or wait_looks_per_try looks have passed.
+  // come or gone, Spring can't say, or wait_looks_per_try looks have passed. While the room says a
+  // teacher paused you, only a Resume lets you in, so it looks more often and asks only once the
+  // room stops saying so.
   async waitForChange() {
     const wait = this.waits;
-    const before = await this.peopleInRoom();
+    const before = await this.lookAtRoom();
     if (this.destroyed || wait !== this.waits) return;
     let looks = 0;
+    const next = (room) => this.timers.set(look, (room?.paused ? this.strings.pause_retry_seconds : this.strings.wait_retry_seconds) * 1000);
     const look = async () => {
       this.retry = null;
-      const now = await this.peopleInRoom();
+      const now = await this.lookAtRoom();
       if (this.destroyed || wait !== this.waits) return;
+      if (now?.paused) {
+        this.retry = next(now);
+        return;
+      }
       looks += 1;
-      if (now === null || before === null || now !== before || looks >= this.strings.wait_looks_per_try) {
+      if (now === null || before === null || before.paused || now.count !== before.count || looks >= this.strings.wait_looks_per_try) {
         this.join();
         return;
       }
-      this.retry = this.timers.set(look, this.strings.wait_retry_seconds * 1000);
+      this.retry = next(now);
     };
-    this.retry = this.timers.set(look, this.strings.wait_retry_seconds * 1000);
+    this.retry = next(before);
   }
 
   // A join (pressed, or the watch's own) ends the watch before it.
@@ -209,9 +228,11 @@ export class CallPage {
     this.retry = null;
   }
 
-  async peopleInRoom() {
+  // How many are in the call, and whether a teacher paused you; null when Spring can't say.
+  async lookAtRoom() {
     try {
-      return (await this.api.get(this.room.id)).participantCount;
+      const room = await this.api.get(this.room.id);
+      return { count: room.participantCount, paused: room.paused === true };
     } catch {
       return null;
     }
@@ -221,15 +242,25 @@ export class CallPage {
     // The camera and microphone the lobby is still opening go with you, not after you.
     await this.lobby.ready;
     if (this.destroyed) return;
-    const call = new CallRoom({ livekit: this.livekit, audioSink: this.sink, onChange: (event) => this.changed(event) });
+    const call = new CallRoom({
+      ServerConnection: this.ServerConnection,
+      devices: this.devices,
+      MediaStream: this.MediaStream,
+      audioSink: this.sink,
+      onChange: (event) => this.changed(call, event),
+    });
+    this.connecting = call;
     try {
-      await call.connect(token.url, token.token, this.lobby.tracks());
+      await call.connect(token.url, token.group, token.token, this.lobby.tracks());
     } catch (error) {
+      if (this.destroyed) return; // the page let go of the join
       console.warn('Calls: could not connect to the call', error);
       this.lobby.setStatus(this.t.unavailable);
       this.lobby.setBusy(false);
       this.state = 'lobby';
       return;
+    } finally {
+      this.connecting = null;
     }
     this.call = call;
     if (this.destroyed) {
@@ -258,28 +289,53 @@ export class CallPage {
     });
     this.aside.insertBefore(this.people.card, this.aside.firstChild);
     this.state = 'ready';
+    // Spring may have sent you out while the page was still putting the call up.
+    if (call.ended) {
+      this.callEnded(call.ending);
+      return;
+    }
     this.redraw();
   }
 
-  changed(event) {
-    if (this.destroyed) return;
+  // A call's events; one that ends while still connecting is enter()'s to handle.
+  changed(call, event) {
+    if (this.destroyed || (call !== this.call && call !== this.connecting)) return;
     if (event.type === 'disconnected') {
-      this.ended(event.reason);
+      if (call === this.call) this.callEnded(event);
       return;
     }
-    if (event.type === 'paused') this.notice('paused', CallDom.callout(this.t.paused_notice));
-    if (event.type === 'resumed') this.notice('paused', null);
     if (event.type === 'device') this.notice('error', CallDom.callout(this.t.device_failed));
     this.redraw();
+  }
+
+  // Sent out to wait (a teacher's pause, or the safety rules) goes back to the lobby; anything else ends the call here.
+  callEnded({ reason, why = null }) {
+    if (reason === 'waiting') {
+      this.backToLobby(why);
+      return;
+    }
+    this.ended(reason);
+  }
+
+  // The lobby again, with your camera and microphone as you had them, saying why and waiting to go back in.
+  backToLobby(why) {
+    const had = this.call.sending();
+    this.teardownCall();
+    this.call = null;
+    this.notice('audio', null);
+    this.notice('error', null);
+    this.openLobby(had);
+    this.lobby.setStatus(CallModel.reasonText(why, this.strings));
+    this.state = 'waiting';
+    this.waitForChange();
   }
 
   redraw() {
     if (!this.stage || !this.call) return;
     const snapshot = this.call.snapshot();
     const self = snapshot.people.find((person) => person.isSelf);
-    this.controls.render({
-      count: snapshot.people.length, micOn: self.micOn, cameraOn: self.cameraOn, sharing: Boolean(self.screen), paused: snapshot.paused,
-    });
+    if (!self) return;
+    this.controls.render({ count: snapshot.people.length, micOn: self.micOn, cameraOn: self.cameraOn, sharing: Boolean(self.screen) });
     this.stage.render(snapshot);
     this.people.render(snapshot);
     if (snapshot.audioBlocked && !this.notices.has('audio')) this.notice('audio', this.soundNotice());
@@ -393,7 +449,7 @@ export class CallPage {
     return row;
   }
 
-  // One callout per kind of notice ('paused', 'audio', 'error'); null takes it away.
+  // One callout per kind of notice ('audio', 'error'); null takes it away.
   notice(kind, callout) {
     this.notices.get(kind)?.remove();
     this.notices.delete(kind);

@@ -10,15 +10,40 @@ date: 2026-12-01
 
 Lesson Building is the next step after Wayfinding and tool setup. You write a lesson as a Jupyter notebook, and the site turns its marked cells into runners: code that runs on the page, an MCQ, a reflection box or a game. A lesson built this way can be graded by the AI grader, because students turn in their runners or a link that it can read.
 
-Start from a template. Each one is a short working lesson, so you can see every part run before you replace it with your own topic.
+The fastest way to start is the form. Fill in your lesson and it writes the notebook for you: front matter, runner markers, weighted hack headings and every part below. Each example asks students to predict before they run, popcorn hacks come in Beginner, Intermediate and Advanced, and checks beside the form catch what would break the page or the AI grader before you download.
+
+<div class="ocs__callout">
+  <p><strong>New lesson form.</strong> Pick Java, Python or JavaScript, fill in the parts, and download a notebook that is ready for your lesson folder. Open the sample, a predict-first Anatomy of a Class, to see a finished one.</p>
+  <div class="ocs__links">
+    <a class="ocs__btn pill accent fill" href="{{ site.baseurl }}/lesson-builder/new/">Build a lesson</a>
+  </div>
+</div>
+
+Or start from a notebook. The sections starter has every part of a lesson with a one-line prompt and nothing to delete. The other two are short working lessons, so you can see every part run before you replace it with your own topic.
 
 <div class="ocs__grid ocs__grid--standard cols-3">
+  <div class="ocs__grid-cell">
+    <h3>Sections starter</h3>
+    <p>Every section in order, from the opening question to the references, with a working runner in each place. Fill in each ✏️ line from top to bottom. JavaScript, for CSSE.</p>
+    <div class="ocs__links">
+      <a class="ocs__btn pill accent fill" href="{{ site.baseurl }}/lesson-builder/templates/sections/">Preview</a>
+      <a class="ocs__btn pill" href="https://github.com/{{ site.github_username }}/{{ site.github_repo }}/blob/main/_projects/lessons/lesson-builder/notebooks/2026-12-11-template-lesson-sections.ipynb">Notebook</a>
+    </div>
+  </div>
   <div class="ocs__grid-cell">
     <h3>JavaScript lesson</h3>
     <p>Code runners, a popcorn hack, an MCQ, a homework hack with PASS checks, and a reflection. Turned in as one Gist. Use it for Teaching JavaScript, or switch the cells to Python or Java.</p>
     <div class="ocs__links">
       <a class="ocs__btn pill accent fill" href="{{ site.baseurl }}/lesson-builder/templates/javascript/">Preview</a>
       <a class="ocs__btn pill" href="https://github.com/{{ site.github_username }}/{{ site.github_repo }}/blob/main/_projects/lessons/lesson-builder/notebooks/2026-12-01-template-javascript-lesson.ipynb">Notebook</a>
+    </div>
+  </div>
+  <div class="ocs__grid-cell">
+    <h3>Frontend lesson</h3>
+    <p>HTML runners built from <code>ocs__</code> classes instead of CSS: the same classes the UI Builder uses. Turned in as one Gist. Use it for About pages, layouts and OCS Sass.</p>
+    <div class="ocs__links">
+      <a class="ocs__btn pill accent fill" href="{{ site.baseurl }}/lesson-builder/templates/frontend/">Preview</a>
+      <a class="ocs__btn pill" href="https://github.com/{{ site.github_username }}/{{ site.github_repo }}/blob/main/_projects/lessons/lesson-builder/notebooks/2026-12-01-template-frontend-lesson.ipynb">Notebook</a>
     </div>
   </div>
 </div>
@@ -32,7 +57,7 @@ Start from a template. Each one is a short working lesson, so you can see every 
 
 ## The parts of a lesson
 
-Every template follows the layout of the site's current lessons, such as [1.09 Method Signatures]({{ site.baseurl }}/csa/unit_01/1_9):
+Every template follows the layout of the site's current lessons, such as [1.09 Method Signatures]({{ site.baseurl }}/csa/unit_01/1_9). The sections starter also opens with an **Opening Question**, a reflection runner students answer in the first five minutes, and puts the Lesson Plan before the Reference Guide.
 
 1. **Reference Guide**: the words and syntax, one example each.
 2. **Lesson Plan**: one learning objective, its success criteria, and a five-minute tech talk.
@@ -108,13 +133,23 @@ A lesson becomes an assignment when its front matter has `assignment: true`. Mer
 
 `assignment_submission_type` decides what students turn in:
 
-- **`code`**: students click **➕ Add to submission** on the runners they want graded (code, HTML, MCQ and reflection runners), then **Submit Code**. The runners are saved as one Gist, and the AI grader reads the Gist. The JavaScript template uses this.
+- **`code`**: students click **➕ Add to submission** on the runners they want graded (code, HTML, MCQ and reflection runners), then **Submit Code**. The runners are saved as one Gist, and the AI grader reads the Gist. The JavaScript and frontend templates use this.
 - **`link`**: students paste a link. The AI grader only reads a **GitHub file link** (`https://github.com/you/repo/blob/main/file.js`) or a **GitHub issue link**. A github.io page link is not graded, so everything graded goes in that one file. An issue link is a good way to grade planning work: students write their plan as an issue and submit its link.
 
 The grader also reads the lesson page itself:
 
 - **Weighted hacks.** A heading worded `Hack #1 (Weight: 20%)` gives that hack its weight, and the grader scores it against the instructions right under the heading (the first 600 characters). It needs at least two weighted hacks. Keep the headings the templates use, and keep each set of instructions short and checkable.
 - **The rubric.** The backend writes each assignment's rubric from the lesson page. Until it has one, the grader uses a default rubric and regrades later. A clear objective, grading plan and hack instructions make a better rubric.
+
+## Styling: OCS Sass elements, not page CSS
+
+Plain CSS styles one page: its colors and sizes are written into that page. OCS Sass styles a type of thing once for the whole site, such as a card, a grid or a button, and every page reuses it by class name. The `ocs__` classes read the reader's saved theme, so a page built from them still reads well under Midnight or Light. Colors written into a page stay the same, and can become unreadable.
+
+- **Compose existing elements.** `ocs__card`, `ocs__grid`, `ocs__links`, `ocs__btn`, `ocs__table`, `ocs__callout`.
+- **No styles in a lesson.** No `<style>` block, no `style="..."` attribute, no colors written as `#hex`, `rgb()`, `white` or `black`, and no new class names. The only CSS in the frontend template is the "before" code that students rewrite.
+- **New Sass goes in a shared element.** When no class does the job, add or extend an element under `_sass/open-coding/elements/`, built from the mixins in `_sass/open-coding/mixins/` and named by type (a `grid`, not a `grades-grid`), so any page can use it. That is its own PR, never part of a lesson.
+
+Learn the classes in the [SASS Reference]({{ site.baseurl }}/navigation/sass/) and the lesson [Designing SASS Utilities and Runners like Tailwind]({{ site.baseurl }}/csa/unit_03/sass-utilities-runners). The [UI Builder]({{ site.baseurl }}/ui-builder/) builds whole pages from these classes.
 
 ## Before you open a PR
 

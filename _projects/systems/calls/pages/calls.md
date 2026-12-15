@@ -12,9 +12,10 @@ Messages' Call link opens it (CallLink in js/call-link.js). Everything on the pa
 grammar, built by js/call-page.js; this system has no stylesheet. Its words are data/calls.yml,
 handed to the page as JSON.
 
-Calls need Spring (its calls.enabled=true and a LiveKit server), so the page only loads its
+Calls need Spring (its calls.enabled=true and a Galène server), so the page only loads its
 scripts when this site runs Spring and _config.yml's calls.enabled is true. Otherwise it says
-calls are off and sends nothing. See README.md in this system.
+calls are off and sends nothing. Galène's client (assets/js/vendor/galene-protocol.js) loads only
+once someone opens a room here. See README.md in this system.
 {%- endcomment -%}
 {%- assign calls_strings = site.data.projects.calls.calls -%}
 <div class="ocs__container ocs__container--fill" id="callPage">
