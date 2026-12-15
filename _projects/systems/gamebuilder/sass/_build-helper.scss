@@ -119,3 +119,44 @@
   color: var(--text-muted);
   font-size: 0.75rem;
 }
+
+// Animated diagram under an answer (`js/helper-visuals.mjs`). The canvas,
+// player, path and caption reuse the tour's diagram classes in `_tutorial.scss`;
+// these are the parts only the helper draws.
+.ocs__gamebuilder-helper-visual {
+  margin: 0.6rem 0 0;
+}
+
+.ocs__gamebuilder-helper-diagram-strong {
+  font-weight: 700;
+}
+
+.ocs__gamebuilder-helper-diagram-npc {
+  fill: var(--pref-accent-color);
+}
+
+.ocs__gamebuilder-helper-diagram-box,
+.ocs__gamebuilder-helper-diagram-bubble {
+  fill: var(--panel);
+  stroke: var(--ui-border);
+  stroke-width: 1.5;
+}
+
+.ocs__gamebuilder-helper-diagram-bubble {
+  stroke: var(--pref-accent-color);
+}
+
+.ocs__gamebuilder-helper-diagram-box-active {
+  fill: color-mix(in srgb, var(--pref-accent-color) 22%, transparent);
+  stroke: var(--pref-accent-color);
+  stroke-width: 2;
+}
+
+.ocs__gamebuilder-helper-diagram-arrow {
+  stroke: var(--text-muted);
+  stroke-width: 2;
+}
+
+.ocs__gamebuilder-helper-diagram-arrowhead {
+  fill: var(--text-muted);
+}
