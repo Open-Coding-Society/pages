@@ -1,0 +1,24 @@
+# What scripts/toolchain_demo.sh hides for each Toolchain Trail station, so a
+# station fails the way it does for a brand-new student. Nothing is uninstalled.
+#
+# One item per line:  <station-id> <kind> <value>
+#   folder   a folder under your home that is moved aside (must match the
+#            backend's toolchain.project-folder for Terminal Town Gate)
+#   command  a command that is shadowed by a stub that says "command not found"
+#   git      a global git setting that is saved, then unset
+#
+# A command listed under two stations stays hidden until both are restored.
+# Python and pip are not listed: the agent checks them with the Python it runs
+# on, so they pass on any computer that can run the agent.
+# GitHub Gateway Arch is not listed: it fails on its own while the pages clone
+# is hidden, and passes once a fresh clone from GitHub is made.
+
+terminal-town-gate     folder   opencs/pages
+compiler-canyon-forge  command  ruby
+compiler-canyon-forge  command  bundle
+compiler-canyon-forge  command  gem
+editor-isle-tower      command  code
+editor-isle-tower      command  cursor
+git-village-hall       git      user.name
+git-village-hall       git      user.email
+build-bridge           command  bundle
