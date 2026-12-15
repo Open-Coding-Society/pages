@@ -12,6 +12,11 @@ author: Aryan Malik
 
 This post covers the bugs I found and fixed while building the Wheel of Fortune minigame for Level 5 of the Mansion Game, plus two bugs that are still open.
 
+The code lives in `_projects/games/mansionGame/levels/`:
+
+- `WheelOfFortune.js` holds the minigame itself: `startGame()`, `spinWheel()`, `guessConsonant()`, `buyVowel()`, `solvePhrase()`, `render()` and `close()`.
+- `mansionLevel5.js` is the level that opens the wheel from the Wheel Table and handles the win: `winLevel()` and `spawnFinishDoor()`.
+
 ---
 
 ## Fixed Bugs
@@ -32,7 +37,7 @@ startGame() {
 
 ### Bug 2: Double-Clicking Continue Spawned Multiple Doors
 
-Clicking Continue more than once in the win dialogue spawned multiple Level 6 door NPCs stacked in the same spot. Each door registered its own keypress listener, so pressing E fired the level transition multiple times and crashed the game.
+At the time, clicking Continue more than once in the win dialogue spawned multiple finish door NPCs stacked in the same spot. Each door registered its own keypress listener, so pressing E fired the level transition multiple times and crashed the game.
 
 `spawnFinishDoor()` had no guard, it just created a new NPC every single call. A simple check at the top stopped that.
 
@@ -43,6 +48,8 @@ spawnFinishDoor() {
   this.gameEnv.gameObjects.push(this.finishDoor);
 }
 ```
+
+**Current behavior:** `winLevel()` no longer builds a door. The Continue button closes the dialogue and sends you straight back to the main mansion level through `transitionToLevel()`. `spawnFinishDoor()` and its guard are still in `mansionLevel5.js`, but nothing calls them now. If you bring the door back, keep the guard.
 
 ---
 
@@ -90,9 +97,11 @@ winLevel() {
 
 ### Bug 6: Game Can Become Unwinnable
 
-If all consonants are revealed and you land on Bankrupt, you are stuck. Spinning does nothing since no consonants remain, and vowels cost $250 you no longer have. There is no way out.
+If all consonants are revealed and you land on Bankrupt, you are stuck. Spinning does nothing since no consonants remain, and vowels cost $200 (`vowelCost`) you no longer have, because Bankrupt sets your coins to 0. There is no way out unless you bought a Bankrupt Shield from the shop first.
 
 **To reproduce:** guess every consonant, land on Bankrupt, then try to buy a vowel or spin. Neither works.
+
+**Status:** still open in `WheelOfFortune.js`. `buyVowel()` has no free vowel path yet. Its error message also still says $250 even though `vowelCost` is 200, so the text and the number should be fixed together.
 
 **Planned fix:** In `buyVowel()`, check if any consonants are left. If there are none and you cannot afford a vowel, give it for free.
 
@@ -114,11 +123,11 @@ if (this.coins < this.vowelCost) {
 
 ---
 
-### Bug 7: Guess Button Briefly Accepts Input After Bankrupt
+### Bug 7: Guess Button Stays Enabled After Solving
 
-When Bankrupt lands, there is a short window before the UI updates where the Guess button still looks active. A fast click during that window lets a consonant guess go through with no spin on record.
+I first thought the Guess button stayed active for a moment after landing on Bankrupt. Rereading the code shows that cannot happen: `spinWheel()` sets `currentSpinValue` to `null` and calls `render()` in the same step, and `guessConsonant()` returns early when there is no spin. What is still open is the 900ms after a correct solve. `solved` is already true, but `render()` only looks at the spin value, so the Guess button can still be enabled and a leftover spin can still be used before the overlay closes.
 
-**To reproduce:** land on Bankrupt and click the Guess button as fast as possible before the message renders.
+**To reproduce:** spin a dollar value, then solve the phrase without guessing, and click Guess before the overlay closes.
 
 **Planned fix:** The render logic should also check `this.solved` before enabling the button, not just the spin value.
 

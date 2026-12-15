@@ -230,7 +230,7 @@ for (const [name, width] of SIZES) {
     click('Leak test data into training: OFF');
     while (level.degree < level.maxDegree) click('+');
     assert.ok(level.errors.test < 0.01, 'the leaked test error looks perfect');
-    click('Night of the museum: new data ▶');
+    click('Check brand-new data ▶');
     assert.match(level.message(), /^Leaked!/);
     assertButtonsFit();
 
