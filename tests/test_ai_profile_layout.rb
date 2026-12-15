@@ -12,7 +12,7 @@ class ProfileSourceInclude < Liquid::Tag
     name = markup.strip
     @filename = case name
                 when 'projects/profile/profile-gist-connection.html', 'projects/profile/profile-ai-connections.html',
-                     'projects/profile/profile-ocs-ai.html'
+                     'projects/profile/profile-ocs-ai.html', 'projects/profile/profile-login-locks.html'
                   File.join(DIRECTORY, name.delete_prefix('projects/profile/'))
                 when 'projects/onboarding/profile-evidence.html'
                   File.expand_path('../_projects/systems/onboarding/_includes/profile-evidence.html', __dir__)
@@ -63,6 +63,19 @@ class AiProfileLayoutTest < Minitest::Test
     refute_includes html, 'initAiConnections'
     refute_includes html, 'gist-connection'
     assert_includes html, 'profileSettingsForm'
+  end
+
+  def test_spring_profile_has_a_hidden_locked_accounts_card_built_from_ocs_grammar
+    html = render_profile(true)
+    document = Nokogiri::HTML.fragment(html)
+    card = document.at_css('section#login-locks.ocs__card')
+    assert card
+    assert card.key?('hidden'), 'shown only when Spring lists the locks, which it does for staff'
+    assert card.at_css('table.ocs__table tbody[data-locks-list]')
+    assert card.at_css('button.ocs__btn[data-locks-refresh]')
+    assert_empty document.css('#login-locks style, #login-locks [style]')
+    assert_includes html, '/preview/assets/js/projects/profile/profile-login-locks.js'
+    refute_includes render_profile(false), 'id="login-locks"'
   end
 
   def test_missing_spring_setting_keeps_education_defaults
