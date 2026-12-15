@@ -22,6 +22,10 @@ How a merged Spring or Flask change gets to production on cockpit: what to check
 **Who this is for.** Whoever deploys the next Spring or Flask change. It contains no credentials: every step that needs one reads it from the `.env` files or the running containers on cockpit. Never paste a password into a command, a chat, or this page.
 </div>
 
+<div class="info-box success" markdown="1">
+**Upgrades now run from a button.** Since 2026-12-15, use **App upgrades** in the cockpit web console: it does everything on this page automatically, swaps the apps in with no downtime, and rolls back on any failed check. See [Cockpit App Upgrades](/documentation/app-upgrades). Use this runbook when the tool stops for a decision that has to be made by hand, or when the tool is unavailable.
+</div>
+
 **Contents**
 
 1. [The short version](#the-short-version)
@@ -193,7 +197,7 @@ What to look for:
 | A new required setting checked at startup | Flask refuses to start in production without a real `SECRET_KEY`, for example |
 | New dependencies (`pom.xml`, `requirements.txt`) | The build downloads them; a major version can change behaviour |
 | Access rules (`permissions.json`, `SecurityConfig`) | Can refuse requests that worked yesterday; measure before and after (see [Verify](#verify)) |
-| Host changes (an nginx block, a new port) | Not deployed by `docker compose`; do them by hand afterwards |
+| Host changes (an nginx block, a new port) | Not deployed by `docker compose`; do them by hand afterwards. Proxy to `http://ocs_spring`, `http://ocs_spring_chat` or `http://ocs_flask`, not to a port, so the site stays up during [App upgrades](/documentation/app-upgrades) swaps |
 
 ## Run the upgrade
 
@@ -503,6 +507,8 @@ Add a row every time: date, commits, what changed in the schema, and the result.
 | 2026-11-28 | Spring | `d3ed75ed` (pinned) → `dfb88a2b`: `person.capstone_mentoring`, `message_reaction`, call tables (calls off); upstream now carries the sign-up fix | 0 people lost roles, 6 admins, 283 persons; about 40 s down; swap kept the server responsive |
 | 2026-11-28 | Flask | `b828f05` → `4a32dbc`: Event Service tables (`events`, `event_participants`, `event_files`) | Created 3 tables; all 26 existing tables kept their rows (827 users) |
 | 2026-11-28 | Spring | Phone notifications turned on: `PUSH_VAPID_*` added to `.env`, `docker compose up -d` (no rebuild) | `.env` backed up first; about 40 s down |
+| 2026-12-15 | Spring | `e7b05667` → `0a6d57f4` (48 commits): `similarity_flag`, `similarity_scan`; bank, stocks, RPG, games, crypto and casino features removed. First run of [App upgrades](/documentation/app-upgrades) | 205 unit tests; 285 people, 6 admins, 0 lost roles; no downtime. Startup warns that assignments 214, 262 and 270 duplicate 260, 261 and 265 (270 holds 8 submissions) |
+| 2026-12-15 | Flask | `be513f7` → `8b8117c` (12 commits): `jarvis_events`, `jarvis_state` (`db_upgrade.py`, applied by App upgrades) | Created 2 tables; all 29 existing tables kept their rows; no downtime |
 
 </div>
 </div>
