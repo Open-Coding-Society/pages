@@ -277,7 +277,7 @@ export function createCreatorDashboard(options) {
       `${shown.incoming.length} submission${shown.incoming.length === 1 ? "" : "s"} · ${pending} pending · ${late} late`;
     element("creator-sort").value = state.sort;
     element("creator-submissions-container").innerHTML = renderIncomingTable(pageRows.rows, {
-      escapeHtml, lessonLink: submissionLessonLink, pointsFor, getStatusBadge, renderQualityScore,
+      escapeHtml, lessonLink: submissionLessonLink, pointsFor, getStatusBadge,
     });
     element("creator-pagination").innerHTML = renderPagination(pageRows, shown.incoming.length);
   }
