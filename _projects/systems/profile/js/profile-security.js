@@ -36,12 +36,42 @@ export function describeUnseen(count) {
   return { text: `${count} new failed sign-in${count === 1 ? '' : 's'}`, tone: 'bad' };
 }
 
-export async function initSecurity(root, { spring, doc = globalThis.document } = {}) {
+// What the student reads after Sign out everywhere else, from each backend's result: true when it
+// signed the other browsers out, otherwise the BackendError.
+export function describeRevoke(flask, spring) {
+  if (flask === true && spring === true) return 'Signed out everywhere else. This browser is still signed in.';
+  if (flask === true) {
+    return spring?.status === 404
+      ? 'Signed out of the site everywhere else. This server does not support ending Spring sign-ins yet.'
+      : 'Signed out of the site everywhere else, but Spring did not answer, so DMs, calendar and announcements may still be signed in. Try again.';
+  }
+  return 'Nothing was signed out: the site did not answer. Try again in a minute.';
+}
+
+export async function initSecurity(root, {
+  flask, spring, doc = globalThis.document, confirm = (text) => globalThis.window.confirm(text),
+} = {}) {
   if (!root || !spring) return;
   const el = (name) => root.querySelector(`[data-security-${name}]`);
   const state = el('state');
   const events = el('events');
   const message = el('message');
+  const revoke = el('revoke');
+  const revokeStatus = el('revoke-status');
+
+  // Flask first: it is the sign-in the whole site uses. Spring only when Flask succeeded, so the
+  // two never disagree about which browsers are signed in.
+  revoke?.addEventListener('click', async () => {
+    if (revoke.disabled || !flask) return;
+    if (!confirm('Sign out on every other computer and browser? This one stays signed in.')) return;
+    revoke.disabled = true;
+    revokeStatus.textContent = 'Signing out everywhere else…';
+    const attempt = (backend, path) => backend.request(path, { method: 'POST' }).then(() => true, (error) => error);
+    const flaskResult = await attempt(flask, '/api/user/sessions/revoke');
+    const springResult = flaskResult === true ? await attempt(spring, '/api/sessions/revoke') : null;
+    revokeStatus.textContent = describeRevoke(flaskResult, springResult);
+    revoke.disabled = false;
+  });
 
   const setState = ({ text, tone }) => {
     state.textContent = text;

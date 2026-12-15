@@ -60,7 +60,7 @@ and Spring course-group synchronization are not started. Existing values remain 
 | `profile-backend.js` | `FlaskProfile`, `SpringProfile` and `createProfile` | Flask and Spring, through Login's `Backend` |
 | `gist-connection.js` | The Gist card, started by its include | Spring `GET`/`PUT`/`DELETE /api/gist-connection` |
 | `ai-connections.js` | Optional AI grading card, started by its include | Spring `GET /api/ai-connections`, `PUT`/`DELETE /api/ai-connections/{gemini\|groq}` |
-| `profile-security.js` | Security card, started by its include on a site with Spring: the student's sign-ins (time, result, browser), new failed ones in the state pill. Hidden while Spring has no such route | Spring `GET /api/login-activity`, `POST /api/login-activity/seen` |
+| `profile-security.js` | Security card, started by its include on a site with Spring: the student's sign-ins (time, result, browser), new failed ones in the state pill. Hidden while Spring has no such route. Sign out everywhere else (asks first) ends every other browser's sign-in, Flask first and then Spring | Spring `GET /api/login-activity`, `POST /api/login-activity/seen`, `POST /api/sessions/revoke`; Flask `POST /api/user/sessions/revoke` |
 | `ocs-ai.js` | OCS AI card, started by its include when `site.ocs_ai_url` is set: the student's API key and a link to the chat | OCS AI `GET <ocs_ai_url>/ocs/key`, `POST /ocs/key/regenerate` (OCS cookie, CORS) |
 | `profile-model.js` | Pure helpers: changed fields, initials, persona sections, setup steps | none |
 

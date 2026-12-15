@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BackendError } from '../../login/js/backend.js';
-import { browserName, describeOutcome, describeUnseen, initSecurity } from '../js/profile-security.js';
+import { browserName, describeOutcome, describeRevoke, describeUnseen, initSecurity } from '../js/profile-security.js';
 
 // The Security card on small stand-in elements, with a fake Spring in place of the network.
 function node(tag = 'span') {
+  const listeners = {};
   return {
-    tag, textContent: '', className: '', hidden: false, children: [],
+    tag, textContent: '', className: '', hidden: false, disabled: false, children: [],
+    addEventListener(type, handler) { listeners[type] = handler; },
+    click() { return listeners.click?.(); },
     append(...nodes) { this.children.push(...nodes); },
     replaceChildren(...nodes) { this.children = nodes; },
   };
@@ -14,8 +17,8 @@ function node(tag = 'span') {
 const doc = { createElement: (tag) => node(tag) };
 
 function card() {
-  const parts = { state: node(), events: node('tbody'), message: node() };
-  const root = { hidden: true, querySelector: (selector) => parts[selector.match(/data-security-([a-z]+)/)[1]] };
+  const parts = { state: node(), events: node('tbody'), message: node(), revoke: node('button'), 'revoke-status': node() };
+  const root = { hidden: true, querySelector: (selector) => parts[selector.match(/data-security-([a-z-]+)/)[1]] };
   return { root, parts };
 }
 
@@ -100,4 +103,44 @@ test('asks to sign in again when Spring refuses the login', async () => {
   await initSecurity(root, { spring: spring({ 'GET /api/login-activity': 401 }), doc });
   assert.equal(root.hidden, false);
   assert.equal(parts.message.textContent, 'Sign in again to see your sign-ins.');
+});
+
+const ACTIVITY = { 'GET /api/login-activity': { events: [], unseenFailures: 0 } };
+
+test('Sign out everywhere else asks first, then signs out of Flask and then Spring', async () => {
+  const { root, parts } = card();
+  const flask = spring({});
+  const backend = spring(ACTIVITY);
+  const asked = [];
+  await initSecurity(root, { flask, spring: backend, doc, confirm: (text) => { asked.push(text); return true; } });
+  await parts.revoke.click();
+  assert.equal(asked.length, 1);
+  assert.deepEqual(flask.calls, ['POST /api/user/sessions/revoke']);
+  assert.deepEqual(backend.calls.slice(1), ['POST /api/sessions/revoke']);
+  assert.equal(parts['revoke-status'].textContent, 'Signed out everywhere else. This browser is still signed in.');
+  assert.equal(parts.revoke.disabled, false);
+});
+
+test('Cancel signs nobody out', async () => {
+  const { root, parts } = card();
+  const flask = spring({});
+  await initSecurity(root, { flask, spring: spring(ACTIVITY), doc, confirm: () => false });
+  await parts.revoke.click();
+  assert.deepEqual(flask.calls, []);
+});
+
+test('when Flask refuses, Spring is not asked', async () => {
+  const { root, parts } = card();
+  const backend = spring(ACTIVITY);
+  await initSecurity(root, { flask: spring({ 'POST /api/user/sessions/revoke': 0 }), spring: backend, doc, confirm: () => true });
+  await parts.revoke.click();
+  assert.deepEqual(backend.calls, ['GET /api/login-activity']);
+  assert.match(parts['revoke-status'].textContent, /^Nothing was signed out/);
+});
+
+test('each partial result says what happened', () => {
+  const missing = new BackendError({ status: 404, method: 'POST', path: '/api/sessions/revoke' });
+  const down = new BackendError({ status: 0, method: 'POST', path: '/api/sessions/revoke' });
+  assert.match(describeRevoke(true, missing), /does not support ending Spring sign-ins yet/);
+  assert.match(describeRevoke(true, down), /Spring did not answer/);
 });

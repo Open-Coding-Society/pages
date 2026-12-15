@@ -15,11 +15,19 @@
       </table>
     </div>
     <p class="ocs__text" data-security-message role="status" aria-live="polite"></p>
+    <div class="ocs__links">
+      <button type="button" class="ocs__btn" data-security-revoke>Sign out everywhere else</button>
+      <p class="ocs__text" data-security-revoke-status role="status" aria-live="polite"></p>
+    </div>
+    <small>Ends your sign-in on every other computer and browser, such as a school computer you forgot to sign out of. This one stays signed in.</small>
   </div>
 </section>
 <script type="module">
-  import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
+  import { javaURI, pythonURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
   import { Backend } from '{{ site.baseurl }}/assets/js/login/backend.js';
   import { initSecurity } from '{{ site.baseurl }}/assets/js/projects/profile/profile-security.js';
-  initSecurity(document.getElementById('security'), { spring: new Backend(javaURI, fetchOptions) });
+  initSecurity(document.getElementById('security'), {
+    flask: new Backend(pythonURI, fetchOptions),
+    spring: new Backend(javaURI, fetchOptions),
+  });
 </script>
