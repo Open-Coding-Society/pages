@@ -25,6 +25,14 @@
     {% if page.microblog or page.team_teach and page.assignment %}
     <button id="microblog-toggle-btn" class="ocs__btn small accent document-reader__microblog" type="button" data-reader-microblog data-viewer-action aria-controls="microblog-panel" aria-expanded="false">Microblog</button>
     {% endif %}
+    {%- comment -%}
+      The Help Desk (_projects/systems/help-desk): ask classmates about a part of this lesson, or help someone.
+      Included only when that project is built, as the calendar ticker checks its script.
+    {%- endcomment -%}
+    {%- assign help_desk_script = site.static_files | where: "path", "/assets/js/projects/help-desk/help-desk-start.js" | first %}
+    {%- if help_desk_script %}
+    {% include projects/help-desk/help-desk-button.html placement="toolbar" %}
+    {%- endif %}
     <p role="status" aria-live="polite" data-reader-status></p>
   </header>
   <div class="document-reader__panes">

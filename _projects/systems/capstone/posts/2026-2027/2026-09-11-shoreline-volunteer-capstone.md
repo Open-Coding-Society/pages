@@ -10,8 +10,13 @@ capstone_project:
   title: "Shoreline Community Services"
   image: "/images/capstone/shoreline.jpeg"
   description: "Extending Shoreline Community Services' outreach through smarter volunteer coordination and easier giving, this capstone project bridges technology and grassroots community care in San Diego."
-  team: "Vanshika Keswani, Nitya Kasse"
+  team: "Vanshika Keswani, Nitya Kasse, Hsu, Yiming"
+  product_owner: "Nitya"
+  scrum_master: "Vanshika"
+  team_group: "Shoreline"
 ---
+{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
+
 {% assign shoreline_data = site.data.projects.capstone.shoreline_volunteer %}
 <!-- markdownlint-disable MD033 -->
 <style>

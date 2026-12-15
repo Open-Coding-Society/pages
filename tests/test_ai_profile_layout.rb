@@ -9,12 +9,20 @@ class ProfileSourceInclude < Liquid::Tag
 
   def initialize(name, markup, tokens)
     super
-    @filename = markup.strip.delete_prefix('projects/profile/')
-    raise 'Unexpected Profile include' unless %w[profile-gist-connection.html profile-ai-connections.html].include?(@filename)
+    name = markup.strip
+    @filename = case name
+                when 'projects/profile/profile-gist-connection.html', 'projects/profile/profile-ai-connections.html',
+                     'projects/profile/profile-ocs-ai.html'
+                  File.join(DIRECTORY, name.delete_prefix('projects/profile/'))
+                when 'projects/onboarding/profile-evidence.html'
+                  File.expand_path('../_projects/systems/onboarding/_includes/profile-evidence.html', __dir__)
+                else
+                  raise "Unexpected Profile include: #{name}"
+                end
   end
 
   def render(context)
-    Liquid::Template.parse(File.read(File.join(DIRECTORY, @filename))).render!(context)
+    Liquid::Template.parse(File.read(@filename)).render!(context)
   end
 end
 
@@ -23,10 +31,10 @@ Liquid::Template.register_tag('include', ProfileSourceInclude)
 class AiProfileLayoutTest < Minitest::Test
   PROFILE = File.expand_path('../_projects/systems/profile', __dir__)
 
-  def render_profile(spring)
+  def render_profile(spring, courses_enabled: nil)
     source = File.read(File.join(PROFILE, 'index.md')).sub(/\A---\s*\n.*?\n---\s*\n/m, '')
     Liquid::Template.parse(source, error_mode: :strict).render!(
-      'site' => { 'spring' => spring, 'baseurl' => '/preview', 'data' => {} }
+      'site' => { 'spring' => spring, 'courses_enabled' => courses_enabled, 'baseurl' => '/preview', 'data' => {} }
     )
   end
 
@@ -59,6 +67,22 @@ class AiProfileLayoutTest < Minitest::Test
 
   def test_missing_spring_setting_keeps_education_defaults
     assert_includes render_profile(nil), 'id="ai-connections"'
+  end
+
+  def test_profile_without_courses_omits_school_and_classes
+    html = render_profile(true, courses_enabled: false)
+    document = Nokogiri::HTML.fragment(html)
+    %w[profileSchool schoolChangeInput sidChangeInput classesContainer profileCourses].each do |id|
+      assert_nil document.at_css("##{id}"), id
+    end
+    assert_includes html, 'coursesEnabled: false'
+    assert document.at_css('#nameChangeInput')
+    assert document.at_css('#ai-connections')
+
+    school = Nokogiri::HTML.fragment(render_profile(true))
+    %w[profileSchool schoolChangeInput sidChangeInput classesContainer profileCourses].each do |id|
+      assert school.at_css("##{id}"), id
+    end
   end
 
   def test_shared_controls_and_direct_key_links

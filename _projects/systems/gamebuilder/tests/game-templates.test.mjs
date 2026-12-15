@@ -46,14 +46,30 @@ test('every template picture exists in the repository', () => {
   }
 });
 
-test('each game type offers only pictures from its own base game', () => {
+test('the original workbench uses its own project images and manifests', () => {
+  const source = readFileSync(new URL('../docs/BuilderWorkbenchV1.md', import.meta.url), 'utf8');
+  const assets = [...source.matchAll(/src:\s*"(\/images\/[^"]+)"/g)].map((match) => match[1]);
+  assert.ok(assets.length > 0);
+  for (const asset of assets) {
+    assert.match(asset, /^\/images\/projects\/gamebuilder\//);
+    assert.ok(sourceFileFor(asset), `${asset} is missing`);
+  }
+  for (const directory of ['bg', 'sprites']) {
+    const manifest = `/images/projects/gamebuilder/${directory}/index.json`;
+    assert.ok(source.includes(manifest), `${manifest} is not referenced`);
+    assert.ok(sourceFileFor(manifest), `${manifest} is missing`);
+  }
+});
+
+test('each game type uses project-owned copies of its base game pictures', () => {
   assert.deepEqual(groupNames('racing', 'cars'), ['Red Car', 'Blue Car']);
   assert.ok(groupNames('racing', 'tracks').every((name) => /Track|City/.test(name)));
-  for (const group of ['tracks', 'cars', 'obstacles']) {
-    for (const image of imagesFor('racing').get(group).values()) assert.match(image.src, /^\/images\/projects\/racing-game\//);
-  }
-  for (const image of imagesFor('platform').get('backgrounds').values()) {
-    assert.match(image.src, /^\/images\/platformer\/backgrounds\//);
+  for (const id of ['racing', 'platform', 'clicker']) {
+    for (const images of imagesFor(id).values()) {
+      for (const image of images.values()) {
+        assert.match(image.src, new RegExp(`^/images/projects/gamebuilder/templates/${id}/`));
+      }
+    }
   }
   assert.deepEqual(groupNames('clicker', 'targets'), ['Cookie', 'Grandma']);
 });

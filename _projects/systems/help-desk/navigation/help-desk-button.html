@@ -1,0 +1,42 @@
+{%- comment -%}
+  The Help Desk's Help button and the script that starts it (js/help-desk-start.js). The build publishes this file
+  to _includes/projects/help-desk/. One page includes it once, in one of two places:
+
+    placement="toolbar"   the Course Viewer's toolbar (_projects/systems/courses/reader/start.html), after Microblog
+    placement="floating"  beside the floating Microblog button, top right (_includes/themes/minima/base.html), on a
+                          lesson outside the Course Viewer
+
+  A page viewer (Topics, Events, Capstone, Onboarding) hides the toolbar and moves Microblog and this button into its
+  own bar (their viewer scripts). Callers check that the project is built (site.static_files) before including it.
+{%- endcomment -%}
+{%- if site.spring != false -%}
+{%- if include.placement == "floating" -%}
+{%- assign help_desk_classes = "ocs__btn accent fill pill microblog-fab help-desk-fab" -%}
+{%- else -%}
+{%- assign help_desk_classes = "ocs__btn small accent document-reader__help" -%}
+{%- endif -%}
+<button type="button" class="{{ help_desk_classes }}" data-help-desk-open
+        data-lesson-url="{{ page.url | escape }}"
+        data-lesson-title="{{ page.title | default: 'This lesson' | strip_html | escape }}"
+        data-course="{{ page.document_reader.default_course | escape }}"
+        data-assignment="{% if page.assignment %}true{% else %}false{% endif %}"
+        aria-label="Help Desk"
+        title="Ask classmates for help with this lesson"><i class="fas fa-life-ring" aria-hidden="true"></i> Help <span class="ocs__status-pill ocs__status-pill--good help-desk__count" data-help-desk-count hidden></span></button>
+<script type="module">
+  import { javaURI, javaWebSocketURI, fetchOptions } from {{ '/assets/js/api/config.js' | relative_url | jsonify }};
+  import { HelpDeskStart } from {{ '/assets/js/projects/help-desk/help-desk-start.js' | relative_url | jsonify }};
+  const button = document.querySelector('[data-help-desk-open]');
+  if (button) {
+    HelpDeskStart.lessonButton(button, {
+      javaURI,
+      fetchOptions,
+      baseurl: {{ site.baseurl | jsonify }},
+      // Live updates use Messages' socket. Loaded only when the dialog opens, and never needed for the button to work.
+      createSocket: () => import({{ '/assets/js/projects/messages/chat-socket.js' | relative_url | jsonify }})
+        .then(module => module.createChatSocket(javaWebSocketURI, { onClose: () => {} })),
+      lessonRoot: document.querySelector('[data-reader-main]') || document.querySelector('main .opencs_root') || document.querySelector('main'),
+      courseSelect: document.querySelector('[data-reader-context]'),
+    });
+  }
+</script>
+{%- endif -%}

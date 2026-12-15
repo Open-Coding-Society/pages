@@ -10,6 +10,11 @@ CSS. Start with the existing classes and composition patterns. Add project CSS
 only for an exceptional visual or interaction that the shared grammar cannot
 express yet.
 
+For a native `<dialog>`, use `ocs__modal-card` (optionally
+`ocs__modal-card--wide`) without the `ocs__modal` overlay class. The grammar
+centers the dialog and themes its native backdrop; `showModal()` supplies focus
+containment and makes the rest of the page inert.
+
 Use `ocs__frame` to give a grid or a `<pre>` data preview a visible dashed
 boundary. Combine it with `ocs__grid ocs__grid--card` for a framed card grid.
 

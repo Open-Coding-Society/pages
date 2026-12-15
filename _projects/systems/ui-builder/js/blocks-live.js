@@ -493,6 +493,7 @@ function destroyQuietly(handle) {
 async function mountCard(card, block, c) {
   const parts = liveParts(card);
   if (!parts.status || !parts.mount) return null;
+  if ((c.registry.disabledBlocks || []).includes(block.type)) return refuse(parts.status, { text: c.say('blocks.live_disabled') });
   try {
     return await MOUNTERS[block.type](card, block, c, parts);
   } catch (error) {

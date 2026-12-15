@@ -27,7 +27,7 @@ const VERSIONS = {
 };
 
 const root = document.getElementById('announcementCalendarDemo');
-const calendarUrl = `${root.dataset.baseurl || ''}/student/calendar`;
+const calendarUrl = `${root.dataset.baseurl || ''}/calendar`;
 const sourceUrl = `${window.location.origin}${window.location.pathname}`;
 const { schoolYear, weeks } = parseSchoolCalendar(
   JSON.parse(document.getElementById('announcementCalendarSchool').textContent),

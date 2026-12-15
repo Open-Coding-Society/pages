@@ -59,6 +59,40 @@ class CollectEvidenceTest(unittest.TestCase):
         self.assertEqual([item["id"] for item in evidence], ["working-folder", "pages-clone"])
         self.assertEqual(by_id["pages-clone"], {"id": "pages-clone", "exitCode": 0, "output": "/home/ada/opencs/pages\n"})
 
+    def test_linux_gate_checks_the_system_is_updated_first(self):
+        runner = fake_runner({
+            "env LC_ALL=C apt-get -s upgrade": (0, "Reading package lists...\nInst tzdata [2024a] (2025b Ubuntu)\n"
+                                                   "Conf tzdata (2025b Ubuntu)\n"
+                                                   "1 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\n"),
+            "git rev-parse --show-toplevel": (0, "/home/ada/opencs/pages\n"),
+        })
+        with tempfile.TemporaryDirectory() as lists_dir, \
+                mock.patch.object(toolchain_agent, "APT_LISTS_DIR", Path(lists_dir)), \
+                mock.patch.object(toolchain_agent.time, "time", return_value=os.stat(lists_dir).st_mtime + 90):
+            evidence = toolchain_agent.collect_evidence("terminal-town-gate", Path("."), runner, os_name="linux")
+        by_id = {item["id"]: item for item in evidence}
+        self.assertEqual([item["id"] for item in evidence][:2], ["apt-lists-refreshed", "apt-upgrades"])
+        self.assertEqual(by_id["apt-lists-refreshed"], {"id": "apt-lists-refreshed", "exitCode": 0, "output": "90"})
+        # Only apt's summary line goes to the server, so a long upgrade list is never cut off before it
+        self.assertEqual(by_id["apt-upgrades"]["output"], "1 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.")
+
+    def test_a_computer_that_never_ran_apt_update_says_so(self):
+        with mock.patch.object(toolchain_agent, "APT_LISTS_DIR", Path("/no/such/apt/lists")):
+            evidence = toolchain_agent.collect_evidence("terminal-town-gate", Path("."), fake_runner({}), os_name="linux")
+        by_id = {item["id"]: item for item in evidence}
+        self.assertNotEqual(by_id["apt-lists-refreshed"]["exitCode"], 0)
+        self.assertIn("sudo apt update", by_id["apt-lists-refreshed"]["output"])
+        self.assertEqual(by_id["apt-upgrades"]["exitCode"], 127)  # no apt-get: not a Debian/Ubuntu system
+
+    def test_macos_and_the_summit_skip_the_system_update(self):
+        runner = fake_runner({})
+        mac_ids = [item["id"] for item in
+                   toolchain_agent.collect_evidence("terminal-town-gate", Path("."), runner, os_name="macos")]
+        self.assertEqual(mac_ids, ["working-folder", "pages-clone"])
+        summit_ids = [item["id"] for item in
+                      toolchain_agent.collect_evidence("integration-summit", Path("."), runner, os_name="linux")]
+        self.assertNotIn("apt-upgrades", summit_ids)
+
     def test_summit_rechecks_pages_and_tools_and_never_commits_or_pushes(self):
         commands = []
 

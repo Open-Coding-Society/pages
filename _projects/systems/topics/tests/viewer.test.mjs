@@ -73,14 +73,18 @@ test('viewer uses saved neighbors, returns to filters, and moves the existing Mi
   const status = make('p', { 'data-viewer-status': '' });
   const slot = make('div', { 'data-viewer-actions': '' });
   const microblog = make('button', { id: 'microblog-toggle-btn', class: 'microblog-fab' });
+  const help = make('button', { 'data-help-desk-open': '', class: 'ocs__btn accent fill pill microblog-fab help-desk-fab' });
   bar.append(home, previous, next, status, slot);
-  document.body.append(bar, microblog);
+  document.body.append(bar, microblog, help);
   startViewer(bar, toolbar);
   assert.equal(new URL(previous.href).pathname, '/base/lesson/');
   assert.equal(new URL(next.href).pathname, '/base/text/');
   assert.equal(new URL(home.href).searchParams.get('topics_return'), '1');
   assert.equal(new URL(home.href).searchParams.get('q'), 'loops');
   assert.equal(microblog.parentNode, slot);
+  // The Help Desk's button follows Microblog: the viewer hides the Course Viewer's toolbar it was in.
+  assert.deepEqual(slot.childNodes, [microblog, help]);
+  assert.equal(help.className, 'ocs__btn accent small', 'the floating look goes, as Microblog’s does');
   assert.equal(status.textContent, '');
 
   window.sessionStorage = { getItem: () => null };

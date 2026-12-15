@@ -1,4 +1,4 @@
-// Starts the Messages page (/dm, navigation/dm.md): your groups and direct messages in
+// Starts the Messages page (/dm, pages/dm.md): your groups and direct messages in
 // one sidebar, the open conversation beside them, and the group dialogs. The page hands
 // in config.js and rich-text.js, which it imports with {{ site.baseurl }}, so the modules
 // here only import each other, with ./ paths.
@@ -206,7 +206,7 @@ export async function startMessagesPage({ config, richText, push, calls = null }
     elements: {
       title: byId('messagesThreadTitle'), subtitle: byId('messagesThreadSubtitle'), messages: byId('messagesLog'),
       form: byId('messagesForm'), send: byId('messagesSend'), cancelEdit: byId('messagesCancelEdit'),
-      formStatus: byId('messagesFormStatus'),
+      formStatus: byId('messagesFormStatus'), typing: byId('messagesTyping'),
       imageInput: byId('messagesImage'), imagePreview: byId('messagesImagePreview'), imageThumb: byId('messagesImageThumb'),
       imageRemove: byId('messagesImageRemove'),
       attachButton: byId('messagesAttachButton'), attachMenuHost: byId('messagesAttach'),

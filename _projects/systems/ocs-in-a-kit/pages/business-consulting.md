@@ -38,7 +38,7 @@ Research and client feedback guide each sprint. The team demonstrates progress a
 
 {% include projects/ocs-in-a-kit/handoff-roadmap.svg theme=true %}
 
-The organization gains control of its technology, accounts, and data, along with a practical plan for operating the application. It can manage content updates independently where tools are available or arrange support under an agreement. Each operating choice has costs to consider.
+The organization gains control of its technology, accounts, and data, along with a practical plan for operating the application. It can manage content updates independently where tools are available or arrange support under an agreement. Any costs discussed here are for operating the application after handoff, not for the planning process.
 
 [Independence, ownership, and technology options](#appendix-independence)
 
@@ -52,9 +52,15 @@ Student development may be free when approved. The organization pays for its cho
 
 [Cost examples, services, and support](#appendix-costs)
 
-## Appendix: Detailed information
+---
 
-The following details support planning and development. Use the links above to jump to a topic and the return links to resume the meeting overview.
+## Student Supporting Details
+{: #appendix-detailed-information }
+
+The overview above is intended for the initial conversation. The following details support student planning and can be explored during discussion or clarification. Use the links above to jump to a topic and the return links to resume the overview.
+
+For the technical construction and transfer process, see the [architecture]({{ '/systems/ocs-in-a-kit/architecture/' | relative_url }}) and its [detailed construction guide]({{ '/capstone/ocs-in-a-kit/construction/' | relative_url }}).
+Explore the shared [Website trial](https://open-coding-society.github.io/website/) and [Business trial](https://open-coding-society.github.io/business/); these are OCS derivatives, not a customer's site.
 
 ### A. The 16-week project
 

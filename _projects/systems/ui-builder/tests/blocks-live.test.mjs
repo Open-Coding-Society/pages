@@ -94,6 +94,16 @@ test('a Flask-only site shows a notice for Spring blocks and loads nothing', nee
   assert.deepEqual(run.store.calls, []);
 });
 
+test('disabled course and messaging blocks do not load on existing pages', needsRuby, async () => {
+  const registry = { ...loadRegistry(), disabledBlocks: ['chat', 'members', 'message_me', 'announcements', 'calendar'] };
+  const blocks = [['chat', { group: GROUP }], ['members', { group: GROUP }], ['message_me', {}], ['announcements', { course: 'csp' }], ['calendar', {}]];
+  const run = await live(registry, blocks);
+  for (let index = 0; index < blocks.length; index += 1) assert.equal(text(run.status(index)), say(registry, 'blocks.live_disabled'));
+  assert.deepEqual(run.loader.loaded, []);
+  assert.deepEqual(run.router.calls, []);
+  assert.deepEqual(run.store.calls, []);
+});
+
 test('signed out: a sign-in link; a showcase guest (Flask only): the guest wording', needsRuby, async () => {
   const registry = loadRegistry();
   const blocks = [['chat', { group: GROUP }], ['members', { group: GROUP }], ['message_me', {}], ['announcements', { course: 'csp' }]];

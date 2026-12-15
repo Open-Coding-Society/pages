@@ -12,6 +12,7 @@ Their scripts are loaded by the viewer only when a page has such a block.
 {%- endcomment -%}
 <script type="application/json" id="ui-builder-registry">{{ site.data.ui_builder | jsonify | replace: "<", "\u003c" }}</script>
 <script type="application/json" id="ui-builder-school">{{ site.data.ui_builder_school | jsonify | replace: "<", "\u003c" }}</script>
+<script type="application/json" id="ui-builder-features">{"courses":{% if site.courses_enabled == false %}false{% else %}true{% endif %},"messages":{% if site.messages_enabled == false %}false{% else %}true{% endif %}}</script>
 {%- assign ui_builder_course_codes = site.data.ui_builder_school.course_codes | default: empty %}
 <script type="application/json" id="ui-builder-courses">[{%- for code in ui_builder_course_codes -%}
   {%- assign ui_builder_course_title = site.data[code].course.title | default: code | split: " - " | last -%}
@@ -23,6 +24,6 @@ Their scripts are loaded by the viewer only when a page has such a block.
 {%- if include.widgets %}
 {% include ocs_kanban_board_data.html %}
 {% include ocs_kanban_board.html template=true %}
-{% include ocs_calendar_card_data.html %}
-{% include ocs_calendar_card.html template=true %}
+{% if site.courses_enabled != false %}{% include ocs_calendar_card_data.html %}
+{% include ocs_calendar_card.html template=true %}{% endif %}
 {%- endif %}

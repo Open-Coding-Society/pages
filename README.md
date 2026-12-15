@@ -173,10 +173,16 @@ git merge upstream/main --allow-unrelated-histories -X theirs # destructive reso
 # resolve conflicts, for instance VSCode will have them in Version Control secton with Continue button 
 ```
 
-#### Windows WSL and/or Ubuntu or Kali Users
+#### Windows WSL and/or Ubuntu, Kali, or Mint Users
 
-- Execute the script: `./scripts/activate_ubuntu.sh` or `./scripts/activate_kali.sh`
+- Execute the script: `./scripts/activate_ubuntu.sh`
 - Then run `./scripts/verifyTools.sh` to confirm your setup.
+
+On Ubuntu, the setup script refreshes APT's package index and installs
+`libssl-dev` and `pkg-config` before building Ruby gems. If an OpenSSL gem
+install fails on an existing setup, update the checkout, rerun
+`./scripts/activate_ubuntu.sh`, and then rerun `./scripts/venv.sh`. If it
+still fails, inspect the `gem_make.out` path printed by Bundler.
 
 #### macOS Users
 
@@ -350,6 +356,18 @@ Fast Build
   ```bash
   make dev
   ```
+
+For a local Website-themed preview, use `make website`. It uses the same Pages
+development server and watchers, adds the `website`-tagged projects and the
+OCS-in-a-Kit preview helper to the normal dev projects, and displays the
+Website home and About example. The preview menu is Index, Topics, About and
+Login, and the home shows GameBuilder and UI Builder cards. It still
+contains Pages content and backend integrations; it is not the isolated
+Website repository. Stop it with `make stop`.
+
+For a Business-themed preview, use `make business`. It adds the `business`-tagged
+projects to the normal dev set and enables Spring, Messages and the Business hub.
+Like `make website`, it is a Pages preview rather than an isolated derivative.
 
 For easier build failure logging, run:
 
