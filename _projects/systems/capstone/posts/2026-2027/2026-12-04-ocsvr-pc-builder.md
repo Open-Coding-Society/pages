@@ -17,6 +17,7 @@ school_year: "2026-2027"
   </div>
 
   <div class="ocs__card" id="pc-message" hidden></div>
+  <div class="ocs__card" id="pc-signin" hidden></div>
 
   <form class="ocs__card ocs__stack" id="pc-form">
     <h3 class="ocs__section-title">Build a PC</h3>
@@ -51,7 +52,8 @@ school_year: "2026-2027"
 
 <script type="module">
   // This code was generated using Claude (Anthropic).
-  import { baseurl, pythonURI, fetchOptions } from '{{site.baseurl}}/assets/js/api/config.js';
+  // OCS VR pages use the team's own backend (vr-backend) and its accounts; see ocsvr-backend.js.
+  import { vrURI, fetchOptions, mountVrSignIn } from '{{site.baseurl}}/assets/js/projects/capstone/ocsvr-backend.js';
 
   const el = (id) => document.getElementById(id);
   const LABELS = { cpu: "CPU", motherboard: "Motherboard", ram: "RAM", gpu: "Graphics card", storage: "Storage", psu: "Power supply" };
@@ -71,7 +73,8 @@ school_year: "2026-2027"
   }
 
   function signIn() {
-    showMessage("Sign in with your OCS account to check and save builds.", "Log in", `${baseurl}/login`);
+    el("pc-message").hidden = true;
+    mountVrSignIn(el("pc-signin"), start, "Sign in with your OCS VR account, the same one you use in the game, to check and save builds.");
   }
 
   function jsonOptions(method, body) {
@@ -194,7 +197,7 @@ school_year: "2026-2027"
 
   async function loadBuilds() {
     try {
-      const res = await fetch(`${pythonURI}/api/pcbuild`, fetchOptions);
+      const res = await fetch(`${vrURI}/api/pcbuild`, fetchOptions);
       if (res.status === 401) { signIn(); return; }
       if (!res.ok) { showMessage(await errorText(res)); return; }
       const data = await res.json();
@@ -207,7 +210,7 @@ school_year: "2026-2027"
   async function removeBuild(id) {
     el("pc-message").hidden = true;
     try {
-      const res = await fetch(`${pythonURI}/api/pcbuild/${encodeURIComponent(id)}`, jsonOptions("DELETE"));
+      const res = await fetch(`${vrURI}/api/pcbuild/${encodeURIComponent(id)}`, jsonOptions("DELETE"));
       if (res.status === 401) { signIn(); return; }
       if (!res.ok) { showMessage(await errorText(res)); return; }
       await loadBuilds();
@@ -222,7 +225,7 @@ school_year: "2026-2027"
     const parts = [];
     document.querySelectorAll("#pc-selects select").forEach((s) => { if (s.value) parts.push(s.value); });
     try {
-      const res = await fetch(`${pythonURI}/api/pcbuild/check`, jsonOptions("POST", { name: el("pc-name").value.trim(), parts }));
+      const res = await fetch(`${vrURI}/api/pcbuild/check`, jsonOptions("POST", { name: el("pc-name").value.trim(), parts }));
       if (res.status === 401) { signIn(); return; }
       if (!res.ok) { showMessage(await errorText(res)); return; }
       showResult(await res.json());
@@ -234,7 +237,7 @@ school_year: "2026-2027"
 
   async function start() {
     try {
-      const res = await fetch(`${pythonURI}/api/pcbuild/parts`, fetchOptions);
+      const res = await fetch(`${vrURI}/api/pcbuild/parts`, fetchOptions);
       if (res.status === 401) { signIn(); return; }
       if (!res.ok) { showMessage(await errorText(res)); return; }
       const data = await res.json();
