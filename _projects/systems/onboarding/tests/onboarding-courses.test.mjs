@@ -28,7 +28,7 @@ test('show all opens every menu without counting it as earned', () => {
 });
 
 test('a menu whose challenge is unknown or has no gate is rejected, since it could never open', () => {
-  for (const challenge of ['unknown', 'wayfinding-world', 'ui-builder']) {
+  for (const challenge of ['unknown', 'mission-tools', 'journey-checkin', 'ui-builder']) {
     const courses = [{ code: 'CSSE', title: '', menus: [{ title: 'Broken', challenge, links: [] }] }];
     assert.throws(() => courseMenus(courses, []), new RegExp(`CSSE menu "Broken".*"${challenge}"`));
   }
