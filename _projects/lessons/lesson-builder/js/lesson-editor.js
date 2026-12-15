@@ -5,7 +5,8 @@ import { classifyCell, frontMatterFields, readLessonFile, readNotebook, sections
 import {
   blankCell, insertCell, lessonFileName, lessonLanguage, makeRunner, moveCell, nextRunnerId, removeCell, updateCellSource,
 } from './lesson-editor-model.js';
-import { drawKind, drawPreview, KIND_LABELS } from './lesson-preview.js';
+import { AI_KINDS, aiErrorMessage, cellRequest, reviewRequest } from './lesson-ai.js';
+import { drawKind, drawMarkdown, drawPreview, KIND_LABELS } from './lesson-preview.js';
 
 const DRAFT_KEY = 'ocs-lesson-editor-draft';
 const SAVE_DELAY_MS = 400;
@@ -26,15 +27,19 @@ function rowsFor(text) {
 /**
  * Starts the editor.
  * @param {HTMLElement} root the page's #lessonEditor
- * @param {{storage: Storage|null, runCode: Function, starterUrl: string, fetchText?: Function}} options
+ * @param {{storage: Storage|null, runCode: Function, askAi?: Function, starterUrl: string, fetchText?: Function}} options
+ *   askAi(body) resolves to {status, data}; status 0 means the backend couldn't be reached.
  */
-export function startLessonEditor(root, { storage, runCode, starterUrl, fetchText = defaultFetchText }) {
+export function startLessonEditor(root, { storage, runCode, askAi, starterUrl, fetchText = defaultFetchText }) {
   const cellsHost = root.querySelector('[data-cells]');
   const cellTemplate = document.querySelector('template[data-template="cell"]');
   const message = root.querySelector('[data-message]');
   const languageSelect = root.querySelector('[data-language]');
   let lesson = loadDraft(storage);
   let saveTimer = null;
+  // Bumped on every full redraw, so a hint that comes back after cells were added, moved or deleted
+  // is dropped instead of landing under the wrong cell.
+  let drawCount = 0;
 
   function say(text) {
     message.textContent = text;
@@ -70,10 +75,12 @@ export function startLessonEditor(root, { storage, runCode, starterUrl, fetchTex
     card.querySelector('[data-cell-action="up"]').disabled = index <= firstMovable;
     card.querySelector('[data-cell-action="down"]').disabled = index < firstMovable || index === lesson.cells.length - 1;
     card.dataset.kind = info.kind;
+    card.querySelector('[data-ai]').hidden = !askAi || !AI_KINDS.has(info.kind);
     return info;
   }
 
   function drawAll() {
+    drawCount += 1;
     root.querySelector('[data-empty]').hidden = Boolean(lesson);
     root.querySelector('[data-download-ready]').hidden = !lesson;
     root.querySelector('[data-file-line]').hidden = !lesson;
@@ -90,6 +97,9 @@ export function startLessonEditor(root, { storage, runCode, starterUrl, fetchTex
       source.id = `le-source-${index}`;
       card.querySelector('[data-source-label]').htmlFor = source.id;
       source.value = cell.source;
+      const question = card.querySelector('[data-ai-question]');
+      question.id = `le-ai-${index}`;
+      card.querySelector('[data-ai-label]').htmlFor = question.id;
       source.rows = rowsFor(cell.source);
       card.querySelector('[data-add]').setAttribute('aria-label', `Add a cell after cell ${index + 1}`);
       cellsHost.append(card);
@@ -105,6 +115,7 @@ export function startLessonEditor(root, { storage, runCode, starterUrl, fetchTex
       input.disabled = !lesson;
     });
     root.querySelector('[data-file-name]').textContent = lesson ? lessonFileName(lesson) : '';
+    root.querySelector('[data-action="review"]').disabled = !lesson || !askAi;
     drawSummary();
     drawOutline();
   }
@@ -148,6 +159,50 @@ export function startLessonEditor(root, { storage, runCode, starterUrl, fetchTex
       }
     }
     outline.append(tree);
+  }
+
+  /** Draws a hint as Markdown with the preview's text-only renderer, so a reply can't add HTML. */
+  function showHint(target, hint) {
+    target.replaceChildren();
+    drawMarkdown(target, hint);
+  }
+
+  async function askAboutCell(card) {
+    const index = Number(card.dataset.index);
+    const status = card.querySelector('[data-ai-status]');
+    const request = cellRequest(lesson, index, card.querySelector('[data-ai-question]').value);
+    if (request.error) {
+      status.textContent = request.error;
+      return;
+    }
+    const button = card.querySelector('[data-cell-action="ask"]');
+    const asked = drawCount;
+    button.disabled = true;
+    status.textContent = 'Asking the AI...';
+    const { status: code, data } = await askAi(request.body);
+    if (asked !== drawCount) return;
+    button.disabled = false;
+    if (code === 200 && typeof data?.hint === 'string') {
+      status.textContent = 'Read the hint, then make the change yourself.';
+      showHint(card.querySelector('[data-ai-hint]'), data.hint);
+    } else {
+      status.textContent = aiErrorMessage(code, data);
+    }
+  }
+
+  async function reviewLesson(button) {
+    const status = root.querySelector('[data-review-status]');
+    const target = root.querySelector('[data-review]');
+    button.disabled = true;
+    status.textContent = 'Reading your lesson...';
+    const { status: code, data } = await askAi(reviewRequest(lesson));
+    button.disabled = !lesson;
+    if (code === 200 && typeof data?.hint === 'string') {
+      status.textContent = 'Cell numbers match the editor.';
+      showHint(target, data.hint);
+    } else {
+      status.textContent = aiErrorMessage(code, data);
+    }
   }
 
   async function openFile(file) {
@@ -236,11 +291,22 @@ export function startLessonEditor(root, { storage, runCode, starterUrl, fetchTex
       const cell = blankCell(kind, languageSelect.value, nextRunnerId(lesson, kind));
       setLesson(insertCell(lesson, index + 1, cell), { focus: index + 1 });
       say(`Added a ${kind === 'markdown' ? 'text' : kind} cell after cell ${index + 1}.`);
+    } else if (action === 'ask' && askAi) {
+      askAboutCell(card);
+    } else if (button.dataset.action === 'review' && lesson && askAi) {
+      reviewLesson(button);
     } else if (button.dataset.action === 'starter') {
       openStarter();
     } else if (button.dataset.action === 'download' && lesson) {
       download();
     }
+  });
+
+  // Enter in a hint question asks, as the Ask AI button does.
+  root.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || !event.target.closest('[data-ai-question]') || !askAi) return;
+    event.preventDefault();
+    askAboutCell(event.target.closest('[data-cell]'));
   });
 
   root.querySelector('[data-action="open"]').addEventListener('change', (event) => {

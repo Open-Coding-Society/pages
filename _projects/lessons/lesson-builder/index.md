@@ -13,7 +13,7 @@ Lesson Building is the next step after Wayfinding and tool setup. You write a le
 You can build a lesson in the browser two ways. The editor opens any lesson and shows each part as students will see it while you write. The form asks for each part and writes the notebook for you: front matter, runner markers, weighted hack headings and every part below. Each example asks students to predict before they run, popcorn hacks come in Beginner, Intermediate and Advanced, and checks beside the form catch what would break the page or the AI grader before you download.
 
 <div class="ocs__callout">
-  <p><strong>Lesson editor.</strong> Open a lesson notebook or Markdown file, or start from the sections starter, and edit it cell by cell. Each cell shows what students will see next to its text, and code runners run right in the editor, so you see the lesson as you build it.</p>
+  <p><strong>Lesson editor.</strong> Open a lesson notebook or Markdown file, or start from the sections starter, and edit it cell by cell. Each cell shows what students will see next to its text, and code runners run right in the editor, so you see the lesson as you build it. Stuck? <strong>Ask AI for a hint</strong> under any cell, or <strong>Review my lesson</strong>: the AI points you to the problem and fixes syntax, but you write the lesson.</p>
   <div class="ocs__links">
     <a class="ocs__btn pill accent fill" href="{{ site.baseurl }}/lesson-builder/edit/">Edit a lesson</a>
   </div>

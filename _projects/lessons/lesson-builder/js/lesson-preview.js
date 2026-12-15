@@ -45,7 +45,7 @@ function appendSpans(parent, text) {
 }
 
 /** Text cells: headings, paragraphs, lists, tables, quotes and code, from lesson-markdown.js. */
-function drawMarkdown(target, source) {
+export function drawMarkdown(target, source) {
   const blocks = markdownBlocks(source);
   if (!blocks.length) target.append(element('p', 'ocs__text', 'Empty text cell.'));
   for (const block of blocks) {

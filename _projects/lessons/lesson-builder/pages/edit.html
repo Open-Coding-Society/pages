@@ -80,6 +80,17 @@ browser and the notebook is a download.
         </div>
       </section>
 
+      <section class="ocs__card ocs__stack" aria-labelledby="le-ai-title">
+        <h3 class="ocs__section-title" id="le-ai-title">AI help</h3>
+        <p class="ocs__text">The AI coaches instead of writing your lesson: it points at lines and asks questions, and it always fixes syntax. It uses your own AI key from your Profile first, then OCS Intelligence, then the school's key.</p>
+        <p class="ocs__text"><small>Log in first. Your lesson text goes to the AI, so leave out student names and anything private.</small></p>
+        <div class="ocs__links">
+          <button type="button" class="ocs__btn pill" data-action="review" disabled>Review my lesson</button>
+        </div>
+        <p class="ocs__text" role="status" aria-live="polite" data-review-status></p>
+        <div class="ocs__stack" data-review></div>
+      </section>
+
       <section class="ocs__card ocs__stack" aria-labelledby="le-outline-title">
         <h3 class="ocs__section-title" id="le-outline-title">Outline</h3>
         <div data-outline></div>
@@ -114,6 +125,20 @@ browser and the notebook is a download.
       </div>
       <div class="ocs__stack" data-preview></div>
     </div>
+    <details data-ai>
+      <summary>Ask AI for a hint</summary>
+      <div class="ocs__stack">
+        <div class="ocs__field">
+          <label class="ocs__label" data-ai-label>What are you stuck on?</label>
+          <input class="ocs__input" data-ai-question maxlength="500" autocomplete="off" placeholder="Why won't this run? Is this question clear?">
+        </div>
+        <div class="ocs__links">
+          <button type="button" class="ocs__btn small pill accent fill" data-cell-action="ask">Ask AI</button>
+        </div>
+        <p class="ocs__text" role="status" aria-live="polite" data-ai-status></p>
+        <div class="ocs__stack" data-ai-hint></div>
+      </div>
+    </details>
     <div class="ocs__links" role="group" data-add>
       <button type="button" class="ocs__btn small pill" data-add-kind="markdown">Add text</button>
       <button type="button" class="ocs__btn small pill" data-add-kind="code">Add code runner</button>
@@ -141,9 +166,23 @@ browser and the notebook is a download.
     return new CodeExecutor({ editor, outputElement, execTimeElement: timeElement, languageSelect, pythonURI, javaURI, fetchOptions, springEnabled }).run();
   }
 
+  // Asks Spring's lesson AI. Spring picks the AI and keeps it to hints; this only sends and returns.
+  async function askAi(body) {
+    let response;
+    try {
+      response = await fetch(`${javaURI}/api/lesson-builder/ai`, { ...fetchOptions, method: 'POST', body: JSON.stringify(body) });
+    } catch (error) {
+      return { status: 0 };
+    }
+    let data = null;
+    try { data = await response.json(); } catch (error) { data = null; }
+    return { status: response.status, data };
+  }
+
   startLessonEditor(document.getElementById('lessonEditor'), {
     storage: browserStorage(),
     runCode,
+    askAi,
     starterUrl: 'https://raw.githubusercontent.com/{{ site.github_username | strip }}/{{ site.github_repo }}/main/_projects/lessons/lesson-builder/notebooks/2026-12-11-template-lesson-sections.ipynb',
   });
 </script>

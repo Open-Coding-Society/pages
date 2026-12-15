@@ -53,6 +53,23 @@ only, no page stylesheet; nothing is uploaded (the draft is kept in `localStorag
   `HtmlExecutor` from `assets/js/pages/runners/`, so a runner runs here as it will on the page:
   Python and JavaScript through Flask, Java through Spring.
 
+## AI help in the editor
+
+Each text, runner, reflection and MCQ cell has **Ask AI for a hint**, and the side column has
+**Review my lesson**. The AI coaches instead of writing the lesson: it points at a line and asks a
+question, and it always fixes syntax, a line or two at a time. The reply is drawn with the
+preview's text-only Markdown renderer, and it is something to read, not a cell to drop in.
+
+- `js/lesson-ai.js`: the request bodies and the error messages. Pure.
+- `pages/edit.html` passes `askAi`, which posts to Spring's `POST /api/lesson-builder/ai` with the
+  site's `fetchOptions` (the login cookie and `X-Origin: client`).
+- Spring writes the prompt, so the coaching rules can't be changed from the page. It uses the same
+  `AiGradingRouter` as grading, in this order: the author's own keys (Profile, AI connections),
+  then OCS Intelligence when an admin has picked it as the house model, then the school's keys. A
+  code block longer than three lines is taken out of the reply, so a hint can't hand over a
+  finished cell.
+- If cells are added, moved or deleted while a hint is on its way, the late hint is dropped.
+
 ## Notebook cells (`js/lesson-cells.js`)
 
 The start of the notebook editor: it opens any lesson, not only ones the form made. Pure.
