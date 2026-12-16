@@ -56,7 +56,7 @@ export function mergeRegistry(generic, school) {
 
 // Checks the registry's shape once, at startup, so a broken data file fails loudly instead of
 // rendering half a page. Returns a copy with the defaults filled in.
-export function normalizeRegistry(raw, { courseTitles = {} } = {}) {
+export function normalizeRegistry(raw, { courseTitles = {}, features = {} } = {}) {
   if (!isObject(raw)) fail('expected an object');
   for (const key of ['limits', 'frames', 'blocks', 'layouts', 'text']) {
     if (!isObject(raw[key])) fail(`missing ${key}`);
@@ -70,11 +70,20 @@ export function normalizeRegistry(raw, { courseTitles = {} } = {}) {
   }
   checkFields(raw.page_fields || [], 'page_fields');
   const codes = Array.isArray(raw.course_codes) ? raw.course_codes : [];
+  const disabledBlocks = [
+    ...(features.courses === false ? ['announcements', 'calendar'] : []),
+    ...(features.messages === false ? ['chat', 'members', 'message_me', 'announcements'] : []),
+  ];
+  const disabled = new Set(disabledBlocks);
+  const templates = (Array.isArray(raw.templates) ? raw.templates : []).filter((template) =>
+    !(template.page?.sections || []).some((section) =>
+      (section.cells || []).some((cell) => (cell.blocks || []).some((block) => disabled.has(block.type)))));
   return {
     ...raw,
     categories,
     devices: Array.isArray(raw.devices) ? raw.devices : [],
-    templates: Array.isArray(raw.templates) ? raw.templates : [],
+    templates,
+    disabledBlocks,
     page_fields: raw.page_fields || [],
     security: raw.security || {},
     courses: codes.map((code) => ({ value: code, label: courseTitles[code] || code.toUpperCase() })),
@@ -104,7 +113,7 @@ export function readRegistry(doc = document) {
   for (const course of readJson(doc, 'ui-builder-courses') || []) {
     if (course && typeof course.code === 'string') titles[course.code] = course.title;
   }
-  return normalizeRegistry(merged, { courseTitles: titles });
+  return normalizeRegistry(merged, { courseTitles: titles, features: readJson(doc, 'ui-builder-features') || {} });
 }
 
 export function defOf(registry, kind, type) {
@@ -186,7 +195,7 @@ export function paletteOf(registry, { capabilities = {}, liveCount = 0 } = {}) {
       category: category.key,
       label: category.label,
       items: Object.entries(registry.blocks)
-        .filter(([, def]) => def.category === category.key)
+        .filter(([type, def]) => def.category === category.key && !(registry.disabledBlocks || []).includes(type))
         .map(([type, def]) => {
           let reasonKey = null;
           if (def.needs === 'spring' && !capabilities.spring) reasonKey = 'blocks.live_needs_spring';

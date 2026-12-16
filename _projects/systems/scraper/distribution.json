@@ -1,0 +1,10 @@
+{
+  "standard": true,
+  "files": [
+    { "source": "docs/index.md", "destination": "_posts/projects/scraper/2026-04-15-scraper-index.md" },
+    { "source": "docs/getting-started.md", "destination": "_posts/projects/scraper/2026-04-15-scraper-getting-started.md" },
+    { "source": "docs/lesson-music.md", "destination": "_posts/projects/scraper/2026-04-15-scraper-lesson-music.md" },
+    { "source": "docs/lesson-vacation.md", "destination": "_posts/projects/scraper/2026-04-15-scraper-lesson-vacation.md" },
+    { "source": "docs/my-scrapes.md", "destination": "_posts/projects/scraper/2026-04-15-scraper-my-scrapes.md" }
+  ]
+}

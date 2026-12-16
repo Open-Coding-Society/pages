@@ -181,6 +181,11 @@ export function filterSubmissions(submissions, lessonIds, state, getFilterStatus
   });
 }
 
+function submittedTime(submission) {
+  const time = submission.submittedAt ? Date.parse(submission.submittedAt) : NaN;
+  return Number.isNaN(time) ? -Infinity : time;
+}
+
 export function sortSubmissions(rows, sort, getFilterStatus) {
   const lesson = (left, right) => byText(left.assignmentName, right.assignmentName);
   const student = (left, right) => byText(left.submitterName, right.submitterName);
@@ -190,6 +195,8 @@ export function sortSubmissions(rows, sort, getFilterStatus) {
     lesson: (left, right) => lesson(left, right) || student(left, right),
     student: (left, right) => student(left, right) || lesson(left, right),
     quality: (left, right) => (right.qualityScore || 0) - (left.qualityScore || 0) || lesson(left, right),
+    // Unknown submit times (older submissions) go last.
+    newest: (left, right) => submittedTime(right) - submittedTime(left) || lesson(left, right),
   };
   return [...rows].sort(comparators[sort] || comparators[DEFAULT_SORT]);
 }

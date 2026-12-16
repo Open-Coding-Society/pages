@@ -25,6 +25,7 @@ RecentChanges:
     points:
       - "The agent is a small Python program on the student's own computer, because a web page cannot run programs there."
       - "Students pair it once: the game shows a one-time code that works for 5 minutes, the student pastes it into the agent, and it then runs in the background for the whole trail, even while they install tools in the same terminal."
+      - "After pairing, the student's terminal shows a status bar with the connection, the current station, and what to fix. It is still their normal terminal."
       - "At each station the game asks the agent for that station's checks, such as the pages clone, Python, and Git. The agent reports what it finds, and the server decides pass or fail."
       - "A failed check shows the exact fix for the student's system. If pairing is not possible, a Practice Check lets students paste terminal output for feedback."
   - title: "Spline barriers and road"

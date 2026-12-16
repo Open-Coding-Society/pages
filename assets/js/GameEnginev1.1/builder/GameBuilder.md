@@ -305,7 +305,7 @@ document.addEventListener('DOMContentLoaded', () => {
             skykingdom: { src: "/images/gamebuilder/bg/clouds.jpg", h: 720, w: 1280 }
         },
         sprites: {
-            tux: { src: "/images/gamify/tux.png", h:256, w:352, rows:8, cols:11 },
+            tux: { src: "/images/projects/gamebuilder/templates/platform/sprites/tux.png", h:256, w:352, rows:8, cols:11 },
             chillguy: { src: "/images/gamify/chillguy.png", h:512, w:384, rows:4, cols:3 },
             r2d2: { src: "/images/gamify/r2_idle.png", h:223, w:505, rows:1, cols:3 }
         }

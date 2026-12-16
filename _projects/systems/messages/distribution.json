@@ -1,0 +1,11 @@
+{
+  "files": [
+    { "source": "js", "destination": "assets/js/projects/messages" },
+    { "source": "sass", "destination": "_sass/projects/messages" },
+    {
+      "source": "pages/dm.md",
+      "destination": "navigation/projects/messages/dm.md",
+      "legacy": "_posts/projects/messages/2026-09-12-dm.md"
+    }
+  ]
+}

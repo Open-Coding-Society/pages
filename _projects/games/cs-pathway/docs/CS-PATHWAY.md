@@ -10,7 +10,8 @@ of `minima.nav_pages`. Each card has a `title`, `page`, `icon`, `description`, a
 `action`. The `page` is its distributed Jekyll path (not its `_projects` source
 or permalink). Only destinations present in `site.pages` or `site.posts`
 produce cards; the link uses the destination's URL and respects `baseurl`.
-Posts are supported because Messages and Game Builder publish as posts.
+Application cards use their project's published `navigation/projects/` page,
+not a dated post.
 Kit installations can remove or reorder entries without editing this project,
 and undistributed destinations are omitted automatically. The introductory
 Onboard link also disappears when its page is absent.

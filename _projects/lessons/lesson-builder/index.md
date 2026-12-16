@@ -10,7 +10,14 @@ date: 2026-12-01
 
 Lesson Building is the next step after Wayfinding and tool setup. You write a lesson as a Jupyter notebook, and the site turns its marked cells into runners: code that runs on the page, an MCQ, a reflection box or a game. A lesson built this way can be graded by the AI grader, because students turn in their runners or a link that it can read.
 
-The fastest way to start is the form. Fill in your lesson and it writes the notebook for you: front matter, runner markers, weighted hack headings and every part below. Each example asks students to predict before they run, popcorn hacks come in Beginner, Intermediate and Advanced, and checks beside the form catch what would break the page or the AI grader before you download.
+You can build a lesson in the browser two ways. The editor opens any lesson and shows each part as students will see it while you write. The form asks for each part and writes the notebook for you: front matter, runner markers, weighted hack headings and every part below. Each example asks students to predict before they run, popcorn hacks come in Beginner, Intermediate and Advanced, and checks beside the form catch what would break the page or the AI grader before you download.
+
+<div class="ocs__callout">
+  <p><strong>Lesson editor.</strong> Open a lesson notebook or Markdown file, or start from the sections starter, and edit it cell by cell. Each cell shows what students will see next to its text, and code runners run right in the editor, so you see the lesson as you build it.</p>
+  <div class="ocs__links">
+    <a class="ocs__btn pill accent fill" href="{{ site.baseurl }}/lesson-builder/edit/">Edit a lesson</a>
+  </div>
+</div>
 
 <div class="ocs__callout">
   <p><strong>New lesson form.</strong> Pick Java, Python or JavaScript, fill in the parts, and download a notebook that is ready for your lesson folder. Open the sample, a predict-first Anatomy of a Class, to see a finished one.</p>
@@ -19,9 +26,17 @@ The fastest way to start is the form. Fill in your lesson and it writes the note
   </div>
 </div>
 
-Or start from a template. Each one is a short working lesson, so you can see every part run before you replace it with your own topic.
+Or start from a notebook. The sections starter has every part of a lesson with a one-line prompt and nothing to delete. The other two are short working lessons, so you can see every part run before you replace it with your own topic.
 
 <div class="ocs__grid ocs__grid--standard cols-3">
+  <div class="ocs__grid-cell">
+    <h3>Sections starter</h3>
+    <p>Every section in order, from the opening question to the references, with a working runner in each place. Fill in each ✏️ line from top to bottom. JavaScript, for CSSE.</p>
+    <div class="ocs__links">
+      <a class="ocs__btn pill accent fill" href="{{ site.baseurl }}/lesson-builder/templates/sections/">Preview</a>
+      <a class="ocs__btn pill" href="https://github.com/{{ site.github_username }}/{{ site.github_repo }}/blob/main/_projects/lessons/lesson-builder/notebooks/2026-12-11-template-lesson-sections.ipynb">Notebook</a>
+    </div>
+  </div>
   <div class="ocs__grid-cell">
     <h3>JavaScript lesson</h3>
     <p>Code runners, a popcorn hack, an MCQ, a homework hack with PASS checks, and a reflection. Turned in as one Gist. Use it for Teaching JavaScript, or switch the cells to Python or Java.</p>
@@ -49,7 +64,7 @@ Or start from a template. Each one is a short working lesson, so you can see eve
 
 ## The parts of a lesson
 
-Every template follows the layout of the site's current lessons, such as [1.09 Method Signatures]({{ site.baseurl }}/csa/unit_01/1_9):
+Every template follows the layout of the site's current lessons, such as [1.09 Method Signatures]({{ site.baseurl }}/csa/unit_01/1_9). The sections starter also opens with an **Opening Question**, a reflection runner students answer in the first five minutes, and puts the Lesson Plan before the Reference Guide.
 
 1. **Reference Guide**: the words and syntax, one example each.
 2. **Lesson Plan**: one learning objective, its success criteria, and a five-minute tech talk.

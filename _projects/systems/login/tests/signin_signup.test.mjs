@@ -24,7 +24,7 @@ function fakeElement() {
   const listeners = {};
   const parts = {};
   return {
-    value: '', hidden: false, disabled: false, required: false, placeholder: '', className: '', style: {}, children: [],
+    value: '', hidden: false, dataset: {}, disabled: false, required: false, placeholder: '', className: '', style: {}, children: [],
     get textContent() { return this.children.length ? this.children.map((node) => (typeof node === 'string' ? node : node.textContent)).join('') : text; },
     set textContent(value) { text = value; this.children = []; },
     get innerHTML() { return text; },
@@ -39,8 +39,10 @@ function fakeElement() {
   };
 }
 
-function startPage({ session, referrer = '' }) {
+function startPage({ session, referrer = '', profileEnabled = true }) {
   const elements = new Map();
+  const ticks = [];
+  const clock = { now: 0 };
   const element = (id) => elements.get(id) ?? elements.set(id, fakeElement()).get(id);
   const link = () => ({ href: '', textContent: '', listeners: {}, addEventListener(type, listener) { this.listeners[type] = listener; } });
   // The page gets a window object of its own, apart from the vm's global, and the tests call the
@@ -48,10 +50,13 @@ function startPage({ session, referrer = '' }) {
   const window = { location: { href: LOGIN_URL }, addEventListener() {} };
   const context = vm.createContext({
     // The Login form's button and the sign-up card's button are separate, so a test can watch each.
-    document: { referrer, getElementById: element, querySelector: (selector) => element(selector === '#pythonForm button[type="submit"]' ? 'login-button' : 'signup-button'), createElement: link },
+    document: { referrer, getElementById: element, querySelector: (selector) => element(selector === '#pythonForm button[type="submit"]' ? 'login-button' : 'signup-button'), createElement: (tag) => (tag === 'a' ? link() : fakeElement()) },
     window, console: quiet, atob,
     alert: (text) => { throw new Error(`The page alerted: ${text}`); },
     setTimeout: (callback) => { callback(); return 0; }, clearTimeout() {},
+    // The lock countdown ticks by hand: page.tick() runs the interval's callback once.
+    setInterval: (callback) => { ticks.push(callback); return ticks.length; }, clearInterval(id) { if (id) ticks[id - 1] = null; },
+    Date: { now: () => clock.now },
     fetch: async () => ({ ok: false, status: 404 }), // no Guest Window is open
   });
   vm.runInContext(source, context);
@@ -59,11 +64,13 @@ function startPage({ session, referrer = '' }) {
     session, pythonURI: 'http://flask.test', javaURI: 'http://spring.test', fetchOptions: {}, GOOGLE_CLIENT_ID: 'client-id',
     loginReturnPath, reverifyNeeded, staffMustVerify, reverify: async () => ({ ok: true, message: '' }),
     SPRING_PASSWORD_RULES, meetsSpringPasswordRules, attachPasswordChecklist() {},
-    baseurl: '/preview',
+    baseurl: '/preview', profileEnabled,
   });
   const settle = () => new Promise((resolve) => setImmediate(resolve));
   return {
     element, window, settle,
+    // Moves the page's clock on and runs each live interval once.
+    tick(seconds) { clock.now += seconds * 1000; for (const callback of ticks) callback?.(); },
     async signIn() {
       element('uid').value = 'adalovelace';
       element('password').value = 'secret-Password-1';
@@ -88,6 +95,12 @@ test('a Flask-only site hides the Spring status and signs in to /profile', async
   assert.equal(page.element('springStatus').style.display, 'none');
   await page.signIn();
   assert.equal(page.window.location.href, '/preview/profile');
+});
+
+test('a site without Profile returns to its home after direct login', async () => {
+  const page = startPage({ session: new FlaskSession({ flask: signedIn() }), profileEnabled: false });
+  await page.signIn();
+  assert.equal(page.window.location.href, '/preview/');
 });
 
 test('signing in returns to the page the visitor came from, if it is on this site', async () => {
@@ -116,6 +129,42 @@ test('when only Spring refuses, the page stays and says what will not work', asy
   assert.match(message.textContent, /^Signed in to Flask, but the Spring server rejected this login, so DMs, calendar and announcements will not work\./);
   const links = message.children.filter((node) => typeof node !== 'string').map(({ href, textContent }) => [textContent, href]);
   assert.deepEqual(links, [['Reset your Spring password', 'http://spring.test/mvc/person/reset'], ['Continue anyway', '/preview/profile']]);
+});
+
+test("when Spring has locked the account, the page says so and counts the lock down on the button", async () => {
+  const spring = fakeBackend({ 'POST /authenticate': refuse(429, { message: 'Too many failed logins', retryAfterSeconds: 75 }) });
+  const page = startPage({ session: new SpringSession({ flask: signedIn(), spring }) });
+  page.element('login-button').textContent = 'Login';
+  await page.signIn();
+  assert.equal(page.window.location.href, LOGIN_URL);
+  const message = page.element('message');
+  assert.match(message.textContent, /^Signed in to Flask, but DMs, calendar and announcements will not work yet\. Too many wrong passwords: Spring has locked sign-ins to this account on this computer for 1:15\./);
+  assert.doesNotMatch(message.textContent, /password may differ/);
+  const button = page.element('login-button');
+  assert.equal(button.disabled, true);
+  assert.equal(button.textContent, 'Try again in 1:15');
+  page.tick(70);
+  assert.equal(button.textContent, 'Try again in 0:05');
+  page.tick(5);
+  assert.equal(button.disabled, false);
+  assert.equal(button.textContent, 'Login');
+  assert.match(message.textContent, /for 0:00\./);
+});
+
+test("a wrong password while Spring is locked shows Flask's error and the lock", async () => {
+  const spring = fakeBackend({ 'POST /authenticate': refuse(429, { retryAfterSeconds: 600 }) });
+  const page = startPage({ session: new SpringSession({ flask: signedIn(refuse(401)), spring }) });
+  await page.signIn();
+  assert.match(page.element('message').textContent, /^Login error: 401 Too many wrong passwords: .* for 10:00\. Wait for the lock to end, then log in again\. Forgot your password\?/);
+  assert.equal(page.element('login-button').disabled, true);
+});
+
+test("an older Spring's lock has no time, so the button stays usable", async () => {
+  const spring = fakeBackend({ 'POST /authenticate': refuse(429, 'Too many failed logins for this account.') });
+  const page = startPage({ session: new SpringSession({ flask: signedIn(), spring }) });
+  await page.signIn();
+  assert.match(page.element('message').textContent, /locked sign-ins to this account on this computer\. Wait/);
+  assert.equal(page.element('login-button').disabled, false);
 });
 
 test('a refused or failed sign-in shows the same words as before', async () => {

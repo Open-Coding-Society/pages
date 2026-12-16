@@ -25,7 +25,7 @@
 import { createAssetCatalog } from './asset-catalog.mjs';
 import { createBarrierPlacementEditor } from './barrier-editor.mjs';
 import { createPlacementEditor } from './placement-editor.mjs';
-import { createDefaultBuilderState, createNpcState } from './builder-state.mjs';
+import { createDefaultBuilderState, createNpcState, validateBuilderState } from './builder-state.mjs';
 import { populateSelect, selectAsset } from './form-controls.mjs';
 import { createListItem, createTemplateImages, createTemplateOptions, validateGameTemplates } from './game-templates.mjs';
 import { readTemplatePanel, renderTemplatePanel } from './template-panel.mjs';
@@ -38,6 +38,10 @@ import { createWorkspacePersistence } from './workspace-persistence.mjs';
 import { createActionFeedback } from './action-feedback.mjs';
 import { importLevelCode } from './code-importer.mjs';
 import { styleRunnerIcons } from './runner-icons.mjs';
+import { createGameBuilderTutorial } from './tutorial.mjs';
+import { TUTORIAL_SEQUENCE } from './tutorial-steps.mjs';
+import { buildWorkbenchSummary, runErrorFromStatus } from './chat-context.mjs';
+import { mountBuildHelper } from './mount-build-helper.mjs';
 
 const root = document.querySelector('[data-gamebuilder-workbench]');
 if (!root) {
@@ -278,6 +282,25 @@ collapseButton.addEventListener('click', () => {
   builderPanel.hidden = expanded;
   workspace.classList.toggle('is-builder-collapsed', expanded);
 });
+
+function readLocalStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+// The tour only highlights existing markup, so it works even if setup below fails.
+const tutorial = createGameBuilderTutorial({
+  root,
+  sequence: TUTORIAL_SEQUENCE,
+  storage: readLocalStorage(),
+  showBuilder: () => {
+    if (collapseButton.getAttribute('aria-expanded') === 'false') collapseButton.click();
+  }
+});
+root.querySelector('[data-action="start-tutorial"]').addEventListener('click', () => tutorial.start());
 
 try {
   const [backgroundManifest, spriteManifest, templateList, runner] = await Promise.all([
@@ -738,6 +761,40 @@ try {
     });
   }
 
+  /** What the Build Helper sees: read fresh for every question, so it matches the panels. */
+  function currentWorkbench(uncaughtError) {
+    storeOpenTemplateOptions();
+    if (isRpgTemplate()) state = readForm(state);
+    const options = isRpgTemplate() ? {} : templateOptions[templateId] ?? {};
+    let problems;
+    try {
+      problems = isRpgTemplate()
+        ? validateBuilderState(state, catalog)
+        : templateGenerators[templateId]?.(options, templateImages.get(templateId)).errors ?? [];
+    } catch (error) {
+      problems = [{ message: error.message }]; // the same failure Push would report
+    }
+    const runnerStatus = root.querySelector('.ocs__gamebuilder-runner .status-text')?.textContent;
+    return buildWorkbenchSummary({
+      template: templates.get(templateId),
+      rpgState: isRpgTemplate() ? state : null,
+      templateOptions: options,
+      problems,
+      status: status.textContent ? { text: status.textContent, isError: status.dataset.state === 'error' } : null,
+      tutorialStep: tutorial.currentStep()?.title,
+      code: runner.getCode(),
+      lastGeneratedCode,
+      runError: runErrorFromStatus(runnerStatus) ?? uncaughtError
+    });
+  }
+
+  mountBuildHelper({
+    root,
+    siteUrl,
+    getWorkbench: currentWorkbench,
+    runnerContainer: root.querySelector('.ocs__gamebuilder-runner')
+  });
+
   if (!persistence.recovered) {
     if (runner.getCode().trim()) {
       setStatus('Existing runner code was preserved. Pull settings from it, or export it before replacing it.');
@@ -749,3 +806,4 @@ try {
   console.error('GameBuilder workbench initialization failed:', error);
   setStatus(error.message || 'GameBuilder could not initialize.', 'error');
 }
+tutorial.offer();

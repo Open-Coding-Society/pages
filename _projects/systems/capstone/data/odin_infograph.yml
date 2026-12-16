@@ -4,8 +4,8 @@
 # so there is no page-specific CSS.
 Title: "ODIN Diagnostics"
 TeamName: "ODIN Website Team"
-Tagline: "A website for ODIN Diagnostics, built on the OCS template with its content served by Flask."
-Description: "ODIN Diagnostics makes ODIN, an eye-tracking headset for quick, non-invasive concussion assessments. Our team rebuilt their website on the OCS Pages template. Every word and image comes from our Flask backend, so the frontend only handles layout and the content can be edited in one place."
+Tagline: "An OCS VR team website prototype for ODIN Diagnostics, built on the OCS template with content served by Flask."
+Description: "ODIN Diagnostics is developing an eye-tracking headset for concussion assessment research. The OCS VR team built a website prototype on the OCS Pages template, with page text and images served by a Flask backend."
 Team: ["Aryan M", "Chetan T", "Ryden B", "Aarav N", "Ishaan S"]
 Stack: ["Jekyll", "SASS", "JavaScript", "Flask", "SQLAlchemy"]
 
@@ -16,7 +16,9 @@ Board:
 
 # Links shown as buttons under the intro
 Links:
-  - label: "Live site"
+  - label: "ODIN official website"
+    url: "https://odin-diagnostics.com/"
+  - label: "Student website prototype"
     url: "https://open-coding-society.github.io/ODIN_Frontend/"
   - label: "Frontend repo"
     url: "https://github.com/Open-Coding-Society/ODIN_Frontend"

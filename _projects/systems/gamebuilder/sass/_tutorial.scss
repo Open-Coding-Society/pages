@@ -1,0 +1,270 @@
+/// GameBuilder guided tutorial
+///
+/// Purpose: Dim the page, outline the area a step explains and float a short
+/// explanation card beside it. Checkpoint cards carry a gamification slot.
+/// Reuse: Only for `js/tutorial.mjs`; the first-visit prompt reuses the shared
+/// `.ocs__modal` / `.ocs__modal-card` chrome.
+/// Usage: The layer is appended to `body`, outside `.ocs__gamebuilder-system`,
+/// so these rules set their own theme colors. Positions are set inline by JS.
+/// @group gamebuilder-tutorial
+
+.ocs__gamebuilder-tutorial {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: rgba(0, 0, 0, 0.65);
+
+  // With a target, the spotlight's shadow does the dimming so the hole stays clear.
+  &.has-target {
+    background: transparent;
+  }
+}
+
+.ocs__gamebuilder-tutorial-spotlight {
+  position: fixed;
+  display: none;
+  border: 2px solid var(--pref-accent-color);
+  border-radius: 0.5rem;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.65);
+  transition: top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease;
+
+  .has-target & {
+    display: block;
+  }
+}
+
+.ocs__gamebuilder-tutorial-card {
+  position: fixed;
+  width: min(22rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 1rem 1.1rem;
+  pointer-events: auto;
+  color: var(--pref-text-color);
+  font-family: var(--pref-font-family);
+  background: var(--panel);
+  border: 1px solid var(--ui-border);
+  border-radius: 0.75rem;
+  box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.35);
+
+  &.is-checkpoint {
+    border-color: var(--pref-accent-color);
+    text-align: center;
+  }
+}
+
+.ocs__gamebuilder-tutorial-progress {
+  margin: 0 0 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ocs__gamebuilder-tutorial-title {
+  margin: 0 0 0.4rem;
+  font-size: 1.1rem;
+}
+
+.ocs__gamebuilder-tutorial-body {
+  margin: 0 0 0.9rem;
+  line-height: 1.45;
+}
+
+.ocs__gamebuilder-tutorial-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+// Gamification placeholder: dashed so it reads as "reserved", not a real reward.
+.ocs__gamebuilder-tutorial-reward {
+  margin: 0 0 0.9rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--pref-accent-color);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--pref-accent-color) 10%, transparent);
+}
+
+.ocs__gamebuilder-tutorial-reward-badge {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.ocs__gamebuilder-tutorial-reward-text {
+  margin: 0.35rem 0 0;
+  color: var(--pref-text-color);
+  font-size: 0.85rem;
+}
+
+// Snake game checkpoint: a wider card so the 4:3 game canvas has room.
+.ocs__gamebuilder-tutorial-card.is-game {
+  width: min(26rem, calc(100vw - 2rem));
+}
+
+.ocs__gamebuilder-snake {
+  margin: 0 0 0.9rem;
+}
+
+// GameEnv appends an absolutely positioned canvas at this box's top-left,
+// sized from the box's width when the level starts.
+.ocs__gamebuilder-snake-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: #000000;
+
+  canvas {
+    display: block;
+  }
+}
+
+.ocs__gamebuilder-snake-score {
+  min-height: 2.6em;
+  margin: 0.5rem 0;
+  font-size: 0.9rem;
+}
+
+// Up on top, then Left/Down/Right, like a keyboard's arrow cluster.
+.ocs__gamebuilder-snake-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 2.75rem);
+  grid-template-areas:
+    ". up ."
+    "left down right";
+  gap: 0.35rem;
+  justify-content: center;
+
+  .ocs__btn {
+    min-width: 0;
+    margin: 0;
+    font-size: 1.1rem;
+  }
+}
+
+.ocs__gamebuilder-snake-up { grid-area: up; }
+.ocs__gamebuilder-snake-left { grid-area: left; }
+.ocs__gamebuilder-snake-down { grid-area: down; }
+.ocs__gamebuilder-snake-right { grid-area: right; }
+
+// Spline barrier diagrams (`js/tutorial-illustrations.mjs`): a slightly wider
+// card, a mini game canvas, and the barrier in the accent color like the runtime.
+.ocs__gamebuilder-tutorial-card.is-illustrated {
+  width: min(24rem, calc(100vw - 2rem));
+}
+
+.ocs__gamebuilder-tutorial-figure {
+  margin: 0 0 0.9rem;
+}
+
+.ocs__gamebuilder-tutorial-diagrams {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0.5rem;
+}
+
+.ocs__gamebuilder-tutorial-diagram {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--pref-font-family);
+
+  text {
+    fill: var(--pref-text-color);
+  }
+}
+
+.ocs__gamebuilder-tutorial-diagram-canvas {
+  fill: color-mix(in srgb, var(--pref-accent-color) 6%, var(--panel));
+  stroke: var(--ui-border);
+}
+
+.ocs__gamebuilder-tutorial-diagram-curve,
+.ocs__gamebuilder-tutorial-diagram-ghost {
+  fill: none;
+  stroke: var(--pref-accent-color);
+  stroke-linecap: round;
+}
+
+// Hidden barriers are not drawn in the game; the faint outline only shows
+// students where the invisible wall still is.
+.ocs__gamebuilder-tutorial-diagram-ghost {
+  stroke-dasharray: 3 5;
+  opacity: 0.35;
+}
+
+.ocs__gamebuilder-tutorial-diagram-straight {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.ocs__gamebuilder-tutorial-diagram-path {
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+}
+
+.ocs__gamebuilder-tutorial-diagram-player {
+  fill: var(--pref-text-color);
+}
+
+.ocs__gamebuilder-tutorial-diagram-bump {
+  fill: none;
+  stroke: var(--pref-text-color);
+  stroke-width: 2;
+}
+
+.ocs__gamebuilder-tutorial-diagram-point {
+  circle {
+    fill: var(--panel);
+    stroke: var(--pref-accent-color);
+    stroke-width: 2;
+  }
+
+  text {
+    font-size: 9px;
+    font-weight: 700;
+  }
+}
+
+.ocs__gamebuilder-tutorial-diagram-dot {
+  fill: var(--pref-accent-color);
+}
+
+.ocs__gamebuilder-tutorial-diagram-coordinate,
+.ocs__gamebuilder-tutorial-diagram-axis {
+  font-size: 9px;
+}
+
+.ocs__gamebuilder-tutorial-diagram-axis {
+  opacity: 0.75;
+}
+
+.ocs__gamebuilder-tutorial-diagram-heading {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ocs__gamebuilder-tutorial-caption {
+  margin: 0.4rem 0 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.ocs__gamebuilder-tutorial-offer .ocs__modal-card p {
+  line-height: 1.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ocs__gamebuilder-tutorial-spotlight {
+    transition: none;
+  }
+}
