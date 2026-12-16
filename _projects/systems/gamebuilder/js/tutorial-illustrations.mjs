@@ -9,6 +9,8 @@
  *
  * @usage
  * `renderTutorialIllustration(name, { reduceMotion })` returns a `<figure>`.
+ * `svgElement`, `loopAnimation` and `canvasFrame` are shared with the Build
+ * Helper's diagrams (`helper-visuals.mjs`) so both draw the same way.
  */
 import {
   BARRIER_LINE_WIDTH,
@@ -25,7 +27,7 @@ import {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const LOOP = '6s';
 
-function svgElement(tag, attributes = {}, text) {
+export function svgElement(tag, attributes = {}, text) {
   const node = document.createElementNS(SVG_NS, tag);
   for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
   if (text) node.textContent = text;
@@ -33,14 +35,14 @@ function svgElement(tag, attributes = {}, text) {
 }
 
 /** Repeats forever over one shared loop so every part of a diagram stays in step. */
-function loopAnimation(attributeName, values, keyTimes, extra = {}) {
+export function loopAnimation(attributeName, values, keyTimes, extra = {}) {
   return svgElement('animate', {
     attributeName, values: values.join(';'), keyTimes: keyTimes.join(';'),
     dur: LOOP, repeatCount: 'indefinite', ...extra
   });
 }
 
-function canvasFrame(label) {
+export function canvasFrame(label) {
   const svg = svgElement('svg', {
     class: 'ocs__gamebuilder-tutorial-diagram',
     viewBox: `0 0 ${VIEW.width} ${VIEW.height}`,

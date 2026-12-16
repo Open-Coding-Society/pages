@@ -91,7 +91,7 @@ File.write(sass_path, sass)
 copy.call("#{KIT}/#{kit}/index.md", "index.md")
 copy.call("#{KIT}/#{kit}/README.md", "README.md")
 if kit == "website"
-  copy.call("_projects/lessons/about/examples/about.md", "navigation/about.md")
+  copy.call("_projects/lessons/newbies/examples/about.md", "navigation/about.md")
   copy.call("#{KIT}/website/jekyll-gh-pages.yml", ".github/workflows/jekyll-gh-pages.yml")
 end
 

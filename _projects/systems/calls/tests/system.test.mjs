@@ -46,10 +46,9 @@ test('every published copy is git-ignored, so copies are never committed', { ski
 
 test('the system is registered, built in make dev because /dm loads call-link.js', () => {
   const lines = readFileSync(new URL('_projects/.makeprojects', root), 'utf8').split('\n').map((line) => line.trim());
-  // Format: <path>[:<tag>,<tag>,...]; dev may sit anywhere among the tags.
-  const calls = lines.find((line) => line.split(':')[0] === 'systems/calls');
-  assert.ok(calls, 'systems/calls is not registered');
-  assert.ok((calls.split(':')[1] || '').split(',').includes('dev'), `systems/calls is not tagged dev: ${calls}`);
+  // Tags after the colon are comma-separated and in any order (systems/calls:dev,business).
+  const entry = lines.find((line) => line.split(':')[0] === 'systems/calls');
+  assert.ok(entry?.split(':')[1]?.split(',').includes('dev'), `systems/calls is tagged dev: ${entry}`);
 });
 
 test('modules import only ./ files that publish beside them', () => {

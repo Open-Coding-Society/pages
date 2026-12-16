@@ -53,6 +53,7 @@ text:
   not_a_moderator: Only a teacher can do that.
   participant_gone: They already left the call.
   stays_paused: They stay paused until a teacher is in the call.
+  room_full: This call is full. Try again when someone leaves.
 
   lobby_title: Ready to join?
   lobby_no_devices: Your camera or microphone isn’t available. You can still join to listen.

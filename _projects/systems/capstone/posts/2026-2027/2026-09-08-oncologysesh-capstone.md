@@ -22,14 +22,12 @@ capstone_project:
     care, inspired by OncologySesh's work in precision oncology.
   team: "Anika, Salma, Aashi, Jailene"
   product_owner: "Anika"
-  scrum_master: "Aashi"
+  scrum_master: "Salma"
   team_group: "Oncology Sesh"
   links:
     frontend: "https://github.com/CSP-Oncology/OCS-Kit-Pages"
     backend: "https://github.com/CSP-Oncology/OCS-Kit-Flask"
 ---
-
-{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
 
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable -->
@@ -37,7 +35,6 @@ capstone_project:
     <a class="ocs__btn large accent fill" href="https://oncologysesh.opencodingsociety.com/" target="_blank" rel="noopener noreferrer">Visit Our OncologySesh Website</a>
 </div>
 <!-- markdownlint-restore -->
-
 
 <div class="ocs__grid ocs__grid--standard cols-2">
     <div class="ocs__grid-cell ocs__grid-cell--header">OncologySesh · Organization</div>
@@ -51,6 +48,15 @@ capstone_project:
 </div>
 
 
+<!-- markdownlint-capture -->
+<!-- markdownlint-disable -->
+<br>
+<!-- markdownlint-restore -->
+
+{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
+
+
+
 {% assign oak_data = site.data.projects.capstone.oak %}
 {% if oak_data.Board %}
 {% include ocs_kanban_board.html url="https://github.com/orgs/CSP-Oncology/projects/3/views/1" %}
@@ -61,20 +67,16 @@ capstone_project:
 
 
 <div class="ocs__grid ocs__grid--standard cols-2">
-    <div class="ocs__grid-cell ocs__grid-cell--header">OncologySesh · Capstone</div>
+    <div class="ocs__grid-cell ocs__grid-cell--header">OncologySesh · Vision</div>
 
-    <div class="ocs__grid-cell ocs__grid-cell--accent">
+    <div class="ocs__grid-cell ocs__grid-cell--accent ocs__grid-cell--wide">
         <strong>Connecting cancer science with patient understanding</strong>
         <p>This capstone proposes an approachable way for patients and families to explore precision oncology. Through plain-language explanations and interactive learning tools, the project aims to introduce cancer biology, biomarkers, liquid biopsies, and the role of personalized treatment.</p>
         <p><strong>Experience:</strong> explore → learn → interact → reflect → prepare questions</p>
-    </div>
-
-    <div class="ocs__grid-cell">
-        <img src="{{ '/images/capstone/oncologysesh-logo.png' | relative_url }}" alt="Student capstone exploring OncologySesh-inspired cancer education" loading="lazy" style="max-width: 220px; width: 100%; height: auto; display: block; margin: 0 auto;">
-        <p><strong>Project focus:</strong> accessible cancer education, biomarker explanations, liquid biopsy concepts, interactive activities, reading-level options, and resources for preparing questions for a care team.</p>
+        <p>Ultimately, we aim to provide code for the OncologySesh company. We do not aim to compete with them in any way. Through creating this website, we seek educational opportunities rather than profit or a spot on the market. Because of this, we actively seek out and encourage forms of mentoring from those behind OncologySesh and others willing to give feedback.</p>
+        <p><strong>*Everything we produce is openly accessible on GitHub under an MIT license as part of our Open Coding Society offerings.</strong></p>
     </div>
 </div>
-
 
 <br>
 
@@ -103,17 +105,19 @@ According to the [official Sesh website](https://www.oncologysesh.com/), the org
 
 <div class="ocs__grid ocs__grid--standard cols-2">
     <div class="ocs__grid-cell ocs__grid-cell--header">Sesh leadership · separate from our student team</div>
-    <div class="ocs__grid-cell">
+
+    <div class="ocs__grid-cell ocs__grid-cell--accent">
         <strong>Andrew Sinkoe</strong>
         <p>Co-founder and CEO</p>
-    </div>
-    <div class="ocs__grid-cell">
         <strong>Matt Creager</strong>
         <p>Co-founder, Collaborations</p>
-    </div>
-    <div class="ocs__grid-cell">
         <strong>Adam Lowe</strong>
         <p>Business Development Advisor</p>
+    </div>
+
+    <div class="ocs__grid-cell">
+        <img src="{{ '/images/capstone/oncologysesh-logo.png' | relative_url }}" alt="Student capstone exploring OncologySesh-inspired cancer education" loading="lazy" style="max-width: 220px; width: 100%; height: auto; display: block; margin: 0 auto;">
+        <p><strong>Project focus:</strong> accessible cancer education, biomarker explanations, liquid biopsy concepts, interactive activities, reading-level options, and resources for preparing questions for a care team.</p>
     </div>
 </div>
 
@@ -289,12 +293,12 @@ Source: [Sesh — organization, collaborators, contact, and news](https://www.on
     </div>
 
     <div class="ocs__grid-cell">
-        <strong>Salma</strong>
+        <strong>Aashi</strong>
         <p>Developer</p>
     </div>
 
     <div class="ocs__grid-cell">
-        <strong>Aashi</strong>
+        <strong>Salma</strong>
         <p>Scrum Master</p>
     </div>
 
@@ -310,8 +314,8 @@ Source: [Sesh — organization, collaborators, contact, and news](https://www.on
 
 <footer aria-label="Student team contacts">
     <small>Student team contacts<br>
-    Salma Zaghloul · Developer · <a href="mailto:zaghloulsalma@hotmail.com">zaghloulsalma@hotmail.com</a><br>
+    Salma Zaghloul · Scrum Master · <a href="mailto:zaghloulsalma@hotmail.com">zaghloulsalma@hotmail.com</a><br>
     Anika Seksaria · Product Owner · <a href="mailto:anika.seksaria@gmail.com">anika.seksaria@gmail.com</a><br>
-    Aashi Hegu · Scrum Master · <a href="mailto:aashihegu1@gmail.com">aashihegu1@gmail.com</a><br>
+    Aashi Hegu · Developer · <a href="mailto:aashihegu1@gmail.com">aashihegu1@gmail.com</a><br>
     Jailene Tang · Education Liaison · <a href="mailto:tangjailene@gmail.com">tangjailene@gmail.com</a></small>
 </footer>

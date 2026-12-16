@@ -15,7 +15,7 @@ module DerivativePreview
       raise "Website preview: another page already uses /about/" if website && site.pages.any? { |page| page.url == "/about/" }
 
       sources = [["_projects/systems/ocs-in-a-kit/#{website ? 'website' : 'business'}", "index.md"]]
-      sources << ["_projects/lessons/about/examples", "about.md"] if website
+      sources << ["_projects/lessons/newbies/examples", "about.md"] if website
       pages = sources.map do |directory, name|
         page = Jekyll::Page.new(site, site.source, directory, name)
         page.data["regenerate"] = true

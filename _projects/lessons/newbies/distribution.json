@@ -1,5 +1,7 @@
 {
   "files": [
-    { "source": "docs", "destination": "_posts/projects/newbies/docs" }
+    { "source": "docs", "destination": "_posts/projects/newbies/docs" },
+    { "source": "_includes", "destination": "_includes/projects/about" },
+    { "source": "about-images", "destination": "images/projects/about" }
   ]
 }

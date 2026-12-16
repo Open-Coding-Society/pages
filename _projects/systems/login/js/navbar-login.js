@@ -115,7 +115,7 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
         if (!session.usesSpring) return;
         session.springSignedIn()
             .then(signedIn => {
-                if (signedIn) return;
+                if (signedIn) return warnIfFailedSignIns(loginArea);
                 console.warn("Signed in to Flask but not Spring");
                 const button = loginArea.querySelector('.dropbtn');
                 const menu = loginArea.querySelector('.dropdown-content');
@@ -128,6 +128,29 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
                 menu.prepend(relogin);
             })
             .catch(err => console.warn("Spring session check failed:", err));
+    }
+
+    // Wrong passwords typed on this account that its owner hasn't looked at yet (Spring's
+    // GET /api/login-activity) put a warning in the account menu, linking to the Security card on
+    // the profile, where opening the card marks them seen. A Spring without the route answers 404,
+    // which shows nothing.
+    function warnIfFailedSignIns(loginArea) {
+        if (!profileEnabled) return;
+        session.spring.request('/api/login-activity')
+            .then(activity => {
+                const count = Number(activity?.unseenFailures) || 0;
+                const button = loginArea.querySelector('.dropbtn');
+                const menu = loginArea.querySelector('.dropdown-content');
+                if (!count || !button || !menu) return;
+                const what = `${count} failed sign-in${count === 1 ? '' : 's'} on your account`;
+                button.textContent = `⚠️ ${button.textContent}`;
+                button.title = `${what}. Open Profile, Security to see when and from which browser.`;
+                const check = document.createElement('a');
+                check.href = `${baseurl}/profile#security`;
+                check.textContent = `⚠️ ${what}: check Security`;
+                menu.prepend(check);
+            })
+            .catch(err => { if (err.status !== 404) console.warn("Sign-in activity check failed:", err.status); });
     }
 
     // The browser remembers whose theme it holds. When that isn't the signed-in student (a new

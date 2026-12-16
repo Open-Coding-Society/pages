@@ -1,10 +1,12 @@
 // /calls/: the page a group's, DM's or course's call happens on. It asks Spring for the room the
-// link names, shows the lobby, gets a pass for Galène (waiting, and asking again, while the safety
+// link names, shows the lobby, gets a pass (waiting, and asking again, while the safety
 // rules say a teacher has to be there first or a teacher has paused you), then runs the call with
 // the room's chat and people beside it. When Spring sends you out to wait, the page goes back to the
-// lobby. A Flask-only site sends nothing. The page script imports config.js, rich-text.js and
-// Messages' conversation-embed.js with {{ site.baseurl }} and hands them in, so the modules here
-// only import each other.
+// lobby. The video goes one of two ways, as Spring says (the room's and the pass's media): straight
+// between the browsers (MeshRoom, the default, which needs no other server) or through Galène
+// (CallRoom). A Flask-only site sends nothing. The page script imports config.js, rich-text.js,
+// Messages' conversation-embed.js and chat-socket.js with {{ site.baseurl }} and hands them in, so
+// the modules here only import each other.
 import { CallConfirm } from './call-confirm.js';
 import { CallControls } from './call-controls.js';
 import { CallDom } from './call-dom.js';
@@ -15,6 +17,10 @@ import { CallRoom } from './call-room.js';
 import { CallStage } from './call-stage.js';
 import { CallsApi, CallsApiError } from './calls-api.js';
 import { GaleneScript } from './galene-script.js';
+import { MeshRoom } from './mesh-room.js';
+
+// Refused joins the page can try again from the lobby, rather than refusing the whole page.
+const RETRY_IN_LOBBY = new Set(['ROOM_FULL', 'PASS_REJECTED', 'MEDIA_UNAVAILABLE', 'NETWORK']);
 
 // How each way a call ends reads, and whether Rejoin makes sense after it.
 const ENDINGS = Object.freeze({
@@ -40,6 +46,7 @@ export class CallPage {
     root, strings, config, richText = null, embed = null, search = globalThis.location?.search ?? '',
     navigator = globalThis.navigator, loadGalene = null, MediaStream = globalThis.MediaStream, fetch = null,
     timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) },
+    createSocket = null, RTCPeerConnection = globalThis.RTCPeerConnection, meshTimers = undefined,
   }) {
     this.root = root;
     this.strings = strings;
@@ -55,6 +62,9 @@ export class CallPage {
     this.api = config.springEnabled === false ? null : new CallsApi({ javaURI: config.javaURI, fetchOptions: config.fetchOptions, fetch });
     this.baseurl = String(config.baseurl ?? '').replace(/\/+$/, '');
     this.loadGalene = loadGalene ?? (() => GaleneScript.load(this.baseurl));
+    this.createSocket = createSocket; // Messages' createChatSocket, for a mesh call's messages from Spring
+    this.RTCPeerConnection = RTCPeerConnection;
+    this.meshTimers = meshTimers;
     this.state = 'loading';
     this.notices = new Map(); // kind -> its callout
     this.retry = null;
@@ -73,7 +83,8 @@ export class CallPage {
     try {
       this.room = await this.api.open(this.context);
       if (this.destroyed) return undefined;
-      this.ServerConnection = await this.loadGalene();
+      // Galène's client loads only when Galène carries the video.
+      if (!this.isMesh()) this.ServerConnection = await this.loadGalene();
     } catch (error) {
       if (!this.destroyed) this.refuse(error);
       return undefined;
@@ -172,6 +183,13 @@ export class CallPage {
 
   joinRefused(error) {
     const reason = error instanceof CallsApiError ? error.reason : null;
+    if (RETRY_IN_LOBBY.has(reason)) {
+      // The call is full, or a pass or the server didn't work out: say so and let Join try again.
+      this.lobby.setStatus(reason === 'ROOM_FULL' ? this.t.room_full : CallModel.reasonText('MEDIA_UNAVAILABLE', this.strings));
+      this.lobby.setBusy(false);
+      this.state = 'lobby';
+      return;
+    }
     if (CallModel.isWaiting(reason)) {
       // The safety rules: a mentor or a minor waits until a teacher (or a second adult) is in. Or a
       // teacher paused you, and you wait until one resumes you.
@@ -242,18 +260,17 @@ export class CallPage {
     // The camera and microphone the lobby is still opening go with you, not after you.
     await this.lobby.ready;
     if (this.destroyed) return;
-    const call = new CallRoom({
-      ServerConnection: this.ServerConnection,
-      devices: this.devices,
-      MediaStream: this.MediaStream,
-      audioSink: this.sink,
-      onChange: (event) => this.changed(call, event),
-    });
+    const call = this.newCall(token, (event) => this.changed(call, event));
     this.connecting = call;
     try {
       await call.connect(token.url, token.group, token.token, this.lobby.tracks());
     } catch (error) {
       if (this.destroyed) return; // the page let go of the join
+      if (error instanceof CallsApiError) {
+        // Spring refused the mesh join itself: removed, paused, waiting for a teacher, or full.
+        this.joinRefused(error);
+        return;
+      }
       console.warn('Calls: could not connect to the call', error);
       this.lobby.setStatus(this.t.unavailable);
       this.lobby.setBusy(false);
@@ -295,6 +312,27 @@ export class CallPage {
       return;
     }
     this.redraw();
+  }
+
+  // Whether the browsers carry this room's video themselves (Spring's calls.media=mesh).
+  isMesh(token = null) {
+    return (token?.media ?? this.room?.media) === 'mesh';
+  }
+
+  // The call for this pass: MeshRoom when the browsers carry the video, CallRoom on Galène.
+  newCall(token, onChange) {
+    const shared = { devices: this.devices, MediaStream: this.MediaStream, audioSink: this.sink, onChange };
+    if (!this.isMesh(token)) return new CallRoom({ ServerConnection: this.ServerConnection, ...shared });
+    return new MeshRoom({
+      ...shared,
+      api: this.api,
+      callId: this.room.id,
+      createSocket: this.createSocket,
+      socketURI: this.config.javaWebSocketURI ?? this.config.javaURI,
+      RTCPeerConnection: this.RTCPeerConnection,
+      iceServers: Array.isArray(token.iceServers) ? token.iceServers : [],
+      ...(this.meshTimers ? { timers: this.meshTimers } : {}),
+    });
   }
 
   // A call's events; one that ends while still connecting is enter()'s to handle.
