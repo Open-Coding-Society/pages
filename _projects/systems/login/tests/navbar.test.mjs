@@ -142,7 +142,8 @@ test('the navbar adds no warning when Spring has signed this browser in', async 
   const { button, menu } = await startNavbar({ session: new SpringSession({ flask, spring }), spring: springBackend });
   assert.equal(button.textContent, 'Ada Lovelace');
   assert.deepEqual(menu.added, []);
-  assert.deepEqual(spring.calls, ['GET /api/person/get']);
+  // Signed in to Spring, so it also asks about new failed sign-ins (none here).
+  assert.deepEqual(spring.calls, ['GET /api/person/get', 'GET /api/login-activity']);
 });
 
 test('the navbar adds no warning when Spring cannot be reached, since nothing is known', async () => {
@@ -207,4 +208,34 @@ test('a signed-out navbar shows the Login link', async () => {
   const { loginArea, window } = await startNavbar({ session: new FlaskSession({ flask }) });
   assert.equal(window.user, null);
   assert.equal(loginArea.innerHTML, '<a href="/preview/login">Login</a>');
+});
+
+test('new failed sign-ins put a warning in the account menu that opens the Security card', async () => {
+  const flask = fakeBackend({ 'GET /api/id': ada });
+  const spring = fakeBackend({ 'GET /api/person/get': { id: 42 }, 'GET /api/login-activity': { events: [], unseenFailures: 3 } });
+  const { button, menu, printed } = await startNavbar({ session: new SpringSession({ flask, spring }), spring: springBackend });
+  assert.equal(button.textContent, '⚠️ Ada Lovelace');
+  assert.match(button.title, /^3 failed sign-ins on your account\./);
+  assert.deepEqual(menu.added, [{ href: '/preview/profile#security', textContent: '⚠️ 3 failed sign-ins on your account: check Security' }]);
+  assert.ok(spring.calls.includes('GET /api/login-activity'));
+  assert.ok(!printed.some((line) => line.includes('Sign-in activity')), printed.join('\n'));
+});
+
+test('no new failed sign-ins, or a Spring without the route, leaves the menu alone', async () => {
+  for (const answer of [{ events: [], unseenFailures: 0 }, refuse(404, null, 'GET', '/api/login-activity')]) {
+    const flask = fakeBackend({ 'GET /api/id': ada });
+    const spring = fakeBackend({ 'GET /api/person/get': { id: 42 }, 'GET /api/login-activity': answer });
+    const { button, menu, printed } = await startNavbar({ session: new SpringSession({ flask, spring }), spring: springBackend });
+    assert.equal(button.textContent, 'Ada Lovelace');
+    assert.deepEqual(menu.added, []);
+    assert.ok(!printed.some((line) => line.includes('Sign-in activity')), printed.join('\n'));
+  }
+});
+
+test('a site without Profile does not check sign-ins, since there is no Security card to open', async () => {
+  const flask = fakeBackend({ 'GET /api/id': ada });
+  const spring = fakeBackend({ 'GET /api/person/get': { id: 42 }, 'GET /api/login-activity': { unseenFailures: 2 } });
+  const { menu } = await startNavbar({ session: new SpringSession({ flask, spring }), spring: springBackend, profileEnabled: false });
+  assert.deepEqual(menu.added, []);
+  assert.ok(!spring.calls.includes('GET /api/login-activity'));
 });
