@@ -136,9 +136,16 @@ function drawRunner(target, { label, language, code }, runCode, note) {
   run.type = 'button';
   const controls = element('div', 'ocs__links');
   controls.append(run);
-  const output = language === 'html' ? element('div', 'ocs__card') : element('pre');
+  // The same output markup as the runner includes (_includes/runners/code.html and html.html), so
+  // output wraps, scrolls and looks the way it will on the lesson page. Long lines wrap inside the
+  // box instead of widening the cell.
+  const box = element('div', language === 'html' ? 'code-runner-container ui-runner-container' : 'code-runner-container');
+  const outputArea = element('div', 'output-container');
+  const output = element('div', language === 'html' ? 'ui-output' : 'output-content');
   output.setAttribute('aria-live', 'polite');
   output.textContent = 'Click Run to see the output.';
+  outputArea.append(output);
+  box.append(outputArea);
   const time = element('small', 'ocs__text');
   run.addEventListener('click', async () => {
     run.disabled = true;
@@ -150,7 +157,7 @@ function drawRunner(target, { label, language, code }, runCode, note) {
       run.disabled = false;
     }
   });
-  target.append(challenge, controls, output, time);
+  target.append(challenge, controls, box, time);
   if (note) target.append(element('p', 'ocs__text', note));
 }
 

@@ -40,7 +40,10 @@ export class CallsApi {
     return this.request('GET', `/${CallsApi.id(id)}`);
   }
 
-  /** A pass into the room on Galène {url, group, token, expiresIn, canModerate}: POST /api/calls/{id}/token. */
+  /**
+   * A pass into the room {url, group, token, expiresIn, canModerate, media, iceServers}: POST
+   * /api/calls/{id}/token. media says what carries the video: "mesh" (MeshRoom) or "galene" (CallRoom).
+   */
   token(id) {
     return this.request('POST', `/${CallsApi.id(id)}/token`);
   }
@@ -65,6 +68,38 @@ export class CallsApi {
     return this.request('POST', `/${CallsApi.id(id)}/end`);
   }
 
+  // ---- A mesh call (Spring's calls.media=mesh, MeshRoom): /api/calls/{id}/mesh/* ----
+
+  /** Joins with the pass from token(): {connection, identity, inbox, peers, people, heartbeatSeconds}. */
+  meshJoin(id, token) {
+    return this.request('POST', `/${CallsApi.id(id)}/mesh/join`, { token });
+  }
+
+  /** Asks Spring to answer on this page's inbox, to show the subscription works. */
+  meshHello(id, connection) {
+    return this.request('POST', `/${CallsApi.id(id)}/mesh/hello`, { connection });
+  }
+
+  /** Says this page is still in the call; 404 NOT_IN_CALL once it isn't. */
+  meshBeat(id, connection) {
+    return this.request('POST', `/${CallsApi.id(id)}/mesh/beat`, { connection });
+  }
+
+  /** Passes an offer, answer or network candidate to another page in the call. */
+  meshSignal(id, connection, to, signal) {
+    return this.request('POST', `/${CallsApi.id(id)}/mesh/signal`, { connection, to, signal });
+  }
+
+  /** Tells the others {connection, muted, camera, screen}: whether you are muted and your streams' ids. */
+  meshState(id, state) {
+    return this.request('POST', `/${CallsApi.id(id)}/mesh/state`, state);
+  }
+
+  /** Leaves the call; keepalive lets it finish while the tab closes. */
+  meshLeave(id, connection, { keepalive = false } = {}) {
+    return this.request('POST', `/${CallsApi.id(id)}/mesh/leave`, { connection }, { keepalive });
+  }
+
   participant(id, identity, action) {
     if (typeof identity !== 'string' || !IDENTITY.test(identity)) {
       throw new TypeError(`CallsApi.${action}: identity must match [A-Za-z0-9_-]{1,64}`);
@@ -72,12 +107,13 @@ export class CallsApi {
     return this.request('POST', `/${CallsApi.id(id)}/participants/${identity}/${action}`);
   }
 
-  async request(method, path, body = undefined) {
+  async request(method, path, body = undefined, { keepalive = false } = {}) {
     const init = {
       ...this.fetchOptions,
       method,
       headers: { ...this.fetchOptions.headers },
     };
+    if (keepalive) init.keepalive = true;
     if (body !== undefined) init.body = JSON.stringify(body);
     let response;
     try {

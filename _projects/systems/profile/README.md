@@ -26,6 +26,7 @@ What Profile does in each:
 | Pathway evidence | reads saved game progress from Flask | reads saved game progress from Flask |
 | Face ID and GitHub Gist cards | left out | shown; both save in Spring |
 | Optional AI connections (grading and AI themes) | left out | Gemini/Groq keys save independently in Spring |
+| Security card (sign-ins to the account) | left out | shown once Spring answers `GET /api/login-activity` |
 | Locked accounts card (teachers and admins) | left out | shown when Spring answers `GET /api/login-locks` |
 | OCS AI card (API key and chat link) | shown when `ocs_ai_url` is set in `_config.yml` | same |
 | Setup list | Classes, Persona | Classes, Persona, Face ID, GitHub |

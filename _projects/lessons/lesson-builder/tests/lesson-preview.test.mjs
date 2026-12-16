@@ -47,7 +47,7 @@ test('a runner that fails to run says why in its output', async () => {
   const { target } = preview(blankCell('code', 'javascript'), async () => { throw new Error('backend is down'); });
   target.querySelector('button').click();
   await settle();
-  assert.equal(target.querySelector('pre').textContent, 'Could not run: backend is down');
+  assert.equal(target.querySelector('.output-content').textContent, 'Could not run: backend is down');
 });
 
 test('reflection, MCQ and plain code previews show what students will meet', () => {
@@ -75,4 +75,14 @@ test('the front matter cell shows its main fields as a list table', () => {
   drawPreview(target, { rest: {}, cells: [newCell('raw', '---\ntitle: Loops\npermalink: /csse/loops/\ncourses:\n  csse: {week: 3}\n---')] }, 0, async () => {});
   assert.equal(target.querySelector('table').className, 'ocs__table ocs__table--list');
   assert.deepEqual(target.querySelectorAll('th').map((cell) => cell.textContent), ['title', 'permalink']);
+});
+
+test('runner output uses the lesson page runner markup, so long lines wrap inside its box', () => {
+  // The fake DOM reads one compound selector at a time, so the nesting is checked step by step.
+  const code = preview(blankCell('code', 'javascript')).target;
+  const codeOutput = code.querySelector('.code-runner-container').querySelector('.output-container').querySelector('.output-content');
+  assert.equal(codeOutput.getAttribute('aria-live'), 'polite');
+  assert.equal(code.querySelectorAll('pre').length, 0);
+  const html = preview(blankCell('code', 'html')).target;
+  assert.ok(html.querySelector('.code-runner-container.ui-runner-container').querySelector('.output-container').querySelector('.ui-output'));
 });

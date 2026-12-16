@@ -20,8 +20,8 @@ class DerivativePreviewTest < Minitest::Test
         index.md
         _projects/systems/ocs-in-a-kit/website/index.md
         _projects/systems/ocs-in-a-kit/business/index.md
-        _projects/lessons/about/examples/about.md
-        _projects/lessons/about/_includes/about-example.html
+        _projects/lessons/newbies/examples/about.md
+        _projects/lessons/newbies/_includes/about-example.html
       ].each do |path|
         target = File.join(source, path)
         FileUtils.mkdir_p(File.dirname(target))
@@ -49,7 +49,7 @@ class DerivativePreviewTest < Minitest::Test
       end
       FileUtils.mkdir_p(File.join(source, "_includes/projects/cs-pathway"))
       FileUtils.mkdir_p(File.join(source, "_includes/projects/about"))
-      FileUtils.cp(File.join(ROOT, "_projects/lessons/about/_includes/about-example.html"),
+      FileUtils.cp(File.join(ROOT, "_projects/lessons/newbies/_includes/about-example.html"),
                    File.join(source, "_includes/projects/about/about-example.html"))
       File.write(File.join(source, "_includes/projects/cs-pathway/ocs-home.html"), "Pages home")
       yield source
@@ -181,14 +181,14 @@ class DerivativePreviewTest < Minitest::Test
   def test_website_command_uses_dev_with_the_preview_configuration
     output, status = Open3.capture2e("make", "-s", "website", "MAKE=echo", chdir: ROOT)
     assert status.success?, output
-    %w[dev games/gamify lessons/about systems/gamebuilder systems/ocs-in-a-kit systems/ui-builder].each do |project|
+    %w[dev games/gamify lessons/newbies systems/gamebuilder systems/ocs-in-a-kit systems/ui-builder].each do |project|
       assert_includes output, project
     end
     assert_includes output, "_config.yml,_projects/systems/ocs-in-a-kit/website/_config.preview.yml"
   end
 
   def test_dev_selection_includes_the_website_projects
-    goals = "dev games/gamify lessons/about systems/gamebuilder systems/ocs-in-a-kit systems/ui-builder"
+    goals = "dev games/gamify lessons/newbies systems/gamebuilder systems/ocs-in-a-kit systems/ui-builder"
     makefile = "website-selection:\n\t@echo $(ACTIVE_DEV_PROJECTS)\n"
     output, status = Open3.capture2e("make", "-s", "-f", "Makefile", "-f", "-", "website-selection",
                                      "ORIGINAL_GOALS=#{goals}", chdir: ROOT, stdin_data: makefile)
