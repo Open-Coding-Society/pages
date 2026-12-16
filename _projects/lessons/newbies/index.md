@@ -104,6 +104,14 @@ Copy the existing Gamify folder, keep the original, and give the copy its own pe
 
 Make and save an RPG, Racing, Platform, and Clicker level. Import each level into the copied notebook's `GAME_RUNNER` and add it to `gameLevelClasses`. Run each level and check its controls and images. Each game type contributes 15%; incomplete levels can receive partial credit.
 
+### Live Review
+
+Review your work in groups of three or four students with the teacher:
+
+1. Open your submitted project folder and identify `index.ipynb`, `levels/`, and `images/`.
+2. Pick one level and explain a code change you made beyond GameBuilder, or describe one you would make next.
+3. Run your published games one at a time and let's celebrate creative variations together.
+
 ### How to Submit
 
 In **Submit Assignment**, enter the public URL of your portfolio's root index page. In the required description, briefly identify your four levels and include public links to your published game page, root `index.md` source, and copied game project folder with its notebook and level files. Click **Submit Link**, and make sure the links open without signing in.
