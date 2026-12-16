@@ -5,26 +5,32 @@ Video calls for a group, a direct message or a class, at `/calls/?group=<id>`, `
 (`/dm`). The page is built from the OCS grammar only (`_sass/open-coding/elements/`), so this
 system has no stylesheet.
 
-The media goes through a [Galène](https://galene.org) server (MIT). Spring (`mvc/calls`) decides
-who may join, hands out a short pass for each join and keeps the safety rules: a mentor waits in
-the lobby until a teacher is in the call, and goes back to the lobby when the last teacher leaves.
-Spring is also in every call, as its only operator: it names the people in it and sends someone
-out when a teacher pauses or removes them.
+By default the browsers carry the video themselves, with no media server: each page sends its
+camera, microphone and screen straight to every other page in the call over WebRTC (`MeshRoom`,
+one `MeshPeer` per other page), and Spring only passes the messages they need to find each other.
+That suits calls of up to 8 people (Spring's `calls.mesh.max-people`). For bigger calls Spring can
+use a [Galène](https://galene.org) server (MIT) instead (`calls.media=galene`), and the page then
+loads Galène's client and uses `CallRoom`. Either way Spring (`mvc/calls`) decides who may join,
+hands out a short pass for each join and keeps the safety rules: a mentor waits in the lobby until
+a teacher is in the call, and goes back to the lobby when the last teacher leaves. Spring alone
+names the people in a call and sends someone out when a teacher pauses or removes them.
 
 See [Calls architecture](docs/ARCHITECTURE.md) for the modules, the page's states and the tests.
 
 ## Turning calls on
 
-Calls are off by default, with two switches, and either one hides them:
+Calls are on, with two switches, and either one hides them:
 
-- Pages `_config.yml`: `enabled: false` under `calls:`. With it off, or on a Flask-only site (`spring: false`),
+- Pages `_config.yml`: `enabled` under `calls:`. With it off, or on a Flask-only site (`spring: false`),
   `/calls/` only says calls aren't turned on, `/dm` has no Call link, and nothing is asked of Spring.
-- Spring: `calls.enabled=false` in its settings. Its routes then answer 404, and the page says calls
-  aren't available.
+- Spring: `calls.enabled` (`CALLS_ENABLED`, on by default). Off, its routes answer 404 and the page
+  says calls aren't available.
 
-To turn them on: run a Galène server, give Spring `GALENE_URL` and `GALENE_KEY` with
-`calls.enabled=true` (Spring's `docs/calls-deployment.md`), then set the Pages switch in
-`_config.yml`:
+Mesh calls need nothing else: Spring's default `calls.media=mesh` uses public STUN servers so
+browsers can find each other. A network that blocks direct connections (some school networks) needs
+a TURN server added to Spring's `calls.mesh.ice-urls`, with `calls.mesh.turn-username` and
+`calls.mesh.turn-credential`. Galène instead is `calls.media=galene` with `GALENE_URL` and
+`GALENE_KEY` (Spring's `docs/calls-deployment.md`). The Pages switch:
 
 ```yaml
 calls:
@@ -75,11 +81,12 @@ pause, it looks every `pause_retry_seconds` and goes back in once the room says 
 
 ## Try it
 
-1. Start Spring with calls on and Galène set up. Locally, Galène runs on `127.0.0.1:8443` with a key
-   you make (Spring's `docs/calls-deployment.md`, Local development).
-2. In `_config.yml`, set `enabled: true` under `calls:`, then run `make`.
-3. Sign in, open a group in `/dm` and press Call, then Join. Open the same link in a second
-   browser signed in as someone else in the group.
+1. Start Spring (calls are on, as mesh calls, by default).
+2. Check `enabled: true` under `calls:` in `_config.yml`, then run `make`.
+3. Sign in, open a group or a DM in `/dm` and press Call. Allow the camera and microphone, then
+   Join. Open the same link in a second browser signed in as someone else in the group: each sees
+   and hears the other, and Share screen shows your screen above the cells. Two tabs signed in as
+   the same person connect too, but each lists only you (a second tab of yours is still you).
 4. To see the safety rules, join first as a mentor: the lobby says it's waiting for a teacher.
    Join as a teacher in another browser, and the mentor goes in. When the teacher leaves, the
    mentor goes back to the lobby.
@@ -97,7 +104,8 @@ bundle exec ruby scripts/test_calls_page.rb
 ```
 
 The node tests run the real modules on the Messages system's fake DOM, with a fake Galène client and
-camera (`tests/fake-galene.mjs`, which follows `protocol.js`'s callbacks and their order) and a
+camera (`tests/fake-galene.mjs`, which follows `protocol.js`'s callbacks and their order), a fake
+`RTCPeerConnection`, chat socket and mesh routes for mesh calls (`tests/fake-mesh.mjs`), and a
 scripted Spring. The Ruby test renders `/calls/` and `/dm`
 through Jekyll for each switch setting, and checks that `/dm` with calls off is byte for byte what
 it was before the Call link.

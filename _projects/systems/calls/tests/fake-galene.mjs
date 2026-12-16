@@ -43,6 +43,14 @@ export class FakeMediaStream {
   getAudioTracks() { return this.tracks.filter((track) => track.kind === 'audio'); }
 
   getVideoTracks() { return this.tracks.filter((track) => track.kind === 'video'); }
+
+  addTrack(track) {
+    if (!this.tracks.includes(track)) this.tracks.push(track);
+  }
+
+  removeTrack(track) {
+    this.tracks = this.tracks.filter((each) => each !== track);
+  }
 }
 
 class FakePeerConnection {
