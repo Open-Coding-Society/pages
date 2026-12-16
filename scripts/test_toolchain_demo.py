@@ -20,23 +20,29 @@ class ToolchainDemoTest(unittest.TestCase):
     def setUp(self):
         self.home = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.home)
-        # Pretend tools: a "real" ruby, bundle and code that print a version.
+        # Pretend tools: a "real" ruby, bundle, code and so on that print a version,
+        # and a "real" pip module (the container's own pip may be missing).
         self.tools = self.home / "real-tools"
         self.tools.mkdir()
-        for name in ("ruby", "bundle", "gem", "code"):
+        for name in ("python", "pip", "ruby", "bundle", "gem", "code"):
             tool = self.tools / name
             tool.write_text(f"#!/bin/sh\necho real {name}\n")
             tool.chmod(0o755)
+        self.real_python = self.home / "real-python"
+        (self.real_python / "pip").mkdir(parents=True)
+        (self.real_python / "pip" / "__init__.py").write_text("")
+        (self.real_python / "pip" / "__main__.py").write_text('print("pip 24.0 real")\n')
         (self.home / ".bashrc").write_text(STARTUP_LINES)
         self.pages = self.home / "opencs" / "pages"
         self.pages.mkdir(parents=True)
         (self.pages / "my-work.txt").write_text("unpushed work")
         self.git("config", "--global", "user.name", "Hope Demo")
         self.git("config", "--global", "user.email", "hope@school.org")
+        self.git("config", "--global", "credential.helper", "store")
 
     def env(self):
         return {"HOME": str(self.home), "SHELL": "/bin/bash",
-                "PATH": f"{self.tools}:/usr/bin:/bin", "LANG": "C"}
+                "PATH": f"{self.tools}:/usr/bin:/bin", "PYTHONPATH": str(self.real_python), "LANG": "C"}
 
     def git(self, *args):
         return subprocess.run(["git", *args], env=self.env(), capture_output=True, text=True)
@@ -61,6 +67,51 @@ class ToolchainDemoTest(unittest.TestCase):
         self.assertEqual(self.agent_runs(["code", "--version"]).returncode, 127)
         self.assertNotEqual(self.git("config", "--global", "user.name").returncode, 0)
         self.assertNotEqual(self.git("config", "--global", "user.email").returncode, 0)
+        self.assertNotEqual(self.git("config", "--global", "credential.helper").returncode, 0)
+        self.assertEqual(self.agent_started_from_a_terminal("python3", "-m", "pip", "--version").returncode, 1)
+
+    def agent_started_from_a_terminal(self, *command):
+        """An agent started in a new terminal, so it has that terminal's PYTHONPATH, running one check."""
+        agent = self.home / "agent" / "toolchain_agent.py"
+        agent.parent.mkdir(exist_ok=True)
+        agent.write_text("import subprocess, sys\n"
+                         "sys.exit(subprocess.run(sys.argv[1:]).returncode)\n")
+        quoted = " ".join(f"'{part}'" for part in command)
+        return self.fresh_terminal(f"python3 {agent} {quoted}")
+
+    def test_the_agents_pip_check_fails_like_on_a_fresh_ubuntu(self):
+        self.demo("hide", "compiler-canyon-forge")
+
+        result = self.agent_started_from_a_terminal("python3", "-m", "pip", "--version")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(result.stderr.strip().endswith(": No module named pip"), result.stderr)
+        self.assertNotIn("demo", result.stderr.lower())
+        self.assertEqual(self.fresh_terminal("python --version").returncode, 127)
+        self.assertEqual(self.fresh_terminal("pip --version").returncode, 127)
+        self.assertNotEqual(self.fresh_terminal("python3 -c 'import pip'").returncode, 0)
+
+    def test_forge_setup_brings_back_python_and_pip(self):
+        self.demo("hide", "compiler-canyon-forge")
+        script = self.setup_script("activate_ubuntu.sh", "gem --version\npython --version\npip --version")
+
+        self.assertEqual(self.fresh_terminal(f"{script}").returncode, 0)
+
+        check = self.agent_started_from_a_terminal("python3", "-m", "pip", "--version")
+        self.assertEqual(check.stdout.strip(), "pip 24.0 real")
+        self.assertEqual(self.fresh_terminal("python --version").stdout.strip(), "real python")
+        self.assertEqual(self.hidden_now(), [])
+
+    def test_an_older_block_is_replaced_so_pip_is_hidden_too(self):
+        bashrc = self.home / ".bashrc"
+        bashrc.write_text(STARTUP_LINES + "# >>> toolchain-demo: hides tools for a Toolchain Trail demo "
+                          "(undo: bash ~/.toolchain-demo/toolchain_demo.sh restore) >>>\n"
+                          'export PATH="$HOME/.toolchain-demo/bin:$PATH"\n# <<< toolchain-demo <<<\n')
+
+        self.demo("hide", "compiler-canyon-forge")
+
+        self.assertEqual(bashrc.read_text().count("toolchain-demo <<<"), 1)
+        self.assertEqual(self.agent_started_from_a_terminal("python3", "-m", "pip", "--version").returncode, 1)
 
     def test_restore_puts_everything_back_exactly(self):
         self.demo("hide", "all")
@@ -71,7 +122,11 @@ class ToolchainDemoTest(unittest.TestCase):
         self.assertEqual(self.fresh_terminal("ruby -v").stdout.strip(), "real ruby")
         self.assertEqual(self.git("config", "--global", "user.name").stdout.strip(), "Hope Demo")
         self.assertEqual(self.git("config", "--global", "user.email").stdout.strip(), "hope@school.org")
+        self.assertEqual(self.git("config", "--global", "credential.helper").stdout.strip(), "store")
+        self.assertEqual(self.agent_started_from_a_terminal("python3", "-m", "pip", "--version").stdout.strip(),
+                         "pip 24.0 real")
         self.assertEqual((self.home / ".bashrc").read_text(), STARTUP_LINES)
+        self.assertFalse((self.home / ".toolchain-demo" / "python").exists())
         self.assertIn("nothing", self.demo("status").stdout)
 
     def test_restore_keeps_a_clone_made_during_the_demo(self):
