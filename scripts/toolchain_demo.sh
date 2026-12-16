@@ -17,9 +17,14 @@
 ##   folder   moved into ~/.toolchain-demo/folders (opencs/pages is kept there as
 ##            opencs_pages, so it fails the check too), moved back on restore. If you
 ##            cloned a new one during the demo, it is kept as <name>-demo-<time>.
-##   command  a stub in ~/.toolchain-demo/bin says "command not found". A marked
-##            block in your shell startup file puts that folder first on PATH.
+##   command  a stub in ~/.toolchain-demo/bin says "<name>: command not found". A
+##            marked block in your shell startup file puts that folder first on PATH.
 ##   git      the global value is saved, then unset, and set back on restore.
+## A station also comes back by itself when you do what its briefing says, the
+## way it would for a student (the "setup" lines in the items file): running
+## ./scripts/activate_ubuntu.sh brings back ruby, gem and bundle, and opening a
+## folder with "code ." brings back the editor. The clone and the git name and
+## email come back for real when you clone and run git config.
 ## Open a new terminal after hide or restore so it picks up the PATH change.
 ## Hide also keeps a copy of this script in ~/.toolchain-demo, so
 ##   bash ~/.toolchain-demo/toolchain_demo.sh restore
@@ -163,22 +168,51 @@ hide_folder() {
     mv -- "$source" "$stored"
 }
 
+# A stub that looks like a missing command. Before failing, it asks "lift"
+# whether the way it was run is the station's setup step; if so, the station
+# comes back and the real command runs instead.
+write_hiding_stub() {
+    local name="$1"
+    cat > "$STUB_DIR/$name" <<EOF
+#!/bin/sh
+# Hidden by the Toolchain Trail demo mode. Undo: bash ~/.toolchain-demo/toolchain_demo.sh restore
+parent="\$(tr '\\000' ' ' < /proc/\$PPID/cmdline 2>/dev/null)"
+if bash "$RESTORE_COMMAND" lift "$name" "\$parent" "\$@" >/dev/null 2>&1; then
+    exec "$STUB_DIR/$name" "\$@"
+fi
+echo "$name: command not found" >&2
+exit 127
+EOF
+    chmod +x "$STUB_DIR/$name"
+}
+
+# Once a station comes back, its stub runs the real command. It stays a file
+# (restore deletes it) because an open terminal may have remembered this path.
+write_passthrough_stub() {
+    local name="$1"
+    cat > "$STUB_DIR/$name" <<EOF
+#!/bin/sh
+# Brought back during the Toolchain Trail demo; restore deletes this file.
+PATH="\$(printf '%s' ":\$PATH:" | sed 's#:$STUB_DIR:#:#g; s#^:##; s#:\$##')"
+exec $name "\$@"
+EOF
+    chmod +x "$STUB_DIR/$name"
+}
+
+is_hiding_stub() {
+    [ -f "$STUB_DIR/$1" ] && grep -q 'command not found' "$STUB_DIR/$1"
+}
+
 hide_command() {
-    local name="$1" stub="$STUB_DIR/$1"
-    if [ -f "$stub" ]; then
+    local name="$1"
+    if is_hiding_stub "$name"; then
         echo "  '$name' is already hidden"
         return 0
     fi
     say "hide the '$name' command (stub in $STUB_DIR)"
     [ "$DRY_RUN" = true ] && return 0
     mkdir -p "$STUB_DIR"
-    cat > "$stub" <<EOF
-#!/bin/sh
-# Toolchain Trail demo stub. Undo: bash ~/.toolchain-demo/toolchain_demo.sh restore
-echo "$name: command not found (hidden for the Toolchain Trail demo)" >&2
-exit 127
-EOF
-    chmod +x "$stub"
+    write_hiding_stub "$name"
 }
 
 hide_git_setting() {
@@ -214,13 +248,13 @@ restore_folder() {
 
 restore_command() {
     local name="$1" station="$2"
-    [ -f "$STUB_DIR/$name" ] || return 0
+    is_hiding_stub "$name" || return 0
     if command_needed_elsewhere "$name" "$station"; then
         echo "  '$name' stays hidden: another hidden station also uses it"
         return 0
     fi
     say "unhide the '$name' command"
-    [ "$DRY_RUN" = true ] || rm -f -- "$STUB_DIR/$name"
+    [ "$DRY_RUN" = true ] || write_passthrough_stub "$name"
 }
 
 restore_git_setting() {
@@ -246,6 +280,7 @@ hide_station() {
             folder) hide_folder "$value" ;;
             command) hide_command "$value" ;;
             git) hide_git_setting "$value" ;;
+            setup) ;;  # only read by "lift"
             *) echo "Unknown kind '$kind' in $ITEMS_FILE" >&2; exit 2 ;;
         esac
     done < <(items_for "$station")
@@ -349,11 +384,50 @@ restore() {
         echo "Dry run: nothing was changed."
         return 0
     fi
-    # Once nothing is hidden, take the PATH block out of the startup file.
+    # Once nothing is hidden, take the PATH block and the stubs away.
     if [ ! -s "$HIDDEN_LIST" ]; then
         remove_path_block
+        rm -rf -- "${STUB_DIR:?}"
     fi
     echo "Done. Open a new terminal so it picks up the change."
+}
+
+# True when <program> is the setup step for a hidden command: a setup script
+# that is running the command (its name is in the parent's command line), or
+# the command itself opening a folder ("code ." but not "code --version").
+is_setup_step() {
+    local program="$1" command_name="$2" parent="$3"
+    shift 3
+    local word argument
+    for word in $parent; do
+        [ "$(basename -- "$word")" = "$program" ] && return 0
+    done
+    if [ "$program" = "$command_name" ]; then
+        for argument in "$@"; do
+            case "$argument" in -*) ;; *) return 0 ;; esac
+        done
+    fi
+    return 1
+}
+
+# Run by a hiding stub: lift <command> <parent command line> [arguments...].
+# Brings back each hidden station that hides <command> when this run is one of
+# its setup steps, and succeeds if <command> itself is back. It can stay hidden
+# when another station still needs it (bundle waits for Ruby).
+lift() {
+    local command_name="$1" parent="$2"
+    shift 2
+    local station kind value
+    for station in $(hidden_stations); do
+        items_for "$station" | grep -qx -- "command $command_name" || continue
+        while read -r kind value; do
+            if [ "$kind" = "setup" ] && is_setup_step "$value" "$command_name" "$parent" "$@"; then
+                restore_station "$station" >/dev/null
+                break
+            fi
+        done < <(items_for "$station")
+    done
+    ! is_hiding_stub "$command_name"
 }
 
 main() {
@@ -370,6 +444,7 @@ main() {
         hide) hide "${arguments[@]+"${arguments[@]}"}" ;;
         restore) restore "${arguments[@]+"${arguments[@]}"}" ;;
         status) show_status ;;
+        lift) lift "${arguments[@]+"${arguments[@]}"}" ;;
         -h|--help|help) usage ;;
         *) usage >&2; exit 2 ;;
     esac
