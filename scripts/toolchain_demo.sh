@@ -22,8 +22,9 @@
 ##   git      the global value is saved, then unset, and set back on restore.
 ## A station also comes back by itself when you do what its briefing says, the
 ## way it would for a student (the "setup" lines in the items file): running
-## ./scripts/activate_ubuntu.sh brings back ruby, gem and bundle, and opening a
-## folder with "code ." brings back the editor. The clone and the git name and
+## ./scripts/activate_ubuntu.sh brings back ruby, gem and bundle, and typing
+## "code ." or "code --version" brings back the editor (the agent's own
+## checks never bring anything back). The clone and the git name and
 ## email come back for real when you clone and run git config.
 ## Open a new terminal after hide or restore so it picks up the PATH change.
 ## Hide also keeps a copy of this script in ~/.toolchain-demo, so
@@ -40,6 +41,8 @@ FOLDER_STORE="$STATE_DIR/folders"
 GIT_STORE="$STATE_DIR/git"
 HIDDEN_LIST="$STATE_DIR/hidden-stations"
 RESTORE_COMMAND="$STATE_DIR/toolchain_demo.sh"
+# The Toolchain Trail agent's program name; commands it runs are checks, never setup.
+AGENT_PROGRAM="toolchain_agent.py"
 BLOCK_START="# >>> toolchain-demo: hides tools for a Toolchain Trail demo (undo: bash ~/.toolchain-demo/toolchain_demo.sh restore) >>>"
 BLOCK_END="# <<< toolchain-demo <<<"
 
@@ -392,36 +395,40 @@ restore() {
     echo "Done. Open a new terminal so it picks up the change."
 }
 
-# True when <program> is the setup step for a hidden command: a setup script
-# that is running the command (its name is in the parent's command line), or
-# the command itself opening a folder ("code ." but not "code --version").
-is_setup_step() {
-    local program="$1" command_name="$2" parent="$3"
-    shift 3
-    local word argument
-    for word in $parent; do
-        [ "$(basename -- "$word")" = "$program" ] && return 0
+# The program that ran a hidden command, from its parent's command line: the
+# script's name for "bash ./scripts/activate_ubuntu.sh" or
+# "python3 toolchain_agent.py ...", or the shell's own name ("-bash") when a
+# person typed the command. Options before the script (bash -x) are skipped.
+parent_program() {
+    local interpreter word
+    read -r interpreter _ <<< "$1"
+    for word in ${1#"$interpreter"}; do
+        case "$word" in -*) ;; *) basename -- "$word"; return 0 ;; esac
     done
-    if [ "$program" = "$command_name" ]; then
-        for argument in "$@"; do
-            case "$argument" in -*) ;; *) return 0 ;; esac
-        done
-    fi
-    return 1
+    basename -- "$interpreter"
+}
+
+# True when a hidden command run by <parent program> is the setup step
+# <program>: that setup script ran it, or <program> is the command itself and
+# a person ran it (the fix step "code --version"). The agent's own checks never
+# count, or a station would pass before the person fixed anything.
+is_setup_step() {
+    local program="$1" command_name="$2" runner="$3"
+    [ "$runner" = "$program" ] && return 0
+    [ "$program" = "$command_name" ] && [ "$runner" != "$AGENT_PROGRAM" ]
 }
 
 # Run by a hiding stub: lift <command> <parent command line> [arguments...].
-# Brings back each hidden station that hides <command> when this run is one of
-# its setup steps, and succeeds if <command> itself is back. It can stay hidden
-# when another station still needs it (bundle waits for Ruby).
+# Brings back every hidden station whose setup step this run is, even ones
+# that hide other commands, so activate_ubuntu.sh brings back bundle for Build
+# Bridge too. Succeeds if <command> itself is back; it stays hidden while a
+# station that is still hidden needs it (bundle waits for Ruby).
 lift() {
-    local command_name="$1" parent="$2"
-    shift 2
-    local station kind value
+    local command_name="$1" runner station kind value
+    runner="$(parent_program "$2")"
     for station in $(hidden_stations); do
-        items_for "$station" | grep -qx -- "command $command_name" || continue
         while read -r kind value; do
-            if [ "$kind" = "setup" ] && is_setup_step "$value" "$command_name" "$parent" "$@"; then
+            if [ "$kind" = "setup" ] && is_setup_step "$value" "$command_name" "$runner"; then
                 restore_station "$station" >/dev/null
                 break
             fi

@@ -7,10 +7,13 @@
 #   command  a command that is shadowed by a stub that says "command not found"
 #   git      a global git setting that is saved, then unset
 #   setup    a step from the station's briefing that brings the station back,
-#            as it would for a student: a setup script (when it runs one of
-#            the hidden commands), or a hidden command opening a folder
-#            ("code ."). Folders and git settings need no setup line: the
+#            as it would for a student: a setup script (when it runs any
+#            hidden command), or a hidden command that a person types (the
+#            editor's "code ." and "code --version"; the agent's checks never
+#            count). Folders and git settings need no setup line: the
 #            student's own clone and git config fix those for real.
+#            Every station that hides a command must list the setup steps of
+#            the station that installs it, or that step leaves it hidden.
 #
 # A command listed under two stations stays hidden until both are restored.
 # Python and pip are not listed: the agent checks them with the Python it runs
