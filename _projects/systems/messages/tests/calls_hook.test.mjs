@@ -9,7 +9,7 @@ import test from 'node:test';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('dm.md loads CallEntry only when calls are on, and passes it as calls', () => {
-  const page = read('../navigation/dm.md');
+  const page = read('../pages/dm.md');
   assert.match(page, /\{%- if site\.spring != false and site\.calls\.enabled == true -%\}\{%- assign calls_text = site\.data\.projects\.calls\.calls\.text -%\}\{%- endif -%\}/);
   assert.match(page, /\{%- if calls_text %\}\s*import \{ CallEntry \} from '\{\{ site\.baseurl \}\}\/assets\/js\/projects\/calls\/call-entry\.js';\s*\{%- endif %\}/);
   assert.match(page, /\{% if calls_text %\}, calls: new CallEntry\(\{ javaURI, fetchOptions, baseurl: \{\{ site\.baseurl \| jsonify \}\}, text: \{\{ calls_text \| jsonify \}\} \}\)\{% endif %\}/);

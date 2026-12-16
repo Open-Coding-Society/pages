@@ -1,0 +1,12 @@
+business_preview: true
+spring: true
+courses_enabled: false
+messages_enabled: true
+profile_enabled: true
+minima:
+  nav_pages:
+    - _projects/systems/ocs-in-a-kit/business/index.md
+    - navigation/projects/topics/topics.md
+    - navigation/projects/events/index.md
+    - navigation/projects/calendar/index.md
+    - navigation/projects/messages/dm.md

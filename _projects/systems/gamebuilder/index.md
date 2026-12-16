@@ -8,7 +8,7 @@ permalink: /gamebuilder/v2/
 <!-- markdownlint-disable MD033 MD010 MD012 -->
 <div class="ocs__gamebuilder-system ocs__container ocs__gamebuilder-workbench" data-gamebuilder-workbench data-base-url="{{ site.baseurl }}">
   <header class="ocs__gamebuilder-header">
-    {% include projects/cs-pathway/cs-pathway-menu.html %}
+    {% include projects/gamebuilder/gamebuilder-menu.html %}
   </header>
 
   <header class="ocs__gamebuilder-workbench-header">

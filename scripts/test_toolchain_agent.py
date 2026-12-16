@@ -4,11 +4,14 @@ Run from the repository root:
     python3 -m unittest discover -s scripts -p 'test_toolchain_agent.py' -v
 """
 import io
+import itertools
 import json
 import os
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -59,6 +62,40 @@ class CollectEvidenceTest(unittest.TestCase):
         self.assertEqual([item["id"] for item in evidence], ["working-folder", "pages-clone"])
         self.assertEqual(by_id["pages-clone"], {"id": "pages-clone", "exitCode": 0, "output": "/home/ada/opencs/pages\n"})
 
+    def test_linux_gate_checks_the_system_is_updated_first(self):
+        runner = fake_runner({
+            "env LC_ALL=C apt-get -s upgrade": (0, "Reading package lists...\nInst tzdata [2024a] (2025b Ubuntu)\n"
+                                                   "Conf tzdata (2025b Ubuntu)\n"
+                                                   "1 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.\n"),
+            "git rev-parse --show-toplevel": (0, "/home/ada/opencs/pages\n"),
+        })
+        with tempfile.TemporaryDirectory() as lists_dir, \
+                mock.patch.object(toolchain_agent, "APT_LISTS_DIR", Path(lists_dir)), \
+                mock.patch.object(toolchain_agent.time, "time", return_value=os.stat(lists_dir).st_mtime + 90):
+            evidence = toolchain_agent.collect_evidence("terminal-town-gate", Path("."), runner, os_name="linux")
+        by_id = {item["id"]: item for item in evidence}
+        self.assertEqual([item["id"] for item in evidence][:2], ["apt-lists-refreshed", "apt-upgrades"])
+        self.assertEqual(by_id["apt-lists-refreshed"], {"id": "apt-lists-refreshed", "exitCode": 0, "output": "90"})
+        # Only apt's summary line goes to the server, so a long upgrade list is never cut off before it
+        self.assertEqual(by_id["apt-upgrades"]["output"], "1 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.")
+
+    def test_a_computer_that_never_ran_apt_update_says_so(self):
+        with mock.patch.object(toolchain_agent, "APT_LISTS_DIR", Path("/no/such/apt/lists")):
+            evidence = toolchain_agent.collect_evidence("terminal-town-gate", Path("."), fake_runner({}), os_name="linux")
+        by_id = {item["id"]: item for item in evidence}
+        self.assertNotEqual(by_id["apt-lists-refreshed"]["exitCode"], 0)
+        self.assertIn("sudo apt update", by_id["apt-lists-refreshed"]["output"])
+        self.assertEqual(by_id["apt-upgrades"]["exitCode"], 127)  # no apt-get: not a Debian/Ubuntu system
+
+    def test_macos_and_the_summit_skip_the_system_update(self):
+        runner = fake_runner({})
+        mac_ids = [item["id"] for item in
+                   toolchain_agent.collect_evidence("terminal-town-gate", Path("."), runner, os_name="macos")]
+        self.assertEqual(mac_ids, ["working-folder", "pages-clone"])
+        summit_ids = [item["id"] for item in
+                      toolchain_agent.collect_evidence("integration-summit", Path("."), runner, os_name="linux")]
+        self.assertNotIn("apt-upgrades", summit_ids)
+
     def test_summit_rechecks_pages_and_tools_and_never_commits_or_pushes(self):
         commands = []
 
@@ -86,7 +123,119 @@ class CollectEvidenceTest(unittest.TestCase):
         self.assertEqual(len(evidence[0]["output"]), toolchain_agent.MAX_OUTPUT_LENGTH)
 
 
+class DetectionTest(unittest.TestCase):
+    """The agent says how a command went wrong, not only that a tool is missing."""
+
+    def git_hall(self, outputs):
+        outputs = {"git --version": (0, "git version 2.46.0"), **outputs}
+        evidence = toolchain_agent.collect_evidence("git-village-hall", Path("."), fake_runner(outputs))
+        return {item["id"]: item for item in evidence}
+
+    def test_misspelled_git_setting_is_named(self):
+        hall = self.git_hall({
+            "git config --global user.name": (1, ""),
+            "git config --global user.email": (1, ""),
+            "git config --local user.name": (1, ""),
+            "git config --local user.email": (1, ""),
+            "git config --global --name-only --list": (0, "core.editor\nuser.nmae\nuser.mail\n"),
+        })
+        self.assertEqual(hall["git-name"]["output"], "You set user.nmae, but the setting is spelled user.name.")
+        self.assertEqual(hall["git-email"]["output"], "You set user.mail, but the setting is spelled user.email.")
+        self.assertEqual(hall["git-name"]["exitCode"], 1)
+
+    def test_one_set_identity_is_not_called_a_misspelling_of_the_other(self):
+        hall = self.git_hall({
+            "git config --global user.name": (0, "Ada"),
+            "git config --global user.email": (1, ""),
+            "git config --local user.email": (1, ""),
+            "git config --global --name-only --list": (0, "user.name\n"),
+        })
+        self.assertEqual(hall["git-email"], {"id": "git-email", "exitCode": 1, "output": ""})
+
+    def test_forgotten_global_flag_is_named_without_sending_the_value(self):
+        hall = self.git_hall({
+            "git config --global user.email": (1, ""),
+            "git config --local user.email": (0, "ada@lovelace.dev"),
+        })
+        self.assertIn("--global", hall["git-email"]["output"])
+        self.assertNotIn("lovelace", hall["git-email"]["output"])
+        self.assertEqual(hall["git-email"]["exitCode"], 1)
+
+    def test_placeholder_emails_reach_the_backend_unredacted_so_it_can_refuse_them(self):
+        for email in ["your-email@gmail.com", "you@yourdomain", "you@school.org", "ada@example.com"]:
+            self.assertEqual(toolchain_agent.redact_email(email), email)
+        for email in ["thankyou@gmail.com", "youssef@gmail.com", "ada@lovelace.dev"]:
+            self.assertEqual(toolchain_agent.redact_email(email)[1:5], "***@", email)
+
+    def test_tokens_in_a_remote_url_never_leave_the_computer(self):
+        remote = "origin\thttps://ada:ghp_secret@github.com/ada/pages.git (fetch)"
+        evidence = toolchain_agent.collect_evidence("github-gateway-arch", Path("."), fake_runner({"git remote -v": (0, remote)}))
+        self.assertEqual(evidence[0]["output"], "origin\thttps://github.com/ada/pages.git (fetch)")
+
+    def test_a_clone_made_in_the_right_place_later_is_found(self):
+        with tempfile.TemporaryDirectory() as home:
+            expected = Path(home) / "opencs" / "pages"
+            (expected / ".git").mkdir(parents=True)
+
+            def runner(command, cwd=None):
+                return 0, str(cwd)
+
+            with mock.patch.object(Path, "home", return_value=Path(home)):
+                evidence = toolchain_agent.collect_evidence("terminal-town-gate", Path(home) / "pages", runner)
+            self.assertEqual(evidence[1]["output"], str(expected))
+
+    def test_vs_code_without_its_command_is_explained_on_macos(self):
+        with tempfile.TemporaryDirectory() as home, \
+                mock.patch.object(Path, "home", return_value=Path(home)), \
+                mock.patch.object(toolchain_agent, "detect_os", return_value="macos"):
+            (Path(home) / "Applications" / toolchain_agent.MAC_VSCODE_APP).mkdir(parents=True)
+            evidence = toolchain_agent.collect_evidence("editor-isle-tower", Path("."), fake_runner({}))
+        self.assertIn("VS Code is installed", evidence[0]["output"])
+
+    def test_checks_run_side_by_side_and_keep_their_order(self):
+        together = threading.Barrier(5, timeout=5)  # breaks unless all five commands are running at once
+
+        def runner(command, cwd=None):
+            together.wait()
+            return 0, "ok"
+
+        evidence = toolchain_agent.collect_evidence("compiler-canyon-forge", Path("."), runner)
+        self.assertEqual([item["id"] for item in evidence], ["python", "pip", "ruby", "bundler", "rubygems"])
+
+    def test_only_runs_the_named_checks(self):
+        ran = []
+
+        def runner(command, cwd=None):
+            ran.append(command[0])
+            return 0, "ok"
+
+        toolchain_agent.collect_evidence("compiler-canyon-forge", Path("."), runner, only=["ruby"])
+        self.assertEqual(ran, ["ruby"])
+
+
 class ServerTest(unittest.TestCase):
+    def serve_once(self, reply):
+        """A server that answers one request with these raw bytes (or just hangs up) and returns its URL."""
+        listener = socket.socket()
+        self.addCleanup(listener.close)
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+
+        def answer():
+            connection, _ = listener.accept()
+            connection.recv(4096)
+            connection.sendall(reply)
+            connection.close()
+
+        threading.Thread(target=answer, daemon=True).start()
+        return f"http://127.0.0.1:{listener.getsockname()[1]}/next"
+
+    def test_a_dropped_connection_or_a_wifi_page_is_an_agent_error_not_a_crash(self):
+        for reply in [b"", b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\n<html>"]:
+            with self.assertRaises(toolchain_agent.AgentError) as raised:
+                toolchain_agent.get_json(self.serve_once(reply))
+            self.assertIsNone(raised.exception.status)
+
     def test_only_https_or_localhost_http(self):
         self.assertEqual(toolchain_agent.require_safe_server("https://spring.opencodingsociety.com/"),
                          "https://spring.opencodingsociety.com")
@@ -178,6 +327,92 @@ class ServeTest(unittest.TestCase):
         self.assertIn("moved on", out)
 
 
+class WatchTest(unittest.TestCase):
+    """After a failed check the agent notices the fix without another click in the game."""
+
+    MISSING = (127, "command not found: code")
+    FIXED = (0, "1.94.2")
+
+    def play(self, code_results, polls=8, post_errors=(), statuses=None, **serve_options):
+        """Serve with `code --version` answering code_results in turn; the last one repeats."""
+        clock = itertools.count(0, 10).__next__  # every look at the clock is 10 s later
+        answers = list(code_results)
+        errors = list(post_errors)
+        posts, runs = [], []
+        state = {"status": "CHECKING", "stationId": "editor-isle-tower", "requestedAt": 1}
+
+        def fake_run(command, cwd=None):
+            if command[0] != "code":
+                return 127, f"command not found: {command[0]}"
+            runs.append(command)
+            return answers.pop(0) if len(answers) > 1 else answers[0]
+
+        def fake_post(url, body, token=None):
+            posts.append(body)
+            if errors:
+                raise errors.pop(0)
+            passed = body["checks"][0]["exitCode"] == 0
+            state["status"] = "VERIFIED" if passed else "FAILED"
+            return {"status": state["status"], "checks": [{"id": "editor", "label": "Editor", "passed": passed}]}
+
+        polled = iter(range(polls))
+
+        def fake_get(url, token=None):
+            turn = next(polled)
+            return {**state, **(statuses or {}).get(turn, {})}
+
+        with mock.patch.object(toolchain_agent, "get_json", side_effect=fake_get), \
+                mock.patch.object(toolchain_agent, "post_json", side_effect=fake_post), \
+                mock.patch.object(toolchain_agent, "run_command", side_effect=fake_run), \
+                mock.patch.object(toolchain_agent, "refresh_path"), redirect_stdout(io.StringIO()):
+            with self.assertRaises(StopIteration):
+                toolchain_agent.serve("http://localhost:8585", "abc", "t", "linux", Path("."),
+                                      sleep=lambda _seconds: None, clock=clock, **serve_options)
+        return [post["checks"][0]["exitCode"] for post in posts], len(runs)
+
+    def test_the_fix_is_reported_without_check_again(self):
+        sent, _ = self.play([self.MISSING, self.MISSING, self.FIXED], polls=20)
+        self.assertEqual(sent, [127, 0])
+
+    def test_nothing_is_sent_while_nothing_changes(self):
+        sent, runs = self.play([self.MISSING], polls=20)
+        self.assertEqual(sent, [127])
+        self.assertGreater(runs, 2)
+
+    def test_watching_ends_after_the_limit(self):
+        with mock.patch.object(toolchain_agent, "WATCH_LIMIT_SECONDS", 0):
+            _, runs = self.play([self.MISSING], polls=20)
+        self.assertEqual(runs, 1)
+
+    def test_watching_ends_when_the_game_moves_on(self):
+        elsewhere = {turn: {"stationId": "build-bridge", "status": "FAILED"} for turn in range(1, 20)}
+        _, runs = self.play([self.MISSING], polls=20, statuses=elsewhere)
+        self.assertEqual(runs, 1)
+
+    def test_no_watch_waits_for_check_again(self):
+        sent, runs = self.play([self.MISSING, self.FIXED], polls=20, watch_failures=False)
+        self.assertEqual((sent, runs), ([127], 1))
+
+    def test_results_lost_by_the_network_are_sent_again(self):
+        sent, _ = self.play([self.FIXED], post_errors=[toolchain_agent.AgentError("connection lost")])
+        self.assertEqual(sent, [0, 0])
+
+    def test_results_the_server_refused_are_not_sent_again(self):
+        sent, _ = self.play([self.FIXED], post_errors=[toolchain_agent.AgentError("bad request", 400)])
+        self.assertEqual(sent, [0])
+
+    def test_apt_getting_older_is_not_a_change_but_apt_update_is(self):
+        before = {"id": "apt-lists-refreshed", "exitCode": 0, "output": "90000"}
+        self.assertTrue(toolchain_agent.same_answer(before, {**before, "output": "90005"}))
+        self.assertFalse(toolchain_agent.same_answer(before, {**before, "output": "3"}))
+        self.assertFalse(toolchain_agent.same_answer({**before, "exitCode": 1, "output": "never"}, before))
+
+    def test_an_unknown_station_does_not_end_the_agent(self):
+        newer = {0: {"stationId": "station-from-the-future"}}
+        sent, _ = self.play([self.FIXED], statuses=newer)
+        self.assertEqual(sent, [0])
+
+
 class MainFlowTest(unittest.TestCase):
     def test_pairs_once_then_serves_with_the_token_in_memory(self):
         calls = []
@@ -210,7 +445,7 @@ class MainFlowTest(unittest.TestCase):
             code = toolchain_agent.main(["--server", "http://localhost:8585", "--poll-seconds", "5"])
         self.assertEqual(code, 0)
         serve.assert_not_called()
-        self.assertEqual(background.call_args.args, ("http://localhost:8585", paired, Path(".").resolve(), 5.0))
+        self.assertEqual(background.call_args.args, ("http://localhost:8585", paired, Path(".").resolve(), 5.0, True))
         self.assertIn("Keep using this terminal", out.getvalue())
         self.assertNotIn("secret-token", out.getvalue())
 

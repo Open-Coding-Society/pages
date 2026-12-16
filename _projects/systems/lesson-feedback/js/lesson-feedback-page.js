@@ -8,6 +8,12 @@
 // resolveAssignmentId, so the feedback goes to the same Spring assignment as the
 // submission. Its submit handlers await beforeSubmit() and stop when it is not ok,
 // which is how the homework waits for complete feedback.
+//
+// Front matter only says what the lesson asks for; Spring's own `teamTeach` flag,
+// set by scripts/sync_assignments.py, decides whether it saves feedback. When the
+// sync has not set it, Spring refuses every save, so the page follows Spring:
+// `teamTaughtInSpring()` returns the flag from the auto-create answer, and an
+// explicit false hides the forms and lets the homework go without feedback.
 import { createLessonFeedbackApi } from './lesson-feedback-api.js';
 import { createLessonFeedbackForm } from './lesson-feedback-form.js';
 
@@ -23,6 +29,7 @@ export const MESSAGES = {
   saving: 'Saving…',
   saved: 'Saved your feedback.',
   incomplete: 'Finish your lesson feedback above before you submit.',
+  notCollected: "Lesson feedback isn't turned on for this assignment yet, so you can submit without it.",
 };
 
 const UNAUTHORIZED = 401;
@@ -31,15 +38,19 @@ const UNAUTHORIZED = 401;
  * Loads the student's feedback and draws every mount. Returns `ready` (settles once
  * everything is drawn) and `beforeSubmit()`, which resolves to { ok: true } when
  * the homework may be sent, or { ok: false, message } with the text to show.
- * `api` and `root` are for tests.
+ * `teamTaughtInSpring()` is read once the assignment id resolves: true, false, or
+ * null when unknown (a front matter assignment_id, or a Spring without the flag);
+ * only false turns feedback off. `api` and `root` are for tests.
  */
 export function startLessonFeedback({
-  javaURI, fetchOptions, resolveAssignmentId, root = document, api = createLessonFeedbackApi({ javaURI, fetchOptions }),
+  javaURI, fetchOptions, resolveAssignmentId, teamTaughtInSpring = () => null, root = document,
+  api = createLessonFeedbackApi({ javaURI, fetchOptions }),
 }) {
   const mounts = Object.fromEntries(Object.entries(MOUNTS).map(([name, selector]) => [name, root.querySelector(selector)]));
   let assignmentId = null;
   let view = null;
   let loadError = null;
+  let notCollected = false;
   let lessonForm = null;
   let submissionForm = null;
 
@@ -60,6 +71,11 @@ export function startLessonFeedback({
     if (loadError) {
       show(mounts.lesson, text(loadError));
       show(mounts.submission, text(loadError));
+      return;
+    }
+    if (notCollected) {
+      show(mounts.lesson, text(MESSAGES.notCollected));
+      show(mounts.submission);
       return;
     }
     if (view.closed) {
@@ -98,7 +114,8 @@ export function startLessonFeedback({
   async function load() {
     try {
       assignmentId = await resolveAssignmentId();
-      view = await api.loadMine(assignmentId);
+      notCollected = teamTaughtInSpring() === false;
+      if (!notCollected) view = await api.loadMine(assignmentId);
       loadError = null;
     } catch (error) {
       loadError = error.status === UNAUTHORIZED ? MESSAGES.signIn : `Couldn't load your lesson feedback: ${error.message}`;
@@ -113,6 +130,8 @@ export function startLessonFeedback({
     // The first load may have failed before the student signed in, or on a blip.
     if (loadError) await load();
     if (loadError) return { ok: false, message: loadError };
+    // Spring does not wait for feedback on an assignment it doesn't collect it for.
+    if (notCollected) return { ok: true };
     // Spring refuses saves after close, and refuses the homework on its own.
     if (view.closed) return { ok: true };
     const checked = submissionForm.validate();

@@ -2,7 +2,7 @@
 
 The source of the GameBuilder pages and their supporting files lives in this
 registered project. The project build distributes `index.md` as the v2
-`/gamebuilder/v2/` workbench and publishes `docs/BuilderWorkbenchV1.md` as the
+`/gamebuilder/v2/` workbench at `navigation/projects/gamebuilder/index.md` and publishes `docs/BuilderWorkbenchV1.md` as the
 original `/gamebuilder/` page. Other documentation is published from `docs/`.
 
 ## Source layout
@@ -43,8 +43,11 @@ original `/gamebuilder/` page. Other documentation is published from `docs/`.
   RPG in its builder state and the others in their options as `barriers`.
 - `docs/` retains the existing asset guidance, workbench page, and GameBuilder
   v2 proposal.
-- `images/` is reserved for GameBuilder system-owned images. Game/project art
-  remains with its owning project.
+- `images/templates/` contains the pictures used by the game type picker.
+  Their originals remain with the base games. The Platform sprite directory
+  also owns the deer, Tux penguin, narwhal, and Santa animation sheets; they publish
+  under `/images/projects/gamebuilder/templates/platform/sprites/`. Other
+  projects retain their own Tux copies.
 - Lesson image references use `/images/projects/gamebuilder/`: `bg/` contains
   their backgrounds, `sprites/` their character and projectile images, and
   `lessons/` their instructional illustrations. Copies used by other games are
@@ -64,15 +67,13 @@ panels from the data file (`js/template-panel.mjs`), so options, defaults and
 list items (obstacles, platforms, enemies, coins, power-ups) change by editing
 JSON, not code. `js/game-templates.mjs` validates the file when the page loads.
 
-Each game type offers only pictures from its own base game, listed under that
-type's `assets` in the same file and referenced where the base game already
-publishes them (no copies): Racing uses the racing game's tracks, cars and
-obstacles (`/images/projects/racing-game/`); Platform uses the platformer
-backgrounds, players, enemies and coins (`/images/platformer/` and the
-astronaut platformer's astronaut); Clicker uses the cookie clicker's Cookie and
-Grandma (`/hacks/cookie-clicker/assets/`). The cookie games have no background
-picture, so Clicker offers plain background colours. A test checks that every
-listed picture exists in the repository.
+Each game type offers pictures from its base game, listed under that type's
+`assets` in the same file. Copies used by the builder live in this project's
+`images/templates/` and publish under `/images/projects/gamebuilder/templates/`,
+so the workbench does not depend on other games being published. The originals
+remain in their existing locations for those games and previously generated
+code. Clicker offers plain background colours. A test checks that every listed
+picture exists in this project.
 
 Some list items can be drawn on the preview instead of typed in. A list with
 `"draw": "box"` (Platform's platforms) gets a **Draw … on preview** button:
@@ -104,7 +105,8 @@ that jumps with W and uses the panel's gravity and jump strength, and the
 engine's `PlatformChallenge` with the coins and enemies (X/Y is their centre).
 Collecting every coin wins; touching an enemy sends the player back to the
 start, and enemies walk a short way left and right. Player pictures carry their
-sprite sheet layout in the JSON; enemy and coin pictures carry their size.
+sprite sheet layout in the JSON, including deer, penguin, narwhal and Santa players;
+enemy and coin pictures carry their size.
 
 Clicker (`generators/clicker.mjs`) builds a plain-colour `GameEnvBackground`
 and the engine's `ClickerGame`, which draws the targets (still or bouncing),

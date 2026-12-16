@@ -2,7 +2,7 @@
 // theme. `session` is a FlaskSession, or a SpringSession on a site that also runs Spring, and
 // `spring` is the Spring backend or null. It is published to assets/js/login/, so the site header's
 // starter passes these and every shared helper it needs.
-export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOptions, addLoginReturn, FormatConverter, courseEntry }) {
+export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOptions, addLoginReturn, FormatConverter, courseEntry, profileEnabled = true }) {
     const { updateNavigation, updateCourseEntry } = courseNavigation({ baseurl, pythonURI, fetchOptions, courseEntry });
 
     console.log("login.js loaded");
@@ -32,7 +32,7 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
                                                <hr style="margin: 4px 0;">`
                                 : ''
                             }
-                                    <a href="${baseurl}/profile">Profile</a>
+                                    ${profileEnabled ? `<a href="${baseurl}/profile">Profile</a>` : ''}
                                     <a href="${baseurl}/logout">Logout</a>
                                 </div>
                             </div>
@@ -115,7 +115,7 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
         if (!session.usesSpring) return;
         session.springSignedIn()
             .then(signedIn => {
-                if (signedIn) return;
+                if (signedIn) return warnIfFailedSignIns(loginArea);
                 console.warn("Signed in to Flask but not Spring");
                 const button = loginArea.querySelector('.dropbtn');
                 const menu = loginArea.querySelector('.dropdown-content');
@@ -128,6 +128,29 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
                 menu.prepend(relogin);
             })
             .catch(err => console.warn("Spring session check failed:", err));
+    }
+
+    // Wrong passwords typed on this account that its owner hasn't looked at yet (Spring's
+    // GET /api/login-activity) put a warning in the account menu, linking to the Security card on
+    // the profile, where opening the card marks them seen. A Spring without the route answers 404,
+    // which shows nothing.
+    function warnIfFailedSignIns(loginArea) {
+        if (!profileEnabled) return;
+        session.spring.request('/api/login-activity')
+            .then(activity => {
+                const count = Number(activity?.unseenFailures) || 0;
+                const button = loginArea.querySelector('.dropbtn');
+                const menu = loginArea.querySelector('.dropdown-content');
+                if (!count || !button || !menu) return;
+                const what = `${count} failed sign-in${count === 1 ? '' : 's'} on your account`;
+                button.textContent = `⚠️ ${button.textContent}`;
+                button.title = `${what}. Open Profile, Security to see when and from which browser.`;
+                const check = document.createElement('a');
+                check.href = `${baseurl}/profile#security`;
+                check.textContent = `⚠️ ${what}: check Security`;
+                menu.prepend(check);
+            })
+            .catch(err => { if (err.status !== 404) console.warn("Sign-in activity check failed:", err.status); });
     }
 
     // The browser remembers whose theme it holds. When that isn't the signed-in student (a new
@@ -161,7 +184,7 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
 }
 
 // The navbar's course link, chosen with Courses' course-entry rules from the student's classes.
-export function courseNavigation({ baseurl, pythonURI, fetchOptions, courseEntry: { savedCourse, selectEntryCourse, courseEntryUrl } }) {
+export function courseNavigation({ baseurl, pythonURI, fetchOptions, courseEntry }) {
     // Update navigation based on login status and courses
     async function updateNavigation(isLoggedIn) {
         const trigger = document.querySelector('.trigger');
@@ -173,6 +196,7 @@ export function courseNavigation({ baseurl, pythonURI, fetchOptions, courseEntry
         // Only the course entry changes with enrollment.
         const links = trigger.querySelectorAll('[data-course-entry]');
         console.log("Found links:", links.length);
+        if (!links.length || !courseEntry) return;
 
         if (!isLoggedIn) {
             updateCourseEntry(links);
@@ -203,6 +227,8 @@ export function courseNavigation({ baseurl, pythonURI, fetchOptions, courseEntry
     }
 
     function updateCourseEntry(links, classes = []) {
+        if (!courseEntry) return;
+        const { savedCourse, selectEntryCourse, courseEntryUrl } = courseEntry;
         links.forEach(link => {
             const course = selectEntryCourse(classes, savedCourse(), link.dataset.defaultCourse);
             link.href = courseEntryUrl(baseurl, course);

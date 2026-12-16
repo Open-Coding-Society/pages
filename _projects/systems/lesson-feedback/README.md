@@ -31,6 +31,15 @@ Spring refuses a submission with `LESSON_FEEDBACK_REQUIRED` (409) until the pers
 submitting has finished their feedback. **Deploy Spring before setting `team_teach`
 on a lesson**: without `/api/lesson-feedback`, the page's check blocks the homework.
 
+The page follows Spring's flag, not only the front matter. The auto-create answer
+carries `teamTeach`, which the layouts pass in as `teamTaughtInSpring`. When Spring
+says false (the sync has not saved the page), the Ratings tab says feedback isn't
+turned on and the homework goes without it, instead of every save failing with
+"This lesson doesn't collect lesson feedback." The sync fails its job when a
+`team_teach` page was not saved (an unknown creator uid is the usual reason) and
+lists every skipped page on the run's summary page; fix the page and re-run the
+"Create assignments from frontmatter" workflow.
+
 The **Lesson Summary** is on `/submissions` → Teacher Dashboard: a Lesson Summary
 button in the lessons table for each team-taught lesson. It is live from the first
 finished response (no minimum, no wait for close). Spring lets teachers, admins and

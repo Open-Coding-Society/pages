@@ -100,6 +100,7 @@ class RemovedProjectCleanupTest < Minitest::Test
 
   def test_cleans_old_about_notebook_outputs_after_both_sources_move
     write("_projects/lessons/newbies/index.md", "Newbies")
+    write("_projects/lessons/about/index.md", "Keep old project until replacement exists")
     sources = [
       "_projects/lessons/newbies/notebooks/2025-12-30-aboutcss-builder-lesson.ipynb",
       "_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb"
@@ -108,7 +109,9 @@ class RemovedProjectCleanupTest < Minitest::Test
       "_posts/Foundation/C-github_pages/2025-12-30-about-builder-lesson_IPYNB_2_.md",
       "_posts/Foundation/C-github_pages/2025-12-30-about-builder-lesson_csse_IPYNB_2_.md",
       "_posts/projects/newbies/2025-12-30-about-builder-lesson_IPYNB_2_.md",
-      "_posts/projects/newbies/2025-12-30-about-builder-lesson_IPYNB_2__csp.md"
+      "_posts/projects/newbies/2025-12-30-about-builder-lesson_IPYNB_2__csp.md",
+      "_posts/projects/about/2026-12-02-about-builder-lesson_IPYNB_2_.md",
+      "_posts/projects/about/2026-12-02-about-builder-lesson_IPYNB_2__csse.md"
     ]
     outputs.each { |output| write(output) }
     clean
@@ -122,6 +125,64 @@ class RemovedProjectCleanupTest < Minitest::Test
     git("add", "-f", outputs.first)
     clean
     assert exist?(outputs.first), "Tracked files are never removed"
+  end
+
+  def test_keeps_moved_about_output_until_old_notebook_is_removed
+    old_source = "_projects/lessons/about/notebooks/2026-12-02-about-builder-lesson.ipynb"
+    new_source = "_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb"
+    output = "_posts/projects/about/2026-12-02-about-builder-lesson_IPYNB_2_.md"
+    current_output = "_posts/projects/newbies/2026-12-02-about-builder-lesson_IPYNB_2_.md"
+    [old_source, new_source, output, current_output].each { |path| write(path) }
+    clean
+    assert exist?(output)
+
+    File.delete(File.join(@workspace, old_source))
+    clean
+    refute exist?(output)
+    assert exist?(current_output), "The current About lesson output must survive later builds"
+  end
+
+  def test_removed_about_cache_is_released_before_newbies_publishes
+    old_source = "_projects/lessons/about/distribution.json"
+    new_source = "_projects/lessons/newbies/distribution.json"
+    include_path = "_includes/projects/about/about-example.html"
+    image_path = "images/projects/about/familytree.png"
+    write(old_source, "{}")
+    git("add", old_source)
+    write(new_source, JSON.generate("files" => [
+      { "source" => "_includes", "destination" => "_includes/projects/about" },
+      { "source" => "about-images", "destination" => "images/projects/about" }
+    ]))
+    write("_projects/lessons/newbies/_includes/about-example.html", "shared include")
+    write("_projects/lessons/newbies/about-images/familytree.png", "shared image")
+    write("_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb", "{}")
+    write(include_path, "shared include")
+    write(image_path, "shared image")
+    cache("about", include_path => "shared include")
+    File.delete(File.join(@workspace, old_source))
+
+    clean
+    refute exist?(".project-distribution-cache/about.json")
+    refute exist?(include_path)
+    refute exist?(image_path)
+    project = File.join(@workspace, "_projects/lessons/newbies")
+    ProjectPublisher.run("publish", project, @workspace)
+    clean
+    ProjectPublisher.run("publish", project, @workspace)
+    assert exist?(include_path)
+    assert exist?(image_path)
+  end
+
+  def test_unstaged_deletions_in_other_projects_keep_their_outputs
+    source = "_projects/systems/other/index.md"
+    output = "_includes/projects/other/example.html"
+    write(source, "source")
+    git("add", source)
+    write(output)
+    File.delete(File.join(@workspace, source))
+
+    clean
+    assert exist?(output)
   end
 
   def test_cleans_jokes_output_and_intro_redirects_after_their_sources_move

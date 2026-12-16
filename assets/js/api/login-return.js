@@ -1,4 +1,4 @@
-// Keep login destinations on this site, outside authentication pages.
+// Keep login destinations on this site (or a trusted OCS site below), outside authentication pages.
 export function safeReturnPath(value, origin, baseurl = '') {
     if (!value) return null;
     try {
@@ -15,11 +15,26 @@ export function safeReturnPath(value, origin, baseurl = '') {
     }
 }
 
+// Other OCS sites that send people here to sign in and take them back afterwards. The login
+// cookie is set on .opencodingsociety.com, so these sites see it. Exact origins only: a pattern
+// would let a crafted link send people to any look-alike host after they sign in.
+const TRUSTED_RETURN_ORIGINS = new Set(['https://ai.opencodingsociety.com']);
+
+export function trustedReturnUrl(value) {
+    if (!value) return null;
+    try {
+        const url = new URL(value);
+        return TRUSTED_RETURN_ORIGINS.has(url.origin) ? url.href : null;
+    } catch {
+        return null;
+    }
+}
+
 export function loginReturnPath(loginUrl, referrer, baseurl = '') {
     const url = new URL(loginUrl);
     // An explicit destination takes precedence, including when it is invalid.
     const candidate = url.searchParams.has('returnTo') ? url.searchParams.get('returnTo') : referrer;
-    return safeReturnPath(candidate, url.origin, baseurl);
+    return trustedReturnUrl(candidate) ?? safeReturnPath(candidate, url.origin, baseurl);
 }
 
 export function addLoginReturn(link, currentUrl, baseurl = '') {

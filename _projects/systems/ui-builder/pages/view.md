@@ -28,7 +28,8 @@ blocks copy. Pages are student-made, so search engines are asked not to index th
 <script type="module">
   import * as config from '{{ site.baseurl }}/assets/js/api/config.js';
   import * as richText from '{{ site.baseurl }}/assets/js/chat/rich-text.js';
-  import * as messagesModel from '{{ site.baseurl }}/assets/js/projects/messages/messages-model.js';
+  {% if site.messages_enabled != false %}import * as messagesModel from '{{ site.baseurl }}/assets/js/projects/messages/messages-model.js';
+  {% else %}const messagesModel = {};{% endif %}
   import { readRegistry } from '{{ site.baseurl }}/assets/js/projects/ui-builder/registry.js';
   import { LocalPageStore } from '{{ site.baseurl }}/assets/js/projects/ui-builder/page-store.js';
   import { SpringPageStore } from '{{ site.baseurl }}/assets/js/projects/ui-builder/spring-page-store.js';

@@ -28,7 +28,7 @@
     </p>
     <div class="announcement-chat-calendar" data-hook="calendar">
       <div data-hook="calendar-tools">
-        <a class="ocs__btn small pill" data-hook="calendar-link" href="{{ '/student/calendar' | relative_url }}" aria-label="Open OCS calendar" title="Open OCS calendar"><i class="fas fa-calendar" aria-hidden="true"></i></a>
+        <a class="ocs__btn small pill" data-hook="calendar-link" href="{{ '/calendar' | relative_url }}" aria-label="Open OCS calendar" title="Open OCS calendar"><i class="fas fa-calendar" aria-hidden="true"></i></a>
         <span class="chat-status-pill" id="announcementChatStatusPill" data-hook="status">
           <span class="chat-status-dot" aria-hidden="true"></span>
           <span class="chat-status" id="announcementChatStatus">loading…</span>
@@ -178,7 +178,7 @@
     composer,
     course: COURSE,
     schoolCalendar: JSON.parse(document.getElementById('announcementChatSchoolCalendar').textContent),
-    calendarUrl: '{{site.baseurl}}/student/calendar',
+    calendarUrl: '{{site.baseurl}}/calendar',
     javaURI,
     fetchOptions,
     onSubmit: submitMessage,

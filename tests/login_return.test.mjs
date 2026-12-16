@@ -49,3 +49,20 @@ test('login-page links do not replace a destination or create a self redirect', 
     addLoginReturn(direct, `${origin}/login`);
     assert.equal(direct.href, `${origin}/login`);
 });
+
+test('returns to the OCS AI site after sign-in, and only to that exact origin', () => {
+    const ai = 'https://ai.opencodingsociety.com/';
+    assert.equal(loginReturnPath(`${origin}/login?returnTo=${encodeURIComponent(ai)}`, ''), ai);
+    assert.equal(loginReturnPath(`${origin}/login?returnTo=${encodeURIComponent(`${ai}c/123?x=1`)}`, ''), `${ai}c/123?x=1`);
+    assert.equal(loginReturnPath(`${origin}/login`, ai), ai);
+    for (const value of [
+        'http://ai.opencodingsociety.com/',
+        'https://ai.opencodingsociety.com.evil.example/',
+        'https://ai.opencodingsociety.com@evil.example/',
+        'https://evil.ai.opencodingsociety.com/',
+        'https://ai.opencodingsociety.com:8443/',
+        'https://flask.opencodingsociety.com/',
+    ]) {
+        assert.equal(loginReturnPath(`${origin}/login?returnTo=${encodeURIComponent(value)}`, ''), null, value);
+    }
+});

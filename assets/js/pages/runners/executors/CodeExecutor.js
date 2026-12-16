@@ -1,5 +1,5 @@
 export class CodeExecutor {
-  constructor({ editor, outputElement, execTimeElement, languageSelect, pythonURI, javaURI, fetchOptions = {} } = {}) {
+  constructor({ editor, outputElement, execTimeElement, languageSelect, pythonURI, javaURI, fetchOptions = {}, springEnabled = true } = {}) {
     this.editor = editor;
     this.outputElement = outputElement;
     this.execTimeElement = execTimeElement;
@@ -7,6 +7,7 @@ export class CodeExecutor {
     this.pythonURI = pythonURI;
     this.javaURI = javaURI;
     this.fetchOptions = fetchOptions;
+    this.springEnabled = springEnabled;
   }
 
   async run() {
@@ -27,6 +28,10 @@ export class CodeExecutor {
 
     let runURL;
     if (lang === 'python') runURL = `${this.pythonURI}/run/python`;
+    else if (lang === 'java' && !this.springEnabled) {
+      outputDiv.textContent = 'Java execution is unavailable on this site.';
+      return;
+    }
     else if (lang === 'java') runURL = `${this.javaURI}/run/java`;
     else if (lang === 'javascript') runURL = `${this.pythonURI}/run/javascript`;
     else throw new Error(`Unsupported language: ${lang}`);
