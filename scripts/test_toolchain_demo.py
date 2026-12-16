@@ -58,7 +58,7 @@ class ToolchainDemoTest(unittest.TestCase):
         hidden_copy = self.home / ".toolchain-demo" / "folders" / "opencs_pages"
         self.assertTrue((hidden_copy / "my-work.txt").exists())  # not ending in opencs/pages, so it fails too
         self.assertEqual(self.fresh_terminal("ruby -v").returncode, 127)
-        self.assertEqual(self.fresh_terminal("code --version").returncode, 127)
+        self.assertEqual(self.agent_runs(["code", "--version"]).returncode, 127)
         self.assertNotEqual(self.git("config", "--global", "user.name").returncode, 0)
         self.assertNotEqual(self.git("config", "--global", "user.email").returncode, 0)
 
@@ -178,7 +178,7 @@ class ToolchainDemoTest(unittest.TestCase):
         self.assertEqual(self.fresh_terminal(f"{script}").returncode, 0)
 
         self.assertEqual(self.fresh_terminal("bundle check").stdout.strip(), "real bundle")
-        self.assertEqual(self.fresh_terminal("code --version").returncode, 127)
+        self.assertEqual(self.agent_runs(["code", "--version"]).returncode, 127)
         self.assertEqual(self.hidden_now(), ["editor-isle-tower"])
 
     def test_bundle_waits_for_ruby_like_it_would_for_a_student(self):
@@ -198,14 +198,53 @@ class ToolchainDemoTest(unittest.TestCase):
         self.assertEqual(self.fresh_terminal(f"{script}").returncode, 127)
         self.assertEqual(self.hidden_now(), ["compiler-canyon-forge"])
 
+    def agent_runs(self, command):
+        """Run a command the way the agent's check does: from a program named toolchain_agent.py."""
+        agent = self.home / "agent" / "toolchain_agent.py"
+        agent.parent.mkdir(exist_ok=True)
+        agent.write_text("import subprocess, sys\n"
+                         "sys.exit(subprocess.run(sys.argv[1:]).returncode)\n")
+        path = f"{self.home}/.toolchain-demo/bin:{self.tools}:/usr/bin:/bin"
+        return subprocess.run(["python3", str(agent), *command], env={**self.env(), "PATH": path},
+                              capture_output=True, text=True)
+
+    def test_the_agent_checking_code_does_not_bring_the_editor_back(self):
+        self.demo("hide", "editor-isle-tower")
+
+        self.assertEqual(self.agent_runs(["code", "--version"]).returncode, 127)
+        self.assertEqual(self.hidden_now(), ["editor-isle-tower"])
+
+    def test_typing_the_fix_step_code_version_brings_the_editor_back(self):
+        self.demo("hide", "editor-isle-tower")
+
+        typed = self.fresh_terminal("code --version")
+
+        self.assertEqual(typed.stdout.strip(), "real code")
+        self.assertEqual(self.agent_runs(["code", "--version"]).stdout.strip(), "real code")
+        self.assertEqual(self.hidden_now(), [])
+
     def test_opening_a_folder_with_code_brings_the_editor_back(self):
         self.demo("hide", "editor-isle-tower")
-        self.assertEqual(self.fresh_terminal("code --version").returncode, 127)  # checking is not setting up
 
         opened = self.fresh_terminal("code .")
 
         self.assertEqual(opened.stdout.strip(), "real code")
-        self.assertEqual(self.fresh_terminal("code --version").stdout.strip(), "real code")
+        self.assertEqual(self.hidden_now(), [])
+
+    def test_forge_setup_brings_back_bundle_even_when_build_bridge_hid_it(self):
+        # Like the real activate_ubuntu.sh: it puts its own gem folder first on PATH,
+        # so its "bundle -v" runs the freshly installed bundle and never meets the stub.
+        gem_bin = self.home / ".local" / "gems" / "bin"
+        gem_bin.mkdir(parents=True)
+        shutil.copy(self.tools / "bundle", gem_bin / "bundle")
+        self.demo("hide", "compiler-canyon-forge", "build-bridge")
+        script = self.setup_script("activate_ubuntu.sh",
+                                   f'export PATH="{gem_bin}:$PATH"\ngem --version\nbundle -v')
+
+        self.assertEqual(self.fresh_terminal(f"{script}").returncode, 0)
+
+        self.assertEqual(self.agent_runs(["bundle", "-v"]).stdout.strip(), "real bundle")
+        self.assertEqual(self.agent_runs(["ruby", "-v"]).stdout.strip(), "real ruby")
         self.assertEqual(self.hidden_now(), [])
 
     def test_a_terminal_that_remembered_the_stub_path_still_works(self):
