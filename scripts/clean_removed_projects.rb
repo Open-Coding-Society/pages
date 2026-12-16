@@ -82,18 +82,18 @@ module RemovedProjectCleaner
          _posts/Foundation/C-github_pages/2025-12-30-about-builder-lesson_csp_IPYNB_2_.md
        ]],
       ["_projects/lessons/newbies/notebooks/2025-12-30-about-builder-lesson.ipynb",
-       "_projects/lessons/about/notebooks/2026-12-02-about-builder-lesson.ipynb",
+       "_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb",
        %w[
          _posts/projects/newbies/2025-12-30-about-builder-lesson_IPYNB_2_.md
          _posts/projects/newbies/2025-12-30-about-builder-lesson_IPYNB_2__csse.md
          _posts/projects/newbies/2025-12-30-about-builder-lesson_IPYNB_2__csp.md
        ]],
-      ["_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb",
-       "_projects/lessons/about/notebooks/2026-12-02-about-builder-lesson.ipynb",
+      ["_projects/lessons/about/notebooks/2026-12-02-about-builder-lesson.ipynb",
+       "_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb",
        %w[
-         _posts/projects/newbies/2026-12-02-about-builder-lesson_IPYNB_2_.md
-         _posts/projects/newbies/2026-12-02-about-builder-lesson_IPYNB_2__csse.md
-         _posts/projects/newbies/2026-12-02-about-builder-lesson_IPYNB_2__csp.md
+         _posts/projects/about/2026-12-02-about-builder-lesson_IPYNB_2_.md
+         _posts/projects/about/2026-12-02-about-builder-lesson_IPYNB_2__csse.md
+         _posts/projects/about/2026-12-02-about-builder-lesson_IPYNB_2__csp.md
        ]]
     ])
     moved.each do |old_source, new_source, outputs|
@@ -132,6 +132,13 @@ module RemovedProjectCleaner
   # named after the project folder: _projects/<category>/<project>/ or _projects/<project>/.
   def self.current_projects(workspace)
     git_files(workspace, "--others", "--exclude-standard", "--", "_projects").each_with_object(Set.new) do |file, names|
+      # The About-to-Newbies move must release its old cache even before git stages the deletions.
+      if file.start_with?("_projects/lessons/about/") &&
+         !File.exist?(File.join(workspace, file)) &&
+         File.file?(File.join(workspace, "_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb"))
+        next
+      end
+
       folders = file.split("/")[1...-1]
       # Jupyter's autosaves are not sources; watch-projects skips them too.
       names.merge(folders.first(2)) unless folders.include?(".ipynb_checkpoints")

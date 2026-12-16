@@ -37,7 +37,9 @@ a download.
 ## The lesson editor (`/lesson-builder/edit/`)
 
 `pages/edit.html` opens a `.ipynb` or `.md` lesson, or the sections starter (fetched from this
-repo's `main` on GitHub), and shows each cell's text beside what students will see. OCS grammar
+repo's `main` on GitHub), and shows each cell's text with what students will see under it (stacked, so wide runner output
+can't squeeze the text box; output uses the runner includes' own `.output-content` / `.ui-output`
+markup, so it wraps and scrolls as on the lesson page). OCS grammar
 only, no page stylesheet; nothing is uploaded (the draft is kept in `localStorage` under
 `ocs-lesson-editor-draft`, and the notebook is a download).
 

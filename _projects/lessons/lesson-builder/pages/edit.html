@@ -9,8 +9,9 @@ full_width: true
 ---
 {%- comment -%}
 The Lesson Builder's notebook editor. All ocs__ grammar, with no page stylesheet: each notebook cell is
-an ocs__card with its text beside a live preview (ocs__split), the file, details and outline are cards
-in the narrow column (ocs__split--aside). Cells come from <template data-template="cell">, which
+an ocs__card with its text above a live preview of what students see (stacked, so wide runner
+output can't squeeze the text box), the file, details and outline are cards in the narrow column
+(ocs__split--aside). Cells come from <template data-template="cell">, which
 js/lesson-editor.js clones. Code runs through the site's own runner executors, passed in below, so a
 runner here runs the way it will on the built page. The draft is kept in this browser and the notebook
 is a download. On a site with Spring the GitHub card (js/lesson-github-panel.js) also opens and saves
@@ -189,13 +190,14 @@ lessons in the student's fork through Spring's /api/lesson-files, which holds th
         <button type="button" class="ocs__btn small pill" data-cell-action="remove">Delete</button>
       </div>
     </div>
-    <div class="ocs__split">
-      <div class="ocs__field">
-        <label class="ocs__label" data-source-label>Cell text</label>
-        <textarea class="ocs__input" data-source spellcheck="false"></textarea>
-      </div>
-      <div class="ocs__stack" data-preview></div>
+    <div class="ocs__field">
+      <label class="ocs__label" data-source-label>Cell text</label>
+      <textarea class="ocs__input" data-source spellcheck="false"></textarea>
     </div>
+    <section class="ocs__stack" data-preview-section>
+      <p class="ocs__label" data-preview-label>What students see</p>
+      <div class="ocs__stack" data-preview></div>
+    </section>
     <div class="ocs__links" role="group" data-add>
       <button type="button" class="ocs__btn small pill" data-add-kind="markdown">Add text</button>
       <button type="button" class="ocs__btn small pill" data-add-kind="code">Add code runner</button>

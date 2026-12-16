@@ -374,7 +374,7 @@ export function startLoginPage({
         messageEl.textContent = '';
         const uid = document.getElementById('uid').value;
         const password = document.getElementById('password').value;
-        session.signIn(uid, password).then(({ flask: flaskBody, spring }) => {
+        session.signIn(uid, password).then(({ flask: flaskBody, spring, springLock }) => {
             // A Flask-only site has no Spring sign-in, so only an answer of false means Spring refused.
             const springLoggedIn = spring !== false;
             const finish = () => {
@@ -388,7 +388,8 @@ export function startLoginPage({
                     return;
                 }
                 stayOnPage();
-                showSpringLoginWarning();
+                if (springLock) showSpringLockWarning(springLock);
+                else showSpringLoginWarning();
             };
             if (reverifyNeeded(flaskBody)) {
                 stayOnPage();
@@ -407,7 +408,9 @@ export function startLoginPage({
             // Flask refused (or couldn't be reached): the page stays put, so the button comes back.
             stayOnPage();
             console.log(loginErrorText(error));
-            messageEl.textContent = loginErrorText(error);
+            messageEl.textContent = '';
+            messageEl.append(loginErrorText(error));
+            if (error.springLock) messageEl.append(' ', lockNotice(error.springLock));
         });
     };
     // The same words config.js's login() uses: a 403 says why (an expired guest, a closed Guest Window,
@@ -444,6 +447,57 @@ export function startLoginPage({
             ' or ask your teacher, then log in again. ',
             springLink(`${baseurl}/profile`, 'Continue anyway'),
         );
+    }
+    // Flask accepted the login but Spring has locked sign-ins to this account after too many wrong
+    // passwords, so the password is right and only the lock is in the way.
+    function showSpringLockWarning(lock) {
+        const messageEl = document.getElementById('message');
+        messageEl.innerHTML = '';
+        messageEl.append(
+            'Signed in to Flask, but DMs, calendar and announcements will not work yet. ',
+            lockNotice(lock),
+            springLink(`${baseurl}/profile`, 'Continue anyway'),
+        );
+    }
+    // Spring locks sign-ins to an account on this computer after too many wrong passwords. Says so
+    // with the time left, when Spring sent it, and holds the Login button until the lock ends.
+    function lockNotice(lock) {
+        const notice = document.createElement('span');
+        notice.append('Too many wrong passwords: Spring has locked sign-ins to this account on this computer');
+        if (lock.seconds) {
+            const time = document.createElement('strong');
+            notice.append(' for ', time);
+            holdLoginButton(lock.seconds, time);
+        }
+        notice.append(
+            '. Wait for the lock to end, then log in again. ',
+            springLink(`${baseurl}/support?topic=reset`, 'Forgot your password?'),
+            ' ',
+        );
+        return notice;
+    }
+    // Counts down the lock on the Login button, and in `time`, then gives the button back.
+    let lockTimer = null;
+    function holdLoginButton(seconds, time) {
+        const button = document.querySelector('#pythonForm button[type="submit"]');
+        button.dataset.label ??= button.textContent;
+        const end = Date.now() + seconds * 1000;
+        const tick = () => {
+            const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+            const shown = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+            time.textContent = shown;
+            if (left > 0) {
+                button.disabled = true;
+                button.textContent = `Try again in ${shown}`;
+                return;
+            }
+            clearInterval(lockTimer);
+            button.disabled = false;
+            button.textContent = button.dataset.label;
+        };
+        clearInterval(lockTimer);
+        lockTimer = setInterval(tick, 1000);
+        tick();
     }
     function springLink(href, label) {
         const link = document.createElement('a');

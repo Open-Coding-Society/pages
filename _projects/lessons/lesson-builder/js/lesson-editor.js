@@ -98,6 +98,9 @@ export function startLessonEditor(root, { storage, runCode, starterUrl, fetchTex
       source.value = cell.source;
       source.rows = rowsFor(cell.source);
       card.querySelector('[data-add]').setAttribute('aria-label', `Add a cell after cell ${index + 1}`);
+      const previewLabel = card.querySelector('[data-preview-label]');
+      previewLabel.id = `le-preview-label-${index}`;
+      card.querySelector('[data-preview-section]').setAttribute('aria-labelledby', previewLabel.id);
       cellsHost.append(card);
       drawCell(card, index);
     });
