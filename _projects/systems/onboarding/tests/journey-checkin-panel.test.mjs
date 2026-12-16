@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeEvent, installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
-import { ANSWERS_KEY, JourneyCheckinPanel } from '../js/journey-checkin-panel.js';
+import { ANSWERS_KEY, JourneyCheckinPanel, submittedMessage } from '../js/journey-checkin-panel.js';
 import { loadJourneyProgress } from '../js/journey-progress.js';
 import { JourneySubmissionError } from '../js/journey-submission.js';
 
@@ -132,7 +132,7 @@ test('submitting sends the Markdown record and the answers, then clears the draf
   assert.match(env.sent[0].recordMarkdown, /Recorded 2026-12-14/);
   assert.deepEqual(env.sent[0].answers, { 'journey-learned': 'I learned to sign in.', 'journey-next-step': 'Set up VS Code.' });
   const status = env.q('[data-journey-status]');
-  assert.match(status.textContent, /AI grading queue/);
+  assert.match(status.textContent, /^Submitted\. Check Grades for your score\./);
   assert.equal(status.querySelector('a').getAttribute('href'), '/pages/grades/');
   assert.equal(env.storage.getItem(ANSWERS_KEY), null);
   assert.equal(env.q('[data-journey-submit]').disabled, false);
@@ -143,6 +143,27 @@ test('a second check-in says it replaced the first', async () => {
   await env.panel.open();
   await env.submitForm();
   assert.match(env.q('[data-journey-status]').textContent, /replaced your earlier one/);
+});
+
+test('when Spring graded the check-in during the submit, the panel shows the score', async () => {
+  const env = setup({ submit: async () => ({ submissionId: 900, assignmentId: 42, points: 1, revised: false,
+    grading: { effectiveGrade: 0.8649, needsAiRegrade: false } }) });
+  await env.panel.open();
+  await env.submitForm();
+  const status = env.q('[data-journey-status]');
+  assert.match(status.textContent, /^Submitted and graded: 0\.86 out of 1\. Open Grades/);
+  assert.equal(status.querySelector('a').getAttribute('href'), '/pages/grades/');
+});
+
+test('the after-submit message follows what Spring reported', () => {
+  assert.equal(submittedMessage({ revised: true, points: 1, grading: { effectiveGrade: 0.9 } }),
+    "Submitted again and graded: 0.9 out of 1. Open Grades for the AI's feedback on each part.");
+  assert.equal(submittedMessage({ revised: false, points: null, grading: { effectiveGrade: 0.75 } }),
+    "Submitted and graded: 0.75. Open Grades for the AI's feedback on each part.");
+  assert.equal(submittedMessage({ revised: false, points: 1, grading: { effectiveGrade: null, needsAiRegrade: true } }),
+    'Submitted. The AI could not grade it yet and will try again; check Grades later.');
+  assert.equal(submittedMessage({ revised: false, points: 1, grading: null }), 'Submitted. Check Grades for your score.');
+  assert.match(submittedMessage({ revised: true, points: 1, grading: null }), /replaced your earlier one/);
 });
 
 test('the button is off while a check-in is sending, so it is sent once', async () => {

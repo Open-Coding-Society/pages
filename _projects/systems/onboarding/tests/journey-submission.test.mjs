@@ -56,7 +56,7 @@ test('a check-in registers the assignment, finds the student, makes a Gist and s
   const { submission, calls, gists } = setup();
   const result = await submission.submit({ recordMarkdown: RECORD, answers: ANSWERS });
 
-  assert.deepEqual(result, { submissionId: 900, assignmentId: 42, revised: false, grading: { revision: 1 } });
+  assert.deepEqual(result, { submissionId: 900, assignmentId: 42, points: null, revised: false, grading: { revision: 1 } });
   assert.deepEqual(calls.map(call => call.url), [
     'https://spring.test/api/assignments/auto-create',
     'https://flask.test/api/id',
@@ -179,4 +179,15 @@ test('Spring refusing the submission shows the standard grading message', async 
 test('the submission needs its URLs and the shared Gist and grading helpers', () => {
   assert.throws(() => new JourneySubmission({ pythonURI: 'x', exportToGist() {}, gradingMessage() {} }), /URLs/);
   assert.throws(() => new JourneySubmission({ javaURI: 'x', pythonURI: 'y', gradingMessage() {} }), /exportToGist/);
+});
+
+test('the result carries what the grade is out of and the grade Spring gave during the submit', async () => {
+  const grading = { revision: 1, effectiveGrade: 0.86, aiGrade: 0.86, needsAiRegrade: false, source: 'AI' };
+  const { submission } = setup({
+    autoCreate: response(200, { id: 42, name: 'Onboarding Journey Check-in', points: 1.0 }),
+    submit: response(201, { id: 900, grading }),
+  });
+  const result = await submission.submit({ recordMarkdown: RECORD, answers: ANSWERS });
+  assert.equal(result.points, 1);
+  assert.deepEqual(result.grading, grading);
 });

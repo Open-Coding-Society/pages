@@ -12,9 +12,30 @@ const MESSAGES = {
   guest: 'Sign in to submit your journey. Your unlocks on this browser are shown below.',
   ready: 'Answer both questions, then submit your journey.',
   submitting: 'Submitting your journey...',
-  submitted: 'Submitted. Your journey is in the AI grading queue; check Grades for your score.',
-  revised: 'Submitted again. This check-in replaced your earlier one and will be graded again.',
 };
+
+/**
+ * What to tell the student after Spring accepted the check-in. Spring grades during the submit
+ * itself (SubmissionAiGrader.autoGrade), so the reply usually carries the grade already; when the
+ * AI fails, Spring flags the check-in (needsAiRegrade) and retries it later.
+ *
+ * @param {{revised: boolean, points: number|null, grading: Object|null}} result from JourneySubmission
+ * @returns {string}
+ */
+export function submittedMessage({ revised, points, grading }) {
+  const submitted = revised ? 'Submitted again' : 'Submitted';
+  const grade = grading?.effectiveGrade;
+  if (Number.isFinite(grade)) {
+    const score = Math.round(grade * 100) / 100;
+    const outOf = Number.isFinite(points) ? ` out of ${points}` : '';
+    return `${submitted} and graded: ${score}${outOf}. Open Grades for the AI's feedback on each part.`;
+  }
+  if (grading?.needsAiRegrade) {
+    return `${submitted}. The AI could not grade it yet and will try again; check Grades later.`;
+  }
+  return revised ? 'Submitted again. This check-in replaced your earlier one; check Grades for your score.'
+    : 'Submitted. Check Grades for your score.';
+}
 
 export class JourneyCheckinPanel {
   /**
@@ -177,7 +198,7 @@ export class JourneyCheckinPanel {
         answers: this.answers(),
       });
       this.storage?.removeItem?.(ANSWERS_KEY);
-      this.setStatus(result.revised ? MESSAGES.revised : MESSAGES.submitted, { href: `${this.baseurl}/grades/`, text: 'Open Grades' });
+      this.setStatus(submittedMessage(result), { href: `${this.baseurl}/grades/`, text: 'Open Grades' });
       return result;
     } catch (error) {
       this.showFailure(error);

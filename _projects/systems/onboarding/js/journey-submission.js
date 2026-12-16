@@ -77,8 +77,12 @@ export class JourneySubmission {
     this.request = request;
   }
 
-  /** The Spring assignment ID, creating the assignment the first time anyone checks in. */
-  async assignmentId() {
+  /**
+   * The Spring assignment, created the first time anyone checks in.
+   *
+   * @returns {Promise<{id: number, points: number|null}>} points is what a grade is out of
+   */
+  async assignment() {
     const response = await this.request(`${this.javaURI}/api/assignments/auto-create`, {
       ...this.fetchOptions,
       method: 'POST',
@@ -100,7 +104,7 @@ export class JourneySubmission {
         `The Journey Check-in assignment could not be opened: ${body.error || `HTTP ${response.status}`}.`,
         { status: response.status });
     }
-    return body.id;
+    return { id: body.id, points: Number.isFinite(body.points) ? body.points : null };
   }
 
   /** The signed-in student's Spring person ID, found through their Flask uid. */
@@ -126,13 +130,14 @@ export class JourneySubmission {
    * Sends one check-in.
    *
    * @param {{recordMarkdown: string, answers: Object<string, string>}} checkIn
-   * @returns {Promise<{submissionId: number, assignmentId: number, revised: boolean, grading: Object|null}>}
-   *          revised is true when it replaced the student's earlier check-in
+   * @returns {Promise<{submissionId: number, assignmentId: number, points: number|null, revised: boolean, grading: Object|null}>}
+   *          revised is true when it replaced the student's earlier check-in; grading is Spring's
+   *          state after it graded the check-in during the submit (effectiveGrade, needsAiRegrade)
    */
   async submit({ recordMarkdown, answers }) {
     // Checked before any request, so a missing answer never creates a Gist.
     const { files, manifest } = journeyFiles(recordMarkdown, answers);
-    const assignmentId = await this.assignmentId();
+    const { id: assignmentId, points } = await this.assignment();
     const submitterId = await this.submitterId();
 
     let gistUrl;
@@ -162,6 +167,6 @@ export class JourneySubmission {
     if (!Number.isInteger(body.id)) {
       throw new JourneySubmissionError('submit', 'Spring saved the check-in but did not return its ID.');
     }
-    return { submissionId: body.id, assignmentId, revised: response.status === 200, grading: body.grading ?? null };
+    return { submissionId: body.id, assignmentId, points, revised: response.status === 200, grading: body.grading ?? null };
   }
 }
