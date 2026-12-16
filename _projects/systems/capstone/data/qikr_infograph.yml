@@ -1,0 +1,101 @@
+# Qikr AI Education Incubation: the text for /capstone/vr-team-1/.
+# Rendered by _projects/systems/capstone/posts/2026-2027/2026-12-12-qikr-capstone.md with ocs__ grammar only.
+# Facts come from Open-Coding-Society/Qikr-AI (README, docs/BUSINESS_PATH.md, merged PRs) and vr-game #46.
+
+Tagline: "A Qikr AI lesson you can walk around: a beating heart in your own room, with a tutor beside you."
+Description: >-
+  Qikr AI makes AI tutors for schools. Our demo shows what one of their lessons could become in mixed reality
+  on a Meta Quest 3. A student stays in their real room, walks around a beating heart many times its real size,
+  names its parts, carries a drop of blood through it and fixes a leaky valve, while a tutor panel explains
+  every step and every mistake.
+
+Links:
+  - label: "Qikr-AI repo"
+    url: "https://github.com/Open-Coding-Society/Qikr-AI"
+  - label: "Demo brief"
+    url: "https://github.com/Open-Coding-Society/vr-game/issues/46"
+  - label: "Business path"
+    url: "https://github.com/Open-Coding-Society/Qikr-AI/blob/main/docs/BUSINESS_PATH.md"
+  - label: "Qikr AI"
+    url: "https://www.qikr.ai/"
+
+Stats:
+  - value: "1"
+    label: "lesson built (Inside the heart)"
+  - value: "17"
+    label: "steps in the lesson"
+  - value: "975"
+    label: "automated checks passing"
+
+Stack: ["Godot 4.7.2", "OpenXR", "Meta Quest 3", "Passthrough (mixed reality)", "GitHub Actions"]
+
+Images:
+  - src: "/images/capstone/qikr-lesson-menu.jpg"
+    alt: "The VR Lessons menu: Inside the heart, a biology lesson of 17 steps and about 6 minutes, with three more lessons marked coming soon"
+    caption: "The lesson menu. More lessons are planned as data, with no engine changes."
+  - src: "/images/capstone/qikr-heart-lesson.jpg"
+    alt: "The heart lesson: a large open heart with empty label slots, six labels to place, a heart rate panel, and the tutor panel with the 17-step checklist"
+    caption: "Inside the heart: label slots, the heart rate panel and the tutor with its 17 steps."
+
+Lesson:
+  title: "The lesson: Inside the heart"
+  lead: "One mixed reality lesson, built so the next lessons are only data and a scene."
+  steps:
+    - name: "1. Walk around it"
+      goal: "A beating heart many times real size, opened at the front so you can look inside."
+    - name: "2. Name its parts"
+      goal: "Grab six labels and put each on the chamber or valve it names."
+    - name: "3. Follow the blood"
+      goal: "Carry one drop through the heart in order. It turns from blue to red at the lungs."
+    - name: "4. Fix the leak"
+      goal: "One valve leaks. Work out which, and fit a replacement. Then a short quiz."
+
+Features:
+  - name: "Tutor panel"
+    goal: "Explains every step and every mistake, with a hint button. It runs through one tutor interface, so Qikr's own AI can plug in later."
+  - name: "Mixed reality"
+    goal: "Only the lesson is drawn into the real room. A Black room setting hides the room instead."
+  - name: "Fits every learner"
+    goal: "Settings to lower or shrink the lesson for short and seated learners, a pause panel, and sound."
+  - name: "Resting or exercising"
+    goal: "Switch the heart rate and watch the blood keep flowing once the route is traced."
+  - name: "Lessons are data"
+    goal: "A new lesson is one entry in lessons.json and one scene. A lesson checker and a writing guide come with it."
+  - name: "Tested on every PR"
+    goal: "12 headless test suites run on every pull request, including the whole lesson played start to finish."
+
+Progress:
+  - date: "Nov 20"
+    event: "Qikr AI came to office hours. Our mentor Yash asked for a VR demo of one of their lessons."
+  - date: "Nov 30"
+    event: "The brief (vr-game #46): one lesson students can walk around, with a tutor panel like Qikr's AI tutor."
+  - date: "Dec 1"
+    event: "Scope set: the heart lesson only, in its own repo. The engine, grabbing, panels and the lesson merged (Qikr-AI #5 to #8)."
+  - date: "Dec 2 to 3"
+    event: "Tags and facts per part, sound, the quiz, settings, pause, resting or exercising, and tests on every PR (#10 to #28)."
+  - date: "Dec 7"
+    event: "Demo ready and installed on the Quest 3 for office hours."
+  - date: "Dec 9"
+    event: "Mentor check-in: the demo got strong feedback, and Yash is sending ideas for what to build next."
+  - date: "Dec 10"
+    event: "Black room setting and name card fixes (#31, #33). Both apps updated on the team's Quest 3."
+
+Sprints:
+  - name: "1. Discover"
+    when: "Nov 30 to Jan 8"
+    focus: "One mixed reality lesson: the engine, the heart, the tutor panel, the quiz, settings and pause. Demo Dec 8."
+  - name: "2. Model"
+    when: "Jan 11 to Feb 5"
+    focus: "With Qikr: which subjects and lessons, how their AI tutor plugs in, and what data to keep."
+  - name: "3. Develop"
+    when: "Feb 8 to Mar 12"
+    focus: "The agreed lessons and the tutor integration, tested on the Quest."
+  - name: "4. Transition"
+    when: "Mar 15 to Apr 9"
+    focus: "Docs for adding lessons, the build and install steps, and the handoff to Qikr."
+
+Next:
+  - "Agree Sprint 2's scope with Qikr: which lessons, and how their AI tutor connects."
+  - "Finish the full headset checklist (docs/DEMO.md) on the Quest 3."
+  - "Decide the license with Mr. Mortensen and Qikr before any LICENSE file is added."
+  - "Plan student data: today settings and progress stay on the headset. A data plan comes first if Qikr's tutor sends data to its servers."
