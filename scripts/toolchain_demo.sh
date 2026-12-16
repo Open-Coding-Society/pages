@@ -20,6 +20,9 @@
 ##   command  a stub in ~/.toolchain-demo/bin says "<name>: command not found". A
 ##            marked block in your shell startup file puts that folder first on PATH.
 ##   git      the global value is saved, then unset, and set back on restore.
+##   module   a Python module (pip) is shadowed by one that says "No module named
+##            pip", in ~/.toolchain-demo/python, which the same block puts first
+##            on PYTHONPATH. The agent's "python -m pip" check then fails too.
 ## A station also comes back by itself when you do what its briefing says, the
 ## way it would for a student (the "setup" lines in the items file): running
 ## ./scripts/activate_ubuntu.sh brings back ruby, gem and bundle, and typing
@@ -39,6 +42,7 @@ STATE_DIR="$HOME/.toolchain-demo"
 STUB_DIR="$STATE_DIR/bin"
 FOLDER_STORE="$STATE_DIR/folders"
 GIT_STORE="$STATE_DIR/git"
+MODULE_DIR="$STATE_DIR/python"
 HIDDEN_LIST="$STATE_DIR/hidden-stations"
 RESTORE_COMMAND="$STATE_DIR/toolchain_demo.sh"
 # The Toolchain Trail agent's program name; commands it runs are checks, never setup.
@@ -115,16 +119,20 @@ add_path_block() {
     local startup_file
     startup_file="$(shell_startup_file)"
     if [ -f "$startup_file" ] && grep -qxF -- "$BLOCK_START" "$startup_file"; then
-        return 0
+        # Written by an older version: replace it so it has every line below.
+        [ "$DRY_RUN" = true ] || remove_path_block >/dev/null
+    else
+        say "add a PATH block to the end of $startup_file"
     fi
-    say "add a PATH block to the end of $startup_file"
     [ "$DRY_RUN" = true ] && return 0
-    if [ -f "$startup_file" ]; then
+    if [ -f "$startup_file" ] && [ ! -f "$STATE_DIR/$(basename "$startup_file").before-demo" ]; then
         cp "$startup_file" "$STATE_DIR/$(basename "$startup_file").before-demo"
     fi
     # At the end, so it wins over PATH lines earlier in the file (e.g. /opt/gems/bin).
-    printf '%s\n%s\n%s\n' "$BLOCK_START" \
-        'export PATH="$HOME/.toolchain-demo/bin:$PATH"' "$BLOCK_END" >> "$startup_file"
+    printf '%s\n%s\n%s\n%s\n' "$BLOCK_START" \
+        'export PATH="$HOME/.toolchain-demo/bin:$PATH"' \
+        'export PYTHONPATH="$HOME/.toolchain-demo/python${PYTHONPATH:+:$PYTHONPATH}"' \
+        "$BLOCK_END" >> "$startup_file"
 }
 
 remove_path_block() {
@@ -218,6 +226,30 @@ hide_command() {
     write_hiding_stub "$name"
 }
 
+# A package with the module's name that looks like the module is not
+# installed: "python3 -m pip" prints "No module named pip" and "import pip" fails.
+hide_module() {
+    local name="$1" package="$MODULE_DIR/$1"
+    if [ -d "$package" ]; then
+        echo "  the Python module '$name' is already hidden"
+        return 0
+    fi
+    say "hide the Python module '$name' (in $MODULE_DIR)"
+    [ "$DRY_RUN" = true ] && return 0
+    mkdir -p "$package"
+    cat > "$package/__init__.py" <<EOF
+# Hidden by the Toolchain Trail demo mode. Undo: bash ~/.toolchain-demo/toolchain_demo.sh restore
+import sys
+if sys.argv[:1] != ["-m"]:  # "python -m $name" goes on to __main__.py
+    raise ModuleNotFoundError("No module named '$name'", name="$name")
+EOF
+    cat > "$package/__main__.py" <<EOF
+import sys
+sys.stderr.write(f"{sys.executable}: No module named $name\\n")
+sys.exit(1)
+EOF
+}
+
 hide_git_setting() {
     local key="$1" value
     if ! value="$(git config --global --get "$key")"; then
@@ -260,6 +292,15 @@ restore_command() {
     [ "$DRY_RUN" = true ] || write_passthrough_stub "$name"
 }
 
+# Python imports afresh in every process, so deleting the package is enough,
+# even for an agent that started while it was hidden.
+restore_module() {
+    local name="$1"
+    [ -d "$MODULE_DIR/$name" ] || return 0
+    say "unhide the Python module '$name'"
+    [ "$DRY_RUN" = true ] || rm -rf -- "${MODULE_DIR:?}/${name:?}"
+}
+
 restore_git_setting() {
     local key="$1" saved="$GIT_STORE/$1"
     [ -f "$saved" ] || return 0
@@ -282,6 +323,7 @@ hide_station() {
         case "$kind" in
             folder) hide_folder "$value" ;;
             command) hide_command "$value" ;;
+            module) hide_module "$value" ;;
             git) hide_git_setting "$value" ;;
             setup) ;;  # only read by "lift"
             *) echo "Unknown kind '$kind' in $ITEMS_FILE" >&2; exit 2 ;;
@@ -300,6 +342,7 @@ restore_station() {
     while read -r kind value; do
         case "$kind" in
             folder) restore_folder "$value" ;;
+            module) restore_module "$value" ;;
             command) restore_command "$value" "$station" ;;
             git) restore_git_setting "$value" ;;
         esac
@@ -390,7 +433,7 @@ restore() {
     # Once nothing is hidden, take the PATH block and the stubs away.
     if [ ! -s "$HIDDEN_LIST" ]; then
         remove_path_block
-        rm -rf -- "${STUB_DIR:?}"
+        rm -rf -- "${STUB_DIR:?}" "${MODULE_DIR:?}"
     fi
     echo "Done. Open a new terminal so it picks up the change."
 }

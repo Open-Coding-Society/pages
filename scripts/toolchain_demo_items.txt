@@ -6,6 +6,7 @@
 #            backend's toolchain.project-folder for Terminal Town Gate)
 #   command  a command that is shadowed by a stub that says "command not found"
 #   git      a global git setting that is saved, then unset
+#   module   a Python module that is shadowed so it looks not installed
 #   setup    a step from the station's briefing that brings the station back,
 #            as it would for a student: a setup script (when it runs any
 #            hidden command), or a hidden command that a person types (the
@@ -16,12 +17,18 @@
 #            the station that installs it, or that step leaves it hidden.
 #
 # A command listed under two stations stays hidden until both are restored.
-# Python and pip are not listed: the agent checks them with the Python it runs
-# on, so they pass on any computer that can run the agent.
-# GitHub Gateway Arch is not listed: it fails on its own while the pages clone
-# is hidden, and passes once a fresh clone from GitHub is made.
+# What a brand-new WSL Ubuntu has, and so is never hidden: python3 (the agent
+# runs on it, so the Python check always passes) and git (Terminal Town Gate
+# needs it to clone). A fresh Ubuntu has no "python" or "pip" command and no
+# pip module; activate_ubuntu.sh installs them, so they are hidden with Ruby.
+# GitHub Gateway Arch is not listed: the pages repo is public, so a fresh clone
+# passes it, as it does for a student. Build Bridge's "bundle check" also fails
+# in a fresh clone on its own until venv.sh runs "bundle install".
 
 terminal-town-gate     folder   opencs/pages
+compiler-canyon-forge  command  python
+compiler-canyon-forge  command  pip
+compiler-canyon-forge  module   pip
 compiler-canyon-forge  command  ruby
 compiler-canyon-forge  command  bundle
 compiler-canyon-forge  command  gem
@@ -32,6 +39,7 @@ editor-isle-tower      setup    code
 editor-isle-tower      setup    cursor
 git-village-hall       git      user.name
 git-village-hall       git      user.email
+git-village-hall       git      credential.helper
 build-bridge           command  bundle
 build-bridge           setup    activate_ubuntu.sh
 build-bridge           setup    venv.sh
