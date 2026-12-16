@@ -107,6 +107,8 @@ ruby _projects/systems/ocs-in-a-kit/scripts/derivative_stage.rb business /tmp/oc
 The script refuses an existing destination. Build and review staged content,
 including Website's example About text and photos, before publication. For
 details of source selection and managed-file behavior, see the architecture.
+Website stages the Newbies lessons and shared About example. Business does not
+select Newbies.
 
 ## Publishing the guides
 

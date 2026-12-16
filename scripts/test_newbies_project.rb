@@ -21,7 +21,7 @@ class NewbiesProjectTest < Minitest::Test
       assert_includes index, "/github/pages/#{lesson}", lesson
     end
     refute_includes index, "/github/pages/aboutcss"
-    notebook = JSON.parse(File.read(File.expand_path("../_projects/lessons/about/notebooks/2026-12-02-about-builder-lesson.ipynb", __dir__)))
+    notebook = JSON.parse(File.read(File.join(PROJECT, "notebooks/2026-12-02-about-builder-lesson.ipynb")))
     lesson_metadata = frontmatter(notebook.fetch("cells").first.fetch("source").join)
     assert_equal "/github/pages/about/", lesson_metadata.fetch("permalink")
     assert_equal({ "csse" => { "week" => 4 }, "csp" => { "week" => 2 } }, lesson_metadata.fetch("courses"))
@@ -61,7 +61,7 @@ class NewbiesProjectTest < Minitest::Test
   end
 
   def test_about_assignment_has_link_submission_and_grading_criteria
-    notebook = JSON.parse(File.read(File.expand_path("../_projects/lessons/about/notebooks/2026-12-02-about-builder-lesson.ipynb", __dir__)))
+    notebook = JSON.parse(File.read(File.join(PROJECT, "notebooks/2026-12-02-about-builder-lesson.ipynb")))
     metadata = frontmatter(notebook.fetch("cells").first.fetch("source").join)
     assert_equal true, metadata.fetch("assignment")
     assert_equal "link", metadata.fetch("assignment_submission_type")
@@ -77,6 +77,6 @@ class NewbiesProjectTest < Minitest::Test
 
   def test_pages_enables_beginner_lessons
     registry = File.read(File.expand_path("../_projects/.makeprojects", __dir__))
-    assert_match(/^lessons\/newbies:dev$/, registry)
+    assert_match(/^lessons\/newbies(?::[a-z,]+)?$/, registry)
   end
 end

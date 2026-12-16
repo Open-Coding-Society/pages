@@ -5,7 +5,7 @@ require "pathname"
 require "open3"
 
 module ProjectPublisher
-  DESTINATIONS = %w[_includes _layouts _plugins _data _posts navigation assets _sass].freeze
+  DESTINATIONS = %w[_includes _layouts _plugins _data _posts navigation assets images _sass].freeze
   STANDARD_DIRECTORIES = {
     "pages" => "navigation/projects", "js" => "assets/js/projects",
     "sass" => "_sass/projects", "_includes" => "_includes/projects",

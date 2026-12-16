@@ -24,7 +24,7 @@ def convert(cells):
 
 class CodeRunnerPlacementTest(unittest.TestCase):
     def test_about_lesson_converts_all_four_html_cells_to_visual_runners(self):
-        source = Path(__file__).resolve().parents[1] / "_projects/lessons/about/notebooks/2026-12-02-about-builder-lesson.ipynb"
+        source = Path(__file__).resolve().parents[1] / "_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb"
         notebook = nbformat.read(source, as_version=4)
         challenges = [cell for cell in notebook.cells if cell.cell_type == "code"]
         self.assertEqual(4, len(challenges))

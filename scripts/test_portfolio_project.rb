@@ -6,7 +6,7 @@ require_relative "publish_project"
 
 class PortfolioProjectTest < Minitest::Test
   PROJECT = File.expand_path("../_projects/systems/portfolio", __dir__)
-  ABOUT_PROJECT = File.expand_path("../_projects/lessons/about", __dir__)
+  ABOUT_PROJECT = File.expand_path("../_projects/lessons/newbies", __dir__)
   PROJECT_MAKEFILE = File.expand_path("../_projects/_template/Makefile", __dir__)
   PUBLISHER = File.expand_path("publish_project.rb", __dir__)
 
@@ -59,12 +59,12 @@ class PortfolioProjectTest < Minitest::Test
 
   def test_about_example_is_shared_but_not_published_by_the_lesson
     registry = File.read(File.expand_path("../_projects/.makeprojects", __dir__))
-    assert_match(/^lessons\/about(?::[a-z,]+)?$/, registry)
+    assert_match(/^lessons\/newbies(?::[a-z,]+)?$/, registry)
     assert_equal File.read(File.join(ABOUT_PROJECT, "examples/about.md")), File.read(File.join(PROJECT, "pages/about.md"))
     Dir.mktmpdir("about-publication-") do |destination|
       publish_about(destination)
       assert File.file?(File.join(destination, "_includes/projects/about/about-example.html"))
-      assert_equal File.binread(File.join(ABOUT_PROJECT, "images/familytree.png")),
+      assert_equal File.binread(File.join(ABOUT_PROJECT, "about-images/familytree.png")),
                    File.binread(File.join(destination, "images/projects/about/familytree.png"))
       refute Dir.exist?(File.join(destination, "navigation"))
     end
