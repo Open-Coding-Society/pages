@@ -1,0 +1,184 @@
+# frozen_string_literal: true
+
+require "fileutils"
+require "json"
+require "minitest/autorun"
+require "open3"
+require "tmpdir"
+require "yaml"
+
+class DerivativeStageTest < Minitest::Test
+  SCRIPT = File.expand_path("../scripts/derivative_stage.rb", __dir__)
+  ROOT = File.expand_path("../../../..", __dir__)
+
+  def test_stages_the_website_preview_with_shared_sources_and_a_managed_file_list
+    Dir.mktmpdir do |dir|
+      destination = File.join(dir, "website")
+      output, error, status = Open3.capture3("ruby", SCRIPT, "website", destination)
+
+      assert status.success?, error
+      assert_includes output, "must be built and reviewed"
+      assert_equal File.read(File.join(ROOT, "_projects/lessons/newbies/examples/about.md")),
+                   File.read(File.join(destination, "navigation/about.md"))
+      assert File.file?(File.join(destination, "_projects/lessons/newbies/_includes/about-example.html"))
+      assert File.file?(File.join(destination, "_projects/lessons/newbies/index.md"))
+      assert File.file?(File.join(destination, "_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb"))
+      assert File.file?(File.join(destination, "_projects/lessons/newbies/docs/2023-08-23-github_pages-markdown.md"))
+      assert_equal File.read(File.join(ROOT, "_projects/systems/ocs-in-a-kit/website/index.md")),
+                   File.read(File.join(destination, "index.md"))
+      about = YAML.safe_load(File.read(File.join(destination, "navigation/about.md")).split("---", 3)[1])
+      (about.fetch("gallery_images") + ["familytree.png"]).each do |image|
+        assert File.file?(File.join(destination, "_projects/lessons/newbies/about-images", image)), image
+      end
+      assert Dir.exist?(File.join(destination, "images"))
+      assert File.file?(File.join(destination, "_projects/systems/ui-builder/pages/editor.md"))
+      assert File.file?(File.join(destination, "_projects/systems/ui-builder/distribution.json"))
+      assert File.file?(File.join(destination, "_projects/systems/ui-builder/data/ui_builder_school.yml"))
+      assert File.file?(File.join(destination, "_projects/systems/gamebuilder/index.md"))
+      assert File.file?(File.join(destination, "_projects/systems/gamebuilder/distribution.json"))
+      assert File.file?(File.join(destination, "_projects/systems/gamebuilder/_includes/gamebuilder-menu.html"))
+      %w[onboarding class_manage grades events blogs calls profile help-desk ocs-in-a-kit courses messages].each do |project|
+        refute Dir.exist?(File.join(destination, "_projects/systems", project)), project
+      end
+      %w[login microblog topics].each do |project|
+        assert Dir.exist?(File.join(destination, "_projects/systems", project)), project
+      end
+      refute Dir.exist?(File.join(destination, "_projects/games/cs-pathway"))
+      refute Dir.exist?(File.join(destination, "_projects/games/racing-game"))
+      assert File.file?(File.join(destination, "_projects/systems/gamebuilder/images/bg/desert.png"))
+      %w[deerMaleCalciumtrice.png tux.png narwhal_boss.png santa.png].each do |name|
+        assert File.file?(File.join(destination, "_projects/systems/gamebuilder/images/templates/platform/sprites", name)), name
+      end
+      templates = JSON.parse(File.read(File.join(destination, "_projects/systems/gamebuilder/js/game-templates.json")))
+      templates.each do |template|
+        template.fetch("assets", {}).each_value do |items|
+          items.each do |item|
+            prefix = "/images/projects/gamebuilder/"
+            assert item.fetch("src").start_with?(prefix), item.fetch("src")
+            assert File.file?(File.join(destination, "_projects/systems/gamebuilder/images", item.fetch("src").delete_prefix(prefix))), item.fetch("src")
+          end
+        end
+      end
+      assert File.file?(File.join(destination, "_projects/games/gamify/levels/GameLevelDesert.js"))
+      assert File.file?(File.join(destination, "_projects/games/gamify/images/desert.png"))
+      assert File.file?(File.join(destination, "_projects/games/gamify/images/lessons/github-vscode-session.png"))
+      assert File.file?(File.join(destination, "_projects/games/gamify/index.ipynb"))
+      assert File.file?(File.join(destination, "assets/js/GameEnginev1.1/essentials/Player.js"))
+      assert File.file?(File.join(destination, "assets/js/vendor/acorn-LICENSE"))
+      sass = File.read(File.join(destination, "_sass/open-coding/_main.scss"))
+      assert_includes sass, '@import "blogs";'
+      refute_includes sass, '@import "announcement-calendar";'
+      refute_includes sass, '@import "projects/grades/submissions";'
+      assert_includes sass, '@import "projects/microblog/microblog";'
+      refute File.exist?(File.join(destination, "_posts"))
+      config = YAML.safe_load_file(File.join(destination, "_config.yml"))
+      assert_equal %w[index.md navigation/projects/topics/topics.md navigation/about.md], config.fetch("minima").fetch("nav_pages")
+      assert_equal false, config["courses_enabled"]
+      assert_equal false, config["messages_enabled"]
+      assert_equal false, config["spring"]
+      assert_equal false, config["profile_enabled"]
+      projects = File.readlines(File.join(destination, "_projects/.makeprojects"), chomp: true)
+                     .reject { |line| line.empty? || line.start_with?("#") }.map { |line| line.split(":").first }
+      assert_equal %w[games/gamify lessons/newbies systems/login systems/microblog systems/topics systems/gamebuilder systems/ui-builder], projects
+      _, publish_error, published = Open3.capture3("ruby", File.join(destination, "scripts/publish_project.rb"),
+                                                    "publish", File.join(destination, "_projects/lessons/newbies"), destination)
+      assert published.success?, publish_error
+      assert File.file?(File.join(destination, "_includes/projects/about/about-example.html"))
+      assert File.file?(File.join(destination, "images/projects/about/familytree.png"))
+      managed = JSON.parse(File.read(File.join(destination, ".website-managed-files.json")))
+      %w[README.md index.md _config.yml _projects/.makeprojects .github/workflows/jekyll-gh-pages.yml
+         .website-managed-files.json navigation/about.md].each { |path| assert_includes managed, path }
+      refute managed.any? { |path| path.start_with?("_projects/systems/onboarding/") }
+      assert_includes managed, "_layouts/projects/courses/reader-redirect.html"
+      assert_includes managed, "_includes/blog-catalog.html"
+      assert_equal File.read(File.join(ROOT, "_projects/systems/blogs/layouts/post.html")),
+                   File.read(File.join(destination, "_layouts/post.html"))
+      assert_includes managed, "_layouts/post.html"
+      %w[lesson-completion.js lesson-completion-bigsix.js].each do |file|
+        assert_includes managed, "assets/js/#{file}"
+        assert File.file?(File.join(destination, "assets/js", file))
+      end
+    end
+  end
+
+  def test_refuses_to_change_an_existing_destination
+    Dir.mktmpdir do |dir|
+      marker = File.join(dir, "keep")
+      File.write(marker, "keep")
+      _, error, status = Open3.capture3("ruby", SCRIPT, "website", dir)
+
+      refute status.success?
+      assert_includes error, "destination already exists"
+      assert_equal "keep", File.read(marker)
+      assert_equal ["keep"], Dir.children(dir)
+    end
+  end
+
+  def test_stages_business_with_its_selected_projects_and_spring
+    Dir.mktmpdir do |dir|
+      destination = File.join(dir, "business")
+      _, error, status = Open3.capture3("ruby", SCRIPT, "business", destination)
+      assert status.success?, error
+
+      config = YAML.safe_load_file(File.join(destination, "_config.yml"))
+      assert_equal true, config.fetch("spring")
+      assert_equal false, config.fetch("courses_enabled")
+      assert_equal true, config.fetch("messages_enabled")
+      assert_equal true, config.fetch("profile_enabled")
+      assert_equal "/business", config.fetch("baseurl")
+      %w[calendar events microblog messages calls scraper gamebuilder ui-builder profile].each do |project|
+        assert Dir.exist?(File.join(destination, "_projects/systems", project)), project
+      end
+      refute Dir.exist?(File.join(destination, "_projects/systems/courses"))
+      refute Dir.exist?(File.join(destination, "_projects/lessons/newbies"))
+      assert File.file?(File.join(destination, "_projects/systems/scraper/distribution.json"))
+      _, publish_error, published = Open3.capture3("ruby", File.join(destination, "scripts/publish_project.rb"),
+                                                    "publish", File.join(destination, "_projects/systems/scraper"), destination)
+      assert published.success?, publish_error
+      assert File.file?(File.join(destination, "_posts/projects/scraper/2026-04-15-scraper-index.md"))
+      assert File.file?(File.join(destination, ".business-managed-files.json"))
+      refute File.exist?(File.join(destination, ".website-managed-files.json"))
+      refute File.exist?(File.join(destination, ".github/workflows/jekyll-gh-pages.yml"))
+    end
+  end
+
+  def test_business_transfer_stages_actual_sources_and_preserves_business_workflow
+    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/business-transfer.yml"))
+    assert workflow.fetch(true).key?("workflow_dispatch")
+    steps = workflow.fetch("jobs").fetch("prepare").fetch("steps")
+    assert_equal "business", steps.find { |step| step["id"] == "app-token" }.dig("with", "repositories")
+    stage = steps.find { |step| step["name"] == "Stage and transfer sources" }
+    bundle = steps.index { |step| step.dig("with", "working-directory") == "business-checkout" && step.dig("with", "bundler-cache") == true }
+    build = steps.index { |step| step["name"] == "Build and verify Business" }
+    push = steps.index { |step| step["name"] == "Push review branch" }
+    assert_operator steps.index(stage), :<, bundle
+    assert_operator bundle, :<, build
+    assert_operator build, :<, push
+
+    Dir.mktmpdir do |dir|
+      target = File.join(dir, "target")
+      Dir.mkdir(target)
+      _, error, status = Open3.capture3("git", "init", "-q", target)
+      assert status.success?, error
+      workflow_path = File.join(target, ".github/workflows/jekyll.yml")
+      FileUtils.mkdir_p(File.dirname(workflow_path))
+      File.write(workflow_path, "keep deployment")
+      File.write(File.join(target, "old.md"), "old")
+      manifest = ".business-managed-files.json"
+      File.write(File.join(target, manifest), JSON.generate([manifest, "old.md"]))
+      _, error, status = Open3.capture3("git", "-C", target, "add", ".")
+      assert status.success?, error
+      env = {
+        "STAGED" => File.join(dir, "source"), "TARGET" => target,
+        "PATHSPEC" => File.join(dir, "paths"), "INCOMING" => File.join(dir, "incoming")
+      }
+      _, error, status = Open3.capture3(env, "bash", "-c", stage.fetch("run"), chdir: ROOT)
+      assert status.success?, error
+      assert_equal "keep deployment", File.read(workflow_path)
+      refute File.exist?(File.join(target, "old.md"))
+      assert File.file?(File.join(target, "_projects/systems/profile/index.md"))
+      assert_includes File.binread(env.fetch("PATHSPEC")).split("\0"), "old.md"
+      assert_includes File.binread(env.fetch("INCOMING")).split("\0"), manifest
+    end
+  end
+end

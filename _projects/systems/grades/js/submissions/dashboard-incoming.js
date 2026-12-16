@@ -17,18 +17,32 @@ export function gradeText(submission, points) {
   return points != null ? `${grade} / ${points}` : String(grade);
 }
 
+const SUBMITTED_FORMAT = new Intl.DateTimeFormat(undefined, {
+  month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
+});
+
+/**
+ * When the latest version was submitted, as a <time> element, or "—" when Spring doesn't know
+ * (submissions from before the grading history recorded submit times).
+ */
+export function submittedAtHtml(submission, escapeHtml) {
+  const when = submission.submittedAt ? new Date(submission.submittedAt) : null;
+  if (!when || Number.isNaN(when.getTime())) return "—";
+  return `<time datetime="${escapeHtml(String(submission.submittedAt))}">${escapeHtml(SUBMITTED_FORMAT.format(when))}</time>`;
+}
+
 /**
  * @param {object[]} rows the submissions on this page
  * @param {{ escapeHtml: Function, lessonLink: (submission) => string, pointsFor: (submission) => number|null,
- *           getStatusBadge: Function, renderQualityScore: Function }} helpers
+ *           getStatusBadge: Function }} helpers
  */
-export function renderIncomingTable(rows, { escapeHtml, lessonLink, pointsFor, getStatusBadge, renderQualityScore }) {
+export function renderIncomingTable(rows, { escapeHtml, lessonLink, pointsFor, getStatusBadge }) {
   const text = (value) => escapeHtml(String(value ?? ""));
   if (!rows.length) return '<p class="ocs__description">No submissions match these filters.</p>';
 
   return `
     <table class="ocs__table ocs__table--list">
-      <thead><tr><th>Student</th><th>Lesson</th><th>Status</th><th>Grade</th><th>Quality</th><th aria-label="Actions"></th></tr></thead>
+      <thead><tr><th>Student</th><th>Lesson</th><th>Status</th><th>Grade</th><th>Submitted</th><th aria-label="Actions"></th></tr></thead>
       <tbody>${rows.map((submission) => {
         const pills = gradePills(submission, escapeHtml);
         return `<tr>
@@ -36,7 +50,7 @@ export function renderIncomingTable(rows, { escapeHtml, lessonLink, pointsFor, g
           <td>${lessonLink(submission)}</td>
           <td>${getStatusBadge(submission)}</td>
           <td>${text(gradeText(submission, pointsFor(submission)))}${pills ? `<br>${pills}` : ""}</td>
-          <td>${renderQualityScore(submission)}</td>
+          <td>${submittedAtHtml(submission, escapeHtml)}</td>
           <td><button type="button" class="ocs__btn small accent" data-view-submission="${text(submission.id)}"
             aria-label="View the submission from ${text(submission.submitterName || "this student")} for ${text(submission.assignmentName || "this lesson")}">View</button></td>
         </tr>`;

@@ -17,10 +17,16 @@ capstone_project:
   image: "/images/capstone/sfi-foundation-2026-27.png"
   description: "A CSP capstone continuing the SFI Foundation modernization prototype with searchable safety standards, ML-assisted spec matching, browser-based equipment detection, personal gear tracking, and staff management tools."
   team: "Ruhaan Bansal, Arya Taghavi Zargar, Deyar Raissadat, Ishan Jha, Ishan Khandelwal, Vayun Shekhar"
+  product_owner: "Ishan"
+  scrum_master: "Ruhann"
+  team_group: "SFI Foundation"
   links:
-    frontend: "https://github.com/ruhaanb622/SFI-Frontend"
-    backend: "https://github.com/ruhaanb622/SFI-Backend"
+    frontend: "https://github.com/SFI-Foundation/Frontend"
+    backend: "https://github.com/SFI-Foundation/Backend"
+    demo: "https://sfi-foundation.github.io/Frontend/"
 ---
+
+{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
 
 > **Student capstone · In development.** This project explores a clearer way to discover and organize motorsports safety information. It is not an official SFI Foundation product and does not replace official SFI standards, labels, or PDF documents.
 
@@ -216,26 +222,72 @@ This is SFI Foundation's public contact information. For feedback on this studen
 
 ---
 
-## Team
+## Team roles and CPT learning targets
 
-<div class="ocs__grid ocs__grid--card">
-    <div class="ocs__grid-cell ocs__grid-cell--accent">
-        <strong>Ruhaan Bansal</strong>
-        <p>Scrum Master</p>
-    </div>
-    <div class="ocs__grid-cell ocs__grid-cell--accent">
-        <strong>Ishan Jha</strong>
-        <p>Scrum Master</p>
-    </div>
-    <div class="ocs__grid-cell">
-        <strong>Deyar Raissadat</strong>
-        <p>Technologist / Developer</p>
-    </div>
-    <div class="ocs__grid-cell">
-        <strong>Vayun Shekhar</strong>
-        <p>Technologist / Developer</p>
-    </div>
+{% assign cpt = sfi_data.Cpt %}
+> Each developer owns one splinter of a full-stack team feature for the AP CSP Create Performance Task. These are classroom plans from [{{ cpt.assignment.title }}]({{ cpt.assignment.url }}), tracked in the team's [CPT plan issues]({{ cpt.parent_issue }}). Each owner reviews and personalizes their plan; expected results are planning evidence, not finished tests or proof of individual authorship.
+
+<div class="ocs__grid ocs__grid--card" data-sfi-cpt-roles>
+{% for member in cpt.members %}<a class="ocs__nav-card" href="#cpt-{{ member.id }}"><span class="ocs__nav-card-kicker">{{ member.role | escape }} · Frontend #{{ member.issue }}</span><span class="ocs__nav-card-title">{{ member.name | escape }}</span><span class="ocs__text">{{ member.plan | escape }}</span></a>
+{% endfor %}</div>
+
+<div class="ocs__card">
+<h3 class="ocs__section-title">Shared learning requirements</h3>
+<ul class="ocs__checklist">
+{% for item in cpt.requirements %}<li class="open"><span class="ocs__checklist-box"></span><span>{{ item | escape }}</span></li>
+{% endfor %}</ul>
+<div class="ocs__table-wrap">
+<table class="ocs__table ocs__table--list">
+<caption>Revised Part 2 grading, December 10 (1.00 point)</caption>
+<thead><tr><th scope="col">Evidence</th><th scope="col">Points</th></tr></thead>
+<tbody>
+{% for row in cpt.rubric %}<tr><td>{{ row.evidence | escape }}</td><td>{{ row.points }}</td></tr>
+{% endfor %}</tbody>
+</table>
 </div>
+<p class="ocs__callout">Full stack is a classroom requirement, not a College Board one. College Board reference: <a href="{{ cpt.college_board.url }}" target="_blank" rel="noreferrer noopener">{{ cpt.college_board.title | escape }}</a>.</p>
+</div>
+
+{% for member in cpt.members %}
+<div class="ocs__card" id="cpt-{{ member.id }}" data-sfi-cpt-member="{{ member.github | escape }}">
+<div class="ocs__card-header"><h3 class="ocs__section-title">{{ member.name | escape }} · {{ member.role | escape }}</h3><a class="ocs__btn small" href="https://github.com/SFI-Foundation/Frontend/issues/{{ member.issue }}" target="_blank" rel="noreferrer noopener">CPT plan · Frontend #{{ member.issue }}</a></div>
+<p class="ocs__text"><strong>{{ member.plan | escape }}</strong> <span class="ocs__status-pill ocs__status-pill--warn">Needs review</span></p>
+<div class="ocs__grid ocs__grid--standard cols-2">
+<div class="ocs__grid-cell ocs__grid-cell--accent"><strong>Team feature</strong><p>{{ member.team_feature | escape }}</p></div>
+<div class="ocs__grid-cell"><strong>Individual splinter</strong><p>{{ member.splinter | escape }}</p></div>
+<div class="ocs__grid-cell"><strong>Owns</strong><p>{{ member.owns | escape }}</p><p><strong>Not part of this CPT:</strong> {{ member.not_owned | escape }}</p></div>
+<div class="ocs__grid-cell"><strong>Full-stack data flow</strong><p>{{ member.data_flow | escape }}</p></div>
+</div>
+<p><strong>Procedure:</strong> <code>{{ member.procedure | escape }}</code></p>
+<details>
+<summary>CPT concept map</summary>
+<div class="ocs__table-wrap">
+<table class="ocs__table">
+<thead><tr><th scope="col">Concept</th><th scope="col">How it shows up</th></tr></thead>
+<tbody>
+{% for row in member.concepts %}<tr><td>{{ row.concept | escape }}</td><td>{{ row.application | escape }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</div>
+</details>
+<details>
+<summary>Test cases and one-minute demo</summary>
+<div class="ocs__table-wrap">
+<table class="ocs__table">
+<thead><tr><th scope="col">Input or situation</th><th scope="col">Expected result</th></tr></thead>
+<tbody>
+{% for row in member.tests %}<tr><td>{{ row.input | escape }}</td><td>{{ row.expected | escape }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</div>
+<p><strong>Demo:</strong> {{ member.demo | escape }}</p>
+</details>
+<p><strong>Learning targets</strong></p>
+<ul class="ocs__checklist">
+{% for target in member.targets %}<li class="open"><span class="ocs__checklist-box"></span><span>{{ target | escape }}</span></li>
+{% endfor %}</ul>
+</div>
+{% endfor %}
 
 ---
 

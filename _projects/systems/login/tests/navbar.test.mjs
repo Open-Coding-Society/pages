@@ -48,7 +48,7 @@ function fakePage() {
 // browser's localStorage already holds, and `classes` is Flask's list of the student's classes.
 // Everything printed to the console while the navbar starts is kept in `printed`: the navbar's
 // own logs, and those of the session it was given, which runs outside the vm.
-async function startNavbar({ session, spring = null, preferences, saved = {}, classes = [] }) {
+async function startNavbar({ session, spring = null, preferences, saved = {}, classes = [], courseEnabled = true, profileEnabled = true }) {
   const page = fakePage();
   const theme = { applied: [], resets: 0, applyPreferences(prefs) { this.applied.push(prefs); }, resetPreferences() { this.resets += 1; } };
   const window = { location: { href: 'https://site.test/preview/' }, SitePreferences: theme };
@@ -74,7 +74,8 @@ async function startNavbar({ session, spring = null, preferences, saved = {}, cl
     context.startNavbarLogin({
       session, spring, baseurl: '/preview', pythonURI: 'http://flask.test', fetchOptions: {},
       addLoginReturn: (...args) => returns.push(args), FormatConverter,
-      courseEntry: { savedCourse: () => null, selectEntryCourse: (classes, saved, fallback) => fallback, courseEntryUrl: (base, course) => `${base}/navigation/courses/${course}/` },
+      courseEntry: courseEnabled ? { savedCourse: () => null, selectEntryCourse: (classes, saved, fallback) => fallback, courseEntryUrl: (base, course) => `${base}/navigation/courses/${course}/` } : null,
+      profileEnabled,
     });
     for (const listener of page.listeners.DOMContentLoaded) listener();
     await new Promise((resolve) => setTimeout(resolve));
@@ -98,6 +99,14 @@ test('a Flask-only navbar shows the account menu and never asks Spring', async (
   assert.deepEqual(menu.added, []);
   assert.deepEqual(flask.calls, ['GET /api/id']);
   assert.deepEqual(fetched.map(({ url }) => url), ['http://flask.test/api/user/class']);
+});
+
+test('a site without Courses or Profile avoids their navigation and enrollment request', async () => {
+  const flask = fakeBackend({ 'GET /api/id': ada });
+  const { loginArea, fetched } = await startNavbar({ session: new FlaskSession({ flask }), courseEnabled: false, profileEnabled: false });
+  assert.doesNotMatch(loginArea.innerHTML, /\/profile/);
+  assert.match(loginArea.innerHTML, /\/logout/);
+  assert.deepEqual(fetched, []);
 });
 
 // The navbar runs on every page, so anything it prints shows in the console of every page a student
@@ -133,7 +142,8 @@ test('the navbar adds no warning when Spring has signed this browser in', async 
   const { button, menu } = await startNavbar({ session: new SpringSession({ flask, spring }), spring: springBackend });
   assert.equal(button.textContent, 'Ada Lovelace');
   assert.deepEqual(menu.added, []);
-  assert.deepEqual(spring.calls, ['GET /api/person/get']);
+  // Signed in to Spring, so it also asks about new failed sign-ins (none here).
+  assert.deepEqual(spring.calls, ['GET /api/person/get', 'GET /api/login-activity']);
 });
 
 test('the navbar adds no warning when Spring cannot be reached, since nothing is known', async () => {
@@ -198,4 +208,34 @@ test('a signed-out navbar shows the Login link', async () => {
   const { loginArea, window } = await startNavbar({ session: new FlaskSession({ flask }) });
   assert.equal(window.user, null);
   assert.equal(loginArea.innerHTML, '<a href="/preview/login">Login</a>');
+});
+
+test('new failed sign-ins put a warning in the account menu that opens the Security card', async () => {
+  const flask = fakeBackend({ 'GET /api/id': ada });
+  const spring = fakeBackend({ 'GET /api/person/get': { id: 42 }, 'GET /api/login-activity': { events: [], unseenFailures: 3 } });
+  const { button, menu, printed } = await startNavbar({ session: new SpringSession({ flask, spring }), spring: springBackend });
+  assert.equal(button.textContent, '⚠️ Ada Lovelace');
+  assert.match(button.title, /^3 failed sign-ins on your account\./);
+  assert.deepEqual(menu.added, [{ href: '/preview/profile#security', textContent: '⚠️ 3 failed sign-ins on your account: check Security' }]);
+  assert.ok(spring.calls.includes('GET /api/login-activity'));
+  assert.ok(!printed.some((line) => line.includes('Sign-in activity')), printed.join('\n'));
+});
+
+test('no new failed sign-ins, or a Spring without the route, leaves the menu alone', async () => {
+  for (const answer of [{ events: [], unseenFailures: 0 }, refuse(404, null, 'GET', '/api/login-activity')]) {
+    const flask = fakeBackend({ 'GET /api/id': ada });
+    const spring = fakeBackend({ 'GET /api/person/get': { id: 42 }, 'GET /api/login-activity': answer });
+    const { button, menu, printed } = await startNavbar({ session: new SpringSession({ flask, spring }), spring: springBackend });
+    assert.equal(button.textContent, 'Ada Lovelace');
+    assert.deepEqual(menu.added, []);
+    assert.ok(!printed.some((line) => line.includes('Sign-in activity')), printed.join('\n'));
+  }
+});
+
+test('a site without Profile does not check sign-ins, since there is no Security card to open', async () => {
+  const flask = fakeBackend({ 'GET /api/id': ada });
+  const spring = fakeBackend({ 'GET /api/person/get': { id: 42 }, 'GET /api/login-activity': { unseenFailures: 2 } });
+  const { menu } = await startNavbar({ session: new SpringSession({ flask, spring }), spring: springBackend, profileEnabled: false });
+  assert.deepEqual(menu.added, []);
+  assert.ok(!spring.calls.includes('GET /api/login-activity'));
 });

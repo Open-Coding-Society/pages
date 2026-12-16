@@ -9,7 +9,7 @@ show_reading_time: false
 
 ## View and data source
 
-The calendar dashboard at `/student/calendar` uses an `opencsplus` sidebar,
+The calendar dashboard at `/calendar` uses an `opencsplus` sidebar,
 FullCalendar and tabs for CS Pathway, issues and threads. It loads events,
 breaks, issues and comments from Spring APIs; course/sprint synchronization
 also uses school-calendar and lesson data rendered by Courses. The module

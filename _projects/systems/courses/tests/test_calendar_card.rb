@@ -67,7 +67,7 @@ class CalendarCardIncludeTest < Minitest::Test
     old = before
     PAGES.each do |name, (markup, page)|
       html = render(current, markup, page)
-      assert_equal render(old, markup, page), html, name
+      assert_equal render(old, markup, page).gsub("/student/calendar", "/calendar"), html, name
       assert_equal markup.scan("{% include").size, count(html, "data-ocs-calendar "), name
       assert_equal 1, count(html, 'id="ocsSchoolCalendarData"'), name
       assert_equal 1, count(html, SCRIPT), name
@@ -103,7 +103,7 @@ class CalendarCardIncludeTest < Minitest::Test
       assert_equal "", card["data-course"], markup
       assert_equal "false", card["data-sample"], markup
       assert_equal "", card["aria-label"], markup
-      assert_equal "/preview/student/calendar", card["data-calendar-url"], markup
+      assert_equal "/preview/calendar", card["data-calendar-url"], markup
       # What createCalendarCardSection fills in.
       assert_equal " ", card.at_css("strong").text, markup
       assert card.at_css("strong > i"), markup

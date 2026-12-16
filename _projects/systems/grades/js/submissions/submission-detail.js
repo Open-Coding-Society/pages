@@ -6,7 +6,7 @@ import {
   applyGradingState, clearManualGrade, gradePills, hasManualOverride, isFinal, parseGradeInput, requestAiRegrade,
   saveManualGrade, showGradingHistory,
 } from "./grading.js";
-import { gradeText } from "./dashboard-incoming.js";
+import { gradeText, submittedAtHtml } from "./dashboard-incoming.js";
 
 const MODAL_ID = "creator-submission-detail";
 const DONE_MESSAGES = {
@@ -48,9 +48,10 @@ export function renderDetailBody(submission, helpers) {
   ].join("");
 
   return `
-    <p class="ocs__links">${getStatusBadge(submission)} ${pills} ${renderQualityScore(submission)}</p>
+    <p class="ocs__links">${getStatusBadge(submission)} ${pills} <span>Quality: ${renderQualityScore(submission)}</span></p>
     <p>${lessonLink(submission)} · ${text(gradeText(submission, points))}
-      · ${text((submission.submitterCourseCodes || []).join(" · ") || "No course")}</p>
+      · ${text((submission.submitterCourseCodes || []).join(" · ") || "No course")}
+      · Submitted ${submittedAtHtml(submission, escapeHtml)}</p>
     <section class="ocs__stack">
       <h4 class="ocs__section-title">Submission</h4>
       <div>${renderContent(submission.content)}</div>

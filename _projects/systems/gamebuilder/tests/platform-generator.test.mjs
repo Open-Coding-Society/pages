@@ -7,6 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import Character from '../../../../assets/js/GameEnginev1.1/essentials/Character.js';
 import { createListItem, createTemplateImages, createTemplateOptions } from '../js/game-templates.mjs';
 import { generatePlatformCode } from '../js/generators/platform.mjs';
 
@@ -45,6 +46,43 @@ test('starter Platform settings make a level with a floor, a jumping player and 
   assert.equal(player.jumpVelocity, 8);
   assert.deepEqual(player.INIT_POSITION, { x: 0.1, y: 0.5 });
   assert.equal(player.src, `/site${images.get('players').get('astronaut').src}`);
+});
+
+test('winter players generate playable sheet frames for both directions', () => {
+  for (const key of ['deer', 'penguin', 'narwhal', 'santa']) {
+    const picture = images.get('players').get(key);
+    assert.ok(picture, `${key} is selectable`);
+    const { code, errors } = generatePlatformCode({ ...starter(), playerSpriteKey: key }, images);
+    assert.deepEqual(errors, []);
+    const data = levelClasses(code)[2].data;
+    assert.equal(data.src, `/site${picture.src}`);
+    const image = readFileSync(new URL(`../images/${picture.src.split('/gamebuilder/')[1]}`, import.meta.url));
+    assert.deepEqual(data.pixels, { width: image.readUInt32BE(16), height: image.readUInt32BE(20) });
+
+    for (const direction of ['down', 'left', 'right']) {
+      const animation = data[direction];
+      assert.ok(animation.row >= 0 && animation.row < data.orientation.rows);
+      assert.ok(animation.start >= 0 && animation.start + animation.columns <= data.orientation.columns);
+      if (direction !== 'down') assert.ok(animation.columns > 1, `${key} animates ${direction}`);
+      const calls = [];
+      const character = Object.assign(Object.create(Character.prototype), {
+        spriteReady: true, spriteData: data, spriteSheet: {}, direction,
+        frameIndex: animation.columns - 1, visible: true, canvas: {},
+        ctx: {
+          translate() {}, scale: (...args) => calls.push(['scale', ...args]),
+          drawImage: (...args) => calls.push(['drawImage', ...args])
+        }
+      });
+      character.drawSprite();
+      const frameWidth = data.pixels.width / data.orientation.columns;
+      const frameHeight = data.pixels.height / data.orientation.rows;
+      assert.deepEqual(calls.at(-1).slice(2, 6), [
+        (animation.start + animation.columns - 1) * frameWidth,
+        animation.row * frameHeight, frameWidth, frameHeight
+      ]);
+      assert.equal(calls.some(([method, x]) => method === 'scale' && x === -1), Boolean(animation.mirror));
+    }
+  }
 });
 
 test('platforms, enemies and coins from the lists all reach the level', () => {

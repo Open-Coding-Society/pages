@@ -18,6 +18,7 @@ regenerate: true
 check-in and Face ID, and keeps the setup checklist at the top current. Face ID and the
 Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leaves them out.
 {%- endcomment -%}
+{% if site.courses_enabled != false %}
 {%- assign profile_course_codes = "csse,csp,csa,csh" | split: "," -%}
 <script type="application/json" id="profileCourses">
 [{%- for code in profile_course_codes -%}
@@ -25,6 +26,7 @@ Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leave
   {"code": {{ code | upcase | jsonify }}, "name": {{ course_title | split: " - " | last | jsonify }}}{% unless forloop.last %},{% endunless %}
 {%- endfor -%}]
 </script>
+{% endif %}
 
 <div class="ocs__container ocs__container--fill">
 
@@ -36,7 +38,7 @@ Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leave
                 <div>
                     <h2 class="ocs__hub-card-title" id="profileName">Your profile</h2>
                     <p class="ocs__text" id="profileHandle">Loading your account…</p>
-                    <p class="ocs__text" id="profileSchool"></p>
+                    {% if site.courses_enabled != false %}<p class="ocs__text" id="profileSchool"></p>{% endif %}
                 </div>
             </div>
             <div>
@@ -76,6 +78,7 @@ Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leave
                     <a class="ocs__btn" href="{{ site.baseurl }}/support?topic=reset">Reset password</a>
                 </div>
             </div>
+            {% if site.courses_enabled != false %}
             <div class="ocs__field">
                 <label class="ocs__label" for="schoolChangeInput">High school</label>
                 <select class="ocs__input" id="schoolChangeInput" name="school">
@@ -95,9 +98,11 @@ Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leave
                     autocomplete="off" aria-describedby="sidHelp">
                 <small id="sidHelp">The 7 digits on your school ID card.</small>
             </div>
+            {% endif %}
         </div>
     </form>
 
+    {% if site.courses_enabled != false %}
     <!-- Classes: adding or removing one saves right away -->
     <section class="ocs__card" aria-labelledby="classes">
         <div class="ocs__card-header">
@@ -115,6 +120,7 @@ Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leave
             <p class="ocs__text" id="classesStatus" role="status" hidden></p>
         </div>
     </section>
+    {% endif %}
 
     <!-- Persona: one choice per group, each saved when it is clicked -->
     <section class="ocs__card" aria-labelledby="persona">
@@ -204,6 +210,9 @@ Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leave
         {% include projects/profile/profile-gist-connection.html %}
     </div>
     {% include projects/profile/profile-ai-connections.html %}
+
+    <!-- Security: the student's sign-ins, from Spring (its own include) -->
+    {% include projects/profile/profile-security.html %}
     {%- endif %}
 
     {%- if site.ocs_ai_url %}
@@ -221,7 +230,7 @@ Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leave
     import { createProfile } from '{{ site.baseurl }}/assets/js/projects/profile/profile-backend.js';
     import { initProfilePage } from '{{ site.baseurl }}/assets/js/projects/profile/profile-page.js';
     const profile = createProfile(createBackends({ pythonURI, javaURI, fetchOptions, springEnabled }));
-    initProfilePage({ profile });
+    initProfilePage({ profile, coursesEnabled: {% if site.courses_enabled == false %}false{% else %}true{% endif %} });
     {% if onboarding_evidence_asset %}
     import { initPathwayEvidence } from '{{ site.baseurl }}/assets/js/projects/onboarding/profile-evidence.js';
     initPathwayEvidence({

@@ -11,6 +11,9 @@ capstone_project:
   title: "OCS Assignments System"
   description: "Students are making OCS grading faster, fairer, and cheaper to run. Submissions are graded by AI, first with each student's own key and then by the AI models hosted in the classroom, and a Grading Hub on the Pages frontend lets teachers, graders, and students do their work without the Spring admin views."
   team: ["Katherine", "Aditya", "William", "Arnav", "Leon", "Akshaj", "Jacob", "Bridget", "Avantika", "Aaryav", "Nick", "Aneesh", "Rishabh"]
+  product_owner: "Katherine"
+  scrum_master: "Aditya"
+  team_group: "OCS Grade Hub"
   links:
     frontend: https://github.com/Open-Coding-Society/pages
     backend: https://github.com/Open-Coding-Society/spring
@@ -20,6 +23,7 @@ capstone_project:
 <!-- markdownlint-disable -->
 {% assign data = site.data.projects.capstone.submissions_capstone_infograph %}
 {% assign issue_base = "https://github.com/AAApages/AAApages/issues/" %}
+{% include projects/capstone/internal-project.html board_url=data.Board.url board_title=data.Board.title %}
 {% comment %}
   Capstone page for /capstone/submissions/ (OCS Assignments System).
   Built only from shared ocs__ grammar (_sass/open-coding/elements): no page-specific classes or styles.
@@ -75,10 +79,6 @@ capstone_project:
 </div>
 </div>
 {% endfor %}
-
-{% if data.Board %}
-{% include ocs_kanban_board.html url=data.Board.url title=data.Board.title %}
-{% endif %}
 
 <div class="ocs__card">
 <h2 class="ocs__section-title">Supporting work</h2>
