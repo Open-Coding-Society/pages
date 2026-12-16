@@ -60,6 +60,7 @@ and Spring course-group synchronization are not started. Existing values remain 
 | `profile-backend.js` | `FlaskProfile`, `SpringProfile` and `createProfile` | Flask and Spring, through Login's `Backend` |
 | `gist-connection.js` | The Gist card, started by its include | Spring `GET`/`PUT`/`DELETE /api/gist-connection` |
 | `ai-connections.js` | Optional AI grading card, started by its include | Spring `GET /api/ai-connections`, `PUT`/`DELETE /api/ai-connections/{gemini\|groq}` |
+| `profile-security.js` | Security card, started by its include on a site with Spring: the student's sign-ins (time, result, browser), new failed ones in the state pill. Hidden while Spring has no such route | Spring `GET /api/login-activity`, `POST /api/login-activity/seen` |
 | `ocs-ai.js` | OCS AI card, started by its include when `site.ocs_ai_url` is set: the student's API key and a link to the chat | OCS AI `GET <ocs_ai_url>/ocs/key`, `POST /ocs/key/regenerate` (OCS cookie, CORS) |
 | `profile-model.js` | Pure helpers: changed fields, initials, persona sections, setup steps | none |
 
@@ -135,6 +136,8 @@ Each part saves on its own, so no single Save button covers the whole page:
 - `node --test tests/ocs_ai.test.mjs`: the OCS AI card on stand-in elements against a fake
   OCS AI service: the key loads hidden, Show, Copy, Make a new key (asks first), and the
   signed-out, guest and unreachable messages.
+- `node --test tests/profile_security.test.mjs`: the Security card on stand-in elements against a fake
+  Spring: rows and pills for each sign-in, new failures marked seen, hidden on 404 or no answer.
 - `node --test tests/profile_starter.test.mjs`: every name the starter imports is exported
   by the file published at that path, and the modules import only `./` files beside them.
 - In a browser, run the local site with Flask (`localhost:8587`) and Spring
