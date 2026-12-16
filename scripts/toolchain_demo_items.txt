@@ -6,6 +6,11 @@
 #            backend's toolchain.project-folder for Terminal Town Gate)
 #   command  a command that is shadowed by a stub that says "command not found"
 #   git      a global git setting that is saved, then unset
+#   setup    a step from the station's briefing that brings the station back,
+#            as it would for a student: a setup script (when it runs one of
+#            the hidden commands), or a hidden command opening a folder
+#            ("code ."). Folders and git settings need no setup line: the
+#            student's own clone and git config fix those for real.
 #
 # A command listed under two stations stays hidden until both are restored.
 # Python and pip are not listed: the agent checks them with the Python it runs
@@ -17,8 +22,13 @@ terminal-town-gate     folder   opencs/pages
 compiler-canyon-forge  command  ruby
 compiler-canyon-forge  command  bundle
 compiler-canyon-forge  command  gem
+compiler-canyon-forge  setup    activate_ubuntu.sh
 editor-isle-tower      command  code
 editor-isle-tower      command  cursor
+editor-isle-tower      setup    code
+editor-isle-tower      setup    cursor
 git-village-hall       git      user.name
 git-village-hall       git      user.email
 build-bridge           command  bundle
+build-bridge           setup    activate_ubuntu.sh
+build-bridge           setup    venv.sh

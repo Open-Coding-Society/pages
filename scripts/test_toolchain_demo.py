@@ -138,6 +138,96 @@ class ToolchainDemoTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue((checkout_scripts / "toolchain_demo.sh").exists())
 
+    def setup_script(self, name, body):
+        """A stand-in for a briefing's setup script, such as scripts/activate_ubuntu.sh."""
+        script = self.home / "setup" / name
+        script.parent.mkdir(exist_ok=True)
+        script.write_text(f"#!/bin/bash\nset -e\n{body}\n")
+        script.chmod(0o755)
+        return script
+
+    def hidden_now(self):
+        stations = self.demo("status").stdout.split()[4:]
+        return [] if stations == ["nothing"] else stations
+
+    def test_hidden_command_looks_like_a_normal_missing_command(self):
+        self.demo("hide", "compiler-canyon-forge")
+
+        result = self.fresh_terminal("ruby -v")
+
+        self.assertEqual(result.returncode, 127)
+        self.assertEqual(result.stderr.strip().splitlines()[-1], "ruby: command not found")
+        self.assertNotIn("demo", result.stderr.lower())
+
+    def test_running_the_briefing_setup_script_brings_the_ruby_tools_back(self):
+        self.demo("hide", "compiler-canyon-forge", "build-bridge", "git-village-hall")
+        script = self.setup_script("activate_ubuntu.sh", "gem --version\nruby -v\nbundle -v")
+
+        result = self.fresh_terminal(f"{script}")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.split("\n")[:3], ["real gem", "real ruby", "real bundle"])
+        self.assertEqual(self.fresh_terminal("ruby -v").stdout.strip(), "real ruby")
+        self.assertEqual(self.fresh_terminal("bundle check").stdout.strip(), "real bundle")
+        self.assertEqual(self.hidden_now(), ["git-village-hall"])
+
+    def test_a_setup_script_only_brings_back_its_own_stations(self):
+        self.demo("hide", "build-bridge", "editor-isle-tower")
+        script = self.setup_script("venv.sh", "bundle install")
+
+        self.assertEqual(self.fresh_terminal(f"{script}").returncode, 0)
+
+        self.assertEqual(self.fresh_terminal("bundle check").stdout.strip(), "real bundle")
+        self.assertEqual(self.fresh_terminal("code --version").returncode, 127)
+        self.assertEqual(self.hidden_now(), ["editor-isle-tower"])
+
+    def test_bundle_waits_for_ruby_like_it_would_for_a_student(self):
+        self.demo("hide", "compiler-canyon-forge", "build-bridge")
+        venv = self.setup_script("venv.sh", "bundle install")
+
+        self.assertEqual(self.fresh_terminal(f"{venv}").returncode, 127)  # no Ruby yet, so no bundle
+        self.fresh_terminal(str(self.setup_script("activate_ubuntu.sh", "gem --version")))
+
+        self.assertEqual(self.fresh_terminal(f"{venv}").stdout.strip(), "real bundle")
+        self.assertEqual(self.hidden_now(), [])
+
+    def test_other_scripts_do_not_bring_tools_back(self):
+        self.demo("hide", "compiler-canyon-forge")
+        script = self.setup_script("something_else.sh", "ruby -v")
+
+        self.assertEqual(self.fresh_terminal(f"{script}").returncode, 127)
+        self.assertEqual(self.hidden_now(), ["compiler-canyon-forge"])
+
+    def test_opening_a_folder_with_code_brings_the_editor_back(self):
+        self.demo("hide", "editor-isle-tower")
+        self.assertEqual(self.fresh_terminal("code --version").returncode, 127)  # checking is not setting up
+
+        opened = self.fresh_terminal("code .")
+
+        self.assertEqual(opened.stdout.strip(), "real code")
+        self.assertEqual(self.fresh_terminal("code --version").stdout.strip(), "real code")
+        self.assertEqual(self.hidden_now(), [])
+
+    def test_a_terminal_that_remembered_the_stub_path_still_works(self):
+        self.demo("hide", "compiler-canyon-forge")
+        self.fresh_terminal(str(self.setup_script("activate_ubuntu.sh", "gem --version")))
+
+        remembered = subprocess.run([str(self.home / ".toolchain-demo" / "bin" / "ruby"), "-v"],
+                                    env={**self.env(), "PATH": f"{self.home}/.toolchain-demo/bin:{self.tools}:/usr/bin:/bin"},
+                                    capture_output=True, text=True)
+
+        self.assertEqual(remembered.stdout.strip(), "real ruby")
+
+    def test_restore_after_a_station_came_back_cleans_up_everything(self):
+        self.demo("hide", "all")
+        self.fresh_terminal(str(self.setup_script("activate_ubuntu.sh", "gem --version")))
+
+        self.demo("restore")
+
+        self.assertFalse((self.home / ".toolchain-demo" / "bin").exists())
+        self.assertEqual((self.home / ".bashrc").read_text(), STARTUP_LINES)
+        self.assertEqual(self.git("config", "--global", "user.name").stdout.strip(), "Hope Demo")
+
     def test_unknown_station_is_refused(self):
         result = self.demo("hide", "no-such-station")
 
