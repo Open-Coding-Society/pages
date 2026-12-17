@@ -1,0 +1,12 @@
+# Team pulse (pages/pulse.md, /capstone/pulse/): every capstone team's light for today, blocked first, with
+# the reason and On my way. For teachers; also listed in the staff sidebar (calls' plugins/calls_sidebar.rb).
+# Team lights need no Galène, so the card shows on every call setup.
+id: pulse
+order: 70
+audience: moderators
+url: /capstone/pulse/
+media: any
+tool: true
+text:
+  title: Team pulse
+  body: Every capstone team's light for today, blocked first. Say On my way from here.

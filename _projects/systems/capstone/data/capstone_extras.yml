@@ -1,0 +1,31 @@
+# Words for the team pulse wall (pages/pulse.md, js/pulse-wall.js): the teachers' page with every capstone
+# team's light for today. The lights' own words (On track, Stuck, can wait, Blocked, No light set) are the
+# Team Room's Pulse section's (data/team_room_sections/pulse.yml), so the room, the wall and the TV say the
+# same thing.
+wall:
+  title: "Team pulse"
+  intro: "Every capstone team's light for today, blocked first. Say On my way and the team sees it in its room."
+  menu: "Calls"
+  calls_off: "Team pulse needs calls, which are off on this site."
+  list: "Team lights"
+  loading: "Loading the team lights…"
+  empty: "No capstone teams yet."
+  empty_course: "No teams in {course} yet."
+  course_line: "Teams in {course}."
+  all_teams: "Show every team"
+  failed: "Couldn't load the team lights."
+  retry: "Try again"
+  count_stop: "{count} blocked"
+  count_soon: "{count} stuck"
+  count_go: "{count} on track"
+  count_off: "{count} with no light"
+  set_by: "Set at {time} by {name}."
+  set_at: "Set at {time}."
+  open_room: "Open team room"
+  on_my_way: "On my way"
+  sending: "Sending…"
+  acknowledged: "On my way · {name} at {time}"
+  acknowledged_unnamed: "On my way at {time}"
+  ack_failed: "Couldn't send On my way. Try again."
+  knock: "Knock when a light turns red"
+  title_prefix: "● {count} red · "
