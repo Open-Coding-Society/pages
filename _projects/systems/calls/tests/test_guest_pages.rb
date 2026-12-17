@@ -25,6 +25,10 @@ class GuestPagesTest < Minitest::Test
       permalink: "/calls/watch/", layout: "projects/calls/screen", start: "WatchPage.start(", module: "watch-page.js",
       title: "watch-title", main: "ocs__container ocs__stack", words: GUESTS, socket: false,
     },
+    "play" => {
+      permalink: "/calls/play/", layout: "projects/calls/screen", start: "PlayPage.start(", module: "play-page.js",
+      title: "play-title", main: "ocs__container ocs__stack", words: QUIZ, socket: false,
+    },
     "quiz-sets" => {
       permalink: "/calls/quiz-sets/", layout: "opencs", start: "QuizSetsPage.start(", module: "quiz-sets.js",
       title: "quiz-sets-title", main: nil, words: QUIZ, socket: false,

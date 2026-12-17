@@ -1,0 +1,4 @@
+# An answer after the question's time ran out or after the reveal; a control the quiz isn't ready for.
+code: QUIZ_CLOSED
+text: That question already closed.
+tone: warn

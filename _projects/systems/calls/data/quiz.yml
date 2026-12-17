@@ -84,3 +84,34 @@ sets:
   choice_long: Keep each choice under 80 characters.
   needs_right: Pick the right answer.
   seconds_range: Pick from 5 to {max} seconds.
+# /calls/play/?course=CSA (js/play-page.js): a student's phone answers the question on the room TV.
+play:
+  page_title: Quiz
+  loading: Getting the quiz…
+  signed_out: Sign in to answer your class’s quiz.
+  pick_class: Which class’s quiz?
+  no_classes: You aren’t in a class yet. Add your class on your profile.
+  class_label: "Class: {course}"
+  team: "Your team: {team}"
+  no_call: Your class isn’t in a call right now. This page checks again on its own.
+  none: No quiz right now. When your teacher starts one, it shows up here.
+  waiting: Get ready. The first question is coming.
+  question: Question {n} of {count}
+  left: "{time} left"
+  time_up: Time’s up
+  answers: Answers
+  key_label: "Answer {letter}: {choice}"
+  sending: Sending your answer…
+  sent: Your answer is in. Watch the TV for the answer.
+  closed: Time’s up for this question.
+  missed: You didn’t answer this one.
+  not_sent: Your answer didn’t go through. Try again.
+  right: Right answer
+  you_right: You got it. Your team gets a point.
+  you_wrong: Not this time. The right answer is {letter}.
+  ended: That’s the quiz. Here’s how the teams did.
+  totals: Team totals
+  points_one: 1 point
+  points_many: "{count} points"
+  busy: The quiz is busy. This page tries again on its own.
+  signed_out_now: You were signed out. Sign in again to keep playing.
