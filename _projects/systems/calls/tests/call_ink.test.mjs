@@ -175,3 +175,21 @@ test('the ink sits on the picture inside its pane, refitted only when the pane o
   assert.equal(observed[0].target, null, 'destroy stops watching');
   assert.equal(video.listenerCount(), 0, 'and lets go of the picture');
 });
+
+// Two strokes close together would stack two copies of one name: only a person's newest stroke
+// carries it, and their earlier strokes keep their lines until they fade.
+test('only a person’s newest stroke carries their name; others’ names stay', () => {
+  const { figure, canvas } = pane();
+  canvas.stroke('ada:1', { tone: 'go', label: 'Ada' });
+  canvas.add('ada:1', [[100, 100], [900, 900]]);
+  canvas.end('ada:1');
+  canvas.stroke('eve:1', { tone: 'warn', label: 'Eve' });
+  canvas.add('eve:1', [[2000, 2000]]);
+  canvas.stroke('ada:2', { tone: 'go', label: 'Ada' });
+  canvas.add('ada:2', [[950, 950], [1200, 800]]);
+  const layer = figure.querySelector('.ocs__ink');
+  assert.equal(layer.querySelectorAll('polyline').length, 3, 'every line stays');
+  assert.deepEqual(Array.from(layer.querySelectorAll('.ocs__ink-dot')).map((dot) => dot.textContent).sort(), ['Ada', 'Eve']);
+  canvas.undo('ada:2');
+  assert.deepEqual(Array.from(layer.querySelectorAll('.ocs__ink-dot')).map((dot) => dot.textContent), ['Eve']);
+});

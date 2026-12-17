@@ -190,6 +190,9 @@ export class InkCanvas {
     line.setAttribute('data-tone', CallInk.TONES.includes(tone) ? tone : CallInk.TONES[0]);
     line.setAttribute('points', '');
     this.svg.appendChild(line);
+    // One name per person: their earlier strokes give theirs up (the lines stay until they fade).
+    const who = InkCanvas.whoOf(key);
+    this.strokes.forEach((entry, other) => { if (InkCanvas.whoOf(other) === who) entry.tip.remove(); });
     const tip = this.tip(label);
     this.layer.appendChild(tip);
     this.strokes.set(key, { line, points: [], tip, timer: null, tipTimer: null });
@@ -250,6 +253,13 @@ export class InkCanvas {
     this.observer?.disconnect();
     ['loadedmetadata', 'resize'].forEach((type) => this.video?.removeEventListener?.(type, this.refit));
     this.layer.remove();
+  }
+
+  /** Whose a stroke is: its key is `who:number`. */
+  static whoOf(key) {
+    const text = String(key);
+    const colon = text.lastIndexOf(':');
+    return colon < 0 ? text : text.slice(0, colon);
   }
 
   tip(label) {
