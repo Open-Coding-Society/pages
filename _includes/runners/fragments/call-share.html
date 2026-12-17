@@ -1,0 +1,49 @@
+{%- comment -%}
+Share this box in my call (the Calls system's js/safe-share.js): one button beside a runner's
+challenge, for a student who is in a live call. Nothing loads and nothing asks Spring until a press:
+the click handler imports config.js, the calls API and the share module, then lists the student's
+live calls (GET /api/calls/live/mine). Rendered only where calls can run: a site with Spring and
+calls.enabled true; a Flask-only site gets nothing at all. Words: the Calls system's data/in_call.yml
+share. The box shared is the whole runner around the button.
+{%- endcomment -%}
+{%- if site.spring != false and site.calls.enabled == true -%}
+{%- assign call_share_words = site.data.projects.calls.in_call.share -%}
+<button type="button" class="ocs__btn small" data-call-share="open"><i class="fas fa-crop-simple" aria-hidden="true"></i> {{ call_share_words.button }}</button>
+<script type="module">
+  document.querySelectorAll('[data-call-share="open"]:not([data-call-share-ready])').forEach((button) => {
+    button.setAttribute('data-call-share-ready', '');
+    let share = null;
+    button.addEventListener('click', async () => {
+      if (!share) {
+        const words = {{ call_share_words | jsonify }};
+        const [config, { SafeShare }, { CallsApi }, { GaleneScript }] = await Promise.all([
+          import('{{ site.baseurl }}/assets/js/api/config.js'),
+          import('{{ site.baseurl }}/assets/js/projects/calls/safe-share.js'),
+          import('{{ site.baseurl }}/assets/js/projects/calls/calls-api.js'),
+          import('{{ site.baseurl }}/assets/js/projects/calls/galene-script.js'),
+        ]);
+        const api = new CallsApi({ javaURI: config.javaURI, fetchOptions: config.fetchOptions });
+        share = new SafeShare(button, {
+          box: button.closest('[data-storage-key]') ?? button.parentElement,
+          words,
+          api,
+          reasonWords: (code) => words.reasons?.[code] ?? words.failed,
+          connect: SafeShare.connector({
+            api,
+            baseurl: config.baseurl,
+            javaURI: config.javaURI,
+            javaWebSocketURI: config.javaWebSocketURI,
+            loadRooms: async () => ({
+              ...(await import('{{ site.baseurl }}/assets/js/projects/calls/call-room.js')),
+              ...(await import('{{ site.baseurl }}/assets/js/projects/calls/mesh-room.js')),
+            }),
+            loadGalene: (baseurl) => GaleneScript.load(baseurl),
+            loadSocket: () => import('{{ site.baseurl }}/assets/js/projects/messages/chat-socket.js'),
+          }),
+        });
+      }
+      share.press();
+    });
+  });
+</script>
+{%- endif -%}

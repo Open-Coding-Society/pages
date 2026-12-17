@@ -18,3 +18,17 @@ notes_page:
   gone: These notes are gone. They were deleted, or kept past the days the school keeps notes.
   failed: The notes didn’t load. Try again in a minute.
   calls_off: Calls are off on this site.
+share:
+  button: Share this box in my call
+  unsupported: This browser can’t share just this box. Share your screen from your call instead.
+  none: You aren’t in a call right now. Join your call, then share this box.
+  pick: Which call?
+  sharing: 'Sharing only this box in {title}'
+  stop: Stop sharing
+  wrong_tab: Pick this tab to share just this box.
+  failed: The box couldn’t be shared. Try again.
+  untitled: Your call
+  reasons:
+    NOT_ASKED: Your teacher shows your screen first. Ask them to press Show, then share this box again.
+    NOT_IN_CALL: You aren’t in that call any more. Join it, then share this box.
+    NETWORK: OCS didn’t answer. Check your connection and try again.
