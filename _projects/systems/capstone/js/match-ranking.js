@@ -128,8 +128,9 @@ export class MatchRanking {
   // Keyboard users stay on the moved row: on the same button while it still works, else on its other
   // move, else on Remove (a disabled button can't hold focus).
   keepFocus(key, action) {
-    const row = this.parts.ranked.querySelectorAll('[data-key]').find(node => node.dataset.key === key);
-    const buttons = row?.querySelectorAll('button') ?? [];
+    // A browser's querySelectorAll is a NodeList, which has forEach but no find: spread it first.
+    const row = [...this.parts.ranked.querySelectorAll('[data-key]')].find(node => node.dataset.key === key);
+    const buttons = row ? [...row.querySelectorAll('button')] : [];
     const order = [action, action === 'up' ? 'down' : 'up', 'remove'];
     order.map(name => buttons.find(button => button.dataset.action === name && !button.disabled)).find(Boolean)?.focus?.();
   }
@@ -153,7 +154,7 @@ export class MatchRanking {
     this.ranked.splice(to, 0, key);
     // The rows are the same nodes in a new order, so FLIP can slide each from where it was, and the
     // focused button stays the same button.
-    const rows = new Map(this.parts.ranked.querySelectorAll('[data-key]').map(row => [row.dataset.key, row]));
+    const rows = new Map([...this.parts.ranked.querySelectorAll('[data-key]')].map(row => [row.dataset.key, row]));
     const reorder = move => this.ranked.forEach(item => move(rows.get(item), null));
     const flip = animate ? this.motion?.Motion?.flip : null;
     if (flip) flip.call(this.motion.Motion, this.parts.ranked, reorder, { duration: 300 });

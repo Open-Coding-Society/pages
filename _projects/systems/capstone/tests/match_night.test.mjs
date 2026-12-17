@@ -42,6 +42,32 @@ function ranking(options = {}) {
 
 const rankedRows = root => root.querySelector('[data-list="ranked"]').querySelectorAll('.ocs__board-row');
 
+// The fake DOM answers querySelectorAll and children with arrays. A browser gives a NodeList (forEach,
+// item, iteration, no map or find) and an HTMLCollection (not even forEach), so a module that calls an
+// array method on one works in the tests and throws on the page. asBrowser runs an action with them.
+function asBrowser(action) {
+  const proto = Object.getPrototypeOf(document.createElement('div'));
+  const query = proto.querySelectorAll;
+  let owner = proto;
+  while (owner && !Object.getOwnPropertyDescriptor(owner, 'children')) owner = Object.getPrototypeOf(owner);
+  const children = Object.getOwnPropertyDescriptor(owner, 'children');
+  const like = (nodes, withForEach) => {
+    const list = { length: nodes.length, item: index => nodes[index] ?? null, [Symbol.iterator]: () => nodes[Symbol.iterator]() };
+    if (withForEach) list.forEach = (fn, self) => nodes.forEach(fn, self);
+    nodes.forEach((node, index) => { list[index] = node; });
+    return list;
+  };
+  proto.querySelectorAll = function querySelectorAll(selector) { return like(query.call(this, selector), true); };
+  Object.defineProperty(proto, 'children', { configurable: true, get() { return like(children.get.call(this), false); } });
+  try {
+    return action();
+  } finally {
+    proto.querySelectorAll = query;
+    if (owner === proto) Object.defineProperty(proto, 'children', children);
+    else delete proto.children;
+  }
+}
+
 test('adding and moving keep the order, and each move is announced with its new place', () => {
   const { root, list, changes } = ranking();
   const add = name => click(root.querySelector('[data-list="unranked"]').querySelectorAll('.ocs__board-row')
@@ -95,6 +121,28 @@ test('after a move, focus stays in the moved row on a button that still works', 
   click(focused, { detail: 0 });
   assert.equal(document.activeElement.closest('li').dataset.key, '/capstone/nova/');
   assert.equal(document.activeElement.disabled, false);
+});
+
+test('moves work on a browser’s NodeList and HTMLCollection, which have no map or find', () => {
+  const { root, list } = ranking({ ranked: ['/capstone/nova/', '/capstone/comet/', '/capstone/orbit/'] });
+  const down = rowButton(rankedRows(root)[0], 'down');
+  asBrowser(() => click(down, { detail: 1 }));
+  assert.deepEqual(list.value(), ['/capstone/comet/', '/capstone/nova/', '/capstone/orbit/'], 'a pointer move');
+  const remove = rowButton(rankedRows(root)[2], 'remove');
+  asBrowser(() => remove.dispatchEvent(fakeEvent('keydown', { key: 'ArrowUp', target: remove })));
+  assert.deepEqual(list.value(), ['/capstone/comet/', '/capstone/orbit/', '/capstone/nova/'], 'an arrow key');
+  assert.equal(document.activeElement.closest('li').dataset.key, '/capstone/orbit/', 'focus stays in the moved row');
+  const rows = rankedRows(root);
+  const transfer = { setData() {}, getData: () => '/capstone/nova/', effectAllowed: '', dropEffect: '' };
+  asBrowser(() => {
+    rows[2].dispatchEvent(fakeEvent('dragstart', { target: rows[2], dataTransfer: transfer }));
+    rows[0].dispatchEvent(fakeEvent('dragover', { target: rows[0], dataTransfer: transfer }));
+    rows[0].dispatchEvent(fakeEvent('drop', { target: rows[0], dataTransfer: transfer }));
+  });
+  assert.deepEqual(list.value(), ['/capstone/nova/', '/capstone/comet/', '/capstone/orbit/'], 'a drag');
+  const first = rowButton(rankedRows(root)[0], 'remove');
+  asBrowser(() => click(first));
+  assert.deepEqual(list.value(), ['/capstone/comet/', '/capstone/orbit/'], 'a remove');
 });
 
 test('dragging a row onto another puts it in that place', () => {
