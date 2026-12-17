@@ -166,3 +166,17 @@ test('a link never goes into the page as HTML', async () => {
   assert.equal(panel.slot.querySelector('img'), null);
   assert.equal(panel.slot.querySelectorAll('[onerror]').length, 0);
 });
+
+// The remote says what is on the TV before its buttons: the video's picture, Video on the TV and who
+// started it, the same line everyone else sees.
+test('the remote says what is on the TV: its picture, Video on the TV and who started it', async () => {
+  const panel = await mount({ view: { ...VIEW, playing: true } });
+  const picture = panel.slot.querySelector('img');
+  assert.ok(picture, 'the video’s picture');
+  assert.equal(picture.getAttribute('src'), CallVideo.thumbnail(VIEW.videoId));
+  assert.equal(picture.getAttribute('alt'), TEXT.thumbnail);
+  assert.match(panel.slot.textContent, new RegExp(TEXT.on_tv));
+  assert.match(panel.slot.textContent, /Started by Teacher/);
+  const order = Array.from(panel.slot.querySelectorAll('img, [data-call="video-play"]'));
+  assert.equal(order[0], picture, 'the picture comes before the buttons');
+});

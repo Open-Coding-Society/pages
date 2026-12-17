@@ -333,7 +333,17 @@ export class CallVideo {
     seek.input.addEventListener('change', () => this.press({ position: Number(seek.input.value) }));
     const volume = this.range(this.words.volume, 'video-volume', CallVideo.volume(view.volume), 100);
     volume.input.addEventListener('change', () => this.press({ volume: CallVideo.volume(volume.input.value) }));
-    return [...this.watchAlong(), CallDom.links(play, back, forward), seek.field, volume.field, CallDom.links(captions, stop)];
+    return [this.picture(view), this.status(view), ...this.watchAlong(), CallDom.links(play, back, forward), seek.field, volume.field, CallDom.links(captions, stop)];
+  }
+
+  // What is on the TV, for the remote: the video's picture, as the link form showed it.
+  picture(view) {
+    return CallDom.el('img', 'ocs__embed', { attrs: { src: CallVideo.thumbnail(view.videoId), alt: this.words.thumbnail ?? '', loading: 'lazy' } });
+  }
+
+  // Video on the TV, and who started it (a role, never a name): the remote's line and everyone else's.
+  status(view) {
+    return CallDom.links(CallDom.pill(this.words.on_tv, 'good'), CallDom.el('b', '', { text: CallModel.format(this.words.started_by ?? '', { role: CallVideo.roleWord(view, this.words.roles ?? {}) }) }));
   }
 
   range(label, hook, value, max) {
@@ -384,8 +394,7 @@ export class CallVideo {
   // ---- everyone else: Video on the TV, Watch along ----
 
   onTv() {
-    const parts = [CallDom.links(CallDom.pill(this.words.on_tv, 'good'), CallDom.el('b', '', { text: CallModel.format(this.words.started_by ?? '', { role: CallVideo.roleWord(this.view, this.words.roles ?? {}) }) }))];
-    return [...parts, ...this.watchAlong()];
+    return [this.status(this.view), ...this.watchAlong()];
   }
 
   watchAlong() {
