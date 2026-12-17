@@ -1,0 +1,10 @@
+# The mentor lounge (pages/mentor-lounge.md): a mentor's teams, their help line tickets with Visit and
+# the mentor's hours this month.
+id: mentor-lounge
+order: 70
+audience: mentors
+url: /help-desk/lounge/
+media: any
+text:
+  title: Mentor lounge
+  body: Your teams, the tickets they have on the help line, and your hours this month.

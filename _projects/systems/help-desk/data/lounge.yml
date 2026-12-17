@@ -1,0 +1,40 @@
+# Words of the mentor lounge (pages/mentor-lounge.md, js/mentor-lounge.js). {name} is filled in.
+title: Mentor lounge
+intro: Your capstone teams, the help line and your hours, in one place.
+loading: Loading your teams…
+spring_off: The mentor lounge needs the Spring backend with calls on, which this site doesn’t run.
+signed_out: Sign in to see your teams.
+sign_in: Sign in
+not_mentor: The lounge is for mentors. A teacher approves mentors for a capstone team on its project page.
+teams_title: Your teams
+teams_empty: No teams yet. A teacher approves you for a team on its project page.
+open_room: Open team room
+call_on: Call on · {count} in it
+no_call: No call right now
+line_title: Waiting for help
+line_empty: None of your teams is waiting.
+waited: waited {minutes} min
+visit: Visit
+visit_label: 'Visit {team}, help line #{ticket}'
+visiting: Opening the visit…
+visited: Visit open
+visit_done: You’re on your way to {team}. Wait in the team call’s lobby until a teacher joins.
+visit_live: A teacher is in {team}’s call. Open the team room to join.
+visit_open: Your visit to {team} is open until {time}.
+hours_title: Your hours this month
+hours_approved: Approved this month
+hours_pending: Waiting for a teacher
+hours_unavailable: Your hours couldn’t be read right now.
+hours_link: Open your hours
+minutes: '{minutes} min'
+error: The lounge couldn’t load. Check your connection and try again.
+retry: Try again
+reasons:
+  NOT_YOUR_TEAM: That team isn’t one you mentor.
+  ALREADY_VISITED: Another visit already answered that ticket.
+  NOT_WAITING: That request isn’t waiting any more.
+  NOT_A_TEAM_REQUEST: That request isn’t on a team’s help line.
+  TOO_MANY_VISITS: Finish your open visit first.
+  NOT_A_MENTOR: Only mentors can visit.
+  HELP_DESK_UNAVAILABLE: The help line needs the Help Desk, which isn’t running right now.
+  calls_disabled: Calls are off on this site, so the help line is too.
