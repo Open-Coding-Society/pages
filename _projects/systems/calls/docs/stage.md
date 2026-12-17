@@ -47,9 +47,10 @@ elements, never from markup.
 3. Press Start. The toolbar becomes Previous, Next, Blank the TV, +1 min and Clear. Once the show
    is over it is Previous (puts the last slot back on), Start (runs it again) and Clear.
 
-The now row carries the slot's clock. On the media server it also says whether the presenter was
-asked, is showing or said Not now. A polite status line says who is on, then "1 minute left" and
-"Time's up" once each, so a screen reader never hears the ticks.
+The now row's time is the slot's clock (its edge and tint already say it is on). On the media
+server its end cell says whether the presenter is being asked, is showing or said Not now. A polite
+status line says who is on, then "1 minute left" and "Time's up" once each, so a screen reader never
+hears the ticks.
 
 ### Keys
 

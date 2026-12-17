@@ -261,12 +261,14 @@ test('the board marks the slot on now, the next and the ones done, with the time
   let [first, second, third] = rows(view.element);
   assert.ok(first.classList.contains('ocs__board-row--now'));
   assert.equal(first.getAttribute('aria-current'), 'true');
-  assert.equal(cell(first, 'time').textContent, words.now);
-  assert.equal(cell(first, 'what').textContent, 'Team Comet');
-  assert.equal(cell(first, 'where').textContent, 'Ada Lovelace');
-  const clock = cell(first, 'end');
+  // The now row's time is its clock, in the time column the other rows give their minutes in, so a
+  // narrow aside keeps its columns; its end cell is left for the presenter's status.
+  const clock = cell(first, 'time');
   assert.ok(clock.classList.contains('ocs__countdown'));
   assert.equal(clock.textContent, '4:00');
+  assert.equal(cell(first, 'what').textContent, 'Team Comet');
+  assert.equal(cell(first, 'where').textContent, 'Ada Lovelace');
+  assert.equal(cell(first, 'end'), null, 'no status before the presenter is asked, and no Edit for the slot on now');
   assert.ok(second.classList.contains('ocs__board-row--next'));
   assert.equal(cell(second, 'what').textContent, 'Grace Hopper');
   assert.equal(cell(second, 'where').textContent, '', 'a person\'s own slot doesn\'t say their name twice');
@@ -387,7 +389,7 @@ test('One more minute adds a minute to the slot on now', async () => {
   await view.timers.advance(1000);
   assert.equal(puts(view.calls).at(-1).body[0].minutes, 5);
   view.push();
-  assert.equal(cell(rows(view.element)[0], 'end').textContent, '4:59', 'a second has gone since the slot started');
+  assert.equal(cell(rows(view.element)[0], 'time').textContent, '4:59', 'a second has gone since the slot started');
 });
 
 test('Start sends a lineup still waiting to save first, so the show runs the lineup on screen', async () => {
@@ -484,10 +486,10 @@ test('the live line says who is on now, then 1 minute left and time\'s up once e
   // Saved at 18:00:01 and started then: the slot ends at 18:02:01.
   await view.timers.advanceTo('2026-12-16T18:01:03Z');
   assert.equal(live.textContent, '1 minute left for Team Comet');
-  assert.ok(cell(rows(view.element)[0], 'end').classList.contains('ocs__countdown--warn'));
+  assert.ok(cell(rows(view.element)[0], 'time').classList.contains('ocs__countdown--warn'));
   await view.timers.advanceTo('2026-12-16T18:02:01.500Z');
   assert.equal(live.textContent, 'Time’s up for Team Comet');
-  const clock = cell(rows(view.element)[0], 'end');
+  const clock = cell(rows(view.element)[0], 'time');
   assert.ok(clock.classList.contains('ocs__countdown--over'));
   assert.equal(clock.textContent, '0:01 over');
 });
@@ -495,16 +497,18 @@ test('the live line says who is on now, then 1 minute left and time\'s up once e
 test('the now row says whether its presenter was asked, is showing or said Not now (media server only)', async () => {
   const view = panel();
   await three(view, { start: true });
-  const where = () => cell(rows(view.element)[0], 'where');
+  // The status is the now row's end cell; the person stays in where.
+  const end = () => cell(rows(view.element)[0], 'end');
   view.push({ shown: [{ identity: 'ada', name: null, allowed: false }], asking: ['ada'] });
-  assert.equal(plain(where()), 'Asking Ada Lovelace…');
-  assert.ok(where().querySelector('.ocs__status-pill--warn'));
+  assert.equal(plain(end()), words.asking);
+  assert.ok(end().classList.contains('ocs__status-pill--warn'));
+  assert.equal(cell(rows(view.element)[0], 'where').textContent, 'Ada Lovelace');
   view.push({ shown: [{ identity: 'ada', name: null, allowed: true }], asking: [] });
-  assert.equal(plain(where()), words.showing);
-  assert.ok(where().querySelector('.ocs__status-pill--good'));
+  assert.equal(plain(end()), words.showing);
+  assert.ok(end().classList.contains('ocs__status-pill--good'));
   view.push({ shown: [], asking: [] });
-  assert.equal(plain(where()), words.not_now);
-  assert.ok(where().querySelector('.ocs__status-pill--neutral'));
+  assert.equal(plain(end()), words.not_now);
+  assert.ok(end().classList.contains('ocs__status-pill--neutral'));
   const mesh = panel({ media: 'mesh' });
   await three(mesh, { start: true });
   mesh.push({ shown: [], asking: [] });

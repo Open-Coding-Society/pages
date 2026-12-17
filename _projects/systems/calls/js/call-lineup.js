@@ -397,7 +397,7 @@ export class CallLineup {
       if (finished) state = 'done';
       else if (nowIndex >= 0) state = index < nowIndex ? 'done' : index === nowIndex ? 'now' : index === nowIndex + 1 ? 'next' : null;
       else if (!this.started() && index === 0) state = 'next';
-      return { slot, index, state, name: StageModel.nameOf(slot, people, this.words.presenter, index), status: state === 'now' ? this.presenterStatus(slot, people) : null };
+      return { slot, index, state, name: StageModel.nameOf(slot, people, this.words.presenter, index), status: state === 'now' ? this.presenterStatus(slot) : null };
     });
     const shown = JSON.stringify([this.editing, rows.map(({ slot, state, name, status }) => [slot.key, slot.minutes, state, name, slot.label ? CallLineup.personName(slot, people) : '', status?.text])]);
     const { board } = this.parts;
@@ -429,33 +429,33 @@ export class CallLineup {
     this.renderClock();
   }
 
-  // One slot's row: the one it had (refilled in place) or a new one.
+  // One slot's row: the one it had (refilled in place) or a new one. The slot on now has its clock
+  // in the time cell (its edge and tint already say it is on) and the presenter's status as its end
+  // cell, as the board README's now row does; the others have their minutes and, for a moderator,
+  // an Edit button.
   row({ slot, state, name, status }, people, existing = null) {
     const row = existing ?? CallDom.el('li', '', { attrs: { 'data-entry': slot.key } });
     row.className = ['ocs__board-row', state ? `ocs__board-row--${state}` : '', 'ocs__enter'].filter(Boolean).join(' ');
     if (state === 'now') row.setAttribute('aria-current', 'true');
     else row.removeAttribute('aria-current');
     const time = state === 'now'
-      ? CallDom.el('time', 'ocs__board-time', { text: this.words.now, attrs: { datetime: this.stage.startedAt ?? '' } })
+      ? CallDom.el('time', 'ocs__board-time ocs__countdown')
       : CallDom.el('time', 'ocs__board-time', { text: CallModel.format(this.words.minutes, { n: slot.minutes }), attrs: { datetime: `PT${slot.minutes}M` } });
-    const where = CallDom.el('em', 'ocs__board-where');
+    const where = CallDom.el('em', 'ocs__board-where', { text: slot.label ? CallLineup.personName(slot, people) : '' });
+    row.replaceChildren(time, CallDom.el('b', 'ocs__board-what', { text: name }), where);
+    if (state === 'now') this.parts.clock = time;
     if (status) {
       const pill = CallDom.pill('', status.tone);
+      pill.classList.add('ocs__board-end');
       // The status turns over like a flap when it changes (asked, showing, Not now).
       if (this.statuses.get(slot.key) !== status.text && this.motion?.Flap) this.motion.Flap.set(pill, status.text, { unit: 'word' });
       else pill.textContent = status.text;
       this.statuses.set(slot.key, status.text);
-      where.append(pill);
+      row.append(pill);
     } else {
       this.statuses.delete(slot.key);
-      if (slot.label) where.textContent = CallLineup.personName(slot, people);
     }
-    row.replaceChildren(time, CallDom.el('b', 'ocs__board-what', { text: name }), where);
-    if (state === 'now') {
-      const clock = CallDom.el('time', 'ocs__countdown ocs__board-end');
-      row.append(clock);
-      this.parts.clock = clock;
-    } else if (this.canRun) {
+    if (state !== 'now' && this.canRun) {
       const open = this.editing === slot.key;
       const edit = CallDom.button('', 'ocs__btn small ocs__board-end', {
         icon: 'fa-pen', attrs: { 'aria-label': CallModel.format(this.words.edit, { name }), 'aria-expanded': String(open), 'aria-controls': this.editorId() },
@@ -470,14 +470,14 @@ export class CallLineup {
 
   // Asked (display.asking), Showing (shown and allowed) or Not now (asked this slot, then gone).
   // Only on the media server, where a slot asks its presenter.
-  presenterStatus(slot, people) {
+  presenterStatus(slot) {
     if (this.context.room?.media !== 'galene' || !slot.identity || !this.stage) return null;
     const key = `${this.stage.startsAt}|${this.stage.current}`;
     const asking = Array.isArray(this.display?.asking) ? this.display.asking : [];
     const shown = Array.isArray(this.display?.shown) ? this.display.shown : [];
     if (asking.includes(slot.identity)) {
       this.asked.add(key);
-      return { text: CallModel.format(this.words.asking, { name: CallLineup.personName(slot, people) || this.words.presenter }), tone: 'warn' };
+      return { text: this.words.asking, tone: 'warn' };
     }
     if (shown.some((screen) => screen?.identity === slot.identity && screen.allowed === true)) return { text: this.words.showing, tone: 'good' };
     if (this.asked.has(key)) return { text: this.words.not_now, tone: 'neutral' };
@@ -621,7 +621,6 @@ export class CallLineup {
     if (!slots.length) order = [];
     else if (running) order = ['previous', 'next', 'blank', 'extend', 'clear'];
     else if (this.started()) order = ['previous', 'start', 'clear']; // the show is over: back to the last, or again
-    
     const shown = [...toolbar.children];
     if (order.length !== shown.length || order.some((name, at) => buttons[name] !== shown[at])) toolbar.replaceChildren(...order.map((name) => buttons[name]));
     hint.hidden = !slots.length;

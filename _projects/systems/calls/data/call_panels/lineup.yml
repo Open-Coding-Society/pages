@@ -16,8 +16,7 @@ text:
   hint: PageDown next · PageUp back · B blanks the TV
   board: Run of show
   minutes: "{n} min"
-  now: Now
-  asking: Asking {name}…
+  asking: Asking…
   showing: Showing
   not_now: Not now
   presenter: Presenter {n}
