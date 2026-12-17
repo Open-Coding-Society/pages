@@ -1,0 +1,66 @@
+# Words of match night (pages/match.md, js/match-night.js, js/match-ranking.js). {name} is filled in.
+title: Match night
+intro: Mentors rank the teams they’d like to work with, and each team ranks its mentors. Teachers then see a fair match and confirm it.
+loading: Loading match night…
+calls_off: Match night needs the Spring backend with calls on, which this site doesn’t run.
+signed_out: Sign in to rank for match night.
+sign_in: Sign in
+no_event: Open match night from its event page.
+events: See events
+not_participant: Match night is for mentors and capstone teams.
+no_team: You’re not on a capstone team yet, so there’s nothing to rank.
+error: Match night couldn’t load. Check your connection and try again.
+retry: Try again
+team_pick: Your team
+mentor_title: Rank the teams you’d mentor
+team_title: Rank the mentors for {team}
+ranked: Your ranking
+unranked: Not ranked yet
+empty_ranked: Nothing ranked yet. Add your first choice from the list below.
+all_ranked: Everything is ranked.
+add: Add
+add_label: Add {name} to your ranking
+move_up: Move up
+move_down: Move down
+move_up_label: Move {name} up
+move_down_label: Move {name} down
+remove: Remove
+remove_label: Remove {name} from your ranking
+full: You can rank up to {max}.
+moved: '{name} moved to {place}'
+added: '{name} added at {place}'
+removed: '{name} removed'
+save: Save ranking
+saving: Saving…
+saved: Saved
+unsaved: Not saved yet
+saved_at: Saved
+proposal_title: The match
+proposal_intro: Each team gets the mentor it ranked highest who also ranked it, with up to {capacity} teams per mentor.
+choices: team’s {team} choice · mentor’s {mentor} choice
+choices_any: team’s {team} choice · mentor ranked no one
+unmatched_title: Not matched yet
+unmatched_ranked: Ranked, but no mentor ranked them too
+unmatched_none: Hasn’t ranked yet
+empty_proposal: No pairs yet. Pairs appear once teams and mentors have ranked each other.
+confirm: Confirm these pairs
+confirming: Confirming…
+confirmed: Confirmed
+status_approved: Approved
+status_already: Already approved
+status_refused: Not approved
+ordinals:
+  one: '{n}st'
+  two: '{n}nd'
+  few: '{n}rd'
+  other: '{n}th'
+reasons:
+  TOO_MANY_RANKED: That’s more than you can rank.
+  DUPLICATE_RANKING: Each one can be ranked once.
+  UNKNOWN_TEAM: One of those teams isn’t on match night.
+  UNKNOWN_MENTOR: One of those mentors isn’t on match night.
+  NOT_ON_THE_TEAM: You’re not on that team.
+  NOT_A_PARTICIPANT: Match night is for mentors and capstone teams.
+  NOT_STAFF: Only teachers confirm the match.
+  BAD_EVENT: That isn’t a match night event.
+  calls_disabled: Calls are off on this site.

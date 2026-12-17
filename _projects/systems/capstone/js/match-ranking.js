@@ -1,0 +1,184 @@
+// One match night ranking: the chosen list in order and the rest below it. Rows move with Move up and
+// Move down, Add and Remove, or by dragging; every change is said in the status line a screen reader
+// hears ("Team Nova moved to 2nd"). A pointer move slides the rows (Motion.flip); a key press changes
+// them at once, as the motion rules ask. Names go in as text.
+
+function make(tag, className = '', text = null, attrs = {}) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== null && text !== undefined) element.textContent = String(text);
+  Object.entries(attrs).forEach(([name, value]) => element.setAttribute(name, String(value)));
+  return element;
+}
+
+/** new MatchRanking({ root, items, ranked, max, words, motion, onChange }).render() */
+export class MatchRanking {
+  constructor({ root, items, ranked = [], max = 10, words, motion = null, onChange = () => {}, locale }) {
+    this.root = root;
+    this.items = new Map((items ?? []).map(item => [item.key, item]));
+    this.ranked = ranked.filter(key => this.items.has(key));
+    this.max = max;
+    this.words = words;
+    this.motion = motion;
+    this.onChange = onChange;
+    this.locale = locale;
+    this.dragging = null;
+    this.parts = {};
+  }
+
+  static fill(template, values = {}) {
+    return String(template ?? '').replace(/\{(\w+)\}/g, (whole, key) => (key in values ? String(values[key]) : whole));
+  }
+
+  /** "1st", "2nd", "3rd", "4th" from the words' ordinal patterns, by the locale's ordinal rules. */
+  ordinal(n) {
+    let rule = 'other';
+    try {
+      rule = new Intl.PluralRules(this.locale ?? 'en', { type: 'ordinal' }).select(n);
+    } catch {
+      rule = 'other';
+    }
+    const ordinals = this.words.ordinals ?? {};
+    return MatchRanking.fill(ordinals[rule] ?? ordinals.other ?? '{n}', { n });
+  }
+
+  value() {
+    return [...this.ranked];
+  }
+
+  render() {
+    this.parts.ranked = make('ol', 'ocs__board', null, { 'data-list': 'ranked', 'aria-label': this.words.ranked });
+    this.parts.unranked = make('ol', 'ocs__board', null, { 'data-list': 'unranked', 'aria-label': this.words.unranked });
+    this.parts.status = make('p', 'ocs__text', null, { role: 'status', 'aria-live': 'polite' });
+    this.parts.limit = make('p', 'ocs__text', MatchRanking.fill(this.words.full, { max: this.max }));
+    this.parts.rankedHolder = make('div', 'ocs__stack');
+    this.parts.unrankedHolder = make('div', 'ocs__stack');
+    const rankedTitle = make('h4', 'ocs__section-title', this.words.ranked);
+    const unrankedTitle = make('h4', 'ocs__section-title', this.words.unranked);
+    this.root.replaceChildren(rankedTitle, this.parts.rankedHolder, this.parts.status, unrankedTitle, this.parts.unrankedHolder);
+    this.draw();
+  }
+
+  draw() {
+    const rows = this.ranked.map((key, index) => this.rankedRow(key, index));
+    this.parts.ranked.replaceChildren(...rows);
+    this.parts.rankedHolder.replaceChildren(rows.length ? this.parts.ranked : make('p', 'ocs__text', this.words.empty_ranked));
+    const rest = [...this.items.keys()].filter(key => !this.ranked.includes(key));
+    this.parts.unranked.replaceChildren(...rest.map(key => this.unrankedRow(key)));
+    const full = this.ranked.length >= this.max;
+    this.parts.unrankedHolder.replaceChildren(...(rest.length ? [this.parts.unranked] : [make('p', 'ocs__text', this.words.all_ranked)]),
+      ...(full && rest.length ? [this.parts.limit] : []));
+  }
+
+  rankedRow(key, index) {
+    const item = this.items.get(key);
+    const row = make('li', 'ocs__board-row', null, { 'data-key': key, draggable: 'true' });
+    const up = this.button(this.words.move_up, 'fa-arrow-up', 'up', MatchRanking.fill(this.words.move_up_label, { name: item.label }));
+    const down = this.button(this.words.move_down, 'fa-arrow-down', 'down', MatchRanking.fill(this.words.move_down_label, { name: item.label }));
+    const remove = this.button(this.words.remove, 'fa-xmark', 'remove', MatchRanking.fill(this.words.remove_label, { name: item.label }));
+    up.disabled = index === 0;
+    down.disabled = index === this.ranked.length - 1;
+    up.addEventListener('click', event => this.move(key, -1, MatchRanking.byPointer(event)));
+    down.addEventListener('click', event => this.move(key, 1, MatchRanking.byPointer(event)));
+    remove.addEventListener('click', () => this.remove(key));
+    const actions = make('p', 'ocs__links ocs__board-end');
+    actions.append(up, down, remove);
+    row.append(make('b', 'ocs__board-time', this.ordinal(index + 1)), make('b', 'ocs__board-what', item.label), actions);
+    row.addEventListener('dragstart', event => {
+      this.dragging = key;
+      event.dataTransfer?.setData?.('text/plain', key);
+      if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+    });
+    row.addEventListener('dragover', event => {
+      if (this.dragging) event.preventDefault();
+    });
+    row.addEventListener('drop', event => {
+      event.preventDefault();
+      const dragged = this.dragging ?? event.dataTransfer?.getData?.('text/plain');
+      this.dragging = null;
+      if (dragged && dragged !== key) this.place(dragged, this.ranked.indexOf(key), true);
+    });
+    row.addEventListener('dragend', () => { this.dragging = null; });
+    return row;
+  }
+
+  unrankedRow(key) {
+    const item = this.items.get(key);
+    const row = make('li', 'ocs__board-row', null, { 'data-key': key });
+    const add = this.button(this.words.add, 'fa-plus', 'add', MatchRanking.fill(this.words.add_label, { name: item.label }));
+    add.classList.add('ocs__board-end');
+    add.disabled = this.ranked.length >= this.max;
+    add.addEventListener('click', () => this.add(key));
+    row.append(make('b', 'ocs__board-what', item.label), add);
+    return row;
+  }
+
+  // A click with no pointer behind it (detail 0) came from Enter or Space.
+  static byPointer(event) {
+    return Number(event?.detail) > 0;
+  }
+
+  move(key, delta, animate) {
+    const from = this.ranked.indexOf(key);
+    this.place(key, from + delta, animate);
+    // Keyboard users keep their place on the same button of the moved row.
+    const row = this.parts.ranked.querySelectorAll('[data-key]').find(node => node.dataset.key === key);
+    const buttons = row?.querySelectorAll('button') ?? [];
+    const same = buttons.find(button => button.dataset.action === (delta < 0 ? 'up' : 'down') && !button.disabled);
+    (same ?? buttons.find(button => ['up', 'down'].includes(button.dataset.action) && !button.disabled))?.focus?.();
+  }
+
+  place(key, to, animate) {
+    const from = this.ranked.indexOf(key);
+    if (from < 0 || to < 0 || to >= this.ranked.length || to === from) return;
+    this.ranked.splice(from, 1);
+    this.ranked.splice(to, 0, key);
+    // The rows are the same nodes in a new order, so FLIP can slide each from where it was, and the
+    // focused button stays the same button.
+    const rows = new Map(this.parts.ranked.querySelectorAll('[data-key]').map(row => [row.dataset.key, row]));
+    const reorder = move => this.ranked.forEach(item => move(rows.get(item), null));
+    const flip = animate ? this.motion?.Motion?.flip : null;
+    if (flip) flip.call(this.motion.Motion, this.parts.ranked, reorder, { duration: 300 });
+    else reorder((node, before) => this.parts.ranked.insertBefore(node, before));
+    this.relabel();
+    this.say(MatchRanking.fill(this.words.moved, { name: this.items.get(key).label, place: this.ordinal(to + 1) }));
+    this.onChange(this.value());
+  }
+
+  // After a move: each row's place and which of its moves still make sense.
+  relabel() {
+    const rows = this.parts.ranked.querySelectorAll('[data-key]');
+    rows.forEach((row, index) => {
+      row.querySelector('.ocs__board-time').textContent = this.ordinal(index + 1);
+      row.querySelectorAll('button').forEach(button => {
+        if (button.dataset.action === 'up') button.disabled = index === 0;
+        if (button.dataset.action === 'down') button.disabled = index === rows.length - 1;
+      });
+    });
+  }
+
+  add(key) {
+    if (this.ranked.length >= this.max || this.ranked.includes(key)) return;
+    this.ranked.push(key);
+    this.draw();
+    this.say(MatchRanking.fill(this.words.added, { name: this.items.get(key).label, place: this.ordinal(this.ranked.length) }));
+    this.onChange(this.value());
+  }
+
+  remove(key) {
+    this.ranked = this.ranked.filter(item => item !== key);
+    this.draw();
+    this.say(MatchRanking.fill(this.words.removed, { name: this.items.get(key).label }));
+    this.onChange(this.value());
+  }
+
+  say(text) {
+    this.parts.status.textContent = text;
+  }
+
+  button(label, icon, action, ariaLabel) {
+    const button = make('button', 'ocs__btn small ocs__btn--icon', null, { type: 'button', 'data-action': action, 'aria-label': ariaLabel });
+    button.append(make('i', `fas ${icon}`, null, { 'aria-hidden': 'true' }), document.createTextNode(label));
+    return button;
+  }
+}
