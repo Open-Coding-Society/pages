@@ -67,6 +67,23 @@ test('a pointer move slides the rows; a keyboard move changes them at once', () 
   assert.equal(flips.length, 1);
 });
 
+test('the arrow keys on a row’s buttons move it at once, and the move is announced', () => {
+  const { root, list, flips } = ranking({ ranked: ['/capstone/nova/', '/capstone/comet/', '/capstone/orbit/'] });
+  const button = rowButton(rankedRows(root)[2], 'remove');
+  const up = fakeEvent('keydown', { key: 'ArrowUp', target: button });
+  button.dispatchEvent(up);
+  assert.equal(up.defaultPrevented, true, 'the page doesn’t scroll');
+  assert.deepEqual(list.value(), ['/capstone/nova/', '/capstone/orbit/', '/capstone/comet/']);
+  assert.equal(root.querySelector('[role="status"]').textContent, 'Team Orbit moved to 2nd');
+  const down = fakeEvent('keydown', { key: 'ArrowDown', target: rowButton(rankedRows(root)[1], 'remove') });
+  rowButton(rankedRows(root)[1], 'remove').dispatchEvent(down);
+  assert.deepEqual(list.value(), ['/capstone/nova/', '/capstone/comet/', '/capstone/orbit/']);
+  assert.equal(flips.length, 0, 'a key press never animates');
+  const top = fakeEvent('keydown', { key: 'ArrowUp', target: rowButton(rankedRows(root)[0], 'remove') });
+  rowButton(rankedRows(root)[0], 'remove').dispatchEvent(top);
+  assert.equal(top.defaultPrevented, false, 'the first row can’t go higher, so the key does what it always does');
+});
+
 test('dragging a row onto another puts it in that place', () => {
   const { root, list } = ranking({ ranked: ['/capstone/nova/', '/capstone/comet/', '/capstone/orbit/'] });
   const rows = rankedRows(root);

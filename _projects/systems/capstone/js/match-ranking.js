@@ -1,7 +1,7 @@
 // One match night ranking: the chosen list in order and the rest below it. Rows move with Move up and
-// Move down, Add and Remove, or by dragging; every change is said in the status line a screen reader
-// hears ("Team Nova moved to 2nd"). A pointer move slides the rows (Motion.flip); a key press changes
-// them at once, as the motion rules ask. Names go in as text.
+// Move down, the arrow keys on a row's buttons, Add and Remove, or by dragging; every change is said in
+// the status line a screen reader hears ("Team Nova moved to 2nd"). A pointer move slides the rows
+// (Motion.flip); a key press changes them at once, as the motion rules ask. Names go in as text.
 
 function make(tag, className = '', text = null, attrs = {}) {
   const element = document.createElement(tag);
@@ -81,6 +81,7 @@ export class MatchRanking {
     up.addEventListener('click', event => this.move(key, -1, MatchRanking.byPointer(event)));
     down.addEventListener('click', event => this.move(key, 1, MatchRanking.byPointer(event)));
     remove.addEventListener('click', () => this.remove(key));
+    [up, down, remove].forEach(button => button.addEventListener('keydown', event => this.arrow(event, key, button)));
     const actions = make('p', 'ocs__links ocs__board-end');
     actions.append(up, down, remove);
     row.append(make('b', 'ocs__board-time', this.ordinal(index + 1)), make('b', 'ocs__board-what', item.label), actions);
@@ -126,6 +127,18 @@ export class MatchRanking {
     const buttons = row?.querySelectorAll('button') ?? [];
     const same = buttons.find(button => button.dataset.action === (delta < 0 ? 'up' : 'down') && !button.disabled);
     (same ?? buttons.find(button => ['up', 'down'].includes(button.dataset.action) && !button.disabled))?.focus?.();
+  }
+
+  // ArrowUp and ArrowDown on any of a row's buttons move the row at once (a key press never animates)
+  // and keep focus on that button; at the top or bottom the key is left to the browser.
+  arrow(event, key, button) {
+    const delta = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    if (!delta || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const to = this.ranked.indexOf(key) + delta;
+    if (to < 0 || to >= this.ranked.length) return;
+    event.preventDefault();
+    this.place(key, to, false);
+    button.focus?.();
   }
 
   place(key, to, animate) {
