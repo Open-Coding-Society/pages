@@ -296,6 +296,10 @@ active_tab: calendar
                 <option value="">-- Select Group --</option>
                 <!-- Options populated dynamically from user's groups -->
             </select>
+            {%- if site.spring != false and site.calls.enabled == true %}
+            <!-- An event of the viewer's group or of a class: its call room (CalendarRoomLink, the calls kit's CallLink) -->
+            <div id="eventRoomLinks" hidden><div class="ocs__links"><a id="eventRoomLink" class="ocs__btn accent fill">Open the room</a></div></div>
+            {%- endif %}
         </div>
         <div class="ocs__modal-actions calendar-event-modal-actions modal-actions">
             <button id="saveButton" class="calendar-event-modal-button primary hidden">Save Changes</button>
@@ -364,6 +368,12 @@ active_tab: calendar
     import { CalendarSafeHtml } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarSafeHtml.js';
     import { CalendarAlerts } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarAlerts.js';
     import { CalendarGroups } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarGroups.js';
+    // "Open the room": only where calls are on. The calls kit's CallLink makes the room's link, loaded by
+    // the site's address when the page opens; a site without calls loads neither.
+    const roomLinkModules = {% if site.spring != false and site.calls.enabled == true %}Promise.all([
+        import('{{site.baseurl}}/assets/js/projects/calendar/CalendarRoomLink.js'),
+        import('{{site.baseurl}}/assets/js/projects/calls/call-link.js'),
+    ]).catch(error => { console.warn('Calendar: Open the room is unavailable', error); return null; }){% else %}Promise.resolve(null){% endif %};
 
     // ─── Auth helpers ───────────────────────────────────────────────
     let javaAuthenticated = true;
@@ -989,6 +999,22 @@ active_tab: calendar
             link.style.display = docUrl ? 'inline' : 'none';
             document.getElementById('editDocEmpty').style.display = docUrl ? 'none' : 'inline';
             document.getElementById('editDocUrl').value = docUrl || '';
+        }
+        // The event's call room, for a group the viewer is in or a class (CalendarRoomLink.room); hidden
+        // until the link is ready, and for breaks, issues and events of other groups. Its plain wrapper
+        // takes [hidden], since the ocs__links row's own display would beat it.
+        async function showRoomLink(event, notAnEvent) {
+            const row = document.getElementById('eventRoomLinks');
+            if (!row) return;
+            row.hidden = true;
+            const modules = notAnEvent ? null : await roomLinkModules;
+            if (!modules || currentEvent !== event) return;
+            const [{ CalendarRoomLink }, { CallLink }] = modules;
+            const props = event.extendedProps || {};
+            const room = CalendarRoomLink.room({ groupName: props.groupName, period: props.period }, userGroups);
+            if (!room) return;
+            document.getElementById('eventRoomLink').href = CalendarRoomLink.href(room, CallLink, '{{site.baseurl}}');
+            row.hidden = false;
         }
         function setDocFieldEditable(editable) {
             document.getElementById('editDocDisplay').style.display = editable ? 'none' : 'block';
@@ -1798,6 +1824,7 @@ active_tab: calendar
                     document.getElementById("editPriority").value = currentEvent.extendedProps.priority || "P2";
                     document.getElementById("editEventType").value = currentEvent.extendedProps.type || "event";
                     selectEventGroup(currentEvent.extendedProps.groupName, currentEvent.extendedProps.period);
+                    showRoomLink(currentEvent, isBreak || isIssue);
                     document.getElementById("eventModal")?.classList.add('open');
                     document.getElementById("eventModal").dataset.isIssue = isIssue ? "true" : "false";
                     const isSchoolHoliday = currentEvent.extendedProps && currentEvent.extendedProps.isSchoolHoliday === true;
