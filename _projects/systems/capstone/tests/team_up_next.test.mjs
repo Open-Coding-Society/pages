@@ -111,6 +111,7 @@ test('nothing planned says so, and Plan a call opens the calendar with the team 
   const { slot } = await mount({ callLink: CallLink });
   assert.match(shown(slot), /Nothing planned\. Plan a call$/);
   const plan = slot.querySelector('a.ocs__btn');
+  assert.ok(plan.classList.contains('ocs__btn--icon'), 'the icon keeps its gap from the words');
   const href = plan.getAttribute('href');
   assert.ok(href.startsWith('/calendar?'));
   const query = new URLSearchParams(href.split('?')[1]);

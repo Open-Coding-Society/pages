@@ -79,7 +79,7 @@ export class TeamNow {
       text.append(strong, count);
       const avatars = make('div', 'ocs__links');
       avatars.setAttribute('role', 'img');
-      const join = make('a', 'ocs__btn small accent fill ocs__btn--press ocs__banner-action');
+      const join = make('a', 'ocs__btn small accent fill ocs__btn--icon ocs__btn--press ocs__banner-action');
       const icon = make('i', 'fas fa-video');
       icon.setAttribute('aria-hidden', 'true');
       join.append(icon, document.createTextNode(` ${texts.join}`));
@@ -155,7 +155,8 @@ export class TeamNow {
   }
 
   static #button(label, iconName, href, tone = '') {
-    const link = make('a', `ocs__btn small ocs__btn--press${tone ? ` ${tone}` : ''}`);
+    // ocs__btn--icon spaces the icon from the words: a flex button drops the leading space.
+    const link = make('a', `ocs__btn small ocs__btn--icon ocs__btn--press${tone ? ` ${tone}` : ''}`);
     const icon = make('i', `fas ${iconName}`);
     icon.setAttribute('aria-hidden', 'true');
     link.append(icon, document.createTextNode(` ${label}`));

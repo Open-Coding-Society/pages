@@ -34,6 +34,8 @@ test('with no call live: the status, Call and Start a mentor hour', () => {
   assert.match(shown(slot), /No call right now\./);
   assert.deepEqual(links(slot), [['Call', '/calls/?group=7'], ['Start a mentor hour', '/calls/?group=7&purpose=board']]);
   slot.querySelectorAll('a').forEach(link => assert.ok(link.classList.contains('ocs__btn--press'), 'press feedback is opt-in here'));
+  // A flex button drops the space before its words; the icon modifier puts a gap there instead.
+  slot.querySelectorAll('a').forEach(link => assert.ok(link.classList.contains('ocs__btn--icon'), shown(link)));
   assert.equal(context.hidden, false);
 });
 
@@ -78,6 +80,7 @@ test('a live call is a live banner: how long, how many, who, and Join', () => {
   assert.deepEqual(banner.querySelectorAll('abbr').map(avatar => [avatar.getAttribute('title'), shown(avatar)]),
     [['Sam Student', 'SS'], ['Jordan Lee', 'JL'], ['Morgan Mentor', 'MM']]);
   assert.deepEqual(links(slot), [['Join the call', '/calls/?group=7']]);
+  assert.ok(slot.querySelector('a').classList.contains('ocs__btn--icon'), 'Join keeps its icon apart from its words');
   assert.doesNotMatch(shown(slot), /No call right now/);
 });
 

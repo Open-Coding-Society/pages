@@ -218,7 +218,7 @@ export class TeamUpNext {
 
   #plan() {
     const links = make('div', 'ocs__links');
-    const plan = make('a', 'ocs__btn small ocs__btn--press');
+    const plan = make('a', 'ocs__btn small ocs__btn--icon ocs__btn--press');
     const icon = make('i', 'fas fa-calendar-plus');
     icon.setAttribute('aria-hidden', 'true');
     plan.append(icon, document.createTextNode(` ${this.#context.texts.plan}`));
