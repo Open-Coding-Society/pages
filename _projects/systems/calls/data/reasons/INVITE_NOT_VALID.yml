@@ -1,0 +1,4 @@
+# An invite Spring can't make: no name, a start in the past, or more minutes than the school allows.
+code: INVITE_NOT_VALID
+text: Check the guest’s name, the start time and the minutes, then try again.
+tone: warn
