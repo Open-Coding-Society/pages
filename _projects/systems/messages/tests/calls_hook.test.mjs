@@ -11,7 +11,10 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 test('dm.md loads CallEntry only when calls are on, and passes it as calls', () => {
   const page = read('../pages/dm.md');
   assert.match(page, /\{%- if site\.spring != false and site\.calls\.enabled == true -%\}\{%- assign calls_text = site\.data\.projects\.calls\.calls\.text -%\}\{%- endif -%\}/);
-  assert.match(page, /\{%- if calls_text %\}\s*import \{ CallEntry \} from '\{\{ site\.baseurl \}\}\/assets\/js\/projects\/calls\/call-entry\.js';\s*\{%- endif %\}/);
+  const callsBlock = page.match(/\{%- if calls_text %\}\s*import \{ CallEntry \} from '\{\{ site\.baseurl \}\}\/assets\/js\/projects\/calls\/call-entry\.js';([\s\S]*?)\{%- endif %\}/);
+  assert.ok(callsBlock, 'CallEntry is imported only inside the calls block');
+  // The only other lines in that block register the calls system's room notes line with RecordMarkers.
+  assert.match(callsBlock[1], /^\s*import \{ CallNotesLine \} from '\{\{ site\.baseurl \}\}\/assets\/js\/projects\/calls\/call-notes-line\.js';\s*import \{ RecordMarkers \} from '\{\{ site\.baseurl \}\}\/assets\/js\/projects\/messages\/record-markers\.js';\s*\/\/[^\n]*\n\s*CallNotesLine\.register\(RecordMarkers, \{ baseurl: \{\{ site\.baseurl \| jsonify \}\}, label: \{\{ site\.data\.projects\.calls\.in_call\.notes_line\.label \| jsonify \}\} \}\);\s*$/);
   assert.match(page, /\{% if calls_text %\}, baseurl: \{\{ site\.baseurl \| jsonify \}\}, calls: new CallEntry\(\{ javaURI, fetchOptions, baseurl: \{\{ site\.baseurl \| jsonify \}\}, text: \{\{ calls_text \| jsonify \}\} \}\)\{% endif %\}/);
   assert.match(page, /<a class="dm__action hidden" id="messagesCall"><\/a>/);
   assert.match(page, /<p class="dm__notice" id="messagesCallNotice" role="status"><\/p>/);
