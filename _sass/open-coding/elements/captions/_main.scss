@@ -1,0 +1,35 @@
+// Captions: the last lines of what was said, under a speaker's picture or along the foot of a room
+// screen (UI-DIRECTION 5.9). A new line replaces the oldest in place; nothing moves.
+//
+// Public grammar:
+//   .ocs__captions         the caption box: two or three <p> lines
+//   .ocs__captions b       a speaker's name at the start of their line
+.ocs__captions {
+  box-sizing: border-box;
+  max-width: 42ch;
+  margin: 0;
+  margin-inline: auto;
+  padding: 0.4em 0.8em;
+  border: 0;
+  border-radius: $radius-lg;
+  background-color: var(--panel);
+  color: var(--pref-text-color);
+  font-size: $text-xl;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.ocs__captions > p {
+  margin: 0;
+  color: var(--pref-text-color);
+  overflow-wrap: anywhere;
+}
+
+.ocs__captions b {
+  font-weight: 800;
+}
+
+.ocs__screen .ocs__captions {
+  @include screen-type(caption);
+}

@@ -171,9 +171,11 @@
     background-color: var(--panel) !important;
   }
 
-  /* Selected capstone navigation uses the page background for contrast. */
+  /* Selected capstone navigation uses the page background for contrast, and so do the accent
+     fills: a filled button and a picked answer key (the theme makes every button inherit). */
   .jv-nav-link.active,
-  .ocs__btn.accent.fill {
+  .ocs__btn.accent.fill,
+  .ocs__pad-key[aria-pressed="true"] {
     color: var(--pref-bg-color) !important;
     background-color: var(--pref-accent-color) !important;
     border-color: var(--pref-accent-color) !important;

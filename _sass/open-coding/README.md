@@ -192,6 +192,9 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__banner` | the callout's surface (text 5% over the panel) and `$status-tones`; `motion-leave` |
 | `ocs__toasts`, `ocs__banner--toast` | `ocs__banner` on `--panel-mid`; the one shadow (`$shadow-sm`), since a toast floats |
 | `ocs__panes`, `ocs__pane` | the panel; `screen-type` for labels; `ocs__avatar` for a waiting pane; `motion-leave` |
+| `ocs__signal` | `$status-tones` with `status-mark`; `screen-type` |
+| `ocs__captions` | the panel; `screen-type` |
+| `ocs__pad`, `ocs__pad-key` | `$status-tones`; the accent fill of `accent fill` buttons; `ocs__btn--press` |
 | `ocs__rating`, `ocs__rating-step` | `surface` ringed in `--field-border` for each square; `accent-tint` when hovered; the steps mix the accent into the panel, and a step's count is a `$radius-pill` chip |
 
 Start a new element from these. See [`mixins/README.md`](mixins/README.md).
@@ -1125,6 +1128,64 @@ departure board (`ocs-swap`). Name each pane after the person it shows:
 presenter's pane then has only an old picture and the new one's only a new picture, so those two
 turn over while the panes that stay keep their live picture. Names must be unique on the page.
 See [`elements/panes`](elements/panes).
+
+### Signal
+
+```html
+<p class="ocs__signal ocs__signal--go">Ready for review</p>
+<p class="ocs__signal ocs__signal--soon">Almost ready</p>
+<p class="ocs__signal ocs__signal--stop">Stuck</p>
+<p class="ocs__signal ocs__signal--off">Not started</p>
+```
+
+- `ocs__signal`: a word with a mark, such as a capstone team's state; a `<button>` when it can be
+  changed.
+- `ocs__signal--go`: a circle in the go tone. `ocs__signal--soon`: a triangle in the warn tone.
+  `ocs__signal--stop`: a square in the bad tone. `ocs__signal--off`: an empty ring on the plain
+  panel, the word muted.
+
+The shape tells the states apart without color, and the mark is edged in the text color
+(`status-mark`), so it meets 3:1 by itself in every theme. A change of state crossfades the colors
+(200ms). In a screen a signal reads at `row` size. See [`elements/signals`](elements/signals).
+
+### Captions
+
+```html
+<div class="ocs__captions">
+  <p><b>Ada:</b> so the loop stops when the index</p>
+  <p>reaches the length of the array.</p>
+</div>
+```
+
+- `ocs__captions`: the last lines of what was said, centred on the panel at a readable measure,
+  under a speaker's picture or along the foot of a room screen. A speaker's name is a `<b>`.
+
+A new line replaces the oldest in place; nothing moves. It is not a live region: a screen reader
+would read every half-finished line, so the call page offers the transcript instead. In a screen
+captions read at `caption` size. See [`elements/captions`](elements/captions).
+
+### Pad
+
+```html
+<ul class="ocs__pad">
+  <li><button type="button" class="ocs__pad-key ocs__btn--press" aria-pressed="true"><b>A</b>1976</button></li>
+  <li><button type="button" class="ocs__pad-key ocs__btn--press" aria-pressed="false"><b>B</b>1984</button></li>
+  <li><button type="button" class="ocs__pad-key ocs__btn--press" aria-pressed="false"><b>C</b>1991</button></li>
+  <li><button type="button" class="ocs__pad-key ocs__btn--press" aria-pressed="false"><b>D</b>2007</button></li>
+</ul>
+```
+
+- `ocs__pad`: two to four big lettered keys a phone answers with, two across.
+  `ocs__pad--row`: the keys in one row.
+- `ocs__pad-key`: one key, at least 4rem tall, its letter in a `<b>`. Write the answer as plain
+  text in the button: a preset theme recolors `<span>`s, which would hide it on the accent fill.
+  Picked, it fills with the accent (`aria-pressed="true"`, 150ms). Keys press through
+  `ocs__btn--press`.
+- `ocs__pad--locked`: answers are in; keys that weren't picked step back.
+- `ocs__pad-key--right`: the right answer, ringed and tinted in the go tone.
+- `ocs__pad--show`: the room screen's pad, read-only, with keys at `lead` size.
+
+See [`elements/pads`](elements/pads).
 
 ## Theme file reference
 
