@@ -1,0 +1,4 @@
+# A quiz set or an answer Spring can't take: each question needs words, 2 to 4 choices, the right one and its seconds.
+code: QUIZ_NOT_VALID
+text: "Check each question: it needs words, 2 to 4 choices, the right one picked and its seconds."
+tone: warn
