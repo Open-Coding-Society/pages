@@ -59,7 +59,7 @@ export class TeamLastCall {
       readout.appendChild(item);
     });
     const nodes = [readout];
-    if (values.names) nodes.push(make('p', '', values.names));
+    if (values.names) nodes.push(make('p', 'ocs__text', values.names));
     if (found.minutes?.id) {
       const links = make('div', 'ocs__links');
       const link = make('a', 'ocs__btn small', texts.minutes ?? '');

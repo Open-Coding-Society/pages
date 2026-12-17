@@ -24,6 +24,8 @@ test('the newest call reads as a readout: when, how long, how many, and who', ()
   assert.deepEqual(terms(slot), ['When', 'How long', 'People']);
   assert.deepEqual(values(slot), ['Monday', '42 min', '4']);
   assert.match(shown(slot), /Sam Student, Morgan Mentor and 2 more/);
+  const names = slot.querySelectorAll('p').find(line => /Sam Student/.test(shown(line)));
+  assert.ok(names.classList.contains('ocs__text'), 'who was there is the secondary line, with no margin of its own');
 });
 
 test('its minutes link opens them in Messages, under the site\'s baseurl', () => {
