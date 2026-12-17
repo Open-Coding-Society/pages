@@ -303,6 +303,7 @@ test('the state hooks are styled where the README says, and only on grammar elem
     'the spinner keeps the gap an icon has from the label, so "Pairing…" never touches it');
   // MOTION 7.6: a flat block, no shimmer, shown only once loading passes 150ms.
   assert.match(motionRules, /\.ocs__skeleton\s*\{[^}]*background-color: var\(--panel\);[^}]*animation: ocs-fade-in \$transition-fast ease \$transition-fast backwards;/);
+  assert.match(motionRules, /\.ocs__band--card \.ocs__skeleton[^{]*\{\s*background-color: color-mix\(in srgb, var\(--pref-text-color\) 8%, var\(--panel\)\);/);
   // A bare [data-state] selector would restyle the quiz and game pages that already use it.
   for (const [selector] of motionRules.matchAll(/^[^{}\n]*\[data-state[^{}\n]*\{/gm)) {
     assert.match(selector, /\.ocs__[\w-]+\[data-state/, `"${selector.trim()}" is scoped to a grammar element`);

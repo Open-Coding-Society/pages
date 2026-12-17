@@ -340,6 +340,9 @@ video of someone whose camera is off.
 `ocs__avatar--empty`: an empty seat, such as a team member who hasn't joined yet: a
 quiet `--field-border` ring with no tint and muted letters.
 
+`ocs__avatar--small`: a 2rem avatar for a row of faces inside a line, such as who is in a team's live
+call on the Team Room's banner.
+
 ### Tables
 
 ```html
@@ -442,8 +445,9 @@ rows and the phone menu use both classes. The sidebar's week titles use
 - `ocs__tabs-btn`: an individual tab; add `active` for the selected one
 - `ocs__tabs-underline`: optional sliding indicator under the active tab
 - `ocs__tabs-panels`, `ocs__tabs-panel`: the swapped content area
-- Inside a call (`[data-call]`) the tabs keep their underline under a theme preset, whose rule for plain buttons
-  would otherwise box them and hide which one is selected
+- Inside a call (`[data-call]`), and anywhere a tab is a `<button>`, the tabs keep their underline under a theme
+  preset, whose rule for plain buttons would otherwise box them and hide which one is selected; a page's own tab
+  rules (card tabs, a selected tab's tint) still win
 
 See [`elements/tabs`](elements/tabs). The Dashboard uses this for its tab bar.
 
@@ -1382,7 +1386,8 @@ Hooks the call kit sets, styled once for every element:
   `ocs__screen-layer` takeover's wipe. `ocs__enter`: anything that should rise in when it first
   appears. `ocs__board--edge`: a now edge that travels. `ocs__btn--press`: a button that gives.
   `ocs__skeleton`: a flat `--panel` block at the content's final size while it loads, with no
-  shimmer, shown only if loading passes 150ms; the content then fades in as it is removed.
+  shimmer, shown only if loading passes 150ms; the content then fades in as it is removed. On a
+  card, or a card or outline band, it steps one tone off the panel.
 - `done`: the kit puts the new label ("Paired", "Posted") in an `ocs__flap-cell` with
   `data-changed`, so the word turns over once, and sets `data-state="done"` for 1.2s.
   `ocs__toasts` and `ocs__banner--toast`: see Toasts.

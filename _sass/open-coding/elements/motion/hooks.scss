@@ -46,6 +46,14 @@
   animation: ocs-fade-in $transition-fast ease $transition-fast backwards;
 }
 
+// On a panel surface (a card, or a card or outline band) a skeleton steps one tone off the panel,
+// so it still shows.
+.ocs__card .ocs__skeleton,
+.ocs__band--card .ocs__skeleton,
+.ocs__band--outline .ocs__skeleton {
+  background-color: color-mix(in srgb, var(--pref-text-color) 8%, var(--panel));
+}
+
 // A button waiting on the server keeps its width (the kit sets --ocs-lock-width to its width
 // before swapping the label), and shows a small spinner only if the wait passes 150ms, so a quick
 // answer never flashes one.
