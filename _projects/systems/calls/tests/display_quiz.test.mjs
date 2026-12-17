@@ -83,6 +83,22 @@ test('the address in the sentence breaks after a slash, never inside a word', as
   assert.equal(parts, W.join.replace('{address}', 'pages.example/|preview/|calls/|play/|?course=CSA'));
 });
 
+test('answers with a long word (a line of code) or more than two lines sit one under another on the TV', async () => {
+  // Two across, a key holds about 13 characters a line at room scale: grid[r].length broke mid-word.
+  const pad = (layer) => all(layer).find((element) => element.classList?.contains('ocs__pad'));
+  const code = tv();
+  await code.push(section({ question: { ...QUESTION, choices: ['grid[r].length', 'grid[r].length - 1', 'grid.length - 1'] } }));
+  assert.ok(pad(code.layer).classList.contains('ocs__pad--column'));
+  const prose = tv();
+  await prose.push(section({ question: { ...QUESTION, choices: ['It loops over every item once', 'It never stops', 'Yes', 'No'] } }));
+  assert.ok(pad(prose.layer).classList.contains('ocs__pad--column'), 'an answer longer than two lines');
+  const short = tv();
+  await short.push(section({ question: { ...QUESTION, choices: ['It depends on n', 'Always', 'Never', 'Once'] } }));
+  assert.ok(!pad(short.layer).classList.contains('ocs__pad--column'), 'short answers keep two across');
+  assert.equal(DisplayQuiz.stacked(['grid[r].length']), true);
+  assert.equal(DisplayQuiz.stacked(['an enhanced for loop']), false);
+});
+
 test('a question shows at room scale with its code, a read-only pad and the time on a ring', async () => {
   const { layer, push } = tv();
   await push(section());

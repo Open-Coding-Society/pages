@@ -11,6 +11,10 @@ import { CallModel } from './call-model.js';
 import { StageModel } from './stage-model.js';
 import { StageQr } from './stage-qr.js';
 
+// Characters a TV key holds on one line, and on two, when the keys sit two across.
+const ONE_LINE = 13;
+const TWO_LINES = 26;
+
 const LAST_SECONDS = 10;
 
 /** CallDisplayHost mounts it: DisplayQuiz.mount(layer, context) -> {wants, update, destroy}. */
@@ -124,6 +128,17 @@ export class DisplayQuiz {
 
   // An address as text that may break after each slash: at room size it runs past a line, and the
   // browser otherwise breaks it wherever the line ends, inside a word.
+  /**
+   * Whether the keys sit one under another. Two across, a key holds about 13 characters a line at room
+   * scale, so an answer with a longer word (a line of code) or more than two such lines stacks them.
+   */
+  static stacked(choices) {
+    return choices.some((choice) => {
+      const text = String(choice);
+      return text.length > TWO_LINES || text.split(/\s+/).some((word) => word.length > ONE_LINE);
+    });
+  }
+
   static breakable(address) {
     const nodes = [];
     String(address).split(/(?<=\/)/).forEach((part, index) => {
@@ -144,8 +159,10 @@ export class DisplayQuiz {
       pre.appendChild(CallDom.el('code', '', { text: question.code }));
       main.appendChild(pre);
     }
-    const pad = CallDom.el('ul', 'ocs__pad ocs__pad--show', { attrs: { 'aria-label': this.words.answers } });
     const choices = Array.isArray(question.choices) ? question.choices : [];
+    const pad = CallDom.el('ul', DisplayQuiz.stacked(choices) ? 'ocs__pad ocs__pad--show ocs__pad--column' : 'ocs__pad ocs__pad--show', {
+      attrs: { 'aria-label': this.words.answers },
+    });
     const keys = choices.map((choice, index) => {
       const shape = this.choices[index] ?? { letter: String(index + 1), icon: 'fa-circle' };
       const key = CallDom.el('button', 'ocs__pad-key', { attrs: { type: 'button', tabindex: '-1' } });
