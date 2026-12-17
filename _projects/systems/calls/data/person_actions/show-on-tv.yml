@@ -1,0 +1,11 @@
+# Show on the room TV (js/person-action-show-on-tv.js): asks the person through the one ask path.
+id: show-on-tv
+order: 30
+module: assets/js/projects/calls/person-action-show-on-tv.js
+class: ShowOnTvAction
+audience: moderators
+media: galene
+text:
+  show: Show on the room TV
+  stop_asking: Stop asking
+  hide: Take off the room TV

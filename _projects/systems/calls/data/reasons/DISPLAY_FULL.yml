@@ -1,0 +1,4 @@
+# The room TV shows at most calls.display.max-shown screens at once.
+code: DISPLAY_FULL
+text: The room TV is showing as many screens as it can. Take one off first.
+tone: warn
