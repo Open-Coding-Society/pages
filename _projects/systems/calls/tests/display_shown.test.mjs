@@ -7,7 +7,7 @@ import { test } from 'node:test';
 
 import { installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
 import { DisplayShown } from '../js/display-shown.js';
-import { allowPlayback, createFakeGalene } from './fake-galene.mjs';
+import { allowPlayback, createFakeGalene, mediaError } from './fake-galene.mjs';
 import { recordingMotion, tvFeed } from './room-tv-harness.mjs';
 
 const TEXT = { screen_label: 'Shared screen', screens: 'Shared screens' };
@@ -25,16 +25,17 @@ function stage({ media = 'galene' } = {}) {
   const layer = document.createElement('section');
   document.body.appendChild(layer);
   const statuses = [];
+  const sounds = [];
   let refreshes = 0;
   const passes = [];
   const handle = DisplayShown.mount(layer, {
     text: TEXT, motion, media,
     source: { watchPass: async () => { passes.push(1); return PASS; } },
     loadGalene: async () => ServerConnection,
-    reportStatus: (status) => statuses.push(status),
+    reportStatus: (status, { soundBlocked } = {}) => { statuses.push(status); sounds.push(soundBlocked); },
     refresh: () => { refreshes += 1; },
   });
-  return { layer, handle, motion, connections, statuses, passes, refreshes: () => refreshes, kit };
+  return { layer, handle, motion, connections, statuses, sounds, passes, refreshes: () => refreshes, kit };
 }
 
 const live = (shown, names = true) => ({
@@ -89,6 +90,19 @@ test('the picture becomes a pane with its label, the stage wants the screen and 
   assert.ok(panes[0].querySelector('video').srcObject, 'the picture plays');
   assert.equal(tv.statuses.at(-1), 'showing');
   assert.equal(tv.motion.transitions.length, 0, 'no view transition on a TV');
+});
+
+test('a picture the TV is not allowed to play is reported, so the Screens page can say so', async () => {
+  const tv = stage();
+  const sc = await joined(tv, live(['ada']));
+  tv.kit.galene.failures.audio = mediaError('NotAllowedError');
+  sc.offer(sc.someoneJoins({ identity: 'ada', camera: false, microphone: false, listed: false }), 'screenshare', ['video']);
+  await settle();
+  tv.handle.update(live(['ada']));
+  await settle();
+  await settle();
+  assert.equal(tv.statuses.at(-1), 'showing');
+  assert.equal(tv.sounds.at(-1), true, 'told even though it still shows');
 });
 
 test('without a supervisor the feed has no names, and the label says only that it is a shared screen', async () => {

@@ -114,6 +114,7 @@ export class DisplayShown {
     this.panes = new Map(); // identity -> {figure, video}
     this.status = null;
     this.soundBlocked = false;
+    this.reportedSound = false;
     layer.classList.add('ocs__screen', 'ocs__screen--compact');
     layer.setAttribute('aria-labelledby', 'display-stage-title');
     const header = this.el('div', 'ocs__card-header');
@@ -248,8 +249,9 @@ export class DisplayShown {
     let status = 'idle';
     if (this.panes.size) status = 'showing';
     else if (this.joining || (this.feed && this.allowed(this.feed).length)) status = 'starting';
-    if (status !== this.status) {
+    if (status !== this.status || this.soundBlocked !== this.reportedSound) {
       this.status = status;
+      this.reportedSound = this.soundBlocked;
       this.context.reportStatus?.(status, { soundBlocked: this.soundBlocked });
     }
   }
