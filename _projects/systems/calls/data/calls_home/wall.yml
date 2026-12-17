@@ -1,0 +1,12 @@
+# The supervision wall (pages/wall.md): a teacher watches up to calls.wall.max-rooms live calls at
+# once, hears one and joins any. Tiles need Galène; under mesh the wall lists the calls with Join, so
+# the card shows on both. Listed in the staff sidebar.
+id: wall
+order: 50
+audience: moderators
+url: /calls/wall/
+media: any
+tool: true
+text:
+  title: Supervision wall
+  body: Watch your class’s live calls at once, hear one, and join any of them.

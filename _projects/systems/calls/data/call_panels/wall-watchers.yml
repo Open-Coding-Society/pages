@@ -1,0 +1,16 @@
+# A room on a teacher's supervision wall says so with a pill in the call's header
+# (js/call-wall-watchers.js): "Ms. Lee is watching from the wall", or listening. The wall watches
+# through Galène, so this shows only there; with no one on the wall it draws nothing.
+id: wall-watchers
+slot: header
+order: 45
+module: assets/js/projects/calls/call-wall-watchers.js
+class: CallWallWatchers
+audience: everyone
+media: galene
+text:
+  watching: '{names} is watching from the wall'
+  watching_many: '{names} are watching from the wall'
+  listening: '{names} is listening from the wall'
+  listening_many: '{names} are listening from the wall'
+  and: ' and '

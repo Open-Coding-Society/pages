@@ -32,3 +32,31 @@ share:
     NOT_ASKED: Your teacher shows your screen first. Ask them to press Show, then share this box again.
     NOT_IN_CALL: You aren’t in that call any more. Join it, then share this box.
     NETWORK: OCS didn’t answer. Check your connection and try again.
+wall:
+  title: Supervision wall
+  intro: Watch your class’s live calls at once, hear one of them, and join any of them.
+  menu: Calls
+  loading: Looking for live calls…
+  none: No calls are live right now.
+  failed: The live calls didn’t load. Try again in a minute.
+  pick: 'Pick up to {max} calls to watch.'
+  add: Add to the wall
+  remove: Take off the wall
+  watch: Watch these calls
+  full: 'The wall shows {max} calls at most.'
+  people: '{count} in the call'
+  one_person: 1 in the call
+  listen: Listen
+  listening_now: Listening
+  stop_listening: Stop listening
+  join: Join
+  untitled: A call
+  states:
+    no_camera: No camera
+    paused: Paused
+    weak: Weak connection
+    listening: Listening
+    ended: Ended
+  mesh: These calls run without the school’s media server, so the wall lists them instead of showing them. Join one to see it.
+  calls_off: Calls are off on this site.
+  staff_only: The wall is for teachers.
