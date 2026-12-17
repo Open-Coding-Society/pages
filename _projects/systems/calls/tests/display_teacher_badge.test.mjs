@@ -94,3 +94,29 @@ test('destroy() clears the corner', () => {
   handle.update(feed({ teacherHere: false }));
   assert.equal(layer.textContent, '');
 });
+
+test('the overlay shows only while something is in it, so an empty one never covers the TV', () => {
+  const { layer, handle } = mount();
+  assert.equal(layer.hidden, true, 'hidden from the start, before any feed');
+  handle.update(feed({ teacherHere: false }));
+  assert.equal(layer.hidden, false, 'the badge shows');
+  handle.update(feed(undefined));
+  assert.equal(layer.hidden, true, 'the mentor hour ended and nothing else is in the overlay');
+  // Another TV module's notice in the same overlay (room-tv's "Reconnecting…").
+  const notice = document.createElement('b');
+  layer.appendChild(notice);
+  handle.update(feed(undefined));
+  assert.equal(layer.hidden, false, 'it never hides another module\'s notice');
+  notice.remove();
+  handle.update(feed({ teacherHere: true }));
+  // A module that hides the layer from its own state alone, on the same feed.
+  layer.hidden = true;
+  handle.update(feed({ teacherHere: true }));
+  assert.equal(layer.hidden, false, 'the badge shows again on the next feed');
+  handle.destroy();
+  assert.equal(layer.hidden, true);
+});
+
+test('it updates after room-tv\'s overlay health module, which hides the overlay while the TV is well', () => {
+  assert.ok(ENTRY.order > 10, 'room-tv\'s health is order 10 in the same overlay');
+});

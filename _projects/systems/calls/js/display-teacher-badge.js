@@ -3,6 +3,9 @@
 // a live board call (MentorHourFeedSection): {teacherHere}. A TV is read by the whole room, so the
 // badge names the role, never the teacher. A change flaps over once (the grammar flips the cells on
 // a screen); under reduced motion the words just change; between changes nothing moves.
+// Every TV module shares the one overlay, and a screen layer has the page's background, so an
+// overlay with nothing in it would cover the screen: after each feed the overlay shows while it
+// holds anything (this badge or another module's notice) and hides when it is empty.
 import { CallDom } from './call-dom.js';
 
 const LOOKS = Object.freeze({
@@ -26,11 +29,16 @@ export class DisplayTeacherBadge {
     this.flap = null;
     this.kind = null;
     this.destroyed = false;
+    this.showIfFilled();
   }
 
   update(feed) {
     if (this.destroyed) return;
-    const kind = DisplayTeacherBadge.kind(feed);
+    this.change(DisplayTeacherBadge.kind(feed));
+    this.showIfFilled();
+  }
+
+  change(kind) {
     if (kind === this.kind) return;
     const before = this.kind;
     this.kind = kind;
@@ -51,6 +59,11 @@ export class DisplayTeacherBadge {
     this.destroyed = true;
     this.corner?.remove();
     this.corner = null;
+    this.showIfFilled();
+  }
+
+  showIfFilled() {
+    this.layer.hidden = this.layer.children.length === 0;
   }
 
   build() {
