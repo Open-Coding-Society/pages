@@ -64,13 +64,13 @@ export class TeamNow {
   // The banner, made once per call so it rises in once (its @starting-style); later updates change
   // its words, count and faces in place.
   #showLive(live) {
-    const { texts, Motion } = { texts: this.#context.texts, Motion: this.#context.motion.Motion };
+    const { texts } = this.#context;
     if (this.#idle) {
       this.#idle.remove();
       this.#idle = null;
     }
     if (!this.#banner || this.#banner.roomId !== live.roomId) {
-      if (this.#banner) Motion.leave(this.#banner.element, { instant: true });
+      if (this.#banner) this.#banner.element.remove();
       const element = make('div', 'ocs__banner ocs__banner--live');
       element.setAttribute('role', 'status');
       const text = make('p', 'ocs__banner-text');
@@ -106,18 +106,22 @@ export class TeamNow {
   }
 
   // Who is in the call, when Spring lets this person see it: up to four faces, each an <abbr> with
-  // the full name, and the names together as the group's label.
+  // the full name, and the names together as the row's label. With no names the row leaves the
+  // banner (ocs__links sets display, which a hidden attribute can't beat).
   #faces(avatars, people) {
     const names = Array.isArray(people) ? people.map(person => String(person?.name ?? '')).filter(Boolean) : [];
-    avatars.hidden = names.length === 0;
-    if (names.length) avatars.setAttribute('aria-label', names.join(', '));
-    else avatars.removeAttribute('aria-label');
+    if (!names.length) {
+      avatars.remove();
+      return;
+    }
+    avatars.setAttribute('aria-label', names.join(', '));
     avatars.replaceChildren(...names.slice(0, SHOWN_AVATARS).map(name => {
       const avatar = make('abbr', 'ocs__avatar ocs__avatar--small', initials(name));
       avatar.setAttribute('title', name);
       return avatar;
     }));
     if (names.length > SHOWN_AVATARS) avatars.appendChild(make('b', '', `+${names.length - SHOWN_AVATARS}`));
+    if (!avatars.parentNode) this.#banner.element.insertBefore(avatars, this.#banner.join);
   }
 
   // No call: what we know (a placeholder until Spring answers) and the buttons that start one.
