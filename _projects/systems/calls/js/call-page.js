@@ -1,39 +1,38 @@
-// /calls/: the page a group's, DM's or course's call happens on. It asks Spring for the room the
-// link names, shows the lobby, gets a pass (waiting, and asking again, while the safety
-// rules say a teacher has to be there first or a teacher has paused you), then runs the call with
-// the room's chat and people beside it. When Spring sends you out to wait, the page goes back to the
-// lobby. The video goes one of two ways, as Spring says (the room's and the pass's media): straight
-// between the browsers (MeshRoom, the default, which needs no other server) or through Galène
-// (CallRoom). A Flask-only site sends nothing. The page script imports config.js, rich-text.js,
-// Messages' conversation-embed.js and chat-socket.js with {{ site.baseurl }} and hands them in, so
-// the modules here only import each other.
+// /calls/: the page a group's, DM's or course's call happens on, and Calls home when the link names
+// no room. It asks Spring for the room the link names, shows the lobby, gets a pass (waiting, and
+// asking again, while the safety rules say a teacher has to be there first or a teacher has paused
+// you), then runs the call with the room's chat, people and tools beside it. When Spring sends you
+// out to wait, the page goes back to the lobby. The video goes one of two ways, as Spring says (the
+// room's and the pass's media): straight between the browsers (MeshRoom, the default, which needs
+// no other server) or through Galène (CallRoom). A Flask-only site sends nothing. The page script
+// imports config.js, rich-text.js, the motion kit, Messages' conversation-embed.js and
+// chat-socket.js with {{ site.baseurl }} and hands them in, so the modules here only import each other.
 import { CallConfirm } from './call-confirm.js';
-import { CallControls } from './call-controls.js';
 import { CallDom } from './call-dom.js';
+import { CallEnding } from './call-ending.js';
+import { CallLinkGuard } from './call-link-guard.js';
 import { CallLobby } from './call-lobby.js';
 import { CallModel } from './call-model.js';
-import { CallPeople } from './call-people.js';
+import { CallPanelHost } from './call-panel-host.js';
+import { CallRegistry } from './call-registry.js';
 import { CallRoom } from './call-room.js';
-import { CallStage } from './call-stage.js';
+import { CallSession } from './call-session.js';
+import { CallSettings } from './call-settings.js';
+import { CallView } from './call-view.js';
 import { CallsApi, CallsApiError } from './calls-api.js';
+import { CallsHome } from './calls-home.js';
 import { GaleneScript } from './galene-script.js';
 import { MeshRoom } from './mesh-room.js';
 
-// Refused joins the page can try again from the lobby, rather than refusing the whole page.
-const RETRY_IN_LOBBY = new Set(['ROOM_FULL', 'PASS_REJECTED', 'MEDIA_UNAVAILABLE', 'NETWORK']);
-
-// How each way a call ends reads, and whether Rejoin makes sense after it.
-const ENDINGS = Object.freeze({
-  left: { key: 'left', rejoin: true },
-  lost: { key: 'disconnected', rejoin: true },
-  removed: { key: 'removed', rejoin: false },
-  ended: { key: 'ended', rejoin: false },
-});
+// A link that names any of these is a room's link; one that names none opens Calls home.
+const PLACES = Object.freeze(['group', 'dm', 'course', 'call']);
+// The waits that end when a teacher (or a second adult) comes in: going in after one is the admitted moment.
+const SUPERVISOR_WAITS = new Set(['WAITING_FOR_SUPERVISOR', 'WAITING_FOR_SECOND_ADULT']);
 
 /**
- * const page = await CallPage.start({root, strings, config, richText, embed});
- * page.state is 'unavailable', 'no-room', 'signed-out', 'refused', 'lobby', 'waiting', 'ready'
- * or 'ended'; page.destroy() leaves the call and takes back everything the page started.
+ * const page = await CallPage.start({root, strings, config, richText, embed, motion, registry});
+ * page.state is 'unavailable', 'no-room', 'home', 'signed-out', 'refused', 'lobby', 'waiting',
+ * 'ready' or 'ended'; page.destroy() leaves the call and takes back everything the page started.
  */
 export class CallPage {
   static async start(options) {
@@ -47,6 +46,8 @@ export class CallPage {
     navigator = globalThis.navigator, loadGalene = null, MediaStream = globalThis.MediaStream, fetch = null,
     timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) },
     createSocket = null, RTCPeerConnection = globalThis.RTCPeerConnection, meshTimers = undefined,
+    motion = null, registry = null, importModule = (url) => import(url), teamsUrl = null, upcomingUrl = null,
+    AudioContext = globalThis.AudioContext ?? null, windowTarget = globalThis.window ?? null,
   }) {
     this.root = root;
     this.strings = strings;
@@ -56,32 +57,51 @@ export class CallPage {
     this.embed = embed;
     this.search = search;
     this.devices = navigator?.mediaDevices ?? null;
+    this.userAgent = navigator?.userAgent ?? '';
     this.canShare = typeof this.devices?.getDisplayMedia === 'function';
     this.MediaStream = MediaStream;
     this.timers = timers;
     this.api = config.springEnabled === false ? null : new CallsApi({ javaURI: config.javaURI, fetchOptions: config.fetchOptions, fetch });
+    this.siteFetch = fetch ?? ((url, init) => globalThis.fetch(url, init));
     this.baseurl = String(config.baseurl ?? '').replace(/\/+$/, '');
     this.loadGalene = loadGalene ?? (() => GaleneScript.load(this.baseurl));
     this.createSocket = createSocket; // Messages' createChatSocket, for a mesh call's messages from Spring
     this.RTCPeerConnection = RTCPeerConnection;
     this.meshTimers = meshTimers;
+    this.motion = motion;
+    this.registry = registry instanceof CallRegistry ? registry : CallRegistry.from(registry ?? {});
+    this.importModule = importModule;
+    this.teamsUrl = teamsUrl; // /capstone/teams.json, only when the capstone system is built
+    this.upcomingUrl = upcomingUrl; // /events/upcoming.json, only when the events system is built
+    this.AudioContext = AudioContext;
+    this.windowTarget = windowTarget;
+    this.settings = CallSettings.none();
     this.state = 'loading';
     this.notices = new Map(); // kind -> its callout
     this.retry = null;
     this.waits = 0; // numbers each watch on the room while waiting, so only the newest one acts
+    this.waitingFor = null; // the reason the page waits (WAITING_FOR_SUPERVISOR, PAUSED...)
     this.joining = false;
     this.connecting = null; // the call whose connection is on its way
     this.destroyed = false;
+    this.unread = 0;
+    this.sharing = false;
+    this.most = 0; // the most people in the call at once, for the ended readout
+    this.startedAt = null;
   }
 
   async begin() {
     // A Flask-only site (spring: false in _config.yml) never calls Spring.
     if (!this.api) return this.stop('unavailable', CallDom.callout(this.t.turned_off));
-    this.context = CallModel.contextFromQuery(new URLSearchParams(this.search));
-    if (!this.context) return this.stop('no-room', CallDom.callout(this.t.no_room), this.links(CallDom.link(this.t.to_messages, `${this.baseurl}/dm`)));
+    const params = new URLSearchParams(this.search);
+    this.context = CallModel.contextFromQuery(params);
+    if (!this.context && !PLACES.some((place) => params.has(place))) return this.openHome();
+    if (!this.context) return this.stop('no-room', CallDom.callout(this.t.no_room), CallDom.links(CallDom.link(this.t.to_messages, `${this.baseurl}/dm`)));
     this.root.replaceChildren(CallDom.callout(this.t.loading));
     try {
-      this.room = await this.api.open(this.context);
+      const [room, settings] = await Promise.all([this.openRoom(), CallSettings.load(this.api)]);
+      this.room = room;
+      this.settings = settings;
       if (this.destroyed) return undefined;
       // Galène's client loads only when Galène carries the video.
       if (!this.isMesh()) this.ServerConnection = await this.loadGalene();
@@ -99,6 +119,25 @@ export class CallPage {
     return undefined;
   }
 
+  // ?call=41 (Calls home's Live now) names a running room by its id; anything else opens the place's room.
+  async openRoom() {
+    if (!this.context.callId) return this.api.open(this.context);
+    const room = await this.api.get(this.context.callId);
+    this.context = { contextType: room.contextType, contextKey: room.contextKey, purpose: room.purpose ?? this.context.purpose, event: this.context.event };
+    return room;
+  }
+
+  // /calls/ with no room: what is live, the rooms you can start, what is coming up, and the tools.
+  async openHome() {
+    this.state = 'home';
+    this.home = new CallsHome({
+      root: this.root, strings: this.strings, api: this.api, baseurl: this.baseurl, registry: this.registry,
+      upcomingUrl: this.upcomingUrl, fetch: this.siteFetch, motion: this.motion, timers: this.timers,
+    });
+    await this.home.start();
+    return undefined;
+  }
+
   // The lobby asks for the camera and microphone; wants is what you had on in a call you were sent out of.
   openLobby(wants = null) {
     this.lobby = new CallLobby({
@@ -108,8 +147,29 @@ export class CallPage {
       purpose: CallModel.purposeView(this.room.purpose ?? this.context.purpose, this.strings),
       wants,
       onJoin: () => this.join(),
+      joinSlot: this.view.joinSlot,
+      reasonFor: (code) => this.registry.reason(code),
+      AudioContext: this.AudioContext,
+      userAgent: this.userAgent,
+      motion: this.motion,
     });
+    this.view.inCall(false);
+    this.mountLobbyPanels(this.lobby);
     return this.lobby.start();
+  }
+
+  // Other systems' lobby notes (a briefing, the room TV's state), in the background: Join never waits.
+  async mountLobbyPanels(lobby) {
+    const host = await CallPanelHost.mount({ registry: this.registry, slots: { lobby: lobby.slot }, context: this.panelContext(null), importModule: this.importModule });
+    if (this.lobby === lobby && !this.destroyed) this.lobbyPanels = host;
+    else host.destroy();
+  }
+
+  closeLobby() {
+    this.lobbyPanels?.destroy();
+    this.lobbyPanels = null;
+    this.lobby?.destroy();
+    this.lobby = null;
   }
 
   destroy() {
@@ -117,43 +177,51 @@ export class CallPage {
     this.destroyed = true;
     this.stopWaiting();
     this.confirm?.destroy();
-    this.lobby?.destroy();
-    this.lobby = null;
+    this.closeLobby();
     this.teardownCall();
     this.connecting?.disconnect(); // a join still on its way
     this.call?.disconnect();
+    this.chatWatch?.disconnect();
     this.chat?.destroy();
     this.chat = null;
+    this.home?.destroy();
+    this.guard?.destroy();
+    this.view?.destroy();
+    this.listenToNetwork(false);
     this.root.replaceChildren();
   }
 
-  // The page: the room's name, notices, then the call (or lobby) beside its people and chat.
+  // The page: the room's name and actions, notices, then the call (or lobby) beside its chat, people and tools.
   layout() {
-    const header = CallDom.el('div', 'ocs__card-header');
-    header.appendChild(CallDom.el('h1', '', { text: CallModel.title(this.room, this.strings) }));
-    const purpose = CallModel.purposeView(this.room.purpose, this.strings);
-    if (purpose.key !== 'meeting') header.appendChild(CallDom.pill(purpose.label));
-    this.noticeArea = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call': 'notices' } });
-    this.main = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call': 'main' } });
-    this.aside = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call': 'aside' } });
-    const split = CallDom.el('div', 'ocs__split ocs__split--aside-end');
-    split.append(this.main, this.aside);
-    // Everyone else's sound plays from here; it is a plain wrapper, so `hidden` holds.
-    this.sink = CallDom.el('div', '', { attrs: { hidden: '', 'data-call': 'sound' } });
-    const page = CallDom.el('section', 'ocs__stack');
-    page.append(header, this.noticeArea, split, this.sink);
-    this.root.replaceChildren(page);
+    this.view = new CallView({ root: this.root, strings: this.strings }).build({
+      room: this.room,
+      purpose: CallModel.purposeView(this.room.purpose ?? this.context.purpose, this.strings),
+      event: this.context.event,
+      baseurl: this.baseurl,
+      hasChat: this.hasChat(),
+    });
+    this.view.onTab = (id) => {
+      if (id === 'chat') this.setUnread(0);
+    };
+    this.main = this.view.main;
+    this.sink = this.view.sink;
+    this.noticeArea = this.view.notices;
     this.confirm = new CallConfirm({ root: this.root, strings: this.strings });
+    this.guard = new CallLinkGuard({ root: this.root, strings: this.strings, windowTarget: this.windowTarget ?? globalThis });
+  }
+
+  hasChat() {
+    return this.context.contextType !== 'COURSE' && Boolean(this.embed);
   }
 
   // A group's or DM's own chat, through Messages' embed; a course call has none.
   async mountChat() {
+    if (!this.hasChat()) return;
     const { contextType, contextKey } = this.context;
-    if (contextType === 'COURSE' || !this.embed) return;
     const card = CallDom.el('div', 'ocs__card ocs__stack', { attrs: { 'data-call': 'chat' } });
     const holder = CallDom.el('div');
-    card.append(CallDom.el('h2', 'ocs__section-title', { text: this.t.chat }), holder);
-    this.aside.appendChild(card);
+    card.append(holder);
+    this.view.panel('chat').appendChild(card);
     const options = { config: this.config, richText: this.richText, heading: '' };
     try {
       this.chat = contextType === 'GROUP'
@@ -162,8 +230,30 @@ export class CallPage {
     } catch (error) {
       console.warn('Calls: the chat beside the call could not open', error);
       card.remove();
+      return;
     }
-    if (this.destroyed) this.chat?.destroy();
+    if (this.destroyed) {
+      this.chat?.destroy();
+      return;
+    }
+    this.watchChat(holder);
+  }
+
+  // New chat lines while People or Tools is open count on the Chat tab ("Chat 3"). Messages draws
+  // each line as a .chat-msg row; the history it loads first doesn't count.
+  watchChat(holder) {
+    if (typeof globalThis.MutationObserver !== 'function') return;
+    this.chatWatch = new globalThis.MutationObserver((changes) => {
+      if (this.state !== 'ready' || this.view.tabs.selected === 'chat') return;
+      const added = changes.flatMap((change) => [...change.addedNodes]).filter((node) => node.classList?.contains('chat-msg')).length;
+      if (added) this.setUnread(this.unread + added);
+    });
+    this.chatWatch.observe(holder, { childList: true, subtree: true });
+  }
+
+  setUnread(count) {
+    this.unread = count;
+    this.view.setUnread(count);
   }
 
   async join() {
@@ -181,23 +271,22 @@ export class CallPage {
     }
   }
 
+  // A reason's words: its file in data/reasons (or another system's), else the glossary's line.
+  reasonWords(code) {
+    return this.registry.reason(code)?.text ?? CallModel.reasonText(code, this.strings);
+  }
+
   joinRefused(error) {
     const reason = error instanceof CallsApiError ? error.reason : null;
-    if (RETRY_IN_LOBBY.has(reason)) {
+    if (this.registry.retryInLobby(reason)) {
       // The call is full, or a pass or the server didn't work out: say so and let Join try again.
-      this.lobby.setStatus(reason === 'ROOM_FULL' ? this.t.room_full : CallModel.reasonText('MEDIA_UNAVAILABLE', this.strings));
-      this.lobby.setBusy(false);
-      this.state = 'lobby';
+      this.backInLobby(this.reasonWords(reason));
       return;
     }
     if (CallModel.isWaiting(reason)) {
       // The safety rules: a mentor or a minor waits until a teacher (or a second adult) is in. Or a
       // teacher paused you, and you wait until one resumes you.
-      this.lobby.setStatus(CallModel.reasonText(reason, this.strings));
-      // Nothing is in flight while waiting: the toggles and Join (which asks again now) stay usable.
-      this.lobby.setBusy(false);
-      this.state = 'waiting';
-      this.waitForChange();
+      this.waitIn(reason);
       return;
     }
     if (error instanceof CallsApiError && [401, 403, 404].includes(error.status) && reason !== 'calls_disabled') {
@@ -205,9 +294,27 @@ export class CallPage {
       return;
     }
     // Spring or Galène can't be reached right now: say so and let Join try again.
-    this.lobby.setStatus(CallModel.reasonText(reason ?? 'MEDIA_UNAVAILABLE', this.strings));
+    this.backInLobby(this.reasonWords(reason ?? 'MEDIA_UNAVAILABLE'));
+  }
+
+  backInLobby(words) {
+    this.lobby.setStatus(words);
     this.lobby.setBusy(false);
     this.state = 'lobby';
+  }
+
+  // Waiting: the lobby says why. A pause keeps Join off with the reason beside it, under the PAUSED
+  // banner, until a teacher resumes you; a wait for a teacher keeps Join usable (it asks again now).
+  waitIn(reason) {
+    this.waitingFor = reason;
+    this.lobby.setStatus(this.reasonWords(reason));
+    this.lobby.setBusy(false);
+    const paused = reason === 'PAUSED';
+    this.lobby.setPaused(paused);
+    this.view.banner('paused', paused ? { text: this.reasonWords('PAUSED'), tone: this.registry.reason('PAUSED')?.tone ?? 'warn' } : null, this.motion);
+    this.view.setStatus(SUPERVISOR_WAITS.has(reason) ? 'waiting' : null);
+    this.state = 'waiting';
+    this.waitForChange();
   }
 
   // Every refused token shows as a red 403 line in the browser's console, so while someone waits
@@ -272,9 +379,7 @@ export class CallPage {
         return;
       }
       console.warn('Calls: could not connect to the call', error);
-      this.lobby.setStatus(this.t.unavailable);
-      this.lobby.setBusy(false);
-      this.state = 'lobby';
+      this.backInLobby(this.t.unavailable);
       return;
     } finally {
       this.connecting = null;
@@ -284,27 +389,63 @@ export class CallPage {
       call.disconnect();
       return;
     }
+    // A mentor or student let in after waiting for a teacher: the words first, then the preview
+    // becomes their own tile (MOTION 5.7). Anyone else goes straight in.
+    const admitted = SUPERVISOR_WAITS.has(this.waitingFor);
+    this.waitingFor = null;
+    if (admitted) {
+      this.lobby.setStatus(this.t.admitted);
+      this.motion?.Toasts.show(this.t.admitted);
+      this.motion?.SoundCues.play('admit');
+    }
+    const goIn = () => this.startCall(call, token, admitted);
+    if (admitted && this.motion) await this.motion.Motion.transition(goIn, { types: ['ocs-admit'] });
+    else goIn();
+  }
+
+  // The lobby hands its tracks to the call and goes; the call's stage, toolbar, people and tools come.
+  startCall(call, token, admitted = false) {
+    const voice = this.lobby.voice();
+    const speaker = this.lobby.speaker();
     this.lobby.handOver();
-    this.lobby.destroy();
-    this.lobby = null;
-    this.controls = new CallControls({
-      root: this.main,
+    this.closeLobby();
+    this.view.banner('paused', null);
+    this.media = this.isMesh(token) ? 'mesh' : 'galene';
+    this.session = new CallSession({
+      view: this.view,
+      call,
+      api: this.api,
+      room: this.room,
+      token,
+      media: this.media,
       strings: this.strings,
+      motion: this.motion,
+      registry: this.registry,
+      settings: this.settings,
+      baseurl: this.baseurl,
       canShare: this.canShare,
-      onMic: () => this.toggle('microphone'),
-      onCamera: () => this.toggle('camera'),
-      onShare: () => this.toggle('screen'),
-      onLeave: () => this.call?.disconnect(),
-    });
-    this.stage = new CallStage({ root: this.main, strings: this.strings });
-    this.people = new CallPeople({
-      root: this.aside,
-      strings: this.strings,
-      canModerate: Boolean(token.canModerate),
-      onAction: (action, person) => this.moderate(action, person),
-      onEnd: () => this.endForAll(),
-    });
-    this.aside.insertBefore(this.people.card, this.aside.firstChild);
+      voice,
+      importModule: this.importModule,
+      context: this.panelContext(token),
+      enterTiles: admitted,
+      AudioContext: this.AudioContext,
+      timers: this.timers,
+      actions: {
+        toggle: (device) => this.toggle(device),
+        leave: () => this.leave(),
+        moderate: (action, person) => this.moderate(action, person),
+        endForAll: () => this.endForAll(),
+        refused: (error) => this.problem(error),
+      },
+    }).start();
+    this.view.inCall(true);
+    this.useSpeaker(speaker);
+    this.guard.live(true);
+    this.guard.refresh();
+    this.view.liveTitle(true);
+    this.listenToNetwork(true);
+    this.startedAt = Date.now();
+    this.most = 0;
     this.state = 'ready';
     // Spring may have sent you out while the page was still putting the call up.
     if (call.ended) {
@@ -312,6 +453,62 @@ export class CallPage {
       return;
     }
     this.redraw();
+  }
+
+  // What a panel gets (README.md, "Call panels"); the session adds the stage, state and relay.
+  panelContext(token) {
+    return {
+      baseurl: this.baseurl,
+      api: this.api,
+      room: {
+        id: this.room.id, canModerate: Boolean(token?.canModerate), media: token ? (this.isMesh(token) ? 'mesh' : 'galene') : (this.room.media ?? this.settings.media),
+        purpose: this.room.purpose ?? null, contextType: this.room.contextType ?? null, contextKey: this.room.contextKey ?? null, title: this.room.title ?? null,
+      },
+      self: { identity: null, roles: [] },
+      settings: this.settings,
+      strings: this.strings,
+      motion: this.motion,
+      toasts: this.motion?.Toasts ?? null,
+      links: { toChat: () => CallEnding.chatLink(this.context, this.baseurl), event: this.context.event },
+      state: null,
+      relay: null,
+      stage: null,
+    };
+  }
+
+  // Sound goes to the speaker picked in the lobby, where the browser can choose one (setSinkId).
+  useSpeaker(deviceId) {
+    this.speakerWatch?.disconnect();
+    if (!deviceId) return;
+    const apply = () => this.sink.querySelectorAll('audio').forEach((audio) => audio.setSinkId?.(deviceId).catch?.(() => {}));
+    apply();
+    if (typeof globalThis.MutationObserver !== 'function') return;
+    this.speakerWatch = new globalThis.MutationObserver(apply);
+    this.speakerWatch.observe(this.sink, { childList: true });
+  }
+
+  // The browser lost its network: a banner until it is back, then one toast.
+  listenToNetwork(on) {
+    const target = this.windowTarget;
+    if (!target?.addEventListener) return;
+    if (on && !this.onOffline) {
+      this.onOffline = () => {
+        if (this.state === 'ready') this.view.banner('reconnecting', { text: this.t.reconnecting, tone: 'warn' });
+      };
+      this.onOnline = () => {
+        if (!this.view.banners.has('reconnecting')) return;
+        this.view.banner('reconnecting', null, this.motion);
+        if (this.state === 'ready') this.motion?.Toasts.show(this.t.back_in);
+      };
+      target.addEventListener('offline', this.onOffline);
+      target.addEventListener('online', this.onOnline);
+    }
+    if (!on && this.onOffline) {
+      target.removeEventListener('offline', this.onOffline);
+      target.removeEventListener('online', this.onOnline);
+      this.onOffline = null;
+      this.onOnline = null;
+    }
   }
 
   // Whether the browsers carry this room's video themselves (Spring's calls.media=mesh).
@@ -363,27 +560,34 @@ export class CallPage {
     this.notice('audio', null);
     this.notice('error', null);
     this.openLobby(had);
-    this.lobby.setStatus(CallModel.reasonText(why, this.strings));
-    this.state = 'waiting';
-    this.waitForChange();
+    this.waitIn(why);
   }
 
   redraw() {
-    if (!this.stage || !this.call) return;
+    if (!this.session || !this.call) return;
     const snapshot = this.call.snapshot();
     const self = snapshot.people.find((person) => person.isSelf);
     if (!self) return;
-    this.controls.render({ count: snapshot.people.length, micOn: self.micOn, cameraOn: self.cameraOn, sharing: Boolean(self.screen) });
-    this.stage.render(snapshot);
-    this.people.render(snapshot);
+    this.session.redraw();
+    this.most = Math.max(this.most, snapshot.people.length);
+    this.view.setStatus(snapshot.supervisorPresent ? 'teacher' : 'live');
+    this.sharingChanged(Boolean(self.screen));
     if (snapshot.audioBlocked && !this.notices.has('audio')) this.notice('audio', this.soundNotice());
     if (!snapshot.audioBlocked) this.notice('audio', null);
   }
 
-  // Browsers hold back sound a page starts without a click; this is the click.
+  // Sharing your screen says so once when it starts and once when it stops (from the toolbar or the browser's own bar).
+  sharingChanged(sharing) {
+    if (sharing === this.sharing) return;
+    this.sharing = sharing;
+    this.motion?.Toasts.show(sharing ? this.t.sharing_started : this.t.sharing_stopped);
+  }
+
+  // Browsers hold back sound a page starts without a click; this is the click (AUTOPLAY_BLOCKED).
   soundNotice() {
-    const callout = CallDom.callout(`${this.t.audio_blocked} `);
-    const button = CallDom.button(this.t.start_audio, 'ocs__btn small accent fill', { hook: 'start-audio' });
+    const reason = this.registry.reason('AUTOPLAY_BLOCKED');
+    const callout = CallDom.callout(`${reason?.text ?? this.t.audio_blocked} `);
+    const button = CallDom.button(reason?.action?.label ?? this.t.start_audio, 'ocs__btn small accent fill', { hook: 'start-audio' });
     // Stays pressable until the sound plays: redraw() takes the notice away once it does.
     button.addEventListener('click', () => {
       this.call?.startAudio().catch((error) => console.warn('Calls: the sound could not start', error));
@@ -393,9 +597,13 @@ export class CallPage {
   }
 
   async toggle(device) {
+    if (!this.call) return;
     const snapshot = this.call.snapshot();
     const self = snapshot.people.find((person) => person.isSelf);
     this.notice('error', null);
+    const button = this.session?.controls?.[{ microphone: 'mic', camera: 'camera', screen: 'share' }[device]] ?? null;
+    // Only a share waits on the browser long enough to show it is working.
+    const restore = device === 'screen' && button && this.motion ? this.motion.Feedback.pending(button, this.t.share) : null;
     try {
       if (device === 'microphone') await this.call.setMicrophone(!self.micOn);
       if (device === 'camera') await this.call.setCamera(!self.cameraOn);
@@ -403,8 +611,22 @@ export class CallPage {
     } catch (error) {
       console.warn(`Calls: the ${device} did not switch`, error);
       this.notice('error', CallDom.callout(device === 'screen' ? this.t.share_failed : this.t.device_failed));
+    } finally {
+      restore?.();
     }
     this.redraw();
+  }
+
+  leave() {
+    this.call?.disconnect();
+  }
+
+  // A refusal from the room's relay (too fast, not allowed): its reason file's line, as an alert toast.
+  problem(error) {
+    const reason = error instanceof CallsApiError ? error.reason : null;
+    const words = this.reasonWords(reason);
+    if (this.motion) this.motion.Toasts.show(words, { tone: 'bad' });
+    else this.notice('error', CallDom.callout(words));
   }
 
   async moderate(action, person) {
@@ -435,26 +657,49 @@ export class CallPage {
     }
   }
 
-  // The call is over for this page: say why, keep the chat, offer Rejoin when coming back makes sense.
+  // The call is over for this page: say why, how long and how many, keep the chat, and offer the way on.
   ended(reason) {
-    const ending = ENDINGS[reason] ?? ENDINGS.lost;
+    const endedAt = Date.now();
     this.teardownCall();
     this.notices.forEach((callout) => callout.remove());
     this.notices.clear();
-    const parts = [CallDom.callout(this.t[ending.key])];
-    if (ending.rejoin) parts.push(this.links(CallDom.link(this.t.rejoin, this.search || '?', 'ocs__btn accent fill', 'rejoin')));
+    const removed = reason === 'removed';
+    const parts = CallEnding.nodes({
+      strings: this.strings,
+      reason,
+      words: removed ? this.reasonWords('REMOVED') : null,
+      chatLabel: removed ? this.registry.reason('REMOVED')?.action?.label ?? null : null,
+      search: this.search,
+      startedAt: this.startedAt,
+      endedAt,
+      people: this.most,
+      context: this.context,
+      baseurl: this.baseurl,
+    });
     this.main.replaceChildren(...parts);
     this.state = 'ended';
+    // A capstone team's room, from /capstone/teams.json, joins the links when it answers.
+    CallEnding.teamRoom({ teamsUrl: this.teamsUrl, room: this.room, fetch: this.siteFetch }).then((url) => {
+      if (!url || this.destroyed || this.state !== 'ended') return;
+      const row = this.main.querySelector('[data-call="ended-links"]');
+      row?.appendChild(CallDom.link(this.t.team_room, `${this.baseurl}${url}`, 'ocs__btn', 'team-room'));
+    });
   }
 
   teardownCall() {
     this.confirm?.close(false);
-    this.controls?.destroy();
-    this.stage?.destroy();
-    this.people?.destroy();
-    this.controls = null;
-    this.stage = null;
-    this.people = null;
+    this.session?.destroy();
+    this.session = null;
+    this.speakerWatch?.disconnect();
+    this.speakerWatch = null;
+    this.guard?.live(false);
+    this.view?.liveTitle(false);
+    this.view?.banner('reconnecting', null);
+    this.view?.inCall(false);
+    this.view?.setStatus(null);
+    this.listenToNetwork(false);
+    this.sharing = false;
+    this.setUnread(0);
   }
 
   // Why the room or the token was refused, as the page's only content.
@@ -462,29 +707,22 @@ export class CallPage {
     const status = error instanceof CallsApiError ? error.status : 0;
     const reason = error instanceof CallsApiError ? error.reason : null;
     if (status === 401) {
-      this.stop('signed-out', CallDom.callout(this.t.signed_out), this.links(CallDom.link(this.t.sign_in, `${this.baseurl}/login`)));
+      this.stop('signed-out', CallDom.callout(this.t.signed_out), CallDom.links(CallDom.link(this.t.sign_in, `${this.baseurl}/login`)));
       return;
     }
     if ((status === 403 || status === 404 || status === 400) && reason !== 'calls_disabled') {
       this.stop('refused', CallDom.callout(CallModel.reasonText(reason, this.strings)));
       return;
     }
-    this.stop('unavailable', CallDom.callout(this.t.unavailable), this.links(CallDom.link(this.t.try_again, this.search || '?')));
+    this.stop('unavailable', CallDom.callout(this.t.unavailable), CallDom.links(CallDom.link(this.t.try_again, this.search || '?')));
   }
 
   stop(state, ...nodes) {
-    this.lobby?.destroy();
-    this.lobby = null;
+    this.closeLobby();
     this.chat?.destroy();
     this.chat = null;
-    this.root.replaceChildren(...nodes);
+    this.root.replaceChildren(CallView.plain(this.strings, ...nodes));
     this.state = state;
-  }
-
-  links(...children) {
-    const row = CallDom.el('p', 'ocs__links');
-    row.append(...children);
-    return row;
   }
 
   // One callout per kind of notice ('audio', 'error'); null takes it away.
