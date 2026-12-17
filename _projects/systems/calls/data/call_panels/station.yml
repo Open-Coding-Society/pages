@@ -1,0 +1,57 @@
+# The student TV station (UI-DIRECTION 6.14): in a group's call, a student asks a teacher to put a
+# card or their screen on the school's TVs. Nothing goes on until a teacher approves it on the
+# broadcast console (/calls/broadcasts/), and a screen goes only when the student presses Share my
+# screen after that. A card works on any call setup; a screen needs Galène, so under mesh the
+# screen choice says so. Spring's calls.broadcasts.station-enabled turns it on.
+id: station
+slot: aside
+order: 60
+module: assets/js/projects/calls/station-request.js
+class: StationRequest
+audience: students
+media: any
+setting: broadcasts.station-enabled
+contexts: [GROUP]
+text:
+  station_title: Put this on the school TVs
+  station_intro: Ask a teacher to show a card or your screen on the school’s TVs. Nothing goes on until a teacher approves it.
+  station_kind: What to show
+  station_card: A card
+  station_screen: My screen
+  needs_media_server: Needs the school’s media server
+  card_title: Title
+  card_body: One line
+  station_minutes: Minutes
+  station_minutes_value: "{minutes} min"
+  station_where: Which screens
+  station_school: All school screens
+  station_course: My classes’ screens
+  station_send: Ask a teacher
+  station_sending: Asking…
+  station_waiting: Waiting for a teacher to approve it.
+  station_approved: Approved. It goes on air in a moment.
+  station_approved_screen: Approved. Share your screen to put it on air.
+  station_share_now: On air and waiting for your screen. Share it now so the TVs show it.
+  station_live: On air now.
+  station_declined: A teacher declined it.
+  station_cancelled: You took it back.
+  station_ended: It’s off the TVs.
+  station_take_back: Take it back
+  station_taking_back: Taking it back…
+  station_share: Share my screen
+  station_sharing: Your screen is on the TVs.
+  station_share_blocked: The browser didn’t share your screen. Check its permission and try again.
+  station_ask_again: Ask for another
+  station_why_title: Add a title to ask.
+  station_why_long: Shorten it to ask.
+  station_failed: The calls server didn’t take that. Try again in a moment.
+  station_refused_bad: Something in it isn’t right. Check the title and the line, then try again.
+  station_refused_member: Only this group’s members can ask from its call.
+  station_off: The school’s TV station is off right now.
+  states:
+    WAITING: Waiting
+    APPROVED: Approved
+    LIVE: On air
+    DECLINED: Declined
+    CANCELLED: Taken back
+    ENDED: Ended
