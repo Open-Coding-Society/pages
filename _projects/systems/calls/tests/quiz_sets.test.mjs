@@ -116,6 +116,17 @@ test('a teacher sees the class\'s sets with their counts and where each stands, 
   assert.equal(row(env.root, 7).querySelector('.ocs__status-pill').textContent, S.status_APPROVED);
 });
 
+test('a set\'s state and buttons sit in a row of their own under its name, so a phone keeps the name', async () => {
+  // At the row's end, a pill and three labeled buttons ran past a 390px screen and left the name a letter.
+  const env = await open();
+  const loops = row(env.root, 7);
+  assert.equal(loops.querySelector('.ocs__file-actions'), null);
+  const line = loops.querySelector('[data-quiz="approve"]').parentNode;
+  assert.equal(line.className, 'ocs__links');
+  assert.equal(line.parentNode.className, 'ocs__file-text', 'under the name and the count');
+  assert.deepEqual([...line.children].map((child) => child.getAttribute('data-quiz') ?? child.className.split(' ')[0]), ['ocs__status-pill', 'approve', 'edit', 'delete']);
+});
+
 test('a student can change only their own sets that aren\'t approved, and approves nothing', async () => {
   const mineDraft = { id: 8, course: 'CSA', title: 'My draft', status: 'DRAFT', mine: true, count: 1, questions: [Q('Mine?')] };
   const theirs = { id: 5, course: 'CSA', title: 'Arrays warm-up', status: 'APPROVED', mine: false, count: 2, questions: null };

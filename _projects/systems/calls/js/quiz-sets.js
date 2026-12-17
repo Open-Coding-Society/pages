@@ -165,19 +165,21 @@ export class QuizSetsPage {
       CallDom.el('b', 'ocs__file-name', { text: title, attrs: { title } }),
       CallDom.el('em', 'ocs__file-meta', { text: count === 1 ? this.words.count_one : CallModel.format(this.words.count_many, { count }) }),
     );
-    const actions = CallDom.el('div', 'ocs__file-actions');
-    actions.appendChild(CallDom.pill(this.words[`status_${set.status}`] ?? this.words.status_DRAFT, STATUS_TONES[set.status] ?? 'neutral'));
+    // Where the set stands and its buttons, in a row of their own under the name: at the row's end, a
+    // pill and three labeled buttons ran past a phone's screen and left the name a letter.
+    const line = CallDom.links(CallDom.pill(this.words[`status_${set.status}`] ?? this.words.status_DRAFT, STATUS_TONES[set.status] ?? 'neutral'));
     const button = (key, hook, icon, run) => {
       const element = CallDom.button(this.words[key], 'ocs__btn small', { icon, attrs: { 'data-quiz': hook, 'aria-label': CallModel.format(this.words[`${key}_label`], { title }) } });
       this.listen(element, 'click', () => run(element));
-      actions.appendChild(element);
+      line.appendChild(element);
     };
     if (this.staff && set.status !== 'APPROVED') button('approve', 'approve', 'fa-check', (element) => this.approve(set, element));
     if (this.canChange(set)) {
       button('edit', 'edit', 'fa-pen', () => this.openEditor(set.id, { title: set.title, questions: set.questions }));
       button('delete', 'delete', 'fa-trash', (element) => this.remove(set, element));
     }
-    item.append(CallDom.el('i', 'fas fa-list-check ocs__file-icon', { attrs: { 'aria-hidden': 'true' } }), text, actions);
+    text.appendChild(line);
+    item.append(CallDom.el('i', 'fas fa-list-check ocs__file-icon', { attrs: { 'aria-hidden': 'true' } }), text);
     return item;
   }
 
