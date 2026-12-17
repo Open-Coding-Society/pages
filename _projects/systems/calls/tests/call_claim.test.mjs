@@ -13,7 +13,7 @@ import { recordingMotion } from './room-tv-harness.mjs';
 const WORDS = {
   claim: {
     title: 'Pair a room TV', loading: 'Loading your rooms…', code: 'Code', code_hint: 'Only pair a TV that’s in front of you.',
-    show: 'Show', classes: 'Classes', teams: 'Teams', name: 'Name', name_placeholder: 'Room 210 TV', keep_paired: 'Keep paired',
+    show: 'Show', class_room: 'Class', team_room: 'Team', name: 'Name', name_placeholder: 'Room 210 TV', keep_paired: 'Keep paired',
     keep_options: { TODAY: 'Today', WEEK: 'This week', TERM: 'This term' }, pair: 'Pair this TV', pairing: 'Pairing…', paired: 'Paired',
     success: 'The TV in front of you now shows {room} until {time}.', screens_link: 'Screens you paired', call_link: 'Go to the call',
     pair_another: 'Pair another TV', bad_code: 'That code didn’t work. Check the TV and try again.', pick_room: 'Pick the room this TV is in.',
@@ -81,11 +81,15 @@ test('a scanned code fills the field from the fragment, then leaves the address 
   assert.equal(input.getAttribute('spellcheck'), 'false');
 });
 
-test('rooms are grouped Classes then Teams, and picking one presses only it', async () => {
+// One grid, as on Calls home: classes then teams, each card saying which it is, under the Show label.
+test('rooms come classes then teams in one grid, each card saying which, and picking one presses only it', async () => {
   const claim = await openClaim();
-  const groups = claim.root.querySelectorAll('.ocs__hub-grid');
-  assert.deepEqual(groups.map((group) => group.getAttribute('aria-label')), ['Classes', 'Teams']);
-  assert.deepEqual(groups[0].querySelectorAll('.ocs__hub-card').map((card) => card.textContent), ['CSA', 'CSP']);
+  const grids = claim.root.querySelectorAll('.ocs__hub-grid');
+  assert.equal(grids.length, 1);
+  const label = claim.root.querySelectorAll('.ocs__label').find((each) => each.id === grids[0].getAttribute('aria-labelledby'));
+  assert.equal(label?.textContent, 'Show');
+  assert.deepEqual(roomButtons(claim.root).map((card) => [card.querySelector('.ocs__hub-card-title').textContent, card.querySelector('p').textContent]),
+    ROOMS.map((room) => [room.title, room.contextType === 'COURSE' ? 'Class' : 'Team']).sort((a, b) => (a[1] === b[1] ? 0 : a[1] === 'Class' ? -1 : 1)));
   const csp = roomButtons(claim.root)[1];
   csp.click();
   assert.equal(csp.getAttribute('aria-pressed'), 'true');
@@ -167,6 +171,13 @@ test('a student is told only a teacher can pair', async () => {
   assert.match(claim.root.textContent, /Only a teacher can pair a room TV\./);
 });
 
+test('a student who opens the page is told only a teacher can pair, with no form', async () => {
+  const claim = await openClaim({ hash: '#code=K7Q4M2', route: () => answer(403, { reason: 'NOT_A_MODERATOR' }) });
+  assert.equal(claim.root.querySelector('form'), null);
+  assert.match(claim.root.textContent, /Only a teacher can pair a room TV\./);
+  assert.doesNotMatch(claim.root.textContent, /Can’t reach OCS/);
+});
+
 test('signed out shows a sign-in link and no form', async () => {
   const claim = await openClaim({ route: () => answer(401, null) });
   assert.equal(claim.root.querySelector('form'), null);
@@ -192,7 +203,7 @@ test('room names and screen names are text, never markup', async () => {
     if (method === 'GET') return answer(200, { screens: [], rooms: [{ contextType: 'COURSE', contextKey: 'X', title: evil }], keepPairedOptions: ['TODAY'] });
     return answer(200, { ...SCREEN, room: { contextType: 'COURSE', contextKey: 'X', title: evil } });
   } });
-  assert.equal(roomButtons(claim.root)[0].textContent, evil);
+  assert.equal(roomButtons(claim.root)[0].querySelector('.ocs__hub-card-title').textContent, evil);
   await pair(claim);
   assert.equal(claim.root.querySelectorAll('img').length, 0);
   assert.match(claim.root.querySelector('.ocs__banner-text').textContent, /<img/);

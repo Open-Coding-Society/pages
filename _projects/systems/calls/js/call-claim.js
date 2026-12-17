@@ -80,10 +80,13 @@ export class CallClaim {
     this.root.replaceChildren(...parts);
   }
 
-  // Signed out, pairing off or unreachable before the form: one line in place of it.
+  // Signed out, not a teacher (Spring lists rooms for staff only), pairing off or unreachable before the
+  // form: one line in place of it.
   refused(error) {
     if (error?.status === 401) {
       this.show(CallDom.callout(this.words.signed_out), CallDom.links(CallDom.link(this.words.sign_in, `${this.baseurl}/login`)));
+    } else if (error?.status === 403) {
+      this.show(CallDom.callout(this.words.not_teacher));
     } else if (error?.status === 404) {
       this.show(CallDom.callout(this.words.pairing_off));
     } else {
@@ -126,24 +129,23 @@ export class CallClaim {
     return field;
   }
 
+  // One grid, as on Calls home: your classes, then your teams, each card saying which it is.
   drawRooms() {
     const picker = CallDom.el('div', 'ocs__stack');
-    picker.appendChild(CallDom.el('p', 'ocs__label', { text: this.words.show }));
+    picker.appendChild(CallDom.el('p', 'ocs__label', { text: this.words.show, attrs: { id: 'claim-rooms' } }));
     this.pickerField = picker;
+    const grid = CallDom.el('div', 'ocs__hub-grid', { attrs: { role: 'group', 'aria-labelledby': 'claim-rooms' } });
     this.cards = [];
-    [['COURSE', this.words.classes], ['GROUP', this.words.teams]].forEach(([type, label]) => {
-      const rooms = this.rooms.filter((room) => room?.contextType === type);
-      if (!rooms.length) return;
-      const grid = CallDom.el('div', 'ocs__hub-grid', { attrs: { role: 'group', 'aria-label': label } });
-      rooms.forEach((room) => {
+    [['COURSE', this.words.class_room], ['GROUP', this.words.team_room]].forEach(([type, kind]) => {
+      this.rooms.filter((room) => room?.contextType === type).forEach((room) => {
         const card = CallDom.el('button', 'ocs__hub-card', { attrs: { type: 'button', 'aria-pressed': 'false' } });
-        card.appendChild(CallDom.el('strong', 'ocs__hub-card-title', { text: String(room.title ?? room.contextKey ?? '') }));
+        card.append(CallDom.el('strong', 'ocs__hub-card-title', { text: String(room.title ?? room.contextKey ?? '') }), CallDom.el('p', '', { text: kind ?? '' }));
         card.addEventListener('click', () => this.pick(room, card));
         this.cards.push(card);
         grid.appendChild(card);
       });
-      picker.appendChild(grid);
     });
+    picker.appendChild(grid);
     if (this.rooms.length === 1) this.pick(this.rooms[0], this.cards[0]);
     return picker;
   }

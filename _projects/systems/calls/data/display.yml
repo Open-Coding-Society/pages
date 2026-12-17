@@ -18,8 +18,8 @@ claim:
   code: Code
   code_hint: Only pair a TV that’s in front of you.
   show: Show
-  classes: Classes
-  teams: Teams
+  class_room: Class
+  team_room: Team
   name: Name
   name_placeholder: Room 210 TV
   keep_paired: Keep paired
