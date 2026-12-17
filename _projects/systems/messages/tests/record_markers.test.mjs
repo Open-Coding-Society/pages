@@ -53,7 +53,9 @@ test('a call record with anything around it, or anything malformed, is no record
     `${STARTED} and more`,
     `<p>${STARTED}</p>`,
     '[[call:started|5|GROUP]]',
-    '[[call:started|5|GROUP|12|extra]]',
+    '[[call:started|5|GROUP|12|Extra]]',
+    '[[call:started|5|GROUP|12|]]',
+    '[[call:started|5|GROUP|12|board|x]]',
     '[[call:paused|5|GROUP|12]]',
     '[[call|5|GROUP|12]]',
     '[[call:started|0|GROUP|12]]',
@@ -70,6 +72,26 @@ test('a call record with anything around it, or anything malformed, is no record
     '[[call:ended|5|GROUP|12|2026-12-09T18:00:00Z|2026-12-09T18:23:00Z|Bo:]]',
   ].forEach(body => assert.equal(RecordMarkers.parse(body), null, String(body)));
   assert.equal(RecordMarkers.parse(`  ${STARTED}\n`).call.contextKey, '12', 'space around the marker is fine');
+});
+
+test('a call made for a purpose says which, when Spring writes it after the record\'s fields', () => {
+  assert.equal(RecordMarkers.parse('[[call:started|5|GROUP|12|board]]').call.purpose, 'board');
+  assert.equal(RecordMarkers.parse(`${ENDED.slice(0, -2)}|board]]`).call.purpose, 'board');
+  assert.equal(RecordMarkers.parse(STARTED).call.purpose, undefined);
+  assert.equal(RecordMarkers.describe(RecordMarkers.parse('[[call:started|5|GROUP|12|board]]')), 'Mentor hour started');
+  assert.match(RecordMarkers.describe(RecordMarkers.parse(`${ENDED.slice(0, -2)}|board]]`)), /^Mentor hour ended · 23 min/);
+  assert.equal(RecordMarkers.describe(RecordMarkers.parse('[[call:started|5|GROUP|12|standup]]')), 'Call started');
+  assert.equal(RecordMarkers.describe(RecordMarkers.parse('[[call:started|5|GROUP|12|constructor]]')), 'Call started');
+});
+
+test('a note splits into its marker and its words, for an edit that changes only the words', () => {
+  assert.deepEqual(RecordMarkers.splitNote('[[agenda]] Demo the <b>login</b> page'), { marker: '[[agenda]]', html: 'Demo the <b>login</b> page' });
+  assert.deepEqual(RecordMarkers.splitNote('  [[reflection|3]]  We learned sockets'), { marker: '[[reflection|3]]', html: 'We learned sockets' });
+  assert.deepEqual(RecordMarkers.splitNote('[[ask:answered|q1]]'), { marker: '[[ask:answered|q1]]', html: '' });
+  assert.equal(RecordMarkers.splitNote('plain words'), null);
+  assert.equal(RecordMarkers.splitNote(STARTED), null, 'a call\'s record is never edited');
+  assert.equal(RecordMarkers.splitNote('[[minutes]]\nWins: x'), null, 'minutes are lines, which the editor can\'t hold');
+  assert.equal(RecordMarkers.splitNote('[[pin:4]]'), null);
 });
 
 test('a team\'s notes are their marker and their words', () => {

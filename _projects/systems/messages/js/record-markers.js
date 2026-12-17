@@ -3,6 +3,7 @@
 //
 //   [[call:started|<room id>|<GROUP, DM or COURSE>|<context key>]]
 //   [[call:ended|<room id>|<type>|<key>|<started at>|<ended at>|<people>|<how many more>]]
+//   either one may end with |<purpose>, a call made for one (board: a mentor hour)
 //   [[agenda]] <words>             an item for the team's next mentor call (/agenda)
 //   [[ask]] <words>                a question for the mentor (/ask)
 //   [[ask:answered|<message id>]]  marks that question answered (Mentor Hour writes it)
@@ -25,6 +26,10 @@ const KIND = /^[a-z][a-z0-9-]{0,31}(?::[a-z][a-z0-9-]{0,31})?$/;
 const MESSAGE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const ID = /^[1-9]\d*$/;
 const COUNT = /^(0|[1-9]\d*)$/;
+// A call's purpose as the call page takes it (CallModel.contextFromQuery's &purpose=).
+const PURPOSE = /^[a-z][a-z0-9-]{0,31}$/;
+// The purposes whose calls a record names; any other reads as a call.
+const PURPOSE_WORDS = Object.freeze({ board: ['mentorHourStarted', 'mentorHourEnded'] });
 // A group's or DM's Spring id, or a course's class group name (courses.class-groups), as the
 // call page's links take them (CallModel.contextFromQuery).
 const PLACES = Object.freeze({ GROUP: ID, DM: ID, COURSE: /^[A-Za-z0-9]{1,32}$/ });
@@ -88,7 +93,8 @@ function people(text) {
   return list;
 }
 
-// A call's record, read as strictly as Spring writes it, or null.
+// A call's record, read as strictly as Spring writes it, or null. A purpose, when there is one,
+// is one more field after the rest.
 function callRecord(text) {
   const match = CALL_RECORD.exec(text);
   if (!match) return null;
@@ -96,6 +102,11 @@ function callRecord(text) {
   const [state, roomId, contextType, encodedKey] = fields;
   const room = place(roomId, contextType, encodedKey);
   if (!room) return null;
+  const length = state === 'started' ? 4 : 8;
+  if (fields.length === length + 1) {
+    if (!PURPOSE.test(fields[length])) return null;
+    room.purpose = fields.pop();
+  }
   const args = fields.slice(1);
   if (state === 'started' && fields.length === 4) return { kind: 'call:started', args, body: '', call: room };
   if (state !== 'ended' || fields.length !== 8) return null;
@@ -114,6 +125,8 @@ export class RecordMarkers {
   static TEXTS = Object.freeze({
     callStarted: 'Call started',
     callEnded: 'Call ended',
+    mentorHourStarted: 'Mentor hour started',
+    mentorHourEnded: 'Mentor hour ended',
     callJoin: 'Join',
     callOver: 'Ended',
     callMinutes: 'Minutes',
@@ -138,8 +151,8 @@ export class RecordMarkers {
    * @param {string} text a message's body as stored
    * @returns {{kind: string, args: string[], body: string, call?: object}|null} kind is the
    *   marker's name ('call:ended', 'agenda', 'notes'), args its |fields, body the HTML after it.
-   *   A call record adds call: {roomId, contextType, contextKey} and, once ended, startedAt,
-   *   endedAt (Dates), people [{name, roles}] and more (how many Spring left out).
+   *   A call record adds call: {roomId, contextType, contextKey, purpose?} and, once ended,
+   *   startedAt, endedAt (Dates), people [{name, roles}] and more (how many Spring left out).
    */
   static parse(text) {
     if (typeof text !== 'string') return null;
@@ -230,11 +243,10 @@ export class RecordMarkers {
    */
   static describe(record, texts = {}) {
     if (!record) return '';
-    const t = RecordMarkers.words(texts);
-    if (record.kind === 'call:started') return t.callStarted;
+    if (record.kind === 'call:started') return RecordMarkers.callLabel(record, texts);
     if (record.kind === 'call:ended') {
       const { startedAt, endedAt, people: attended, more } = record.call;
-      const parts = [t.callEnded, RecordMarkers.duration(startedAt, endedAt, texts)];
+      const parts = [RecordMarkers.callLabel(record, texts), RecordMarkers.duration(startedAt, endedAt, texts)];
       const total = attended.length + more;
       const names = RecordMarkers.names(attended, more, texts);
       if (total) parts.push(names ? `${RecordMarkers.peopleCount(total, texts)}: ${names}` : RecordMarkers.peopleCount(total, texts));
@@ -246,6 +258,27 @@ export class RecordMarkers {
     if (record.kind === 'ask:answered' && !words) return '';
     const label = RecordMarkers.labelOf(record, texts);
     return words ? `${label}${SEPARATOR}${words}` : label;
+  }
+
+  /** "Call started" or "Call ended", or "Mentor hour …" for a call made for a mentor hour. */
+  static callLabel(record, texts = {}) {
+    const t = RecordMarkers.words(texts);
+    const purpose = record?.call?.purpose;
+    const [started, ended] = Object.hasOwn(PURPOSE_WORDS, purpose ?? '') ? PURPOSE_WORDS[purpose] : ['callStarted', 'callEnded'];
+    return t[record?.kind === 'call:ended' ? ended : started];
+  }
+
+  /**
+   * A note's own marker as written ("[[agenda]]", "[[reflection|3]]") and the words after it, so
+   * an edit can change the words and keep the marker; null for anything else, a call's record
+   * and minutes (lines the editor can't hold) included.
+   */
+  static splitNote(html) {
+    const record = RecordMarkers.parse(html);
+    if (!record || record.kind.startsWith('call:') || record.kind === 'minutes') return null;
+    const match = MARKER.exec(String(html));
+    if (!match) return null;
+    return { marker: match[0].trim(), html: String(html).slice(match[0].length).trim() };
   }
 
   /** The plain-text line for a body that is a record, or null when it isn't one. */
