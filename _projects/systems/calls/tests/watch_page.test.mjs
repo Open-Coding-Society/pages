@@ -259,7 +259,10 @@ test('Watch shows the booth\'s shared screens with no sound and no student\'s na
   screenFrom(env, 'grace-id');
   await flush();
   assert.equal(hook(env.root, 'screens').querySelectorAll('figure.ocs__pane').length, 2);
-  assert.ok(hook(env.root, 'screens').classList.contains('ocs__panes--2'));
+  // Like a call's own shared screens (call-stage.js): one under another, each at its picture's shape.
+  // ocs__panes fills a height the page gives it, and this page gives none, so its screens had no height.
+  assert.ok(hook(env.root, 'screens').classList.contains('ocs__stack'));
+  assert.ok(!hook(env.root, 'screens').classList.contains('ocs__panes'));
 });
 
 test('the booths stop refreshing while a guest watches, and come back after', async () => {

@@ -400,7 +400,9 @@ export class WatchPage {
     const back = CallDom.button(this.words.back, 'ocs__btn small', { hook: 'watch-back', icon: 'fa-arrow-left' });
     this.listen(back, 'click', () => this.back());
     header.append(CallDom.el('h3', 'ocs__section-title', { text: booth.title ?? '', attrs: { id: 'watchBoothTitle' } }), CallDom.links(back));
-    this.screens = CallDom.el('div', 'ocs__panes', { attrs: { 'data-call': 'screens', 'aria-label': CallModel.format(this.words.screens, { title: booth.title ?? '' }), hidden: '' } });
+    // One under another at their own shape, like a call's shared screens (ocs__panes fills a height
+    // this page doesn't give).
+    this.screens = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call': 'screens', 'aria-label': CallModel.format(this.words.screens, { title: booth.title ?? '' }), hidden: '' } });
     this.nothing = CallDom.el('p', 'ocs__callout', { text: this.words.nothing_shown, attrs: { 'data-call': 'nothing-shown', role: 'status' } });
     view.append(header, CallDom.el('p', 'ocs__text', { text: this.words.sound_off }), this.screens, this.nothing);
     this.body.replaceChildren(view);
@@ -449,7 +451,6 @@ export class WatchPage {
       pane.querySelector('video').setAttribute('aria-label', label);
     });
     const count = panes.size;
-    this.screens.className = `ocs__panes${count === 2 ? ' ocs__panes--2' : ''}${count > 2 ? ' ocs__panes--4' : ''}`;
     this.screens.hidden = count === 0;
     this.nothing.hidden = count > 0;
   }
