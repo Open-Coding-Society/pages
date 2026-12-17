@@ -1,0 +1,17 @@
+# The teacher badge (docs/mentor-hour.md): in a mentor hour, and in any call a mentor is in, a pill
+# in the call's header that says whether a teacher is in the call, and which one. It flips (the
+# ring fills to a dot, the words turn over) when one comes or goes, and says so once.
+id: teacher-badge
+slot: header
+order: 10
+module: assets/js/projects/calls/panel-teacher-badge.js
+class: TeacherBadge
+audience: everyone
+media: any
+text:
+  waiting: Waiting for a teacher
+  here: "Teacher here: {name}"
+  here_more: "Teacher here: {name} and {count} more"
+  here_unnamed: Teacher here
+  arrived: "{name} joined. A teacher is in the call."
+  left: No teacher in the call now. Mentors wait until one is back.
