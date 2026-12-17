@@ -30,7 +30,8 @@ export class CallPeople {
       this.lowerAll.addEventListener('click', this.onLowerAllClick);
     }
     this.live = CallDom.el('p', 'ocs__text', { attrs: { role: 'status', 'aria-live': 'polite', 'data-call': 'people-live' } });
-    this.list = CallDom.el('ul', 'ocs__stack');
+    // The grammar's list of people: a row each, with no bullet indent in the narrow aside.
+    this.list = CallDom.el('ul', 'ocs__entity-list');
     this.card.append(this.header, this.live, this.list);
     root.appendChild(this.card);
     this.buttons = []; // [button, handler] to take back on the next render

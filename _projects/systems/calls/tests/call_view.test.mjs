@@ -8,7 +8,7 @@ import { installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
 import { CallView } from '../js/call-view.js';
 import { mediaError } from './fake-galene.mjs';
 import { readRegistry, readStrings } from './helpers.mjs';
-import { ROOM, hook, joinCall, open, sc } from './page-harness.mjs';
+import { ROOM, hook, joinCall, moderator, open, sc } from './page-harness.mjs';
 
 function built({ hasChat = true } = {}) {
   const { document } = installFakeDom();
@@ -97,4 +97,15 @@ test('a stage panel\'s slot joins the stage above the call, and the overlay\'s a
   const env = await joinCall({ registry, importModule: async () => ({ Panel }) });
   await settle();
   assert.deepEqual(stageRows(env.root), ['stage', 'spotlight', 'cells', 'toolbar', 'overlay']);
+});
+
+test('People is the grammar\'s list of people: one row each, the name first and its tools at the end of the row', async () => {
+  const env = await joinCall({ routes: moderator() });
+  sc(env).someoneJoins({ identity: 'ada-id', name: 'Ada' });
+  await settle();
+  const list = hook(env.root, 'people').querySelector('ul');
+  assert.ok(list.classList.contains('ocs__entity-list'), 'rows, not an indented bullet list');
+  const ada = list.querySelector('[data-person="ada-id"]');
+  assert.equal(ada.children[0].tagName, 'STRONG');
+  assert.equal(ada.children[ada.children.length - 1].tagName, 'DETAILS', 'Manage ends the row');
 });
