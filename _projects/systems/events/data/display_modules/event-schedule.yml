@@ -1,0 +1,25 @@
+# The room TV on the day of an event whose room: is this TV's room (js/display-event-schedule.js, the
+# scheduled layer; UI-DIRECTION 6.7): the event's title, the clock and its schedule as a departure
+# board, matched by the room's group id (or a class's course), never by a name. Rows are the event's
+# schedule items and, while the stage runs, the team on stage and the next one: team names only,
+# never a person's. Rows flap when they change; the now edge marks only the row whose time holds now.
+# It reads /events/upcoming.json, so it shows only when the Events system is built. Pairing, the capstone
+# pulse and the help line share the scheduled layer, so the schedule is a screen of its own inside it
+# (section.ocs__screen-layer.ocs__screen), hidden while it has nothing to show; order 20 after the pulse
+# (capstone sorts first) keeps it on top on an event's day.
+id: event-schedule
+layer: scheduled
+order: 20
+module: assets/js/projects/events/display-event-schedule.js
+class: DisplayEventSchedule
+media: any
+text:
+  title: "{title}"
+  today: "Today · {time}"
+  board: Run of show
+  now: Now
+  next: Next
+  on_now: On now
+  presenter: Presenter {n}
+  coming_soon: The schedule is coming soon.
+  and_more: "and {count} more"

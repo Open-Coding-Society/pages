@@ -1,0 +1,11 @@
+# Calls home's tool card for events (the Calls system's calls_home registry): an event can be a room,
+# so the events catalog is one tap from Calls home. Works on both call transports.
+id: events
+order: 60
+audience: everyone
+url: /events/
+media: any
+tool: true
+text:
+  title: Events
+  body: Demo days, showcases and booth nights. An event with a room opens its call on the day.
