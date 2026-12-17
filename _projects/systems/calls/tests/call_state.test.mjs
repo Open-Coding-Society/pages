@@ -72,3 +72,12 @@ test('the store follows a room class through its state events', () => {
   stop();
   assert.equal(listeners.has('state'), false);
 });
+
+test('sectionOf reads a section from the store or from the envelope a panel\'s update() is handed', () => {
+  const state = new CallState();
+  state.apply(envelope(1, { lap: { open: true } }));
+  assert.deepEqual(CallState.sectionOf(state, 'lap'), { open: true });
+  assert.deepEqual(CallState.sectionOf(state.get(), 'lap'), { open: true });
+  assert.equal(CallState.sectionOf(state.get(), 'stage'), null);
+  assert.equal(CallState.sectionOf(null, 'lap'), null);
+});

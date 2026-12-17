@@ -5,6 +5,7 @@
 // the TV shows the same line (DisplayHealth). RoomDeviceToggle turns it on or off for one paired TV
 // (PUT /api/calls/displays/{id}/room-device), for its teacher or a moderator of its room.
 import { CallDom } from './call-dom.js';
+import { CallState } from './call-state.js';
 
 export class RoomDeviceBanner {
   constructor(slot, context) {
@@ -20,7 +21,7 @@ export class RoomDeviceBanner {
   }
 
   update(state) {
-    const live = state?.section?.('room-device')?.live === true;
+    const live = CallState.sectionOf(state, 'room-device')?.live === true;
     if (live === this.live) return;
     this.live = live;
     this.slot.replaceChildren(...(live ? [CallDom.banner(this.words.in_call, { tone: 'live', hook: 'room-device' })] : []));

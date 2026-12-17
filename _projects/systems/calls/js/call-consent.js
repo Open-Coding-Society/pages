@@ -2,6 +2,8 @@
 // only consent mode): who is asked and who is shown come from the envelope's display section, and
 // the answer goes to Spring. The asking UI is room-tv's; this is what it reads and calls.
 
+import { CallState } from './call-state.js';
+
 /** CallConsent.isAsking(state, identity); new CallConsent({api, callId}).allow(). */
 export class CallConsent {
   constructor({ api, callId }) {
@@ -38,7 +40,7 @@ export class CallConsent {
   }
 
   static display(state) {
-    const display = state?.section('display');
+    const display = CallState.sectionOf(state, 'display');
     return display !== null && typeof display === 'object' ? display : null;
   }
 }
