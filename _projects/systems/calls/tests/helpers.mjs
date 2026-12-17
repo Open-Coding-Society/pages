@@ -14,6 +14,25 @@ export function readStrings() {
   return structuredClone(cached);
 }
 
+let registry = null;
+
+/**
+ * The calls system's own registry files (data/<kind>/*.yml) as _includes/registry.html hands them to
+ * a page: {kind: [{system: 'calls', id, entry}]}.
+ */
+export function readRegistry() {
+  if (!registry) {
+    const folder = fileURLToPath(new URL('../data/', import.meta.url));
+    const script = [
+      'kinds = %w[call_panels person_actions person_badges display_modules calls_home reasons]',
+      'out = kinds.to_h { |kind| [kind, Dir.glob(File.join(ARGV[0], kind, "*.yml")).sort.map { |file| { "system" => "calls", "id" => File.basename(file, ".yml"), "entry" => YAML.load_file(file) } }] }',
+      'puts JSON.generate(out)',
+    ].join('; ');
+    registry = JSON.parse(execFileSync('ruby', ['-ryaml', '-rjson', '-e', script, folder], { encoding: 'utf8' }));
+  }
+  return structuredClone(registry);
+}
+
 /** A Response-like answer: status, JSON or text body, and headers. */
 export function answer(status, body = null, headers = {}) {
   const lower = Object.fromEntries(Object.entries(headers).map(([key, value]) => [key.toLowerCase(), String(value)]));

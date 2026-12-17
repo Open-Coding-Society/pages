@@ -1,6 +1,6 @@
-# A teacher removed this person. No automatic rejoin: the readout links back to the chat.
+# A teacher removed this person (Manage, Remove). Its words are the glossary's removed line; the
+# ended readout offers its action and never Rejoin.
 code: REMOVED
-text: A teacher removed you from this call.
 action:
   id: back-to-chat
   label: Back to the chat
