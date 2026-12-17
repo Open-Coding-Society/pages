@@ -1,3 +1,5 @@
+// Its own imports, so it compiles outside the grammar too: the dock sizes itself from the scale.
+@import "open-coding/mixins/variables";
 @import "open-coding/mixins/viewer";
 
 .ocs__hub-viewer-title {
