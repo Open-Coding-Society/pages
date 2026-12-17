@@ -391,7 +391,8 @@ export function createFakeGalene({ failures = {}, holdDevices = false, holdJoins
 
     /** The caption service writes a line: a chat message of kind caption; history: Galène replays it on join. */
     caption(username, text, { kind = 'caption', history = false } = {}) {
-      this.call('onchat', 'captions-conn', '', username, new Date(), false, history, kind, text);
+      // protocol.js's order: the line's id, then its sender's (source), dest, username, time, privileged, history, kind.
+      this.call('onchat', 'caption-line', 'captions-conn', '', username, new Date(), false, history, kind, text);
     }
 
     /** Galène drops one of this page's streams (an "abort", as when it can't take the offer). */

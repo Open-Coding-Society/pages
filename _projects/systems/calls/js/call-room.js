@@ -131,8 +131,9 @@ export class CallRoom {
         }
       };
       // The caption service writes chat lines of kind caption; pages never send them. Galène keeps
-      // them in the group's chat history and replays them on join: history marks those.
-      sc.onchat = (id, dest, username, time, privileged, history, kind, message) => {
+      // them in the group's chat history and replays them on join: history marks those. protocol.js
+      // passes the sender's id (source) after the line's own id.
+      sc.onchat = (id, source, dest, username, time, privileged, history, kind, message) => {
         if (kind === 'caption' && typeof message === 'string') this.events.emit('caption', { from: username, text: message, time, history: history === true });
       };
       sc.onclose = () => {
