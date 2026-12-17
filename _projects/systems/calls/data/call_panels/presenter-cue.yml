@@ -1,0 +1,24 @@
+# The presenter's cue (docs/stage.md): on the call page of the student whose slot is on and of the
+# one up next, a live banner with their slot's time. No sound and no motion on the ticks; its words
+# are a status line, so a screen reader hears each change once (on, 1 minute left, time's up).
+# Students only, like the Show it ask beside it in the overlay: the teacher running the show reads
+# the same clock on the Lineup panel's now row.
+id: presenter-cue
+slot: overlay
+order: 150
+module: assets/js/projects/calls/call-presenter-cue.js
+class: CallPresenterCue
+audience: students
+media: any
+text:
+  on_now: You’re on.
+  one_minute: 1 minute left.
+  time_up: Time’s up.
+  next_you: You’re up next.
+  slot_minutes: Your slot is {n} minutes.
+  slot_minute: Your slot is 1 minute.
+  up_next: "Up next: {name}"
+  private: Your screen stays private.
+  left: "{time} left"
+  over: "{time} over"
+  presenter: Presenter {n}
