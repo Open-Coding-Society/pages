@@ -72,3 +72,10 @@ test('a live call\'s link opens it by id', () => {
   const params = new URL(CallLink.forCall(41), 'https://pages.example').searchParams;
   assert.deepEqual(CallModel.contextFromQuery(params), { callId: 41, purpose: null, event: null });
 });
+
+test('the chat a call belongs to, in Messages; a course call has none', () => {
+  assert.equal(CallLink.toChat({ contextType: 'GROUP', contextKey: '12' }, '/pages'), '/pages/dm?group=12');
+  assert.equal(CallLink.toChat({ contextType: 'DM', contextKey: '34' }, ''), '/dm?dm=34');
+  assert.equal(CallLink.toChat({ contextType: 'COURSE', contextKey: 'CSA' }, ''), null);
+  assert.equal(CallLink.toChat({ contextType: 'GROUP', contextKey: 'x1' }, ''), null);
+});

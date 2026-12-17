@@ -30,6 +30,17 @@ export class CallLink {
   }
 
   /**
+   * The chat a group's or DM's call belongs to, in Messages (/dm?group=12, /dm?dm=34), for "Back to
+   * the chat"; null for a course call (its chat is the class's own page) or a malformed place.
+   */
+  static toChat(context, baseurl = '') {
+    const kind = { GROUP: 'group', DM: 'dm' }[context?.contextType];
+    const id = CallLink.number(context?.contextKey);
+    if (!kind || !Number.isSafeInteger(id) || id < 1) return null;
+    return `${CallLink.base(baseurl)}/dm?${kind}=${id}`;
+  }
+
+  /**
    * The room display (/calls/display/) of a group's or a course's call, from the room's place
    * ({contextType, contextKey}, as Spring and CallModel.contextFromQuery name it). A DM has none:
    * it is between two people, not a room a class watches.

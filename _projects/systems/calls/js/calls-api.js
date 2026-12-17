@@ -65,6 +65,16 @@ export class CallsApi {
     return this.request('GET', `/live?course=${course.toUpperCase()}`);
   }
 
+  /** Who is signed in (Spring's GET /api/person/get, with id and roles), for Calls home. */
+  me() {
+    return this.request('GET', `${this.javaURI}/api/person/get`, undefined, { absolute: true });
+  }
+
+  /** The groups a person is in (Messages' GET /api/groups/person/{id}), for Calls home's Start a call. */
+  groupsOf(personId) {
+    return this.request('GET', `${this.javaURI}/api/groups/person/${CallsApi.id(personId)}`, undefined, { absolute: true });
+  }
+
   /** An app message to everyone in the call (or only `to`): POST /api/calls/relay. */
   relay(callId, channel, payload, to = null) {
     if (typeof channel !== 'string' || !CHANNEL.test(channel)) throw new TypeError(`CallsApi.relay: no channel is called ${String(channel)}`);

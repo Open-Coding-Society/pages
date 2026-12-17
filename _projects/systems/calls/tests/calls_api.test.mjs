@@ -164,3 +164,11 @@ test('a guest page signals through its own routes with its key in a header', asy
   assert.equal(calls.at(-1).init.headers.Authorization, undefined);
   assert.throws(() => api.with({ routeBase: 'https://evil.example/mesh' }), TypeError);
 });
+
+test('Calls home reads who is signed in and their groups from Spring\'s own routes', async () => {
+  const { api, calls } = apiWith((method, path) => answer(200, path === '/api/person/get' ? { id: 5, name: 'Ada' } : [{ id: 12, name: 'Team Turing' }]));
+  assert.deepEqual(await api.me(), { id: 5, name: 'Ada' });
+  assert.deepEqual(await api.groupsOf(5), [{ id: 12, name: 'Team Turing' }]);
+  assert.deepEqual(calls.map((c) => `${c.method} ${c.path}`), ['GET /api/person/get', 'GET /api/groups/person/5']);
+  assert.throws(() => api.groupsOf('5/../x'), TypeError);
+});
