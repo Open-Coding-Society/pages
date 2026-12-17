@@ -100,10 +100,14 @@
   }
 }
 
-.ocs__pad-key--right {
+// The right answer keeps its tone over a pick, a key that does nothing right now and, coming after it,
+// a locked pad's step back (0,3,0 against their 0,2,0 and 0,3,0). A picked right key keeps its
+// letter's box, so a student still sees it was their pick.
+.ocs__pad .ocs__pad-key.ocs__pad-key--right {
   $tone: map-get($status-tones, go);
   border-color: $tone;
   background-color: color-mix(in srgb, $tone 14%, var(--panel));
+  color: var(--pref-text-color);
   outline: 0.12em solid $tone;
   outline-offset: 0.12em;
   opacity: 1;

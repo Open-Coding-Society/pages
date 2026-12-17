@@ -1322,7 +1322,8 @@ See [`elements/listings`](elements/listings).
 - `ocs__pad--locked`: answers are in; keys that weren't picked step back.
 - `aria-disabled="true"` on a key: it does nothing right now (it keeps focus and says why), so it
   steps back like a locked pad's other keys and never gives.
-- `ocs__pad-key--right`: the right answer, ringed and tinted in the go tone.
+- `ocs__pad-key--right`: the right answer, ringed and tinted in the go tone, over a pick, a locked
+  pad and `aria-disabled`; a picked right key keeps its letter's box, so it still reads as the pick.
 - `ocs__pad--show`: the room screen's pad, read-only, with keys at `lead` size.
 
 See [`elements/pads`](elements/pads).
