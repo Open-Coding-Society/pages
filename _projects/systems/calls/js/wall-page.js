@@ -217,7 +217,7 @@ export class WallPage {
     this.note = CallDom.el('p', 'ocs__text', { text: CallModel.format(this.words.pick ?? '', { max: this.max }), attrs: { role: 'status' } });
     const watch = CallDom.button(this.words.watch, 'ocs__btn small accent fill', { attrs: { 'data-wall': 'watch' } });
     watch.addEventListener('click', () => this.watch());
-    this.panes = CallDom.el('div', 'ocs__panes');
+    this.panes = CallDom.el('div', '');
     this.root.replaceChildren(this.note, this.board({ pick: true }), CallDom.links(watch), this.panes);
   }
 
@@ -247,11 +247,12 @@ export class WallPage {
     this.clearTiles();
     const ServerConnection = await this.loadGalene(this.baseurl);
     (Array.isArray(tiles) ? tiles : []).forEach((tile) => this.addTile(tile, ServerConnection));
-    this.panes.className = `ocs__panes${this.tiles.size > 1 ? ` ocs__panes--${this.tiles.size > 2 ? 4 : 2}` : ''}`;
+    // The call page's gallery grid (the panes grid fills a TV's fixed height; a page has none): two a row up to four, then three.
+    this.panes.className = `ocs__grid ${this.tiles.size > 4 ? 'ocs__grid--standard' : 'ocs__grid--col2'}`;
   }
 
   addTile(tile, ServerConnection) {
-    const figure = CallDom.el('figure', 'ocs__pane');
+    const figure = CallDom.el('figure', 'ocs__pane ocs__pane--tile');
     const video = CallDom.el('video', 'ocs__pane-media');
     video.muted = true;
     video.autoplay = true;

@@ -174,3 +174,22 @@ test('a tile with nothing to say has no pill in its label, and gets one back whe
   await settle();
   assert.equal(label.querySelector('.ocs__status-pill').textContent, 'Weak connection');
 });
+
+// The wall sits in a page's flow, not a TV's fixed height: its tiles keep a camera's shape
+// (ocs__pane--tile) in the call page's gallery grid, two a row up to four, three a row past that.
+test('tiles keep a camera’s shape in the gallery grid: two a row up to four, then three', async () => {
+  const five = Array.from({ length: 5 }, (_, index) => ({ id: 50 + index, title: `Team ${index + 1}`, contextType: 'GROUP', count: 2 }));
+  const two = await open({ max: 6, live: five });
+  two.root.querySelectorAll('[data-wall="add"]')[0].click();
+  two.root.querySelectorAll('[data-wall="add"]')[1].click();
+  two.root.querySelector('[data-wall="watch"]').click();
+  await settle();
+  const grid = two.root.querySelector('figure.ocs__pane').parentNode;
+  assert.equal(grid.className, 'ocs__grid ocs__grid--col2');
+  assert.ok(two.root.querySelector('figure.ocs__pane').classList.contains('ocs__pane--tile'));
+  const all = await open({ max: 6, live: five });
+  all.root.querySelectorAll('[data-wall="add"]').forEach((button) => button.click());
+  all.root.querySelector('[data-wall="watch"]').click();
+  await settle();
+  assert.equal(all.root.querySelector('figure.ocs__pane').parentNode.className, 'ocs__grid ocs__grid--standard');
+});
