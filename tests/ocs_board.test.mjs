@@ -72,7 +72,7 @@ test('changed cells rise on pages and flap on a TV, staggered, through the share
   assert.match(rules, /\.ocs__board \[data-changed\]\s*\{\s*@include motion-change;/);
   const change = block(OcsGrammar.rules(OcsGrammar.read('_sass/open-coding/mixins/_motion.scss')), /@mixin motion-change\b/);
   assert.match(change, /animation: ocs-rise-in \$transition-base \$ease-out backwards;/, 'pages: rises (--ocs-rise is 0 under reduced motion)');
-  assert.match(change, /@include motion-stagger\(\$motion-stagger, \$max, animation-delay\)/);
+  assert.match(change, /@include motion-stagger\(\$motion-stagger, \$max, animation-delay, var\(--ocs-delay, 0ms\)\)/);
   assert.match(change, /\.ocs__screen &\s*\{\s*@media \(prefers-reduced-motion: no-preference\)\s*\{[\s\S]*animation: ocs-flap-in \$motion-flap \$ease-out backwards;\s*animation: ocs-flap-in \$motion-flap \$ease-snap backwards;/,
     'a TV flaps (a lite TV too: MOTION 9.4 keeps single flips), unless asked for less motion');
   assert.doesNotMatch(change, /motion-full/);

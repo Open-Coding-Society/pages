@@ -52,6 +52,20 @@
   font-size: 0.875rem;
 }
 
+// A section title that is the page's own title, such as a call's room or Calls: the name as people
+// typed it, in sentence case at the largest page size, not a kicker. The second selector ties
+// with `.ocs__container > h2.ocs__section-title` and comes after it, so a title that is the
+// container's first child (a page's first HTML) is the same size once the page is built.
+.ocs__section-title--page,
+.ocs__container > h2.ocs__section-title--page {
+  font-size: $text-xxl;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-transform: none;
+  text-wrap: balance;
+}
+
 .ocs__badge {
   display: inline-block;
   margin-bottom: 1rem;
@@ -415,6 +429,23 @@ button.ocs__hub-card {
 }
 
 .ocs__hub-card p { margin: 0; color: var(--text-muted); }
+
+// A hub card for something that can't be opened here: aria-disabled="true" and no href. Its edge
+// dashes, its title goes quiet and it doesn't lift; its <p> says why.
+.ocs__hub-card[aria-disabled="true"] {
+  border-style: dashed;
+  cursor: default;
+}
+
+.ocs__hub-card[aria-disabled="true"]:hover {
+  border-color: $panel-border;
+  background: $panel-bg;
+  transform: none;
+}
+
+.ocs__hub-card[aria-disabled="true"] > .ocs__hub-card-title {
+  color: var(--text-muted);
+}
 
 .ocs__phase-crumb {
   display: inline-block;

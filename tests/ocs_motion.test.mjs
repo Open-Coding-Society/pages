@@ -368,3 +368,67 @@ test('the README documents every hook, keyframe, mixin and view-transition type'
   assert.match(readme, /reduced motion/i);
   assert.match(readme, /lite/);
 });
+
+test('entries that land together come in the order the kit numbers them, and one alone lands at once', (t) => {
+  // A sibling stagger lost to the landing shorthand in browsers with sibling-index() (it resets the
+  // delay) and, in the rest, held a live entry back by its place in a long timeline. The kit numbers
+  // what lands together with --ocs-stagger-index instead (records-in-chat's minutes sections).
+  const land = block(mixins, /@mixin motion-land\b/);
+  assert.match(land, /&\[data-fresh="landing"\]\s*\{\s*animation: ocs-land \$duration \$ease-out backwards;\s*animation-delay: calc\(var\(--ocs-stagger-index, 0\) \* #\{\$motion-stagger\}\);/,
+    'the delay comes after the shorthand that would reset it');
+  const trees = rules(read('_sass/open-coding/elements/trees/_main.scss'));
+  assert.doesNotMatch(block(trees, /> \.ocs__tree-item\s*\{/), /motion-stagger/, 'no sibling stagger on timeline entries');
+  assert.match(OcsGrammar.section('Trees'), /--ocs-stagger-index/);
+  assert.match(readme, /--ocs-stagger-index/);
+  const css = OcsGrammar.compile();
+  if (!css) return t.skip('Ruby Sass 3.7.4 is not installed here (bundle install brings it)');
+  const entry = OcsGrammar.cssRules(css).filter(({ selector }) => selector.includes('.ocs__tree--timeline > .ocs__tree-item'));
+  const landing = entry.find(({ selector, at }) => !at && selector === '.ocs__tree--timeline > .ocs__tree-item[data-fresh="landing"]');
+  assert.ok(landing, 'a landing rule for timeline entries');
+  assert.match(landing.body, /animation: ocs-land 0\.32s [^;]+ backwards;\s*animation-delay: calc\(var\(--ocs-stagger-index, 0\) \* 40ms\);/);
+  assert.equal(entry.filter(({ selector }) => /:nth-child/.test(selector)).length, 0, 'no position-based delay');
+  return undefined;
+});
+
+test('a changed value can wait for --ocs-delay before its own steps, on a page and on a TV', (t) => {
+  const stagger = block(mixins, /@mixin motion-stagger\b/);
+  assert.match(stagger, /\$offset: null/);
+  assert.match(stagger, /calc\(#\{\$offset\} \+ \(min\(sibling-index\(\), #\{\$max\}\) - 1\) \* #\{\$step\}\)/);
+  const change = block(mixins, /@mixin motion-change\b/);
+  assert.equal((change.match(/@include motion-stagger\([^)]*var\(--ocs-delay, 0ms\)\)/g) || []).length, 2, 'the rise and the flap both wait');
+  assert.match(mixinsReadme, /### `@mixin motion-stagger\(\$step, \$max, \$property, \$offset\)`/);
+  assert.match(readme, /`--ocs-delay`/);
+  const css = OcsGrammar.compile();
+  if (!css) return t.skip('Ruby Sass 3.7.4 is not installed here (bundle install brings it)');
+  const cell = OcsGrammar.cssRules(css).filter(({ selector }) => selector.startsWith('.ocs__flap-cell[data-changed]'));
+  assert.ok(cell.some(({ at, body }) => /sibling-index\(\)\)/.test(at) && /animation-delay: calc\(var\(--ocs-delay, 0ms\) \+ \(min\(sibling-index\(\), 12\) - 1\) \* 40ms\);/.test(body)));
+  // Without sibling-index(), the first cell waits too, and each later one adds its step.
+  const fallback = cell.filter(({ at }) => /not \(order: sibling-index\(\)\)/.test(at));
+  assert.ok(fallback.some(({ selector, body }) => selector === '.ocs__flap-cell[data-changed]' && /animation-delay: var\(--ocs-delay, 0ms\);/.test(body)));
+  assert.ok(fallback.some(({ selector, body }) => selector === '.ocs__flap-cell[data-changed]:nth-child(2)' && /animation-delay: calc\(var\(--ocs-delay, 0ms\) \+ 40ms\);/.test(body)));
+  // Values with no delay set start as they did.
+  assert.match(css, /\.ocs__board \[data-changed\]:nth-child\(2\)\s*\{\s*animation-delay: calc\(var\(--ocs-delay, 0ms\) \+ 40ms\);/);
+  return undefined;
+});
+
+test('a fresh timeline entry grows its accent edge as it lands, keeps it with the tint, and stills it when asked', (t) => {
+  const trees = rules(read('_sass/open-coding/elements/trees/_main.scss'));
+  OcsGrammar.assertThemeColoursOnly(trees, 'elements/trees');
+  OcsGrammar.assertTransitionsListed(trees, 'elements/trees');
+  const edge = block(trees, /> \.ocs__tree-item::before\s*\{/);
+  assert.match(edge, /width: 0\.25em;/);
+  assert.match(edge, /background-color: var\(--pref-accent-color\);/);
+  assert.match(edge, /opacity: 0;/);
+  assert.match(edge, /transform-origin: 50% 0;/);
+  assert.match(edge, /transition: opacity \$motion-fresh ease;/, 'it settles with the tint');
+  assert.match(block(trees, /> \.ocs__tree-item\[data-fresh\]::before\s*\{/), /opacity: 1;\s*transition: none;/,
+    'the edge is there at once: only its fade back is slow');
+  assert.match(block(trees, /> \.ocs__tree-item\[data-fresh="landing"\]::before\s*\{/),
+    /animation: ocs-edge-grow \$transition-base \$ease-out backwards;\s*animation-delay: calc\(var\(--ocs-stagger-index, 0\) \* #\{\$motion-stagger\}\);/);
+  assert.match(trees, /@include motion-reduce\s*\{[\s\S]*\.ocs__tree--timeline > \.ocs__tree-item\[data-fresh="landing"\]::before\s*\{\s*animation: none;/);
+  assert.match(OcsGrammar.section('Trees'), /edge grows/);
+  const css = OcsGrammar.compile();
+  if (!css) return t.skip('Ruby Sass 3.7.4 is not installed here (bundle install brings it)');
+  assert.ok(css.includes('.ocs__tree--timeline > .ocs__tree-item[data-fresh="landing"]::before'));
+  return undefined;
+});
