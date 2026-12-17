@@ -21,21 +21,21 @@ test('a note needs a kind it writes and some words', () => {
   assert.throws(() => AgendaNotes.body('ask', null), /words/);
 });
 
-test('minutes are one text line per section, and read back the same', () => {
+test('minutes are one line per section, written as HTML like any message, and read back as the same text', () => {
   const lines = [
     { label: 'Wins', text: 'Login works' },
     { label: 'Blockers', text: 'The socket drops\nafter a minute' },
-    { label: 'Next: steps', text: 'Ship <b>it</b>' },
+    { label: 'Next: steps', text: 'Ship <b>it</b> & tell Bo' },
     { label: '', text: 'Thanks, everyone' },
   ];
   const body = AgendaNotes.minutes(lines);
-  assert.equal(body, '[[minutes]]\nWins: Login works\nBlockers: The socket drops after a minute\nNext steps: Ship <b>it</b>\nThanks, everyone');
+  assert.equal(body, '[[minutes]]\nWins: Login works\nBlockers: The socket drops after a minute\nNext steps: Ship &lt;b&gt;it&lt;/b&gt; &amp; tell Bo\nThanks, everyone');
   const record = RecordMarkers.parse(body);
   assert.equal(record.kind, 'minutes');
   assert.deepEqual(RecordMarkers.minutesLines(record.body), [
     { label: 'Wins', text: 'Login works' },
     { label: 'Blockers', text: 'The socket drops after a minute' },
-    { label: 'Next steps', text: 'Ship <b>it</b>' },
+    { label: 'Next steps', text: 'Ship <b>it</b> & tell Bo' },
     { label: '', text: 'Thanks, everyone' },
   ]);
   assert.throws(() => AgendaNotes.minutes([]), /line/);

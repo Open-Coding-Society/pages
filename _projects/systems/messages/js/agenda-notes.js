@@ -12,6 +12,9 @@ const NOTE_KINDS = new Set(['agenda', 'ask']);
 const MESSAGE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 const oneLine = text => String(text ?? '').replace(/\s+/g, ' ').trim();
+// A message's body is HTML, so minutes written from plain text escape it (RecordMarkers decodes).
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+const escapeHtml = text => text.replace(/[&<>"]/g, character => ESCAPES[character]);
 
 /**
  * Writes a team's notes, used like Java's Math: AgendaNotes.body('ask', html).
@@ -32,7 +35,8 @@ export class AgendaNotes {
 
   /**
    * Minutes: one "Label: text" line per section (a line with no label is plain words). A label
-   * loses any colon and every line its line breaks, so each section stays one line.
+   * loses any colon and every line its line breaks, so each section stays one line. Both are
+   * plain text (a form's values) and go into the body escaped.
    * @param {Array<{label?: string, text: string}>} lines
    * @returns {string} the message's body
    */
@@ -40,7 +44,7 @@ export class AgendaNotes {
     const written = (Array.isArray(lines) ? lines : [])
       .map(line => ({ label: oneLine(line?.label).replace(/:/g, ''), text: oneLine(line?.text) }))
       .filter(line => line.text)
-      .map(line => (line.label ? `${line.label}: ${line.text}` : line.text));
+      .map(line => escapeHtml(line.label ? `${line.label}: ${line.text}` : line.text));
     if (!written.length) throw new TypeError('AgendaNotes.minutes: minutes need at least one line with words');
     return ['[[minutes]]', ...written].join('\n');
   }
