@@ -6,13 +6,14 @@ require "tmpdir"
 require "fileutils"
 
 # The calls data sheet (/calls/privacy/) from its source, rendered by Jekyll's Liquid in strict mode for
-# each way _config.yml can set it. Its script loads only when the site runs Spring and calls.enabled is
-# true; otherwise the page says the sheet comes from the calls server and loads nothing, so a Flask-only
-# site sends no Spring request from it.
+# each way _config.yml can set it, and the Calls home card that leads to it. Its script loads only when
+# the site runs Spring and calls.enabled is true; otherwise the page says the sheet comes from the calls
+# server and loads nothing, so a Flask-only site sends no Spring request from it.
 class PrivacyPageTest < Minitest::Test
   PROJECT = File.expand_path("..", __dir__)
   PAGE = File.join(PROJECT, "pages/privacy.md")
   WORDS = SafeYAML.load_file(File.join(PROJECT, "data/privacy.yml"))
+  CARD = SafeYAML.load_file(File.join(PROJECT, "data/calls_home/privacy.yml"))
   ON = [{ "calls" => { "enabled" => true } }, { "calls" => { "enabled" => true }, "spring" => true }].freeze
   OFF = [{}, { "calls" => { "enabled" => false } }, { "calls" => { "enabled" => "true" } },
          { "calls" => { "enabled" => true }, "spring" => false }, { "spring" => false }].freeze
@@ -98,5 +99,17 @@ class PrivacyPageTest < Minitest::Test
   def test_the_words_other_pages_link_here_with
     assert_kind_of String, WORDS["link"]
     refute_empty WORDS["link"].strip
+  end
+
+  def test_calls_home_and_the_staff_sidebar_lead_to_the_page
+    assert_equal "privacy", CARD["id"]
+    assert_equal "/calls/privacy/", CARD["url"]
+    assert_equal "everyone", CARD["audience"]
+    assert_equal "any", CARD["media"]
+    assert_equal true, CARD["tool"]
+    assert_nil CARD["setting"], "the sheet is there whenever calls are"
+    load File.join(PROJECT, "plugins/calls_sidebar.rb") unless defined?(CallsSidebar)
+    items = CallsSidebar.items("calls" => { "calls_home" => { "privacy" => CARD } })
+    assert_equal [{ "id" => "calls-privacy", "title" => "Privacy", "url" => "/calls/privacy/", "icon" => CallsSidebar::ICON }], items
   end
 end

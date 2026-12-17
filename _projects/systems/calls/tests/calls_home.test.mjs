@@ -139,7 +139,9 @@ test('Start a call: a class opens its course room, a team its group room; chat-o
 });
 
 test('with no tools but Calls home itself, the Tools band is left out', async () => {
-  const env = await open();
+  const registry = readRegistry();
+  registry.calls_home = registry.calls_home.filter((item) => item.id !== 'privacy');
+  const env = await open({ registry });
   assert.equal(band(env.root, 'tools'), null);
 });
 
@@ -188,7 +190,7 @@ test('Tools: cards for your role and settings, Galène-only ones shown off under
   );
   const student = await open({ registry });
   const tools = band(student.root, 'tools');
-  assert.deepEqual(tools.querySelectorAll('.ocs__hub-card-title').map((title) => title.textContent), ['Broadcast', 'Tool lineup'], 'in registry order');
+  assert.deepEqual(tools.querySelectorAll('.ocs__hub-card-title').map((title) => title.textContent), ['Broadcast', 'Tool lineup', 'Privacy'], 'in registry order, the data sheet for everyone');
   const broadcast = tools.querySelectorAll('.ocs__hub-card')[0];
   assert.equal(broadcast.getAttribute('aria-disabled'), 'true');
   assert.equal(broadcast.getAttribute('href'), null);

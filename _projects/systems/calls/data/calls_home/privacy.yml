@@ -1,0 +1,11 @@
+# The calls data sheet (pages/privacy.md): what calls keep, where, for how long and who can see it, for
+# anyone, signed in or not. Listed in the staff sidebar.
+id: privacy
+order: 90
+audience: everyone
+url: /calls/privacy/
+media: any
+tool: true
+text:
+  title: Privacy
+  body: What calls keep, where, for how long and who can see it, on one page you can print.
