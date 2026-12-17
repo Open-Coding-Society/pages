@@ -102,7 +102,13 @@ test('every team, blocked first, then stuck, then no light, then on track, each 
     'ocs__signal ocs__signal--stop', 'ocs__signal ocs__signal--soon', 'ocs__signal ocs__signal--off', 'ocs__signal ocs__signal--go',
   ]);
   const comm = card(root, 'OCS Comm and Cap');
-  assert.equal(shown(comm.querySelector('.ocs__signal')), 'OCS Comm and Cap Blocked');
+  // Each card is a title row (the team's name, then its signal: a word with its mark) over the details.
+  assert.equal(comm.className, 'ocs__grid-cell');
+  const header = comm.firstChild;
+  assert.equal(header.className, 'ocs__card-header');
+  assert.equal(shown(header.querySelector('strong')), 'OCS Comm and Cap');
+  assert.equal(shown(header.querySelector('.ocs__signal')), 'Blocked');
+  assert.equal(header.nextSibling.className, 'ocs__stack');
   assert.match(shown(comm), /login broken/);
   assert.match(shown(comm), /Set at 10:05 AM by Ana Student\./);
   const room = comm.querySelector('a');
@@ -131,7 +137,7 @@ test('reasons and names are text, never markup', async () => {
   const { root } = await start({ routes: { 'GET /api/andon': { body: answer(sneaky) } } });
   assert.equal(root.querySelector('img'), null);
   assert.equal(root.querySelector('script'), null);
-  assert.equal(cards(root)[0].querySelector('.ocs__signal').querySelector('b').textContent, '<b>Team</b>');
+  assert.equal(cards(root)[0].querySelector('strong').textContent, '<b>Team</b>');
   assert.match(shown(root), /<img src=x onerror="alert\(1\)">/);
   assert.match(shown(root), /by <script>bad\(\)<\/script>\./);
 });
@@ -222,17 +228,26 @@ test('a new red knocks only on a device that turned sounds on, and never for the
   assert.deepEqual(sounds.log, ['knock'], 'the same red knocks once');
 });
 
-test('the knock switch is a pressed button that turns sounds on inside the click', async () => {
+test('the knock is a switch, which turns sounds on inside the press, as autoplay rules require', async () => {
   const sounds = fakeSounds(false);
   const { root } = await start({ sounds });
-  const toggle = root.querySelectorAll('button').find(button => shown(button) === 'Knock when a light turns red');
-  assert.equal(toggle.getAttribute('aria-pressed'), 'false');
-  toggle.click();
+  const label = root.querySelectorAll('label').find(node => shown(node) === 'Knock when a light turns red');
+  assert.equal(label.className, 'ocs__toggle', 'a switch shows whether it is on; a plain button would not');
+  const input = label.querySelector('input');
+  assert.equal(input.className, 'ocs__toggle-input');
+  assert.equal(input.getAttribute('type'), 'checkbox');
+  assert.equal(input.checked, false);
+  input.checked = true;
+  input.dispatchEvent(fakeEvent('change'));
   assert.deepEqual(sounds.log, ['enable']);
-  assert.equal(toggle.getAttribute('aria-pressed'), 'true');
-  toggle.click();
+  input.checked = false;
+  input.dispatchEvent(fakeEvent('change'));
   assert.deepEqual(sounds.log, ['enable', 'disable']);
-  assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+});
+
+test('a device that turned sounds on before finds the switch on', async () => {
+  const { root } = await start({ sounds: fakeSounds(true) });
+  assert.equal(root.querySelector('input').checked, true);
 });
 
 test('with sounds already on, the first press anywhere on the page wakes the audio, as browsers require', async () => {

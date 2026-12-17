@@ -193,12 +193,15 @@ export class PulseWall {
     parts.summary = make('p', 'ocs__text');
     parts.summary.dataset.pulseSummary = '';
     parts.summary.setAttribute('role', 'status');
+    // The knock is a setting that stays on, so it is a switch, which shows whether it is on.
     parts.controls = make('div', 'ocs__links');
-    parts.knock = make('button', 'ocs__btn small ocs__btn--press', words.knock ?? '');
-    parts.knock.setAttribute('type', 'button');
-    parts.knock.setAttribute('aria-pressed', String(Boolean(this.#sounds()?.enabled)));
-    parts.knock.addEventListener('click', () => this.#toggleKnock());
-    parts.controls.appendChild(parts.knock);
+    const knock = make('label', 'ocs__toggle');
+    parts.knock = make('input', 'ocs__toggle-input');
+    parts.knock.setAttribute('type', 'checkbox');
+    parts.knock.checked = Boolean(this.#sounds()?.enabled);
+    parts.knock.addEventListener('change', () => this.#toggleKnock());
+    knock.append(parts.knock, make('span', 'ocs__toggle-track'), make('span', 'ocs__toggle-label', words.knock ?? ''));
+    parts.controls.appendChild(knock);
     parts.empty = make('p', 'ocs__text');
     parts.grid = make('div', 'ocs__grid ocs__grid--card');
     parts.grid.setAttribute('role', 'list');
@@ -211,10 +214,10 @@ export class PulseWall {
   #toggleKnock() {
     const sounds = this.#sounds();
     if (!sounds) return;
-    if (sounds.enabled) sounds.disable();
-    else sounds.enable(); // inside the click, as autoplay rules require
+    if (this.#parts.knock.checked) sounds.enable(); // inside the press, as autoplay rules require
+    else sounds.disable();
     this.#document.removeEventListener('pointerdown', this.#onFirstPress);
-    this.#parts.knock.setAttribute('aria-pressed', String(Boolean(sounds.enabled)));
+    this.#parts.knock.checked = Boolean(sounds.enabled);
   }
 
   // Before the first read: a flat card with no light for each team with a page (UI-DIRECTION 6.12),
@@ -229,11 +232,11 @@ export class PulseWall {
     parts.empty.hidden = true;
     const names = [...this.#pages.keys()].sort((a, b) => a.localeCompare(b));
     parts.grid.replaceChildren(...names.map(name => {
-      const cell = make('div', 'ocs__grid-cell ocs__stack');
+      const cell = make('div', 'ocs__grid-cell');
       cell.setAttribute('role', 'listitem');
       cell.dataset.team = name;
       cell.dataset.loading = '';
-      cell.appendChild(this.#signal(name, null));
+      cell.appendChild(this.#header(name, null));
       return cell;
     }));
   }
@@ -274,17 +277,19 @@ export class PulseWall {
     return ['stop', 'soon', 'go', 'off'].filter(key => counts[key]).map(key => fill(words[`count_${key}`], { count: counts[key] })).join(' · ');
   }
 
-  #signal(name, color) {
-    const signal = make('p', PulseLights.className(color));
-    signal.append(make('b', '', name), ' ', PulseLights.word(color, this.#lights));
-    return signal;
+  // A card's title row: the team's name, then its signal (a word with its mark), wrapping under the
+  // name on a narrow card.
+  #header(name, color) {
+    const header = make('div', 'ocs__card-header');
+    header.append(make('strong', '', name), ' ', make('p', PulseLights.className(color), PulseLights.word(color, this.#lights)));
+    return header;
   }
 
   // A team's card keeps its element between reads; its contents are drawn again from the light.
   #drawCard(team) {
     let entry = this.#cards.get(team.groupId);
     if (!entry) {
-      const cell = make('div', 'ocs__grid-cell ocs__stack');
+      const cell = make('div', 'ocs__grid-cell');
       cell.setAttribute('role', 'listitem');
       cell.dataset.team = team.team;
       entry = { cell, key: null, note: '' };
@@ -305,7 +310,7 @@ export class PulseWall {
       const at = new Date(value);
       return Number.isNaN(at.getTime()) ? '' : TeamDates.time(at, { locale, timeZone });
     };
-    const nodes = [this.#signal(team.team, team.color ?? null)];
+    const nodes = [];
     if (team.color && typeof team.reason === 'string' && team.reason) nodes.push(make('p', 'ocs__text', team.reason));
     if (team.color && team.setAt) {
       const line = typeof team.setBy === 'string' && team.setBy
@@ -338,7 +343,9 @@ export class PulseWall {
       links.appendChild(button);
     }
     if (links.children.length) nodes.push(links);
-    return nodes;
+    const details = make('div', 'ocs__stack');
+    details.append(...nodes);
+    return [this.#header(team.team, team.color ?? null), details];
   }
 
   async #acknowledge(groupId, button) {
