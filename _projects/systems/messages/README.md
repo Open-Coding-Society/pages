@@ -293,11 +293,13 @@ which Spring doesn't write yet.
   of the two comes first.
 - **Landing** (MOTION 5.9). History is still. A call line, or a minutes message's sections, that
   arrives on the socket while the log is at its foot gets `data-fresh="landing"`, and in the same
-  frame its figures get `data-changed`, so they turn over as the wipe passes. Marking them later
-  would show them in the wipe first, then blank them for the flap: the grammar's flap can't yet
-  start a beat late. At 600 ms both attributes go, so the grammar's tint settles over 1.2 s;
-  sections that land together settle 40 ms later for each section after the first (at most
-  eleven). With reduced motion (`prefers-reduced-motion: reduce`) the line just appears with the
+  frame its figures get `data-changed` with `--ocs-delay: 120ms` on their flap, so the grammar
+  holds them hidden and they turn over 120 ms into the wipe. Marking them 120 ms later instead
+  would show them in the wipe first, then blank them for the flap. Sections that land together
+  take `--ocs-stagger-index` 0, 1, 2… and land 40 ms apart; a single line has none, so it lands at
+  once wherever it sits. At 600 ms the attributes and properties go, so the grammar's tint
+  settles over 1.2 s; sections that land together settle 40 ms later for each section after the
+  first (at most eleven). With reduced motion (`prefers-reduced-motion: reduce`) the line just appears with the
   grammar's fade, and its figures aren't marked. One that arrives while you read further up keeps
   a bare `data-fresh` tint until half of it has been in view for a second. A search or link that
   jumps to a call line tints it for two seconds. The grammar does the moving; the log only sets

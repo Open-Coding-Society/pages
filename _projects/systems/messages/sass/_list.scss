@@ -136,6 +136,19 @@
   @include dm-quiet-button;
 }
 
+// The same buttons and rows written as links (Calls in the sidebar, a group's Call and Team
+// room) keep the ink of the buttons beside them. !important, and a class more than the theme's
+// `a:visited` and `a:hover` (0,2,1), because a user theme turns every link the accent with
+// !important; here that would mark one button of a row as if it were selected.
+.dm a.dm__action,
+.dm a.dm__nav-item {
+  &,
+  &:visited,
+  &:hover {
+    color: var(--dm-ink) !important;
+  }
+}
+
 // The full-width variant, used for "Form groups for a class" at the foot of the Find
 // or make dialog.
 .dm .dm__action--block {

@@ -204,11 +204,17 @@ test('a line that arrives live at the bottom lands: it wipes in with its figures
   assert.equal(line.dataset.fresh, 'landing');
   // In the same turn: a cell marked later would show in the wipe first, then blank and rise again.
   assert.equal(line.querySelectorAll('.ocs__flap-cell[data-changed]').length, 5);
+  // The grammar holds the marked cells back 120ms (MOTION 5.9's beat), so they turn as the wipe passes.
+  const flaps = line.querySelectorAll('.ocs__flap');
+  assert.equal(flaps.length, 2);
+  assert.deepEqual(flaps.map(flap => flap.style.getPropertyValue('--ocs-delay')), ['120ms', '120ms']);
+  assert.equal(line.style.getPropertyValue('--ocs-stagger-index'), '', 'one line alone has no place to wait for');
   t.mock.timers.tick(RecordNotes.SETTLE_AT_MS - 1);
   assert.equal(line.dataset.fresh, 'landing');
   t.mock.timers.tick(1);
   assert.equal(line.hasAttribute('data-fresh'), false);
   assert.equal(line.querySelector('[data-changed]'), null);
+  assert.deepEqual(flaps.map(flap => flap.style.getPropertyValue('--ocs-delay')), ['', '']);
 });
 
 test('a later entry in a timeline lands at once too: one live entry has no stagger to wait for', t => {
@@ -237,6 +243,7 @@ test('with reduced motion a line that arrives live just appears: its figures sta
   assert.ok(queries.includes('(prefers-reduced-motion: reduce)'));
   assert.equal(line.dataset.fresh, 'landing', 'the grammar fades it in and tints it');
   assert.equal(line.querySelector('[data-changed]'), null);
+  assert.equal(line.querySelector('.ocs__flap').style.getPropertyValue('--ocs-delay'), '', 'nothing waits to move');
   t.mock.timers.tick(RecordNotes.SETTLE_AT_MS);
   assert.equal(line.hasAttribute('data-fresh'), false);
 });
@@ -286,8 +293,25 @@ test('minutes that arrive live land section by section', t => {
   log.append(message('m1', '[[minutes]]\nWins: Login works\nBlockers: Socket drops'), false, { live: true });
   const sections = rowOf(element, 'm1').querySelectorAll('li.ocs__tree-item');
   assert.deepEqual(sections.map(section => section.dataset.fresh), ['landing', 'landing']);
-  t.mock.timers.tick(RecordNotes.SETTLE_AT_MS + RecordNotes.STAGGER_MS);
+  // The grammar staggers by the number the log gives each section, never by its place in a list.
+  assert.deepEqual(sections.map(section => section.style.getPropertyValue('--ocs-stagger-index')), ['0', '1']);
+  t.mock.timers.tick(RecordNotes.SETTLE_AT_MS + RecordNotes.STAGGER_MS - 1);
+  assert.equal(sections[1].dataset.fresh, 'landing', 'the settle waits for the last section');
+  t.mock.timers.tick(1);
   assert.equal(rowOf(element, 'm1').querySelector('[data-fresh]'), null);
+  assert.deepEqual(sections.map(section => section.style.getPropertyValue('--ocs-stagger-index')), ['', '']);
+});
+
+test('minutes with more sections than the stagger has steps share the last step', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { element, log } = makeLog();
+  const lines = Array.from({ length: RecordNotes.STAGGER_STEPS + 3 }, (_, index) => `Note ${index + 1}: item`);
+  log.append(message('m1', `[[minutes]]\n${lines.join('\n')}`), false, { live: true });
+  const sections = rowOf(element, 'm1').querySelectorAll('li.ocs__tree-item');
+  assert.equal(sections.length, lines.length);
+  const numbers = sections.map(section => Number(section.style.getPropertyValue('--ocs-stagger-index')));
+  assert.deepEqual(numbers.slice(0, RecordNotes.STAGGER_STEPS + 1), Array.from({ length: RecordNotes.STAGGER_STEPS + 1 }, (_, index) => index));
+  assert.ok(numbers.slice(RecordNotes.STAGGER_STEPS).every(number => number === RecordNotes.STAGGER_STEPS));
 });
 
 test('clearing the log stops what a landing line had waiting', t => {

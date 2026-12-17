@@ -249,6 +249,22 @@ function serialize(node) {
   return `<${tag}${attributes}>${node.childNodes.map(serialize).join('')}</${tag}>`;
 }
 
+// An element's inline style: plain properties, plus the custom properties (--ocs-*) a module sets
+// with setProperty, which a test reads back with getPropertyValue.
+class FakeStyle {
+  #custom = new Map();
+
+  setProperty(name, value) { this.#custom.set(String(name), String(value)); }
+
+  getPropertyValue(name) { return this.#custom.get(String(name)) ?? ''; }
+
+  removeProperty(name) {
+    const value = this.getPropertyValue(name);
+    this.#custom.delete(String(name));
+    return value;
+  }
+}
+
 class FakeElement extends FakeNode {
   constructor(ownerDocument, tagName) {
     super(ownerDocument);
@@ -256,7 +272,7 @@ class FakeElement extends FakeNode {
     this.tagName = tagName.toUpperCase();
     this.nodeName = this.tagName;
     this.attributes = new Map();
-    this.style = {};
+    this.style = new FakeStyle();
     this.scrollTop = 0;
     this.scrollHeight = 0;
     this.clientHeight = 0;

@@ -12,10 +12,10 @@
 // shows nothing at all.
 //
 // History is still. A line that arrives live lands (MOTION 5.9): with the log at its foot it wipes
-// in (data-fresh="landing") as its figures turn over (data-changed), and its tint settles when
-// data-fresh goes; above the foot it only keeps the tint until half of it has been in view for a
-// second. With reduced motion the line just appears and its figures stay still. The grammar draws
-// all of it; this only sets the hooks.
+// in (data-fresh="landing"), its figures turn over a beat later (data-changed, held back by
+// --ocs-delay), and its tint settles when data-fresh goes; above the foot it only keeps the tint
+// until half of it has been in view for a second. With reduced motion the line just appears and
+// its figures stay still. The grammar draws all of it; this only sets the hooks.
 import { RecordMarkers } from './record-markers.js';
 
 const PARAMS = Object.freeze({ GROUP: 'group', DM: 'dm', COURSE: 'course' });
@@ -58,10 +58,13 @@ export class RecordNotes {
     seeAnswer: 'See the answer',
   });
 
-  // MOTION 5.9's settle, and the grammar's stagger ($motion-stagger, 12 entries apart at most).
+  // MOTION 5.9's settle, and the grammar's stagger ($motion-stagger) for entries that land
+  // together, which this numbers with --ocs-stagger-index (the twelfth and later share a step).
   static SETTLE_AT_MS = 600;
   static STAGGER_MS = 40;
   static STAGGER_STEPS = 11;
+  // MOTION 5.9: a call line's figures turn over this long after its wipe starts.
+  static FIGURES_AT_MS = 120;
   // Out of view: the tint stays until half the line has been seen for this long.
   static SEEN_MS = 1000;
   // A line a search or a link jumps to keeps its tint this long, then settles.
@@ -366,23 +369,37 @@ export class RecordNotes {
   }
 
   // A line that arrived live. `fresh` are the entries that land together (a call line, or a minutes
-  // message's sections); the settle waits for the last of them, which the grammar's stagger puts
-  // furthest back. One entry lands at once, wherever it sits in its timeline.
+  // message's sections): they are numbered for the grammar's stagger, and the settle waits for the
+  // last of them. One entry has no number, so it lands at once, wherever it sits in its timeline.
   #land(key, target, fresh, nearBottom) {
     const delay = Math.min(fresh.length - 1, RecordNotes.STAGGER_STEPS) * RecordNotes.STAGGER_MS;
     const cells = () => target.querySelectorAll('.ocs__flap-cell');
+    const flaps = () => target.querySelectorAll('.ocs__flap');
     const settle = () => {
-      fresh.forEach(entry => entry.removeAttribute('data-fresh'));
+      fresh.forEach(entry => {
+        entry.removeAttribute('data-fresh');
+        entry.style.removeProperty('--ocs-stagger-index');
+      });
       cells().forEach(cell => cell.removeAttribute('data-changed'));
+      flaps().forEach(flap => flap.style.removeProperty('--ocs-delay'));
     };
     if (!nearBottom) {
       fresh.forEach(entry => entry.setAttribute('data-fresh', ''));
       this.#watch(key, target, settle);
       return;
     }
+    if (fresh.length > 1) {
+      fresh.forEach((entry, index) => {
+        entry.style.setProperty('--ocs-stagger-index', String(Math.min(index, RecordNotes.STAGGER_STEPS)));
+      });
+    }
     fresh.forEach(entry => entry.setAttribute('data-fresh', 'landing'));
-    // In the same frame as the wipe: a cell marked later would show in the wipe, blank, then rise.
-    if (!RecordNotes.reducesMotion()) cells().forEach(cell => cell.setAttribute('data-changed', ''));
+    if (!RecordNotes.reducesMotion()) {
+      // Marked in the same frame as the wipe and held back by --ocs-delay, hidden until they turn:
+      // a cell marked 120ms later would show in the wipe, blank, then rise.
+      flaps().forEach(flap => flap.style.setProperty('--ocs-delay', `${RecordNotes.FIGURES_AT_MS}ms`));
+      cells().forEach(cell => cell.setAttribute('data-changed', ''));
+    }
     this.#later(key, RecordNotes.SETTLE_AT_MS + delay, settle);
   }
 
