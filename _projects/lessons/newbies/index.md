@@ -1,181 +1,117 @@
 ---
 layout: post
-courses: {'csse': {'week': 2}, 'csp': {'week': 2}, 'csa': {'week': 0}}
+courses: {'csse': {'week': 4}, 'csp': {'week': 2}, 'csa': {'week': 0}}
 canonical_id: sprints-home
-tailwind: True
 title: GitHub Pages (index.md)
-description: An interactive series for learning Frontend programming, GitHub Pages, and Jupyter Notebooks through hands-on editing.  Link and then read for your understanding.
+description: Build a game-focused portfolio home page with GameBuilder levels and a Gamify project.
 permalink: /github/pages/
 author: John Mortensen
 date: 2023-08-23
+microblog: true
+assignment: true
+assignment_submission_type: link
+assignment_creator_uids:
+  - "jm1021"
 ---
 
-## GitHub Pages Task
+## Your Game Portfolio Home
 
-Welcome to your GitHub Pages mini-project journey! This article will guide you through essential skills for starting with web programming with GitHub Pages and updating your home page (index.md).
+Turn your portfolio home into a page for your games. Your root `index.md` will redirect visitors to a game project, where a notebook imports your GameBuilder levels. You can keep the sample's navigation buttons and make them your own; the focus here is building and sharing games.
 
-The articles listed are relevant and will be part of future learnings.  But for now, just focus on adding links to these in your preferred style on your home page.
+## References
 
-The joy is in the task and seeing information come alive.
+- [GameBuilder](https://pages.opencodingsociety.com/gamebuilder/v2/) to create and test levels.
+- [Portfolio root index.md example](https://raw.githubusercontent.com/jm1021/portfolio/refs/heads/main/index.md) to see the redirect.
+- [Gamify project notebook](https://github.com/jm1021/portfolio/blob/main/_projects/games/gamify/index.ipynb) and [project folder](https://github.com/jm1021/portfolio/tree/main/_projects/games/gamify) for the game runner, levels, images, and navigation.
+- [Notebooks & Jokes]({{site.baseurl}}/github/pages/jokes), [Anatomy]({{site.baseurl}}/github/pages/anatomy), [Theme]({{site.baseurl}}/github/pages/theme), [Markdown]({{site.baseurl}}/github/pages/markdown), [Jekyll]({{site.baseurl}}/github/pages/jekyll), [Hacks]({{site.baseurl}}/github/pages/hacks), and [About]({{site.baseurl}}/github/pages/about/) for background when you need it.
 
-<div class="mermaid" style="padding:1rem; border-radius:0.5rem;">
-graph TD
-    A[Notebooks & Jokes] --> B[Anatomy]
-    B --> C[Theme]
-    C --> D[Markdown]
-    D --> E[Jekyll]
-    E --> F[Hacks]
-    F --> G[About]
-    linkStyle default stroke:#1e90ff,stroke-width:3px;
-</div>
+## Build Your Game Home
 
+### 1. Start with Gamify
+
+Your portfolio already has `_projects/games/gamify/`. Copy that entire folder alongside the original and give the copy a new name, such as `_projects/games/my-games/`. Leave the original `gamify` folder unchanged and do the rest of this assignment in your copy.
+
+In the copy, `index.ipynb` defines the game page, `levels/` contains the level code, and `images/` holds project images. Add or remove levels and images as you personalize it, but keep the files needed by the levels you use.
+
+In the first cell of `_projects/games/my-games/index.ipynb`, choose a new `permalink`, such as `/my-games/`, so it does not conflict with the original Gamify page. Register the copy as `games/my-games` in `_projects/.makeprojects`, leaving the original registration in place. Update the copy's level imports and image paths to use the new project name. If copied documentation has its own permalinks, change them to unique paths or remove the copied documents you do not need.
+
+### 2. Redirect the portfolio home
+
+In your portfolio's root `index.md`, follow the [redirect example](https://raw.githubusercontent.com/jm1021/portfolio/refs/heads/main/index.md). Set the destination to the same permalink you chose in the notebook. For example, with `/my-games/`:
+
+{% raw %}
+```html
 ---
-
-## Home Page Edits
-
-Review the following menus, observe all the menu styles.  They all do navigation to other pages in a different way.  Pick one or more styles and update your home page with some updates.
-
-### HTML Orientation 1
-
-<table style="width:100%; text-align:center; border-collapse:collapse;">
-  <tr>
-    <th><a href="{{site.baseurl}}/github/pages/jokes">Notebooks & Jokes</a></th>
-    <th><a href="{{site.baseurl}}/github/pages/anatomy">Anatomy</a></th>
-    <th><a href="{{site.baseurl}}/github/pages/theme">Theme</a></th>
-    <th><a href="{{site.baseurl}}/github/pages/markdown">Markdown</a></th>
-    <th><a href="{{site.baseurl}}/github/pages/jekyll">Jekyll</a></th>
-    <th><a href="{{site.baseurl}}/github/pages/hacks">Hacks</a></th>
-    <th><a href="{{site.baseurl}}/github/pages/about/">About</a></th>
-  </tr>
-  <tr>
-    <td>Fun with JavaScript and Jupyter Notebooks</td>
-    <td>Explore the structure of a GitHub Pages site</td>
-    <td>Learn about theme templates and layout of SASS files for advanced styling</td>
-    <td>Master Markdown for content creation</td>
-    <td>Understand Jekyll static site generation</td>
-    <td>Apply your knowledge with hands-on challenges</td>
-    <td>Personalize your About page with JavaScript and OCS grammar</td>
-  </tr>
-</table>
-
+layout: post
+title: Portfolio Home
+hide: true
 ---
+<script>
+  window.location.replace("{{ site.baseurl }}/my-games/");
+</script>
+```
+{% endraw %}
 
-### HTML Orientation 2
+Keep `site.baseurl` so the redirect works when the portfolio is hosted under a repository path.
 
-<table style="width:100%; text-align:center; border-collapse:collapse;">
-  <tr>
-    <th>Topic</th>
-    <th>Description</th>
-  </tr>
-  <tr>
-    <td><a href="{{site.baseurl}}/github/pages/jokes">Notebooks & Jokes</a></td>
-    <td>Fun with JavaScript and Jupyter Notebooks</td>
-  </tr>
-  <tr>
-    <td><a href="{{site.baseurl}}/github/pages/anatomy">Anatomy</a></td>
-    <td>Explore the structure of a GitHub Pages site</td>
-  </tr>
-  <tr>
-    <td><a href="{{site.baseurl}}/github/pages/theme">Theme</a></td>
-    <td>Learn about theme templates and layout of SASS files for advanced styling</td>
-  </tr>
-  <tr>
-    <td><a href="{{site.baseurl}}/github/pages/markdown">Markdown</a></td>
-    <td>Master Markdown for content creation</td>
-  </tr>
-  <tr>
-    <td><a href="{{site.baseurl}}/github/pages/jekyll">Jekyll</a></td>
-    <td>Understand Jekyll static site generation</td>
-  </tr>
-  <tr>
-    <td><a href="{{site.baseurl}}/github/pages/hacks">Hacks</a></td>
-    <td>Apply your knowledge with hands-on challenges</td>
-  </tr>
-  <tr>
-    <td><a href="{{site.baseurl}}/github/pages/about/">About</a></td>
-    <td>Personalize your About page with JavaScript and OCS grammar</td>
-  </tr>
-</table>
+### 3. Make and save levels
 
----
+In [GameBuilder](https://pages.opencodingsociety.com/gamebuilder/v2/), try four levels: one each of **RPG, Racing, Platform, and Clicker**. Configure each type, use **Push** to generate code, and run it to test. Use **Export Code** to download each level's JavaScript, and save it under your copied project's `levels/` directory with a distinct filename. Export Workspace JSON as a backup if you want to continue editing its settings later.
 
-### Markdown Orientation 1
+GameBuilder exports code for a standalone runner. To import the generated level as a module like Gamify's levels, keep its imports and class, and add a default export using the generated class name. For example, if the class is `GameLevelForest`, add `export default GameLevelForest;` at the end of that file. Keep class names and filenames distinct. In the exported level, change engine imports beginning `/assets/` to `@assets/` so they respect the site's base path. Check that the generated image paths are available on your own site; copy any needed assets into your project and update their paths.
 
-- **Start at the top** and follow the arrows to progress through each topic.
+### 4. Connect your levels
 
-- [Jupyter Notebooks & Jokes]({{site.baseurl}}/github/pages/jokes)
-  - Learn JavaScript in Jupyter Notebooks with a fun twist—random programming and accounting jokes!
-- [GH Pages Anatomy]({{site.baseurl}}/github/pages/anatomy)
-  - Explore the structure of a GitHub Pages site
-- [Theme]({{site.baseurl}}/github/pages/theme)
-  - Learn about theme templates and layout of SASS files for advanced styling
-- [Markdown]({{site.baseurl}}/github/pages/markdown)
-  - Master Markdown for content creation
-- [Jekyll]({{site.baseurl}}/github/pages/jekyll)
-  - Understand Jekyll static site generation
-- [About]({{site.baseurl}}/github/pages/about/)
-  - Personalize your About page with JavaScript and OCS grammar
+In the `GAME_RUNNER` cell of your copied project's `index.ipynb`, follow the sample's imports and `gameLevelClasses` array. Import each saved level from its published project path and add its class to the array. For example, for a project copied to `my-games`:
 
----
+```javascript
+import GameControl from '@assets/js/GameEnginev1.1/essentials/GameControl.js';
+import GameLevelForest from '@assets/js/projects/my-games/levels/GameLevelForest.js';
 
-### Markdown Orientation 2
+export const gameLevelClasses = [GameLevelForest];
+export { GameControl };
+```
 
-- [Jupyter Notebooks & Jokes]({{site.baseurl}}/github/pages/jokes): Fun with JavaScript and Jupyter Notebooks
-- [Anatomy]({{site.baseurl}}/github/pages/anatomy): Explore the structure of a GitHub Pages site
-- [Theme]({{site.baseurl}}/github/pages/theme): Learn about theme templates and layout of SASS files for advanced styling
-- [Markdown]({{site.baseurl}}/github/pages/markdown): Master Markdown for content creation
-- [Jekyll]({{site.baseurl}}/github/pages/jekyll): Understand Jekyll static site generation
-- [Hacks]({{site.baseurl}}/github/pages/hacks): Apply your knowledge with hands-on challenges
-- [About]({{site.baseurl}}/github/pages/about/): Personalize your About page with JavaScript and OCS grammar
+Add the other level imports and classes in the same way. If you remove a sample level, also remove its import and array entry. Preserve any sample assets still referenced by your remaining levels. If your copy has a different name, replace `my-games` in the import path with that name.
 
----
+### 5. Test and publish
 
-### [Tailwind](https://tailwindcss.com/plus/ui-blocks/application-ui/page-examples/home-screens)
+Run your portfolio's normal `make` workflow, open the root home page, and confirm it redirects to your game page. Run and play each level, checking that its images load and controls work. Fix any missing imports or asset paths, then commit and publish your changes. Test the published home page too.
 
-<div class="flex flex-wrap gap-6 justify-center my-8">
-  <!-- Notebooks & Jokes Card -->
-  <div class="bg-gray-800 shadow-md rounded-lg p-6 w-72 flex flex-col items-center hover:shadow-xl transition">
-    <a href="{{site.baseurl}}/github/pages/jokes" class="text-xl font-bold text-blue-600 hover:underline mb-2">Notebooks & Jokes</a>
-    <p class="text-gray-700 text-center">Fun with JavaScript and Jupyter Notebooks</p>
-  </div>
-  <!-- Anatomy Card -->
-  <div class="bg-gray-400 shadow-md rounded-lg p-6 w-72 flex flex-col items-center hover:shadow-xl transition">
-    <a href="{{site.baseurl}}/github/pages/anatomy" class="text-xl font-bold text-blue-600 hover:underline mb-2">Anatomy</a>
-    <p class="text-gray-700 text-center">Explore the structure of a GitHub Pages site</p>
-  </div>
-  <!-- Theme Card -->
-  <div class="bg-red-600 shadow-md rounded-lg p-6 w-72 flex flex-col items-center hover:shadow-xl transition">
-    <a href="{{site.baseurl}}/github/pages/theme" class="text-xl font-bold text-blue-600 hover:underline mb-2">Theme</a>
-    <p class="text-gray-700 text-center">Learn about theme templates and layout of SASS files for advanced styling</p>
-  </div>
-  <!-- Markdown Card -->
-  <div class="bg-green-600 shadow-md rounded-lg p-6 w-72 flex flex-col items-center hover:shadow-xl transition">
-    <a href="{{site.baseurl}}/github/pages/markdown" class="text-xl font-bold text-blue-600 hover:underline mb-2">Markdown</a>
-    <p class="text-gray-700 text-center">Master Markdown for content creation</p>
-  </div>
-  <!-- Jekyll Card -->
-  <div class="bg-purple-600 shadow-md rounded-lg p-6 w-72 flex flex-col items-center hover:shadow-xl transition">
-    <a href="{{site.baseurl}}/github/pages/jekyll" class="text-xl font-bold text-blue-600 hover:underline mb-2">Jekyll</a>
-    <p class="text-gray-700 text-center">Understand Jekyll static site generation</p>
-  </div>
-  <!-- Hacks Card -->
-  <div class="bg-pink-600 shadow-md rounded-lg p-6 w-72 flex flex-col items-center hover:shadow-xl transition">
-    <a href="{{site.baseurl}}/github/pages/hacks" class="text-xl font-bold text-blue-600 hover:underline mb-2">Hacks</a>
-    <p class="text-gray-700 text-center">Apply your knowledge with hands-on challenges</p>
-  </div>
-  <!-- About Card -->
-  <div class="bg-gray-400 shadow-md rounded-lg p-6 w-72 flex flex-col items-center hover:shadow-xl transition">
-    <a href="{{site.baseurl}}/github/pages/about/" class="text-xl font-bold text-blue-600 hover:underline mb-2">About</a>
-    <p class="text-gray-700 text-center">Personalize your About page with JavaScript and OCS grammar</p>
-  </div>
-</div>
+## Assignment and Submission
 
----
+Your work should demonstrate a working home-page redirect, a Gamify-style project with imported GameBuilder levels, and an attempt at all four game types. Your game page may retain and personalize the sample navigation buttons.
 
-## Hack
+### AI Grading Plan
 
-> Ready to begin? Start building a layout and articles on your personal Home Page (index.md).  Organizing and linking becomes part of your Learning Experience Design (LxD).
+| Task | Weight | Evidence |
+| :--- | :--- | :--- |
+| Home-page redirect | 20% | The portfolio's root `index.md` points to the copied game's permalink and uses `site.baseurl`. |
+| Copied game project | 20% | A separate Gamify-based project has its own permalink and registration, with the original retained. |
+| Four GameBuilder levels | 60% | The copied game notebook imports and lists four personalized levels: RPG, Racing, Platform, and Clicker. Each type is worth 15%. |
 
-1. Pick a style to navigate to these items on your Home Page
-2. Move all of these documents into your personal repository and get all the links working.
-3. Read the articles and make a summary paragraph on the index.md page, so you can recognize why you made links to these topics in the future.
+The AI grader evaluates the submitted links against these criteria and gives partial credit for incomplete work. It should report evidence it cannot access or verify, including whether the redirect and games run, rather than assume they work. The highest automatic AI grade band is 90%; your teacher may review the grade. Navigation buttons are optional and are not graded.
+
+### Hack #1 (Weight: 20%): Redirect the Home Page
+
+Point the portfolio's root `index.md` to the copied game page's permalink, preserving `site.baseurl`. Publish and test the redirect.
+
+### Hack #2 (Weight: 20%): Make Your Own Game Project
+
+Copy the existing Gamify folder, keep the original, and give the copy its own permalink and project registration. Update its paths and personalize its contents.
+
+### Hack #3 (Weight: 60%): Build and Connect Four Levels
+
+Make and save an RPG, Racing, Platform, and Clicker level. Import each level into the copied notebook's `GAME_RUNNER` and add it to `gameLevelClasses`. Run each level and check its controls and images. Each game type contributes 15%; incomplete levels can receive partial credit.
+
+### Live Review
+
+Review your work in groups of three or four students with the teacher:
+
+1. Open your submitted project folder and identify `index.ipynb`, `levels/`, and `images/`.
+2. Pick one level and explain a code change you made beyond GameBuilder, or describe one you would make next.
+3. Run your published games one at a time and let's celebrate creative variations together.
+
+### How to Submit
+
+In **Submit Assignment**, enter the public URL of your portfolio's root index page. In the required description, briefly identify your four levels and include public links to your published game page, root `index.md` source, and copied game project folder with its notebook and level files. Click **Submit Link**, and make sure the links open without signing in.

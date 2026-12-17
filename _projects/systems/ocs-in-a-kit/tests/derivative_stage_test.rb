@@ -18,14 +18,17 @@ class DerivativeStageTest < Minitest::Test
 
       assert status.success?, error
       assert_includes output, "must be built and reviewed"
-      assert_equal File.read(File.join(ROOT, "_projects/lessons/about/examples/about.md")),
+      assert_equal File.read(File.join(ROOT, "_projects/lessons/newbies/examples/about.md")),
                    File.read(File.join(destination, "navigation/about.md"))
-      assert File.file?(File.join(destination, "_projects/lessons/about/_includes/about-example.html"))
+      assert File.file?(File.join(destination, "_projects/lessons/newbies/_includes/about-example.html"))
+      assert File.file?(File.join(destination, "_projects/lessons/newbies/index.md"))
+      assert File.file?(File.join(destination, "_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb"))
+      assert File.file?(File.join(destination, "_projects/lessons/newbies/docs/2023-08-23-github_pages-markdown.md"))
       assert_equal File.read(File.join(ROOT, "_projects/systems/ocs-in-a-kit/website/index.md")),
                    File.read(File.join(destination, "index.md"))
       about = YAML.safe_load(File.read(File.join(destination, "navigation/about.md")).split("---", 3)[1])
       (about.fetch("gallery_images") + ["familytree.png"]).each do |image|
-        assert File.file?(File.join(destination, "_projects/lessons/about/images", image)), image
+        assert File.file?(File.join(destination, "_projects/lessons/newbies/about-images", image)), image
       end
       assert Dir.exist?(File.join(destination, "images"))
       assert File.file?(File.join(destination, "_projects/systems/ui-builder/pages/editor.md"))
@@ -76,7 +79,12 @@ class DerivativeStageTest < Minitest::Test
       assert_equal false, config["profile_enabled"]
       projects = File.readlines(File.join(destination, "_projects/.makeprojects"), chomp: true)
                      .reject { |line| line.empty? || line.start_with?("#") }.map { |line| line.split(":").first }
-      assert_equal %w[games/gamify lessons/about systems/login systems/microblog systems/topics systems/gamebuilder systems/ui-builder], projects
+      assert_equal %w[games/gamify lessons/newbies systems/login systems/microblog systems/topics systems/gamebuilder systems/ui-builder], projects
+      _, publish_error, published = Open3.capture3("ruby", File.join(destination, "scripts/publish_project.rb"),
+                                                    "publish", File.join(destination, "_projects/lessons/newbies"), destination)
+      assert published.success?, publish_error
+      assert File.file?(File.join(destination, "_includes/projects/about/about-example.html"))
+      assert File.file?(File.join(destination, "images/projects/about/familytree.png"))
       managed = JSON.parse(File.read(File.join(destination, ".website-managed-files.json")))
       %w[README.md index.md _config.yml _projects/.makeprojects .github/workflows/jekyll-gh-pages.yml
          .website-managed-files.json navigation/about.md].each { |path| assert_includes managed, path }
@@ -122,6 +130,7 @@ class DerivativeStageTest < Minitest::Test
         assert Dir.exist?(File.join(destination, "_projects/systems", project)), project
       end
       refute Dir.exist?(File.join(destination, "_projects/systems/courses"))
+      refute Dir.exist?(File.join(destination, "_projects/lessons/newbies"))
       assert File.file?(File.join(destination, "_projects/systems/scraper/distribution.json"))
       _, publish_error, published = Open3.capture3("ruby", File.join(destination, "scripts/publish_project.rb"),
                                                     "publish", File.join(destination, "_projects/systems/scraper"), destination)

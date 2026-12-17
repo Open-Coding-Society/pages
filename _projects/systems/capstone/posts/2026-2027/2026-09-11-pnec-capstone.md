@@ -21,7 +21,39 @@ capstone_project:
     backend: "https://github.com/samanviy17-crypto/pnec-backend-review"
     demo: "https://samanviy17-crypto.github.io/pnec-frontend-review/"
 ---
-{% include projects/capstone/capstone-team-chat.html calendar_first=true %}
+{% comment %}Keep the shared live calendar and chat. Add evidence only to this team's cards.{% endcomment %}
+{% assign issues = "https://github.com/samanviy17-crypto/team-portfolio/issues/" %}
+{% assign frontend = "https://github.com/samanviy17-crypto/pnec-frontend-review" %}
+{% capture team_cards %}{% include projects/capstone/capstone-team-chat.html calendar_first=true %}{% endcapture %}
+{% assign live_calendar = '<div data-team-calendar role="status"></div>' %}
+{% capture calendar_with_log %}
+  {{ live_calendar }}
+  <h3>Fall 2026 milestones · Pacific time</h3>
+  <ul>
+    <li><strong>Oct 20 · Sprint 3.</strong> Samanvi linked the team’s API tests and individual assignments in the <a href="{{ issues }}44">Phase 1 checklist</a>. Teacher review was still open.</li>
+    <li><strong>Oct 26 · PNEC feedback.</strong> Joan posted <a href="{{ issues }}45">board meeting notes</a> with ideas for improving preparedness information.</li>
+    <li><strong>Nov 17 · Redesign.</strong> Joan proposed <a href="{{ issues }}50">grouped navigation and theme settings under Profile</a>.</li>
+    <li><strong>Nov 19–29 · Released.</strong> The team updated the homepage and added bilingual speech. Samanvi checked playback and VoiceOver for the <a href="{{ issues }}54">release</a> and merged the <a href="{{ frontend }}/pull/6">missing-voice warning fix</a>.</li>
+    <li><strong>Dec 1–3 · Mentor review prep.</strong> Samanvi drafted a <a href="{{ issues }}55">demo agenda for Mr. Mortensen and Terri</a> and documented the <a href="{{ issues }}57">design</a> and <a href="{{ issues }}58">CPT review</a>.</li>
+    <li><strong>Dec 6 · Development and review.</strong> Samanvi added <a href="{{ frontend }}/commit/c5cfd07d">calendar regression checks</a>. The <a href="{{ frontend }}/pull/8">layout</a> and <a href="{{ frontend }}/pull/9">events and weekly tips</a> pull requests remain open for review.</li>
+    <li><strong>Dec 6 · CPT planning.</strong> Samanvi opened one issue per teammate. All five plans are in the <a href="https://github.com/users/samanviy17-crypto/projects/1">Kanban backlog</a>.</li>
+    <li><strong>Dec 14 · Testing.</strong> The team reported <a href="{{ issues }}59">76 requirements verified locally and 43 pending</a>. Deployment still needs a container rehearsal and operator approval.</li>
+  </ul>
+  <p><strong>Next · Date pending.</strong> The team plans to show the navigation to Terri and review the design with Mr. Mortensen. No demo date or release deadline is confirmed.</p>
+{% endcapture %}
+{% assign roles_heading = '<h2 id="team-roles-title">Project leadership</h2>' %}
+{% capture roles_with_work %}
+  {{ roles_heading }}
+  <h3>Team responsibilities and individual CPT plans</h3>
+  <ul>
+    <li><strong>Samanvi Yachareni</strong> organized the <a href="{{ issues }}44">sprint checklist</a>, prepared the <a href="{{ issues }}55">stakeholder walkthrough</a> and checked accessibility before <a href="{{ issues }}54">approving the frontend release</a>. The planned <a href="{{ issues }}60">CPT</a> would identify preparedness gaps and suggest next steps.</li>
+    <li><strong>Joan Kim</strong> shared <a href="{{ issues }}45">PNEC feedback</a> and proposed the <a href="{{ issues }}50">navigation redesign</a>. The planned <a href="{{ issues }}61">CPT</a> would check volunteer eligibility and available shift slots.</li>
+    <li><strong>Ainsley Albert</strong> is listed for proposed work on <a href="{{ issues }}33">hazard filtering</a> and <a href="{{ issues }}34">check-in permissions</a>. The planned <a href="{{ issues }}62">CPT</a> would use account roles to control access to hazard reports.</li>
+    <li><strong>Isha Chaturvedi</strong> owns the <a href="{{ issues }}63">events calendar and event selection plan</a>. The team still needs to agree on which event details to share.</li>
+    <li><strong>Mateo Durand</strong> owns the <a href="{{ issues }}64">Google Docs export plan</a>. The <a href="{{ issues }}59">proposed workflow</a> lets users copy selected event details into a document.</li>
+  </ul>
+{% endcapture %}
+{{ team_cards | replace_first: live_calendar, calendar_with_log | replace_first: roles_heading, roles_with_work }}
 
  {% assign pnec_data = site.data.projects.capstone.pnec_capstone %}
 

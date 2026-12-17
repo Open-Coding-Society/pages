@@ -70,7 +70,7 @@ parsed answer.
 | Method | `FlaskSession` | `SpringSession` adds |
 |---|---|---|
 | `signUp(account)` | `POST /api/user`; rejects with Flask's message, or "Flask signup failed (status)" | then `POST /api/person/create`, except for a guest. `spring` in the result is a promise of `{ created, error }` that never rejects, so the page shows Flask's result first |
-| `signIn(uid, password)` | `POST /api/authenticate`; resolves Flask's answer, which says whether the student must re-verify | `POST /authenticate`, then `GET /api/person/get`, at the same time as Flask; `spring` is `false` when only Spring refused. When both accept and Flask's answer has a `role_attestation`, `POST /api/person/mentor/confirm` hands it to Spring (a refusal is only logged) |
+| `signIn(uid, password)` | `POST /api/authenticate`; resolves Flask's answer, which says whether the student must re-verify | `POST /authenticate`, then `GET /api/person/get`, at the same time as Flask; `spring` is `false` when only Spring refused, and `springLock` is `{ seconds }` when Spring refused with 429 because of too many wrong passwords (`seconds` is `null` from a Spring that sends no `retryAfterSeconds`); `springTries` is `{ left, lockMinutes }` when Spring refused with 401 and said how many wrong passwords are left before the lock (`null` from an older Spring that answers only text); a Flask refusal carries the same `springLock` and `springTries`. The page shows the tries left before the lock, then shows the lock and counts it down on the Login button. When both accept and Flask's answer has a `role_attestation`, `POST /api/person/mentor/confirm` hands it to Spring (a refusal is only logged) |
 | `signOut()` | `DELETE /api/authenticate` | then `POST /api/logout` |
 | `currentUser()` | `GET /api/id`; `null` when nobody is signed in | |
 | `springSignedIn()` | | `GET /api/person/get`; `false` when Spring refuses, rejects when it can't be reached |
@@ -87,7 +87,7 @@ parsed answer.
 | Sign-up (`/login`) | `POST /api/user` | then `POST /api/person/create`, best effort |
 | School email re-verification (`/login`) | `POST /api/user/reverify` | |
 | Guest option (`/login`) | `GET /api/guest/window` | |
-| Navbar | `GET /api/id`, then `GET /api/user/class` | `GET /api/person/get` (the sign-in warning) and `GET /api/user/preferences` (the student's theme) |
+| Navbar | `GET /api/id`, then `GET /api/user/class` | `GET /api/person/get` (the sign-in warning), `GET /api/login-activity` (a ⚠️ linking to Profile → Security when there are failed sign-ins the student hasn't seen; skipped without Profile) and `GET /api/user/preferences` (the student's theme) |
 | Logout | `DELETE /api/authenticate` | then `POST /api/logout` |
 
 `/signup` and `/guestlogin` keep their scripts inline and read `springEnabled`.

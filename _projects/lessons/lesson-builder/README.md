@@ -34,6 +34,43 @@ a download.
 - `js/lesson-sample.js`: a finished sample, a predict-first Anatomy of a Class, that passes every check.
 - `js/lesson-form.js`: binds the page to those modules.
 
+## The lesson editor (`/lesson-builder/edit/`)
+
+`pages/edit.html` opens a `.ipynb` or `.md` lesson, or the sections starter (fetched from this
+repo's `main` on GitHub), and shows each cell's text with what students will see under it (stacked, so wide runner output
+can't squeeze the text box; output uses the runner includes' own `.output-content` / `.ui-output`
+markup, so it wraps and scrolls as on the lesson page). OCS grammar
+only, no page stylesheet; nothing is uploaded (the draft is kept in `localStorage` under
+`ocs-lesson-editor-draft`, and the notebook is a download).
+
+- `js/lesson-editor-model.js`: adding, moving, removing and editing cells, new cells that are
+  already working runners, runner code cleaned as the converter's `clean_code` does, and MCQ
+  questions checked with the converter's rules and wording. Pure.
+- `js/lesson-markdown.js`: text cells as plain data (blocks and inline spans). Pure.
+- `js/lesson-preview.js`: draws a cell's preview with text nodes only, so an opened file can't
+  run HTML. A code runner's Run button calls the `runCode` the page passes in.
+- `js/lesson-editor.js`: binds the page. Typing redraws only that cell's preview, so the box
+  keeps its focus.
+- The page's script passes `runCode`, which uses the site's own `CodeExecutor` and
+  `HtmlExecutor` from `assets/js/pages/runners/`, so a runner runs here as it will on the page:
+  Python and JavaScript through Flask, Java through Spring.
+
+### Open and save on GitHub
+
+On a site with Spring, the GitHub card opens a lesson from the student's fork of pages, saves it
+back, and links to GitHub's page for a pull request. Spring's `/api/lesson-files` does the GitHub
+calls with the token the student saved in Profile (GitHub Gist connection), so the browser never
+holds it. That token also needs Contents: Read and write on the fork (classic: `public_repo`).
+
+- `js/lesson-github.js`: the client for `/api/lesson-files`, which lessons it may touch
+  (`.ipynb`/`.md` in a project's `notebooks/` or `docs/`, the same rule as Spring's
+  `LessonFileRules`), new file paths, and the pull request link. Pure apart from the fetch.
+- `js/lesson-github-panel.js`: the card. Where the open lesson lives (owner, repo, branch, path
+  and the revision it was opened at) is kept with the draft. A save sends that revision, so a
+  file that changed on GitHub since is never overwritten: the card offers to open GitHub's version
+  or save as a new file, and checks again when a remembered lesson is reopened. A new file
+  warns when its name is taken on the branch. A `.md` lesson is saved as a new notebook.
+
 ## Notebook cells (`js/lesson-cells.js`)
 
 The start of the notebook editor: it opens any lesson, not only ones the form made. Pure.

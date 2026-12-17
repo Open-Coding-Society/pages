@@ -29,14 +29,13 @@ games/ml-titanic
 games/racing-game:dev
 
 # Lessons
-lessons/about:website
 lessons/ap-frq-simulator
 lessons/cpt-concepts
 lessons/game-lessons
 lessons/lesson-builder
 lessons/parallelAndComputinglesson
 lessons/robot-logic-game
-lessons/newbies
+lessons/newbies:website
 lessons/sass
 lessons/javascript
 lessons/python

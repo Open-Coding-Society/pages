@@ -3,7 +3,8 @@
  *
  * Main path (one-time device pairing, once per trail): at the first station the
  * page gets a single-use pairing code and the student starts the local agent
- * (scripts/toolchain_agent.py) with it. The agent stays open; at every later
+ * (scripts/toolchain_agent.py) with it. The student's terminal then shows a status
+ * bar (scripts/toolchain_terminal.py) and the agent keeps running; at every later
  * station the page just asks the backend to check that station, and the agent
  * runs the real commands and reports them. The backend decides pass/fail; the
  * page polls for the verdict.
@@ -18,6 +19,7 @@ import {
   getToolchainSession,
   requestStationCheck,
   agentCommands,
+  REOPEN_TERMINAL_COMMAND,
   usesLocalBackend,
   loadPairedSessionId,
   savePairedSessionId,
@@ -69,370 +71,6 @@ export default class StationVerificationTrial {
     const instructions = Array.isArray(this.station.instructions) ? this.station.instructions : [];
 
     this.overlay.innerHTML = `
-      <style>
-        .svt-overlay {
-          position: fixed;
-          inset: 0;
-          /* Above the level's status panels (10000) and zone alerts (100010). */
-          z-index: 100040;
-          background: radial-gradient(circle at 50% 20%, rgba(30,10,60,0.92), rgba(2,2,10,0.97));
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          box-sizing: border-box;
-          padding: 20px;
-          font-family: "Courier New", monospace;
-          color: #dbeafe;
-        }
-
-        .svt-modal {
-          width: min(820px, 100%);
-          max-height: calc(100vh - 40px);
-          overflow: hidden;
-          background: linear-gradient(180deg, #0b1026, #030410);
-          border: 2px solid #7dd3fc;
-          border-radius: 16px;
-          box-shadow: 0 0 40px rgba(125, 211, 252, 0.35), 0 0 90px rgba(139, 92, 246, 0.15);
-          display: flex;
-          flex-direction: column;
-        }
-
-        .svt-header {
-          padding: 14px 18px;
-          border-bottom: 1px solid rgba(125, 211, 252, 0.35);
-          background: rgba(8, 12, 32, 0.9);
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-start;
-          gap: 12px;
-        }
-
-        .svt-title {
-          font-size: 18px;
-          font-weight: bold;
-          color: #67e8f9;
-          letter-spacing: 0.5px;
-          line-height: 1.25;
-        }
-
-        .svt-skill {
-          font-size: 11px;
-          color: #a5b4fc;
-          margin-top: 4px;
-        }
-
-        .svt-hook {
-          font-size: 12px;
-          color: #e0e7ff;
-          margin-top: 10px;
-          line-height: 1.5;
-          font-style: italic;
-          border-left: 2px solid #7dd3fc;
-          padding-left: 10px;
-        }
-
-        .svt-close {
-          background: transparent;
-          border: 1px solid rgba(248, 113, 113, 0.6);
-          color: #fca5a5;
-          border-radius: 8px;
-          padding: 5px 10px;
-          cursor: pointer;
-          font-family: inherit;
-          font-size: 11px;
-          flex-shrink: 0;
-        }
-        .svt-close:hover { background: rgba(127, 29, 29, 0.35); }
-
-        .svt-body {
-          padding: 16px 18px;
-          overflow: auto;
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-          gap: 14px;
-        }
-
-        .svt-panel {
-          background: rgba(10, 14, 36, 0.85);
-          border: 1px solid rgba(125, 211, 252, 0.25);
-          border-radius: 12px;
-          padding: 12px;
-          min-width: 0;
-        }
-
-        .svt-panel h4 {
-          margin: 0 0 8px;
-          color: #93c5fd;
-          font-size: 12px;
-          letter-spacing: 1px;
-        }
-
-        .svt-steps {
-          margin: 0;
-          padding-left: 18px;
-          font-size: 12.5px;
-          line-height: 1.7;
-          color: #dbeafe;
-        }
-
-        /* A bold step (like how to open the terminal): extra-bold and bright white. */
-        .svt-bold-step {
-          color: #ffffff;
-          font-weight: 900;
-          font-size: 1.2em;
-        }
-
-        .svt-terminal {
-          background: #000;
-          border: 1px solid #22d3ee;
-          border-radius: 10px;
-          padding: 12px;
-          font-size: 13px;
-          min-height: 190px;
-          display: flex;
-          flex-direction: column;
-          box-shadow: inset 0 0 24px rgba(34, 211, 238, 0.12);
-        }
-
-        .svt-terminal-log {
-          flex: 1;
-          overflow-y: auto;
-          color: #4ade80;
-          white-space: pre-wrap;
-          margin-bottom: 8px;
-        }
-
-        .svt-terminal-row {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          color: #22d3ee;
-        }
-
-        .svt-terminal-row input {
-          flex: 1;
-          background: transparent;
-          border: none;
-          outline: none;
-          color: #e0f2fe;
-          font-family: inherit;
-          font-size: 13px;
-        }
-
-        .svt-hint {
-          margin-top: 8px;
-          font-size: 11px;
-          color: #94a3b8;
-        }
-
-        .svt-hint code {
-          color: #fbbf24;
-          background: rgba(30, 41, 59, 0.7);
-          padding: 1px 5px;
-          border-radius: 4px;
-        }
-
-        .svt-status {
-          margin-top: 10px;
-          font-size: 12px;
-          min-height: 16px;
-        }
-        .svt-status.pending { color: #fbbf24; }
-        .svt-status.ok { color: #4ade80; }
-        .svt-status.err { color: #f87171; }
-
-        .svt-actions {
-          display: flex;
-          justify-content: flex-end;
-          gap: 10px;
-          padding: 12px 18px;
-          border-top: 1px solid rgba(125, 211, 252, 0.3);
-          background: rgba(8, 12, 32, 0.9);
-        }
-
-        .svt-btn {
-          border: 1px solid #7dd3fc;
-          background: rgba(56, 189, 248, 0.12);
-          color: #e0f2fe;
-          border-radius: 10px;
-          padding: 9px 16px;
-          cursor: pointer;
-          font-family: inherit;
-          font-weight: bold;
-          font-size: 12px;
-        }
-        .svt-btn:hover { background: rgba(56, 189, 248, 0.25); }
-        .svt-btn.primary {
-          background: #38bdf8;
-          color: #061225;
-        }
-        .svt-btn:disabled {
-          opacity: 0.45;
-          cursor: not-allowed;
-        }
-
-        .svt-checks {
-          margin-top: 10px;
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-        }
-        .svt-check {
-          font-size: 12px;
-          line-height: 1.4;
-          padding: 6px 8px;
-          border-radius: 6px;
-        }
-        .svt-check.pass {
-          color: #4ade80;
-          background: rgba(34, 197, 94, 0.08);
-        }
-        .svt-check.fail {
-          color: #f87171;
-          background: rgba(248, 113, 113, 0.08);
-        }
-        .svt-check-detail {
-          display: block;
-          margin-top: 2px;
-          font-size: 11px;
-          color: #fca5a5;
-        }
-
-        .svt-verify {
-          margin-top: 12px;
-          padding: 10px 12px;
-          border: 1px dashed rgba(251, 191, 36, 0.6);
-          border-radius: 8px;
-          font-size: 12px;
-          line-height: 1.5;
-          color: #fde68a;
-        }
-        .svt-verify strong { color: #fbbf24; }
-
-        .svt-prompt {
-          font-size: 12px;
-          color: #fbbf24;
-          margin-bottom: 8px;
-          line-height: 1.5;
-        }
-
-        .svt-paste {
-          flex: 1;
-          min-height: 170px;
-          resize: vertical;
-          background: transparent;
-          border: none;
-          outline: none;
-          color: #e0f2fe;
-          font-family: inherit;
-          font-size: 12px;
-          white-space: pre;
-        }
-
-        .svt-code {
-          display: flex;
-          gap: 8px;
-          align-items: center;
-          margin: 8px 0;
-        }
-        .svt-code input {
-          flex: 1;
-          min-width: 0;
-          background: #000;
-          border: 1px solid #22d3ee;
-          border-radius: 8px;
-          color: #fbbf24;
-          font-family: inherit;
-          font-size: 13px;
-          padding: 8px;
-        }
-        .svt-cmd {
-          margin: 6px 0;
-          font-size: 12px;
-          color: #cbd5e1;
-        }
-        .svt-cmdrow {
-          display: flex;
-          gap: 6px;
-          align-items: stretch;
-          margin-top: 4px;
-        }
-        .svt-cmdrow code {
-          flex: 1;
-          min-width: 0;
-          font-size: 12px;
-          color: #fbbf24;
-          background: #000;
-          border: 1px solid rgba(34, 211, 238, 0.4);
-          border-radius: 6px;
-          padding: 6px 8px;
-          white-space: pre-wrap;
-          word-break: break-all;
-        }
-        .svt-fix {
-          margin: 6px 0 2px;
-          padding-left: 18px;
-          font-size: 12px;
-          color: #e2e8f0;
-        }
-        .svt-fix li { margin: 4px 0; }
-        .svt-copy {
-          flex: none;
-          border: 1px solid #7dd3fc;
-          background: rgba(56, 189, 248, 0.12);
-          color: #e0f2fe;
-          border-radius: 6px;
-          padding: 0 10px;
-          cursor: pointer;
-          font-family: inherit;
-          font-size: 11px;
-          font-weight: bold;
-        }
-        .svt-copy:hover { background: rgba(56, 189, 248, 0.25); }
-        .svt-agent-steps {
-          margin: 6px 0 0;
-          padding-left: 18px;
-          font-size: 12px;
-          line-height: 1.6;
-        }
-        .svt-agent-actions {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          margin-top: 10px;
-        }
-        .svt-link {
-          background: none;
-          border: none;
-          padding: 0;
-          color: #7dd3fc;
-          text-decoration: underline;
-          cursor: pointer;
-          font-family: inherit;
-          font-size: 11px;
-        }
-        .svt-hidden { display: none !important; }
-
-        @media (max-width: 860px) {
-          .svt-body { grid-template-columns: 1fr; }
-        }
-
-        @media (max-width: 520px) {
-          .svt-overlay { padding: 10px; }
-          .svt-modal { max-height: calc(100vh - 20px); }
-          .svt-header {
-            padding: 12px;
-            flex-direction: column;
-          }
-          .svt-body { padding: 12px; }
-          .svt-actions {
-            padding: 12px;
-            flex-direction: column-reverse;
-          }
-          .svt-btn { width: 100%; }
-        }
-      </style>
-
       <div class="svt-modal">
         <div class="svt-header">
           <div>
@@ -449,7 +87,7 @@ export default class StationVerificationTrial {
             <ol class="svt-steps">
               ${instructions.map((step) => `<li>${this._renderStep(step)}</li>`).join('')}
             </ol>
-            <div class="svt-verify"><strong>FINAL STEP, VERIFY:</strong> the Toolchain agent on your computer runs the real commands and reports them to the server. Start it once; it keeps running in the background for the whole trail.</div>
+            <div class="svt-verify"><strong>FINAL STEP, VERIFY:</strong> the Toolchain agent on your computer runs the real commands and reports them to the server. Start it once. A status bar at the bottom of your terminal shows it is connected, and it keeps running for the whole trail.</div>
           </div>
 
           <div class="svt-panel" id="svt-agent-panel">
@@ -460,7 +98,7 @@ export default class StationVerificationTrial {
                 <button class="svt-btn primary" id="svt-briefing-done">I finished the Mission Briefing</button>
               </div>
               <div id="svt-get-code-step" class="svt-hidden">
-                <div class="svt-prompt">Get a one-time pairing code and paste it into the agent. You only do this once for the whole trail.</div>
+                <div class="svt-prompt">Get a one-time pairing code and paste it into your terminal. You only do this once for the whole trail.</div>
                 <button class="svt-btn primary" id="svt-get-code">Get pairing code</button>
               </div>
             </div>
@@ -471,7 +109,7 @@ export default class StationVerificationTrial {
                   ${agentCommands(this.os).map((item) => `<div class="svt-cmd">${this._escape(item.label)}${this._commandRow(item.command)}</div>`).join('')}
                 </li>
                 <li>Paste the code below when it asks (it stays hidden while you type).</li>
-                <li>The agent then runs in the background until you finish the trail, so keep using the same terminal for your setup commands.</li>
+                <li>Your terminal then shows a <strong>Toolchain Trail</strong> box and a status bar at the bottom. That means it is connected. It is still your normal terminal, so keep using it for your setup commands.</li>
               </ol>
               <div class="svt-code">
                 <input id="svt-code" type="text" readonly spellcheck="false" aria-label="Pairing code">
@@ -484,6 +122,10 @@ export default class StationVerificationTrial {
             <div class="svt-agent-actions">
               <button class="svt-btn primary svt-hidden" id="svt-check-again">Check again</button>
               <button class="svt-link svt-hidden" id="svt-new-agent">Pair a new agent</button>
+            </div>
+            <div class="svt-hint svt-hidden" id="svt-reopen">
+              Closed your terminal or left the status bar? Open it again from your pages folder. You do not need a new code.
+              ${this._commandRow(REOPEN_TERMINAL_COMMAND)}
             </div>
           </div>
 
@@ -563,10 +205,16 @@ export default class StationVerificationTrial {
     this._showGetCodeStep(Boolean(message));
     this._show('#svt-agent-pairing', false);
     this._show('#svt-check-again', false);
-    this._show('#svt-new-agent', false);
+    this._showPairedHelp(false);
     this.getCodeBtn.disabled = false;
     this._renderChecks([], this.agentChecksEl);
     this._setAgentStatus(message ? 'err' : '', message || '');
+  }
+
+  /** Pairing again and reopening the status bar only make sense once an agent is paired. */
+  _showPairedHelp(visible) {
+    this._show('#svt-new-agent', visible);
+    this._show('#svt-reopen', visible);
   }
 
   _showGetCodeStep(visible) {
@@ -592,7 +240,7 @@ export default class StationVerificationTrial {
       return;
     }
     if (!this.overlay) return;
-    this._show('#svt-new-agent', true);
+    this._showPairedHelp(true);
     this.checkingSince = Date.now();
     this._setAgentStatus('pending', 'Your agent is running the checks...');
     this.pollTimer = setInterval(() => this._pollSession(), POLL_INTERVAL_MS);
@@ -604,7 +252,7 @@ export default class StationVerificationTrial {
     this._show('#svt-agent-start', true);
     this._showGetCodeStep(true);
     this._show('#svt-check-again', false);
-    this._show('#svt-new-agent', false);
+    this._showPairedHelp(false);
     this.getCodeBtn.disabled = true;
     this._setAgentStatus('pending', 'Getting a pairing code...');
     this._renderChecks([], this.agentChecksEl);
@@ -656,21 +304,23 @@ export default class StationVerificationTrial {
         if (this.checkingSince === null) {
           // Just paired: the agent is already running this station's checks.
           this.checkingSince = Date.now();
-          this._stopCountdown('Code used. The agent is paired and running in the background.');
-          this._show('#svt-new-agent', true);
+          this._stopCountdown('Code used. Your terminal is connected.');
+          this._showPairedHelp(true);
         }
         this._setAgentStatus('pending', Date.now() - this.checkingSince > SILENT_AGENT_HINT_MS
-          ? 'No answer from your agent yet. If you stopped it or restarted your computer, use Pair a new agent.'
+          ? 'No answer from your agent yet. Look at the status bar in your terminal. If you stopped the agent or restarted your computer, use Pair a new agent.'
           : 'Your agent is running the checks...');
         break;
       case 'FAILED': {
-        this._stopCountdown('Code used. The agent is paired and running in the background.');
+        this._stopCountdown('Code used. Your terminal is connected.');
+        if (view.updatedAt && view.updatedAt === this.shownResultsAt) break; // same results: keep the student's place
+        this.shownResultsAt = view.updatedAt;
         const checks = view.checks || [];
         const passed = checks.filter((c) => c.passed).length;
         this._renderChecks(checks, this.agentChecksEl);
-        this._setAgentStatus('err', `${passed}/${checks.length} checks passed. Fix the ✗ items, then click Check again.`);
+        this._setAgentStatus('err', `${passed}/${checks.length} checks passed. Fix the ✗ items. This updates by itself when your agent sees the fix; if it does not, click Check again.`);
         this._show('#svt-check-again', true);
-        this._show('#svt-new-agent', true);
+        this._showPairedHelp(true);
         break;
       }
       case 'VERIFIED':
@@ -778,13 +428,15 @@ export default class StationVerificationTrial {
   _renderChecks(checks = [], target = this.checksEl) {
     if (!target) return;
     target.innerHTML = checks.map((c) => {
+      // The reason is what was wrong on this computer (older servers do not send one).
+      const reason = !c.passed && c.reason ? `<span class="svt-check-detail">${this._escape(c.reason)}</span>` : '';
       // A failed check shows its exact fix commands; the server's one-line hint is the fallback.
       const fixSteps = c.passed ? '' : this._renderFixSteps(c.id);
       const hint = !c.passed && !fixSteps && c.detail ? `<span class="svt-check-detail">${this._escape(c.detail)}</span>` : '';
       return `
       <div class="svt-check ${c.passed ? 'pass' : 'fail'}">
         ${c.passed ? '✓' : '✗'} ${this._escape(c.label)}
-        ${hint}${fixSteps}
+        ${reason}${hint}${fixSteps}
       </div>`;
     }).join('');
   }
@@ -834,8 +486,8 @@ export default class StationVerificationTrial {
    * { bold } shown extra-bold in bright white (e.g. how to open the terminal).
    */
   _renderStep(step) {
+    if (typeof step === 'string') return this._escape(step); // first: every string has a built-in .bold method
     if (step?.bold) return `<strong class="svt-bold-step">${this._escape(step.bold)}</strong>`;
-    if (typeof step === 'string') return this._escape(step);
     return this._escape(step.text) + (step.commands || []).map((command) => this._commandRow(command)).join('');
   }
 

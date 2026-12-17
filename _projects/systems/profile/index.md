@@ -205,11 +205,17 @@ Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leave
         </div>
     </section>
 
+    <!-- Locked accounts: teachers and admins only, shown when Spring lists them (its own include) -->
+    {% include projects/profile/profile-login-locks.html %}
+
     <!-- GitHub Gist connection (its own include) -->
     <div id="github">
         {% include projects/profile/profile-gist-connection.html %}
     </div>
     {% include projects/profile/profile-ai-connections.html %}
+
+    <!-- Security: the student's sign-ins, from Spring (its own include) -->
+    {% include projects/profile/profile-security.html %}
     {%- endif %}
 
     {%- if site.ocs_ai_url %}

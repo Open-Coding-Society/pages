@@ -27,9 +27,12 @@
  * Size classes:
  *   .ocs__dnd--small | --medium | --large      resize a whole board
  *   .ocs__drag-btn--small etc.                 resize one control
+ *
+ * Colors come from the reader's theme, through the surface and accent-tint
+ * mixins (mixins/_panel.scss), so a board stays readable under every saved
+ * preset. Text sits on the page color, the panel, or a tint of $dnd-tint or
+ * less; the state colors go on rings and outlines.
  */
-
-@import "../../../root-color-map";
 
 // ===========================
 // Size Tokens
@@ -61,11 +64,21 @@ $dnd-sizes: (
 }
 
 // ===========================
+// Color Tokens
+// ===========================
+// How much color goes under text, and the two state colors. The theme sets
+// --priority-p2 and --priority-p3 to a yellow and a green that read on its
+// page; without a saved theme the site's --warn and --green stand in.
+
+$dnd-tint: 12%;
+$dnd-hover-tint: 6%;
+$dnd-pending: var(--priority-p2, var(--warn));
+$dnd-correct: var(--priority-p3, var(--green));
+
+// ===========================
 // Default Size
 // ===========================
 // Boards and buttons are medium unless a size class below says otherwise.
-// Colors are not published this way - rules name the palette variables from
-// the generated theme/legacy/root-color-map.scss directly.
 
 :root {
     @include dnd-size(map-get($dnd-sizes, medium)...);
@@ -91,12 +104,8 @@ $dnd-sizes: (
 // ===========================
 
 .ocs__dnd {
-    color: $text;
-    background: $background;
-    border: 1px solid $gray4;
-    border-radius: calc(var(--dnd-radius) + 4px);
-    padding: var(--dnd-board-padding);
-    font-family: system-ui, sans-serif;
+    @include surface(calc(var(--dnd-radius) + 4px), var(--dnd-board-padding), $background: $panel-bg-primary);
+    font-family: var(--pref-font-family);
 }
 
 .ocs__dnd-header {
@@ -112,7 +121,7 @@ $dnd-sizes: (
 }
 
 .ocs__dnd-progress {
-    color: $lightBlue1;
+    color: var(--text-muted);
 }
 
 .ocs__dnd-layout {
@@ -123,10 +132,7 @@ $dnd-sizes: (
 }
 
 .ocs__dnd-panel {
-    background: $bg-1;
-    border: 1px solid $gray4;
-    border-radius: calc(var(--dnd-radius) + 2px);
-    padding: var(--dnd-panel-padding);
+    @include surface(calc(var(--dnd-radius) + 2px), var(--dnd-panel-padding));
 }
 
 .ocs__dnd-panel-title {
@@ -142,26 +148,26 @@ $dnd-sizes: (
     width: min(100%, 320px);
     box-sizing: border-box;
     margin-top: 6px;
-    padding: var(--dnd-control-padding);
-    border: 1px solid $gray4;
-    border-radius: var(--dnd-radius);
-    background: $bg-1;
-    color: $white2;
+    @include surface(var(--dnd-radius), var(--dnd-control-padding), var(--field-border, $panel-border));
     font-size: var(--dnd-control-font);
 }
 
+// An accent ring rather than an accent fill: a saved theme makes every button
+// inherit the text color, which would sit on the fill.
 .ocs__dnd-reset {
-    padding: var(--dnd-control-padding) calc(var(--dnd-control-padding) * 1.4);
-    border: 1px solid $accent;
-    border-radius: var(--dnd-radius);
-    background: $blue1;
-    color: $white1;
+    @include surface(var(--dnd-radius), var(--dnd-control-padding) calc(var(--dnd-control-padding) * 1.4), $panel-accent);
     font-size: var(--dnd-control-font);
+    font-weight: 600;
     cursor: pointer;
     transition: background 0.2s;
 
     &:hover {
-        background: mix($black1, $blue1, 15%);
+        @include accent-tint($dnd-tint);
+    }
+
+    &:focus-visible {
+        outline: 3px solid $panel-accent;
+        outline-offset: 2px;
     }
 }
 
@@ -175,11 +181,8 @@ $dnd-sizes: (
     width: 100%;
     box-sizing: border-box;
     margin: 8px 0;
-    padding: var(--dnd-control-padding);
-    border: 1px solid $blue;
-    border-radius: var(--dnd-radius);
-    background: $gray5;
-    color: $white2;
+    // The panel with an accent ring, as a saved theme draws every button.
+    @include surface(var(--dnd-radius), var(--dnd-control-padding), $panel-accent);
     font-size: var(--dnd-control-font);
     text-align: left;
     cursor: pointer;
@@ -187,11 +190,11 @@ $dnd-sizes: (
     transition: background 0.2s, border-color 0.2s, outline-color 0.2s, opacity 0.2s;
 
     &:hover:not([disabled]) {
-        background: mix($white1, $gray5, 15%);
+        @include accent-tint($dnd-hover-tint);
     }
 
     &:focus-visible {
-        outline: 3px solid $accent;
+        outline: 3px solid $panel-accent;
         outline-offset: 2px;
     }
 
@@ -209,7 +212,7 @@ $dnd-sizes: (
 
     // picked up, waiting on a destination
     &.is-selected {
-        outline: 3px solid $warn;
+        outline: 3px solid $dnd-pending;
     }
 
     // already installed / consumed
@@ -220,17 +223,18 @@ $dnd-sizes: (
 }
 
 .ocs__drop-btn {
-    // a drag is hovering this target
+    // a drag is hovering this target (the MCQ runner: the picked answer)
     &.is-over {
-        border-color: $warn;
-        background: mix($white1, $gray5, 22%);
+        @include accent-tint($dnd-tint);
+        outline: 2px solid $panel-accent;
     }
 
     // correct item landed here
     &.is-filled,
     &.is-filled[disabled] {
-        border-color: $green;
-        background: $green-bg;
+        border-color: $dnd-correct;
+        background: color-mix(in srgb, #{$dnd-correct} #{$dnd-tint}, #{$panel-bg});
+        outline: 2px solid $dnd-correct;
         opacity: 1;
     }
 }

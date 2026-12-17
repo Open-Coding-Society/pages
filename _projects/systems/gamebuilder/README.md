@@ -159,6 +159,54 @@ means the prompt appears again next visit.
 `tests/tutorial.test.mjs` checks that every step selector exists in this page
 or the GAME_RUNNER includes, so update the steps when that markup changes.
 
+## Build Helper (AI chat)
+
+The **💬 Build Helper** button at the bottom-right of the v2 workbench opens a
+chat where a signed-in student asks about the game they are building. It is
+modeled on CS Pathway's Station Helper in Toolchain Trail, but knows the
+workbench instead of a station:
+
+- `js/chat-context.mjs` (pure) builds the `workbench` summary: game type and
+  name, one line per player, NPC, barrier or template setting, the builder's
+  validation problems, the latest status message, the open tour step, whether
+  the code is `empty`, `generated` (matches the last Push) or `edited`, the
+  GAME_RUNNER code (first 6000 characters) and the last run error.
+- `js/app.mjs`'s `currentWorkbench` reads it fresh for every question. Run
+  errors come from the runner's `Error: ...` status or from
+  `createRunErrorLog`, which remembers the last uncaught error from a running
+  level and is cleared when Run is pressed.
+- `js/chat-api.mjs` posts `{question, workbench, history}` to Spring's
+  `POST /api/gamebuilder/chat` (`mvc/gamebuilder`), which asks Gemini with
+  GameBuilder rules: hint first, short snippets only when asked, never the
+  whole level, and treat the student's code as data, not instructions.
+- `js/build-helper.mjs` draws the panel with shared `ocs__btn` and
+  `ocs__input` controls (styles in `sass/_build-helper.scss`). Answers are
+  built from text nodes; code blocks get a Copy button through CS Pathway's
+  `chatAnswerParts.js`.
+- `js/mount-build-helper.mjs` loads `config.js` and that splitter from the
+  published site paths and shows nothing when `spring: false`.
+- Answers are 1–3 sentences (about 40 words). When a picture helps, Gemini
+  ends the answer with `[[visual:<name>]]` on its own line.
+  `js/helper-visuals-model.mjs`'s `extractVisual` removes every tag and keeps
+  the first name the page can draw; `js/helper-visuals.mjs` draws it as a small
+  looping SVG under the answer:
+
+  | Name | Shows |
+  | --- | --- |
+  | `player-speed` | speed 2 and speed 6 players racing on the same clock |
+  | `canvas-position` | a player moving between (x, y) stops on the 0–1 canvas |
+  | `push-run` | a dot travelling Panel → Push → Code → Run → Game |
+  | `npc-dialogue` | the player walks up to an NPC and its greeting pops up |
+  | `barrier-wall`, `barrier-points`, `barrier-curve`, `barrier-hidden` | the tour's spline barrier diagrams |
+
+  Unknown names show nothing, so Gemini cannot invent a broken picture. The
+  list matches Spring's `GameBuilderChatService.VISUALS`, which writes it into
+  the prompt; change both together.
+
+The 500-character question, 8-turn history and 6000-character code limits
+match Spring's `GameBuilderChatService`; change them together. Test:
+`node --test _projects/systems/gamebuilder/tests/build-helper.test.mjs _projects/systems/gamebuilder/tests/helper-visuals.test.mjs`.
+
 ## Protecting workspace work
 
 The v2 workspace now keeps an automatic browser-local recovery draft of the

@@ -15,11 +15,18 @@ const failure = /(?:command not found|not recognized|not found in path|fatal:|er
 const check = (label, passed, detail) => ({ label, passed: Boolean(passed), detail: passed ? '' : detail });
 const version = (name, output, pattern) => check(name, pattern.test(output), `${name} output is missing or does not show a version.`);
 const clonedPages = (text) => check('Cloned pages into opencs', /(?:^|\n)\S*\/opencs\/pages\/?(?:\n|$)/.test(text), 'Run pwd inside ~/opencs/pages and paste its output.');
-const runtimes = (text) => [
+// gem, code and Bundler 4 print only a number, so a bare number counts as Bundler's only when
+// there are more of them than the other tools account for.
+const bareVersions = (text) => (text.match(/^\d+(?:\.\d+)+$/gm) || []).length;
+const bundler = (text, otherBareVersions) => check('Bundler',
+  /\b(?:Bundler version|bundler|bundle)\s+\d+(?:\.\d+)+\b/i.test(text) || bareVersions(text) > otherBareVersions,
+  'Bundler output is missing or does not show a version.');
+const runtimes = (text, otherBareVersions = 1) => [
   version('Python 3', text, /\bPython\s+3\.\d+(?:\.\d+)?\b/i),
   version('pip', text, /\bpip\s+\d+(?:\.\d+)+\b/i),
-  version('Ruby', text, /\bruby\s+\d+(?:\.\d+)+\b/i),
-  version('Bundler', text, /\b(?:Bundler version|bundler|bundle)\s+\d+(?:\.\d+)+\b/i),
+  // macOS comes with Ruby 2.6, which cannot install the class gems (same rule as Spring).
+  check('Ruby 3 or newer', /\bruby\s+(?:[3-9]|\d{2,})(?:\.\d+)+/i.test(text), 'Ruby is missing or older than version 3.'),
+  bundler(text, otherBareVersions),
   version('RubyGems', text, /(?:^|\n)(?:RubyGems\s+)?\d+\.\d+(?:\.\d+)?(?:\s|$)/i),
 ];
 const editor = (text) => version('VS Code or Cursor', text, /(?:^|\n)(?:VS Code\s+)?\d+\.\d+(?:\.\d+)?(?:\s|$)/i);
@@ -63,7 +70,7 @@ export function verifyStationOutput(stationId, pasted, { os = 'linux' } = {}) {
       break;
     case 'integration-summit':
       // The finish line re-checks the clone and every tool; it never asks for a commit or a push.
-      checks = [clonedPages(text), ...runtimes(text), editor(text), git(text)];
+      checks = [clonedPages(text), ...runtimes(text, 2), editor(text), git(text)];
       break;
     default:
       return { ok: false, checks: [], summary: 'Unknown station. No progress was recorded.' };

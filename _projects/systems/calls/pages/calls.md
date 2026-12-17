@@ -12,10 +12,12 @@ Messages' Call link opens it (CallLink in js/call-link.js). Everything on the pa
 grammar, built by js/call-page.js; this system has no stylesheet. Its words are data/calls.yml,
 handed to the page as JSON.
 
-Calls need Spring (its calls.enabled=true and a Galène server), so the page only loads its
-scripts when this site runs Spring and _config.yml's calls.enabled is true. Otherwise it says
-calls are off and sends nothing. Galène's client (assets/js/vendor/galene-protocol.js) loads only
-once someone opens a room here. See README.md in this system.
+Calls need Spring (its calls.enabled=true), so the page only loads its scripts when this site
+runs Spring and _config.yml's calls.enabled is true. Otherwise it says calls are off and sends
+nothing. By default the browsers carry the video themselves (Spring's calls.media=mesh), with
+Spring passing their connection messages over Messages' chat socket; Galène's client
+(assets/js/vendor/galene-protocol.js) loads only when Spring says Galène carries it. See
+README.md in this system.
 {%- endcomment -%}
 {%- assign calls_strings = site.data.projects.calls.calls -%}
 <div class="ocs__container ocs__container--fill" id="callPage">
@@ -27,6 +29,7 @@ once someone opens a room here. See README.md in this system.
   import { baseurl, javaURI, javaWebSocketURI, pythonURI, fetchOptions, springEnabled } from '{{ site.baseurl }}/assets/js/api/config.js';
   import * as richText from '{{ site.baseurl }}/assets/js/chat/rich-text.js';
   import * as embed from '{{ site.baseurl }}/assets/js/projects/messages/conversation-embed.js';
+  import { createChatSocket } from '{{ site.baseurl }}/assets/js/projects/messages/chat-socket.js';
   import { CallPage } from '{{ site.baseurl }}/assets/js/projects/calls/call-page.js';
 
   CallPage.start({
@@ -35,6 +38,7 @@ once someone opens a room here. See README.md in this system.
     config: { baseurl, javaURI, javaWebSocketURI, pythonURI, fetchOptions, springEnabled },
     richText,
     embed,
+    createSocket: createChatSocket,
   });
 </script>
 {%- else %}
