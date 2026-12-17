@@ -590,6 +590,21 @@ the text size picked in preferences.
 
 An unknown role stops the build with the list of roles.
 
+### `@mixin screen-type-preview($role)`
+
+The same six roles at the TV's proportions of a preview's width, for a 16:9 picture of a TV drawn
+inside a page (`ocs__screen--preview`, the broadcast console's preview). The size is the role's
+1080p size over the reference width in `cqw`, so the preview's figure must be an inline-size
+container; there is no phone floor, since the preview is a picture of the TV.
+
+```scss
+.ocs__screen--preview .ocs__takeover-bar {
+  @include screen-type-preview(row);
+}
+```
+
+An unknown role stops the build with the list of roles.
+
 ### `@mixin screen-focus`
 
 A focus ring a room can see: as thick as the text is large (0.12em), never under 2px, in the

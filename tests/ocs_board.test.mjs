@@ -36,6 +36,14 @@ test('on a phone each row folds into two lines: what and end, then time and wher
   assert.match(phone, /grid-template-areas: "what what end" "time where where";/);
 });
 
+test('in a narrow box each row folds the same way, by the board\'s own width', () => {
+  assert.match(block(rules, /^\.ocs__board\s*\{[^}]*container-type/m), /container-type: inline-size;\s*container-name: ocs-board;/);
+  const narrow = block(rules, /@container ocs-board \(max-width: 26rem\)/);
+  assert.match(narrow, /grid-template-areas: "what what end" "time where where";/);
+  assert.match(narrow, /\.ocs__board-end\s*\{\s*grid-area: end;/);
+  assert.match(section, /size container \(`ocs-board`\)/, 'the README says a board folds in a narrow box');
+});
+
 test('the now row carries the now edge and a 12% accent tint; next steps up; done rows step back', () => {
   assert.match(rules, /\$board-edge: 0\.25em;/);
   assert.match(block(rules, /\.ocs__board \.ocs__board-row\s*\{/), /border-inline-start: \$board-edge solid transparent/, 'every row keeps the edge\'s room, so the columns don\'t jump');

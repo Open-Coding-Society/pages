@@ -126,7 +126,7 @@ test('the motion mixins are defined, and each does only its own job', () => {
   assert.match(block(m, /@mixin motion-full\b/), /html:not\(\[data-motion="lite"\]\) &[\s\S]*prefers-reduced-motion: no-preference/);
   const press = block(m, /@mixin motion-press\b/);
   assert.match(press, /transition: scale \$transition-press \$ease-out, background-color \$transition-fast ease,\s*border-color \$transition-fast ease, color \$transition-fast ease;/);
-  assert.match(press, /&:active:not\(:disabled\)\s*\{\s*scale: \$scale;/);
+  assert.match(press, /&:active:not\(:disabled\):not\(\[aria-disabled="true"\]\)\s*\{\s*scale: \$scale;/, 'a disabled control, native or aria-disabled, never gives');
   assert.match(press, /@include motion-reduce[\s\S]*opacity: 0\.85/, 'reduced motion dims instead of giving');
   const enter = block(m, /@mixin motion-enter\b/);
   assert.match(enter, /transition: opacity \$duration \$ease-out, translate \$duration \$ease-out;/);
@@ -303,6 +303,7 @@ test('the state hooks are styled where the README says, and only on grammar elem
     'the spinner keeps the gap an icon has from the label, so "Pairing…" never touches it');
   // MOTION 7.6: a flat block, no shimmer, shown only once loading passes 150ms.
   assert.match(motionRules, /\.ocs__skeleton\s*\{[^}]*background-color: var\(--panel\);[^}]*animation: ocs-fade-in \$transition-fast ease \$transition-fast backwards;/);
+  assert.match(motionRules, /\.ocs__band--card \.ocs__skeleton[^{]*\{\s*background-color: color-mix\(in srgb, var\(--pref-text-color\) 8%, var\(--panel\)\);/);
   // A bare [data-state] selector would restyle the quiz and game pages that already use it.
   for (const [selector] of motionRules.matchAll(/^[^{}\n]*\[data-state[^{}\n]*\{/gm)) {
     assert.match(selector, /\.ocs__[\w-]+\[data-state/, `"${selector.trim()}" is scoped to a grammar element`);

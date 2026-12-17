@@ -172,3 +172,33 @@ test('the screen compiles with Ruby Sass 3.7.4, clamp and min strings intact', (
   assert.match(css, /\.ocs__screen > \.ocs__card-header > \.ocs__section-title \{[^}]*min\(9\.7777777778vh, 5\.5vw\)/);
   assert.match(css, /padding: max\(15px, 5vh\) max\(15px, 5vw\);/);
 });
+
+test('a preview draws what a TV will show at 16:9 inside a page, its type measured on the preview', () => {
+  assert.match(block(rules, /^\.ocs__screen-preview\s*\{/m), /container-type: inline-size/);
+  const screen = block(rules, /^\.ocs__screen\.ocs__screen--preview\s*\{/m);
+  assert.match(screen, /@include screen-type-preview\(row\)/);
+  assert.match(screen, /aspect-ratio: 16 \/ 9/);
+  assert.match(screen, /overflow: hidden/);
+  assert.match(rules, /\.ocs__screen--preview \.ocs__takeover-card > h2\s*\{\s*@include screen-type-preview\(title\)/);
+  assert.match(rules, /\.ocs__screen--preview \.ocs__takeover-card > p\s*\{\s*@include screen-type-preview\(lead\)/);
+  const role = block(mixin, /@mixin screen-type-preview\(\$role\)/);
+  assert.match(role, /font-size: #\{nth\(\$type, 2\) \/ \$screen-reference-width \* 100\}cqw;/, 'a TV size over the TV\'s width');
+});
+
+test('a preview edges in the accent while counting and on air, and its now edge grows on air', () => {
+  assert.match(rules, /\.ocs__screen--preview\[data-state="counting"\],\s*\.ocs__screen--preview\[data-state="live"\]\s*\{\s*border-color: var\(--pref-accent-color\)/);
+  assert.match(block(rules, /^\.ocs__screen--preview::before\s*\{/m), /transform: scaleY\(0\)/);
+  assert.match(rules, /\.ocs__screen--preview\[data-state="live"\]::before\s*\{\s*transform: scaleY\(1\)/);
+});
+
+test('a TV that reaches a takeover late fades it in, with no sweep and no dot fill', () => {
+  assert.match(rules, /\.ocs__screen-layer--takeover\[data-state="opening"\]\[data-late\],\s*html\[data-motion="lite"\] \.ocs__screen-layer--takeover\[data-state="opening"\]\[data-late\]\s*\{\s*clip-path: none;\s*animation: ocs-fade-in \$transition-base ease both;/);
+  assert.match(rules, /\.ocs__screen-layer--takeover\[data-late\] > \.ocs__sweep\s*\{\s*display: none/);
+});
+
+test('the preview compiles to TV sizes over the TV\'s width', (t) => {
+  const css = OcsGrammar.compile();
+  if (!css) return t.skip('Ruby Sass 3.7.4 is not installed here (bundle install brings it)');
+  assert.match(css, /\.ocs__screen\.ocs__screen--preview \{[^}]*font-size: 3cqw;/, 'row: 48px of 1600px');
+  assert.match(css, /\.ocs__screen--preview \.ocs__takeover-card > h2 \{[^}]*font-size: 5\.5cqw;/, 'title: 88px of 1600px');
+});

@@ -129,6 +129,38 @@ a.ocs__board-what {
   }
 }
 
+// A board in a narrow box (the call page's aside, a card) folds the same way, by the room it
+// has rather than the window's width: the board is a size container named ocs-board. Its width
+// comes from the box around it (a block, or a grid track sized in fr or fixed), never its rows.
+.ocs__board {
+  container-type: inline-size;
+  container-name: ocs-board;
+}
+
+@container ocs-board (max-width: 26rem) {
+  .ocs__board .ocs__board-row {
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    grid-template-areas: "what what end" "time where where";
+    row-gap: 0.15em;
+  }
+
+  .ocs__board-time {
+    grid-area: time;
+  }
+
+  .ocs__board-what {
+    grid-area: what;
+  }
+
+  .ocs__board-where {
+    grid-area: where;
+  }
+
+  .ocs__board-end {
+    grid-area: end;
+  }
+}
+
 // In a screen: rows at row size, the now row's what at lead size, times and places a step smaller,
 // and a what keeps to one line.
 .ocs__screen .ocs__board-row--now .ocs__board-what {
