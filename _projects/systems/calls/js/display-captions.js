@@ -1,9 +1,10 @@
 // Captions on the room TV (data/display_modules/captions.yml, overlay layer, Galène only): while a
 // moderator shows them on the TV (the feed's captions section), the lines that moderator's page
 // forwards on relay channel captions show along the foot of the screen at caption size, the last
-// two, as text. They clear after DisplayCaptions.QUIET_MS without a new line, so nothing said long
-// ago hangs on the wall, and at once when captions leave the TV. Nothing moves: a new line only
-// changes the words in place.
+// two, as text. The box is the band's place: it stays while captions are on the TV, so the grammar
+// keeps every other layer clear of it the whole time, and goes when they leave. The words clear after
+// DisplayCaptions.QUIET_MS without a new line, so nothing said long ago hangs on the wall. Nothing
+// moves: a new line only changes the words in place, and a pause never moves the board.
 const LINES = 2;
 
 /** DisplayCaptions.mount(layer, context) -> {wants(feed), update(feed), destroy()}. */
@@ -40,6 +41,7 @@ export class DisplayCaptions {
   update(feed) {
     this.on = this.wants(feed);
     if (!this.on) this.clear();
+    else if (this.box.parentNode !== this.layer) this.layer.appendChild(this.box);
   }
 
   heard(data) {
@@ -51,14 +53,19 @@ export class DisplayCaptions {
     this.box.replaceChildren(...this.lines);
     if (this.box.parentNode !== this.layer) this.layer.appendChild(this.box);
     if (this.quiet) this.timers.clearTimeout(this.quiet);
-    this.quiet = this.timers.setTimeout(() => this.clear(), DisplayCaptions.QUIET_MS);
+    this.quiet = this.timers.setTimeout(() => this.hush(), DisplayCaptions.QUIET_MS);
   }
 
-  clear() {
+  // The words go; the band stays.
+  hush() {
     if (this.quiet) this.timers.clearTimeout(this.quiet);
     this.quiet = null;
     this.lines = [];
     this.box.replaceChildren();
+  }
+
+  clear() {
+    this.hush();
     this.box.remove();
   }
 

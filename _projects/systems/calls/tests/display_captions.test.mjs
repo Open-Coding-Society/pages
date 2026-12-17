@@ -1,6 +1,7 @@
 // Captions on the room TV: only while a moderator shows them there (the feed's captions section),
 // the lines the ticking moderator's page forwards on the relay, the last two at caption size along
-// the foot of the screen, as text; they clear after a quiet spell; off clears them at once.
+// the foot of the screen, as text; a quiet spell clears the words (the band keeps its place); off
+// takes the band away.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -35,14 +36,21 @@ test('lines show only while the feed says captions are on the TV', () => {
   assert.equal(tv.layer.querySelector('.ocs__captions'), null);
 });
 
-test('a quiet spell clears the lines, so old words don’t hang on the TV', async () => {
+// The box is the band's place (the grammar keeps every other layer clear of it while it is there):
+// it comes when captions come on the TV and goes when they leave, so a pause never moves the board.
+test('a quiet spell clears the words but keeps the band, so old words don’t hang and nothing jumps', async () => {
   const tv = mount();
   tv.handle.update(on);
+  assert.ok(tv.layer.querySelector('.ocs__captions'), 'the band is kept from the moment captions are on');
+  assert.equal(tv.layer.querySelector('.ocs__captions').querySelectorAll('p').length, 0);
   tv.say('a line');
   await tv.timers.advance(DisplayCaptions.QUIET_MS - 1);
-  assert.ok(tv.layer.querySelector('.ocs__captions'));
+  assert.equal(tv.layer.querySelector('.ocs__captions').textContent, 'a line');
   await tv.timers.advance(1);
-  assert.equal(tv.layer.querySelector('.ocs__captions'), null);
+  assert.ok(tv.layer.querySelector('.ocs__captions'), 'still holding the band');
+  assert.equal(tv.layer.querySelector('.ocs__captions').textContent, '');
+  tv.handle.update(off);
+  assert.equal(tv.layer.querySelector('.ocs__captions'), null, 'gone with captions');
 });
 
 test('a line is text', () => {
