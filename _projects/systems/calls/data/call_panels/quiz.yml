@@ -1,0 +1,46 @@
+# The Quiz panel (js/panel-quiz.js QuizPanel): in a class's call, a moderator starts an approved quiz set,
+# shows each question on the room TV, reveals the answer and ends with team totals. Phones answer at
+# /calls/play/?course=<class>, paper cards through /calls/cards/. Works on every call setup: the TV and
+# the phones read the quiz from Spring (docs/quiz.md).
+id: quiz
+slot: aside
+order: 64
+module: assets/js/projects/calls/panel-quiz.js
+class: QuizPanel
+audience: moderators
+media: any
+contexts: [COURSE]
+text:
+  title: Quiz
+  intro: Questions on the room TV, answered on phones or with paper answer cards. Only team totals are shown, never who answered what.
+  pick: Pick an approved set
+  none: No approved quiz sets for {course} yet.
+  loading: Loading quiz sets…
+  count_one: 1 question
+  count_many: "{count} questions"
+  start: Start
+  start_label: Start {title}
+  starting: Starting…
+  manage: Quiz sets
+  cards: Answer cards
+  phones: Phones answer at
+  phones_label: Link for phones
+  copy: Copy link
+  copied: Copied
+  copy_failed: Couldn’t copy. Select the link and copy it.
+  ready: Ready. The TV shows a code for phones until the first question.
+  question: Question {n} of {count}
+  answered: "{answered} answered · {teams} of {playing} teams"
+  left: "{time} left"
+  time_up: Time’s up
+  revealed: Answer shown
+  first: Show the first question
+  next: Next question
+  totals: Show team totals
+  reveal: Reveal the answer
+  end: End quiz
+  end_title: End the quiz now?
+  end_confirm: The questions left are skipped and the TV shows team totals.
+  working: One moment…
+  ended: Team totals are on the TV for a minute.
+  failed: Something went wrong. Try again.

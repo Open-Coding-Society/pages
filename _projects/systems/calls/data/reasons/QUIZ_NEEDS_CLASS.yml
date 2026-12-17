@@ -1,0 +1,4 @@
+# The quiz runs only in a class's call, where its students can play.
+code: QUIZ_NEEDS_CLASS
+text: The quiz runs in a class’s call.
+tone: warn
