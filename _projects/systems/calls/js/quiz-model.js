@@ -14,6 +14,8 @@ const DEFAULT_SECONDS = 20;
 // Java's \p{Cntrl}: what Spring takes out of every line.
 const CONTROL = /[\u0000-\u001f\u007f]/g;
 const CONTROL_BUT_LINES = /[\u0000-\u0008\u000b-\u001f\u007f]/g;
+// A class group's name, as CallsApi.live checks it.
+const COURSE = /^[A-Za-z0-9]{1,32}$/;
 
 export class QuizModel {
   static MAX_CHOICES = 4;
@@ -94,5 +96,18 @@ export class QuizModel {
   static choice(index, words) {
     const choice = Array.isArray(words?.choices) ? words.choices[index] : null;
     return choice ? { letter: choice.letter, shape: choice.shape, icon: choice.icon } : null;
+  }
+
+  /** The quiz classes among a person's groups (GET /api/groups/person/{id}), each once, in capitals. */
+  static classesOf(groups, classes) {
+    const known = (Array.isArray(classes) ? classes : []).map((name) => String(name).toUpperCase());
+    const names = (Array.isArray(groups) ? groups : []).map((group) => String(group?.name ?? '').trim().toUpperCase());
+    return [...new Set(names.filter((name) => known.includes(name)))];
+  }
+
+  /** ?course=csa as "CSA"; null for anything that isn't a class group's name. */
+  static courseIn(search) {
+    const course = new URLSearchParams(search ?? '').get('course');
+    return course && COURSE.test(course) ? course.toUpperCase() : null;
   }
 }

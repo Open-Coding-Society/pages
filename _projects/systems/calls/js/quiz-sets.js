@@ -13,7 +13,6 @@ import { CallSettings } from './call-settings.js';
 import { CallsApi, CallsApiError } from './calls-api.js';
 import { QuizModel } from './quiz-model.js';
 
-const COURSE = /^[A-Za-z]{2,8}$/;
 const STAFF = Object.freeze(['ROLE_TEACHER', 'ROLE_ADMIN']);
 const STATUS_TONES = Object.freeze({ APPROVED: 'good', PROPOSED: 'warn', DRAFT: 'neutral' });
 
@@ -68,7 +67,7 @@ export class QuizSetsPage {
       maxQuestions: Number(settings.value('quiz.max-questions')) || this.limits.maxQuestions,
       maxSeconds: Number(settings.value('quiz.max-seconds')) || this.limits.maxSeconds,
     };
-    this.course = this.courseInAddress() ?? await this.courseOf(me);
+    this.course = QuizModel.courseIn(this.search) ?? await this.courseOf(me);
     if (!this.course) return undefined;
     return this.loadSets();
   }
@@ -90,11 +89,6 @@ export class QuizSetsPage {
     this.listeners.push([element, type, handler]);
   }
 
-  courseInAddress() {
-    const course = new URLSearchParams(this.search).get('course');
-    return course && COURSE.test(course) ? course.toUpperCase() : null;
-  }
-
   // The class from the person's groups: theirs when they're in one, a question when in several.
   async courseOf(me) {
     let groups = [];
@@ -104,8 +98,7 @@ export class QuizSetsPage {
     } catch (error) {
       console.warn('Calls: the quiz sets page could not read your groups', error);
     }
-    const classes = (this.quiz.classes ?? []).map((name) => String(name).toUpperCase());
-    const mine = [...new Set(groups.map((group) => String(group?.name ?? '').trim().toUpperCase()).filter((name) => classes.includes(name)))];
+    const mine = QuizModel.classesOf(groups, this.quiz.classes);
     if (mine.length === 1) return mine[0];
     if (!mine.length) {
       this.show('none', CallDom.callout(this.words.no_classes), CallDom.links(CallDom.link(this.t.to_profile, `${this.baseurl}/profile`, 'ocs__btn small')));

@@ -64,3 +64,17 @@ test('each choice has its letter, shape and icon, and the right one is said in w
   assert.deepEqual(QuizModel.choice(3, WORDS), { letter: 'D', shape: 'square', icon: 'fa-square' });
   assert.equal(QuizModel.choice(4, WORDS), null);
 });
+
+test('a person\'s classes are their groups that are quiz classes, each once, in capitals', () => {
+  const groups = [{ id: 1, name: 'csa' }, { id: 2, name: 'Jarvis3000' }, { id: 3, name: ' CSA ' }, { id: 4, name: 'CSP' }, null, { id: 5 }];
+  assert.deepEqual(QuizModel.classesOf(groups, WORDS.classes), ['CSA', 'CSP']);
+  assert.deepEqual(QuizModel.classesOf(null, WORDS.classes), []);
+});
+
+test('a course in the address is a class name or nothing', () => {
+  assert.equal(QuizModel.courseIn('?course=csa'), 'CSA');
+  assert.equal(QuizModel.courseIn('?course=CSA&x=1'), 'CSA');
+  assert.equal(QuizModel.courseIn('?course=CS%20A'), null);
+  assert.equal(QuizModel.courseIn('?course=<b>'), null);
+  assert.equal(QuizModel.courseIn(''), null);
+});
