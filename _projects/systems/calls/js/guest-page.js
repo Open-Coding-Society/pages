@@ -69,8 +69,11 @@ export class GuestPage {
     this.clock = { locale, timeZone };
     this.AudioContext = AudioContext;
     this.document = document;
-    // A Flask-only site (spring: false in _config.yml) never calls Spring.
-    this.api = config.springEnabled === false ? null : new CallsApi({ javaURI: config.javaURI, fetchOptions: config.fetchOptions, fetch });
+    // A Flask-only site (spring: false in _config.yml) never calls Spring. A guest isn't signed in, so
+    // no cookie goes: the invite is all Spring needs, and a teacher trying the link sends no sign-in.
+    this.api = config.springEnabled === false
+      ? null
+      : new CallsApi({ javaURI: config.javaURI, fetchOptions: { ...config.fetchOptions, credentials: 'omit' }, fetch });
     this.state = 'loading';
     this.token = null;
     this.info = null;

@@ -164,6 +164,7 @@ test('the lobby names the talk, the guest and the time, and the invite goes only
   assert.ok(hook(env.root, 'join'), 'Join');
   assert.deepEqual(asks(env, '/api/calls/guests/invite-info').map((call) => call.body), [{ token: TOKEN }]);
   assert.ok(env.calls.every((call) => !call.url.includes(TOKEN)), 'the token is never in an address');
+  assert.ok(env.calls.every((call) => call.init.credentials === 'omit'), 'a guest page never sends a sign-in cookie');
 });
 
 test('with no teacher in the call the guest waits, asks again, and goes in when a teacher comes', async () => {
