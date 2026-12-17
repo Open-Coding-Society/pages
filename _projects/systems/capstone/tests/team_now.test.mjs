@@ -114,6 +114,9 @@ test('on a phone with no call live, Now carries the Last call readout; while liv
   const idle = mount({ live: null, records: recordsOf(), phone: true }).slot;
   assert.ok(idle.querySelector('dl.ocs__readout'));
   assert.match(shown(idle), /Last call/);
+  const fold = idle.querySelector('[data-folded]');
+  assert.ok(fold.parentNode.classList.contains('ocs__stack--wide'), 'a section of its own: a wide gap under the buttons');
+  assert.ok(fold.parentNode.contains(idle.querySelector('.ocs__links')));
   const busy = mount({ live: live(), records: recordsOf(), phone: true }).slot;
   assert.equal(busy.querySelector('dl'), null);
 });

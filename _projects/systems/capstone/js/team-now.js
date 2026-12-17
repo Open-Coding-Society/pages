@@ -33,7 +33,9 @@ export class TeamNow {
   #idle = null; // the status and buttons while none is
 
   constructor(slot, context) {
-    this.#slot = slot;
+    // Its own wide stack: on a phone the last call folds in under the buttons as a section of its own.
+    this.#slot = make('div', 'ocs__stack ocs__stack--wide');
+    slot.appendChild(this.#slot);
     this.#context = context;
   }
 
