@@ -1,0 +1,59 @@
+# Advice: what the team's mentor advised, and the team's commits that answer it (js/team-advice.js;
+# Spring's /api/advice, docs/advice-receipts.md). A commit whose message cites "advice #12" links itself
+# when the team checks its commits; a student can also link a github.com commit by hand.
+id: advice
+order: 70
+placement: tab
+look: card
+module: assets/js/projects/capstone/team-advice.js
+class: TeamRoomAdvice
+audience: team
+text:
+  tab: "Advice"
+  title: "Advice"
+  loading: "Loading advice…"
+  empty: "No advice yet. When your mentor logs advice, it shows here with the commits that answer it."
+  cite_hint: "Cite advice in a commit message, like “advice #{id}”, then check commits."
+  item: "{text} → {count} commits"
+  item_one: "{text} → 1 commit"
+  item_none: "{text} · no commits yet"
+  meta: "advice #{id} · {mentor} · {date}"
+  opt_in: "Turn on advice receipts"
+  opt_in_hint: "Log advice for this team and see the commits that answer it. You can turn it off any time."
+  opt_out: "Turn off advice receipts"
+  advice_label: "Advice for the team"
+  advice_hint: "One clear step, up to 300 characters."
+  log: "Log advice"
+  logging: "Logging…"
+  logged: "Logged"
+  repo_label: "Your team’s GitHub repo"
+  repo_hint: "owner/name, like Open-Coding-Society/pages. Only public commits are read."
+  repo_save: "Save repo"
+  repo_saved: "Saved"
+  repo_is: "Commits come from {repo}."
+  refresh: "Check commits"
+  refreshing: "Checking…"
+  refreshed: "{count} new"
+  link_label: "Link a commit by hand"
+  link_advice: "Advice it answers"
+  link_url: "Commit link"
+  link_hint: "A github.com commit link from your team’s repo."
+  link: "Link commit"
+  linking: "Linking…"
+  linked: "Linked"
+  rate_limited: "GitHub’s hourly limit for this server is used up. Try again in {minutes} min. Your linked commits are still here."
+  unreachable: "GitHub can’t be reached right now. Your linked commits are still here."
+  error: "Advice couldn’t load. Try again."
+  retry: "Try again"
+  reasons:
+    NOT_OPTED_IN: "Turn on advice receipts first."
+    BAD_TEXT: "Write the advice in 1 to 300 characters."
+    BAD_REPO: "Write the repo as owner/name."
+    BAD_COMMIT_URL: "Paste a github.com commit link, like https://github.com/owner/name/commit/1a2b3c4."
+    NOT_TEAM_REPO: "That commit isn’t in your team’s repo."
+    NO_REPO: "Save your team’s repo first."
+    REPO_NOT_FOUND: "GitHub can’t find that repo. Check it’s public and spelled right."
+    ADVICE_NOT_FOUND: "That advice isn’t there any more."
+    NOT_ON_THE_TEAM: "Only this team can do that."
+    NOT_YOUR_TEAM: "You don’t mentor this team."
+    NOT_A_STUDENT: "Only the team’s students link commits."
