@@ -660,7 +660,10 @@ class EventsRegistrationTest < Minitest::Test
   include EventsTestSupport
 
   def test_events_is_registered_for_make_dev_and_its_published_copies_are_ignored
-    assert_includes File.readlines(File.join(ROOT, "_projects/.makeprojects"), chomp: true), "systems/events:dev"
+    # A registration line is <path>[:<tag>,<tag>...]; main registers events for dev and business.
+    tags = File.readlines(File.join(ROOT, "_projects/.makeprojects"), chomp: true)
+               .map { |line| line.split(":", 2) }.find { |path, _| path == "systems/events" }&.last.to_s.split(",")
+    assert_includes tags, "dev"
     published = ProjectPublisher.files(SYSTEM, ROOT).map { |_, destination| Pathname.new(destination).relative_path_from(Pathname.new(ROOT)).to_s }
     assert_includes published, "_layouts/event.html"
     assert_includes published, "_plugins/projects/events/events.rb"
