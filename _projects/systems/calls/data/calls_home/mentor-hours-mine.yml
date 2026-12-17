@@ -1,0 +1,9 @@
+# Mentor hours for mentors (pages/mentor-hours.md): their own ledger and printable log.
+id: mentor-hours-mine
+order: 65
+audience: mentors
+url: /calls/mentor-hours/
+media: any
+text:
+  title: Your mentor hours
+  body: Every team call you were in with a teacher, and whether a teacher approved it.

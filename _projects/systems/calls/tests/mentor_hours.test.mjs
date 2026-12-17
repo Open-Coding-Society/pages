@@ -1,0 +1,153 @@
+// The mentor hours page (js/mentor-hours.js) on the Messages fake DOM: a mentor's ledger and totals,
+// a teacher's queue with Approve with minutes and Reject with a note, and the printable log.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { installFakeDom, fakeEvent, settle } from '../../messages/tests/fake-dom.mjs';
+import { MentorHoursPage } from '../js/mentor-hours.js';
+
+const WORDS = (() => {
+  const words = { reasons: {} };
+  let inReasons = false;
+  readFileSync(new URL('../data/mentor_hours.yml', import.meta.url), 'utf8').split('\n').forEach(line => {
+    if (line === 'reasons:') { inReasons = true; return; }
+    const match = line.match(/^( {2})?([A-Za-z_]+): (.*)$/);
+    if (!match) return;
+    const value = match[3].replace(/^'(.*)'$/, '$1');
+    if (match[1] && inReasons) words.reasons[match[2]] = value;
+    else if (!match[1]) words[match[2]] = value;
+  });
+  return words;
+})();
+const EVIL = '<img src=x onerror=alert(1)>';
+
+const hour = (overrides = {}) => ({
+  id: 1, mentor: { uid: 'callmentor', name: 'Morgan Mentor' },
+  room: { id: 9, type: 'GROUP', key: '12', title: 'OCS Comm and Cap' },
+  startedAt: '2026-12-16T18:00:00Z', endedAt: '2026-12-16T18:40:00Z',
+  supervisedMinutes: 12, approvedMinutes: null, status: 'pending', note: null, decidedBy: null, decidedAt: null,
+  ...overrides,
+});
+
+function fakeApi(person, answers = {}) {
+  const sent = [];
+  const api = {
+    javaURI: 'http://spring',
+    sent,
+    async request(method, url, body) {
+      sent.push([method, url.replace('http://spring', ''), body]);
+      const path = url.replace('http://spring', '');
+      if (path === '/api/person/get') {
+        if (person instanceof Error) throw person;
+        return person;
+      }
+      const answer = answers[`${method} ${path.split('?')[0]}`];
+      if (answer instanceof Error) throw answer;
+      return typeof answer === 'function' ? answer(body, path) : answer;
+    },
+  };
+  return api;
+}
+
+async function open(person, answers, view = '') {
+  installFakeDom();
+  const root = document.createElement('div');
+  document.body.append(root);
+  const api = fakeApi(person, answers);
+  const page = await MentorHoursPage.start({ root, api, words: WORDS, baseurl: '/pages', search: view, print: () => api.sent.push(['print']) });
+  await settle();
+  return { root, page, api };
+}
+
+const MENTOR = { id: 3, uid: 'callmentor', name: 'Morgan Mentor', roles: [{ name: 'ROLE_USER' }, { name: 'ROLE_MENTOR' }] };
+const TEACHER = { id: 4, uid: 'callteacher', name: 'Avery Teacher', roles: ['ROLE_USER', 'ROLE_TEACHER'] };
+
+test('a mentor sees each call’s hours with its status, totals, and a link to the call’s chat', async () => {
+  const { root } = await open(MENTOR, {
+    'GET /api/mentor-hours/mine': { hours: [hour(), hour({ id: 2, status: 'approved', approvedMinutes: 10 }), hour({ id: 3, status: 'rejected', note: 'Camera was off' })],
+      totals: { pendingMinutes: 12, approvedMinutes: 70, monthApprovedMinutes: 10 } },
+  });
+  assert.deepEqual(root.querySelectorAll('dd').map(dd => dd.textContent), ['10 min', '70 min', '12 min']);
+  const rows = root.querySelectorAll('.ocs__board-row');
+  assert.deepEqual(rows.map(row => row.querySelector('.ocs__status-pill').textContent), ['Waiting', 'Approved', 'Rejected']);
+  assert.equal(rows[0].querySelector('a').getAttribute('href'), '/pages/dm?group=12');
+  assert.match(rows[1].textContent, /approved 10 of 12 min/);
+  assert.match(rows[2].textContent, /not approved: Camera was off/);
+});
+
+test('a mentor with no hours is told how hours are counted', async () => {
+  const { root } = await open(MENTOR, { 'GET /api/mentor-hours/mine': { hours: [], totals: { pendingMinutes: 0, approvedMinutes: 0, monthApprovedMinutes: 0 } } });
+  assert.match(root.textContent, /No hours yet/);
+});
+
+test('a teacher approves with the minutes and a note, and the hour leaves the queue', async () => {
+  const { root, api } = await open(TEACHER, {
+    'GET /api/mentor-hours': { hours: [hour(), hour({ id: 2, mentor: { uid: 'callmentor2', name: 'Drew Mentor' } })] },
+    'POST /api/mentor-hours/1/approve': body => hour({ status: 'approved', approvedMinutes: body.minutes, note: body.note }),
+  });
+  assert.equal(api.sent.find(call => call[1].startsWith('/api/mentor-hours?'))[1], '/api/mentor-hours?status=pending');
+  const decide = root.querySelectorAll('.ocs__board-row')[0].querySelector('button');
+  decide.dispatchEvent(fakeEvent('click', { target: decide }));
+  const minutes = root.querySelector('[data-field="minutes"]');
+  assert.equal(minutes.value, '12');
+  minutes.value = '15';
+  root.querySelector('[data-decision="approve"]').dispatchEvent(fakeEvent('click', { target: root.querySelector('[data-decision="approve"]') }));
+  await settle();
+  assert.match(root.textContent, /Approve between 1 and 12 minutes/);
+  assert.equal(api.sent.filter(call => call[0] === 'POST').length, 0, 'nothing is sent above the minutes a teacher saw');
+  minutes.value = '10';
+  root.querySelector('[data-field="note"]').value = 'Great review';
+  root.querySelector('[data-decision="approve"]').dispatchEvent(fakeEvent('click', { target: root.querySelector('[data-decision="approve"]') }));
+  await settle();
+  assert.deepEqual(api.sent.find(call => call[0] === 'POST'), ['POST', '/api/mentor-hours/1/approve', { minutes: 10, note: 'Great review' }]);
+  assert.deepEqual(root.querySelectorAll('.ocs__board-row').filter(row => !row.hasAttribute('data-leaving')).map(row => row.dataset.hour), ['2']);
+});
+
+test('rejecting needs a note, and a refusal is said in words', async () => {
+  const taken = Object.assign(new Error('409'), { status: 409, reason: 'NOT_PENDING' });
+  const { root, api } = await open(TEACHER, {
+    'GET /api/mentor-hours': { hours: [hour()] },
+    'POST /api/mentor-hours/1/reject': taken,
+  });
+  const decide = root.querySelector('.ocs__board-row').querySelector('button');
+  decide.dispatchEvent(fakeEvent('click', { target: decide }));
+  const reject = root.querySelector('[data-decision="reject"]');
+  reject.dispatchEvent(fakeEvent('click', { target: reject }));
+  await settle();
+  assert.match(root.textContent, /Write a note so the mentor knows why/);
+  assert.equal(api.sent.filter(call => call[0] === 'POST').length, 0);
+  root.querySelector('[data-field="note"]').value = 'Not a team call';
+  reject.dispatchEvent(fakeEvent('click', { target: reject }));
+  await settle();
+  assert.deepEqual(api.sent.find(call => call[0] === 'POST'), ['POST', '/api/mentor-hours/1/reject', { note: 'Not a team call' }]);
+  assert.match(root.textContent, /Someone already decided that one/);
+});
+
+test('the printable log lists the approved hours with their total, and Print prints', async () => {
+  const { root, api } = await open(MENTOR, {
+    'GET /api/mentor-hours/log': { mentor: { uid: 'callmentor', name: 'Morgan Mentor' },
+      hours: [hour({ status: 'approved', approvedMinutes: 10, decidedBy: { uid: 'callteacher', name: 'Avery Teacher' } })], totals: { approvedMinutes: 10 } },
+  }, '?log=callmentor');
+  assert.equal(api.sent.find(call => call[1].startsWith('/api/mentor-hours/log'))[1], '/api/mentor-hours/log?uid=callmentor');
+  assert.equal(root.querySelector('.ocs__print').querySelector('h2').textContent, 'Mentor hours: Morgan Mentor');
+  assert.deepEqual(root.querySelectorAll('td').map(cell => cell.textContent).slice(1, 4), ['OCS Comm and Cap', '10', 'Avery Teacher']);
+  const print = root.querySelector('[data-action="print"]');
+  print.dispatchEvent(fakeEvent('click', { target: print }));
+  assert.deepEqual(api.sent.at(-1), ['print']);
+});
+
+test('names, rooms and notes are set as text', async () => {
+  const { root } = await open(TEACHER, {
+    'GET /api/mentor-hours': { hours: [hour({ mentor: { uid: 'x', name: EVIL }, room: { type: 'GROUP', key: '12', title: EVIL }, note: EVIL })] },
+  });
+  assert.equal(root.querySelectorAll('img').length, 0);
+  assert.match(root.textContent, /<img src=x/);
+});
+
+test('the page is for mentors and teachers, and a visitor is asked to sign in', async () => {
+  const student = await open({ id: 1, uid: 'callstudent1', roles: ['ROLE_STUDENT'] }, {});
+  assert.match(student.root.textContent, /Mentor hours are for mentors and teachers/);
+  assert.equal(student.api.sent.length, 1, 'nothing but who is signed in');
+  const visitor = await open(Object.assign(new Error('401'), { status: 401 }), {});
+  assert.match(visitor.root.textContent, /Sign in to see mentor hours/);
+});

@@ -1,0 +1,68 @@
+# Words of the mentor hours page (pages/mentor-hours.md, js/mentor-hours.js). {name} is filled in.
+title: Mentor hours
+intro: A mentor’s hours count the minutes they were in a team’s call while a teacher was in it too. A teacher approves each one.
+loading: Loading the hours…
+calls_off: Mentor hours need the Spring backend with calls on, which this site doesn’t run.
+signed_out: Sign in to see mentor hours.
+sign_in: Sign in
+not_for_you: Mentor hours are for mentors and teachers.
+error: The hours couldn’t load. Check your connection and try again.
+retry: Try again
+mine_title: Your hours
+queue_title: Hours to approve
+month: Approved this month
+approved_all: Approved in all
+pending: Waiting for a teacher
+minutes: '{minutes} min'
+empty_mine: No hours yet. Hours count when you’re in a team’s call while a teacher is in it too.
+empty_queue: Nothing waiting for a decision.
+empty_status: No hours here.
+status_pending: Waiting
+status_approved: Approved
+status_rejected: Rejected
+filter_label: Show
+filter_pending: Waiting
+filter_approved: Approved
+filter_rejected: Rejected
+filter_all: All
+supervised: '{minutes} min with a teacher'
+approved_of: approved {approved} of {minutes} min
+rejected_note: 'not approved: {note}'
+record: Open the call’s chat
+decide: Decide
+decide_label: Decide {name}’s {minutes} min in {room}
+decide_title: '{name} in {room}, {date}'
+minutes_label: Minutes to approve
+minutes_hint: At most the {minutes} min a teacher was in the call.
+note_label: Note for the mentor
+note_hint: Needed to reject. The mentor sees it.
+approve: Approve
+approving: Approving…
+approved: Approved
+reject: Reject
+rejecting: Rejecting…
+rejected: Rejected
+cancel: Cancel
+note_needed: Write a note so the mentor knows why.
+bad_minutes: Approve between 1 and {minutes} minutes.
+print_mine: Print my log
+print: Print
+log_title: 'Mentor hours: {name}'
+log_intro: Approved hours from Open Coding Society calls. Each counts only minutes a teacher was in the call too.
+log_total: Approved in all
+log_empty: No approved hours yet.
+log_date: Date
+log_call: Call
+log_minutes: Minutes
+log_by: Approved by
+log_note: Note
+back: Back to hours
+reasons:
+  NOT_PENDING: Someone already decided that one.
+  BAD_MINUTES: Those minutes are more than a teacher was in the call.
+  NOTE_REQUIRED: Write a note so the mentor knows why.
+  NOTE_TOO_LONG: Keep the note under 500 characters.
+  HOURS_NOT_FOUND: Those hours aren’t there any more.
+  NOT_STAFF: Only teachers decide hours.
+  NOT_YOURS: You can print only your own log.
+  calls_disabled: Calls are off on this site.

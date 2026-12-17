@@ -1,0 +1,11 @@
+# Mentor hours for teachers (pages/mentor-hours.md): the hours waiting for a decision, with Approve
+# and Reject. Listed in the staff sidebar.
+id: mentor-hours
+order: 65
+audience: moderators
+url: /calls/mentor-hours/
+media: any
+tool: true
+text:
+  title: Mentor hours
+  body: Approve the minutes mentors spent in team calls while a teacher was there.
