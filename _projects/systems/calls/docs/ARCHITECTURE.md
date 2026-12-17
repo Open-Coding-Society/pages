@@ -108,6 +108,7 @@ someone fakes on a group topic shows nothing.
 | `tests/call_room.test.mjs` | joining with a pass, devices, who's listed, mute, speakers, camera and screen share, a stream Galène drops or can't take, each reason Spring sends you out, leaving, sound the browser holds back, fast frames and captions |
 | `tests/call_page.test.mjs` | the whole page: each state, the lobby and its media states and pickers, the call, being paused and resumed, a mentor waiting for a teacher, a teacher's tools, the chat beside it, destroy (also while a join is on its way) |
 | `tests/call_page_moments.test.mjs` | an event's room, being let in, a pause's banner, the network going, the readout, the chat's new lines, hands, reactions, Speaker view, keys, the tab's title |
+| `tests/hidden_parts.test.mjs` | the lobby and a call hide nothing with `hidden` that a grammar class would show anyway (see below) |
 | `tests/calls_home.test.mjs`, `sound_and_vibration.test.mjs` | Calls home's bands for each role, empty and failed bands, the poller; the card's choices |
 | `tests/call_entry.test.mjs` | the Call link, the confirmed "call is on" line, faked frames |
 | `tests/call_link.test.mjs` | the link addresses |
@@ -122,3 +123,14 @@ someone fakes on a group topic shows nothing.
 `protocol.js`: the same callbacks in the same order, a stream that can't be closed twice, a
 warning for a stream whose user it doesn't know yet, a join only with a known kind of credentials,
 and nothing sent on a closed connection.
+
+## Showing and hiding parts
+
+A grammar class that sets `display` (`ocs__stack`, `ocs__links`, `ocs__btn`, `ocs__field`, a status pill) beats
+the browser's rule for `hidden`, and `ocs__stack` on a `<dialog>` would show it closed. So the page hides only
+plain wrappers and grammar parts without a display of their own (`ocs__tabs`, `ocs__tabs-panel`, `ocs__text`).
+Anything else goes on the page when it is wanted and comes off when it isn't: the status pill, Lower all, the
+row of reactions, the device pickers and the mic meter. Parts that join the page this way rise in through
+`ocs__enter` or their own entrance. `tests/hidden_parts.test.mjs` walks the lobby and a call and fails on a
+hidden part with one of those classes. A room TV's layers are the exception: `CallDisplayHost` hides them with
+`hidden`, which the grammar's `.ocs__screen-layer[hidden]` rule honours.

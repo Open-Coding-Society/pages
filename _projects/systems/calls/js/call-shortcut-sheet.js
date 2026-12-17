@@ -8,7 +8,8 @@ const KEYS = Object.freeze([['M', 'mic'], ['V', 'camera'], ['H', 'hand'], ['?', 
 export class CallShortcutSheet {
   constructor({ root, strings }) {
     this.t = strings.text;
-    this.dialog = CallDom.el('dialog', 'ocs__modal-card ocs__stack', { attrs: { 'aria-labelledby': 'callShortcutsTitle', 'data-call': 'shortcut-sheet' } });
+    // Not ocs__stack: its display would beat the browser's rule that hides a closed <dialog>.
+    this.dialog = CallDom.el('dialog', 'ocs__modal-card', { attrs: { 'aria-labelledby': 'callShortcutsTitle', 'data-call': 'shortcut-sheet' } });
     const header = CallDom.el('div', 'ocs__modal-header');
     header.appendChild(CallDom.el('h3', 'ocs__modal-title', { text: this.t.shortcuts, attrs: { id: 'callShortcutsTitle' } }));
     this.closeButton = CallDom.button(this.t.close, 'ocs__btn small ocs__btn--icon', { icon: 'fa-xmark', attrs: { 'aria-label': this.t.close } });

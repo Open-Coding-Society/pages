@@ -22,7 +22,8 @@ export class CallStage {
     this.now = now;
     this.speaker = speaker;
     this.screens = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call': 'screens' } });
-    this.spotlight = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call': 'spotlight', hidden: '' } });
+    // A plain wrapper, so `hidden` holds: it holds one tile.
+    this.spotlight = CallDom.el('div', '', { attrs: { 'data-call': 'spotlight', hidden: '' } });
     this.grid = CallDom.el('div', 'ocs__grid ocs__grid--col2', { attrs: { 'data-call': 'cells' } });
     root.append(this.screens, this.spotlight, this.grid);
     this.tiles = new Map(); // identity -> a tile's parts

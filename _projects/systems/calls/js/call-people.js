@@ -19,19 +19,19 @@ export class CallPeople {
     this.personHost = personHost;
     this.motion = motion;
     this.card = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call': 'people' } });
-    const header = CallDom.el('div', 'ocs__card-header');
+    this.header = CallDom.el('div', 'ocs__card-header');
     this.heading = CallDom.el('h3', 'ocs__section-title', { text: this.t.people });
-    header.appendChild(this.heading);
+    this.header.appendChild(this.heading);
+    // Lower all joins the header while a hand is up (a button's display would beat `hidden`).
     this.lowerAll = null;
     if (canModerate && onLowerAll) {
-      this.lowerAll = CallDom.button(this.t.lower_all, 'ocs__btn small', { hook: 'lower-all', icon: 'fa-hand', attrs: { hidden: '' } });
+      this.lowerAll = CallDom.button(this.t.lower_all, 'ocs__btn small', { hook: 'lower-all', icon: 'fa-hand' });
       this.onLowerAllClick = () => onLowerAll();
       this.lowerAll.addEventListener('click', this.onLowerAllClick);
-      header.appendChild(this.lowerAll);
     }
     this.live = CallDom.el('p', 'ocs__text', { attrs: { role: 'status', 'aria-live': 'polite', 'data-call': 'people-live' } });
     this.list = CallDom.el('ul', 'ocs__stack');
-    this.card.append(header, this.live, this.list);
+    this.card.append(this.header, this.live, this.list);
     root.appendChild(this.card);
     this.buttons = []; // [button, handler] to take back on the next render
     this.manage = new Map(); // identity -> its Manage <details>
@@ -50,7 +50,10 @@ export class CallPeople {
     const people = [...(hands ? hands.sortFirst(inCall) : inCall), ...CallModel.order(snapshot.paused)];
     const handOf = (person) => hands?.labelFor(person.identity) ?? null;
     const shown = JSON.stringify(people.map((p) => [p.identity, p.name, p.isSelf, p.paused, p.roles, handOf(p), this.badgeWords(p)]));
-    if (this.lowerAll) this.lowerAll.hidden = !people.some((person) => handOf(person));
+    if (this.lowerAll) {
+      if (!people.some((person) => handOf(person))) this.lowerAll.remove();
+      else if (this.lowerAll.parentNode !== this.header) this.header.appendChild(this.lowerAll);
+    }
     if (shown === this.shown) return;
     this.shown = shown;
     const open = new Set([...this.manage].filter(([, details]) => details.open).map(([identity]) => identity));

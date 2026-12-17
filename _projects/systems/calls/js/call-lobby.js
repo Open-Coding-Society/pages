@@ -68,13 +68,15 @@ export class CallLobby {
     toggles.append(this.mic, this.camera);
     const self = CallDom.el('div', 'ocs__stack');
     self.append(this.view, toggles);
-    this.fields = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call': 'devices', hidden: '' } });
-    const split = CallDom.el('div', 'ocs__split');
-    split.append(self, this.fields);
+    // The preview takes the wide column; the pickers join the narrow one once the browser has
+    // listed the devices (ocs__enter: they rise in), so the preview never moves.
+    this.fields = CallDom.el('div', 'ocs__stack ocs__enter', { attrs: { 'data-call': 'devices' } });
+    this.split = CallDom.el('div', 'ocs__split ocs__split--aside-end');
+    this.split.append(self);
     // Other systems' lobby notes (data/call_panels with slot: lobby): a briefing, the room TV's state.
     this.slot = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call-slot': 'lobby' } });
     // The status (waiting for a teacher, devices missing) goes above the preview, where it is seen.
-    this.card.append(CallDom.el('h3', 'ocs__section-title', { text: this.t.lobby_title }), this.status, this.help, split, this.slot);
+    this.card.append(CallDom.el('h3', 'ocs__section-title', { text: this.t.lobby_title }), this.status, this.help, this.split, this.slot);
     if (joinSlot) joinSlot.appendChild(this.join);
     else this.card.appendChild(CallDom.links(this.join));
     root.appendChild(this.card);
@@ -87,7 +89,9 @@ export class CallLobby {
     this.join.addEventListener('click', this.onJoinClick);
     this.selects = [];
     this.meter = CallDom.el('meter', 'ocs__meter', { attrs: { min: '0', max: '1', low: '0.15', high: '0.8', optimum: '0.4', value: '0', 'aria-label': this.t.mic_level } });
-    this.meterField = CallDom.el('div', 'ocs__field', { attrs: { hidden: '' } });
+    // The meter joins the pickers, under the microphone, while it listens.
+    this.meterField = CallDom.el('div', 'ocs__field', { attrs: { 'data-call': 'mic-level' } });
+    this.micField = null;
     this.meterField.append(CallDom.el('label', 'ocs__label', { text: this.t.mic_level }), this.meter);
   }
 
@@ -318,9 +322,11 @@ export class CallLobby {
     // The meter sits under the microphone it measures.
     this.fields.replaceChildren(...fields.flatMap(([kind, label, track]) => {
       const field = this.field(kind, label, track, lists[kind]);
-      return kind === 'audioinput' ? [field, this.meterField] : [field];
+      if (kind !== 'audioinput') return [field];
+      this.micField = field;
+      return this.listening ? [field, this.meterField] : [field];
     }));
-    this.fields.hidden = false;
+    if (this.fields.parentNode !== this.split) this.split.appendChild(this.fields);
   }
 
   field(kind, label, track, devices) {
@@ -364,7 +370,7 @@ export class CallLobby {
       console.warn('Calls: the mic level meter could not start', error);
       return;
     }
-    this.meterField.hidden = false;
+    if (this.micField?.parentNode === this.fields) this.fields.insertBefore(this.meterField, this.micField.nextSibling);
     this.meterTimer = this.timers.every(() => {
       if (document.hidden) return;
       this.meter.value = CallDevices.levelOf(this.listening.analyser);
@@ -372,7 +378,7 @@ export class CallLobby {
   }
 
   stopMeter() {
-    if (this.meterField) this.meterField.hidden = true;
+    this.meterField?.remove();
     if (this.meterTimer !== null) this.timers.stop(this.meterTimer);
     this.meterTimer = null;
     this.listening?.context.close?.().catch?.(() => {});

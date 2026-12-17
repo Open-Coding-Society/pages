@@ -34,10 +34,12 @@ export class CallControls {
     this.slot = CallDom.el('div', 'ocs__links', { attrs: { 'data-call-slot': 'toolbar' } });
     this.leave = CallDom.button(this.t.leave, 'ocs__btn small alert-red', { hook: 'leave', icon: 'fa-phone-slash' });
     actions.append(...[this.mic, this.camera, this.share, this.hand, this.react, this.slot, this.leave].filter(Boolean));
+    // The row of reactions joins the bar when React opens it and leaves when it closes.
     this.reactions = this.react ? this.reactionRow(reactions, onReact) : null;
-    this.bar.append(this.status, actions, ...(this.reactions ? [this.reactions] : []));
+    this.reactionsOpen = false;
+    this.bar.append(this.status, actions);
     root.appendChild(this.bar);
-    this.onReactToggle = () => this.showReactions(this.reactions.hidden);
+    this.onReactToggle = () => this.showReactions(!this.reactionsOpen);
     this.listeners = [[this.mic, onMic], [this.camera, onCamera], [this.share, onShare], [this.hand, onHand], [this.react, this.onReactToggle], [this.leave, onLeave]]
       .filter(([button, handler]) => button && handler);
     this.listeners.forEach(([button, handler]) => button.addEventListener('click', handler));
@@ -45,7 +47,8 @@ export class CallControls {
 
   // Five icon buttons, each named by its word; picking one sends it and closes the row.
   reactionRow(reactions, onReact) {
-    const row = CallDom.el('div', 'ocs__links', { attrs: { 'data-call': 'reactions', role: 'group', 'aria-label': this.t.react, hidden: '' } });
+    // ocs__enter: it rises in each time it opens.
+    const row = CallDom.el('div', 'ocs__links ocs__enter', { attrs: { 'data-call': 'reactions', role: 'group', 'aria-label': this.t.react } });
     this.reactionButtons = reactions.map((reaction) => {
       const label = this.t.reactions[reaction.id];
       const button = CallDom.button(label, 'ocs__btn small', { icon: reaction.icon, attrs: { 'data-reaction': reaction.id } });
@@ -62,9 +65,13 @@ export class CallControls {
 
   showReactions(open) {
     if (!this.reactions) return;
-    this.reactions.hidden = !open;
+    const hadFocus = this.reactions.contains(globalThis.document?.activeElement ?? null);
+    this.reactionsOpen = open;
+    if (open) this.bar.appendChild(this.reactions);
+    else this.reactions.remove();
     this.react.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open) this.reactionButtons[0]?.[0].focus();
+    else if (hadFocus) this.react.focus();
   }
 
   /** count: people in the call; micOn, cameraOn, sharing, handUp: yours. */

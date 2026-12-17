@@ -34,18 +34,22 @@ export class CallView {
     header.appendChild(CallDom.el('h2', 'ocs__section-title', { text: this.roomName }));
     this.actions = CallDom.el('div', 'ocs__links', { attrs: { 'data-call': 'header-actions' } });
     if (purpose.key !== 'meeting') this.actions.appendChild(CallDom.pill(purpose.label));
-    this.pill = CallDom.el('b', 'ocs__status-pill', { attrs: { 'data-call': 'status-pill', hidden: '' } });
-    this.actions.appendChild(this.pill);
-    if (event) this.actions.appendChild(CallDom.crossLink(this.t.back_to_event, `${String(baseurl).replace(/\/+$/, '')}${event}`, 'ocs__btn small', 'event'));
+    // The status pill goes on the page when there is a status and comes off when there isn't: a
+    // grammar pill sets its own display, which beats `hidden`, and its dot fills in as it arrives.
+    this.pill = CallDom.el('b', 'ocs__status-pill', { attrs: { 'data-call': 'status-pill' } });
+    const eventLink = event ? CallDom.crossLink(this.t.back_to_event, `${String(baseurl).replace(/\/+$/, '')}${event}`, 'ocs__btn small', 'event') : null;
+    if (eventLink) this.actions.appendChild(eventLink);
     // Other systems' header panels, the view switch, then Join or Leave, last.
     this.headerSlot = CallDom.el('div', 'ocs__links', { attrs: { 'data-call-slot': 'header' } });
     this.switchSlot = CallDom.el('div', 'ocs__links', { attrs: { 'data-call': 'view-switch' } });
     this.joinSlot = CallDom.el('div', 'ocs__links', { attrs: { 'data-call': 'primary' } });
     this.actions.append(this.headerSlot, this.switchSlot, this.joinSlot);
+    this.pillBefore = eventLink ?? this.headerSlot;
     header.appendChild(this.actions);
     this.notices = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call': 'notices' } });
     this.main = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call': 'main' } });
-    this.aside = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call': 'aside' } });
+    // A plain wrapper, so `hidden` holds (a class call's lobby has no aside).
+    this.aside = CallDom.el('div', '', { attrs: { 'data-call': 'aside' } });
     const tabs = [
       ...(hasChat ? [{ id: 'chat', label: this.t.chat, hook: 'tab-chat' }] : []),
       { id: 'people', label: this.t.people, hook: 'tab-people' },
@@ -54,12 +58,13 @@ export class CallView {
     this.tabs = new CallTabs({ label: this.t.call_panels, tabs, panels: true, onSelect: (id) => this.onTab?.(id) });
     this.tabs.element.hidden = true; // the lobby shows the chat alone
     this.aside.append(this.tabs.element, this.tabs.panelArea);
-    const split = CallDom.el('div', 'ocs__split ocs__split--aside-end');
-    split.append(this.main, this.aside);
+    this.split = CallDom.el('div', 'ocs__split ocs__split--aside-end');
+    this.split.append(this.main, this.aside);
+    this.showAside(hasChat);
     // Everyone else's sound plays from here; it is a plain wrapper, so `hidden` holds.
     this.sink = CallDom.el('div', '', { attrs: { hidden: '', 'data-call': 'sound' } });
     const page = CallDom.el('section', 'ocs__stack');
-    page.append(header, this.notices, split, this.sink);
+    page.append(header, this.notices, this.split, this.sink);
     this.root.replaceChildren(page);
     return this;
   }
@@ -74,7 +79,7 @@ export class CallView {
     if (!this.tabs) return;
     this.tabs.element.hidden = !on;
     // A course call has no chat, so its lobby has no aside at all.
-    this.aside.hidden = !on && !this.hasChat;
+    this.showAside(on || this.hasChat);
     const first = this.tabs.buttons.keys().next().value;
     this.tabs.select(on ? (this.tabs.selected ?? first) : first);
     if (!on) this.tabs.panels.forEach((panel, id) => { panel.hidden = id !== 'chat'; });
@@ -88,10 +93,19 @@ export class CallView {
       waiting: ['ocs__status-pill ocs__status-pill--warn ocs__status-pill--waiting', this.t.waiting_pill],
       teacher: ['ocs__status-pill ocs__status-pill--good ocs__status-pill--live', this.t.teacher_in],
     }[kind];
-    this.pill.hidden = !look;
-    if (!look) return;
+    if (!look) {
+      this.pill.remove();
+      return;
+    }
     this.pill.className = look[0];
     this.pill.textContent = look[1];
+    if (this.pill.parentNode !== this.actions) this.actions.insertBefore(this.pill, this.pillBefore);
+  }
+
+  // With no aside the stage takes the whole width, rather than leaving the aside's column empty.
+  showAside(on) {
+    this.aside.hidden = !on;
+    this.split.className = on ? 'ocs__split ocs__split--aside-end' : 'ocs__stack';
   }
 
   /** "Chat 3": new chat lines while another tab is open. */

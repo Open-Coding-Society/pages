@@ -34,7 +34,8 @@ export class CallTabs {
       this.buttons.set(tab.id, button);
       this.labels.set(tab.id, tab.label);
       if (this.panelArea) {
-        const panel = CallDom.el('div', 'ocs__tabs-panel ocs__stack', { attrs: { role: 'tabpanel', 'data-panel': tab.id, hidden: '' } });
+        // No ocs__stack here: a class that sets display beats `hidden`, and each panel holds one card.
+        const panel = CallDom.el('div', 'ocs__tabs-panel', { attrs: { role: 'tabpanel', 'data-panel': tab.id, hidden: '' } });
         this.panels.set(tab.id, panel);
         this.panelArea.append(panel);
       }
