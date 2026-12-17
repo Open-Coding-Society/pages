@@ -25,7 +25,14 @@ export class FakeRTCPeerConnection {
   }
 
   addTrack(track, stream) {
-    const sender = { track, stream };
+    const sender = {
+      track,
+      stream,
+      parameters: { encodings: [{}] },
+      getParameters() { return structuredClone(this.parameters); },
+      async setParameters(parameters) { this.parameters = parameters; },
+      async replaceTrack(next) { this.track = next; this.replaced = (this.replaced ?? 0) + 1; },
+    };
     this.senders.push(sender);
     // A track added while answering an offer goes in the answer, on a line the offer made: no new offer.
     if (this.signalingState !== 'have-remote-offer') this.negotiate();
@@ -67,6 +74,13 @@ export class FakeRTCPeerConnection {
 
   getReceivers() { return [...this.receivers]; }
 
+  /** A negotiated data channel: both pages make it with the same id, so neither has to announce it. */
+  createDataChannel(label, init) {
+    const channel = new FakeDataChannel(label, init);
+    this.channels = [...(this.channels ?? []), channel];
+    return channel;
+  }
+
   restartIce() { this.restarts += 1; }
 
   close() { this.closed = true; }
@@ -90,6 +104,30 @@ export class FakeRTCPeerConnection {
   found(candidate) {
     this.onicecandidate?.({ candidate: { candidate, sdpMid: '0', sdpMLineIndex: 0, toJSON() { return { candidate, sdpMid: '0', sdpMLineIndex: 0 }; } } });
   }
+}
+
+/** RTCDataChannel: open() is the connection coming up, receive() a message from the other page. */
+export class FakeDataChannel {
+  constructor(label, init) {
+    this.label = label;
+    this.init = init;
+    this.readyState = 'connecting';
+    this.sent = [];
+    this.onopen = null;
+    this.onmessage = null;
+    this.onclose = null;
+  }
+
+  send(data) {
+    if (this.readyState !== 'open') throw new Error('InvalidStateError: the channel is not open');
+    this.sent.push(JSON.parse(data));
+  }
+
+  close() { this.readyState = 'closed'; }
+
+  open() { this.readyState = 'open'; this.onopen?.(); }
+
+  receive(value) { this.onmessage?.({ data: JSON.stringify(value) }); }
 }
 
 /** Messages' createChatSocket: connect, follow one topic, disconnect; emit() is Spring sending a frame. */
@@ -118,7 +156,7 @@ export function createFakeSocketMaker({ connects = true } = {}) {
  * CallsApi's mesh routes, recording each request. By default the join lets the page in as 'me-id'
  * with the given peers and people, and hello is answered on the page's inbox.
  */
-export function createFakeMeshApi(socketMaker, { peers = [], people = {}, joinError = null, answerHello = true } = {}) {
+export function createFakeMeshApi(socketMaker, { peers = [], people = {}, room = null, joinError = null, answerHello = true } = {}) {
   const requests = [];
   const failures = { beat: null };
   const record = (name, args) => { requests.push({ name, args }); };
@@ -126,14 +164,16 @@ export function createFakeMeshApi(socketMaker, { peers = [], people = {}, joinEr
     requests,
     failures,
     sent: (name) => requests.filter((request) => request.name === name),
-    async meshJoin(id, token) {
-      record('join', { id, token });
+    async meshJoin(id, token, options = {}) {
+      record('join', { id, token, ...options });
       if (joinError) throw joinError;
-      return { connection: 'conn-me', identity: 'me-id', inbox: 'inbox-me', peers, people, heartbeatSeconds: 10 };
+      if (options.shareOnly) return { connection: 'conn-share', identity: 'me-id', inbox: 'inbox-share', peers, people, room, heartbeatSeconds: 10 };
+      return { connection: 'conn-me', identity: 'me-id', inbox: 'inbox-me', peers, people, room, heartbeatSeconds: 10 };
     },
+    async token(id) { record('token', { id }); return { url: 'mesh', group: String(id), token: 'pass-2', media: 'mesh' }; },
     async meshHello(id, connection) {
       record('hello', { id, connection });
-      if (answerHello) queueMicrotask(() => socketMaker.last()?.emit({ type: 'hello' }));
+      if (answerHello) queueMicrotask(() => socketMaker.sockets.find((socket) => socket.topic?.endsWith(connection === 'conn-share' ? 'inbox-share' : 'inbox-me'))?.emit({ type: 'hello' }) ?? socketMaker.last()?.emit({ type: 'hello' }));
     },
     async meshBeat(id, connection) {
       record('beat', { id, connection });
