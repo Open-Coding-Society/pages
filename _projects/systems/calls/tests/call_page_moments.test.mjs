@@ -18,7 +18,17 @@ function fakeKit() {
         log.push(`transition ${types.join(' ')}`);
         await update();
       },
-      flip(container, mutate) { mutate(); },
+      // The kit's move, written down: a tile on the page keeps its video playing (moveBefore).
+      flip(container, mutate) {
+        mutate((node, before = null) => {
+          log.push(`move ${node.getAttribute('data-identity')}`);
+          container.insertBefore(node, before);
+        });
+      },
+      move(parent, node, before = null) {
+        log.push(`move into ${parent.getAttribute('data-call')} ${node.getAttribute('data-identity')}`);
+        parent.insertBefore(node, before);
+      },
       leave() { return Promise.resolve(); },
       firstFrame() { return Promise.resolve(); },
     },
@@ -221,6 +231,26 @@ test('Speaker view puts one person large and the rest in a strip; Gallery puts t
   await click(hook(env.root, 'view-gallery'));
   assert.ok(!grid.classList.contains('ocs__grid--strip'));
   assert.equal(hook(env.root, 'spotlight').hidden, true);
+});
+
+test('tiles that change places, and the speaker\'s tile, move with the kit, so their videos keep playing', async () => {
+  const kit = fakeKit();
+  const env = await joinCall({ motion: kit });
+  sc(env).someoneJoins({ identity: 'cy-id', name: 'Cy' });
+  await settle();
+  sc(env).someoneJoins({ identity: 'ada-id', name: 'Ada' });
+  await settle();
+  const order = () => hook(env.root, 'cells').querySelectorAll('figure.ocs__pane').map((tile) => tile.getAttribute('data-identity'));
+  assert.deepEqual(order(), ['ada-id', 'cy-id', 'me-id']);
+  assert.ok(kit.log.includes('move cy-id') && kit.log.includes('move me-id'), 'the tiles already there moved with the kit');
+  await click(hook(env.root, 'view-speaker'));
+  const spot = hook(env.root, 'spotlight').querySelector('figure.ocs__pane').getAttribute('data-identity');
+  assert.ok(kit.log.includes(`move into spotlight ${spot}`), 'the speaker\'s tile moved into the spotlight with the kit');
+  kit.log.length = 0;
+  await click(hook(env.root, 'view-gallery'));
+  assert.ok(kit.log.includes(`move ${spot}`), 'and back into the grid with the kit');
+  assert.deepEqual(order(), ['ada-id', 'cy-id', 'me-id']);
+  assert.equal(hook(env.root, 'spotlight').querySelectorAll('figure.ocs__pane').length, 0);
 });
 
 test('M turns the mic off and on, and ? opens the keyboard sheet; keys in a text box are typing', async () => {

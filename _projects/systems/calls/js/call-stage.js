@@ -105,24 +105,30 @@ export class CallStage {
   }
 
   // The spotlight holds the speaker's tile; the grid holds the rest in order. Reorders slide, except
-  // when the grid's layout class just changed (the sizes change) or before the first render.
+  // when the grid's layout class just changed (the sizes change) or before the first render. Tiles
+  // move with the kit's Motion.move, so a playing video keeps playing and a tile doesn't rise in
+  // again; the speaker who stepped down leaves the spotlight when the grid takes them back.
   place(spot, people, layoutChanged) {
     const spotTile = spot ? this.tiles.get(spot).tile : null;
     if (spotTile && this.spotlight.firstChild !== spotTile) {
-      this.spotlight.replaceChildren(spotTile);
+      this.moveTile(this.spotlight, spotTile, this.spotlight.firstChild);
       CallStage.resume(spotTile);
     }
-    if (!spotTile && this.spotlight.firstChild) this.spotlight.replaceChildren();
     this.spotlight.hidden = !spotTile;
     const order = people.filter((person) => person.identity !== spot).map((person) => this.tiles.get(person.identity).tile);
     if (!order.some((tile, index) => this.grid.children[index] !== tile)) return;
-    const move = () => order.forEach((tile) => {
-      this.grid.appendChild(tile);
+    const move = (moveTo = (tile, before) => this.moveTile(this.grid, tile, before)) => order.forEach((tile) => {
+      moveTo(tile, null);
       CallStage.resume(tile);
     });
     const focused = order.some((tile) => tile.contains(globalThis.document?.activeElement ?? null));
     if (this.motion && this.rendered && !layoutChanged && !focused) this.motion.Motion.flip(this.grid, move);
     else move();
+  }
+
+  moveTile(parent, tile, before = null) {
+    if (this.motion) this.motion.Motion.move(parent, tile, before);
+    else parent.insertBefore(tile, before);
   }
 
   // A <video> moved in the page can pause; a muted autoplaying one starts again.
