@@ -57,7 +57,7 @@ test('the ask names the room TV, with Not now and Show it, as a status line that
 
 test('while the lap screen is open the ask says classmates\' laptops too', () => {
   const view = panel();
-  view.handle.update(asking(['room-tv', 'lap']));
+  view.handle.update(asking(['room-tv', 'lap-screen']));
   assert.equal(view.slot.querySelector('.ocs__banner-text').textContent, 'The teacher wants to show your screen on the room TV and classmates’ laptops');
 });
 

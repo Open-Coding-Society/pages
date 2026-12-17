@@ -10,6 +10,8 @@ import { CallDom } from './call-dom.js';
 
 export class ConsentPanel {
   static NOTE_MS = 5000;
+  // The watcher kind Spring lists in display.destinations while laptops watch (calls/watch, lap screen).
+  static LAP_SCREEN = 'lap-screen';
 
   constructor(slot, context) {
     this.slot = slot;
@@ -35,7 +37,7 @@ export class ConsentPanel {
     const shown = CallConsent.isShown(state, this.identity);
     const asking = !shown && CallConsent.isAsking(state, this.identity);
     const view = shown ? 'shown' : (asking ? 'asking' : null);
-    const lap = state?.section?.('lap')?.open === true || CallConsent.destinations(state).includes('lap');
+    const lap = state?.section?.('lap')?.open === true || CallConsent.destinations(state).includes(ConsentPanel.LAP_SCREEN);
     if (view === this.view && lap === this.lap) return;
     this.view = view;
     this.lap = lap;
