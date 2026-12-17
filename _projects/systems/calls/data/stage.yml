@@ -23,7 +23,7 @@ text:
   previous: Previous
   next: Next
   start: Start
-  blank: Blank the TV
+  blank: Blank TV
   previous_key: "←"
   next_key: "→"
   blank_key: B
