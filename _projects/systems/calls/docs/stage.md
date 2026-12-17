@@ -76,13 +76,16 @@ The Lineup panel's "Use a phone as the clicker" opens a popover with a QR code t
 a link that opens it in a new tab. Escape or a click elsewhere closes it.
 
 The page opens the room from that address, reads the stage every two seconds (and at once when the
-tab comes back), and shows who is on, who is next and the slot's time as a ring. A phone isn't in the
+tab comes back), and shows who is on, who is next and the slot's time as a ring (with nobody in the
+lineup, or once the show is over, just the words that say so). A phone isn't in the
 call, so it has no room envelope to set its clock by: every stage answer carries Spring's
 `serverTime`, and the page times the slot from that and the request's round trip, so a phone with a
 wrong clock still agrees with the TV. While Spring can't be reached it says so and keeps trying, waiting
 longer each time (the motion kit's `Poller`).
 
-Three big keys (`ocs__pad`) run it: Previous, Next (Start before the show) and Blank. The screen stays
+Three big keys (`ocs__pad`) run it: Previous, Next (Start before the show) and Blank TV. A key that
+does nothing right now (Previous on the first slot, Next once the show is over) stays in place with
+`aria-disabled` and sends nothing. The screen stays
 on while it is open, where the browser has a wake lock. A slot added from a person with no team name is
 "Presenter 2" here, as on the TV: Spring gives the clicker no names.
 
