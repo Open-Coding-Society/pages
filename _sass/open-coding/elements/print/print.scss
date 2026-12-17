@@ -87,4 +87,10 @@
   .ocs__print-card {
     border-radius: 0;
   }
+
+  // The theme engine sets h1-h6, p, li, span and div to the theme's text colour with !important, which
+  // would print a dark theme's light text on paper: inside a sheet the ink wins.
+  html.user-theme-active .ocs__print :is(h1, h2, h3, h4, h5, h6, p, li, span, div) {
+    color: CanvasText !important;
+  }
 }

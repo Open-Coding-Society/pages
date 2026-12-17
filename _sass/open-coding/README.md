@@ -1367,7 +1367,9 @@ See [`elements/ink`](elements/ink).
 
 - `ocs__print`: something a teacher prints, such as quiz answer cards, booth QR cards or a mentor
   log. On screen it previews in the theme; in print the theme becomes paper and ink (the system
-  colors `Canvas` and `CanvasText`), so a dark theme prints dark ink on white.
+  colors `Canvas` and `CanvasText`), so a dark theme prints dark ink on white. Inside a sheet the
+  ink also wins over a saved theme's text colour, which the theme engine sets on headings, `p`, `li`,
+  `span` and `div` with `!important`.
 - `ocs__print-sheet`: a grid of cards, two across on paper.
 - `ocs__print-card`: one card that stays whole on its page, cut along its dashed edge.
 - `ocs__print-card--answer`: an answer card: its number (`ocs__print-card-number`) in the middle
