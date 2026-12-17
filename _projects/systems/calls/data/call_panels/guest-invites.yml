@@ -33,7 +33,6 @@ text:
   label: "{name}"
   label_org: "{name} ({organization})"
   when_short: "{day}, {start}–{end}"
-  row_meta: "{state} · {when}"
   waiting: Not open yet
   open: Open
   used: Joined

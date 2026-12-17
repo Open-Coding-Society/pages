@@ -98,6 +98,11 @@ test('the panel lists this event\'s open door codes with their booths and when e
   assert.equal(first.querySelector('.ocs__file-name').textContent, 'booth-night-test');
   assert.equal(first.querySelector('.ocs__file-meta').textContent, '3 booths · Works until 9:00 PM');
   assert.equal(second.querySelector('.ocs__file-meta').textContent, '1 booth · Works until 7:30 PM');
+  // Revoke on a line of its own under the name, so the tools column keeps the booths and the time.
+  assert.equal(first.querySelector('.ocs__file-actions'), null);
+  const revoke = first.querySelector('[data-call="code-revoke"]');
+  assert.equal(revoke.parentNode.className, 'ocs__links');
+  assert.equal(revoke.parentNode.parentNode.className, 'ocs__file-text');
   assert.equal(hook(env.slot, 'codes-none').hidden, true);
 });
 

@@ -178,9 +178,9 @@ export class GuestCodesPanel {
     const handler = () => this.revoke(code, revoke);
     revoke.addEventListener('click', handler);
     this.rowListeners.push([revoke, handler]);
-    const actions = CallDom.el('div', 'ocs__file-actions');
-    actions.appendChild(revoke);
-    item.append(CallDom.el('i', 'fas fa-door-open ocs__file-icon', { attrs: { 'aria-hidden': 'true' } }), text, actions);
+    // Revoke on a line of its own under the name, so the tools column keeps the booths and the time.
+    text.appendChild(CallDom.links(revoke));
+    item.append(CallDom.el('i', 'fas fa-door-open ocs__file-icon', { attrs: { 'aria-hidden': 'true' } }), text);
     return item;
   }
 
