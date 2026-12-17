@@ -1,0 +1,128 @@
+// Base styles for the view transitions the call kit starts (MOTION-DIRECTION 4.5). The kit names
+// each transition with a type; these rules turn off the root crossfade for the types that move
+// named parts, and give each type its curve. Ruby Sass can't parse a selector() support condition, so the
+// condition is one interpolated string.
+//
+// Types: ocs-pair (a phone pairs with a TV), ocs-golive (a room goes live), ocs-pane (panes come
+// and go), ocs-swap (the presenter changes), ocs-edge (the now edge moves to the next row),
+// ocs-consent (a consent prompt opens), ocs-admit (someone is let in). At most eight names run at
+// once: the room's panes and the now edge.
+@supports #{'selector(:active-view-transition-type(ocs-pane))'} {
+  ::view-transition {
+    pointer-events: none;
+  }
+
+  ::view-transition-group(*) {
+    animation-duration: $motion-settle;
+    animation-timing-function: $ease-out;
+    animation-timing-function: $ease-settle;
+  }
+
+  html:active-view-transition-type(ocs-edge, ocs-golive, ocs-consent, ocs-pair, ocs-pane, ocs-swap) {
+    &::view-transition-old(root),
+    &::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+  }
+
+  html:active-view-transition-type(ocs-admit) {
+    &::view-transition-group(root) {
+      animation-duration: $transition-base;
+    }
+  }
+
+  html:active-view-transition-type(ocs-edge) {
+    &::view-transition-group(ocs-now-edge) {
+      animation-duration: $motion-travel;
+      animation-timing-function: $ease-in-out;
+    }
+  }
+
+  // Panes move as groups and keep their live picture: no crossfade with a frozen frame. When a
+  // pane changes shape (one becomes two side by side), the live picture fills the moving frame,
+  // cropped for the half second it moves, instead of spilling past it.
+  html:active-view-transition-type(ocs-pane, ocs-swap) {
+    &::view-transition-old(.ocs-pane) {
+      animation: none;
+      opacity: 0;
+    }
+
+    &::view-transition-new(.ocs-pane) {
+      animation: none;
+      block-size: 100%;
+      overflow: clip;
+      object-fit: cover;
+    }
+  }
+
+  // A pane that arrives grows in once the others have made room; one that goes shrinks away.
+  html:active-view-transition-type(ocs-pane) {
+    &::view-transition-new(.ocs-pane):only-child {
+      animation: ocs-pane-in $motion-travel $ease-out 120ms both;
+      animation: ocs-pane-in $motion-travel $ease-settle 120ms both;
+    }
+
+    &::view-transition-old(.ocs-pane):only-child {
+      opacity: 1;
+      animation: ocs-pane-out $transition-base $ease-out both;
+    }
+  }
+
+  // The presenter changes. Names follow identity, so the presenter leaving has only an old picture
+  // and the one arriving only a new one: the old turns away over its bottom edge, the new turns in.
+  // Panes that stay keep their live picture.
+  html:active-view-transition-type(ocs-swap) {
+    &::view-transition-old(.ocs-pane):only-child {
+      opacity: 1;
+      transform-origin: 50% 100%;
+      animation: ocs-pane-flip-out $motion-swap-out $ease-in-out both;
+    }
+
+    &::view-transition-new(.ocs-pane):only-child {
+      transform-origin: 50% 0;
+      animation: ocs-pane-flip-in $motion-swap-in $ease-out 0.18s both;
+      animation: ocs-pane-flip-in $motion-swap-in $ease-snap 0.18s both;
+    }
+  }
+
+  // Lite TVs: morphs and flips become 200ms crossfades (MOTION 9.4). A pane arriving or leaving
+  // crossfades where it is; the others jump to their places with their live picture. The kit runs
+  // the update with no view transition at all on lite TVs and under reduced motion; these rules
+  // cover a page that starts one itself.
+  html[data-motion="lite"] {
+    &::view-transition-group(*) {
+      animation: none;
+    }
+
+    &:active-view-transition-type(ocs-pane, ocs-swap) {
+      &::view-transition-old(.ocs-pane):only-child {
+        opacity: 1;
+        animation: ocs-fade-out $transition-base ease both;
+      }
+
+      &::view-transition-new(.ocs-pane):only-child {
+        animation: ocs-fade-in $transition-base ease both;
+      }
+    }
+  }
+
+  // Reduced motion: nothing travels or turns. A pane arriving or leaving crossfades where it is;
+  // the others jump to their places with their live picture.
+  @include motion-reduce {
+    ::view-transition-group(*) {
+      animation: none;
+    }
+
+    html:active-view-transition-type(ocs-pane, ocs-swap) {
+      &::view-transition-old(.ocs-pane):only-child {
+        opacity: 1;
+        animation: ocs-fade-out $transition-base ease both;
+      }
+
+      &::view-transition-new(.ocs-pane):only-child {
+        animation: ocs-fade-in $transition-base ease both;
+      }
+    }
+  }
+}

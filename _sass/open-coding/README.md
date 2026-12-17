@@ -197,6 +197,7 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__pad`, `ocs__pad-key` | `$status-tones`; the accent fill of `accent fill` buttons; `ocs__btn--press` |
 | `ocs__ink`, `ocs__ink-dot` | `$radius-pill` for the name; `screen-type` |
 | `ocs__print`, `ocs__print-card` | the theme variables, turned into paper and ink in print |
+| `ocs__flap`, `ocs__sweep`, `ocs__enter`, `ocs__skeleton` | `motion-flap-cell`, `motion-change` and `motion-enter`; the panel for a skeleton (see Motion) |
 | `ocs__rating`, `ocs__rating-step` | `surface` ringed in `--field-border` for each square; `accent-tint` when hovered; the steps mix the accent into the panel, and a step's count is a `$radius-pill` chip |
 
 Start a new element from these. See [`mixins/README.md`](mixins/README.md).
@@ -1269,6 +1270,85 @@ See [`elements/ink`](elements/ink).
   when its edge is held at the top.
 
 See [`elements/print`](elements/print).
+
+### Motion
+
+The grammar's motion is calm in repeated use and cinematic at the moments a room watches: a
+press gives, things that appear rise into place, a TV's changed values flap like a departure
+board, broadcasts wipe in with a sweep. Every move animates only transforms, opacity and
+`clip-path`, each has a reduced-motion version, and nothing loops on a screen a room watches.
+
+Tokens (`mixins/_variables.scss`, mirrored as `--ocs-*` custom properties in
+`elements/motion/properties.scss`):
+
+- Curves: `$ease-out` (enters, answers a press), `$ease-in-out` (crosses the screen),
+  `$ease-drawer` (toasts and sheets), and two springs as `linear()` curves, `$ease-settle` and
+  `$ease-snap`, each written after a `cubic-bezier` fallback.
+- Durations: `$transition-press` (120ms), `$motion-flap`, `$motion-shuffle`, `$motion-land`,
+  `$motion-swap-out`, `$motion-swap-in`, `$motion-travel`, `$motion-settle`, `$motion-scene`,
+  `$motion-scene-out`, `$motion-reveal`, `$motion-fresh` and `$motion-tick`.
+- Steps and distances: `$motion-stagger`, `$motion-stagger-flap`, `$motion-stagger-scene`,
+  `$motion-rise`, `$motion-rise-scene`, `$motion-press-scale`, `$motion-enter-scale` and
+  `$motion-perspective`.
+
+Mixins (`mixins/_motion.scss`): `motion-reduce`, `motion-hover` (a mouse only), `motion-full`
+(not lite, not reduced), `motion-press`, `motion-enter`, `motion-leave`, `motion-change`,
+`motion-stagger`, `motion-flap-cell` and `motion-land`. See the
+[mixins README](mixins/README.md).
+
+Hooks the call kit sets, styled once for every element:
+
+- `data-state`: `pending` on an `ocs__btn` (keeps its width from `--ocs-lock-width`, shows a
+  small spinner only after 150ms, never on a TV), `failed` on an `ocs__field` (the bad edge, the
+  reason rising in, one head shake for an `aria-invalid` input), and `closed`, `opening`, `open`
+  and `closing` on an `ocs__screen-layer--takeover`. Every `data-state` rule names its element:
+  quiz and game pages use the attribute for their own states.
+- `data-changed`: a value that just changed, for one beat (boards, readouts, `ocs__flap`).
+- `data-fresh`: a new row or entry; `data-fresh="landing"` while it wipes in
+  (`ocs__board`, `ocs__tree--timeline`).
+- `data-leaving`: anything the kit is about to remove fades and settles back first.
+- `data-motion="lite"` on `<html>`: TV sticks and old Chromebooks: wipes become slides, cells
+  flip once with no shuffle, and view-transition morphs and flips become 200ms crossfades.
+- `ocs__flap` and `ocs__flap-cell`: a value that turns over like a departure board, each
+  character an `<i class="ocs__flap-cell">`. `ocs__sweep`: the accent bar that rides an
+  `ocs__screen-layer` takeover's wipe. `ocs__enter`: anything that should rise in when it first
+  appears. `ocs__board--edge`: a now edge that travels. `ocs__btn--press`: a button that gives.
+  `ocs__skeleton`: a flat `--panel` block at the content's final size while it loads, with no
+  shimmer, shown only if loading passes 150ms; the content then fades in as it is removed.
+- `done`: the kit puts the new label ("Paired", "Posted") in an `ocs__flap-cell` with
+  `data-changed`, so the word turns over once, and sets `data-state="done"` for 1.2s.
+  `ocs__toasts` and `ocs__banner--toast`: see Toasts.
+
+Keyframes (`elements/motion/keyframes.scss`): `ocs-flap-in`, `ocs-flap-out`, `ocs-rise-in`,
+`ocs-fade-in`, `ocs-fade-out`, `ocs-edge-grow`, `ocs-wipe-down`, `ocs-wipe-up`, `ocs-sweep-down`,
+`ocs-sweep-up`, `ocs-slide-down`, `ocs-slide-up`, `ocs-pane-in`, `ocs-pane-out`,
+`ocs-pane-flip-in`, `ocs-pane-flip-out`, `ocs-land`, `ocs-nudge` and `ocs-dot-fill`.
+
+At rest nothing moves (MOTION 9.3: `document.getAnimations()` is empty two seconds after a moment,
+and 100ms after a page loads):
+
+- A move that ends where its element rests fills `backwards` only, so once it is done it leaves
+  `document.getAnimations()` and keeps no transform or clip, even while its hook is still set. A
+  takeover layer's moves end in the next state instead, which the kit sets when they finish.
+- Things that rise in when they appear (`ocs__banner`, toasts, `ocs__code`, `ocs__pane`,
+  `ocs__enter`) and a live pill's dot do so whenever they first render, the page's first render
+  included. Put them on the page when their data arrives, never in its first HTML, so a page
+  that has just loaded is still.
+
+View transitions (`elements/motion/view-transitions.scss`, inside an interpolated `@supports`
+that Ruby Sass can compile): the kit names each with a type, and these rules turn off the root
+crossfade for the types that move named parts: `ocs-pair` (a phone pairs with a TV), `ocs-golive`
+(a room goes live), `ocs-pane` (panes come and go), `ocs-swap` (the presenter changes),
+`ocs-edge` (the now edge moves down), `ocs-consent` (a consent prompt opens) and `ocs-admit`
+(someone is let in, a quick 200ms). At most eight names run at once: the panes (each named
+through `--ocs-pane-name`, see Panes) and the now edge. On lite TVs and under
+reduced motion nothing travels or turns: a pane arriving or leaving crossfades where it is
+(200ms) and the rest jump to their places. (The kit skips the view transition in both cases;
+these rules cover a page that starts one itself.)
+
+The page's own motion setting lives in the browser (the kit reads `ocs-motion`, `ocs-haptics` and
+`ocs-sound-cues`); the grammar only styles `html[data-motion="lite"]` and the system's reduced
+motion. See [`elements/motion`](elements/motion).
 
 ## Theme file reference
 
