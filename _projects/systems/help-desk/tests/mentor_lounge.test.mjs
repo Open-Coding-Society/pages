@@ -84,6 +84,34 @@ test('Visit opens the visit, says the mentor waits for a teacher, and the ticket
   assert.deepEqual(calls.filter(call => call[0] === 'visit').map(call => call[1]).slice(0, 1), ['r-7']);
   assert.match(root.querySelector('.ocs__callout').textContent, /Wait in the team call’s lobby until a teacher joins/);
   assert.equal(root.querySelector('.ocs__callout').querySelector('a').getAttribute('href'), '/pages/capstone/communication-system/#team-room');
+  // The Visit button leaves with its row, so focus goes to the next step, which reads the sentence with it.
+  const link = root.querySelector('.ocs__callout').querySelector('a');
+  assert.equal(document.activeElement, link);
+  const said = root.querySelector('.ocs__callout').querySelectorAll('p').find(node => node.id && node.id === link.getAttribute('aria-describedby'));
+  assert.match(said.textContent, /Wait in the team call’s lobby until a teacher joins/);
+});
+
+test('a visited ticket leaves the board: the kit’s leave takes it out, or it goes at once without the kit', async () => {
+  const { root } = await openLounge();
+  const visit = root.querySelector('.ocs__board-row').querySelector('button');
+  visit.dispatchEvent(fakeEvent('click', { target: visit }));
+  await settle();
+  assert.equal(root.querySelectorAll('.ocs__board-row').length, 0, 'without the kit the row goes at once');
+  assert.match(root.textContent, /None of your teams is waiting\./, 'the last ticket gone, the line says so');
+
+  installFakeDom();
+  const host = document.createElement('div');
+  document.body.append(host);
+  const setup = lounge();
+  const left = [];
+  const motion = { Motion: { leave(element) { left.push(element); element.remove(); return Promise.resolve(); } } };
+  await MentorLounge.start({ root: host, api: setup.api, words: setup.words, baseurl: '/pages', teamsUrl: '/pages/capstone/teams.json', fetchImpl: setup.fetchImpl, motion });
+  await settle();
+  const row = host.querySelector('.ocs__board-row');
+  row.querySelector('button').dispatchEvent(fakeEvent('click', { target: row.querySelector('button') }));
+  await settle();
+  assert.deepEqual(left, [row], 'the kit’s leave takes the row out, so it leaves no gap');
+  assert.equal(host.querySelectorAll('.ocs__board-row').length, 0);
 });
 
 test('a refused visit is said in words and the button comes back', async () => {

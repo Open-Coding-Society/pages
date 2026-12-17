@@ -35,13 +35,19 @@ export class HelpLineVisit {
     }
   }
 
-  /** The callout for an open visit: the sentence (or when it closes) and a link into the team room. */
+  /**
+   * The callout for an open visit: the sentence (or when it closes) and a link into the team room. The link
+   * is described by the sentence, so a page that moves focus to it after Visit is heard saying both.
+   */
   static notice(visit, { words, roomHref, time = '', sentence = null }) {
     const notice = HelpDeskDom.el('div', 'ocs__callout ocs__stack');
+    const id = `help-line-visit-${String(visit.ticket ?? visit.requestId ?? visit.groupId ?? '').replace(/[^A-Za-z0-9_-]/g, '')}`;
     const links = HelpDeskDom.el('p', 'ocs__links');
-    links.append(HelpDeskDom.link(words.open_room, roomHref, 'ocs__btn small accent fill', { icon: 'fa-door-open' }));
+    const link = HelpDeskDom.link(words.open_room, roomHref, 'ocs__btn small accent fill', { icon: 'fa-door-open' });
+    link.setAttribute('aria-describedby', id);
+    links.append(link);
     const text = sentence ?? HelpLine.fill(words.visit_open, { team: visit.team, time });
-    notice.append(HelpDeskDom.el('p', '', { text }), links);
+    notice.append(HelpDeskDom.el('p', '', { text, attrs: { id } }), links);
     return notice;
   }
 }

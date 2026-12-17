@@ -160,12 +160,29 @@ export class MentorLounge {
   async visit(ticket, button) {
     try {
       const { visit, sentence } = await HelpLineVisit.open({ api: this.api, ticket, button, words: this.words, motion: this.motion });
-      this.parts.visits.replaceChildren(this.visitNotice(visit, sentence));
-      button.closest('li')?.setAttribute('data-leaving', '');
+      const notice = this.visitNotice(visit, sentence);
+      this.showVisits(notice);
       this.queue = { ...this.queue, teams: (this.queue?.teams ?? []).filter(item => item.ticket !== ticket.ticket) };
+      // The Visit button leaves with its row, so focus goes to the next step first: Open team room, which
+      // is read with the sentence it is described by.
+      notice.querySelector('a')?.focus?.();
+      const row = button.closest('li');
+      if (row) await this.leave(row);
     } catch (error) {
       if (this.motion?.Feedback?.failed) this.motion.Feedback.failed(button, { message: error.message });
-      else this.parts.visits.replaceChildren(this.problem(error.message));
+      else this.showVisits(this.problem(error.message));
+    }
+  }
+
+  // A visited ticket leaves the board: the kit fades it and takes it out (a row only marked leaving would
+  // keep its place as a gap). When it was the last, the line says none of the teams is waiting.
+  async leave(row) {
+    const board = row.parentNode;
+    const leave = this.motion?.Motion?.leave;
+    if (leave) await leave.call(this.motion.Motion, row);
+    else row.remove();
+    if (board && board.parentNode === this.parts.line && !board.children.length) {
+      this.parts.line.replaceChildren(HelpDeskDom.el('p', 'ocs__text', { text: this.words.line_empty }));
     }
   }
 
