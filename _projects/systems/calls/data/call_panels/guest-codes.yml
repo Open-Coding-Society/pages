@@ -1,0 +1,45 @@
+# The Booth guests panel (js/guest-codes.js GuestCodesPanel): a moderator makes a Silent Demo Night
+# door code for an event's booths, only with the media-release box ticked. The code and its watch link
+# (/calls/watch/?event=…#code=…) show once, with Copy and a QR; guests then watch the booths' shared
+# screens with no sound while a teacher is at each booth. Galène only (docs/guests.md).
+id: guest-codes
+slot: aside
+order: 63
+module: assets/js/projects/calls/guest-codes.js
+class: GuestCodesPanel
+audience: moderators
+media: galene
+setting: guests.watch-enabled
+contexts: [GROUP, COURSE]
+text:
+  title: Booth guests
+  intro: Make a door code so visitors can watch the booths’ shared screens on their phones, with no sound and no names. A booth shows only while a teacher is there.
+  event: Event
+  event_help: Letters, numbers and dashes, like booth-night.
+  booths: Booths on this code
+  this_call: "{title} (this call)"
+  untitled: Call {id}
+  hours: Hours
+  hours_help: Up to {max} hours.
+  releases: Media releases are on file for every student at these booths.
+  create: Make door code
+  creating: Making…
+  made: Show this code at the door, or share the link. It shows only this once.
+  code_label: Door code {letters}
+  link_label: Watch link for {event}
+  qr_label: QR code for the watch page
+  copy: Copy link
+  copied: Copied
+  copy_failed: Couldn’t copy. Select the link and copy it.
+  done: Done
+  event_needed: Type the event’s name.
+  booths_needed: Pick at least one booth.
+  open_codes: Open door codes
+  none: No door codes are open.
+  booths_one: 1 booth
+  booths_many: "{count} booths"
+  until: Works until {time}
+  revoke: Revoke
+  revoke_label: Revoke the door code for {event}
+  revoking: Revoking…
+  failed: Something went wrong. Try again.

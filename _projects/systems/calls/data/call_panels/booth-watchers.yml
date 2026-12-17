@@ -1,0 +1,14 @@
+# While Demo Night guests watch this call's shared screens, everyone in it sees how many (never who):
+# js/guest-codes.js BoothWatchersBanner reads the room's watchers section. Galène only, like booth
+# watching itself (docs/guests.md).
+id: booth-watchers
+slot: header
+order: 45
+module: assets/js/projects/calls/guest-codes.js
+class: BoothWatchersBanner
+audience: everyone
+media: galene
+setting: guests.watch-enabled
+text:
+  one: 1 guest is watching this call’s shared screens
+  many: "{count} guests are watching this call’s shared screens"
