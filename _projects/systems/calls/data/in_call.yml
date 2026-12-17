@@ -1,6 +1,7 @@
-# Words for the in-call tools' own pages (pages/notes.md, pages/wall.md) and the Share this box button
-# on lesson runners (_includes/runners/fragments/call-share.html). The call page panels keep their
-# words in data/call_panels/*.yml. Plain text everywhere: the pages put each line in as text.
+# Words for the in-call tools' own pages (pages/notes.md, pages/wall.md), the Share this box button
+# on lesson runners (_includes/runners/fragments/call-share.html) and the pill on a saved notes line in
+# a chat (js/call-notes-line.js). The call page panels keep their words in data/call_panels/*.yml.
+# Plain text everywhere: the pages put each line in as text.
 notes_page:
   title: Room notes
   intro: Stills of a presenter’s shared screen and the teacher’s headings, kept from a call.
@@ -18,6 +19,8 @@ notes_page:
   gone: These notes are gone. They were deleted, or kept past the days the school keeps notes.
   failed: The notes didn’t load. Try again in a minute.
   calls_off: Calls are turned off on this site.
+notes_line:
+  label: Room notes
 share:
   button: Share this box in my call
   unsupported: This browser can’t share just this box. Share your screen from your call instead.

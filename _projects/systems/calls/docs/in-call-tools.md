@@ -12,7 +12,7 @@ with no Spring request at all.
 | Captions | Captions panel for moderators (`captions.yml`), the banner and the last two lines under the call for everyone (`captions-lines.yml`), a line in the lobby (`captions-lobby.yml`) | the last two lines along the foot (`display_modules/captions.yml`) | | Galène only |
 | Pointer and ink | Pointer panel (`pointer.yml`): Point, Draw, Undo, and Clear and Mute for moderators | dots and strokes on the shown screen (`display_modules/pointer.yml`) | | call page: both; TV: Galène |
 | Code | Code panel (`code.yml`): share a runner's code as text | twelve lines around the sharer's line (`display_modules/code.yml`) | | both |
-| Room notes | Notes panel for moderators (`notes.yml`), the notes banner for everyone (`notes-banner.yml`) | nothing: the TV never takes notes itself | the record page `/calls/notes/` | both |
+| Room notes | Notes panel for moderators (`notes.yml`), the notes banner for everyone (`notes-banner.yml`) | nothing: the TV never takes notes itself | the record page `/calls/notes/`, opened from its line in the call's chat | both |
 | Share this box | | | a button beside a lesson runner's challenge (`_includes/runners/fragments/call-share.html`) | both |
 | Supervision wall | a pill in the header: "Ms. Lee is watching from the wall" (`wall-watchers.yml`) | | `/calls/wall/` for teachers | tiles: Galène; mesh: a list with Join |
 | Video on the TV | Video panel (`video.yml`): the remote, or Watch along | the video, full screen (`display_modules/video.yml`) | | both |
@@ -91,10 +91,13 @@ them, and Spring refuses any still of theirs after that). Only the page that sta
 stills: every `still-seconds` it looks at each OK'd screen and keeps a still (JPEG, at most 1280
 wide and 600 KB) only when the picture changed. Save writes a record (`POST /api/calls/{id}/notes/save`,
 JSON with the stills inline) and Spring writes its line `[[notes|<id>]] <title>` into the call's chat
-as the teacher who saved it; the record page (`/calls/notes/?record=<id>`) shows the headings and
-stills, says how many days the school keeps notes, and offers Delete to the teacher who saved it.
-Leaving with unsaved notes asks first. Stills live in that page's memory until Save, so a reload
-before Save loses them.
+as the teacher who saved it. A page that shows a chat registers that kind with Messages' `RecordMarkers`
+before the chat mounts (`CallNotesLine.register(RecordMarkers, {baseurl, label})`, `js/call-notes-line.js`,
+the pill's words in `data/in_call.yml` `notes_line`), and the title becomes a link to the record; a page
+that doesn't shows the words after a "notes" pill. The record page (`/calls/notes/?record=<id>`)
+shows the headings and stills, says how many days the school keeps notes, and offers Delete to the
+teacher who saved it. Leaving with unsaved notes asks first. Stills live in that page's memory until
+Save, so a reload before Save loses them.
 
 ## Share this box
 
@@ -147,7 +150,7 @@ with the next feed. Without the screen group (the mesh) the TV follows code and 
 
 `node --test tests/*.test.mjs` in this folder runs them all; the in-call tools' own are
 `call_captions`, `panel_captions`, `display_captions`, `call_pointer`, `call_ink`, `display_pointer`,
-`call_code`, `display_code`, `call_room_notes`, `room_notes_page`, `safe_share`, `wall_page`,
+`call_code`, `display_code`, `call_room_notes`, `call_notes_line`, `room_notes_page`, `safe_share`, `wall_page`,
 `call_wall_watchers`, `call_video`, `display_video` and `display_wants_relay`. The pages:
 `bundle exec ruby tests/test_notes_page.rb`, `tests/test_wall_page.rb` and
 `tests/test_call_share_fragment.rb` (the button renders nothing on a Flask-only site).
