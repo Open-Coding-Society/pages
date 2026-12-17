@@ -98,7 +98,9 @@ export class DisplayStageBand {
     const stage = this.shown;
     const phase = StageModel.phase(stage, this.serverNow());
     if (phase === 'finished') {
-      this.show('finished', { rebuild });
+      // The last card turns over into "That's the show" on the same panel (ocs-swap).
+      if (turn && this.mode === 'card') this.motion.Motion.transition(() => this.show('finished', { rebuild: true }), { types: ['ocs-swap'] });
+      else this.show('finished', { rebuild });
       return;
     }
     if (phase === 'feedback') {
@@ -201,10 +203,17 @@ export class DisplayStageBand {
     return [readout, progress];
   }
 
-  // "That's the show": how far over or under, then the slots run and the minutes, each flapping in once.
+  // "That's the show": how far over or under, then the slots run and the minutes, each flapping in
+  // once, on the live card's panel under its bar, so the last card can turn over into it.
   buildFinished() {
     const numbers = StageModel.finishedNumbers(this.shown.finished);
-    const card = CallDom.el('div', 'ocs__screen-fill ocs__takeover-card', { attrs: { 'data-stage': 'finished' } });
+    const frame = CallDom.el('div', 'ocs__takeover ocs__takeover--card ocs__screen-fill', { attrs: { 'data-stage': 'finished-frame' } });
+    const total = Number(this.shown.total) || numbers.slots;
+    const bar = CallDom.el('p', 'ocs__takeover-bar', { text: `${this.words.on_stage} · ${CallModel.format(this.words.slot_of, { n: total, total })}` });
+    const panes = CallDom.el('div', 'ocs__panes');
+    const pane = CallDom.el('figure', 'ocs__pane');
+    pane.style.setProperty('--ocs-pane-name', 'ocs-pane-stage-finished');
+    const card = CallDom.el('div', 'ocs__takeover-card', { attrs: { 'data-stage': 'finished' } });
     card.append(
       CallDom.el('h2', '', { text: this.words.finished }),
       CallDom.el('p', '', { text: StageModel.differenceWords(numbers.difference, this.words), attrs: { 'data-stage': 'difference' } }),
@@ -220,7 +229,10 @@ export class DisplayStageBand {
         this.motion.Flap.set(figure, value, { unit: 'word' });
       });
     card.append(readout);
-    return card;
+    pane.append(card);
+    panes.append(pane);
+    frame.append(bar, panes);
+    return frame;
   }
 
   progressBar() {

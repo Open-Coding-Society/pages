@@ -238,11 +238,33 @@ test('"That\'s the show" holds with the slots run and the minutes over or under'
   push(stage({ current: 3, now: null, next: null, startedAt: null, endsAt: null, finished: { slots: 3, plannedSeconds: 540, ranSeconds: 660, from: NOW, until: '2026-12-16T18:01:00Z' } }));
   const done = pick(layer, 'finished');
   assert.ok(done.classList.contains('ocs__takeover-card'));
+  // On the same panel as the live card, under the bar the show ran under, so it doesn't float on
+  // the page's background with half the screen empty.
+  let frame = done;
+  while (frame && !frame.classList?.contains('ocs__takeover')) frame = frame.parentNode;
+  assert.ok(frame?.classList.contains('ocs__takeover--card'));
+  assert.ok(done.parentNode.classList.contains('ocs__pane'), 'in a pane, like the live card');
+  assert.ok(frame.classList.contains('ocs__screen-fill'));
+  assert.equal(frame.firstChild.textContent, `${words.on_stage} · 3 of 3`);
+  assert.ok(frame.firstChild.classList.contains('ocs__takeover-bar'));
   assert.equal(done.querySelector('h2').textContent, words.finished);
   assert.equal(pick(layer, 'difference').textContent, '2 min over');
   const values = done.querySelectorAll('dd').map((value) => value.getAttribute('aria-label'));
   assert.deepEqual(values, ['3', '9 min', '11 min']);
   assert.equal(pick(layer, 'card'), null);
+});
+
+test('the last card turns over into "That\'s the show" at the beat (ocs-swap)', async () => {
+  const { layer, push, timers, motion } = tv({ media: 'mesh' });
+  push(stage({ current: 2, now: { label: 'Team Vega', position: 3 }, next: null }));
+  const beat = '2026-12-16T18:03:00Z';
+  await timers.advanceTo('2026-12-16T18:02:59Z');
+  push(stage({ v: 6, current: 3, now: null, next: null, startsAt: beat, startedAt: null, endsAt: null, finished: { slots: 3, plannedSeconds: 540, ranSeconds: 540, from: beat, until: '2026-12-16T18:04:00Z' } }));
+  assert.ok(pick(layer, 'card'), 'the last card holds until the beat');
+  await timers.advanceTo(beat);
+  assert.ok(pick(layer, 'finished'));
+  assert.deepEqual(motion.transitions.at(-1), ['ocs-swap']);
+  assert.equal(pick(layer, 'finished').parentNode.style.getPropertyValue('--ocs-pane-name'), 'ocs-pane-stage-finished');
 });
 
 test('when the stage goes (cleared, or the minute is up) the band leaves the layer and stops its clock', () => {
