@@ -145,8 +145,10 @@ test('with no pane the screens grid stays out of the layer, so the stage band\'s
   const tv = stage();
   const band = tv.layer.ownerDocument.createElement('section'); // the stage band, a later module in the same layer
   tv.layer.appendChild(band);
-  assert.equal(tv.layer.querySelector('.ocs__panes'), null, 'no grid before the first pane');
+  tv.handle.update(live([]));
+  assert.equal(tv.layer.querySelector('.ocs__panes'), null, 'no grid with nobody shown');
   const sc = await joined(tv, live(['ada']));
+  assert.equal(tv.layer.querySelector('.ocs__panes'), null, 'nor while the screen is on its way');
   sc.offer(sc.someoneJoins({ identity: 'ada', camera: false, microphone: false, listed: false }), 'screenshare', ['video']);
   await settle();
   tv.handle.update(live(['ada']));

@@ -129,7 +129,8 @@ export class DisplayShown {
     this.grid = this.el('div', 'ocs__panes ocs__screen-fill');
     this.grid.setAttribute('role', 'group');
     this.grid.setAttribute('aria-label', this.words.screens ?? '');
-    layer.replaceChildren(header); // the grid joins the layer with the first pane (draw)
+    this.gridNext = null; // what followed the grid when it left the layer (liftGrid)
+    layer.replaceChildren(header, this.grid);
   }
 
   static mount(layer, context) {
@@ -226,10 +227,22 @@ export class DisplayShown {
     entries.forEach((entry) => this.pane(entry));
     const count = this.panes.size;
     this.grid.className = `ocs__panes ocs__screen-fill${count === 2 ? ' ocs__panes--2' : ''}${count > 2 ? ' ocs__panes--4' : ''}`;
-    // With no pane the grid stays out of the layer, so the stage band's card takes the layer's height
-    // instead of half of it; the first pane brings it back under the header.
-    if (count && this.grid.parentNode !== this.layer) this.layer.insertBefore(this.grid, this.header.nextSibling);
+    // With no pane the grid leaves the layer, so the stage band's card takes the layer's height instead
+    // of half of it; the first pane puts it back where it was (a lap screen keeps its line above it).
+    if (count) this.placeGrid();
+    else if (!this.grid.children.length) this.liftGrid();
     this.report();
+  }
+
+  liftGrid() {
+    if (this.grid.parentNode !== this.layer) return;
+    this.gridNext = this.grid.nextSibling;
+    this.grid.remove();
+  }
+
+  placeGrid() {
+    if (this.grid.parentNode === this.layer) return;
+    this.layer.insertBefore(this.grid, this.gridNext?.parentNode === this.layer ? this.gridNext : null);
   }
 
   pane(entry) {
@@ -267,7 +280,7 @@ export class DisplayShown {
     pane.video.remove();
     // The last frame fades, then the empty grid leaves.
     Promise.resolve(this.motion.Motion.leave(pane.figure)).then(() => {
-      if (!this.panes.size && !this.grid.children.length) this.grid.remove();
+      if (!this.panes.size && !this.grid.children.length) this.liftGrid();
     });
   }
 

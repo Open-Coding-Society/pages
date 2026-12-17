@@ -46,11 +46,12 @@ const status = (lap) => lap.root.querySelector('[role="status"]').textContent;
 const childClasses = (root) => root.children.map((child) => child.className);
 
 // A laptop shows what the TV shows, as big as the window: the page is the room's screen itself, its
-// name at the top, the line under it, then the panes, never a screen inside a page column.
+// name at the top, the line under it, then the panes, never a screen inside a page column. With
+// nothing shown there are no panes, and no empty grid either.
 test('the lap screen is the window: the room\'s name, the line under it, then the panes', async () => {
   const lap = await openLap({ room: ROOM({ people: { ada: { name: 'Ada', onDisplay: false } } }) });
   assert.ok(lap.root.classList.contains('ocs__screen'));
-  assert.deepEqual(childClasses(lap.root), ['ocs__card-header', 'ocs__text', 'ocs__panes ocs__screen-fill']);
+  assert.deepEqual(childClasses(lap.root), ['ocs__card-header', 'ocs__text']);
   assert.equal(lap.root.querySelector('h2').textContent, 'CSA');
   assert.equal(lap.root.getAttribute('aria-labelledby'), lap.root.querySelector('h2').id);
   assert.equal(status(lap), 'Nothing is on the room TV right now.');
@@ -73,6 +74,10 @@ test('a shown screen gets a watch pass and joins the screen group read only', as
   assert.equal(sc.sent.find((message) => message.type === 'join').group, 'ocs/room-41/screen');
   assert.deepEqual(sc.sent.find((message) => message.type === 'request').request, { screenshare: ['video'] });
   assert.equal(Object.keys(sc.up).length, 0, 'it sends nothing');
+  sc.offer(sc.someoneJoins({ identity: 'ada', camera: false, microphone: false, listed: false }), 'screenshare', ['video']);
+  await settle();
+  assert.deepEqual(childClasses(lap.root), ['ocs__card-header', 'ocs__text', 'ocs__panes ocs__screen-fill'], 'the panes come under the line');
+  assert.equal(lap.root.querySelectorAll('.ocs__pane').length, 1);
 });
 
 test('closed says the teacher hasn\'t opened the screen yet, and it asks again on the next poll', async () => {
