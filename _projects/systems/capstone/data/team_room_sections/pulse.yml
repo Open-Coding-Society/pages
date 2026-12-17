@@ -1,0 +1,37 @@
+# Pulse: the team's light for the day (Spring's capstone/andon, docs/andon.md): on track, stuck but it can
+# wait, or blocked, with a reason only a teacher reads. A student on the team or a teacher sets it; a mentor
+# sees it. A teacher's "On my way" from /capstone/pulse/ shows here on the next read (every
+# capstone.andon.wall-refresh-seconds). The andon routes ride on the calls API, so with calls off the
+# section steps aside and asks nothing. The light words are also the TV's (display_modules/pulse.yml) and
+# the wall's (pages/pulse.md reads them from here); tests/test_pulse_page.rb keeps them the same.
+id: pulse
+order: 15
+placement: tab
+look: card
+module: assets/js/projects/capstone/team-pulse.js
+class: TeamPulse
+audience: everyone
+text:
+  title: "Our light"
+  tab: "Pulse"
+  go: "On track"
+  soon: "Stuck, can wait"
+  stop: "Blocked"
+  off: "No light set"
+  picker: "Our light today"
+  reason: "Why (only your teacher sees this)"
+  reason_hint: "A few words, up to 200 characters."
+  set: "Set our light"
+  setting: "Setting…"
+  set_done: "Set"
+  pick_first: "Pick a light first."
+  none: "No light set today."
+  since: "{light} since {time}."
+  on_my_way: "{name} is on the way."
+  teacher_on_way: "A teacher is on the way."
+  reason_line: "Reason: {reason}"
+  read_only: "Only the team's students and teachers set this light."
+  failed: "Couldn't set your light."
+  too_long: "Keep it under 200 characters."
+  read_failed: "Couldn't load your light."
+  retry: "Try again"
