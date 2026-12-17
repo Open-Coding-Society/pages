@@ -33,3 +33,27 @@
 .ocs__screen .ocs__captions {
   @include screen-type(caption);
 }
+
+// Along the foot of a room screen: a screen layer is a flex column, so the box sits at its bottom.
+.ocs__screen-layer > .ocs__captions {
+  margin-top: auto;
+}
+
+// The band is a row of its own, never over the picture (UI-DIRECTION 5.9). The overlay draws it over
+// whichever layer shows, so while the overlay holds it, every other layer keeps the band's room at
+// its foot: two caption lines and the band's padding, at the caption's own size. The layer's fill
+// gives up the height, so its picture, board and foot line all end above the band.
+$captions-band: 2 * nth(map-get($screen-type, caption), 4) + 0.8;
+
+.ocs__screen:has(> .ocs__screen-layer[data-layer="overlay"] > .ocs__captions) > .ocs__screen-layer:not([data-layer="overlay"])::after {
+  @include screen-type(caption);
+  content: "";
+  flex: none;
+  height: #{$captions-band}em;
+}
+
+// A box with no words (cleared after a quiet spell) keeps its place and shows nothing: the band stays
+// while captions are on, so a pause never moves the board.
+.ocs__captions:empty {
+  visibility: hidden;
+}

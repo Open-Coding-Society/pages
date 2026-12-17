@@ -1,0 +1,17 @@
+# Shared code on the room TV (js/display-code.js): twelve lines around the sharer's line, read from
+# the back of the room, with the sharer as a role. Comes and goes with the share.
+id: code
+layer: stage
+order: 6
+module: assets/js/projects/calls/display-code.js
+class: DisplayCode
+media: any
+text:
+  title: Shared code
+  shared_by: 'Shared by a {role}'
+  more: 'and {count} more lines'
+  one_more: and 1 more line
+  roles:
+    teacher: teacher
+    mentor: mentor
+    student: student

@@ -1,0 +1,4 @@
+# A student's proposed quiz set has to be approved by a teacher before it runs.
+code: QUIZ_NOT_APPROVED
+text: A teacher has to approve this quiz set before it runs.
+tone: warn

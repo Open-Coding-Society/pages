@@ -503,7 +503,12 @@ button.ocs__hub-card {
   }
 }
 
+// Three across, for three short choices side by side (a team's pulse: On track, Stuck, Blocked). It
+// follows the narrow-screen rule above, so it stays three across there, and a phone gets one column.
+.ocs__hub-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
 @media (max-width: 600px) {
   .ocs__hub-grid,
+  .ocs__hub-grid--three,
   .ocs__pager { grid-template-columns: 1fr; }
 }

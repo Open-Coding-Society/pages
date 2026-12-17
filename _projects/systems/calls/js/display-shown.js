@@ -10,6 +10,7 @@
 // the panes stay in view: the room device's banner across the top, Reconnecting… beside the room's name.
 import { DisplayHealth } from './display-health.js';
 import { GaleneScript } from './galene-script.js';
+import { RoomPeople } from './room-events.js';
 
 const CALLBACKS = Object.freeze(['onconnected', 'onjoined', 'onuser', 'ondownstream', 'onusermessage', 'onclose']);
 const MAX_PANES = 4;
@@ -18,9 +19,10 @@ const MAX_PANES = 4;
 export class ScreenWatch {
   static REQUEST = Object.freeze({ screenshare: Object.freeze(['video']) });
 
-  constructor({ ServerConnection, onChange }) {
+  constructor({ ServerConnection, onChange, onRelay = null }) {
     this.ServerConnection = ServerConnection;
     this.onChange = onChange;
+    this.onRelay = onRelay; // Spring's relay copies into the screen group (privileged ocs-relay usermessages)
     this.sc = null;
     this.connected = false;
     this.ended = false;
@@ -60,7 +62,11 @@ export class ScreenWatch {
         c.ondowntrack = () => this.changed();
         c.onclose = () => this.changed();
       };
-      sc.onusermessage = () => {};
+      sc.onusermessage = (id, dest, username, time, privileged, kind, error, message) => {
+        if (kind !== 'ocs-relay' || !privileged || typeof this.onRelay !== 'function') return;
+        const relayed = RoomPeople.relayMessage(message);
+        if (relayed) this.onRelay(relayed);
+      };
       sc.onclose = () => {
         if (!this.connected) {
           fail(new Error('Could not reach the call server'));
@@ -145,7 +151,9 @@ export class DisplayShown {
     if (!feed) return;
     this.feed = feed;
     const allowed = this.allowed(feed);
-    if (allowed.length) this.join();
+    // A module that draws the relay's copies (captions, code, a video) brings the TV into the screen
+    // group too, so Spring's copies reach it with nothing shown; it shows nothing until a screen is.
+    if (allowed.length || (this.context.relay?.wanted === true && this.live(feed))) this.join();
     else if (feed.kind !== 'paired' || feed.room?.live !== true) this.leave();
     this.title.textContent = feed.room?.name ?? '';
     this.drawNotices(feed);
@@ -173,8 +181,12 @@ export class DisplayShown {
 
   // ---- who and what ----
 
+  live(feed) {
+    return feed?.kind === 'paired' && feed.room?.live === true && feed.room?.media === 'galene';
+  }
+
   allowed(feed) {
-    if (feed?.kind !== 'paired' || feed.room?.live !== true || feed.room?.media !== 'galene') return [];
+    if (!this.live(feed)) return [];
     const shown = Array.isArray(feed.display?.shown) ? feed.display.shown : [];
     return shown.filter((entry) => entry?.allowed === true && typeof entry.identity === 'string').slice(0, MAX_PANES);
   }
@@ -192,7 +204,11 @@ export class DisplayShown {
       const ServerConnection = await (this.context.loadGalene?.() ?? GaleneScript.load(this.context.baseurl));
       const pass = await this.context.source.watchPass();
       if (!pass) throw new Error('No watch pass: the call is not on Galène or not live');
-      const watch = new ScreenWatch({ ServerConnection, onChange: (change) => this.changed(watch, change) });
+      const watch = new ScreenWatch({
+        ServerConnection,
+        onChange: (change) => this.changed(watch, change),
+        onRelay: (message) => this.context.relay?.emit?.(message),
+      });
       this.watch = watch;
       await watch.connect(pass);
     })().catch((error) => {

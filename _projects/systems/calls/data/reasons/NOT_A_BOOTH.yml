@@ -1,0 +1,4 @@
+# A booth guest asked to watch a call their door code doesn't list.
+code: NOT_A_BOOTH
+text: That booth isn’t part of this door code.
+tone: warn

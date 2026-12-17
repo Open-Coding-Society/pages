@@ -1,0 +1,4 @@
+# An answer-card list Spring can't take: each card goes to one student in the class, numbered 1 to 99.
+code: CARDS_NOT_VALID
+text: Each card goes to one student in this class, numbered 1 to 99.
+tone: warn

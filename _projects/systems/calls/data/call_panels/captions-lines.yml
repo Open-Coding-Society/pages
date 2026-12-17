@@ -1,0 +1,14 @@
+# Captions for everyone in the call (js/call-captions.js): the banner that stays while captions are
+# on, and the last two lines under the call. The banner doesn't promise that nothing is saved: Galène
+# keeps caption lines in the group's chat history (docs/in-call-tools.md).
+id: captions-lines
+slot: overlay
+order: 5
+module: assets/js/projects/calls/call-captions.js
+class: CallCaptions
+audience: everyone
+media: galene
+setting: captions.enabled
+text:
+  banner: Captions are on.
+  label: Captions

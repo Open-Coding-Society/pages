@@ -1,0 +1,14 @@
+# Pointers and ink on the room TV (js/display-pointer.js): the copies a call sends four a second,
+# drawn on the shown screen they point at, labelled with a role, never a name. Galène only, where
+# the TV shows people's screens. It sits in the stage layer with them and never asks for the stage.
+id: pointer
+layer: stage
+order: 30
+module: assets/js/projects/calls/display-pointer.js
+class: DisplayPointer
+media: galene
+text:
+  roles:
+    teacher: Teacher
+    mentor: Mentor
+    student: Student

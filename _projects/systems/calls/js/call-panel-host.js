@@ -139,6 +139,9 @@ export class CallPanelHost {
         paneFor: (identity) => context.stage.paneFor(identity),
         onPane: (fn) => keep(context.stage.onPane(fn)),
       },
+      captions: context.captions && {
+        on: (fn) => keep(context.captions.on(fn)),
+      },
     };
   }
 

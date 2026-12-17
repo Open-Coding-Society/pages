@@ -1,0 +1,23 @@
+{
+  "title": "CSA warm-up: arrays and loops",
+  "questions": [
+    {
+      "text": "int[] scores = new int[5]; What is scores.length?",
+      "choices": ["4", "5", "6", "It depends on the values"],
+      "answer": 1,
+      "seconds": 20
+    },
+    {
+      "text": "Which loop visits every String in an ArrayList named names?",
+      "choices": ["for (String name : names)", "for (int i = 1; i <= names.size(); i++)"],
+      "answer": 0,
+      "seconds": 20
+    },
+    {
+      "text": "Which index holds the last item in row r of a 2D array grid?",
+      "choices": ["grid[r].length", "grid[r].length - 1", "grid.length - 1"],
+      "answer": 1,
+      "seconds": 30
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+# An approved or proposed quiz set only a teacher can change.
+code: QUIZ_LOCKED
+text: This quiz set is waiting for a teacher or approved, so only a teacher can change it now.
+tone: warn

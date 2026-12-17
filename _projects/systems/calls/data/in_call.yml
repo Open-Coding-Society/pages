@@ -1,0 +1,65 @@
+# Words for the in-call tools' own pages (pages/notes.md, pages/wall.md), the Share this box button
+# on lesson runners (_includes/runners/fragments/call-share.html) and the pill on a saved notes line in
+# a chat (js/call-notes-line.js). The call page panels keep their words in data/call_panels/*.yml.
+# Plain text everywhere: the pages put each line in as text.
+notes_page:
+  title: Room notes
+  intro: Stills of a presenter’s shared screen and the teacher’s headings, kept from a call.
+  menu: Calls
+  loading: Loading the notes…
+  none: Open notes from their line in your call’s chat.
+  kept: 'Notes are kept for {days} days, then removed.'
+  saved_on: 'Saved {date}'
+  still: 'Still {n}'
+  delete: Delete these notes
+  confirm: Delete these notes for everyone? This can’t be undone.
+  confirm_yes: Yes, delete them
+  cancel: Keep them
+  deleted: The notes are deleted.
+  gone: These notes are gone. They were deleted, or kept past the days the school keeps notes.
+  failed: The notes didn’t load. Try again in a minute.
+  calls_off: Calls are turned off on this site.
+notes_line:
+  label: Room notes
+share:
+  button: Share this box in my call
+  unsupported: This browser can’t share just this box. Share your screen from your call instead.
+  none: You aren’t in a call right now. Join your call, then share this box.
+  pick: Which call?
+  sharing: 'Sharing only this box in {title}'
+  stop: Stop sharing
+  wrong_tab: Pick this tab to share just this box.
+  failed: The box couldn’t be shared. Try again.
+  untitled: Your call
+  reasons:
+    NOT_ASKED: Your teacher shows your screen first. Ask them to press Show, then share this box again.
+    NOT_IN_CALL: You aren’t in that call any more. Join it, then share this box.
+    NETWORK: OCS didn’t answer. Check your connection and try again.
+wall:
+  title: Supervision wall
+  intro: Watch your class’s live calls at once, hear one of them, and join any of them.
+  menu: Calls
+  loading: Looking for live calls…
+  none: No calls are live right now.
+  failed: The live calls didn’t load. Try again in a minute.
+  pick: 'Pick up to {max} calls to watch.'
+  add: Add to the wall
+  remove: Take off the wall
+  watch: Watch these calls
+  full: 'The wall shows {max} calls at most.'
+  people: '{count} in the call'
+  one_person: 1 in the call
+  listen: Listen
+  listening_now: Listening
+  stop_listening: Stop listening
+  join: Join
+  untitled: A call
+  states:
+    no_camera: No camera
+    paused: Paused
+    weak: Weak connection
+    listening: Listening
+    ended: Ended
+  mesh: These calls run without the school’s media server, so the wall lists them instead of showing them. Join one to see it.
+  calls_off: Calls are turned off on this site.
+  staff_only: The wall is for teachers.

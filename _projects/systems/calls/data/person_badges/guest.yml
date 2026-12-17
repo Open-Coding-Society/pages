@@ -1,0 +1,11 @@
+# A guest speaker in People (js/person-badge-guest.js): someone who joined from a teacher's invite link,
+# so everyone in the call can tell an outside adult from the class.
+id: guest
+order: 10
+module: assets/js/projects/calls/person-badge-guest.js
+class: GuestBadge
+audience: everyone
+media: any
+setting: guests.speakers-enabled
+text:
+  badge: Guest

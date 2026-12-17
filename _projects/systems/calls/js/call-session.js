@@ -286,6 +286,8 @@ export class CallSession {
       api: this.api,
       state: this.state,
       relay: this.relay,
+      // Caption lines from the caption service (Galène only): {from, text, time, history}.
+      captions: { on: (fn) => this.call.on('caption', fn) },
       consent: new CallConsent({ api: this.api, callId: this.room.id }),
       stage: { paneFor: (identity) => this.stage.paneFor(identity), onPane: (fn) => this.stage.onPane(fn) },
       people: { snapshot: () => this.call.snapshot() },

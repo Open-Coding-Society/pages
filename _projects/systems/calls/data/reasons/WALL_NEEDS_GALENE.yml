@@ -1,0 +1,4 @@
+# The wall's tiles watch Galène calls; a mesh call is listed instead.
+code: WALL_NEEDS_GALENE
+text: This call can be joined but not watched from the wall. It needs the school’s media server.
+tone: warn

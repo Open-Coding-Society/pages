@@ -1,0 +1,12 @@
+# A class's quiz sets (pages/quiz-sets.md): teachers make and approve them, and the Quiz panel in a class
+# call runs them on the room TV. Students reach the same page from the phone quiz (/calls/play/) to
+# propose a set. Works on every call setup.
+id: quiz-sets
+order: 50
+audience: moderators
+url: /calls/quiz-sets/
+media: any
+tool: true
+text:
+  title: Quiz sets
+  body: Questions your class answers on phones or paper cards while the room TV shows them.

@@ -1,0 +1,43 @@
+# The Guest speakers panel (js/guest-invites.js GuestInvitesPanel): a moderator invites someone from
+# outside the school to speak in this call. The link (/calls/guest/#invite=…) shows once, with Copy;
+# the guest waits in their lobby until a teacher is in the call (docs/guests.md).
+id: guest-invites
+slot: aside
+order: 62
+module: assets/js/projects/calls/guest-invites.js
+class: GuestInvitesPanel
+audience: moderators
+media: any
+setting: guests.speakers-enabled
+contexts: [GROUP, COURSE]
+text:
+  title: Guest speakers
+  intro: Invite someone from outside the school to speak. They wait in a lobby until a teacher is in the call, and their link stops working when their time is up.
+  none: No guest speakers are invited to this call.
+  name: Guest’s name
+  organization: Organization
+  organization_help: Optional. It shows after their name, like Dr. Rao (UCSD).
+  starts: Starts
+  minutes: Minutes
+  minutes_help: "Up to {max} minutes."
+  releases: Media releases are on file for everyone on camera in this call.
+  create: Create invite
+  creating: Creating…
+  made: "Send this link to {name}. It shows only this once, so copy it now. Revoke the invite if the link gets out."
+  link_label: "Invite link for {name}"
+  copy: Copy link
+  copied: Copied
+  copy_failed: Select the link and copy it.
+  done: Done
+  name_needed: Type the guest’s name.
+  label: "{name}"
+  label_org: "{name} ({organization})"
+  when_short: "{day}, {start}–{end}"
+  waiting: Not open yet
+  open: Open
+  used: Joined
+  revoke: Revoke
+  revoke_label: "Revoke {name}’s invite"
+  revoking: Revoking…
+  here: "In the call now: {names}"
+  failed: That didn’t go through. Try again.

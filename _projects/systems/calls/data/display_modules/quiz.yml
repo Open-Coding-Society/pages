@@ -1,0 +1,41 @@
+# The class quiz on the room TV (js/display-quiz.js, the takeover layer; docs/quiz.md): it wipes down
+# over the board when a teacher starts a quiz set in the class's call. Before the first question, the
+# code for phones (/calls/play/?course=<class>); then each question at room scale with its ring of time
+# and how many answered (a count, never who); the reveal marks the right answer by its shape and the
+# word, with a bar for each answer's count; at the end, team totals for Spring's minute, then it wipes
+# back up. Never a person's name and never a ranking of people. The quiz rides the TV's feed, so it
+# works on both call setups.
+id: quiz
+layer: takeover
+order: 20
+module: assets/js/projects/calls/display-quiz.js
+class: DisplayQuiz
+media: any
+# Each answer's letter and shape, as data/quiz.yml has them (the TV page doesn't load that file;
+# tests/display_quiz.test.mjs checks the two match), so an answer reads the same on a phone, the TV
+# and a paper card without colour.
+choices:
+  - letter: A
+    icon: fa-play
+  - letter: B
+    icon: fa-diamond
+  - letter: C
+    icon: fa-circle
+  - letter: D
+    icon: fa-square
+text:
+  band: Quiz · {title}
+  question: Question {n} of {count}
+  get_ready: Get your phones out
+  join: Scan the code, or go to {address}. The first question is coming.
+  qr: Code for the class quiz page
+  left: left
+  time_up: Time’s up
+  answered: Answered
+  teams: Teams in
+  teams_of: "{answered} of {playing}"
+  answers: Answers
+  right: Right answer
+  totals: Team totals
+  points_one: 1 point
+  points_many: "{count} points"

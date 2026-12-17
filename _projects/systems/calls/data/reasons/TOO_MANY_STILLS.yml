@@ -1,0 +1,4 @@
+# More stills than calls.notes.max-stills.
+code: TOO_MANY_STILLS
+text: These notes have more stills than a record can hold.
+tone: warn

@@ -1,0 +1,170 @@
+# Phones play the TV: the words of the quiz's pages (docs/quiz.md). The Quiz panel's words are in
+# data/call_panels/quiz.yml and the TV's in data/display_modules/quiz.yml.
+#
+# Each choice has a letter and a shape, so a choice reads the same on a phone, the TV and a paper card
+# without colour: Font Awesome solid icons, A to D.
+choices:
+  - letter: A
+    shape: triangle
+    icon: fa-play
+  - letter: B
+    shape: diamond
+    icon: fa-diamond
+  - letter: C
+    shape: circle
+    icon: fa-circle
+  - letter: D
+    shape: square
+    icon: fa-square
+# The class groups a quiz runs in, as Spring's courses.class-groups names them (and Calls home lists them).
+classes: [CSSE, CSP, CSA, CSH]
+# /calls/quiz-sets/ (js/quiz-sets.js): teachers make and approve quiz sets; students propose them.
+sets:
+  page_title: Quiz sets
+  intro: Questions the class answers on their phones or with paper cards while the room TV shows them. Students can propose a set, and a teacher approves it before it runs.
+  loading: Loading quiz sets…
+  turned_off: Calls are turned off on this site.
+  signed_out: Sign in to see your class’s quiz sets.
+  pick_class: Which class?
+  no_classes: You aren’t in a class yet. Add your class on your profile.
+  class_label: "Class: {course}"
+  none: No quiz sets for {course} yet.
+  new: New quiz set
+  import: Import a file
+  import_label: Quiz set file (JSON)
+  import_help: A file with a title and questions, each with text, 2 to 4 choices, the right one (0 for the first) and seconds.
+  import_failed: That file isn’t a quiz set. Check it has a title and questions with text, choices and the right one.
+  count_one: 1 question
+  count_many: "{count} questions"
+  status_DRAFT: Draft
+  status_PROPOSED: Waiting for a teacher
+  status_APPROVED: Approved
+  edit: Edit
+  edit_label: Edit {title}
+  delete: Delete
+  delete_label: Delete {title}
+  delete_confirm: Delete {title}? This can’t be undone.
+  deleting: Deleting…
+  approve: Approve
+  approve_label: Approve {title}
+  approving: Approving…
+  approved: Approved
+  editor_new: New quiz set
+  editor_edit: Edit quiz set
+  title: Title
+  title_help: Up to 80 characters, like “Arrays and loops warm-up”.
+  question: Question {n}
+  question_text: Question
+  code: Code (optional)
+  code_help: Shown as code under the question.
+  choice: Choice {letter}
+  right: Right answer
+  right_label: Choice {letter} is the right answer
+  remove_choice: Remove choice {letter}
+  add_choice: Add a choice
+  seconds: Seconds to answer
+  seconds_help: From 5 to {max} seconds.
+  add_question: Add a question
+  remove_question: Remove question {n}
+  limit: Up to {max} questions.
+  save_teacher: Save and approve
+  save_draft: Save as a draft
+  propose: Propose to a teacher
+  saving: Saving…
+  saved: Saved
+  cancel: Cancel
+  failed: Something went wrong. Try again.
+  needs_title: Give the set a title.
+  needs_questions: Add at least one question.
+  too_many: A set has at most {max} questions.
+  needs_text: Write the question.
+  text_long: Keep the question under 300 characters.
+  code_long: Keep the code under 600 characters.
+  needs_choice: Write every choice, or remove it.
+  choice_long: Keep each choice under 80 characters.
+  needs_right: Pick the right answer.
+  seconds_range: Pick from 5 to {max} seconds.
+# /calls/play/?course=CSA (js/play-page.js): a student's phone answers the question on the room TV.
+play:
+  page_title: Quiz
+  loading: Getting the quiz…
+  signed_out: Sign in to answer your class’s quiz.
+  pick_class: Which class’s quiz?
+  no_classes: You aren’t in a class yet. Add your class on your profile.
+  class_label: "Class: {course}"
+  team: "Your team: {team}"
+  no_call: Your class isn’t in a call right now. This page checks again on its own.
+  none: No quiz right now. When your teacher starts one, it shows up here.
+  waiting: Get ready. The first question is coming.
+  question: Question {n} of {count}
+  left: "{time} left"
+  time_up: Time’s up
+  answers: Answers
+  key_label: "Answer {letter}: {choice}"
+  sending: Sending your answer…
+  sent: Your answer is in. Watch the TV for the answer.
+  closed: Time’s up for this question.
+  missed: You didn’t answer this one.
+  not_sent: Your answer didn’t go through. Try again.
+  right: Right answer
+  you_right: You got it. Your team gets a point.
+  you_wrong: Not this time. The right answer is {letter}.
+  ended: That’s the quiz. Here’s how the teams did.
+  totals: Team totals
+  points_one: 1 point
+  points_many: "{count} points"
+  busy: The quiz is busy. This page tries again on its own.
+  signed_out_now: You were signed out. Sign in again to keep playing.
+# /calls/cards/?course=CSA (js/answer-cards.js and js/card-scanner.js): paper answer cards for students
+# without a phone. A teacher gives each student a card number, prints the cards, and reads the room:
+# each student holds their card with the answer's letter at the top.
+cards:
+  page_title: Answer cards
+  intro: Paper cards for answering the room TV’s quiz without a phone. Each student holds up their card with their answer’s letter at the top, and you read the room with your camera or by tapping what you see.
+  loading: Loading answer cards…
+  signed_out: Sign in to see your class’s answer cards.
+  staff_only: Only teachers give out and read answer cards.
+  pick_class: Which class?
+  no_classes: You aren’t in a class yet. Add your class on your profile.
+  holders: Who has which card
+  holders_help: Each student gets one number from 1 to 99. A card with no student doesn’t count.
+  no_students: No students in {course} yet.
+  card_for: Card for {name}
+  in_order: Number them in order
+  save: Save cards
+  saving: Saving…
+  saved: Saved
+  duplicate: Another student has card {card}.
+  out_of_range: A card number is from 1 to 99.
+  print_title: Print
+  print_help: Two cards across on each page. Cut along the dashed lines.
+  how_many: Cards to print
+  open_print: Open the cards to print
+  print_page_title: "Answer cards · {course}"
+  print_intro: Print, then cut along the dashed lines. Hold a card with your answer’s letter at the top.
+  print_no_class: Open this page from Answer cards, which says which class the cards are for.
+  print: Print
+  card_label: Answer card {card}
+  qr: Code for answer card {card}
+  read_title: Read the cards
+  no_call: Start a question in {course}’s call, then read the cards here.
+  no_question: Start a question in the class call, then read the cards here.
+  question: Question {n} of {count}
+  scan: Scan with the camera
+  stop_scan: Stop the camera
+  camera_label: The camera, reading the room’s cards
+  camera_failed: The camera didn’t start. Tap what you see instead.
+  scan_help: Point the camera at the room. Each card it reads shows below, and you can fix a letter by tapping another.
+  card_row: Card {card}
+  card_holder: "{name}"
+  no_cards: Give out cards first, then read them here.
+  answers_label: "Card {card}’s answer"
+  send_one: Send 1 answer
+  send_many: Send {count} answers
+  sending: Sending…
+  nothing_to_send: Tap a letter for each card you can see.
+  counted: "{count} counted."
+  unassigned: "No student has card {cards}."
+  already: "Already answered: card {cards}."
+  closed: That question is over. Read the cards while a question is open.
+  check: Check again

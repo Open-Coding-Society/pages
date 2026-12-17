@@ -1,0 +1,11 @@
+# Captions on the room TV (js/display-captions.js): the last two lines along the foot of the screen
+# while a moderator shows captions on the TV. Galène only.
+id: captions
+layer: overlay
+order: 20
+module: assets/js/projects/calls/display-captions.js
+class: DisplayCaptions
+media: galene
+setting: captions.enabled
+text:
+  label: Captions

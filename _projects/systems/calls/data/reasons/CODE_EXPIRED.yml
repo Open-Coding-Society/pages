@@ -1,0 +1,4 @@
+# A Demo Night door code that ran out, was revoked, or was typed wrong: every bad code reads the same.
+code: CODE_EXPIRED
+text: That door code has ended or isn’t right. Ask a teacher at the door for today’s code.
+tone: bad

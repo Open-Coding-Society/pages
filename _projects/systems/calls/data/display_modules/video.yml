@@ -1,0 +1,18 @@
+# A YouTube video on the room TV (js/display-video.js): the board gives way while it plays and comes
+# back when it stops. YouTube's player loads only when a video comes. Who started it shows as a role.
+id: video
+layer: stage
+order: 5
+module: assets/js/projects/calls/display-video.js
+class: DisplayVideo
+media: any
+setting: video.enabled
+text:
+  started_by: 'From YouTube, started by {role}'
+  sound_off: Sound is off. Press OK on the remote to turn it on.
+  cant_embed: This video can’t play here. Its owner turned off playing it on other sites. Share your screen instead.
+  cant_play: This video can’t play right now.
+  roles:
+    teacher: Teacher
+    mentor: Mentor
+    student: Student

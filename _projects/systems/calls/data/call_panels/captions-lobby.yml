@@ -1,0 +1,12 @@
+# The lobby's line before Join (js/call-captions.js, CallCaptionsNotice): whether captions are on in
+# this call, read from GET /api/calls/{id}/captions.
+id: captions-lobby
+slot: lobby
+order: 20
+module: assets/js/projects/calls/call-captions.js
+class: CallCaptionsNotice
+audience: everyone
+media: galene
+setting: captions.enabled
+text:
+  lobby: Captions are on in this call.

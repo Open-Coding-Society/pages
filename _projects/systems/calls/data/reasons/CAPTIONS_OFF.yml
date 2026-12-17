@@ -1,0 +1,4 @@
+# calls.captions.enabled is off on this site, or captions went off while the bot was in the call.
+code: CAPTIONS_OFF
+text: Captions are off on this site.
+tone: warn

@@ -50,6 +50,8 @@ below fixes it.
    - `--kiosk`: full screen, no browser controls.
    - `--autoplay-policy=no-user-gesture-required`: the kiosk autoplay flag. The shown screens play
      without anyone tapping the TV, even on a browser that blocks muted video.
+     A video a teacher plays on the TV has its sound only with this flag (or the `AutoplayAllowed` policy); without
+     it the TV plays muted and says "Sound is off. Press OK on the remote to turn it on."
    - `--noerrdialogs --disable-session-crashed-bubble`: no "Chrome didn't shut down correctly" bar after
      a power cut, which would sit over the room's board.
 
