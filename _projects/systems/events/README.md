@@ -49,6 +49,8 @@ is always named.
 | `schedule` | | a list of `{time: "HH:MM", title, detail}` |
 | `presentation` | | a site path or https link to the event's UI Builder page |
 | `labels` | | this event's own words for a section or a page text, like `labels: {presenters: Speakers}` |
+| `room` | | the event's call: `group_id` (a Messages group, a whole number above 0, with `group`, its name, for people reading the file) or `course` (a class group: CSSE, CSP, CSA or CSH), and `open_minutes` (0 to 120, 10 when left out) |
+| `booths` | | a list of `{team, project, table, group_id}`; `team` is needed, `group_id` is the team's Messages group |
 | `sample` | | `true` on a sample: a Sample pill and note, and no schema.org data |
 
 A wrong value stops the build with the file and the field, for example
@@ -92,6 +94,61 @@ misspelling like `America/Los_Angles` stops the build instead of leaving the eve
 forever. The build also needs `future: true`, or Jekyll would skip every event dated after today
 without saying so.
 
+## The event room
+
+An event with `room:` is a call: its page shows when the room opens, Join while it's open, and
+after it ends the team chat for the team's members. The room is the group's or the class's own call
+(`CallLink`, with `?event=<slug>` so the call page can link back), so it works on both call
+transports. A bad `room` doesn't stop the build: the build warns with the file and the reason, for
+example `_posts/events/2026-12-18-demo-day.md: room group_id must be a whole number above 0`, and
+the page goes on without a room. A booth without a team is dropped the same way.
+
+The room needs Spring and the Calls system: the page draws it only where `site.spring` isn't false
+and `site.calls.enabled` is true. Anywhere else the page shows the times and asks Spring nothing.
+
+- `js/event-room.js` (`EventRoom`): the banner (`ocs__banner`) for before, open and ended, which
+  rises in when it changes. Signed out, Join is Sign in to join. It asks Spring only who you are
+  (`/api/person/get`) and, after the event, whether you're in the team's group.
+- `js/event-windows.js` (`EventWindows`): when a teacher or admin opens the page before the event
+  ends, it saves the event's times on the room (`PUT /api/calls/{id}/windows`). With
+  `calls.events.enforce-windows` on, Spring then lets students in only from
+  `calls.events.window-lead-minutes` before a window to its end (`OUTSIDE_WINDOW`); teachers are
+  always let in. Keep `open_minutes` and the lead the same (both 10 by default), so the banner and
+  Spring agree.
+- The call's lobby says which event the room is for (the Calls system's `panel-event-window.js`).
+- The room's TV shows the event's run of show on the day (`js/display-event-schedule.js`, the
+  scheduled layer in `data/display_modules/event-schedule.yml`): the title, the clock and the
+  schedule as a board, and while the stage runs the team on stage and the next one. Rows that are
+  over are done and the one after now is next, as on a call's agenda board; when now moves on, the
+  rows keep their words and only their look changes, so the tints cross and the edge travels (the
+  kit's `Motion.transition(update, { types: ['ocs-edge'] })`; a plain move under reduced motion), and only a
+  row with new words flaps. The TV matches the event by group id (or a class's course), never
+  by a name, and shows team names only.
+- Calls home lists Events as a tool (`data/calls_home/events.yml`).
+- A course home's Coming up bar lists the course's event pages (the Courses ticker).
+
+## Booths and the passport
+
+`booths:` puts a Booths card on the page, a card grid like the catalog's (a `div` with `role="list"`:
+the theme gives a `<ul>` bullets and an indent): each team, its project and its table, the team page
+when the Capstone system is built (`/capstone/teams.json`, by exact name), and Watch this booth when
+guest watching is on (`calls.guests.watch-enabled`). Booth cards to print opens a sheet of cards,
+each with a QR code (drawn by `assets/js/vendor/qrcode.js` when the sheet opens) for
+`/events/passport/?event=<slug>#booth=<n>`.
+
+The passport (`pages/passport.md`, `js/passport.js`) is a visitor's stamp card for an event's
+booths. A booth's code stamps it, also when it opens in a tab that already shows the passport (only
+the hash changes, so the page listens for `hashchange`), or the visitor types the booth's number. A
+code that isn't a booth shows a banner; a typed number that isn't one is the field's own error.
+Stamps stay only in the visitor's browser (`localStorage`, `ocs-passport:<slug>`): no account and no
+request. The card is one `ocs__stack`, and its stamps are one row per booth in an
+`ocs__entity-list`: the stamp (the team's initials, or an empty seat) beside the team's name and the
+time it was stamped, so a phone shows the whole card (the grammar's gallery tiles are at least 160px
+wide: one to a row on a phone). Each stamp rises in with a haptic; the last one plays the full card
+once: a Land (`data-fresh="landing"`), a haptic and You visited every booth. After the event the
+card is read only. Without `?event=` the page lists the events with booths. The booths, the passport
+and its page work the same on a Flask-only site.
+
 ## Discussion
 
 When an event's `features.microblog` is on, the page gets the site's Microblog panel and a
@@ -103,8 +160,9 @@ feedback block uses too. With the Microblog off there is no discussion part and 
 
 ## Flask only or Flask + Spring
 
-Events works the same on both. The pages call only Flask's public Microblog read, and nothing
-calls Spring.
+Events works the same on both, apart from the event room. The pages call Flask's public Microblog
+read; only the room's banner, its window and Watch this booth call Spring, and only where calls are
+on (`site.spring` isn't false and `site.calls.enabled` is true).
 
 ## Files
 
@@ -117,7 +175,9 @@ calls Spring.
 | `_includes/event-texts-json.html` | `_includes/projects/events/` | the registry's words for the scripts |
 | `data/event_registry.yml` | `_data/projects/events/` | every visible word and choice |
 | `plugins/events.rb` | `_plugins/projects/events/` | the generator (`Events`) |
-| `js/` | `assets/js/projects/events/` | `EventTime`, `EventPager`, `EventCatalog`, `EventPage`, `EventDiscussion`, `EventViewer`, `EventTexts`, and `viewer.js`'s `startViewer` |
+| `pages/passport.md` | `navigation/projects/events/passport.md` | `/events/passport/` |
+| `js/` | `assets/js/projects/events/` | `EventTime`, `EventPager`, `EventCatalog`, `EventPage`, `EventDiscussion`, `EventViewer`, `EventTexts`, `EventRoom`, `EventWindows`, `EventBooths`, `Passport`, `DisplayEventSchedule`, and `viewer.js`'s `startViewer` |
+| `data/display_modules/`, `data/calls_home/` | `_data/projects/events/` | the room TV's schedule layer and Calls home's Events card, read by the Calls system |
 | `docs/ARCHITECTURE.md` | `/systems/events/architecture/` | how it fits together |
 | `tests/` | not published | the tests and their fixture |
 
@@ -141,6 +201,10 @@ plugin as exceptions. Git ignores the published copies: edit the sources here.
   built in a temporary Jekyll site from the published files.
 - `node --test tests/events.test.mjs`: the browser classes on Messages' fake DOM.
 - `node --test tests/microblog_topic.test.mjs`: the Microblog page key and the public read.
+- `node --test _projects/systems/events/tests/event_room.test.mjs event_windows.test.mjs
+  event_booths.test.mjs passport.test.mjs display_event_schedule.test.mjs` (paths under the same
+  folder): the room banner and its window math across time zones, saving the window, the booths,
+  the passport and the TV schedule.
 
 ## Removing Events from a kit
 
