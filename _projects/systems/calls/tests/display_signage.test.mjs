@@ -231,8 +231,8 @@ test('the board draws with a browser\'s children collection, which has no array 
 });
 
 // The grammar flaps whatever carries data-changed as an inline cell, so a row that changes marks its
-// cells (time, what, where, end), one after another, and the row itself keeps its grid.
-test('a row that changes flaps its cells, never the row, and the next quiet update clears them', async () => {
+// words (time, what, where), one after another; the row keeps its grid and the On now pill its dot.
+test('a row that changes flaps its words, never the row or its pill, and the next quiet update clears them', async () => {
   const live = { ...tvFeed({ room: { id: 41, name: 'CSA', live: true, media: 'galene' } }), kind: 'paired' };
   const tv = signage({ events: [] });
   await tv.timers.advance(0);
@@ -241,7 +241,7 @@ test('a row that changes flaps its cells, never the row, and the next quiet upda
   const row = tv.layer.querySelector('.ocs__board-row');
   assert.equal(row.hasAttribute('data-changed'), false);
   const marked = row.children.filter((cell) => cell.hasAttribute('data-changed')).map((cell) => cell.className.split(' ')[0]);
-  assert.deepEqual(marked, ['ocs__board-time', 'ocs__board-what', 'ocs__board-where', 'ocs__status-pill']);
+  assert.deepEqual(marked, ['ocs__board-time', 'ocs__board-what', 'ocs__board-where']);
   tv.handle.update(live);
   assert.equal(row.querySelectorAll('[data-changed]').length, 0);
 });
@@ -266,4 +266,22 @@ test('a lost feed says Reconnecting beside the call\'s pill, and the room device
   assert.deepEqual(tv.motion.leaves, [banner], 'the banner leaves with the kit\'s leave');
   assert.equal(tv.layer.querySelector('.ocs__banner'), null);
   assert.deepEqual(tv.layer.querySelectorAll('.ocs__status-pill').map((pill) => pill.textContent), ['Call ended']);
+});
+
+// The edge is one element the board moves to the row that is on now: with a live call and an event on
+// now, the call's row (first) has it and the event's row has the now tint only.
+test('a live call and an event on now share one now edge, on the call\'s row', async () => {
+  const tv = signage({ events: [event('a', '2026-12-16', '12:30', '14:00', { course: 'CSA' })] });
+  await tv.timers.advance(0);
+  tv.handle.update({ ...tvFeed({ room: { id: 41, name: 'CSA', live: true, media: 'galene' } }), kind: 'paired' });
+  assert.deepEqual(rows(tv.layer).map(([time, what, , now]) => [time, what, now]), [['Now', 'CSA call', true], ['Now', 'Event a', true]]);
+  const edges = tv.layer.querySelectorAll('.ocs__board-edge');
+  assert.equal(edges.length, 1);
+  assert.equal(edges[0].parentNode.dataset.key, 'call');
+  const eventRow = tv.layer.querySelectorAll('.ocs__board-row')[1];
+  tv.handle.update({ ...tvFeed(), kind: 'paired' });
+  assert.equal(tv.layer.querySelectorAll('.ocs__board-row')[0], eventRow, 'the event\'s row stays as it was');
+  assert.deepEqual(tv.layer.querySelectorAll('.ocs__board-edge'), [edges[0]], 'the same edge');
+  assert.equal(edges[0].parentNode, eventRow, 'moved down to the row on now');
+  assert.equal(eventRow.querySelectorAll('[data-changed]').length, 0, 'the row itself doesn\'t turn over');
 });

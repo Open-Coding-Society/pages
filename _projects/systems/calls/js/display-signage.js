@@ -47,6 +47,9 @@ export class SignageBoard {
     const chosen = [...first, ...others.slice(0, MAX_ROWS - out.length - first.length)]
       .sort((a, b) => happening(a) - happening(b) || a.start - b.start);
     chosen.forEach((item) => out.push(SignageBoard.row(item, { clock, now, words })));
+    // The edge is one element, on the first row that is on now (the call's, while one is live).
+    const edged = out.findIndex((row) => row.edge);
+    out.forEach((row, index) => { row.edge = index === edged; });
     return { rows: out, more: Math.max(0, mine.length + others.length - chosen.length) };
   }
 
@@ -185,6 +188,7 @@ export class DisplaySignage {
     this.parts.status = this.el('div', 'ocs__card-header');
     this.parts.readout = null;
     this.parts.board = this.el('ol', 'ocs__board ocs__screen-fill');
+    this.parts.edge = null;
     this.parts.board.setAttribute('aria-label', this.words.coming_up ?? '');
     this.parts.empty = this.el('p', 'ocs__screen-fill');
     this.parts.foot = this.el('div', 'ocs__card-header');
@@ -268,8 +272,9 @@ export class DisplaySignage {
   }
 
   // Keeps a row that hasn't changed (no flap), and flaps in each new or changed row, 40ms apart. The
-  // grammar flaps whatever carries data-changed as an inline cell, so the row's cells carry it (one
-  // after another) and the row keeps its grid; a quiet update clears them, so the next change flaps.
+  // grammar flaps whatever carries data-changed as an inline cell, so a row's words carry it (one after
+  // another), never the row (it keeps its grid) or its On now pill (it keeps its dot); a quiet update
+  // clears them, so the next change flaps.
   drawRows(rows, entering) {
     const board = this.parts.board;
     const existing = new Map(Array.from(board.children, (li) => [li.dataset.key, li]));
@@ -282,14 +287,27 @@ export class DisplaySignage {
         return old;
       }
       const li = this.rowElement(row, signature);
-      Array.from(li.children).filter((cell) => !cell.classList.contains('ocs__board-edge')).forEach((cell) => cell.setAttribute('data-changed', ''));
+      li.querySelectorAll('.ocs__board-time, .ocs__board-what, .ocs__board-where').forEach((cell) => cell.setAttribute('data-changed', ''));
       li.style.setProperty('--ocs-delay', `${changed * ROW_STAGGER_MS}ms`);
       changed += 1;
       return li;
     });
     const before = board.children;
     if (items.length !== before.length || items.some((item, index) => item !== before[index])) board.replaceChildren(...items);
-    board.classList.toggle('ocs__board--edge', rows.some((row) => row.edge));
+    this.placeEdge(items[rows.findIndex((row) => row.edge)] ?? null);
+  }
+
+  // The now edge is one element (the grammar's ocs__board-edge) that moves to the row on now, so the row
+  // it leaves and the row it joins stay as they are.
+  placeEdge(row) {
+    if (!this.parts.edge) {
+      this.parts.edge = this.el('i', 'ocs__board-edge');
+      this.parts.edge.setAttribute('aria-hidden', 'true');
+    }
+    const edge = this.parts.edge;
+    if (row && edge.parentNode !== row) row.insertBefore(edge, row.firstChild);
+    if (!row) edge.remove();
+    this.parts.board.classList.toggle('ocs__board--edge', Boolean(row));
   }
 
   rowElement(row, signature) {
@@ -297,11 +315,6 @@ export class DisplaySignage {
     li.dataset.key = row.key;
     li.dataset.signature = signature;
     if (row.now) li.setAttribute('aria-current', 'true');
-    if (row.edge) {
-      const edge = this.el('i', 'ocs__board-edge');
-      edge.setAttribute('aria-hidden', 'true');
-      li.appendChild(edge);
-    }
     li.append(this.el('time', 'ocs__board-time', row.time), this.el('b', 'ocs__board-what', row.what), this.el('em', 'ocs__board-where', row.where));
     if (row.end) {
       const end = this.pill(row.end, 'good');
