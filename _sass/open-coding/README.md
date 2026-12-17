@@ -735,6 +735,8 @@ theme's yellow (`--priority-p2`) for `--warn` and its red (`--priority-p0`) for
 - `ocs__status-pill--live`: leads with a dot in the accent that fills in as the pill goes
   live (240ms; a fade under reduced motion). Pair it with `--good`.
 - `ocs__status-pill--waiting`: leads with an empty ring in the warn tone. Pair it with `--warn`.
+  A pill that changes from one state to another in place crosses its tint and ring over 200ms,
+  with reduced motion too (it moves nothing).
 
 Both marks are edged in the text color, so the mark alone meets 3:1 in every theme, and the
 dot and the ring tell the states apart without color.
@@ -942,6 +944,8 @@ classroom TV. It is a column: a header row, then one part that takes the rest of
 - A heading inside a screen (`<h3>`), such as "Pair this screen", reads at `lead` size.
 - `ocs__screen-fill`: the part that takes the height left over, such as a `<video>`. It keeps a
   picture whole (`object-fit: contain`), letterboxed rather than cropped.
+- `ocs__screen-corner`: the bottom end of a screen (or a layer), for a small notice that stays,
+  such as Teacher here. Its pills take room sizes.
 - The header row's `ocs__section-title` is the room's name as typed, at `title` size (88px on a
   1080p TV), balanced and broken anywhere however long; a `ocs__clock` beside it matches it.
 
@@ -968,6 +972,8 @@ takeover over stage over scheduled over signage):
 - `ocs__screen-layer`: one layer, a whole screen of its own over the ones below.
 - `ocs__screen-layer[hidden]`: a layer the kit isn't showing. It stays hidden over the layer's own
   `display: flex`, as a hidden `ocs__viewer` does.
+- `ocs__screen-layer[data-layer="overlay"]`: the layer the call kit always shows over the others:
+  no background of its own, and the pointer goes through it except on what it holds.
 - `ocs__screen-layer--takeover`: a layer that wipes down over everything, the accent
   `ocs__sweep` riding its edge (560ms) and fading at the bottom, and wipes back up to leave
   (420ms). The kit sets `data-state`: `closed` (rendered but clipped shut, so its video can start

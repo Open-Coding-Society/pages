@@ -102,3 +102,25 @@ test('the README lists what each new element reuses, and the mixins README docum
     'motion-leave', 'motion-change', 'motion-stagger', 'motion-flap-cell', 'motion-land', 'status-mark']
     .forEach((name) => assert.ok(mixins.includes(`### \`@mixin ${name}`), `mixins README documents ${name}`));
 });
+
+test('the overlay layer has no background and lets the pointer through, so a notice in it never blanks a TV', async () => {
+  const { OcsGrammar } = await import('./support/ocs_grammar.mjs');
+  const layers = OcsGrammar.rules(read('_sass/open-coding/elements/screens/layers.scss'));
+  const overlay = OcsGrammar.block(layers, /\.ocs__screen-layer\[data-layer="overlay"\]\s*\{/);
+  assert.match(overlay, /background: none;\s*pointer-events: none;/);
+  assert.match(overlay, />\s*\*\s*\{\s*pointer-events: auto;/, 'what it holds still takes the pointer');
+  const css = OcsGrammar.compile();
+  if (css) assert.match(css, /\.ocs__screen-layer\[data-layer="overlay"\] \{[^}]*background: none;/);
+});
+
+test('a status pill that changes in place crosses only its tint and ring, and the README documents the screen corner', () => {
+  const pill = read('_sass/open-coding/elements/capstone/status-pills.scss');
+  const base = pill.slice(pill.indexOf('.ocs__status-pill {'), pill.indexOf('}', pill.indexOf('.ocs__status-pill {')));
+  assert.match(base, /transition: background-color \$transition-base \$ease-out, border-color \$transition-base \$ease-out;/);
+  assert.doesNotMatch(base, /transition:[^;]*\ball\b/, 'never all');
+  const screen = read('_sass/open-coding/elements/screens/screen.scss');
+  assert.match(screen, /\.ocs__screen-corner \{\s*display: flex;[^}]*justify-content: flex-end;[^}]*margin-top: auto;/);
+  const readme = read('_sass/open-coding/README.md');
+  assert.match(readme, /- `ocs__screen-corner`: the bottom end of a screen/);
+  assert.match(readme, /`ocs__screen-layer\[data-layer="overlay"\]`: the layer the call kit always shows/);
+});

@@ -11,6 +11,9 @@
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   white-space: nowrap;
+  // A pill that changes state in place (a teacher badge going from waiting to here) crosses its
+  // tint and ring colour as its dot fills. Colour only, so reduced motion keeps it.
+  transition: background-color $transition-base $ease-out, border-color $transition-base $ease-out;
 }
 
 // The words stay in the text color, which reads on every tint; the ring and tint tell the

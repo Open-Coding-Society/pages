@@ -17,6 +17,18 @@
   display: none;
 }
 
+// The overlay is drawn over whichever layer shows: CallDisplayHost always shows it, so it has no
+// background of its own (a layer's page background would cover the screen) and lets the pointer
+// through to the layer below, except on what it holds.
+.ocs__screen-layer[data-layer="overlay"] {
+  background: none;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
 // A takeover wipes down over everything, the accent sweep riding its edge, and wipes back up to
 // leave. Closed, it stays rendered but clipped shut, so its video can start before the wipe.
 // The kit sets data-state: closed, opening, open, closing.

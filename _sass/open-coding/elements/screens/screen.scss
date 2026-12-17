@@ -77,6 +77,17 @@
   object-fit: contain;
 }
 
+// A corner for a small, lasting notice the room reads: the bottom end of the screen, inside the
+// overscan strip, clear of the header's name and clock.
+.ocs__screen-corner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25em;
+  margin-top: auto;
+  align-self: flex-end;
+}
+
 // Inside a screen the grammar's small parts take room sizes, and focus shows a ring a couch can see.
 .ocs__screen {
   .ocs__status-pill {
