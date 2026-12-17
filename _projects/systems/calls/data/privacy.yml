@@ -1,0 +1,57 @@
+# The words of the calls data sheet (pages/privacy.md and js/privacy-page.js). The sheet itself comes from
+# Spring (GET /api/calls/privacy, its docs/data-inventory.yml): these are only the page's own words.
+title: What calls keep
+# The claim page and the guest pages link the sheet in their footers with these words.
+link: What we keep
+menu: Calls
+intro: >-
+  What calls, room TVs, events and the capstone tools keep about the people who use them: where it is
+  kept, why, who can see it, how long it stays and how it is deleted.
+loading: Loading the sheet…
+unavailable: This sheet comes from the calls server.
+print: Print this sheet
+updated: 'Updated {date}'
+never_title: Never kept
+switches_title: Off until the school turns it on
+switches_intro: These keep nothing until the school turns them on with the setting under each one.
+switch_what: What
+switch_here: At this school
+here_on: 'On'
+here_off: 'Off'
+screen_title: Where a shown screen goes
+groups:
+  table: In Spring’s database
+  column: In a chat
+  memory: In memory only
+  file: In files
+  browser: In your browser
+  other: Somewhere else
+group_lines:
+  table: Rows in the database on the server that runs calls.
+  column: Lines written into a class or team chat, kept with the rest of that chat.
+  memory: Never written to a disk. Each one says when it goes.
+  file: Files on the server that runs calls.
+  browser: Kept by the browser on that device. Clearing the site’s data in the browser removes them.
+  other: ''
+labels:
+  where: 'Where:'
+  holds: 'Holds:'
+  why: 'Why:'
+  who: 'Who can see it:'
+  how_long: 'How long:'
+  delete: 'How to delete it:'
+  setting: 'Setting:'
+  stores: 'In the code:'
+off_by_default: off by default
+on_by_default: on by default
+value_by_default: '{value} by default'
+services_title: Outside services
+service_labels:
+  what: 'What:'
+  when: 'When:'
+  sent: 'What it sees:'
+  setting: 'Setting:'
+delete_title: Asking for something to be deleted
+delete_body: >-
+  To have something deleted sooner than this sheet says, ask the teacher who runs the class or the
+  school’s OCS administrator. Each entry says how it is deleted.
