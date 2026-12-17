@@ -59,7 +59,8 @@ match.
 2. New set: a title, then each question's text, optional code (shown as code), 2 to 4 choices and the
    right one, and its seconds. Import a file reads a set in `quiz-3.json`'s shape into the editor.
 3. A teacher saves a set as approved, or as a draft. A student saves a draft or proposes it; a teacher
-   approves it from the list, and then only staff can change it.
+   approves it from the list, and then only staff can change it. In the list each set shows its name
+   and count, then where it stands and its buttons on a line of their own, which wraps on a phone.
 4. The editor checks the set before it's sent and says what's wrong on the field it's on.
 
 ## Running a quiz
@@ -99,9 +100,10 @@ For students without a phone:
    across on each page; cut along the dashed lines.
 3. During a question, students hold up their card with their answer's letter at the top. On Answer
    cards, Read the cards shows a row for each card with a small letter button per answer, so a row
-   fits a phone: tap what each card shows (the tapped letter fills), then Send. Where the browser has `BarcodeDetector`, Scan with the camera fills the rows in from the
-   cards' codes, each by the edge held up, and a tap fixes any row. The camera starts only on that tap,
-   and nothing is recorded or sent but the letters.
+   fits a phone: tap what each card shows (the tapped letter fills), then Send. Where the browser has
+   `BarcodeDetector`, Scan with the camera fills the rows in from the cards' codes, each by the edge
+   held up, and a tap fixes any row. The camera starts only on that tap, and nothing is recorded or
+   sent but the letters.
 4. A card counts as its student's answer. A student who already answered on a phone keeps that answer,
    and Spring says which cards nobody holds.
 
