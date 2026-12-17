@@ -9,12 +9,12 @@ sidebar_project: calls
 comments: false
 ---
 {%- comment -%}
-Mentor hours (js/mentor-hours.js, words in data/mentor_hours.yml): a mentor sees their ledger, totals and a
+Mentor hours (js/mentor-hours.js, words in data/mentor_tools.yml): a mentor sees their ledger, totals and a
 printable log (?log=<uid>); a teacher or admin sees the hours waiting for a decision, with Approve with
 minutes and Reject with a note. Spring writes each hour when a call ends (docs/mentor-hours.md in Spring).
 The plain opencs layout, as Screens uses, so a site without Spring or with calls off sends Spring nothing.
 {%- endcomment -%}
-{%- assign words = site.data.projects.calls.mentor_hours -%}
+{%- assign words = site.data.projects.calls.mentor_tools -%}
 <div class="ocs__split ocs__split--aside">
   <nav class="ocs__card" aria-label="{{ words.title }}">
     <details open>

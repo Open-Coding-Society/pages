@@ -1,4 +1,4 @@
-# Words of the mentor hours page (pages/mentor-hours.md, js/mentor-hours.js). {name} is filled in.
+# Words of the mentor tools in Calls: the mentor hours page (pages/mentor-hours.md, js/mentor-hours.js). {name} is filled in.
 title: Mentor hours
 intro: A mentor’s hours count the minutes they were in a team’s call while a teacher was in it too. A teacher approves each one.
 loading: Loading the hours…

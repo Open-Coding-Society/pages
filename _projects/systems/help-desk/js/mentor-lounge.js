@@ -4,6 +4,7 @@
 // until a teacher is in (docs/help-line.md). Text always goes in as text.
 import { HelpDeskDom } from './help-desk-dom.js';
 import { HelpLine } from './help-line.js';
+import { HelpLineVisit } from './help-line-visit.js';
 
 /** The lounge page: MentorLounge.start({ root, api, words, baseurl, teamsUrl, motion }). */
 export class MentorLounge {
@@ -126,10 +127,7 @@ export class MentorLounge {
 
   ticketRow(ticket) {
     const row = HelpDeskDom.el('li', 'ocs__board-row', { attrs: { 'data-ticket': ticket.ticket } });
-    const visit = HelpDeskDom.button(this.words.visit, 'ocs__btn small accent ocs__board-end', {
-      icon: 'fa-person-walking-arrow-right',
-      attrs: { 'aria-label': HelpLine.fill(this.words.visit_label, { ticket: ticket.ticket, team: ticket.team }) },
-    });
+    const visit = HelpLineVisit.button(ticket, this.words);
     visit.addEventListener('click', () => this.visit(ticket, visit));
     row.append(
       HelpDeskDom.el('b', 'ocs__board-time', { text: `#${ticket.ticket}` }),
@@ -147,32 +145,18 @@ export class MentorLounge {
 
   visitNotice(visit, sentence = null) {
     const team = this.teams.find(item => item.groupId === Number(visit.groupId));
-    const notice = HelpDeskDom.el('div', 'ocs__callout ocs__stack');
-    const links = HelpDeskDom.el('p', 'ocs__links');
-    links.append(HelpDeskDom.link(this.words.open_room, this.href(team?.url), 'ocs__btn small accent fill', { icon: 'fa-door-open' }));
-    const text = sentence ?? HelpLine.fill(this.words.visit_open, { team: visit.team, time: this.time(visit.expiresAt) });
-    notice.append(HelpDeskDom.el('p', '', { text }), links);
-    return notice;
+    return HelpLineVisit.notice(visit, { words: this.words, roomHref: this.href(team?.url), time: this.time(visit.expiresAt), sentence });
   }
 
   async visit(ticket, button) {
-    const restore = this.motion?.Feedback?.pending?.(button, this.words.visiting) ?? null;
-    button.disabled = true;
     try {
-      const visit = await this.api.visit(ticket.requestId);
-      restore?.();
-      this.motion?.Feedback?.done?.(button, this.words.visited);
-      const sentence = visit?.teacherHere ? HelpLine.fill(this.words.visit_live, { team: visit.team })
-        : HelpLine.fill(this.words.visit_done, { team: visit?.team ?? ticket.team });
-      this.parts.visits.replaceChildren(this.visitNotice({ ...visit, groupId: visit?.groupId ?? ticket.groupId }, sentence));
+      const { visit, sentence } = await HelpLineVisit.open({ api: this.api, ticket, button, words: this.words, motion: this.motion });
+      this.parts.visits.replaceChildren(this.visitNotice(visit, sentence));
       button.closest('li')?.setAttribute('data-leaving', '');
       this.queue = { ...this.queue, teams: (this.queue?.teams ?? []).filter(item => item.ticket !== ticket.ticket) };
     } catch (error) {
-      restore?.();
-      button.disabled = false;
-      const message = HelpLine.reasonText(HelpLine.reasonOf(error), this.words);
-      if (this.motion?.Feedback?.failed) this.motion.Feedback.failed(button, { message });
-      else this.parts.visits.replaceChildren(this.problem(message));
+      if (this.motion?.Feedback?.failed) this.motion.Feedback.failed(button, { message: error.message });
+      else this.parts.visits.replaceChildren(this.problem(error.message));
     }
   }
 

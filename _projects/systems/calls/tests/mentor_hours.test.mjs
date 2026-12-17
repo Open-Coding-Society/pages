@@ -9,7 +9,7 @@ import { MentorHoursPage } from '../js/mentor-hours.js';
 const WORDS = (() => {
   const words = { reasons: {} };
   let inReasons = false;
-  readFileSync(new URL('../data/mentor_hours.yml', import.meta.url), 'utf8').split('\n').forEach(line => {
+  readFileSync(new URL('../data/mentor_tools.yml', import.meta.url), 'utf8').split('\n').forEach(line => {
     if (line === 'reasons:') { inReasons = true; return; }
     const match = line.match(/^( {2})?([A-Za-z_]+): (.*)$/);
     if (!match) return;
