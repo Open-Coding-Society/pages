@@ -133,6 +133,26 @@ its Spring setting is on, and a Flask-only site asks Spring for nothing. See [th
 Spring's switches, all off by default: `calls.captions.enabled`, `calls.notes.enabled`, `calls.video.enabled` and
 `calls.video.students`; `calls.wall.counts-as-supervision` stays `false`.
 
+## Guests
+
+Two ways an adult from outside the school takes part, each off until Spring turns it on. A teacher invites a guest
+speaker from the Guest speakers panel in a call's Tools (`calls.guests.speakers-enabled`); the guest opens the link
+once (`/calls/guest/#invite=…`), checks their camera and microphone, and waits in the lobby until a teacher is
+connected, on either transport, with a Guest badge beside their name. For Demo Night a teacher makes a door code in
+the Booth guests panel (`calls.guests.watch-enabled`, Galène only); a guest types it at `/calls/watch/` (or opens
+the door card's link) and watches one booth's shown screens with no sound, while a teacher is at that booth, and
+the booth's call says how many guests watch, never who. See [guests](docs/guests.md).
+
+## The class quiz
+
+A teacher runs a quiz set from the Quiz panel in a class's call; the room TV shows each question, a ring of time,
+how many answered, the reveal and, at the end, team totals for a minute (never a person's name or rank). Students
+answer on a phone at `/calls/play/?course=<class>`, or hold up a printed answer card that the teacher's phone reads
+(`/calls/cards/?course=<class>`, the BarcodeDetector camera where the browser has it, or a grid to tap). Teachers
+make and approve sets at `/calls/quiz-sets/` (the Quiz sets card in Calls home); students propose them there. Spring's
+settings: `calls.quiz.poll-ms` (1500), `calls.quiz.max-questions` (30), `calls.quiz.max-seconds` (120). See
+[the class quiz](docs/quiz.md).
+
 ## Registries
 
 Every system adds to calls by dropping files in its own `data/<kind>/`; nothing in this system
@@ -143,7 +163,7 @@ changes. Each kind's folder here has a README with the file's fields:
 | `call_panels` | a panel in a slot: `header`, `lobby`, `stage`, `aside` (Tools), `toolbar` or `overlay` | `CallPanelHost` |
 | `person_actions` | an action in a person's Manage menu (Show on the room TV) | `CallPersonHost` |
 | `person_badges` | a pill beside a person's name (Guest) | `CallPersonHost` |
-| `display_modules` | a layer on a room TV (`pairing`, `signage`, `shown`, `stage-band`, `feedback-qr`, `takeover`) | `CallDisplayHost`, `layouts/screen.html` |
+| `display_modules` | a layer on a room TV (`pairing`, `signage`, `shown`, `stage-band`, `feedback-qr`, `takeover`, `quiz`) | `CallDisplayHost`, `layouts/screen.html` |
 | `calls_home` | a card in Calls home's Tools (and the staff sidebar with `tool: true`) | `CallsHome` |
 | `reasons` | the words, tone and one action for a reason code Spring or the browser gives | `CallRegistry.reason` |
 
@@ -237,6 +257,7 @@ node --test tests/calls.test.mjs tests/ocs_motion_kit.test.mjs tests/no_html_sin
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/calls/tests/test_calls_page.rb
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/calls/tests/test_calls_distribution.rb
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/calls/tests/test_broadcast_pages.rb
+LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/calls/tests/test_guest_pages.rb
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/events/tests/test_upcoming_json.rb
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/capstone/tests/test_teams_json.rb
 ```

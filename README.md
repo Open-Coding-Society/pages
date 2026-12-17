@@ -86,6 +86,7 @@ hides them: `enabled` under `calls:` in `_config.yml`, and Spring's `calls.enabl
 | `calls.captions.bot-key` | Spring, from `CALLS_CAPTIONS_BOT_KEY` only | blank | The caption service's own key; blank keeps its routes closed |
 | `calls.video.students` | Spring (`docs/calls-video.md`) | `false` | Only moderators start a video on the TV; on, the student on stage may too |
 | `calls.wall.counts-as-supervision` | Spring (`docs/calls-wall.md`) | `false` | A teacher on `/calls/wall/` never counts as the supervisor a mentor needs in a students' call |
+| `calls.guests.speakers-enabled`, `calls.guests.watch-enabled` | Spring (`docs/calls-guests.md`) | off | A guest speaker invited with a link, and Demo Night guests watching a booth with a door code; either joins only while a teacher is there. Mort hasn't decided either, so both stay off |
 | Sounds | this browser, `localStorage` `ocs-sound-cues` | off | The knock, let-in and on-air sounds play only after this device turns them on (Sounds and vibration, on Calls home and Profile) |
 | Vibration | this browser, `localStorage` `ocs-haptics` | on, where the phone can vibrate | `off` stops the kit's vibration on this device |
 | Motion | this browser, `localStorage` `ocs-motion` | `full`; a slow TV drops itself to `lite` (`ocs-motion-probe`) | The motion kit's tier; the system's reduced-motion setting always wins |

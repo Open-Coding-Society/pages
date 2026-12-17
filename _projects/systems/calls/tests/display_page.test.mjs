@@ -51,7 +51,9 @@ async function openTv({ search = '', spring = tvSpring(), storage = memoryStorag
   return { page, root, status, timers, calls: scripted.calls, motion, reloads, wakeLocks, document };
 }
 
-const layers = (root) => root.querySelectorAll('.ocs__screen-layer').map((layer) => [layer.getAttribute('data-layer'), layer.hidden]);
+// A takeover layer is never hidden: closed, the grammar clips it shut so its video can start before
+// the wipe. With a takeover module on every TV (the class quiz), closed counts as not showing.
+const layers = (root) => root.querySelectorAll('.ocs__screen-layer').map((layer) => [layer.getAttribute('data-layer'), layer.hidden || layer.dataset.state === 'closed']);
 // The shared screens (display-shown.js, Galène only) title the stage layer; the stage's own band and
 // feedback QR share that layer on either media.
 const screens = (root) => root.querySelector('[data-layer="stage"][aria-labelledby="display-stage-title"]') !== null;
