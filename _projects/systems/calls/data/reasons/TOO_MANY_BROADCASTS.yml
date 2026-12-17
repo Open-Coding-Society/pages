@@ -1,0 +1,4 @@
+# Spring runs at most calls.broadcasts.max-live broadcasts at once (4 by default).
+code: TOO_MANY_BROADCASTS
+text: The most broadcasts the school allows at once are on air. End one, then go live.
+tone: warn

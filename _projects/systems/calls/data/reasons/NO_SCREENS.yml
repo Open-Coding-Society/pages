@@ -1,0 +1,4 @@
+# None of the picked screens (or none the teacher paired) is still paired with a room.
+code: NO_SCREENS
+text: None of those screens can take a broadcast. Pair a screen, or pick another.
+tone: warn

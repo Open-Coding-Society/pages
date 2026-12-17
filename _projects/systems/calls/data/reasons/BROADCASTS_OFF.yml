@@ -1,0 +1,4 @@
+# calls.broadcasts.enabled (or, for the station, calls.broadcasts.station-enabled) is off.
+code: BROADCASTS_OFF
+text: Broadcasts are off for this school.
+tone: warn

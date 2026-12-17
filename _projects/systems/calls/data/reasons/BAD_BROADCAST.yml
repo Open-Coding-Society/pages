@@ -1,0 +1,4 @@
+# A title too long or missing, an unknown kind, minutes out of range, or a request in the wrong state.
+code: BAD_BROADCAST
+text: Something in the broadcast isn’t right. Check the title and the line, then try again.
+tone: warn

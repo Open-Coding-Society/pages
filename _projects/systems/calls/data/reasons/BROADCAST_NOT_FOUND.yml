@@ -1,0 +1,4 @@
+# The broadcast ended, or Spring restarted and forgot it (broadcasts live in memory).
+code: BROADCAST_NOT_FOUND
+text: That broadcast isn’t on any more.
+tone: warn
