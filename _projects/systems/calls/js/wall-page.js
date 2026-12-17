@@ -266,7 +266,7 @@ export class WallPage {
     label.append(CallDom.el('b', '', { text: this.titleOf(tile) }), this.document.createTextNode(` ${this.countOf(tile)} `), pill, listen, join);
     figure.append(video, audio, label);
     this.panes.appendChild(figure);
-    const entry = { tile, figure, video, audio, pill, listen, watch: null };
+    const entry = { tile, figure, video, audio, label, pill, listen, watch: null };
     this.tiles.set(tile.callId, entry);
     if (tile.live && tile.pass) {
       entry.watch = new this.Watch({ ServerConnection, onChange: () => this.draw(entry) });
@@ -286,7 +286,9 @@ export class WallPage {
     const state = WallPage.stateOf({ live: entry.tile.live, watch: entry.watch, listening, hidden });
     entry.figure.classList.toggle('ocs__pane--now', listening);
     entry.pill.textContent = state ? this.words.states?.[state] ?? '' : '';
-    entry.pill.hidden = !state;
+    // A pill's own display beats [hidden], so a tile with nothing to say leaves it out of its label.
+    if (!state) entry.pill.remove();
+    else if (entry.pill.parentNode !== entry.label) entry.label.insertBefore(entry.pill, entry.listen);
     entry.pill.className = `ocs__status-pill${state === 'listening' ? ' ocs__status-pill--good' : state === 'weak' || state === 'ended' ? ' ocs__status-pill--warn' : ''}`;
     entry.listen.setAttribute('aria-pressed', String(listening));
     CallDom.relabel(entry.listen, listening ? this.words.stop_listening : this.words.listen);

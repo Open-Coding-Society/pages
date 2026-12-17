@@ -154,3 +154,23 @@ test('no live calls says so', async () => {
   const wall = await open({ live: [] });
   assert.match(wall.root.textContent, /No calls are live right now/);
 });
+
+// A pill's own display beats [hidden] (tests/hidden_parts.test.mjs), so a tile with nothing to say
+// leaves its pill out of the label instead of hiding it.
+test('a tile with nothing to say has no pill in its label, and gets one back when it has', async () => {
+  const wall = await open();
+  wall.root.querySelectorAll('[data-wall="add"]')[0].click();
+  wall.root.querySelector('[data-wall="watch"]').click();
+  await settle();
+  const watch = FakeWatch.made[0];
+  watch.picture = { id: 'camera', getAudioTracks: () => [] };
+  watch.onChange({ type: 'change' });
+  await settle();
+  const label = wall.root.querySelector('figcaption');
+  assert.equal(label.querySelectorAll('.ocs__status-pill').length, 0, 'no empty pill');
+  assert.equal(wall.root.querySelectorAll('[hidden].ocs__status-pill').length, 0);
+  watch.weakNow = true;
+  watch.onChange({ type: 'change' });
+  await settle();
+  assert.equal(label.querySelector('.ocs__status-pill').textContent, 'Weak connection');
+});
