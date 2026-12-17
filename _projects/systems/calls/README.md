@@ -114,6 +114,15 @@ slots and "That's the show" at the end, with team labels and places only. See [t
 Spring's settings: `calls.stage.slot-seconds` (300), `calls.stage.max-lineup` (40) and
 `calls.stage.feedback-audience` (`SIGNED_IN`).
 
+## Broadcasts
+
+`/calls/broadcasts/` (staff; the Broadcasts card in Calls home and the Calls sidebar tab) puts a card, the teacher's
+screen or camera, or an encoder on the school's paired TVs, all on one shared beat, with Cancel until two seconds
+before it starts. Students ask for a segment from their group's call (the Station panel in Tools), and nothing of
+theirs goes on until a teacher approves it. Spring keeps both off (`calls.broadcasts.enabled`,
+`calls.broadcasts.station-enabled`). Cards work under mesh; a screen, camera or encoder needs Galène. See
+[docs/broadcasting.md](docs/broadcasting.md).
+
 ## Registries
 
 Every system adds to calls by dropping files in its own `data/<kind>/`; nothing in this system
@@ -208,6 +217,7 @@ pause, it looks every `pause_retry_seconds` and goes back in once the room says 
 node --test tests/calls.test.mjs tests/ocs_motion_kit.test.mjs tests/no_html_sinks.test.mjs tests/registered_module_paths.test.mjs
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/calls/tests/test_calls_page.rb
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/calls/tests/test_calls_distribution.rb
+LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/calls/tests/test_broadcast_pages.rb
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/events/tests/test_upcoming_json.rb
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/capstone/tests/test_teams_json.rb
 ```

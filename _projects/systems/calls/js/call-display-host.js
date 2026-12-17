@@ -20,6 +20,7 @@ export class CallDisplayHost {
     this.modules = []; // {entry, handle}
     this.showing = null;
     this.offset = 0;
+    this.lastFeed = null;
     this.stop = null;
   }
 
@@ -63,16 +64,8 @@ export class CallDisplayHost {
     if (feed === null || typeof feed !== 'object') return;
     const server = Date.parse(feed.serverTime);
     if (Number.isFinite(server)) this.offset = this.motion.SyncedBeat.offset(feed.serverTime, Date.now());
-    const wanting = new Set();
-    this.modules.forEach(({ entry, handle }) => {
-      try {
-        if (handle.wants?.(feed)) wanting.add(entry.layer);
-      } catch (error) {
-        console.warn(`Calls: ${entry.system}'s TV module ${entry.id} failed to answer`, error);
-      }
-    });
-    const next = LAYERS.find((layer) => wanting.has(layer)) ?? null;
-    if (next !== this.showing) this.show(next);
+    this.lastFeed = feed;
+    this.choose(feed);
     this.modules.forEach(({ entry, handle }) => {
       try {
         handle.update?.(feed);
@@ -83,14 +76,34 @@ export class CallDisplayHost {
     if (typeof feed.pollAgainAt === 'string') this.source.pollAt(feed.pollAgainAt);
   }
 
-  /** Runs fn when a moment every TV shares starts (SyncedBeat), from the feed's server time. */
+  // Shows the highest layer a module wants. Asked on every feed and again on every beat: a module
+  // whose moment starts on a beat (a takeover) changes its answer then, before any new feed.
+  choose(feed) {
+    const wanting = new Set();
+    this.modules.forEach(({ entry, handle }) => {
+      try {
+        if (handle.wants?.(feed)) wanting.add(entry.layer);
+      } catch (error) {
+        console.warn(`Calls: ${entry.system}'s TV module ${entry.id} failed to answer`, error);
+      }
+    });
+    const next = LAYERS.find((layer) => wanting.has(layer)) ?? null;
+    if (next !== this.showing) this.show(next);
+  }
+
+  /** Runs fn when a moment every TV shares starts (SyncedBeat), from the feed's server time, then
+   * asks the layers again with the last feed. */
   beat(startsAt, fn) {
-    return this.motion.SyncedBeat.at(startsAt, this.offset, fn);
+    return this.motion.SyncedBeat.at(startsAt, this.offset, (when) => {
+      fn(when);
+      if (this.lastFeed) this.choose(this.lastFeed);
+    });
   }
 
   destroy() {
     this.stop?.();
     this.stop = null;
+    this.lastFeed = null;
     this.modules.splice(0).forEach(({ entry, handle }) => {
       try {
         handle.destroy?.();
