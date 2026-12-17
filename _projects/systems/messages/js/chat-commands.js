@@ -4,6 +4,7 @@
 //
 // It also remembers, in this browser only, the repository each conversation last named, so
 // "/pr 12" works after "/pr owner/repo#11".
+import { AgendaNotes } from './agenda-notes.js';
 import { CodeBlocks } from './code-model.js';
 import { GitHubLinks } from './github-links.js';
 
@@ -120,9 +121,29 @@ export class ChatCommands {
       case 'shrug':
         this.send(`${ChatCommands.escapeHtml(args)} ¯\\_(ツ)_/¯`.trim());
         break;
+      case 'agenda':
+      case 'ask':
+        this.note(command.name, args);
+        break;
       default:
         this.onCommand(command.name, args);
     }
+  }
+
+  /**
+   * /agenda and /ask: a note for the team's next mentor call, its words as text. With no words
+   * it says what to type and puts the command back in the box to finish.
+   * @param {'agenda'|'ask'} kind
+   * @param {string} args
+   */
+  note(kind, args) {
+    if (!args) {
+      this.say(kind === 'agenda' ? this.text.agendaNeedsWords : this.text.askNeedsWords);
+      this.composer.setHTML(`/${kind}&nbsp;`);
+      this.composer.focus();
+      return;
+    }
+    this.send(AgendaNotes.body(kind, ChatCommands.escapeHtml(args)));
   }
 
   /**

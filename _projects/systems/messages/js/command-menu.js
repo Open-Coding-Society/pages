@@ -33,6 +33,7 @@ export class CommandMenu {
 
   #composer;
   #editor;
+  #embed;
   #kindOf;
   #onRun;
   #text;
@@ -50,9 +51,11 @@ export class CommandMenu {
    *   or null while commands can't run
    * @param {Function} options.onRun onRun(command, args) does the work (thread.js)
    * @param {object} options.texts wording over TEXTS
+   * @param {boolean} options.embed a chat inside another page: only the commands marked embed
    */
-  constructor({ composer, host, kindOf, onRun, texts = {} }) {
+  constructor({ composer, host, kindOf, onRun, texts = {}, embed = false }) {
     this.#composer = composer;
+    this.#embed = embed === true;
     this.#kindOf = kindOf;
     this.#onRun = onRun;
     this.#text = { ...CommandMenu.TEXTS, ...texts };
@@ -115,7 +118,7 @@ export class CommandMenu {
    */
   typedCommand() {
     const kind = this.#kindOf();
-    return kind ? SlashCommands.parse(plain(this.#composer).trim(), { kind }) : null;
+    return kind ? SlashCommands.parse(plain(this.#composer).trim(), { kind, embed: this.#embed }) : null;
   }
 
   /**
@@ -202,7 +205,7 @@ export class CommandMenu {
 
   #update = () => {
     const kind = this.#kindOf();
-    const groups = kind ? SlashCommands.match(plain(this.#composer), { kind }) : null;
+    const groups = kind ? SlashCommands.match(plain(this.#composer), { kind, embed: this.#embed }) : null;
     if (!groups) {
       this.close();
       return;

@@ -329,6 +329,46 @@ test('/me and /shrug send their words as they are, even words that look like a c
   assert.deepEqual(commands, []);
 });
 
+test('/agenda and /ask send a note with the words as text', async () => {
+  const { thread, composer, sent } = commandThread();
+  thread.open('group', 12, { title: 'Team Turing', subtitle: '' });
+  await settle();
+  composer.type('/agenda Demo the login page');
+  key(composer.element, 'Enter');
+  await settle();
+  assert.equal(sent.at(-1), '[[agenda]] Demo the login page');
+  composer.type('/ask Why does <img src=x onerror=alert(1)> load?');
+  key(composer.element, 'Enter');
+  await settle();
+  assert.equal(sent.at(-1), '[[ask]] Why does &#60;img src=x onerror=alert(1)&#62; load?');
+});
+
+test('/agenda or /ask with no words says what to type, and puts the command back to finish', async () => {
+  const { thread, composer, sent, elements } = commandThread();
+  thread.open('group', 12, { title: 'Team Turing', subtitle: '' });
+  await settle();
+  composer.type('/agenda');
+  key(composer.element, 'Enter'); // the menu puts it in the box to finish
+  assert.equal(composer.getHTML(), '/agenda');
+  assert.equal(elements.formStatus.hidden, true);
+  key(composer.element, 'Enter'); // and Enter again, with nothing after it
+  await settle();
+  assert.deepEqual(sent, []);
+  assert.equal(elements.formStatus.textContent, 'Type what you want on the agenda after /agenda');
+  assert.equal(elements.formStatus.hidden, false);
+  assert.equal(composer.getHTML(), '/agenda');
+  composer.type('/ask   ');
+  key(composer.element, 'Enter');
+  await settle();
+  assert.deepEqual(sent, []);
+  assert.equal(elements.formStatus.textContent, 'Type your question after /ask');
+  composer.type('/ask Why?');
+  key(composer.element, 'Enter');
+  await settle();
+  assert.equal(sent.at(-1), '[[ask]] Why?');
+  assert.equal(elements.formStatus.hidden, true, 'the hint goes once the note is sent');
+});
+
 test('Ctrl+/ with no conversation open shows /help and leaves the box alone', () => {
   const { thread, composer, commands } = commandThread();
   thread.showCommands();

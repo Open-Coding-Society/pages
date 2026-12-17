@@ -68,6 +68,9 @@ export const THREAD_TEXTS = Object.freeze({
   gistConnectLink: 'GitHub Gist connection',
   gistFailed: 'Could not save the gist. Try again.',
   guestStorageFull: 'This browser has no room left for guest messages. Delete a few images, or sign in.',
+  // /agenda and /ask with nothing after them (chat-commands.js).
+  agendaNeedsWords: 'Type what you want on the agenda after /agenda',
+  askNeedsWords: 'Type your question after /ask',
   // The line under the composer while someone else writes (typing-indicator.js).
   ...TypingIndicator.TEXTS,
 });
@@ -92,6 +95,8 @@ export function createThread({
   // conversation (local-prefs.js), and @mentions of mentionPeople().
   threads = false, onOpenThread = null, onThreadActivity = () => {}, onSaveMessage = null, isMessageSaved = null,
   onCopyLink = null, drafts = null, mentionPeople = null,
+  // An embed's command menu offers only the commands marked embed (slash-commands.js).
+  embedCommands = false,
 }) {
   if (emptyState !== null && (typeof emptyState !== 'object' || typeof emptyState.title !== 'string')) {
     throw new TypeError('createThread: emptyState must be null or { title, hint }');
@@ -250,6 +255,7 @@ export function createThread({
     host: elements.commandHost,
     kindOf: () => (current?.loaded && !editing ? current.kind : null),
     onRun: (command, args) => commands.run(command, args),
+    embed: embedCommands,
   }) : null;
   // What the slash commands do (chat-commands.js).
   const commands = composer ? new ChatCommands({

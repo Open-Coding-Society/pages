@@ -965,6 +965,8 @@ text:
     viewThread: View thread
     inThread: "replied to a thread:"
     guestStorageFull: This browser has no room left for guest messages. Delete a few images, or sign in.
+    agendaNeedsWords: Type what you want on the agenda after /agenda
+    askNeedsWords: Type your question after /ask
     typingOne: "{name} is typing…"
     typingTwo: "{first} and {second} are typing…"
     typingMany: Several people are typing…

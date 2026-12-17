@@ -1,11 +1,12 @@
 // The composer's slash commands: a registry, and matching what was typed against it. No DOM.
 // command-menu.js shows the menu; thread.js runs a command through the handlers the page gives
-// it. A command is { name, group, icon, hint, args?, keywords?, scope? } where scope is
+// it. A command is { name, group, icon, hint, args?, keywords?, scope?, embed? } where scope is
 // 'group' or 'dm' for a command only one kind of conversation has (a group's files, a
-// direct message's search). The course announcement chats have their own /event commands
-// (Courses' calendar-command.js); these are /dm's.
+// direct message's search), and embed marks the few a chat inside another page offers too
+// (conversation-embed.js's `commands`): the ones that need nothing but the composer. The course
+// announcement chats have their own /event commands (Courses' calendar-command.js); these are /dm's.
 
-const fits = (command, kind) => !command.scope || command.scope === kind;
+const fits = (command, kind, embed) => (!command.scope || command.scope === kind) && (!embed || command.embed === true);
 
 /**
  * /dm's slash commands and what a typed line matches.
@@ -38,8 +39,11 @@ export class SlashCommands {
     { name: 'members', group: 'chat', icon: 'fa-users', hint: 'See or add members', scope: 'group', keywords: ['people'] },
     { name: 'search', group: 'chat', icon: 'fa-magnifying-glass', hint: 'Search this chat', scope: 'dm', keywords: ['find'] },
     { name: 'help', group: 'chat', icon: 'fa-circle-question', hint: 'Every command and keyboard shortcut', keywords: ['keys', 'shortcuts'] },
-    { name: 'me', group: 'message', icon: 'fa-person-walking', hint: 'Say what you’re doing, in italics', args: 'text' },
-    { name: 'shrug', group: 'message', icon: 'fa-face-meh', hint: 'Add ¯\\_(ツ)_/¯ to your message', args: '[text]' },
+    { name: 'me', group: 'message', icon: 'fa-person-walking', hint: 'Say what you’re doing, in italics', args: 'text', embed: true },
+    { name: 'shrug', group: 'message', icon: 'fa-face-meh', hint: 'Add ¯\\_(ツ)_/¯ to your message', args: '[text]', embed: true },
+    // A team's notes for its next mentor call (agenda-notes.js), drawn as record lines.
+    { name: 'agenda', group: 'message', icon: 'fa-list-check', hint: 'Add an item to the next mentor call’s agenda', args: 'item', keywords: ['mentor', 'meeting'], scope: 'group', embed: true },
+    { name: 'ask', group: 'message', icon: 'fa-hand', hint: 'Ask your mentor a question for the next call', args: 'question', keywords: ['mentor', 'question'], scope: 'group', embed: true },
   ]);
 
   /**
@@ -47,15 +51,15 @@ export class SlashCommands {
    * letters, with no space yet. Name matches come before keyword matches in each group, and
    * groups with no match are left out.
    * @param {string} text the composer's words
-   * @param {{kind: 'group'|'dm'}} conversation
+   * @param {{kind: 'group'|'dm', embed?: boolean}} conversation embed for a chat inside another page
    * @returns {Array<{id: string, label: string, commands: Array}>|null} in GROUPS' order
    */
-  static match(text, { kind }) {
+  static match(text, { kind, embed = false }) {
     const typed = String(text ?? '').match(/^\/([a-z]*)$/i);
     if (!typed) return null;
     const query = typed[1].toLowerCase();
-    const byName = SlashCommands.ALL.filter(command => fits(command, kind) && command.name.startsWith(query));
-    const byKeyword = SlashCommands.ALL.filter(command => fits(command, kind) && !byName.includes(command)
+    const byName = SlashCommands.ALL.filter(command => fits(command, kind, embed) && command.name.startsWith(query));
+    const byKeyword = SlashCommands.ALL.filter(command => fits(command, kind, embed) && !byName.includes(command)
       && (command.keywords || []).some(word => word.startsWith(query)));
     const ordered = [...byName, ...byKeyword];
     return SlashCommands.GROUPS
@@ -66,14 +70,14 @@ export class SlashCommands {
   /**
    * Reads a finished command: "/issue owner/repo#12" gives { command, args: 'owner/repo#12' }.
    * @param {string} text
-   * @param {{kind: 'group'|'dm'}} conversation
+   * @param {{kind: 'group'|'dm', embed?: boolean}} conversation
    * @returns {{command: object, args: string}|null} null when the text isn't a command
    *   this conversation has
    */
-  static parse(text, { kind }) {
+  static parse(text, { kind, embed = false }) {
     const typed = String(text ?? '').match(/^\/([a-z]+)(?:\s+([\s\S]*))?$/i);
     if (!typed) return null;
     const command = SlashCommands.ALL.find(entry => entry.name === typed[1].toLowerCase());
-    return command && fits(command, kind) ? { command, args: (typed[2] || '').trim() } : null;
+    return command && fits(command, kind, embed) ? { command, args: (typed[2] || '').trim() } : null;
   }
 }
