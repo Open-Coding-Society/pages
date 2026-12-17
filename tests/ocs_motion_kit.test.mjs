@@ -806,6 +806,30 @@ test('Poller.at runs one extra poll at a server time without moving the regular 
   assert.equal(timers.pending.size, 0);
 });
 
+test('Poller.at makes one extra poll for a server time, however many feeds name it', async () => {
+  const env = page();
+  const timers = pollTimers();
+  let polls = 0;
+  const poller = new Poller(async () => { polls += 1; }, { intervalMs: 5000, timers, document: env.document });
+  poller.start();
+  await settle();
+  const due = new Date(3000).toISOString();
+  poller.at(due, 1000);
+  poller.at(due, 1000); // the next feed before then names the same time
+  assert.deepEqual([...timers.pending.values()].map((entry) => entry.ms).sort((a, b) => a - b), [2000, 5000]);
+  const extra = [...timers.pending.entries()].find(([, entry]) => entry.ms === 2000);
+  timers.pending.delete(extra[0]);
+  extra[1].fn();
+  await settle();
+  assert.equal(polls, 2);
+  poller.at(due, 1000); // the extra poll's own answer, landing a moment early, names it again
+  assert.deepEqual([...timers.pending.values()].map((entry) => entry.ms), [5000], 'Spring lets one extra poll through, so a second would get 429');
+  poller.at(new Date(9000).toISOString(), 1000);
+  assert.equal(timers.pending.size, 2, 'a later beat gets its own');
+  poller.stop();
+  assert.equal(timers.pending.size, 0);
+});
+
 // ---- The kit's own files ----
 
 const KIT = new URL('assets/js/motion/', ROOT);
