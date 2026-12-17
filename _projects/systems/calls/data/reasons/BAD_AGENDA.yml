@@ -1,0 +1,4 @@
+# Mentor Hour: Spring refused the sections or their minutes (calls.agenda.max-sections, calls.agenda.max-minutes).
+code: BAD_AGENDA
+text: The server didn't accept those minutes. Shorten the sections and start again.
+tone: warn

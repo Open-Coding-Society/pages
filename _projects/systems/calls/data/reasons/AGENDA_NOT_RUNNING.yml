@@ -1,0 +1,4 @@
+# Mentor Hour: Next or Stop when no section is running (someone else finished or stopped it first).
+code: AGENDA_NOT_RUNNING
+text: The agenda isn't running. Start it again to go on.
+tone: warn

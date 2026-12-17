@@ -1,0 +1,5 @@
+# Mentor Hour (docs/mentor-hour.md): a board call is a capstone team's own group room. Spring refuses
+# a board call anywhere else (BoardCallRule), and an agenda in a call that isn't one (409).
+code: NOT_A_BOARD_CALL
+text: Mentor hours are for capstone teams. This group can still have a regular call.
+tone: bad

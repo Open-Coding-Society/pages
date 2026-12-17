@@ -1,0 +1,75 @@
+# Mentor Hour's agenda (docs/mentor-hour.md): the sections a board call runs through on one shared
+# timer that Spring keeps in the room's state (section "agenda"), so every page and the TV agree on
+# the section and its time; a notes box per section; and the minutes the team posts to its chat.
+id: agenda
+slot: stage
+order: 10
+module: assets/js/projects/calls/call-agenda.js
+class: CallAgenda
+audience: everyone
+media: any
+purposes: [board]
+contexts: [GROUP]
+# The sections in order, with the minutes each starts with (the team can change them before Start).
+# A key is what Spring stores ([a-z][a-z0-9-]{0,31}); the label is what people read, and what each
+# minutes line starts with. max_minutes is Spring's calls.agenda.max-minutes default.
+sections:
+  - key: wins
+    label: Wins
+    hint: What went well since last time
+    minutes: 5
+  - key: blockers
+    label: Blockers
+    hint: What's in the way
+    minutes: 10
+  - key: asks
+    label: Asks
+    hint: Questions for your mentor
+    minutes: 10
+  - key: next-steps
+    label: Next steps
+    hint: Who does what before next time
+    minutes: 5
+max_minutes: 30
+text:
+  title: Agenda
+  minutes_unit: "{minutes} min"
+  in_all: "{minutes} minutes in all"
+  bad_minutes: "Use a whole number of minutes from 1 to {max}."
+  start: Start the agenda
+  starting: Starting…
+  next: "Next: {label}"
+  finish: Finish
+  moving: Moving on…
+  stop: Stop
+  stopping: Stopping…
+  start_over: Start over
+  left: "{time} left"
+  over: "{time} over"
+  up_next: Up next
+  done: Done
+  open_asks: "{count} open"
+  one_minute: "1 minute left for {label}."
+  time_used: "Time used in {label}"
+  waiting_to_start: The team starts the agenda when everyone is here.
+  stopped: "Stopped during {label}."
+  finished: All sections done. Post the minutes so the team keeps them.
+  reset: The agenda was reset because the server restarted. Start it again when you're ready.
+  asks_title: Questions for your mentor
+  no_asks: No open questions.
+  answered: Answered
+  answering: Marking…
+  marked: Answered
+  failed: That didn't work. Try again.
+  notes_label: "Notes for {label}"
+  notes_help: One point per line. Each line goes into the minutes.
+  post: End and post minutes
+  posting: Posting…
+  posted: Posted
+  posted_toast: Minutes posted to the team chat.
+  post_failed: Couldn't post the minutes. Your notes are still here.
+  try_again: Try again
+  no_notes: Write at least one note first.
+  leave_title: Leave without posting the minutes?
+  leave_text: Your notes are only on this page. Post them so the team keeps them in its chat.
+  leave_confirm: Leave without posting
