@@ -2,12 +2,12 @@
 // has no room it shows its code (ocs__code at figure size, two groups of three), a QR of the claim
 // page with the code in its #fragment (a fragment never reaches a server, so no log holds a code),
 // the steps and a countdown to the next code (UI-DIRECTION 6.3). When a teacher claims it, the pair
-// moment (MOTION 5.1, TV half): the code flaps to PAIRED, the room's name rises at title size, a
-// two-second hold, then the layer leaves and the idle board takes over. A TV starts no view
-// transition: only flaps and the grammar's enter and leave.
+// moment (the spec's TV half of MOTION 5.1): the code's cells flap out and the room's name flaps in,
+// "Pair this screen" turns to "Paired", a two-second hold, then the layer leaves and the idle board
+// takes over. A TV starts no view transition: only flaps and the grammar's enter and leave.
 const SVG = 'http://www.w3.org/2000/svg';
 const SHUFFLE = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const RISE_AT_MS = 600;
+const FLAP_MS = 600; // the shuffle and the landing, before the hold starts
 const HOLD_MS = 2000;
 const LEAVE_MS = 200;
 
@@ -159,6 +159,7 @@ export class DisplayPairing {
   drawCodeBlock() {
     const steps = this.el('div', 'ocs__stack');
     const heading = this.el('h3', '', this.words.title);
+    this.parts.heading = heading;
     this.parts.code = this.el('p', 'ocs__code');
     this.parts.groups = [this.el('b', ''), this.el('b', '')];
     this.parts.code.append(...this.parts.groups);
@@ -232,28 +233,24 @@ export class DisplayPairing {
 
   // ---- the pair moment ----
 
+  // The code's own cells turn over to the room's name, a word to a group (the code's groups wrap, and a
+  // name cut in threes like a code would read "PAI RED"); a group the name doesn't need goes. Under
+  // reduced motion and on a lite TV the same cells change with no shuffle.
   pairMoment(room) {
     this.moment = 'running';
     this.stopTicker();
     const { Motion, Flap } = this.motion;
-    this.parts.code.setAttribute('aria-label', DisplayPairing.fill(this.words.paired_label, { room }));
     [this.parts.steps, this.parts.countdownLine, this.parts.qr].forEach((part) => Motion.leave(part));
-    if (Motion.reduced) {
-      this.parts.code.replaceChildren();
-      Flap.set(this.parts.code, DisplayPairing.fill(this.words.paired_reduced, { room }), { unit: 'word', label: DisplayPairing.fill(this.words.paired_label, { room }) });
-    } else {
-      const word = String(this.words.paired_word ?? '');
-      const shuffle = Motion.tier === 'lite' ? 0 : 2;
-      [word.slice(0, 3), word.slice(3)].forEach((part, index) => {
-        Flap.set(this.parts.groups[index], part, { label: '', shuffle, alphabet: SHUFFLE, stagger: 30 });
-      });
-      this.later(RISE_AT_MS, () => {
-        this.layer.classList.remove('ocs__screen--compact');
-        this.parts.title.textContent = room;
-        this.parts.title.classList.add('ocs__enter');
-      });
-    }
-    this.later(RISE_AT_MS + HOLD_MS, () => {
+    const shuffle = Motion.reduced || Motion.tier === 'lite' ? 0 : 2;
+    const words = String(room ?? '').trim().split(/\s+/).filter(Boolean);
+    words.forEach((word, index) => {
+      const group = this.parts.groups[index] ?? this.parts.code.appendChild(this.el('b', ''));
+      Flap.set(group, word, { label: '', shuffle, alphabet: SHUFFLE, stagger: 30 });
+    });
+    this.parts.groups.slice(words.length).forEach((group) => Motion.leave(group));
+    this.parts.code.setAttribute('aria-label', DisplayPairing.fill(this.words.paired_label, { room }));
+    if (this.parts.heading) Flap.set(this.parts.heading, this.words.paired_word ?? '', { unit: 'word' });
+    this.later(FLAP_MS + HOLD_MS, () => {
       const block = this.parts.body;
       if (!Motion.reduced) block.setAttribute('data-leaving', '');
       this.later(Motion.reduced ? 0 : LEAVE_MS, () => {

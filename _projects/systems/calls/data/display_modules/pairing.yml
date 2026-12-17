@@ -12,9 +12,8 @@ text:
   steps: Scan with your phone, or go to {address} and type the code.
   new_code_in: New code in
   code_label: Pairing code {code}
-  paired_word: PAIRED
+  paired_word: Paired
   paired_label: Paired with {room}
-  paired_reduced: Paired · {room}
   busy: Lots of screens are pairing right now. Trying again in a minute.
   unreachable: Can’t reach OCS. Trying again in {seconds} seconds.
   ended: Pairing ended at {time}

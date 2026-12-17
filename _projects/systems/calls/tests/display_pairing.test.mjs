@@ -1,7 +1,8 @@
 // The TV's pairing layer (UI-DIRECTION 6.3, MOTION 5.1): the code at figure size in groups of
 // three, a QR whose address carries the code in its #fragment, a countdown to a new code, and the
-// pair moment when a teacher claims the screen: the code flaps to PAIRED, the room's name rises, a
-// two-second hold, then the layer lets the idle board take over. No view transition on a TV.
+// pair moment when a teacher claims the screen: the code's cells flap out and the room's name flaps in
+// (the spec's TV side of MOTION 5.1), "Pair this screen" turns to "Paired", a two-second hold, then the
+// layer lets the idle board take over. No view transition on a TV.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -16,9 +17,8 @@ const TEXT = {
   steps: 'Scan with your phone, or go to {address} and type the code.',
   new_code_in: 'New code in',
   code_label: 'Pairing code {code}',
-  paired_word: 'PAIRED',
+  paired_word: 'Paired',
   paired_label: 'Paired with {room}',
-  paired_reduced: 'Paired · {room}',
   busy: 'Lots of screens are pairing right now. Trying again in a minute.',
   unreachable: 'Can’t reach OCS. Trying again in {seconds} seconds.',
   ended: 'Pairing ended at {time}',
@@ -100,22 +100,27 @@ test('a new code turns over only the characters that changed, with no shuffle, a
   assert.notEqual(find(find(tv.layer, '.ocs__qr'), 'path').getAttribute('d'), before);
 });
 
-test('the claim flaps the code to PAIRED, says the room first to a screen reader, raises its name, holds two seconds and hands over', async () => {
+// The code's own cells turn over to the room's name, a word to a group, so the name is never split like
+// a code ("PAI RED"); the second group goes when the name is one word.
+test('the claim flaps the code\'s cells out and the room\'s name in, says it first to a screen reader, holds two seconds and hands over', async () => {
   const tv = pairingLayer();
   tv.handle.update(UNPAIRED);
   tv.motion.flaps.length = 0;
   const paired = { kind: 'paired', serverTime: '2026-12-16T21:01:00Z', room: { name: 'CSA' }, screen: { name: 'Room 210 TV' } };
   assert.equal(tv.handle.wants(paired), true, 'the moment keeps the screen');
+  const [first, second] = find(tv.layer, '.ocs__code').children;
   tv.handle.update(paired);
   const code = find(tv.layer, '.ocs__code');
   assert.equal(code.getAttribute('aria-label'), 'Paired with CSA');
-  assert.deepEqual(tv.motion.flaps.map((flap) => [flap.text, flap.options.shuffle, flap.options.stagger]), [['PAI', 2, 30], ['RED', 2, 30]]);
-  assert.equal(tv.motion.leaves.length, 3, 'the steps, the countdown and the QR fade out');
+  assert.deepEqual(tv.motion.flaps.map((flap) => [flap.text, flap.options.shuffle ?? 0, flap.options.unit ?? 'char']), [['CSA', 2, 'char'], ['Paired', 0, 'word']]);
+  assert.equal(tv.motion.flaps[0].element, first, 'the code\'s own first group turns over');
+  assert.deepEqual(code.children, [first]);
+  assert.ok(tv.motion.leaves.includes(second), 'the second group goes');
+  assert.equal(tv.motion.leaves.length, 4, 'the steps, the countdown, the QR and the empty group fade out');
+  assert.equal(find(tv.layer, 'h3').textContent, 'Paired');
   assert.equal(tv.motion.transitions.length, 0, 'a TV starts no view transition');
   await tv.timers.advance(600);
-  const title = find(tv.layer, '.ocs__section-title');
-  assert.equal(title.textContent, 'CSA');
-  assert.equal(tv.layer.classList.contains('ocs__screen--compact'), false, 'the name rises at title size');
+  assert.equal(find(tv.layer, '.ocs__section-title').textContent, 'Open Coding Society', 'the name is in the cells, not twice');
   await tv.timers.advance(2000);
   assert.equal(tv.refreshed(), 0, 'still holding');
   await tv.timers.advance(800);
@@ -123,12 +128,23 @@ test('the claim flaps the code to PAIRED, says the room first to a screen reader
   assert.equal(tv.handle.wants(paired), false, 'the idle board takes over');
 });
 
-test('under reduced motion the code crosses to "Paired · CSA" with no flips or shuffles', async () => {
+test('a room\'s name of several words takes a group a word, and wraps like the code does', () => {
+  const tv = pairingLayer();
+  tv.handle.update(UNPAIRED);
+  tv.motion.flaps.length = 0;
+  tv.handle.update({ kind: 'paired', room: { name: ' OCS Comm  and Cap ' } });
+  const code = find(tv.layer, '.ocs__code');
+  assert.deepEqual(code.children.map((group) => group.textContent), ['OCS', 'Comm', 'and', 'Cap']);
+  assert.deepEqual(code.children.map((group) => group.tagName.toLowerCase()), ['b', 'b', 'b', 'b']);
+  assert.equal(tv.motion.leaves.length, 3, 'both of the code\'s groups are kept');
+});
+
+test('under reduced motion the same cells cross to the room\'s name with no shuffles', async () => {
   const tv = pairingLayer({ reduced: true });
   tv.handle.update(UNPAIRED);
   tv.motion.flaps.length = 0;
   tv.handle.update({ kind: 'paired', room: { name: 'CSA' } });
-  assert.deepEqual(tv.motion.flaps.map((flap) => [flap.text, flap.options.unit, flap.options.shuffle ?? 0]), [['Paired · CSA', 'word', 0]]);
+  assert.deepEqual(tv.motion.flaps.map((flap) => [flap.text, flap.options.shuffle ?? 0]), [['CSA', 0], ['Paired', 0]]);
   await tv.timers.advance(2800);
   assert.equal(tv.refreshed(), 1);
 });
@@ -139,6 +155,7 @@ test('a lite TV flips once without a shuffle', () => {
   tv.motion.flaps.length = 0;
   tv.handle.update({ kind: 'paired', room: { name: 'CSA' } });
   assert.deepEqual(tv.motion.flaps.map((flap) => flap.options.shuffle ?? 0), [0, 0]);
+  assert.deepEqual(tv.motion.flaps.map((flap) => flap.text), ['CSA', 'Paired']);
 });
 
 test('busy and unreachable answers say so without a code; a pairing that ran out says when', () => {
