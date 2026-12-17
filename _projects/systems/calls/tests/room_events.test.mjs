@@ -201,3 +201,23 @@ test('Galène: a share-only connection joins the screen group with its own pass 
   assert.equal(share.ended, true);
   assert.equal(sc2.socket, null);
 });
+
+test('both rooms list their peer connections the same way, for the connection cue', async () => {
+  const galene = await galeneRoom();
+  galene.sc.list({ 'me-id': ENTRY('Me'), 'ada-1': ENTRY('Ada') });
+  galene.sc.someoneJoins({ identity: 'ada-1', name: 'Ada' });
+  await galene.room.setCamera(true);
+  await settle();
+  const fromGalene = galene.room.connections();
+  assert.deepEqual(fromGalene.map(({ identity, self }) => [identity, self]).sort(), [['ada-1', false], ['me-id', true]]);
+  assert.ok(fromGalene.every(({ pc }) => pc && typeof pc === 'object'));
+  galene.room.disconnect();
+  assert.deepEqual(galene.room.connections(), [], 'nothing once the call is over');
+
+  const mesh = await meshRoom({ peers: [{ connection: 'conn-ada', identity: 'ada-1', state: {} }], people: { 'me-id': ENTRY('Me'), 'ada-1': ENTRY('Ada') } });
+  const fromMesh = mesh.room.connections();
+  assert.deepEqual(fromMesh.map(({ identity, self }) => [identity, self]).sort(), [['ada-1', false], ['me-id', true]]);
+  assert.equal(fromMesh[0].pc, fromMesh[1].pc, 'one connection per peer carries both ways');
+  mesh.room.disconnect();
+  assert.deepEqual(mesh.room.connections(), []);
+});

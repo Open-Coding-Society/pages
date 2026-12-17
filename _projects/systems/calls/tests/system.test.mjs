@@ -98,7 +98,11 @@ test('every string the modules ask for is in data/calls.yml, and every one there
   assert.deepEqual(missing, [], 'used but not in data/calls.yml');
   const unused = Object.keys(text).filter((key) => !used.has(key));
   assert.deepEqual(unused, [], 'in data/calls.yml but never used');
-  Object.entries(text).forEach(([key, value]) => assert.equal(typeof value, 'string', `${key} is not a string`));
+  // A word, or a small map of words looked up by a value (ordinal forms, reactions, shortcuts).
+  Object.entries(text).forEach(([key, value]) => {
+    const words = typeof value === 'string' ? [value] : Object.values(value ?? {});
+    assert.ok(words.length > 0 && words.every((word) => typeof word === 'string'), `${key} is not a word or a map of words`);
+  });
 });
 
 test('the purposes in data/calls.yml are the ones Spring allows by default', () => {

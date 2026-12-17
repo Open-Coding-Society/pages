@@ -75,9 +75,31 @@ text:
 
   you: You
   speaking: Speaking
-  muted: Muted
+  muted: Mic off
   paused: Paused
   screen_of: "{name}’s screen"
+  someone: Someone
+
+  # Raised hands (CallHands): Spring keeps the order; {order} is an English ordinal.
+  hand_up: "Hand up · {order}"
+  ordinal:
+    one: "{n}st"
+    two: "{n}nd"
+    few: "{n}rd"
+    other: "{n}th"
+  hand_raised: "{name} raised a hand"
+
+  # Reactions (CallReactions): a pill on the sender's tile for 3 seconds; never on a TV.
+  reactions:
+    thumbs: Thumbs up
+    clap: Clap
+    heart: Love
+    laugh: Laugh
+    wow: Wow
+  reacted: "{name} reacted"
+
+  # While live, links out of the call open a new tab (CallLinkGuard).
+  opens_new_tab: (opens a new tab)
 
   people: People
   chat: Chat

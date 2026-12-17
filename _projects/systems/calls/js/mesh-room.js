@@ -204,6 +204,16 @@ export class MeshRoom {
    * Sends a fast frame {channel, data} on every peer's data channel. False when there are peers and
    * none of their channels is open yet, so CallRelay sends it through Spring instead.
    */
+  /**
+   * The call's peer connections for CallStats: one per peer, read both ways: what arrives from them
+   * (self: false) and what they report receiving from you (self: true).
+   */
+  connections() {
+    if (!this.connected || this.ended) return [];
+    return [...this.peers.values()].filter((peer) => peer.pc && !peer.shareOnly)
+      .flatMap((peer) => [{ identity: this.identity, pc: peer.pc, self: true }, { identity: peer.identity, pc: peer.pc, self: false }]);
+  }
+
   sendFast(channel, data) {
     if (!this.connected || this.ended) return false;
     const peers = [...this.peers.values()];

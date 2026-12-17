@@ -224,6 +224,19 @@ export class CallRoom {
    * Sends a fast frame {channel, data} to everyone in the call as a Galène user message (an empty
    * dest reaches the whole group); false when it can't, so CallRelay sends it through Spring.
    */
+  /**
+   * The call's peer connections for CallStats: your camera's (self: true, read for what the server
+   * received) and each camera you receive, by whose it is.
+   */
+  connections() {
+    if (!this.sc || !this.connected || this.ended) return [];
+    const mine = Object.values(this.sc.up).filter((c) => c.label === 'camera' && c.pc)
+      .map((c) => ({ identity: this.sc.username, pc: c.pc, self: true }));
+    const theirs = Object.values(this.sc.down).filter((c) => c.label === 'camera' && c.pc && this.sc.users[c.source])
+      .map((c) => ({ identity: this.sc.users[c.source].username, pc: c.pc, self: false }));
+    return [...mine, ...theirs];
+  }
+
   sendFast(channel, data) {
     if (!this.connected || this.ended) return false;
     try {
