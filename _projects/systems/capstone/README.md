@@ -188,6 +188,93 @@ capstone_project:
 - The tests reuse Messages' fake DOM (`../../messages/tests/fake-dom.mjs`),
   since the chat is Messages' embed.
 
+## Team Room
+
+Above the team chat, a project page shows the team's room: the team's call, plans and records in
+one place. `capstone-team-chat.html` mounts it with one line (`projects/capstone/team-room.html`,
+given the team's group), and `js/team-room.js` (`TeamRoom`) shows it only when the team chat shows.
+Anyone the chat's rules turn away gets no room, and the room asks Spring nothing more for them.
+
+- The team's name is the room's `h2`. Then come its sections, each in an `ocs__band`: Now, Up next,
+  Last call, Timeline, and last the team chat's card, which the room moves in. The calendar card
+  hides, since Up next lists the same events.
+- Below 768px, Now and Up next stay bands, Last call folds into Now while no call is live, and the
+  tab sections become `ocs__tabs`: Chat first, then Timeline, Mentors and any other system's tab
+  sections.
+- On a laptop the Mentors panel stays under the chat in the chat card, where the team chat puts it,
+  and its band hides. It gets a tab only on a phone, so the Chat tab is just the conversation.
+- On a Flask-only site (`spring: false`) the include renders no room and no script. With calls off
+  (`calls.enabled` not `true`) there is no Call, Join or Start a mentor hour, and nothing asks
+  Spring about calls; the rest of the room stays.
+- Now: while the team's group call is live, an `ocs__banner--live` with who is in it, how long it
+  has run and Join the call. Otherwise Call and, when the group has a mentor, Start a mentor hour (a
+  board call). Both are `CallLink.forGroup` links, so they work with either call transport. A
+  `call:started` or `call:ended` line on the chat's socket changes Now at once. The fallback is
+  `GET /api/calls/live`, polled every 30 s by the motion kit's `Poller` (paused while the page is
+  hidden). When that read fails, Now says "Couldn't check for a live call." and keeps Call.
+- Up next: an `ocs__board` of the next 14 days, from `GET /api/calendar/events/filter` for the
+  group (read like the team calendar) and, when the events system is built, the
+  `/events/upcoming.json` events whose `room.group_id` is the group's id. Plan a call opens the
+  calendar's Add flow with the group and, when calls are on, the team's call as its link. It says
+  "Nothing planned." when empty. When the calendar can't be read it says so with Try again, and the
+  rest of the room still works.
+- Last call: an `ocs__readout` of the newest `[[call:ended|…]]` record (when, how long, how many)
+  with who was in it, and Read the minutes when the record after it is its minutes. With no call
+  yet, or when the records can't be read, its band hides and the timeline says which.
+- Timeline: every record in the team chat, newest first under a heading per day
+  (`ocs__tree--timeline`), fifty at a time with Show older. What's newer than the last visit is
+  fresh: the header line says "3 new since Tuesday" with Got it, and the first screenful lands
+  (MOTION 5.8; with reduced motion the fresh entries are only tinted). The last visit is kept in
+  `localStorage` under `ocs-seen:group:<id>`, written once the timeline has been in view for two
+  seconds and when the person presses Got it.
+- The records are the chat's own (`GET /api/groups/chat/{id}/messages`), read once for Last call
+  and the timeline, and read again when the chat draws a record the room hasn't read.
+- A link to `#team-room` (Messages' Team room link, a team call's ended page) lands on the room once
+  it shows.
+- There are no new settings. Start a mentor hour shows when the group has a mentor because Spring's
+  board calls need one.
+- The words are in `data/team_room.yml` and in each section's file.
+
+### Adding a section
+
+A system adds a section with one file, `data/team_room_sections/<id>.yml`, and never edits the
+room. The files are published to `_data/projects/<system>/team_room_sections/`,
+`team-room-sections.html` hands all of them to the page, and `js/team-room-sections.js`
+(`TeamRoomSections`) checks and orders them. A file that breaks a rule is left out with a console
+warning, so one system can't break the room.
+
+```yaml
+id: pulse            # a letter, then a-z, 0-9 or -, up to 32 characters
+order: 50            # the laptop order; keep it below 90, where the chat closes the room
+tab_order: 3         # the phone tab order (Chat's is 0); without it, order
+placement: tab       # band, tab (a band on a laptop, a tab on a phone) or timeline-header
+look: card           # card, tint or outline (the ocs__band looks), or plain for no band
+module: assets/js/projects/<system>/team-pulse.js   # in the system's own published folder
+class: TeamPulse     # the class that module exports
+audience: team       # everyone, team, mentors, staff or students
+text:
+  title: "Pulse"     # the band's heading
+  tab: "Pulse"       # the tab's label (the title when there is none)
+```
+
+A `timeline-header` section sits in the timeline's header line, which shows while it or the
+timeline has something to say. The class has `static mount(slot, context)` and gives back
+`{ update(state), destroy() }`. The room calls `update` with the same state for every section, each
+time it changes:
+
+- `records`: `null` while loading, `false` when the read failed, else the team's records
+  (`TeamRecords`).
+- `live`: `undefined` until Spring answers, `false` when it couldn't, `null` when no call is live,
+  else `{ roomId, startedAt, count, people, purpose }`.
+- `seen`: the time of the last visit. `phone`: whether the phone layout shows. `tab`: the open tab.
+
+`context` gives the section its `texts`, the `group`, `viewer` and `groupName`, the Spring client
+(`api`), the motion kit (`motion`), `storage`, `timers`, `hide(hidden)` (its band or tab steps
+aside), `refresh()` (read the records again) and `markSeen(time)` (what the timeline's Got it
+calls). Draw with the `ocs__` grammar and
+`textContent`, never HTML from a string. A section with nothing to show calls `hide(true)` rather
+than leaving an empty band.
+
 ## Validation
 
 ```sh
@@ -196,4 +283,5 @@ bundle exec ruby scripts/test_capstone_posts.rb
 bundle exec ruby scripts/test_system_project_distribution.rb
 node --test tests/capstone.test.mjs tests/capstone_title_hover.test.mjs
 node --test _projects/systems/capstone/tests/*.test.mjs
+bundle exec ruby _projects/systems/capstone/tests/test_team_room.rb
 ```

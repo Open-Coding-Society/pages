@@ -84,3 +84,41 @@ group they were added to, with at least 2 members who aren't mentors, and never
 a direct message. `TeamChatAccess` chooses a view from what Spring answers: a
 mentor's own group list already leaves out a group Spring would refuse them, so
 the browser asks only for what Spring would allow.
+
+## Team Room
+
+The Team Room puts a team's call, plans and records above its chat. It adds no store either: the
+records are the team chat's own messages (the `[[call:…]]`, `[[minutes]]`, agenda and question
+lines Messages draws as records), and the call state is Spring's.
+
+```text
+capstone-team-chat.html (only with team_group, only with spring)
+    └── team-room.html (one mount line; it loads CallLink only with calls on)
+          └── TeamRoom.start(), once CapstoneTeamChat.shown says the chat showed
+                ├── TeamRoomSections: every system's team_room_sections, for this person
+                ├── records: GET /api/groups/chat/{id}/messages, once, and again when the chat
+                │     draws a record the room hasn't read
+                ├── live: GET /api/calls/live every 30 s, only with calls on; a call line on the
+                │     chat's socket asks at once
+                └── each section's mount(slot, context), then update(state) on every change:
+                      Now, Up next, Last call, Timeline, the chat card, the mentors panel
+```
+
+The room owns the layout and the shared state; each section owns what it draws. A section is a
+class in its system's own published folder, named by that system's
+`data/team_room_sections/<id>.yml`, so another system adds a section without touching the room.
+A file that breaks a rule, or a section whose `mount` throws, is left out with a warning, and the
+rest of the room still shows.
+
+Records are read once and handed to every section, so Last call and the timeline never disagree.
+A burst of record lines (a call's end, then its minutes) is one read. Now changes on the chat's own
+socket lines; the poll is only the fallback, and it pauses while the page is hidden.
+
+The phone layout comes from `(max-width: 767px)`. Crossing it moves the same mounted sections
+between bands and tab panels with `Motion.move()`, so nothing reloads and a section keeps its
+state. The tabs are ARIA tabs made the first time a phone shows them. On a laptop the mentors panel
+stays in the chat card, where the team chat put it, so the card stays whole.
+
+The last visit is kept per browser (`localStorage`, `ocs-seen:group:<id>`) and only decides what
+the timeline marks as new. On Flask-only sites the include renders nothing. With calls off it passes
+no CallLink, so the room draws no call parts and never asks for live calls.
