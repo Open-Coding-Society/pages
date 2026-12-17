@@ -123,6 +123,36 @@ test('after a move, focus stays in the moved row on a button that still works', 
   assert.equal(document.activeElement.disabled, false);
 });
 
+test('each list sits under its own title, and a move is said in the ranked list’s title row', () => {
+  const { root } = ranking({ ranked: ['/capstone/nova/'] });
+  const [rankedGroup, unrankedGroup] = root.children;
+  const status = root.querySelector('[role="status"]');
+  assert.equal(status.parentElement, rankedGroup.children[0], 'the announcement is in the title row, so an empty one takes no room');
+  assert.equal(rankedGroup.children[0].children[0].textContent, WORDS.ranked);
+  assert.ok(rankedGroup.querySelector('[data-list="ranked"]'));
+  assert.equal(unrankedGroup.children[0].textContent, WORDS.unranked);
+  assert.ok(unrankedGroup.querySelector('[data-list="unranked"]'));
+});
+
+test('every row fills the board’s four columns, so its buttons sit in the end column', () => {
+  const { root } = ranking({ ranked: ['/capstone/nova/'] });
+  const cells = row => [...row.children].map(cell => cell.className.split(' ').find(name => name.startsWith('ocs__board-')));
+  assert.deepEqual(cells(rankedRows(root)[0]), ['ocs__board-time', 'ocs__board-what', 'ocs__board-where', 'ocs__board-end']);
+  const unranked = root.querySelector('[data-list="unranked"]').querySelectorAll('.ocs__board-row')[0];
+  assert.deepEqual(cells(unranked), ['ocs__board-time', 'ocs__board-what', 'ocs__board-where', 'ocs__board-end']);
+});
+
+test('a ranked row’s buttons are icons named for what they do, so a phone keeps room for the name', () => {
+  const { root } = ranking({ ranked: ['/capstone/nova/', '/capstone/comet/'] });
+  const row = rankedRows(root)[0];
+  const named = ['up', 'down', 'remove'].map(action => rowButton(row, action));
+  assert.deepEqual(named.map(button => button.textContent.trim()), ['', '', '']);
+  assert.deepEqual(named.map(button => button.getAttribute('aria-label')), ['Move Team Nova up', 'Move Team Nova down', 'Remove Team Nova from your ranking']);
+  assert.deepEqual(named.map(button => button.getAttribute('title')), [WORDS.move_up, WORDS.move_down, WORDS.remove]);
+  const add = root.querySelector('[data-list="unranked"]').querySelector('button');
+  assert.equal(add.textContent.trim(), WORDS.add, 'Add keeps its word: it is the only button in its row');
+});
+
 test('moves work on a browser’s NodeList and HTMLCollection, which have no map or find', () => {
   const { root, list } = ranking({ ranked: ['/capstone/nova/', '/capstone/comet/', '/capstone/orbit/'] });
   const down = rowButton(rankedRows(root)[0], 'down');
@@ -217,11 +247,16 @@ test('a mentor ranks teams and saves the sheet', async () => {
   });
   assert.match(root.textContent, /Rank the teams you’d mentor/);
   assert.deepEqual(rankedRows(root).map(row => row.querySelector('.ocs__board-what').textContent), ['Jarvis3000']);
+  const lists = root.querySelector('[data-list="ranked"]').closest('.ocs__split');
+  assert.ok(lists && lists.contains(root.querySelector('[data-list="unranked"]')), 'on a wide page the two lists sit side by side (one column on a phone)');
   click(root.querySelector('[data-list="unranked"]').querySelector('button'));
   click(root.querySelector('[data-action="save"]'));
   await settle();
   assert.deepEqual(sent.find(call => call[0] === 'PUT'), ['PUT', '/api/matching/demo-day/sheet', { ranking: ['/capstone/jarvis/', '/capstone/communication-system/'] }]);
   assert.match(root.textContent, /Saved/);
+  const save = root.querySelector('[data-action="save"]');
+  const state = save.parentElement.querySelectorAll('[role="status"]')[0];
+  assert.equal(state.textContent, WORDS.saved, 'whether the sheet is saved sits beside Save, and is heard when it changes');
 });
 
 test('a student ranks mentors for their own team', async () => {
@@ -249,8 +284,11 @@ test('a teacher sees the proposal with each side’s choice and confirms the pai
     'POST /api/matching/demo-day/confirm': body => ({ confirmed: body.pairs.map(pair => ({ ...pair, status: 'approved', group: 'OCS Comm and Cap' })) }),
   });
   const rows = root.querySelectorAll('.ocs__board-row');
-  assert.deepEqual(rows.map(row => row.querySelector('.ocs__board-what').textContent), ['OCS Comm and Cap', 'Jarvis3000']);
-  assert.match(rows[0].textContent, /Morgan Mentor · team’s 1st choice · mentor’s 2nd choice/);
+  assert.deepEqual(rows.map(row => row.querySelector('.ocs__board-what').textContent), ['OCS Comm and Cap with Morgan Mentor', 'Jarvis3000 with Morgan Mentor'],
+    'each row names the pair, in the column that has the room');
+  assert.equal(rows[0].querySelector('.ocs__board-where').textContent, 'team’s 1st choice · mentor’s 2nd choice');
+  const cells = row => [...row.children].map(cell => cell.className.split(' ').find(name => name.startsWith('ocs__board-')));
+  assert.deepEqual(cells(rows[1]), ['ocs__board-time', 'ocs__board-what', 'ocs__board-where', 'ocs__board-end'], 'a board places its cells in order');
   assert.equal(rows[1].querySelector('.ocs__status-pill').textContent, 'Approved');
   click(root.querySelector('[data-action="confirm"]'));
   await settle();

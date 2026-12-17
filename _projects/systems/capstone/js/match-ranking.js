@@ -49,13 +49,20 @@ export class MatchRanking {
   render() {
     this.parts.ranked = make('ol', 'ocs__board', null, { 'data-list': 'ranked', 'aria-label': this.words.ranked });
     this.parts.unranked = make('ol', 'ocs__board', null, { 'data-list': 'unranked', 'aria-label': this.words.unranked });
-    this.parts.status = make('p', 'ocs__text', null, { role: 'status', 'aria-live': 'polite' });
+    // Small, so the title row it shares keeps the kicker's height and both lists start level.
+    this.parts.status = make('small', '', null, { role: 'status', 'aria-live': 'polite' });
     this.parts.limit = make('p', 'ocs__text', MatchRanking.fill(this.words.full, { max: this.max }));
     this.parts.rankedHolder = make('div', 'ocs__stack');
     this.parts.unrankedHolder = make('div', 'ocs__stack');
-    const rankedTitle = make('h4', 'ocs__section-title', this.words.ranked);
-    const unrankedTitle = make('h4', 'ocs__section-title', this.words.unranked);
-    this.root.replaceChildren(rankedTitle, this.parts.rankedHolder, this.parts.status, unrankedTitle, this.parts.unrankedHolder);
+    // Each list sits right under its title (a group isn't a stack, so the title's own margin is the space).
+    // The ranked list's title row also says each move, so an empty announcement takes no room.
+    const rankedTitle = make('div', 'ocs__card-header');
+    rankedTitle.append(make('h4', 'ocs__section-title', this.words.ranked), this.parts.status);
+    const rankedGroup = make('div');
+    rankedGroup.append(rankedTitle, this.parts.rankedHolder);
+    const unrankedGroup = make('div');
+    unrankedGroup.append(make('h4', 'ocs__section-title', this.words.unranked), this.parts.unrankedHolder);
+    this.root.replaceChildren(rankedGroup, unrankedGroup);
     this.draw();
   }
 
@@ -73,9 +80,11 @@ export class MatchRanking {
   rankedRow(key, index) {
     const item = this.items.get(key);
     const row = make('li', 'ocs__board-row', null, { 'data-key': key, draggable: 'true' });
-    const up = this.button(this.words.move_up, 'fa-arrow-up', 'up', MatchRanking.fill(this.words.move_up_label, { name: item.label }));
-    const down = this.button(this.words.move_down, 'fa-arrow-down', 'down', MatchRanking.fill(this.words.move_down_label, { name: item.label }));
-    const remove = this.button(this.words.remove, 'fa-xmark', 'remove', MatchRanking.fill(this.words.remove_label, { name: item.label }));
+    // Three icon buttons, each named for what it does (and its word as the tooltip), so a phone row keeps
+    // room for the name; the only button in an unranked row keeps its word.
+    const up = this.button(this.words.move_up, 'fa-arrow-up', 'up', MatchRanking.fill(this.words.move_up_label, { name: item.label }), true);
+    const down = this.button(this.words.move_down, 'fa-arrow-down', 'down', MatchRanking.fill(this.words.move_down_label, { name: item.label }), true);
+    const remove = this.button(this.words.remove, 'fa-xmark', 'remove', MatchRanking.fill(this.words.remove_label, { name: item.label }), true);
     up.disabled = index === 0;
     down.disabled = index === this.ranked.length - 1;
     up.addEventListener('click', event => this.move(key, -1, MatchRanking.byPointer(event)));
@@ -84,7 +93,8 @@ export class MatchRanking {
     [up, down, remove].forEach(button => button.addEventListener('keydown', event => this.arrow(event, key, button)));
     const actions = make('p', 'ocs__links ocs__board-end');
     actions.append(up, down, remove);
-    row.append(make('b', 'ocs__board-time', this.ordinal(index + 1)), make('b', 'ocs__board-what', item.label), actions);
+    // A board row has four cells in order (time, what, where, end); an empty where keeps the buttons in the end column.
+    row.append(make('b', 'ocs__board-time', this.ordinal(index + 1)), make('b', 'ocs__board-what', item.label), make('em', 'ocs__board-where'), actions);
     row.addEventListener('dragstart', event => {
       this.dragging = key;
       event.dataTransfer?.setData?.('text/plain', key);
@@ -110,7 +120,7 @@ export class MatchRanking {
     add.classList.add('ocs__board-end');
     add.disabled = this.ranked.length >= this.max;
     add.addEventListener('click', () => this.add(key));
-    row.append(make('b', 'ocs__board-what', item.label), add);
+    row.append(make('b', 'ocs__board-time'), make('b', 'ocs__board-what', item.label), make('em', 'ocs__board-where'), add);
     return row;
   }
 
@@ -195,9 +205,11 @@ export class MatchRanking {
     this.parts.status.textContent = text;
   }
 
-  button(label, icon, action, ariaLabel) {
+  button(label, icon, action, ariaLabel, iconOnly = false) {
     const button = make('button', 'ocs__btn small ocs__btn--icon', null, { type: 'button', 'data-action': action, 'aria-label': ariaLabel });
-    button.append(make('i', `fas ${icon}`, null, { 'aria-hidden': 'true' }), document.createTextNode(label));
+    button.append(make('i', `fas ${icon}`, null, { 'aria-hidden': 'true' }));
+    if (iconOnly) button.setAttribute('title', label);
+    else button.append(document.createTextNode(label));
     return button;
   }
 }

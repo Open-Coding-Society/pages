@@ -37,6 +37,7 @@ unsaved: Not saved yet
 saved_at: Saved
 proposal_title: The match
 proposal_intro: Each team gets the mentor it ranked highest who also ranked it, with up to {capacity} teams per mentor.
+pair: '{team} with {mentor}'
 choices: team’s {team} choice · mentor’s {mentor} choice
 choices_any: team’s {team} choice · mentor ranked no one
 unmatched_title: Not matched yet

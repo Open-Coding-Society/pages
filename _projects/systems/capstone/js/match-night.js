@@ -97,10 +97,13 @@ export class MatchNight {
         const next = teams.find(item => item.project === pick.value);
         this.drawSheet({ title: MatchNight.fill(this.words.team_title, { team: next.team }), items, max, project: next.project, teams, team: next });
       });
-      section.append(this.field(this.words.team_pick, pick));
+      section.body.append(this.field(this.words.team_pick, pick));
     }
-    const holder = make('div', 'ocs__stack');
-    const state = make('p', 'ocs__text', sheet?.updatedAt ? this.words.saved_at : this.words.unsaved);
+    // The ranking's two lists side by side on a wide page, so a name and its buttons stay close (one column
+    // at 768px and below, the ranked list first).
+    const holder = make('div', 'ocs__split');
+    // Whether the sheet is saved sits beside Save, and is heard when it changes.
+    const state = make('small', '', sheet?.updatedAt ? this.words.saved_at : this.words.unsaved, { role: 'status' });
     const save = this.button(this.words.save, 'ocs__btn accent fill', 'fa-floppy-disk', 'save');
     this.ranking = new MatchRanking({
       root: holder, items, ranked: Array.isArray(sheet?.ranking) ? sheet.ranking : [], max, words: this.words, motion: this.motion, locale: this.locale,
@@ -108,7 +111,7 @@ export class MatchNight {
     });
     this.ranking.render();
     save.addEventListener('click', () => this.save(save, state, project));
-    section.append(holder, this.links(save), state);
+    section.body.append(holder, this.links(save, state));
     this.root.replaceChildren(section);
   }
 
@@ -132,7 +135,7 @@ export class MatchNight {
   async drawProposal() {
     const proposal = await this.api.proposal();
     const section = this.section(this.words.proposal_title);
-    section.append(make('p', 'ocs__text', MatchNight.fill(this.words.proposal_intro, { capacity: proposal?.capacity ?? 2 })));
+    section.body.append(make('p', 'ocs__text', MatchNight.fill(this.words.proposal_intro, { capacity: proposal?.capacity ?? 2 })));
     const confirmed = new Map((proposal?.confirmed ?? []).map(item => [`${item.project} ${item.mentorUid}`, item.status]));
     const pairs = Array.isArray(proposal?.pairs) ? proposal.pairs : [];
     if (pairs.length) {
@@ -143,20 +146,23 @@ export class MatchNight {
       const confirm = this.button(this.words.confirm, 'ocs__btn accent fill', 'fa-handshake', 'confirm');
       confirm.disabled = open.length === 0;
       confirm.addEventListener('click', () => this.confirm(confirm, open, rows));
-      section.append(board, this.links(confirm));
+      section.body.append(board, this.links(confirm));
     } else {
-      section.append(make('p', 'ocs__text', this.words.empty_proposal));
+      section.body.append(make('p', 'ocs__text', this.words.empty_proposal));
     }
     const unmatched = Array.isArray(proposal?.unmatched) ? proposal.unmatched : [];
     if (unmatched.length) {
-      section.append(make('h4', 'ocs__section-title', this.words.unmatched_title));
       const list = make('ol', 'ocs__board', null, { 'aria-label': this.words.unmatched_title });
       unmatched.forEach(team => {
         const row = make('li', 'ocs__board-row');
-        row.append(make('b', 'ocs__board-what', team.team), make('em', 'ocs__board-where', team.ranked ? this.words.unmatched_ranked : this.words.unmatched_none));
+        // A board places its cells in order (time, what, where, end), so a row with no time keeps an empty one.
+        row.append(make('b', 'ocs__board-time'), make('b', 'ocs__board-what', team.team),
+          make('em', 'ocs__board-where', team.ranked ? this.words.unmatched_ranked : this.words.unmatched_none));
         list.append(row);
       });
-      section.append(list);
+      const group = make('div');
+      group.append(make('h4', 'ocs__section-title', this.words.unmatched_title), list);
+      section.body.append(group);
     }
     this.root.replaceChildren(section);
   }
@@ -166,7 +172,9 @@ export class MatchNight {
     const choices = pair.mentorRank
       ? MatchNight.fill(this.words.choices, { team: this.ordinal(pair.teamRank), mentor: this.ordinal(pair.mentorRank) })
       : MatchNight.fill(this.words.choices_any, { team: this.ordinal(pair.teamRank) });
-    row.append(make('b', 'ocs__board-what', pair.team), make('em', 'ocs__board-where', `${pair.mentor?.name ?? pair.mentor?.uid ?? ''} · ${choices}`));
+    // The pair goes in the what column, which has the room; each side's choice is the where.
+    const names = MatchNight.fill(this.words.pair, { team: pair.team ?? '', mentor: pair.mentor?.name ?? pair.mentor?.uid ?? '' });
+    row.append(make('b', 'ocs__board-time'), make('b', 'ocs__board-what', names), make('em', 'ocs__board-where', choices));
     const pill = this.statusPill(status);
     if (pill) row.append(pill);
     return { pair, row };
@@ -209,11 +217,11 @@ export class MatchNight {
     return (error?.reason && this.words.reasons?.[error.reason]) || this.words.error;
   }
 
+  // A view: its title in sentence case, over the kicker titles of the lists in it, right above its body.
   section(title) {
-    const section = make('section', 'ocs__stack');
-    const header = make('div', 'ocs__card-header');
-    header.append(make('h3', 'ocs__section-title', title));
-    section.append(header);
+    const section = make('section');
+    section.body = make('div', 'ocs__stack ocs__stack--wide');
+    section.append(make('h3', '', title), section.body);
     return section;
   }
 
