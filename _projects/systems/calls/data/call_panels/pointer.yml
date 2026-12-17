@@ -1,0 +1,23 @@
+# Point and draw on a shared screen (js/call-pointer.js, js/call-ink.js): Point shows everyone where
+# you mean with a dot and your name; Draw leaves ink that fades calls.pointer.ink-seconds after the pen
+# lifts. Esc stops drawing; Undo (or Ctrl/Cmd+Z) takes back your last stroke; a moderator can Clear
+# every stroke and turn pointers off for everyone else. Frames ride the call's own channel on both
+# transports; the room TV gets a copy (Galène, where the TV shows screens). Nothing is saved.
+id: pointer
+slot: aside
+order: 60
+module: assets/js/projects/calls/call-pointer.js
+class: CallPointer
+audience: everyone
+media: any
+text:
+  title: Pointer
+  hint: Point or draw on a shared screen. Ink fades on its own.
+  point: Point
+  draw: Draw
+  undo: Undo
+  clear: Clear
+  mute: Turn pointers off
+  unmute: Turn pointers on
+  muted: A teacher turned pointers off.
+  someone: Someone
