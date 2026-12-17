@@ -182,7 +182,7 @@ export class CallAgenda {
       const there = this.body.children[at] ?? null;
       if (there !== part) this.body.insertBefore(part, there);
     });
-    this.body.children.slice(parts.length).forEach((extra) => extra.remove());
+    Array.from(this.body.children).slice(parts.length).forEach((extra) => extra.remove());
   }
 
   steerButtons(phase) {

@@ -4,7 +4,9 @@
 // carries the state. The team and moderators steer it (Start, Next, Stop); a guest only reads it.
 // The asks section lists the open questions with Answered; the minutes are CallMinutes'.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { fakeEvent, installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
 import { AgendaNotes } from '../../messages/js/agenda-notes.js';
@@ -408,4 +410,13 @@ test('every refusal Spring\'s agenda and board calls give has words in a reason 
     assert.ok(['warn', 'bad'].includes(reasons.get(code).tone));
   }
   assert.equal(reasons.get('NOT_A_BOARD_CALL').tone, 'bad', 'the join is refused, not held');
+});
+
+test('the mentor hour modules never call an array method on a live DOM list (a browser\'s children and NodeList aren\'t arrays)', () => {
+  const files = ['call-agenda.js', 'call-agenda-board.js', 'call-agenda-plan.js', 'call-agenda-asks.js', 'call-minutes.js', 'call-briefing.js', 'call-chat-reader.js', 'panel-teacher-badge.js', 'display-teacher-badge.js'];
+  const arrayOnly = /\.(?:children|childNodes|querySelectorAll\([^)]*\))\.(?:slice|map|filter|at|includes|indexOf|every|some|find|reduce)\(|\.children\.forEach\(/;
+  for (const file of files) {
+    const source = readFileSync(fileURLToPath(new URL(`../js/${file}`, import.meta.url)), 'utf8');
+    assert.equal(arrayOnly.test(source), false, `${file} spreads a DOM list into an array first`);
+  }
 });
