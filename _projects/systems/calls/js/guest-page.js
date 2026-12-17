@@ -82,6 +82,7 @@ export class GuestPage {
     this.lobby = null;
     this.asking = null; // the Poller that asks to join while the guest waits
     this.retry = null; // a timer before asking again, after being sent back to the lobby
+    this.restart = null; // a timer before starting again, after a busy school's 429
     this.waitingFor = null;
     this.connecting = null;
     this.call = null;
@@ -96,6 +97,7 @@ export class GuestPage {
   }
 
   async begin() {
+    this.stopRestart();
     if (!this.api) return this.show('unavailable', CallDom.callout(this.t.turned_off));
     this.token = GuestModel.inviteToken(this.hash);
     if (!this.token) return this.show('no-invite', CallDom.callout(this.words.no_invite));
@@ -121,14 +123,20 @@ export class GuestPage {
     return undefined;
   }
 
-  // The page's only content, for a state with nothing to join.
+  // The page's only content, under its heading, for a state with nothing to join.
   show(state, ...nodes) {
     this.state = state;
-    this.root.replaceChildren(...nodes);
+    this.root.replaceChildren(this.title(), ...nodes);
     return undefined;
   }
 
-  // Spring could not be reached, or was busy: say so, with Try again.
+  // The heading the page's main is labelled by (aria-labelledby="guest-title").
+  title() {
+    return CallDom.el('h2', 'ocs__section-title', { text: this.words.page_title, attrs: { id: 'guest-title' } });
+  }
+
+  // Spring could not be reached, or was busy: say so, with Try again. A busy school is asked again by
+  // itself after the wait it sent (Retry-After), as the busy words say.
   trouble(error) {
     const busy = error instanceof CallsApiError && error.status === 429;
     const again = CallDom.button(this.t.try_again, 'ocs__btn medium accent fill', { hook: 'try-again' });
@@ -138,7 +146,13 @@ export class GuestPage {
     };
     again.addEventListener('click', run);
     this.releases.push(() => again.removeEventListener('click', run));
+    if (busy) this.restart = this.timers.setTimeout(run, GuestModel.busyWaitMs(error.retryAfter, this.strings.wait_retry_seconds));
     return this.show('trouble', CallDom.callout(busy ? this.words.busy : this.t.unavailable), CallDom.links(again));
+  }
+
+  stopRestart() {
+    if (this.restart !== null) this.timers.clearTimeout(this.restart);
+    this.restart = null;
   }
 
   // An ended, revoked or wrong invite all read the same, so a link can't be probed.
@@ -584,6 +598,7 @@ export class GuestPage {
   destroy() {
     this.destroyed = true;
     this.stopAsking();
+    this.stopRestart();
     const call = this.call ?? this.connecting;
     this.teardownCall();
     call?.disconnect();

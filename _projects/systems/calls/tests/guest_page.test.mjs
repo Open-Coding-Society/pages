@@ -193,6 +193,67 @@ test('with no teacher in the call the guest waits, asks again, and goes in when 
   assert.equal(asks(env, '/api/calls/guests/join').length, 3, 'no more asking once in');
 });
 
+test('with nothing to join, the page keeps its heading, so its main is still named', async () => {
+  const pages = [
+    await open({ hash: '' }),
+    await open({ routes: spring({ settings: { media: 'galene', features: { 'guests.speakers-enabled': false } } }) }),
+    await open({ routes: spring({ info: answer(410, { reason: 'INVITE_EXPIRED' }) }) }),
+    await open({ routes: () => answer(500, null) }),
+  ];
+  assert.deepEqual(pages.map((env) => env.page.state), ['no-invite', 'off', 'invalid', 'trouble']);
+  pages.forEach((env) => {
+    const heading = env.root.querySelector('h2');
+    assert.ok(heading, `${env.page.state}: a heading`);
+    assert.equal(heading.id, 'guest-title', `${env.page.state}: the id the page's main is labelled by`);
+    assert.equal(heading.textContent, WORDS.guest.page_title);
+  });
+});
+
+// The public settings answer 429 (with Retry-After) the first time, then as usual.
+function busyAtFirst(seconds) {
+  const base = spring();
+  let reads = 0;
+  const routes = (method, path, call) => {
+    if (method === 'GET' && path === '/api/calls/settings/public') {
+      reads += 1;
+      if (reads === 1) return answer(429, { reason: 'SLOW_DOWN' }, { 'Retry-After': String(seconds) });
+    }
+    return base(method, path, call);
+  };
+  return { routes, reads: () => reads };
+}
+
+test('a busy school at the start tries again by itself after the wait Spring asks for, as its words say', async () => {
+  const busy = busyAtFirst(30);
+  const env = await open({ routes: busy.routes });
+  assert.equal(env.page.state, 'trouble');
+  assertShows(env.root, WORDS.guest.busy);
+  await env.timers.advance(29_000);
+  assert.equal(busy.reads(), 1, 'it waits as long as Spring asked');
+  await env.timers.advance(2_000);
+  await flush();
+  assert.equal(busy.reads(), 2);
+  assert.equal(env.page.state, 'lobby');
+});
+
+test('Try again on a busy start asks once, and not again when the wait runs out', async () => {
+  const busy = busyAtFirst(30);
+  const env = await open({ routes: busy.routes });
+  await press(hook(env.root, 'try-again'));
+  assert.equal(busy.reads(), 2);
+  assert.equal(env.page.state, 'lobby');
+  await env.timers.advance(60_000);
+  assert.equal(busy.reads(), 2, 'the waiting try was put away');
+});
+
+test('a page closed while a busy start waits asks nothing more', async () => {
+  const busy = busyAtFirst(30);
+  const env = await open({ routes: busy.routes });
+  env.page.destroy();
+  await env.timers.advance(60_000);
+  assert.equal(busy.reads(), 1);
+});
+
 test('a busy school backs off: a 429 while waiting waits longer before asking again', async () => {
   const env = await open({ routes: spring({ join: [waitingForTeacher(), answer(429, { reason: 'SLOW_DOWN' }, { 'Retry-After': '30' }), waitingForTeacher()] }) });
   await press(hook(env.root, 'join'));

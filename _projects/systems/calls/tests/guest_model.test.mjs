@@ -39,3 +39,10 @@ test('times read in the visitor\'s clock with a plain space before AM and PM', (
   assert.equal(GuestModel.when({ startsAt: '2026-12-17T22:00:00Z', endsAt: '2026-12-17T22:45:00Z' }, WORDS, PACIFIC), 'Thursday, December 17, 2:00 PM to 2:45 PM');
   assert.equal(GuestModel.when({ startsAt: null, endsAt: '2026-12-17T22:45:00Z' }, WORDS, PACIFIC), '');
 });
+
+test('a busy start waits what Spring asked for, and never less than the usual wait', () => {
+  assert.equal(GuestModel.busyWaitMs(30, 10), 30_000);
+  assert.equal(GuestModel.busyWaitMs(3, 10), 10_000);
+  assert.equal(GuestModel.busyWaitMs(null, 10), 10_000);
+  assert.equal(GuestModel.busyWaitMs('soon', 10), 10_000);
+});

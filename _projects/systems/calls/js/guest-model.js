@@ -11,6 +11,11 @@ const CODE = /^[A-HJKMNP-Z2-9]{8}$/;
 const NARROW_SPACE = String.fromCharCode(0x202f);
 
 export class GuestModel {
+  /** How long a busy start waits before asking again: what Spring asked for (Retry-After), never less than the usual wait. */
+  static busyWaitMs(retryAfter, usualSeconds) {
+    return Math.max(Number(retryAfter) || 0, Number(usualSeconds) || 0) * 1000;
+  }
+
   /**
    * The value of one key in a page's fragment (#invite=abc or #code=K7Q4PX9M), or null. A fragment
    * never goes to a server, so a secret there stays out of every log.
