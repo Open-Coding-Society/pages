@@ -122,11 +122,16 @@ export class MatchRanking {
   move(key, delta, animate) {
     const from = this.ranked.indexOf(key);
     this.place(key, from + delta, animate);
-    // Keyboard users keep their place on the same button of the moved row.
+    this.keepFocus(key, delta < 0 ? 'up' : 'down');
+  }
+
+  // Keyboard users stay on the moved row: on the same button while it still works, else on its other
+  // move, else on Remove (a disabled button can't hold focus).
+  keepFocus(key, action) {
     const row = this.parts.ranked.querySelectorAll('[data-key]').find(node => node.dataset.key === key);
     const buttons = row?.querySelectorAll('button') ?? [];
-    const same = buttons.find(button => button.dataset.action === (delta < 0 ? 'up' : 'down') && !button.disabled);
-    (same ?? buttons.find(button => ['up', 'down'].includes(button.dataset.action) && !button.disabled))?.focus?.();
+    const order = [action, action === 'up' ? 'down' : 'up', 'remove'];
+    order.map(name => buttons.find(button => button.dataset.action === name && !button.disabled)).find(Boolean)?.focus?.();
   }
 
   // ArrowUp and ArrowDown on any of a row's buttons move the row at once (a key press never animates)
@@ -138,7 +143,7 @@ export class MatchRanking {
     if (to < 0 || to >= this.ranked.length) return;
     event.preventDefault();
     this.place(key, to, false);
-    button.focus?.();
+    this.keepFocus(key, button.dataset.action);
   }
 
   place(key, to, animate) {

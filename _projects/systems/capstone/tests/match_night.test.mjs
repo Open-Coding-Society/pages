@@ -84,6 +84,19 @@ test('the arrow keys on a row’s buttons move it at once, and the move is annou
   assert.equal(top.defaultPrevented, false, 'the first row can’t go higher, so the key does what it always does');
 });
 
+test('after a move, focus stays in the moved row on a button that still works', () => {
+  const { root } = ranking({ ranked: ['/capstone/nova/', '/capstone/comet/'] });
+  const down = rowButton(rankedRows(root)[0], 'down');
+  down.dispatchEvent(fakeEvent('keydown', { key: 'ArrowDown', target: down }));
+  const focused = document.activeElement;
+  assert.equal(focused.closest('li').dataset.key, '/capstone/nova/');
+  assert.equal(focused.disabled, false, 'the last row’s Move down is off, so focus moves to its Move up');
+  assert.equal(focused.dataset.action, 'up');
+  click(focused, { detail: 0 });
+  assert.equal(document.activeElement.closest('li').dataset.key, '/capstone/nova/');
+  assert.equal(document.activeElement.disabled, false);
+});
+
 test('dragging a row onto another puts it in that place', () => {
   const { root, list } = ranking({ ranked: ['/capstone/nova/', '/capstone/comet/', '/capstone/orbit/'] });
   const rows = rankedRows(root);
