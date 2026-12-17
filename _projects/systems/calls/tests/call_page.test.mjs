@@ -27,12 +27,14 @@ test('a link with a malformed room says where calls start, and asks Spring nothi
   assert.equal(env.calls.length, 0);
   assert.equal(env.root.querySelector('a.ocs__btn').getAttribute('href'), '/dm');
   assert.equal(env.root.querySelector('h2').textContent, env.t.page_title);
+  assert.ok(env.root.querySelector('h2').classList.contains('ocs__section-title--page'), 'the page\'s title, not a kicker');
 });
 
 test('/calls/ with no room opens Calls home', async () => {
   const env = await open({ search: '' });
   assert.equal(env.page.state, 'home');
   assert.equal(env.root.querySelector('h2').textContent, env.t.home_title);
+  assert.ok(env.root.querySelector('h2').classList.contains('ocs__section-title--page'), 'the page\'s title, not a kicker');
   assert.ok(env.calls.some((c) => c.path === '/api/person/get'));
 });
 
@@ -42,6 +44,7 @@ test('a running call opens by its id, and the page takes its room\'s place', asy
   assert.ok(!env.calls.some((c) => c.method === 'POST' && c.path === '/api/calls'), 'nothing is opened');
   assert.equal(env.embed.mounts[0].options.groupId, 12);
   assert.equal(env.root.querySelector('h2').textContent, 'Team Turing');
+  assert.ok(env.root.querySelector('h2').classList.contains('ocs__section-title--page'), 'the room\'s name is the page\'s title, not a kicker');
 });
 
 test('signed out shows the sign-in link and never loads Galène', async () => {

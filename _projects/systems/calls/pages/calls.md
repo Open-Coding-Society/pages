@@ -24,7 +24,7 @@ so a site without them never asks for either. See README.md in this system.
 {%- endcomment -%}
 {%- assign calls_strings = site.data.projects.calls.calls -%}
 <div class="ocs__container ocs__container--fill" id="callPage" data-call="page">
-  <h2 class="ocs__section-title">{{ calls_strings.text.page_title }}</h2>
+  <h2 class="ocs__section-title ocs__section-title--page">{{ calls_strings.text.page_title }}</h2>
 {%- if site.spring != false and site.calls.enabled == true %}
   <p class="ocs__callout" role="status">{{ calls_strings.text.loading }}</p>
 </div>

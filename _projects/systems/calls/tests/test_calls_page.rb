@@ -99,7 +99,7 @@ class CallsPageTest < Minitest::Test
       fragment = Nokogiri::HTML.fragment(render(config))
       page = fragment.at_css("#callPage")
       assert_equal "page", page["data-call"], config.inspect
-      assert_equal STRINGS["text"]["page_title"], page.at_css("h2.ocs__section-title")&.text, config.inspect
+      assert_equal STRINGS["text"]["page_title"], page.at_css("h2.ocs__section-title.ocs__section-title--page")&.text, config.inspect
       assert_nil fragment.at_css("h1"), "#{config.inspect}: a site-wide Calendar rule hides h1s"
     end
   end

@@ -22,7 +22,7 @@ export class CallView {
   /** A page with only a heading and what to say (signed out, calls off, refused). */
   static plain(strings, ...nodes) {
     const page = CallDom.el('section', 'ocs__stack');
-    page.append(CallDom.el('h2', 'ocs__section-title', { text: strings.text.page_title }), ...nodes);
+    page.append(CallDom.el('h2', 'ocs__section-title ocs__section-title--page', { text: strings.text.page_title }), ...nodes);
     return page;
   }
 
@@ -31,7 +31,7 @@ export class CallView {
     this.hasChat = hasChat;
     this.roomName = CallModel.title(room, this.strings);
     const header = CallDom.el('div', 'ocs__card-header', { attrs: { 'data-call': 'header' } });
-    header.appendChild(CallDom.el('h2', 'ocs__section-title', { text: this.roomName }));
+    header.appendChild(CallDom.el('h2', 'ocs__section-title ocs__section-title--page', { text: this.roomName }));
     this.actions = CallDom.el('div', 'ocs__links', { attrs: { 'data-call': 'header-actions' } });
     if (purpose.key !== 'meeting') this.actions.appendChild(CallDom.pill(purpose.label));
     // The status pill goes on the page when there is a status and comes off when there isn't: a

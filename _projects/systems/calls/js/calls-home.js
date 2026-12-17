@@ -78,7 +78,7 @@ export class CallsHome {
 
   page(...nodes) {
     const page = CallDom.el('section', 'ocs__stack', { attrs: { 'data-call': 'home' } });
-    page.append(CallDom.el('h2', 'ocs__section-title', { text: this.t.home_title }), ...nodes);
+    page.append(CallDom.el('h2', 'ocs__section-title ocs__section-title--page', { text: this.t.home_title }), ...nodes);
     return page;
   }
 
