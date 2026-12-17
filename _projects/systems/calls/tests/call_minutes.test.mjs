@@ -30,6 +30,7 @@ class MemoryStorage {
   removeItem(key) { this.items.delete(key); }
 }
 
+const POSTED_AT = new Date('2026-12-16T23:52:00Z');
 function minutesFor({ storage = new MemoryStorage(), replies = [() => answer(200, { id: 900, message: 'saved' })], beforePost = async () => {} } = {}) {
   const toasts = [];
   const warnings = [];
@@ -47,6 +48,7 @@ function minutesFor({ storage = new MemoryStorage(), replies = [() => answer(200
     api, groupId: GROUP_ID, roomId: 41, sections: SECTIONS, words: WORDS, AgendaNotes, storage,
     motion: { Motion, Flap, Feedback, Toasts: { show: (text, options) => toasts.push({ text, ...options }) } },
     beforePost,
+    now: () => POSTED_AT,
     warn: (message) => warnings.push(message),
   });
   document.body.appendChild(minutes.element);
@@ -135,11 +137,11 @@ test('markup in a note is posted as the characters typed and never becomes an el
   const { minutes, calls } = minutesFor();
   minutes.show('blockers');
   type(minutes, `${XSS} broke the build`);
+  assert.equal(notesBox(minutes).value, `${XSS} broke the build`, 'the box holds the characters typed');
   postButton(minutes).click();
   await settle();
   assert.equal(posted(calls)[0].message, '[[minutes]]\nBlockers: &lt;img src=x onerror=alert(1)&gt; broke the build');
   assert.equal(minutes.element.querySelectorAll('img').length, 0);
-  assert.equal(notesBox(minutes).value, `${XSS} broke the build`);
 });
 
 test('a post that fails keeps every note, says so, and Try again posts the same minutes', async () => {
@@ -210,7 +212,7 @@ test('posted notes leave this tab\'s storage, so the team\'s next mentor hour st
   type(minutes, 'Demo order set');
   postButton(minutes).click();
   await settle();
-  assert.equal(notesBox(minutes).value, 'Demo order set', 'still on the page, as posted');
+  assert.equal(notesBox(minutes).value, '', 'posted: the box starts over');
   const next = minutesFor({ storage }).minutes;
   next.show('wins');
   assert.equal(notesBox(next).value, '');
@@ -224,4 +226,27 @@ test('a tab that can\'t store (private mode) still keeps the notes on the page',
   minutes.show('asks');
   minutes.show('wins');
   assert.equal(notesBox(minutes).value, 'Demo order set');
+});
+
+test('posted: every section\'s box starts over, and a line says when the minutes went to the team chat until someone writes again', async () => {
+  const { minutes, calls } = minutesFor();
+  minutes.show('wins');
+  type(minutes, 'Demo order set');
+  minutes.show('blockers');
+  type(minutes, 'Socket drops');
+  postButton(minutes).click();
+  await settle();
+  const line = minutes.element.querySelector('[data-call="minutes-posted"]');
+  const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(POSTED_AT);
+  assert.equal(line.textContent, WORDS.posted_line.replace('{time}', time));
+  assert.equal(line.getAttribute('role'), 'status');
+  assert.equal(notesBox(minutes).value, '');
+  minutes.show('wins');
+  assert.equal(notesBox(minutes).value, '', 'the other sections start over too');
+  // Pressing again with nothing new posts nothing (no second copy of the same minutes).
+  postButton(minutes).click();
+  await settle();
+  assert.equal(posted(calls).length, 1);
+  type(minutes, 'One more thing');
+  assert.equal(minutes.element.querySelector('[data-call="minutes-posted"]'), null, 'writing again takes the line away');
 });

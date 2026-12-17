@@ -16,7 +16,7 @@ const STORAGE_PREFIX = 'ocs-call-minutes:';
 export class CallMinutes {
   static #made = 0;
 
-  constructor({ api, groupId, roomId, sections = [], words = {}, AgendaNotes, motion = null, storage = CallMinutes.tabStorage(), beforePost = async () => {}, warn = (message, error) => console.warn(message, error) }) {
+  constructor({ api, groupId, roomId, sections = [], words = {}, AgendaNotes, motion = null, storage = CallMinutes.tabStorage(), beforePost = async () => {}, now = () => new Date(), warn = (message, error) => console.warn(message, error) }) {
     this.api = api;
     this.groupId = groupId;
     this.words = words;
@@ -25,6 +25,7 @@ export class CallMinutes {
     this.storage = storage;
     this.storageKey = `${STORAGE_PREFIX}${roomId}`;
     this.beforePost = beforePost;
+    this.now = now;
     this.warn = warn;
     this.labels = new Map(sections.map((section) => [section.key, section.label]));
     this.notes = this.load(); // section key -> the box's text
@@ -33,6 +34,7 @@ export class CallMinutes {
     this.wanted = null; // the section it moves to once nobody is typing in it
     this.posting = false;
     this.banner = null;
+    this.postedLine = null; // says when the minutes went to the chat, until someone writes again
     this.clearFailure = null;
     this.build();
   }
@@ -74,6 +76,8 @@ export class CallMinutes {
     this.dirty = true;
     this.clearFailure?.();
     this.clearFailure = null;
+    this.postedLine?.remove();
+    this.postedLine = null;
     this.save();
   }
 
@@ -118,8 +122,7 @@ export class CallMinutes {
     try {
       const message = this.AgendaNotes.minutes(lines);
       await this.api.request('POST', `${this.api.javaURI}/api/groups/chat/${CallsApi.id(this.groupId)}/messages`, { message, image: null }, { absolute: true });
-      this.dirty = false;
-      this.forget();
+      this.posted();
       if (this.motion?.Feedback) this.motion.Feedback.done(this.postButton, this.words.posted);
       else restore();
       this.motion?.Toasts?.show(this.words.posted_toast);
@@ -173,6 +176,19 @@ export class CallMinutes {
   }
 
   // Posted notes leave storage, so the team's next mentor hour in this tab starts with an empty box.
+  // The minutes are in the team chat: every box starts over, so pressing again can't post them
+  // twice, and a line says when they went.
+  posted() {
+    this.dirty = false;
+    this.notes = {};
+    this.forget();
+    this.box.value = '';
+    const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(this.now());
+    this.postedLine?.remove();
+    this.postedLine = CallDom.el('p', 'ocs__text', { text: CallModel.format(this.words.posted_line, { time }), attrs: { role: 'status', 'data-call': 'minutes-posted' } });
+    this.element.insertBefore(this.postedLine, this.field);
+  }
+
   forget() {
     try {
       this.storage?.removeItem(this.storageKey);

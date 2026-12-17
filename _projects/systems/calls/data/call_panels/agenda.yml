@@ -67,6 +67,7 @@ text:
   posting: Posting…
   posted: Posted
   posted_toast: Minutes posted to the team chat.
+  posted_line: "Posted to the team chat at {time}. Write more to post them too."
   post_failed: Couldn't post the minutes. Your notes are still here.
   try_again: Try again
   no_notes: Write at least one note first.
