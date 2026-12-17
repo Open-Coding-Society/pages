@@ -32,3 +32,21 @@ test('a call\'s start line offers Join only when calls are on, linked under the 
   assert.match(source, /export async function startMessagesPage\(\{[^}]*\bbaseurl = ''[^}]*\}\)/);
   assert.match(source, /joinCalls: Boolean\(calls\),\s*baseurl,/);
 });
+
+test('the sidebar\'s Calls entry opens the calls page, only where calls are on and never for a guest', () => {
+  const page = read('../pages/dm.md');
+  assert.match(page, /\{%- if calls_text %\}\s*<a class="dm__nav-item" id="messagesCallsLink" href="\{\{ site\.baseurl \}\}\/calls\/"><i class="fas fa-video" aria-hidden="true"><\/i> Calls<\/a>\s*\{%- endif %\}/);
+  const source = read('../js/messages-page.js');
+  assert.match(source, /if \(guest\) byId\('messagesCallsLink'\)\?\.remove\(\);/);
+});
+
+test('a capstone team\'s group links to its Team room, from teams.json passed only when the capstone system is built', () => {
+  const page = read('../pages/dm.md');
+  assert.match(page, /\{%- if site\.data\.projects\.capstone -%\}\{%- assign teams_url = site\.baseurl \| append: '\/capstone\/teams\.json' -%\}\{%- endif -%\}/);
+  assert.match(page, /\{%- if teams_url %\}\s*<a class="dm__action hidden" id="messagesTeamRoom">/);
+  assert.match(page, /push\{% if teams_url %\}, teamsUrl: \{\{ teams_url \| jsonify \}\}\{% endif %\}/);
+  const source = read('../js/messages-page.js');
+  assert.match(source, /new TeamRoomLink\(\{ link: byId\('messagesTeamRoom'\), teamsUrl \}\)/);
+  assert.match(source, /teamRoom\.show\(kind, kind === 'group' \? item\.name : ''\);/);
+  assert.match(source, /teamRoom\.hide\(\);/);
+});

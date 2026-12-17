@@ -28,6 +28,7 @@ import { initScheduleDialog } from './schedule-dialog.js';
 import { Shortcuts } from './shortcuts.js';
 import { conversationHref, createSidebar } from './sidebar.js';
 import { createThread } from './thread.js';
+import { TeamRoomLink } from './team-room-link.js';
 import { ThreadPanel } from './thread-panel.js';
 import { WorkspaceTools } from './workspace-tools.js';
 
@@ -60,8 +61,9 @@ async function signedInPerson(api) {
 
 // Without a signed-in account the page opens as a guest (guest-mode.js): the same page, with
 // an api and a socket that keep everything in this browser.
-// baseurl is the site's: Join on a call's start line links under it.
-export async function startMessagesPage({ config, richText, push, calls = null, baseurl = '' }) {
+// baseurl is the site's (Join on a call's start line links under it); teamsUrl is
+// /capstone/teams.json's address when the capstone system is built, for the Team room link.
+export async function startMessagesPage({ config, richText, push, calls = null, baseurl = '', teamsUrl = null }) {
   const setStatus = createStatus();
   const notice = byId('messagesNotice');
   setStatus('loading…');
@@ -73,6 +75,7 @@ export async function startMessagesPage({ config, richText, push, calls = null, 
   const me = guest ? guest.me : signedIn.person;
   // Calls and push notifications need a real account, so a guest gets neither.
   if (guest) calls = null;
+  if (guest) byId('messagesCallsLink')?.remove();
   WorkspaceTools.showWhoIsChatting({
     card: byId('messagesMe'), name: byId('messagesMeName'), avatar: byId('messagesMeAvatar'), status: byId('messagesMeStatus'),
     banner: byId('messagesGuestBanner'), bannerName: byId('messagesGuestName'), bannerWhy: byId('messagesGuestWhy'),
@@ -229,6 +232,7 @@ export async function startMessagesPage({ config, richText, push, calls = null, 
     joinCalls: Boolean(calls),
     baseurl,
   });
+  const teamRoom = new TeamRoomLink({ link: byId('messagesTeamRoom'), teamsUrl });
   calls?.attach({ link: byId('messagesCall'), notice: byId('messagesCallNotice') });
   const page = document.querySelector('.dm');
   threadPanel = new ThreadPanel({
@@ -352,6 +356,7 @@ export async function startMessagesPage({ config, richText, push, calls = null, 
     syncSearchScope();
     showGroupActions(kind === 'group' ? item : null);
     calls?.open(kind, id);
+    teamRoom.show(kind, kind === 'group' ? item.name : '');
     history.replaceState(null, '', conversationHref(kind, id));
     // Nothing to scroll to on a phone: the page shows one pane at a time there (dm.md's
     // inline script swaps the list for the conversation), and the pane fills the window.
@@ -393,6 +398,7 @@ export async function startMessagesPage({ config, richText, push, calls = null, 
     syncSearchScope();
     showGroupActions(null);
     calls?.close();
+    teamRoom.hide();
     history.replaceState(null, '', window.location.pathname);
   }
 
