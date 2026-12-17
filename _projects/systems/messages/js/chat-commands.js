@@ -6,6 +6,7 @@
 // "/pr 12" works after "/pr owner/repo#11".
 import { AgendaNotes } from './agenda-notes.js';
 import { CodeBlocks } from './code-model.js';
+import { CommandMenu } from './command-menu.js';
 import { GitHubLinks } from './github-links.js';
 
 const GIST_URL = /^https:\/\/gist\.github\.com\/[\w-]+\/[0-9a-f]+$/;
@@ -141,6 +142,7 @@ export class ChatCommands {
       this.say(kind === 'agenda' ? this.text.agendaNeedsWords : this.text.askNeedsWords);
       this.composer.setHTML(`/${kind}&nbsp;`);
       this.composer.focus();
+      CommandMenu.caretToEnd(this.composer.editor);
       return;
     }
     this.send(AgendaNotes.body(kind, ChatCommands.escapeHtml(args)));

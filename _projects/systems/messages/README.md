@@ -231,7 +231,8 @@ Both work in direct messages and group chats.
     `/members`, `/search` and `/help` open what the page already has.
   - `/me` and `/shrug` change the message itself.
   - `/agenda <item>` and `/ask <question>` (groups only) keep a team's notes for its next
-    mentor call. Either one with no words says what to type instead of sending. See
+    mentor call. Either one with no words says what to type instead of sending, and puts
+    the command back with the caret after it, so the words typed next finish it. See
     [Call records, agenda and minutes](#call-records-agenda-and-minutes).
 - **Code blocks.** A code message starts with a `[[code:<language>|<code>]]` marker after
   any reply and files markers, with `%`, `[`, `]`, `|`, `<`, `>`, `&` and control

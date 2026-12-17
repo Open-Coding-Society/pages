@@ -7,21 +7,25 @@ import { SlashCommands } from './slash-commands.js';
 
 const plain = composer => composer.editor.textContent.replace(/[​﻿]/g, '').replace(/ /g, ' ');
 
-// Puts the caret at the end of the editor, after a command's name is filled in.
-function caretToEnd(editor) {
-  if (typeof document.createRange !== 'function') return;
-  const range = document.createRange();
-  range.selectNodeContents(editor);
-  range.collapse(false);
-  const selection = document.getSelection();
-  selection?.removeAllRanges();
-  selection?.addRange(range);
-}
-
 /**
  * The composer's slash-command menu.
  */
 export class CommandMenu {
+  /**
+   * Puts the caret at the end of the editor, after a command's name is filled in, so the words
+   * typed next follow it.
+   * @param {HTMLElement} editor the composer's editable element
+   */
+  static caretToEnd(editor) {
+    if (typeof document.createRange !== 'function') return;
+    const range = document.createRange();
+    range.selectNodeContents(editor);
+    range.collapse(false);
+    const selection = document.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  }
+
   /** Its wording; the page can pass its own over these. */
   static TEXTS = Object.freeze({
     label: 'Commands',
@@ -92,7 +96,7 @@ export class CommandMenu {
     if (draft && draft !== '/') return false;
     this.#composer.setHTML('/');
     this.#composer.focus();
-    caretToEnd(this.#editor);
+    CommandMenu.caretToEnd(this.#editor);
     this.#update();
     return true;
   }
@@ -223,7 +227,7 @@ export class CommandMenu {
       // Fill in the name and let the words after it be typed; Enter then runs it.
       this.#composer.setHTML(`/${command.name}&nbsp;`);
       this.#composer.focus();
-      caretToEnd(this.#editor);
+      CommandMenu.caretToEnd(this.#editor);
       return;
     }
     this.#composer.clear();
