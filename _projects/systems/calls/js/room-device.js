@@ -33,15 +33,16 @@ export class RoomDeviceBanner {
 
 /** A toggle button for one paired TV: aria-pressed says whether the room's camera and mic may join. */
 export class RoomDeviceToggle {
-  /** Draws the toggle once Spring says where it stands; null when the setting is off or Spring says no. */
-  static async button(api, screenId, words) {
+  /** Draws the toggle once Spring says where it stands; null when the setting is off or Spring says no.
+   *  className sizes it like the buttons beside it (small in the Room screen panel). */
+  static async button(api, screenId, words, className = 'ocs__btn small') {
     let state;
     try {
       state = await api.request('GET', `/displays/${encodeURIComponent(screenId)}/room-device`);
     } catch {
       return null;
     }
-    const toggle = CallDom.button(words.label, 'ocs__btn small', { attrs: { 'aria-pressed': state?.enabled === true ? 'true' : 'false' } });
+    const toggle = CallDom.button(words.label, className, { attrs: { 'aria-pressed': state?.enabled === true ? 'true' : 'false' } });
     RoomDeviceToggle.show(toggle, state?.enabled === true);
     toggle.addEventListener('click', async () => {
       const on = toggle.getAttribute('aria-pressed') !== 'true';

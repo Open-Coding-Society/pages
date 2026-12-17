@@ -38,7 +38,7 @@ test('the toggle reads where it stands and turns it on and off', async () => {
   assert.deepEqual(sent, [['GET', '/displays/7/room-device', null], ['PUT', '/displays/7/room-device', { enabled: true }]]);
 });
 
-test('Screens you paired adds the toggle only when the site turned the setting on', async () => {
+test('a TV\'s dialog on Screens you paired has the toggle only when the site turned the setting on', async () => {
   for (const on of [false, true]) {
     const { document } = installFakeDom();
     const root = document.createElement('main');
@@ -53,7 +53,12 @@ test('Screens you paired adds the toggle only when the site turned the setting o
       words: { screens: { status: {} }, screens_room_device: { label: 'Room joins the call' } } });
     await settle();
     await settle();
-    const labels = root.querySelectorAll('button').map((button) => button.textContent);
-    assert.equal(labels.includes('Room joins the call'), on);
+    root.querySelector('.ocs__board-what').click();
+    await settle();
+    const buttons = root.querySelector('[role="dialog"]').querySelectorAll('button');
+    const toggle = buttons.find((button) => button.textContent === 'Room joins the call');
+    assert.equal(Boolean(toggle), on);
+    // In the dialog it is the size of the actions beside it.
+    if (toggle) assert.equal(toggle.className, 'ocs__btn');
   }
 });

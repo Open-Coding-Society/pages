@@ -13,7 +13,7 @@ A student's screen goes on it only after they tap **Show it**, every time. Sprin
 |---|---|---|
 | `/calls/display/` | `projects/calls/screen` | The TV itself: a paired TV, or a teacher's laptop on the projector with `?group=<id>` or `?course=<code>` |
 | `/calls/display/claim/` | `projects/calls/screen` | Pair a room TV: type the TV's code (or open the link its QR code gives), pick the room, name it |
-| `/calls/screens/` | the site's layout, Calls sidebar | Screens you paired: each TV's room, when it stops, how it is, Renew, Change, Unpair |
+| `/calls/screens/` | the site's layout, Calls sidebar | Screens you paired: each TV's room, when it stops and how it is; its name opens Renew, Change and Unpair |
 | `/calls/lap/` | `projects/calls/screen` | Every laptop is the screen: the room TV's shown screens on a student's own laptop |
 
 Every page works on a Flask-only site (`spring: false`) and with calls off (`calls.enabled: false`):
@@ -89,10 +89,14 @@ the field, which takes the focus.
 
 `/calls/screens/` (`CallScreens` in `call-screens.js`) lists the teacher's paired TVs (every TV for
 an admin) as an `ocs__board`: "Expires 4:00 PM", the TV's name, its room, and how it is (Showing,
-Starting, On, Offline since…, Not seen yet, Sound blocked). **Renew** gives it a new day, **Change**
-renames it or moves it to another room, **Unpair** asks first and sends the TV back to its code. When
-Spring's `calls.room-device.enabled` is on, each TV also has **Room joins the call**
-(`RoomDeviceToggle` in `room-device.js`).
+Starting, On, Offline since…, Not seen yet, Sound blocked). A row keeps to the board's four cells at
+every width, so the TV's name is a link (`a.ocs__board-what`, the board's form for a row that opens
+something) to its dialog, the grammar's `ocs__modal`: **Renew** gives it a new day, **Change** renames
+it or moves it to another room, **Unpair** asks first and sends the TV back to its code, and **Close**
+or Escape puts it away. When Spring's `calls.room-device.enabled` is on, the dialog also has **Room
+joins the call** (`RoomDeviceToggle` in `room-device.js`). Buttons in the row's end cell would take the
+name's width away (the board sizes its end column to fit what is in it), and a menu can't open over the
+rows under it (each row is its own layer).
 
 ## In the call
 

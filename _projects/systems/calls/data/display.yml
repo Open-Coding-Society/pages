@@ -51,6 +51,8 @@ screens:
   empty: No screens paired today.
   pair_tv: Pair a TV
   expires: Expires {time}
+  manage_text: Shows {room} until {time}.
+  close: Close
   renew: Renew
   renewed: Renewed until {time}.
   change: Change

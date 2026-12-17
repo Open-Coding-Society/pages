@@ -1,7 +1,9 @@
 // Screens you paired (/calls/screens/): a board of the TVs a teacher paired, each with its room, when it
-// stops being paired and how it is doing (from the status the TV sends with each feed poll), and Renew,
-// Change (name or room) and Unpair. Unpairing asks first; the TV goes back to its code on its next poll.
-// ScreensBoard also formats times and fills templates for the claim page.
+// stops being paired and how it is doing (from the status the TV sends with each feed poll). A TV's name
+// opens its dialog (the grammar's modal) with Renew, Change (name or room), Room joins the call when the
+// site turned that on, and Unpair, so a row keeps to the board's four cells at every width. Unpairing asks
+// first; the TV goes back to its code on its next poll. ScreensBoard also formats times and fills
+// templates for the claim page.
 import { CallConfirm } from './call-confirm.js';
 import { CallDom } from './call-dom.js';
 import { CallsApi } from './calls-api.js';
@@ -34,6 +36,18 @@ export class ScreensBoard {
     if (lastStatus.status === 'starting') return [words.starting, 'warn'];
     return [words.idle, null];
   }
+
+  static roomTitle(screen) {
+    return String(screen?.room?.title ?? screen?.room?.contextKey ?? '');
+  }
+
+  /** How a TV is doing as status pills: its health, then Sound blocked when it can't play sound. */
+  static pills(screen, now, words, timeZone = undefined) {
+    const [health, tone] = ScreensBoard.health(screen.lastStatus, now, words.status ?? {}, timeZone);
+    const pills = [CallDom.pill(health, tone)];
+    if (screen.lastStatus?.soundBlocked) pills.push(CallDom.pill(words.status?.sound_blocked, 'warn'));
+    return pills;
+  }
 }
 
 /** CallScreens.start({root, baseurl, javaURI, fetchOptions, motion, words}). */
@@ -53,7 +67,7 @@ export class CallScreens {
     this.rooms = [];
     this.note = CallDom.el('p', 'ocs__text', { attrs: { role: 'status' } });
     this.board = CallDom.el('ol', 'ocs__board', { attrs: { 'aria-label': this.words.title ?? '' } });
-    this.editor = null;
+    this.dialog = null; // the TV dialog on screen: {element, body, note, screen, opener}
   }
 
   static async start(options) {
@@ -111,27 +125,26 @@ export class CallScreens {
       text: ScreensBoard.fill(this.words.expires, { time: ScreensBoard.time(screen.expiresAt, this.timeZone) }),
       attrs: { datetime: String(screen.expiresAt ?? '') },
     });
-    const what = CallDom.el('b', 'ocs__board-what', { text: String(screen.name ?? '') });
-    const where = CallDom.el('em', 'ocs__board-where', { text: String(screen.room?.title ?? screen.room?.contextKey ?? '') });
-    const [health, tone] = ScreensBoard.health(screen.lastStatus, this.now(), this.words.status ?? {}, this.timeZone);
+    // The name is a link to the TV's dialog: the board's own form for a row that opens something.
+    const what = CallDom.el('a', 'ocs__board-what', {
+      text: String(screen.name ?? ''),
+      attrs: { href: `#screen-${encodeURIComponent(String(screen.id))}`, 'aria-haspopup': 'dialog' },
+    });
+    what.addEventListener('click', (event) => {
+      event.preventDefault?.();
+      this.manage(screen, what);
+    });
+    const where = CallDom.el('em', 'ocs__board-where', { text: ScreensBoard.roomTitle(screen) });
     const end = CallDom.el('p', 'ocs__links ocs__board-end');
-    end.appendChild(CallDom.pill(health, tone));
-    if (screen.lastStatus?.soundBlocked) end.appendChild(CallDom.pill(this.words.status?.sound_blocked, 'warn'));
-    const renew = CallDom.button(this.words.renew, 'ocs__btn small', { attrs: { 'aria-label': `${this.words.renew} ${screen.name ?? ''}`.trim() } });
-    const change = CallDom.button(this.words.change, 'ocs__btn small', { attrs: { 'aria-label': `${this.words.change} ${screen.name ?? ''}`.trim() } });
-    const unpair = CallDom.button(this.words.unpair, 'ocs__btn small', { attrs: { 'aria-label': `${this.words.unpair} ${screen.name ?? ''}`.trim() } });
-    renew.addEventListener('click', () => this.renew(screen, renew));
-    change.addEventListener('click', () => this.edit(screen));
-    unpair.addEventListener('click', () => this.unpair(screen));
-    end.append(renew, change, unpair);
+    end.append(...ScreensBoard.pills(screen, this.now(), this.words, this.timeZone));
     row.replaceChildren(expires, what, where, end);
-    if (this.roomDevice) this.addRoomDevice(end, screen);
   }
 
-  // "Room joins the call" for this TV, only when the site turned calls.room-device.enabled on.
-  async addRoomDevice(end, screen) {
-    const toggle = await RoomDeviceToggle.button(this.api, screen.id, this.roomDeviceWords);
-    if (toggle && end.isConnected !== false) end.insertBefore(toggle, end.lastChild);
+  // "Room joins the call" for this TV, only when the site turned calls.room-device.enabled on. It lands
+  // before Unpair once Spring says where it stands, if the dialog is still up.
+  async addRoomDevice(buttons, screen) {
+    const toggle = await RoomDeviceToggle.button(this.api, screen.id, this.roomDeviceWords, 'ocs__btn');
+    if (toggle && this.dialog?.buttons === buttons) buttons.insertBefore(toggle, buttons.lastChild);
   }
 
   replace(screen) {
@@ -143,6 +156,58 @@ export class CallScreens {
     this.note.textContent = text;
   }
 
+  // ---- a TV's dialog ----
+
+  // The grammar's modal with Cancel-like Close last and Escape as Close, as CallConfirm does; focus goes
+  // to Renew and back to the TV's name when it closes.
+  manage(screen, opener) {
+    this.closeDialog();
+    const element = CallDom.el('div', 'ocs__modal', { attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'screenDialogTitle' } });
+    const card = CallDom.el('div', 'ocs__modal-card ocs__stack');
+    const header = CallDom.el('div', 'ocs__modal-header');
+    header.appendChild(CallDom.el('h3', 'ocs__modal-title', { text: String(screen.name ?? ''), attrs: { id: 'screenDialogTitle' } }));
+    const body = CallDom.el('div', 'ocs__stack');
+    const note = CallDom.el('p', 'ocs__text', { attrs: { role: 'status' } });
+    const close = CallDom.button(this.words.close, 'ocs__btn');
+    close.addEventListener('click', () => this.closeDialog());
+    const actions = CallDom.el('div', 'ocs__modal-actions');
+    actions.appendChild(close);
+    card.append(header, body, note, actions);
+    element.appendChild(card);
+    element.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') this.closeDialog();
+    });
+    this.dialog = { element, body, note, screen, opener, buttons: null };
+    this.root.appendChild(element);
+    this.drawActions(screen);
+  }
+
+  drawActions(screen) {
+    const renew = CallDom.button(this.words.renew, 'ocs__btn accent fill');
+    const change = CallDom.button(this.words.change, 'ocs__btn');
+    const unpair = CallDom.button(this.words.unpair, 'ocs__btn alert-red');
+    renew.addEventListener('click', () => this.renew(screen, renew));
+    change.addEventListener('click', () => this.edit(screen));
+    unpair.addEventListener('click', () => this.unpair(screen));
+    const buttons = CallDom.links(renew, change, unpair);
+    this.dialog.buttons = buttons;
+    this.dialog.body.replaceChildren(
+      CallDom.el('p', 'ocs__text', { text: ScreensBoard.fill(this.words.manage_text, { room: ScreensBoard.roomTitle(screen), time: ScreensBoard.time(screen.expiresAt, this.timeZone) }) }),
+      CallDom.links(...ScreensBoard.pills(screen, this.now(), this.words, this.timeZone)),
+      buttons,
+    );
+    if (this.roomDevice) this.addRoomDevice(buttons, screen);
+    renew.focus?.();
+  }
+
+  closeDialog() {
+    const dialog = this.dialog;
+    this.dialog = null;
+    if (!dialog) return;
+    dialog.element.remove();
+    dialog.opener?.focus?.();
+  }
+
   // ---- actions ----
 
   async renew(screen, button) {
@@ -151,14 +216,16 @@ export class CallScreens {
       const renewed = await this.api.request('PUT', `/displays/${encodeURIComponent(screen.id)}`, { renew: true });
       restore();
       this.replace(renewed);
+      this.closeDialog();
       this.say(ScreensBoard.fill(this.words.renewed, { time: ScreensBoard.time(renewed.expiresAt, this.timeZone) }));
     } catch {
       restore();
-      this.say(this.words.failed);
+      if (this.dialog) this.dialog.note.textContent = this.words.failed ?? '';
     }
   }
 
   async unpair(screen) {
+    this.closeDialog();
     const yes = await this.confirm.ask({
       title: ScreensBoard.fill(this.words.unpair_title, { name: screen.name ?? '' }),
       text: this.words.unpair_text,
@@ -178,9 +245,9 @@ export class CallScreens {
     this.drawEmpty();
   }
 
-  // Change a screen's name or room in a small form under the board.
+  // Change a screen's name or room in a small form in its dialog; Cancel goes back to its actions.
   edit(screen) {
-    this.editor?.remove();
+    if (!this.dialog) return;
     const form = CallDom.el('form', 'ocs__stack', { attrs: { 'aria-label': `${this.words.change} ${screen.name ?? ''}`.trim(), novalidate: '' } });
     const nameField = CallDom.el('div', 'ocs__field');
     nameField.appendChild(CallDom.el('label', 'ocs__label', { text: this.words.name, attrs: { for: 'screen-name' } }));
@@ -202,7 +269,7 @@ export class CallScreens {
     roomField.appendChild(room);
     const save = CallDom.el('button', 'ocs__btn accent fill', { text: this.words.save, attrs: { type: 'submit' } });
     const cancel = CallDom.button(this.words.cancel, 'ocs__btn');
-    cancel.addEventListener('click', () => { form.remove(); this.editor = null; });
+    cancel.addEventListener('click', () => this.drawActions(screen));
     form.append(nameField, roomField, CallDom.links(save, cancel));
     form.addEventListener('submit', async (event) => {
       event.preventDefault?.();
@@ -212,16 +279,15 @@ export class CallScreens {
         const changed = await this.api.request('PUT', `/displays/${encodeURIComponent(screen.id)}`, { name: name.value.trim(), contextType, contextKey: key.join(':') });
         restore();
         this.replace(changed);
-        form.remove();
-        this.editor = null;
+        this.closeDialog();
         this.say(this.words.saved);
       } catch (error) {
         restore();
         this.motion.Feedback.failed(nameField, { message: error?.reason === 'NAME_NOT_VALID' ? this.words.bad_name : this.words.failed, field: name });
       }
     });
-    this.editor = form;
-    this.root.insertBefore(form, this.board.nextSibling ?? null);
+    this.dialog.buttons = null;
+    this.dialog.body.replaceChildren(form);
     name.focus?.();
   }
 }

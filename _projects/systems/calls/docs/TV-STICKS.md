@@ -59,7 +59,7 @@ below fixes it.
    `/calls/display/claim/` and types it, picks the room and names the TV ("Room 210 TV"). The TV shows
    the room's name and then its board.
 5. Each morning the pairing has ended, and the TV shows a new code. A teacher pairs it again, or opens
-   `/calls/screens/` and taps **Renew** before the end of the day.
+   `/calls/screens/`, taps the TV's name and taps **Renew** before the end of the day.
 
 ## Before a school relies on it
 
