@@ -1,0 +1,21 @@
+# Now: the team's call. While the group's call is live, a live banner with who is in it, how long it
+# has run and Join; otherwise Call and, when the team has a mentor, Start a mentor hour. On a phone,
+# with no call live, it also carries the Last call readout. See the capstone README, "Team Room".
+id: now
+order: 10
+placement: band
+look: tint
+module: assets/js/projects/capstone/team-now.js
+class: TeamNow
+audience: everyone
+text:
+  idle: "No call right now."
+  call: "Call"
+  mentor_hour: "Start a mentor hour"
+  live: "In a call for {duration}"
+  live_board: "In a mentor hour for {duration}"
+  live_unknown: "In a call now"
+  live_board_unknown: "In a mentor hour now"
+  one_person: "1 in the call"
+  people: "{count} in the call"
+  join: "Join the call"
