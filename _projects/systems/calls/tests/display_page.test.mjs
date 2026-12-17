@@ -40,21 +40,21 @@ async function openTv({ search = '', spring = tvSpring(), storage = memoryStorag
   const wakeLocks = [];
   const location = { origin: 'https://pages.example.org', search, reload: () => reloads.push(timers.now()) };
   const navigator = { wakeLock: { request: async (type) => { wakeLocks.push(type); return { release: async () => {} }; } } };
-  const modules = {
-    'display-pairing.js': await import('../js/display-pairing.js'),
-    'display-signage.js': await import('../js/display-signage.js'),
-    'display-shown.js': await import('../js/display-shown.js'),
-  };
+  // Every registered TV module loads from its source in js/, the way the site loads its published copy.
+  const importModule = (url) => import(new URL(`../js/${url.split('/').at(-1)}`, import.meta.url).href);
   const page = await DisplayPage.start({
     root, baseurl: '', javaURI: CONFIG.javaURI, fetchOptions: CONFIG.fetchOptions, motion, strings: STRINGS,
     registry: readRegistry(), upcomingUrl: null, siteTitle: 'Open Coding Society', location, storage, timers, navigator,
-    fetch: scripted.fetch, importModule: async (url) => modules[url.split('/').at(-1)],
+    fetch: scripted.fetch, importModule,
   });
   await timers.advance(0);
   return { page, root, status, timers, calls: scripted.calls, motion, reloads, wakeLocks, document };
 }
 
 const layers = (root) => root.querySelectorAll('.ocs__screen-layer').map((layer) => [layer.getAttribute('data-layer'), layer.hidden]);
+// The shared screens (display-shown.js, Galène only) title the stage layer; the stage's own band and
+// feedback QR share that layer on either media.
+const screens = (root) => root.querySelector('[data-layer="stage"][aria-labelledby="display-stage-title"]') !== null;
 
 test('a TV with nobody signed in pairs: it shows its code in the pairing layer', async () => {
   const tv = await openTv();
@@ -77,17 +77,19 @@ test('a paired TV shows its idle board under the room\'s name, and loads the sta
   const tv = await openTv({ spring, storage: memoryStorage({ 'ocs-display-key': 'k' }) });
   const visible = layers(tv.root).filter(([, hidden]) => !hidden).map(([name]) => name);
   assert.ok(visible.includes('signage'));
-  assert.ok(layers(tv.root).some(([name]) => name === 'stage'), 'Galène: the stage is there');
+  assert.ok(screens(tv.root), 'Galène: the shared screens are there');
   assert.equal(tv.root.querySelector('[data-layer="signage"]').querySelector('.ocs__section-title').textContent, 'CSA');
 });
 
-test('under mesh the TV has no stage at all: the board is all it shows', async () => {
+test('under mesh the TV has no shared screens: the board is all it shows', async () => {
   const spring = tvSpring({
     pass: () => answer(200, { waiting: false, media: 'mesh', screen: { id: 7, name: 'TV', expiresAt: '2026-12-17T00:00:00Z' }, room: { id: 41, name: 'CSA', live: true, media: 'mesh' } }),
     feed: () => answer(200, tvFeed({ room: { id: 41, name: 'CSA', live: true, media: 'mesh' }, display: { shown: [{ identity: 'ada', name: null, allowed: true }], asking: [], destinations: ['room-tv'] } })),
   });
   const tv = await openTv({ spring, storage: memoryStorage({ 'ocs-display-key': 'k' }) });
-  assert.equal(layers(tv.root).some(([name]) => name === 'stage'), false);
+  assert.equal(screens(tv.root), false);
+  assert.equal(tv.root.querySelector('.ocs__panes'), null, 'no pane for the screen Spring lists');
+  assert.deepEqual(layers(tv.root).filter(([name, hidden]) => !hidden && name !== 'overlay').map(([name]) => name), ['signage']);
   assert.doesNotMatch(tv.root.textContent, /media server/i, 'no explanation on the TV');
 });
 
@@ -163,10 +165,10 @@ test('a TV that can\'t reach OCS when it starts says when it will try again, the
   const pairing = tv.root.querySelector('[data-layer="scheduled"]');
   assert.ok(pairing && !pairing.hidden, 'the pairing layer shows');
   assert.match(pairing.textContent, /Can’t reach OCS\. Trying again in 15 seconds\./);
-  assert.equal(layers(tv.root).some(([name]) => name === 'stage'), false, 'no stage until Spring says Galène');
+  assert.equal(screens(tv.root), false, 'no shared screens until Spring says Galène');
   down = false;
   await tv.timers.advance(15000);
   await tv.timers.advance(0);
   assert.ok(tv.root.querySelector('.ocs__code'), 'the code shows');
-  assert.ok(layers(tv.root).some(([name]) => name === 'stage'), 'Galène: the stage is there now');
+  assert.ok(screens(tv.root), 'Galène: the shared screens are there now');
 });
