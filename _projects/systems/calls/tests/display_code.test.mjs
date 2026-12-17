@@ -73,3 +73,9 @@ test('the relay’s copy shows at once, cut the same way, and Stop takes it away
   assert.deepEqual(Array.from(tv.layer.children), [tv.sibling], 'the shared layer keeps everything else');
   await settle();
 });
+
+test('the TV’s lines carry their code’s own indent for the hanging wrap, the same as the call’s', () => {
+  const { layer, handle } = mount();
+  handle.update(feed({ first: 1, line: 2, total: 3, lines: ['if (ok) {', '    run();', '}'], title: 'A.java', role: 'student' }));
+  assert.deepEqual(Array.from(layer.querySelectorAll('li')).map((item) => item.style.getPropertyValue('--ocs-listing-indent')), ['', '4', '']);
+});

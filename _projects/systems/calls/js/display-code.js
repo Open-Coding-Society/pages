@@ -4,6 +4,7 @@
 // (the grammar's ocs__listing), the sharer's line on the now edge, and "and N more lines" at meta
 // size. The sharer shows as a role. Code is text: every line goes in with textContent and nothing
 // runs it. The stage layer is shared, so its nodes go in only while code is shared.
+import { CallCode } from './call-code.js';
 import { CallModel } from './call-model.js';
 
 const ROLES = new Set(['teacher', 'mentor', 'student']);
@@ -89,6 +90,7 @@ export class DisplayCode {
     this.list.replaceChildren(...code.lines.map((text, index) => {
       const item = this.el('li', first + index === now ? 'ocs__listing-line--now' : '');
       if (first + index === now) item.setAttribute('aria-current', 'true');
+      CallCode.indent(item, text);
       const line = this.el('code', '');
       line.textContent = String(text);
       item.appendChild(line);

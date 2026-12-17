@@ -12,6 +12,7 @@ const LANGUAGES = Object.freeze(['java', 'python', 'javascript', 'text']);
 
 /** The Code panel: CallCode.mount(slot, context); CallCode.listing(...) draws code anywhere. */
 export class CallCode {
+  static MAX_INDENT = 12;
   static QUIET_MS = 1000; // after the last keystroke
   static MIN_GAP_MS = 1000; // between two snapshots (calls.relay.code-per-second)
 
@@ -52,10 +53,20 @@ export class CallCode {
     lines.forEach((text, index) => {
       const item = CallDom.el('li', first + index === now ? 'ocs__listing-line--now' : '');
       if (first + index === now) item.setAttribute('aria-current', 'true');
+      CallCode.indent(item, text);
       item.appendChild(CallDom.el('code', '', { text: String(text) }));
       list.appendChild(item);
     });
     return list;
+  }
+
+  /**
+   * A wrapped line hangs under its own code, not under the line number: the grammar's ocs__listing
+   * reads how far the code is indented (tabs count two, as its tab-size, at most twelve).
+   */
+  static indent(item, text) {
+    const width = /^[ \t]*/.exec(String(text))[0].replace(/\t/g, '  ').length;
+    if (width) item.style.setProperty('--ocs-listing-indent', String(Math.min(width, CallCode.MAX_INDENT)));
   }
 
   constructor(slot, context) {

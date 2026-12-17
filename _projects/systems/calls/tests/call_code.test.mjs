@@ -125,3 +125,13 @@ test('your saved runners on this site can be picked, read from the runners’ ow
   pick.dispatchEvent(fakeEvent('change'));
   assert.equal(panel.slot.querySelector('textarea').value, CODE);
 });
+
+// A long line wraps under its own code, not under the line number: each line says how far its code
+// is indented (tabs count two, at most twelve), and the text keeps its spaces, so it copies as written.
+test('each line of a listing carries its code’s own indent for the hanging wrap', () => {
+  installFakeDom();
+  const list = CallCode.listing(['class A {', '    int b;', '\t\tint c;', `${' '.repeat(40)}deep();`]);
+  const items = Array.from(list.querySelectorAll('li'));
+  assert.deepEqual(items.map((item) => item.style.getPropertyValue('--ocs-listing-indent')), ['', '4', '4', '12']);
+  assert.equal(items[1].textContent, '    int b;');
+});
