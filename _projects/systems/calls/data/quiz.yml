@@ -1,0 +1,86 @@
+# Phones play the TV: the words of the quiz's pages (docs/quiz.md). The Quiz panel's words are in
+# data/call_panels/quiz.yml and the TV's in data/display_modules/quiz.yml.
+#
+# Each choice has a letter and a shape, so a choice reads the same on a phone, the TV and a paper card
+# without colour: Font Awesome solid icons, A to D.
+choices:
+  - letter: A
+    shape: triangle
+    icon: fa-play
+  - letter: B
+    shape: diamond
+    icon: fa-diamond
+  - letter: C
+    shape: circle
+    icon: fa-circle
+  - letter: D
+    shape: square
+    icon: fa-square
+# The class groups a quiz runs in, as Spring's courses.class-groups names them (and Calls home lists them).
+classes: [CSSE, CSP, CSA, CSH]
+# /calls/quiz-sets/ (js/quiz-sets.js): teachers make and approve quiz sets; students propose them.
+sets:
+  page_title: Quiz sets
+  intro: Questions the class answers on their phones or with paper cards while the room TV shows them. Students can propose a set, and a teacher approves it before it runs.
+  loading: Loading quiz sets…
+  turned_off: Calls are turned off on this site.
+  signed_out: Sign in to see your class’s quiz sets.
+  pick_class: Which class?
+  no_classes: You aren’t in a class yet. Add your class on your profile.
+  class_label: "Class: {course}"
+  none: No quiz sets for {course} yet.
+  new: New quiz set
+  import: Import a file
+  import_label: Quiz set file (JSON)
+  import_help: A file with a title and questions, each with text, 2 to 4 choices, the right one (0 for the first) and seconds.
+  import_failed: That file isn’t a quiz set. Check it has a title and questions with text, choices and the right one.
+  count_one: 1 question
+  count_many: "{count} questions"
+  status_DRAFT: Draft
+  status_PROPOSED: Waiting for a teacher
+  status_APPROVED: Approved
+  edit: Edit
+  edit_label: Edit {title}
+  delete: Delete
+  delete_label: Delete {title}
+  delete_confirm: Delete {title}? This can’t be undone.
+  deleting: Deleting…
+  approve: Approve
+  approve_label: Approve {title}
+  approving: Approving…
+  approved: Approved
+  editor_new: New quiz set
+  editor_edit: Edit quiz set
+  title: Title
+  title_help: Up to 80 characters, like “Arrays and loops warm-up”.
+  question: Question {n}
+  question_text: Question
+  code: Code (optional)
+  code_help: Shown as code under the question.
+  choice: Choice {letter}
+  right: Right answer
+  right_label: Choice {letter} is the right answer
+  remove_choice: Remove choice {letter}
+  add_choice: Add a choice
+  seconds: Seconds to answer
+  seconds_help: From 5 to {max} seconds.
+  add_question: Add a question
+  remove_question: Remove question {n}
+  limit: Up to {max} questions.
+  save_teacher: Save and approve
+  save_draft: Save as a draft
+  propose: Propose to a teacher
+  saving: Saving…
+  saved: Saved
+  cancel: Cancel
+  failed: Something went wrong. Try again.
+  needs_title: Give the set a title.
+  needs_questions: Add at least one question.
+  too_many: A set has at most {max} questions.
+  needs_text: Write the question.
+  text_long: Keep the question under 300 characters.
+  code_long: Keep the code under 600 characters.
+  needs_choice: Write every choice, or remove it.
+  choice_long: Keep each choice under 80 characters.
+  needs_right: Pick the right answer.
+  seconds_range: Pick from 5 to {max} seconds.
