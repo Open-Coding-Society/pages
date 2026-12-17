@@ -94,6 +94,15 @@ The Sounds and vibration card (`SoundAndVibration`) is this browser's own choice
 sound cues and, on a phone, vibration. Another page shows it with
 `{% include projects/calls/sound-and-vibration.html %}`.
 
+## The room TV
+
+A classroom TV paired once a day from a teacher's phone shows the room's board and, on Galène, the screens
+students allowed onto it (`/calls/display/`, `/calls/display/claim/`, `/calls/screens/`), and the class's own
+laptops can watch the same screens (`/calls/lap/`). See [the room TV](docs/room-display.md) and
+[room TVs on a TV stick](docs/TV-STICKS.md). Spring's switches, all off by default: `calls.display.pairing-enabled`,
+`calls.watch.students-allowed` (students on the lap screen; staff always) and `calls.room-device.enabled` (a TV's
+camera and mic in the call).
+
 ## Registries
 
 Every system adds to calls by dropping files in its own `data/<kind>/`; nothing in this system
@@ -104,7 +113,7 @@ changes. Each kind's folder here has a README with the file's fields:
 | `call_panels` | a panel in a slot: `header`, `lobby`, `stage`, `aside` (Tools), `toolbar` or `overlay` | `CallPanelHost` |
 | `person_actions` | an action in a person's Manage menu (Show on the room TV) | `CallPersonHost` |
 | `person_badges` | a pill beside a person's name (Guest) | `CallPersonHost` |
-| `display_modules` | a layer on a room TV | `CallDisplayHost`, `layouts/screen.html` |
+| `display_modules` | a layer on a room TV (`pairing`, `signage`, `shown`) | `CallDisplayHost`, `layouts/screen.html` |
 | `calls_home` | a card in Calls home's Tools (and the staff sidebar with `tool: true`) | `CallsHome` |
 | `reasons` | the words, tone and one action for a reason code Spring or the browser gives | `CallRegistry.reason` |
 
