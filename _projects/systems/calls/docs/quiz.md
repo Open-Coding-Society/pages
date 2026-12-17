@@ -97,8 +97,8 @@ For students without a phone:
 2. Open the cards to print. Each card has its number, A to D on its edges and a QR code. They print two
    across on each page; cut along the dashed lines.
 3. During a question, students hold up their card with their answer's letter at the top. On Answer
-   cards, Read the cards shows a row for each card with a key per answer: tap what each card shows,
-   then Send. Where the browser has `BarcodeDetector`, Scan with the camera fills the rows in from the
+   cards, Read the cards shows a row for each card with a small letter button per answer, so a row
+   fits a phone: tap what each card shows (the tapped letter fills), then Send. Where the browser has `BarcodeDetector`, Scan with the camera fills the rows in from the
    cards' codes, each by the edge held up, and a tap fixes any row. The camera starts only on that tap,
    and nothing is recorded or sent but the letters.
 4. A card counts as its student's answer. A student who already answered on a phone keeps that answer,

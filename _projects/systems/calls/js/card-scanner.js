@@ -153,23 +153,25 @@ export class CardScanner {
       CallDom.el('b', 'ocs__file-name', { text: CallModel.format(this.words.card_row, { card }) }),
       CallDom.el('em', 'ocs__file-meta', { text: String(holder.name ?? '') }),
     );
-    const pad = CallDom.el('ul', 'ocs__pad ocs__pad--row', { attrs: { 'aria-label': CallModel.format(this.words.answers_label, { card }) } });
+    // Small letter buttons, one row: the cards carry letters, and four pad keys ran past a phone's
+    // screen and left the card's number no room.
+    const label = CallModel.format(this.words.answers_label, { card });
     const keys = [];
     for (let index = 0; index < Math.min(choices, QuizModel.MAX_CHOICES); index += 1) {
-      const shape = QuizModel.choice(index, this.quiz) ?? { letter: String(index + 1), icon: 'fa-circle' };
-      const key = CallDom.el('button', 'ocs__pad-key ocs__btn--press', {
-        attrs: { type: 'button', 'aria-pressed': 'false', 'aria-label': `${CallModel.format(this.words.answers_label, { card })}: ${shape.letter}` },
+      const letter = QuizModel.choice(index, this.quiz)?.letter ?? String.fromCharCode(65 + index);
+      const key = CallDom.el('button', 'ocs__btn medium', {
+        text: letter,
+        attrs: { type: 'button', 'aria-pressed': 'false', 'aria-label': `${label}: ${letter}`, 'data-call': 'card-key' },
       });
-      key.append(CallDom.el('i', `fas ${shape.icon}`, { attrs: { 'aria-hidden': 'true' } }), CallDom.el('b', '', { text: shape.letter }));
       this.listen(key, 'click', () => this.tap(card, index));
-      const each = CallDom.el('li');
-      each.appendChild(key);
-      pad.appendChild(each);
       keys.push(key);
     }
     this.rows.set(card, keys);
+    const row = CallDom.links(...keys);
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', label);
     const actions = CallDom.el('div', 'ocs__file-actions');
-    actions.appendChild(pad);
+    actions.appendChild(row);
     item.append(CallDom.el('i', 'fas fa-id-card ocs__file-icon', { attrs: { 'aria-hidden': 'true' } }), text, actions);
     return item;
   }
@@ -183,7 +185,13 @@ export class CardScanner {
   }
 
   refresh() {
-    this.rows.forEach((keys, card) => keys.forEach((key, index) => key.setAttribute('aria-pressed', String(this.picks.get(card) === index))));
+    this.rows.forEach((keys, card) => keys.forEach((key, index) => {
+      // The tapped letter fills, so a glance down the rows shows which cards are read.
+      const on = this.picks.get(card) === index;
+      key.setAttribute('aria-pressed', String(on));
+      key.classList.toggle('accent', on);
+      key.classList.toggle('fill', on);
+    }));
     if (!this.send) return;
     const count = [...this.picks.keys()].filter((card) => this.rows.has(card)).length;
     CallDom.relabel(this.send, count === 1 ? this.words.send_one : CallModel.format(this.words.send_many, { count }));

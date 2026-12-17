@@ -83,7 +83,7 @@ async function open({ routes = spring(), holders = HOLDERS, browser = {} } = {})
 
 const hook = (root, name) => root.querySelector(`[data-quiz="${name}"]`);
 const row = (root, card) => root.querySelector(`[data-card="${card}"]`);
-const keysOf = (element) => element.querySelectorAll('.ocs__pad-key');
+const keysOf = (element) => element.querySelectorAll('[data-call="card-key"]');
 const sends = (env) => env.calls.filter((call) => call.method === 'POST');
 async function press(element) {
   assert.ok(element, 'the control is on the page');
@@ -96,9 +96,24 @@ test('during a question each card with a student gets a row with a key per answe
   assert.ok(env.slot.textContent.includes('Question 2 of 3'));
   assert.equal(row(env.slot, 1).querySelector('.ocs__file-name').textContent, 'Card 1');
   assert.equal(row(env.slot, 1).querySelector('.ocs__file-meta').textContent, 'Ada');
-  assert.deepEqual(keysOf(row(env.slot, 7)).map((key) => key.querySelector('b').textContent), ['A', 'B', 'C'], 'as many keys as the question has answers');
+  assert.deepEqual(keysOf(row(env.slot, 7)).map((key) => key.textContent), ['A', 'B', 'C'], 'as many keys as the question has answers');
   assert.equal(keysOf(row(env.slot, 7))[1].getAttribute('aria-label'), 'Card 7’s answer: B');
   assert.equal(hook(env.slot, 'send').disabled, true, 'nothing to send yet');
+});
+
+test('a card\'s keys are small letter buttons that keep its line on a phone, the tapped one filled', async () => {
+  // Pad keys (4rem, a shape and a lettered box each) ran four to a row past a 390px screen and left
+  // the card's number no room. The cards carry letters, not shapes.
+  const env = await open();
+  const keys = keysOf(row(env.slot, 1));
+  assert.ok(keys.every((key) => key.tagName === 'BUTTON' && key.classList.contains('ocs__btn') && key.classList.contains('medium')));
+  assert.ok(keys.every((key) => key.querySelector('i') === null && key.querySelector('span') === null));
+  assert.equal(keys[0].parentNode.className, 'ocs__links', 'one row of keys in the line\'s actions');
+  await press(keys[1]);
+  assert.deepEqual(keys.map((key) => key.classList.contains('fill')), [false, true, false], 'a key per answer, the tapped one filled');
+  assert.ok(keys[1].classList.contains('accent'));
+  await press(keys[1]);
+  assert.ok(keys.every((key) => !key.classList.contains('fill') && key.getAttribute('aria-pressed') === 'false'));
 });
 
 test('tapping the letters each card shows and pressing Send counts them as the students\' answers', async () => {
