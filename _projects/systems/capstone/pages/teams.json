@@ -21,7 +21,7 @@ is named here.
 {%- if group != "" -%}
 {%- unless first -%},{%- endunless -%}
 {%- assign first = false %}
-  {"group": {{ group | jsonify }}, "title": {{ project.title | jsonify }}, "url": {{ project.url | jsonify }}}
+  {"group": {{ group | jsonify }}, "title": {{ project.title | jsonify }}, "url": {{ project.url | append: "#team-room" | jsonify }}}
 {%- endif -%}
 {%- endfor %}
 ]

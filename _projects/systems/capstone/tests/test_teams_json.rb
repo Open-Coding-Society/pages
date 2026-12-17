@@ -39,7 +39,7 @@ class TeamsJsonTest < Minitest::Test
 
   def test_each_team_with_a_group_gives_its_group_title_and_page
     rows = teams([project("Turing", "team_group" => "Team Turing")])
-    assert_equal [{ "group" => "Team Turing", "title" => "Turing", "url" => "/capstone/2026/turing/" }], rows
+    assert_equal [{ "group" => "Team Turing", "title" => "Turing", "url" => "/capstone/2026/turing/#team-room" }], rows
   end
 
   def test_projects_without_a_team_group_and_drafts_are_left_out
@@ -53,7 +53,7 @@ class TeamsJsonTest < Minitest::Test
 
   def test_the_project_title_from_its_front_matter_wins_and_no_member_is_named
     rows = teams([project("Post title", "team_group" => " Team Turing ", "title" => "Turing Machine")])
-    assert_equal({ "group" => "Team Turing", "title" => "Turing Machine", "url" => "/capstone/2026/post-title/" }, rows.first)
+    assert_equal({ "group" => "Team Turing", "title" => "Turing Machine", "url" => "/capstone/2026/post-title/#team-room" }, rows.first)
     refute_includes JSON.generate(rows), "Ada Student"
   end
 
