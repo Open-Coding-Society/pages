@@ -57,7 +57,13 @@ class TeamRoomTest < Minitest::Test
     assert room.key?("hidden"), "hidden until the team chat shows"
     assert_equal "team-room-title", room["aria-labelledby"]
     assert_equal GROUP, room.at_css("h2#team-room-title").text
-    assert room.at_css("[data-team-room-body]")
+    heading = room.at_css("hgroup")
+    assert_equal %w[h2 p], heading.element_children.map(&:name), "the name and its lead read as one heading, close together"
+    assert_equal "ocs__lead", heading.at_css("p")["class"]
+    body = room.at_css("[data-team-room-body]")
+    assert body
+    assert_equal heading.parent, body.parent
+    assert_equal body, heading.next_element, "the sections come right after the heading"
     texts = JSON.parse(room.at_css("[data-team-room-texts]").text)
     assert_equal YAML.load_file(File.join(SYSTEM, "data/team_room.yml")), texts
     sections = JSON.parse(room.at_css("[data-team-room-sections]").text)

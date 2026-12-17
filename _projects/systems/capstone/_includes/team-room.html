@@ -10,8 +10,10 @@ and nothing asks Spring about calls.
 {%- assign team_room_text = site.data.projects.capstone.team_room -%}
 <section id="team-room" data-team-room{% if site.calls.enabled == true %} data-calls{% endif %} aria-labelledby="team-room-title" hidden>
   <div class="ocs__stack ocs__stack--wide">
-    <h2 id="team-room-title">{{ include.group | escape }}</h2>
-    <p class="ocs__lead">{{ team_room_text.lead | escape }}</p>
+    <hgroup>
+      <h2 id="team-room-title">{{ include.group | escape }}</h2>
+      <p class="ocs__lead">{{ team_room_text.lead | escape }}</p>
+    </hgroup>
     <div class="ocs__stack ocs__stack--wide" data-team-room-body></div>
   </div>
   <script type="application/json" data-team-room-texts>{{ team_room_text | jsonify | replace: "<", "\u003c" }}</script>
