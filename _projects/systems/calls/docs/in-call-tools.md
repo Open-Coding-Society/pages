@@ -105,14 +105,15 @@ the browser stops it. The fragment renders nothing on a Flask-only site or with 
 ## Supervision wall
 
 `/calls/wall/` (staff; Spring refuses anyone else). A teacher picks up to `wall.max-rooms` live calls;
-each becomes a muted tile on a watch pass of that call's own group, which sends nothing
-(`POST /api/calls/wall/passes`). Listen plays one room at a time and gives that tile the now edge
-(`POST /api/calls/wall/listen`); Join opens the call. A tile asks Galène only for what it plays: video
-while the wall's tab is in view, sound only from the room being heard. Tile states: No camera, Paused
-(the tab is hidden), Weak connection, Listening and Ended. Leaving the page tells Spring to forget the
-wall (`DELETE /api/calls/wall`), so its passes get nobody in again. Each room shows "Ms. Lee is
-watching from the wall" (adults by name) in its header. On the mesh there is no server to watch
-through: the wall lists the live calls with their people counts and Join.
+each becomes a muted tile in the call page's gallery grid, on a watch pass of that call's own group
+that sends nothing (`POST /api/calls/wall/passes`). Listen plays one room at a time and rings that
+tile, as a call rings whoever is talking (`POST /api/calls/wall/listen`); Join opens the call. A tile
+asks Galène only for what it plays: video while the wall's tab is in view, sound only from the room
+being heard. Tile states: No camera, Paused (the tab is hidden), Weak connection, Listening and
+Ended. Leaving the page tells Spring to forget the wall (`DELETE /api/calls/wall`), so its passes get
+nobody in again. Each room shows "Ms. Lee is watching from the wall" (adults by name) in its header.
+On the mesh there is no server to watch through: the wall lists the live calls with their people
+counts and Join.
 
 ## Video on the TV
 

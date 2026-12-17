@@ -83,7 +83,8 @@ test('Watch asks for passes on each call’s own group and makes one muted tile 
   assert.equal(tiles[1].querySelector('figcaption').querySelector('b').textContent, '<img src=x onerror=alert(1)>');
 });
 
-test('Listen plays one room at a time and carries the now edge', async () => {
+// The tile being heard carries the tile grammar's speaking ring: the sound comes from that room.
+test('Listen plays one room at a time and rings the tile being heard', async () => {
   const wall = await open();
   wall.root.querySelectorAll('[data-wall="add"]')[0].click();
   wall.root.querySelectorAll('[data-wall="add"]')[1].click();
@@ -94,15 +95,15 @@ test('Listen plays one room at a time and carries the now edge', async () => {
   await settle();
   assert.deepEqual(wall.requests.at(-1).body, { callId: 41 });
   let tiles = wall.root.querySelectorAll('figure.ocs__pane');
-  assert.ok(tiles[0].classList.contains('ocs__pane--now'));
+  assert.ok(tiles[0].classList.contains('ocs__pane--speaking'));
   assert.match(tiles[0].textContent, /Listening/);
   assert.deepEqual(FakeWatch.made.map((watch) => watch.wanted), [{ video: true, audio: true }, { video: true, audio: false }], 'only the room being heard sends its sound');
   listens()[1].click();
   await settle();
   assert.deepEqual(wall.requests.at(-1).body, { callId: 42 });
   tiles = wall.root.querySelectorAll('figure.ocs__pane');
-  assert.equal(tiles[0].classList.contains('ocs__pane--now'), false, 'one room at a time');
-  assert.ok(tiles[1].classList.contains('ocs__pane--now'));
+  assert.equal(tiles[0].classList.contains('ocs__pane--speaking'), false, 'one room at a time');
+  assert.ok(tiles[1].classList.contains('ocs__pane--speaking'));
   assert.deepEqual(FakeWatch.made.map((watch) => watch.wanted), [{ video: true, audio: false }, { video: true, audio: true }]);
   listens()[1].click();
   await settle();

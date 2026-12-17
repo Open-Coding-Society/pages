@@ -1,8 +1,9 @@
 // The supervision wall (pages/wall.md, /calls/wall/, staff): watch up to calls.wall.max-rooms live
 // calls at once. Under Galène each picked call becomes a muted tile on a watch pass of the call's own
 // group (POST /api/calls/wall/passes), which receives and sends nothing of its own; Listen plays one
-// room at a time (POST /wall/listen) and gives that tile the now edge; Join opens the call; leaving
-// the page tells Spring to forget the wall (DELETE /api/calls/wall). Tile states: No camera, Paused
+// room at a time (POST /wall/listen) and rings that tile, as a call rings whoever is talking; Join
+// opens the call; leaving the page tells Spring to forget the wall (DELETE /api/calls/wall). The
+// tiles keep a camera's shape in the call page's gallery grid. Tile states: No camera, Paused
 // (the tab is hidden, so no tile asks for video), Weak connection, Listening and Ended. Under mesh
 // there is no server to watch through, so the wall lists the live calls with their counts and Join.
 // Every call's title goes in as text. Rooms on the wall say "<teacher> is watching from the wall"
@@ -285,7 +286,8 @@ export class WallPage {
     const hidden = this.document.visibilityState === 'hidden';
     const listening = this.listening === entry.tile.callId;
     const state = WallPage.stateOf({ live: entry.tile.live, watch: entry.watch, listening, hidden });
-    entry.figure.classList.toggle('ocs__pane--now', listening);
+    // The tile grammar's speaking ring: the sound you hear comes from this room.
+    entry.figure.classList.toggle('ocs__pane--speaking', listening);
     entry.pill.textContent = state ? this.words.states?.[state] ?? '' : '';
     // A pill's own display beats [hidden], so a tile with nothing to say leaves it out of its label.
     if (!state) entry.pill.remove();
