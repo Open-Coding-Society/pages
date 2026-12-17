@@ -134,6 +134,18 @@ test('a question shows its words, its code and a pad of lettered, shaped keys wi
   assert.equal(hook(env.root, 'left').textContent, '0:20 left');
 });
 
+test('the phone\'s keys sit one under another, so a word or a line of code fits on its key, and stay put from question to question', async () => {
+  const routes = spring();
+  const env = await open({ routes });
+  // Two across, a 390px phone leaves about four letters a line beside the shape and the letter, so
+  // "It depends on the values" or grid[r].length - 1 ran out of its key. The TV keeps two across.
+  assert.ok(env.root.querySelector('ul.ocs__pad').classList.contains('ocs__pad--column'));
+  routes.state.quiz = view({ index: 1, etag: '"quiz-1-5-1-x"', question: { text: 'Next one?', choices: ['4', '5'], seconds: 20 } });
+  await env.timers.advance(1500);
+  assert.equal(keys(env.root).length, 2);
+  assert.ok(env.root.querySelector('ul.ocs__pad').classList.contains('ocs__pad--column'), 'short answers keep the same layout');
+});
+
 test('a tap answers once: a buzz, the answer to Spring, and the pad locks on it', async () => {
   const env = await open();
   await press(keys(env.root)[1]);

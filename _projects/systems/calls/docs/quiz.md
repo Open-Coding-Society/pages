@@ -81,8 +81,9 @@ match.
 
 `/calls/play/?course=CSA` finds the class's call and follows its quiz with the motion kit's `Poller`
 and the last ETag (Spring answers 304 when nothing changed). A question shows four big keys with the
-letter, the shape and the answer; a tap (or keys 1 to 4 and A to D) answers with a haptic tap, and the
-keys lock. The first answer stands. After the reveal the phone says whether that was right, and at the
+letter, the shape and the answer, one under another (`ocs__pad--column`), so a sentence or a line of code
+fits on its key and A is always on top; the TV keeps its keys two across. A tap (or keys 1 to 4 and A to
+D) answers with a haptic tap, and the keys lock. The first answer stands. After the reveal the phone says whether that was right, and at the
 end it shows the team totals.
 
 ### Paper answer cards

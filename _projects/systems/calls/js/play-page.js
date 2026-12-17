@@ -308,7 +308,8 @@ export class PlayPage {
       card.appendChild(pre);
     }
     const clock = CallDom.el('time', 'ocs__countdown', { attrs: { 'data-quiz': 'left' } });
-    const pad = CallDom.el('ul', 'ocs__pad', { attrs: { 'aria-label': this.words.answers } });
+    // One under another: two across, a phone leaves a few letters a line for a word or a line of code.
+    const pad = CallDom.el('ul', 'ocs__pad ocs__pad--column', { attrs: { 'aria-label': this.words.answers } });
     const choices = Array.isArray(question.choices) ? question.choices.slice(0, QuizModel.MAX_CHOICES) : [];
     const keys = choices.map((choice, index) => {
       const shape = QuizModel.choice(index, this.quiz) ?? { letter: String(index + 1), icon: 'fa-circle' };

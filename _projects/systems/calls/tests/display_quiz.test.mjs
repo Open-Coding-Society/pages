@@ -80,6 +80,7 @@ test('a question shows at room scale with its code, a read-only pad and the time
   assert.equal(all(layer).find((element) => element.tagName === 'CODE').textContent, QUESTION.code);
   const pad = all(layer).find((element) => element.classList?.contains('ocs__pad'));
   assert.ok(pad.classList.contains('ocs__pad--show'));
+  assert.ok(!pad.classList.contains('ocs__pad--column'), 'the TV keeps its keys two across');
   assert.deepEqual(keys(layer).map((key) => key.querySelector('b').textContent), ['A', 'B', 'C', 'D']);
   assert.deepEqual(keys(layer).map((key) => key.querySelector('i').className), ['fas fa-play', 'fas fa-diamond', 'fas fa-circle', 'fas fa-square']);
   const ring = hook(layer, 'left');
