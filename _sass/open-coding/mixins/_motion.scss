@@ -1,0 +1,193 @@
+// Motion Mixins
+// The motion grammar's building blocks (MOTION-DIRECTION 4.2), from the tokens in _variables.scss.
+// Only line comments here: a block comment would be written into the CSS once per import.
+
+// Motion Reduce
+// The rules for people who asked their system for less motion: fades and colour changes stay,
+// travel goes.
+@mixin motion-reduce {
+  @media (prefers-reduced-motion: reduce) {
+    @content;
+  }
+}
+
+// Motion Hover
+// A hover look for a mouse or trackpad only: a phone taps, and a tap would leave the hover stuck.
+@mixin motion-hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @content;
+    }
+  }
+}
+
+// Motion Full
+// Motion that only full-motion devices get: not a lite device (html[data-motion="lite"], a TV
+// stick or an old Chromebook the kit marks), and not when reduced motion is asked for.
+@mixin motion-full {
+  html:not([data-motion="lite"]) & {
+    @media (prefers-reduced-motion: no-preference) {
+      @content;
+    }
+  }
+}
+
+// Motion Press
+// A pressed control gives a little (scale 0.97 over 120ms) and its colours ease. Under reduced
+// motion it dims instead of giving. Only buttons/press.scss includes it, so pages outside calls
+// and screens keep the buttons they have.
+//
+// @param {Number} $scale - How far a press gives (default: var(--ocs-press-scale), 1 under reduced motion)
+@mixin motion-press($scale: var(--ocs-press-scale)) {
+  transition: scale $transition-press $ease-out, background-color $transition-fast ease,
+    border-color $transition-fast ease, color $transition-fast ease;
+
+  &:active:not(:disabled) {
+    scale: $scale;
+  }
+
+  @include motion-reduce {
+    &:active:not(:disabled) {
+      opacity: 0.85;
+    }
+  }
+}
+
+// Motion Enter
+// An element rises into place and fades up when it first appears, with @starting-style, so no
+// script has to wait a frame. Under reduced motion --ocs-rise is 0, so it only fades.
+//
+// @param {Length} $rise - How far it rises (default: var(--ocs-rise))
+// @param {Time} $duration - How long (default: $transition-base)
+@mixin motion-enter($rise: var(--ocs-rise), $duration: $transition-base) {
+  transition: opacity $duration $ease-out, translate $duration $ease-out;
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 $rise;
+  }
+}
+
+// Motion Leave
+// An element the kit is about to remove (data-leaving) fades and settles back, and takes no clicks
+// on its way out. The kit removes it after the transition ends.
+//
+// @param {Time} $duration - How long (default: $transition-fast)
+@mixin motion-leave($duration: $transition-fast) {
+  &[data-leaving] {
+    opacity: 0;
+    scale: 0.98;
+    pointer-events: none;
+    transition: opacity $duration $ease-out, scale $duration $ease-out;
+  }
+
+  @include motion-reduce {
+    &[data-leaving] {
+      scale: none;
+    }
+  }
+}
+
+// Motion Change
+// A value that just changed (data-changed, set by the kit for one beat): on pages it rises in, on
+// a room screen it flips down like a departure board's flap, a cell after a cell. Reduced motion
+// keeps the rise, which is a fade when --ocs-rise is 0.
+//
+// @param {Number} $max - Siblings to stagger before the rest start together (default: 4)
+@mixin motion-change($max: 4) {
+  animation: ocs-rise-in $transition-base $ease-out backwards;
+  @include motion-stagger($motion-stagger, $max, animation-delay);
+
+  // A lite TV flips too: one flip, no shuffle (MOTION 9.4). Reduced motion keeps the fade.
+  .ocs__screen & {
+    @media (prefers-reduced-motion: no-preference) {
+      @include motion-flap-cell;
+      animation: ocs-flap-in $motion-flap $ease-out backwards;
+      animation: ocs-flap-in $motion-flap $ease-snap backwards;
+      @include motion-stagger($motion-stagger-flap, $max, animation-delay);
+    }
+  }
+}
+
+// Motion Stagger
+// Siblings start one step after another. sibling-index() where the browser has it; elsewhere
+// nth-child rules up to $max, after which the rest start together.
+//
+// @param {Time} $step - The step between siblings (default: $motion-stagger)
+// @param {Number} $max - How many siblings get their own step (default: 12)
+// @param {String} $property - transition-delay or animation-delay (default: transition-delay)
+@mixin motion-stagger($step: $motion-stagger, $max: 12, $property: transition-delay) {
+  @supports (order: sibling-index()) {
+    #{$property}: calc((min(sibling-index(), #{$max}) - 1) * #{$step});
+  }
+
+  @supports not (order: sibling-index()) {
+    @for $i from 2 through $max {
+      &:nth-child(#{$i}) {
+        #{$property}: $step * ($i - 1);
+      }
+    }
+
+    &:nth-child(n + #{$max + 1}) {
+      #{$property}: $step * $max;
+    }
+  }
+}
+
+// Motion Flap Cell
+// A cell that turns over like a departure board's flap: it hinges on its top edge and hides its
+// back, so ocs-flap-in and ocs-flap-out look like a card turning, not a squash.
+@mixin motion-flap-cell {
+  display: inline-block;
+  transform-origin: 50% 0;
+  backface-visibility: hidden;
+}
+
+// Motion Land
+// A new row lands: an accent tint wipes in from its start edge (data-fresh="landing"), holds while
+// data-fresh is set, then settles back to the row's colour when the kit removes it.
+//
+// @param {Time} $duration - The wipe (default: $motion-land)
+// @param {Time} $settle - The tint fading back (default: $motion-fresh)
+// @param {Bool} $layer - Draw the tint on the row's ::after (the row becomes position: relative),
+//   for a row whose own colour also changes on another beat, such as a board's now row
+@mixin motion-land($duration: $motion-land, $settle: $motion-fresh, $layer: false) {
+  // A transition runs on the state an element arrives in, and the now tint and the fresh tint both
+  // end on the plain row, so a row that has both keeps the fresh tint on a layer of its own.
+  @if $layer {
+    position: relative;
+    isolation: isolate;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      background-color: color-mix(in srgb, var(--pref-accent-color) 12%, var(--panel));
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity $settle ease;
+    }
+
+    &[data-fresh]::after {
+      opacity: 1;
+    }
+  } @else {
+    transition: background-color $settle ease;
+
+    &[data-fresh] {
+      background-color: color-mix(in srgb, var(--pref-accent-color) 12%, var(--panel));
+    }
+  }
+
+  &[data-fresh="landing"] {
+    animation: ocs-land $duration $ease-out backwards;
+  }
+
+  @include motion-reduce {
+    &[data-fresh="landing"] {
+      animation: ocs-fade-in $transition-base ease backwards;
+    }
+  }
+}

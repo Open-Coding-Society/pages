@@ -161,6 +161,14 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 - `kicker`: small capitals over a title or a group
 - `.ocs__truncate`, which other parts `@extend` for one line that ends in "…"
 - `$radius-pill` (`mixins/_variables.scss`): fully round ends
+- `$status-tones` (`mixins/_variables.scss`): the live, warn, bad and go tones that banners,
+  signals, countdowns and the answer pad share with the status pills
+- `status-mark` (`mixins/_panel.scss`): a small shape in a status tone, edged in the text color
+  so the shape alone meets 3:1 in every theme
+- `screen-type` and `screen-focus` (`mixins/_screen.scss`): the room scale's six type roles and a
+  focus ring a room can see
+- the motion mixins (`mixins/_motion.scss`): `motion-press`, `motion-enter`, `motion-leave`,
+  `motion-change`, `motion-land` and the rest, from the motion tokens
 
 | Element | Reuses |
 | --- | --- |
