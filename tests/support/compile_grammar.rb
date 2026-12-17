@@ -6,9 +6,32 @@
 require "sass"
 require "fileutils"
 
+# The Sass files git counts as source: tracked, or new and not ignored. Empty without git.
+def source_files(root)
+  out = IO.popen(["git", "-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "_sass"],
+                 err: File::NULL, &:read)
+  $?.success? ? out.split("\0") : []
+rescue SystemCallError
+  []
+end
+
 root = File.expand_path(ARGV.fetch(0))
 stub = File.expand_path(ARGV.fetch(1))
 FileUtils.mkdir_p(stub)
+
+# After a full build the generated partials exist too, with every project's own styles in them,
+# and the tests would read those as grammar. Compile a copy of the source files instead, so a
+# built checkout compiles the same grammar as a bare one.
+sources = source_files(root)
+unless sources.empty?
+  copy = File.join(stub, "source")
+  sources.each do |path|
+    next unless File.file?(File.join(root, path))
+    FileUtils.mkdir_p(File.join(copy, File.dirname(path)))
+    FileUtils.cp(File.join(root, path), File.join(copy, path))
+  end
+  root = copy
+end
 
 main = File.read(File.join(root, "_sass/open-coding/_main.scss"))
 main.scan(/^@import\s+"([^"]+)";/).flatten.each do |name|
