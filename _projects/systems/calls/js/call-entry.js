@@ -80,6 +80,11 @@ export class CallEntry {
     this.notice.replaceChildren(document.createTextNode(`${CallModel.format(this.t.live_call, { count: room.participantCount })} `), join);
   }
 
+  /** The page of the call a chat's call record names (Messages' Join call button), or null. */
+  linkFor(contextType, contextKey) {
+    return CallLink.forContext(contextType, contextKey, this.baseurl);
+  }
+
   isOpen(kind, id) {
     return this.current?.kind === kind && this.current.id === id;
   }

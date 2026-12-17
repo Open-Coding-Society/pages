@@ -50,6 +50,7 @@ same way they reach a direct message.
 | `js/chat-socket.js` | The STOMP-over-SockJS connection to Spring's `/ws-chat`, one for `/dm` and one for each embed. A DM also follows its status topic (`follow(topic, onEvent, { statusTopic, onStatus })`). The Help Desk reuses it for `/topic/help-desk`. |
 | `js/typing-indicator.js` | `TypingIndicator` (the "Grace is typing…" line under the composer, `role=status`) and `TypingSignal` (tells Spring you started or stopped typing, at most every 3 s, and stops after 5 s idle, on send, on edit and when you leave the conversation). |
 | `js/messages-model.js` | Pure functions: one message shape for DMs and groups, labels, roles. |
+| `js/call-record.js` | `CallRecord`, static: reads the `[[call:…]]` records Spring writes into a chat when a call starts and ends, and how many minutes a call ran. See [How a conversation works](#how-a-conversation-works). |
 | `js/formation-model.js` | Pure functions: the steps of forming groups. |
 | `sass/` | The `/dm` skin, scoped under `.dm`. File rows, menus and progress bars are the shared grammar (`ocs__file`, `ocs__menu`, `ocs__progress` in `_sass/open-coding/elements/`); `sass/` only places them; `.dm--embed` in `_layout.scss` fits an embed into its host's column. It has no palette or scale of its own: `_tokens.scss` aliases the site's theme tokens and the shared scale in `_sass/open-coding/mixins/_variables.scss`, and no partial holds a literal colour. See [Styling under a user theme](#styling-under-a-user-theme). |
 | `js/guest-store.js`, `js/guest-api.js`, `js/guest-socket.js`, `js/guest-mode.js` | Guest mode: `GuestStore` (the guest's account and every conversation, as one JSON document in localStorage), `GuestApi` (messages-api.js's calls answered from it, in Spring's shapes), `GuestRelay`/`GuestSocket` (chat-socket.js's interface over this tab and, through a BroadcastChannel, the browser's other tabs) and `GuestMode`, which puts them together. See [Guest mode](#guest-mode). |
@@ -121,6 +122,16 @@ import them by name, like the UI Builder's chat block with `mountGroupChat`.
   confirms a live call in that same conversation. A call frame never becomes a message.
   With calls off, none of this is on the page and nothing is asked of Spring. See
   [the calls system](../calls/README.md).
+- **Call records.** Spring also writes a record into the chat when a call starts and when it
+  ends (its `CallRecord`): a body that is only `[[call:started|<room>|<type>|<key>]]` or
+  `[[call:ended|<room>|<type>|<key>|<started>|<ended>|<people>|<more>]]`, with the key and
+  each person's `name:roles` URL-encoded. `CallRecord.parse` (`js/call-record.js`) reads one, and
+  the log draws it as a line (`chat-call-note`): "Grace started a call" with a **Join call**
+  button (`ocs__btn ocs__btn--icon small accent fill`, to `CallEntry.linkFor(type, key)`), or "Call ended ·
+  12 min · with Grace and Ada". The end of a call takes the button off its start. With calls
+  off, or in an embed (the call page's own chat), `callLink` is null and the start has no
+  button. A record has no Reply, React, Edit or Delete (Spring refuses to change one), and
+  `call` is in `chat-reply.js`'s `ANY_MARKER_PATTERN`, so search excerpts leave it out.
 - **The bell** counts conversations waiting: each person with unread DMs, plus each
   group with unread messages. Spring counts a group by reading its whole chat file, so
   the bell asks about groups when a page loads, when the tab comes back to the front
