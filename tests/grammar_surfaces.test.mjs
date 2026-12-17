@@ -98,7 +98,7 @@ test('the README lists what each new element reuses, and the mixins README docum
     'ocs__toasts', 'ocs__panes', 'ocs__signal', 'ocs__captions', 'ocs__pad', 'ocs__ink', 'ocs__print', 'ocs__flap']
     .forEach((name) => assert.ok(shared.includes(`\`${name}\``), `Shared pieces lists ${name}`));
   const mixins = read('_sass/open-coding/mixins/README.md');
-  ['screen-type', 'screen-focus', 'motion-reduce', 'motion-hover', 'motion-full', 'motion-press', 'motion-enter',
+  ['screen-type', 'screen-type-preview', 'screen-focus', 'motion-reduce', 'motion-hover', 'motion-full', 'motion-press', 'motion-enter',
     'motion-leave', 'motion-change', 'motion-stagger', 'motion-flap-cell', 'motion-land', 'status-mark']
     .forEach((name) => assert.ok(mixins.includes(`### \`@mixin ${name}`), `mixins README documents ${name}`));
 });
