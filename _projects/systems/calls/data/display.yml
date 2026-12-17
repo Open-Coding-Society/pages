@@ -1,0 +1,13 @@
+# The room TV pages' words, published as site.data.projects.calls.display: the TV (/calls/display/),
+# Claim a Screen (/calls/display/claim/), Screens you paired (/calls/screens/) and the lap screen
+# (/calls/lap/). Each TV layer's own words are in its data/display_modules/<id>.yml, each panel's in
+# its data/call_panels/<id>.yml.
+tv:
+  page_title: Room TV
+  connecting: Connecting…
+  pairing_off: This screen isn’t paired yet
+  calls_off: Calls are turned off on this site.
+  signed_out: Sign in as a teacher to show this room’s TV.
+  sign_in: Sign in
+  teacher_only: Only a teacher can show this room’s TV.
+  refused: This room has no TV.

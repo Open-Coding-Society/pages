@@ -1,0 +1,130 @@
+// The room TV page: picks its source (a teacher's laptop with ?course= or ?group=, else a TV that
+// pairs), mounts the registered TV modules once it knows the media, keeps its own line under them
+// (connecting, pairing off, who may show this TV), reads times in the school's timezone, reloads at
+// 03:45 school time, keeps the screen awake, finds its motion tier and reports what it shows.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
+import { DisplayPage } from '../js/display-page.js';
+import { CONFIG, answer, readRegistry, scriptedFetch } from './helpers.mjs';
+import { clockTimers, memoryStorage, recordingMotion, tvFeed, tvSpring, vendoredQr } from './room-tv-harness.mjs';
+
+const STRINGS = {
+  tv: {
+    connecting: 'Connecting…', pairing_off: 'This screen isn’t paired yet', signed_out: 'Sign in as a teacher to show this room’s TV.',
+    sign_in: 'Sign in', teacher_only: 'Only a teacher can show this room’s TV.', refused: 'This room has no TV.',
+  },
+};
+
+async function openTv({ search = '', spring = tvSpring(), storage = memoryStorage(), route = null } = {}) {
+  const { document, window } = installFakeDom();
+  window.qrcode = vendoredQr();
+  const root = document.createElement('main');
+  root.className = 'ocs__screen ocs__screen--cover';
+  const header = document.createElement('div');
+  header.className = 'ocs__card-header';
+  const title = document.createElement('h2');
+  title.className = 'ocs__section-title';
+  const clock = document.createElement('time');
+  clock.className = 'ocs__clock';
+  header.append(title, clock);
+  const status = document.createElement('h3');
+  status.setAttribute('data-display-status', '');
+  root.append(header, status);
+  document.body.appendChild(root);
+  const timers = clockTimers();
+  const scripted = scriptedFetch(CONFIG.javaURI, route ?? ((method, path, call) => spring.route(method, path, call)));
+  const motion = recordingMotion();
+  const reloads = [];
+  const wakeLocks = [];
+  const location = { origin: 'https://pages.example.org', search, reload: () => reloads.push(timers.now()) };
+  const navigator = { wakeLock: { request: async (type) => { wakeLocks.push(type); return { release: async () => {} }; } } };
+  const modules = {
+    'display-pairing.js': await import('../js/display-pairing.js'),
+    'display-signage.js': await import('../js/display-signage.js'),
+    'display-shown.js': await import('../js/display-shown.js'),
+    'display-health.js': await import('../js/display-health.js'),
+  };
+  const page = await DisplayPage.start({
+    root, baseurl: '', javaURI: CONFIG.javaURI, fetchOptions: CONFIG.fetchOptions, motion, strings: STRINGS,
+    registry: readRegistry(), upcomingUrl: null, siteTitle: 'Open Coding Society', location, storage, timers, navigator,
+    fetch: scripted.fetch, importModule: async (url) => modules[url.split('/').at(-1)],
+  });
+  await timers.advance(0);
+  return { page, root, status, timers, calls: scripted.calls, motion, reloads, wakeLocks, document };
+}
+
+const layers = (root) => root.querySelectorAll('.ocs__screen-layer').map((layer) => [layer.getAttribute('data-layer'), layer.hidden]);
+
+test('a TV with nobody signed in pairs: it shows its code in the pairing layer', async () => {
+  const tv = await openTv();
+  const shown = layers(tv.root).filter(([, hidden]) => !hidden).map(([name]) => name);
+  assert.ok(shown.includes('scheduled'), `the pairing layer shows (${shown})`);
+  assert.ok(tv.root.querySelector('.ocs__code'));
+  assert.equal(tv.motion.Motion.probed, 1, 'it finds its motion tier');
+  assert.deepEqual(tv.wakeLocks, ['screen']);
+});
+
+test('with pairing off the page itself says the screen isn\'t paired, and no code is asked for', async () => {
+  const tv = await openTv({ spring: tvSpring({ pairing: false }) });
+  assert.equal(tv.status.textContent, 'This screen isn’t paired yet');
+  assert.equal(tv.calls.filter((call) => /displays\/codes/.test(call.path)).length, 0);
+  assert.ok(layers(tv.root).every(([name, hidden]) => hidden || name === 'overlay'), 'no layer covers it');
+});
+
+test('a paired TV shows its idle board under the room\'s name, and loads the stage only under Galène', async () => {
+  const spring = tvSpring({ pass: () => answer(200, { waiting: false, media: 'galene', screen: { id: 7, name: 'TV', expiresAt: '2026-12-17T00:00:00Z' }, room: { id: 41, name: 'CSA', contextType: 'COURSE', live: false, media: 'galene' } }) });
+  const tv = await openTv({ spring, storage: memoryStorage({ 'ocs-display-key': 'k' }) });
+  const visible = layers(tv.root).filter(([, hidden]) => !hidden).map(([name]) => name);
+  assert.ok(visible.includes('signage'));
+  assert.ok(layers(tv.root).some(([name]) => name === 'stage'), 'Galène: the stage is there');
+  assert.equal(tv.root.querySelector('[data-layer="signage"]').querySelector('.ocs__section-title').textContent, 'CSA');
+});
+
+test('under mesh the TV has no stage at all: the board is all it shows', async () => {
+  const spring = tvSpring({
+    pass: () => answer(200, { waiting: false, media: 'mesh', screen: { id: 7, name: 'TV', expiresAt: '2026-12-17T00:00:00Z' }, room: { id: 41, name: 'CSA', live: true, media: 'mesh' } }),
+    feed: () => answer(200, tvFeed({ room: { id: 41, name: 'CSA', live: true, media: 'mesh' }, display: { shown: [{ identity: 'ada', name: null, allowed: true }], asking: [], destinations: ['room-tv'] } })),
+  });
+  const tv = await openTv({ spring, storage: memoryStorage({ 'ocs-display-key': 'k' }) });
+  assert.equal(layers(tv.root).some(([name]) => name === 'stage'), false);
+  assert.doesNotMatch(tv.root.textContent, /media server/i, 'no explanation on the TV');
+});
+
+test('the TV reloads itself at 03:45 school time from its feed', async () => {
+  const spring = tvSpring({ pass: () => answer(200, { waiting: false, media: 'galene', screen: { id: 7, name: 'TV', expiresAt: '2026-12-17T00:00:00Z' }, room: { id: 41, name: 'CSA', live: false, media: 'galene' } }) });
+  const tv = await openTv({ spring, storage: memoryStorage({ 'ocs-display-key': 'k' }) });
+  assert.deepEqual(tv.reloads, []);
+  await tv.timers.advance(Date.parse('2026-12-17T11:45:00Z') - tv.timers.now() + 1000);
+  assert.equal(tv.reloads.length, 1);
+  assert.ok(Math.abs(tv.reloads[0] - Date.parse('2026-12-17T11:45:00Z')) < 1000, '03:45 in Los Angeles is 11:45 UTC');
+});
+
+test('the TV tells Spring what it shows in every feed poll', async () => {
+  const spring = tvSpring({ pass: () => answer(200, { waiting: false, media: 'galene', screen: { id: 7, name: 'TV', expiresAt: '2026-12-17T00:00:00Z' }, room: { id: 41, name: 'CSA', live: false, media: 'galene' } }) });
+  const tv = await openTv({ spring, storage: memoryStorage({ 'ocs-display-key': 'k' }) });
+  const feeds = tv.calls.filter((call) => call.path === '/api/calls/displays/feed');
+  assert.ok(feeds.length >= 1);
+  assert.deepEqual(feeds.at(-1).body, { status: 'idle', soundBlocked: false, version: DisplayPage.VERSION });
+});
+
+test('a laptop opened for a room is told who may show it', async () => {
+  const tv = await openTv({ search: '?course=CSA', route: () => answer(403, { reason: 'NOT_A_MODERATOR' }) });
+  assert.equal(tv.status.textContent, 'Only a teacher can show this room’s TV.');
+  const signedOut = await openTv({ search: '?course=CSA', route: () => answer(401, null) });
+  assert.match(signedOut.status.textContent, /Sign in as a teacher/);
+  const link = signedOut.root.querySelector('a');
+  assert.equal(link.getAttribute('href'), '/login');
+  assert.equal(signedOut.calls.some((call) => /displays/.test(call.path)), false, 'a laptop never pairs');
+});
+
+test('Enter asks for full screen (a TV remote\'s OK button)', async () => {
+  const tv = await openTv();
+  let asked = 0;
+  tv.document.documentElement.requestFullscreen = async () => { asked += 1; };
+  const event = { type: 'keydown', key: 'Enter', preventDefault() {} };
+  tv.page.onKey(event);
+  await settle();
+  assert.equal(asked, 1);
+});
