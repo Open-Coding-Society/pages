@@ -228,12 +228,33 @@ Anyone the chat's rules turn away gets no room, and the room asks Spring nothing
   (MOTION 5.8; with reduced motion the fresh entries are only tinted). The last visit is kept in
   `localStorage` under `ocs-seen:group:<id>`, written once the timeline has been in view for two
   seconds and when the person presses Got it.
+- Pulse (`pulse.yml`, `js/team-pulse.js`; a tab, `order: 15`): the team's light for today. A student on the team,
+  or a teacher, picks On track, Stuck, can wait or Blocked and sets it; the last two ask why, and only teachers
+  read the reason. The status line says "Blocked since 10:17 AM." and, once a teacher presses On my way on the
+  pulse wall, "Avery Teacher is on the way." It reads `GET /api/andon?group=` again every
+  `capstone.andon.wall-refresh-seconds` (Spring's `refreshSeconds`), paused while the page is hidden. A mentor
+  sees the light and no picker. A light lasts the day; there is no clearing it.
+- What you missed (`capsule.yml`, `js/team-capsule.js`; `placement: timeline-header`, `order: 45`): the counts
+  after the timeline's "5 new since Tuesday" line, from the records the room already read ("1 call (42 min),
+  minutes from a call, 2 agenda items, 1 reflection, and the light went yellow"), each linking to its first
+  record in Messages. The light comes from one `GET /api/andon?group=` per visit. It hides on a first visit
+  and when nothing is new, and the timeline's Got it clears it with the same `ocs-seen:group:<id>` key.
 - **Advice** (`advice.yml`, `js/team-advice.js` with `js/advice-api.js`; a tab, `order: 70`, the team only): what
   the team's mentor advised, each with the commits that answer it ("Split the login form → 3 commits"). A mentor
   turns on advice receipts and logs advice; the team's students save its public repo, press Check commits (a
   commit whose message says "advice #12" links itself) or link a github.com commit by hand. GitHub's hourly limit
   is shared by the whole server, so a refresh can say "Try again in 15 min" and keep what's linked. Spring's
   `docs/advice-receipts.md`.
+- Handoff (`handoff.yml`, `js/team-handoff.js`; a tab, `order: 70`): what works, what's next, gotchas and links,
+  saved with Save handoff (`PUT /api/capstone/handoff/{id}`); a pill says Not written yet, Not saved yet or
+  Saved. A teacher picks the team taking the project on and presses Link; that team's room shows the notes as
+  "From the last team: <team>". Saving posts a `[[handoff]]` line in the chat (at most one each half hour).
+- Trimester (`trimester.yml`, `js/team-trimester.js`; a tab, `order: 80`): calls per week as bars for the last
+  13 weeks at most, the totals (calls, time in calls, mentor hours counted from the calls made for one,
+  reflections), the calls, minutes, handoffs and reflections week by week, and a Reflection box for the team's
+  students and teachers that posts `[[reflection]]` through `POST /api/capstone/handoff/{id}/reflection`.
+- Everything people wrote (reasons, notes, links, reflections) is set as text: links only when they are
+  `http(s)` addresses, and never through `innerHTML`.
 - The records are the chat's own (`GET /api/groups/chat/{id}/messages`), read once for Last call
   and the timeline, and read again when the chat draws a record the room hasn't read.
 - A link to `#team-room` (Messages' Team room link, a team call's ended page) lands on the room once
@@ -282,6 +303,23 @@ calls). Draw with the `ocs__` grammar and
 `textContent`, never HTML from a string. A section with nothing to show calls `hide(true)` rather
 than leaving an empty band.
 
+## Team pulse
+
+`/capstone/pulse/` (`pages/pulse.md`, `js/pulse-wall.js`, words in `data/capstone_extras.yml`) is the teachers'
+wall: every capstone team's light for today, blocked first, with the reason, who set it and when, Open team room
+(the newest capstone post whose `capstone_project.team_group` names the team) and On my way. `?course=CSA` shows
+one class's teams. It reads again every `capstone.andon.wall-refresh-seconds`, also in a background tab, where a
+new red light puts "● 1 red · " before the title and, with Knock switched on, knocks (the motion kit's
+`SoundCues`). A red card rises to the top with the motion kit's `Motion.flip`. The Calls home card
+(`data/calls_home/pulse.yml`, moderators, `tool: true`) puts it in the Calls menu, which the page shows beside the
+wall when the Calls system is installed. On a Flask-only site, or with calls off, the page says so and loads nothing.
+
+A course room's TV shows the team lights board (`data/display_modules/pulse.yml`, `js/display-pulse.js`; the
+scheduled layer, order 20) once a team in that course set a light today: each team's name over its signal (shape
+and word), three across, which a 1080p screen holds for nine teams. A changed light flips only its own tile; a red
+light makes no sound and changes no layer. The TV never shows a reason or a person's name.
+
+Spring's `docs/andon.md` and `docs/team-handoff.md` have the routes, the rules and the tables.
 ## Match night
 
 `/capstone/match/?event=<slug>` (`pages/match.md`, `js/match-night.js`, `js/match-ranking.js`, `js/match-api.js`,
@@ -299,4 +337,5 @@ bundle exec ruby scripts/test_system_project_distribution.rb
 node --test tests/capstone.test.mjs tests/capstone_title_hover.test.mjs
 node --test _projects/systems/capstone/tests/*.test.mjs
 bundle exec ruby _projects/systems/capstone/tests/test_team_room.rb
+bundle exec ruby _projects/systems/capstone/tests/test_pulse_page.rb
 ```

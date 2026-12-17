@@ -68,7 +68,7 @@ class TeamRoomTest < Minitest::Test
     assert_equal YAML.load_file(File.join(SYSTEM, "data/team_room.yml")), texts
     sections = JSON.parse(room.at_css("[data-team-room-sections]").text)
     ids = sections.select { |item| item["system"] == "capstone" }.map { |item| item["id"] }.sort
-    assert_equal %w[advice chat last-call mentors now timeline up-next], ids
+    assert_equal %w[advice capsule chat handoff last-call mentors now pulse timeline trimester up-next], ids
     script = room.at_css('script[type="module"]').text
     assert_includes script, "/assets/js/projects/capstone/team-room.js"
     assert_includes script, "/assets/js/motion/index.js"
@@ -128,7 +128,7 @@ class TeamRoomTest < Minitest::Test
       assert entry["module"].start_with?("assets/js/projects/capstone/"), path
       assert File.file?(module_file), "#{path}: #{entry['module']}"
       assert_match(/^export class #{entry['class']}\b/, File.read(module_file), path)
-      %w[band tab].include?(entry["placement"]) || flunk("#{path}: placement #{entry['placement']}")
+      %w[band tab timeline-header].include?(entry["placement"]) || flunk("#{path}: placement #{entry['placement']}")
       assert entry["text"].is_a?(Hash) && entry["text"].values.all? { |value| value.to_s.strip != "" }, path
     end
     words = YAML.load_file(File.join(SYSTEM, "data/team_room.yml"))
