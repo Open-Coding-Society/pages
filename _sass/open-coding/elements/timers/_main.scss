@@ -1,0 +1,11 @@
+// Timers: countdowns and clocks (UI-DIRECTION 5.4, MOTION-DIRECTION 6.3). Tabular digits that
+// warn, then say when time is over, as a pill or a ring. The ring's conic-gradient is the grammar's
+// only gradient: it is a data mark (time left), not decoration, and it lives only in this folder.
+//
+// Public grammar:
+//   time.ocs__countdown       time left, counting down
+//   time.ocs__clock           the time of day
+//   .ocs__countdown--warn     little time left: the warn tone and the soon triangle
+//   .ocs__countdown--over     time is up: the bad tone and the stop square; the words say so too
+//   .ocs__countdown--ring     a ring that empties as time runs out (--ocs-countdown-left, 1 to 0)
+@import "countdown";

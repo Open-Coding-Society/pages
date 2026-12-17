@@ -187,6 +187,7 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__takeover` | `screen-type`; its band is the live banner's look (`$status-tones` live over the page, with the now edge) |
 | `ocs__board` | the now row's accent tint and edge like `accent-tint`; `.ocs__truncate` for a what on a screen; `motion-change`, `motion-land` and `motion-leave`; its data is the ticker's (`TickerItems`) |
 | `ocs__readout` | `screen-type`; `motion-change` |
+| `ocs__countdown`, `ocs__clock` | `$radius-pill`; `$status-tones` with `status-mark` for warn and over; `screen-type` |
 | `ocs__rating`, `ocs__rating-step` | `surface` ringed in `--field-border` for each square; `accent-tint` when hovered; the steps mix the accent into the panel, and a step's count is a `$radius-pill` chip |
 
 Start a new element from these. See [`mixins/README.md`](mixins/README.md).
@@ -480,6 +481,10 @@ tray and the files under a message this way.
 `ocs__progress`: a thin bar on a native `<progress>`, the accent on a track mixed
 from the text color, in every theme. Leave `value` off while the amount is unknown.
 See [`elements/progress`](elements/progress).
+
+`ocs__progress--clock`: a bar that runs with a clock, such as time left in a talk or a quiz
+question. The kit sets its value once a second and the bar moves linearly between ticks, so
+it never jumps; lite devices and reduced motion step instead.
 
 ```html
 <ul class="ocs__bar-list">
@@ -988,6 +993,33 @@ way (`TickerItems`), so a page can show either. See [`elements/boards`](elements
 
 In a screen the term reads at `meta` size and the number at `lead`. A number the kit marks
 `data-changed` rises in on a page and flaps on a TV. See [`elements/readouts`](elements/readouts).
+
+### Timers
+
+```html
+<time class="ocs__countdown ocs__countdown--warn" datetime="PT1M30S">1:30 left</time>
+<time class="ocs__countdown ocs__countdown--over">0:42 over</time>
+<time class="ocs__countdown ocs__countdown--ring">0:37</time>
+<time class="ocs__countdown ocs__countdown--ring ocs__countdown--over">0:12<small>over</small></time>
+<time class="ocs__clock" datetime="09:41">9:41</time>
+```
+
+- `ocs__countdown`: time left, in bold tabular digits that never wrap. `ocs__clock`: the time of
+  day, the same digits.
+- `ocs__countdown--warn`: little time left: a tint of the warn tone and the soon triangle.
+- `ocs__countdown--over`: time is up: a tint of the bad tone and the stop square. Say so in words
+  too ("0:42 over"), since a tint alone isn't enough to read.
+- `ocs__countdown--ring`: a ring that empties as time runs out. The kit sets
+  `--ocs-countdown-left` from 1 (all the time left) down to 0 (`element.style.setProperty`).
+  Warn and over change the ring's tone and tint its middle; once over, the whole ring takes the
+  bad tone. The ring is edged in the text color, so its shape meets 3:1 in every theme. It keeps
+  one size whatever it says: words such as "over" go in a `<small>` under the time. In a screen
+  it is drawn at `title` size, about 40% of a TV's height; a compact screen's header countdown
+  stays at `row` size.
+
+The tones change over 300ms. The ring's `conic-gradient` is the grammar's only gradient: it draws
+data (time left), not decoration, and it lives only in `elements/timers/` (the guard test
+`tests/ocs_grammar_guard.test.mjs` fails anywhere else). See [`elements/timers`](elements/timers).
 
 ## Theme file reference
 
