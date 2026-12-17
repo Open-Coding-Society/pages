@@ -94,7 +94,8 @@ Sounds and vibration card. Each empty band says what to do next. Teachers get th
 
 The Sounds and vibration card (`SoundAndVibration`) is this browser's own choice for the kit's
 sound cues and, on a phone, vibration. Another page shows it with
-`{% include projects/calls/sound-and-vibration.html %}`.
+`{% include projects/calls/sound-and-vibration.html %}` inside `{%- if site.data.projects.calls %}`, as
+Profile does, so that page still builds on a site without the Calls system.
 
 ## The room TV
 
