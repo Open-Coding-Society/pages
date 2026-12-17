@@ -73,9 +73,12 @@ export class VideoPlayer {
     this.soundCheck = null;
     this.made = loadApi().then((YT) => {
       if (this.destroyed) return;
+      // Its frame fills the player's box (the grammar's ocs__embed--video): YouTube's own size is 640 by 390.
       this.player = new YT.Player(mount, {
         host: VideoPlayer.HOST,
         videoId,
+        width: '100%',
+        height: '100%',
         playerVars: { controls: 0, playsinline: 1, rel: 0, disablekb: 1, fs: 0, iv_load_policy: 3, start: Math.floor(start) },
         events: {
           onReady: () => {

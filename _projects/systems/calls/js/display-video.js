@@ -89,10 +89,12 @@ export class DisplayVideo {
     });
   }
 
-  // The video first, so it reads before anything else in the layer.
+  // Under the screen's header row (the room's name, as over code or a shared screen), who started it
+  // in the corner.
   attach() {
     if (this.frame.parentNode === this.layer) return;
-    this.layer.insertBefore(this.frame, this.layer.firstChild);
+    const header = Array.from(this.layer.children).find((child) => child.classList.contains('ocs__card-header'));
+    this.layer.insertBefore(this.frame, header ? header.nextSibling : this.layer.firstChild);
     this.layer.appendChild(this.corner);
   }
 

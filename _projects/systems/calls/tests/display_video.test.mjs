@@ -148,18 +148,22 @@ test('the relay’s copy of a press is followed at once', async () => {
 
 test('it shares the stage layer: its own nodes go in while a video plays and only they leave', async () => {
   const tv = mount();
+  const header = tv.layer.ownerDocument.createElement('div');
+  header.className = 'ocs__card-header';
   const sibling = tv.layer.ownerDocument.createElement('div');
   sibling.className = 'ocs__panes';
-  tv.layer.appendChild(sibling);
-  assert.equal(tv.layer.children.length, 1, 'nothing of its own before a video');
+  tv.layer.append(header, sibling);
+  assert.equal(tv.layer.children.length, 2, 'nothing of its own before a video');
   tv.handle.update(feed(VIDEO));
   await settle();
-  assert.equal(tv.layer.children[0].classList.contains('ocs__embed'), true, 'the video reads first');
+  assert.equal(tv.layer.children[0], header, 'the room’s name stays on top, as over code or a shared screen');
+  assert.equal(tv.layer.children[1].classList.contains('ocs__embed'), true, 'the video reads next');
+  assert.equal(tv.layer.lastChild.classList.contains('ocs__screen-corner'), true, 'who started it sits in the corner');
   assert.ok(Array.from(tv.layer.children).includes(sibling));
   tv.handle.update(feed(null));
-  assert.deepEqual(Array.from(tv.layer.children), [sibling]);
+  assert.deepEqual(Array.from(tv.layer.children), [header, sibling]);
   tv.handle.destroy();
-  assert.deepEqual(Array.from(tv.layer.children), [sibling]);
+  assert.deepEqual(Array.from(tv.layer.children), [header, sibling]);
 });
 
 test('a video that can’t embed shows the reason instead of YouTube’s own error, and isn’t retried', async () => {
@@ -180,4 +184,14 @@ test('the meta line never names anyone', async () => {
   await settle();
   assert.doesNotMatch(tv.layer.textContent, /Ada/);
   assert.match(tv.layer.textContent, /started by Teacher/);
+});
+
+// YouTube draws its frame at 640 by 390 unless told otherwise: told 100%, it fills the 16:9 box the
+// grammar gives the player (ocs__embed--video), on the TV and in Watch along alike.
+test('YouTube’s frame fills the player’s box instead of its own 640 by 390', async () => {
+  const tv = mount();
+  tv.handle.update(feed(VIDEO));
+  await settle();
+  assert.equal(tv.players[0].options.width, '100%');
+  assert.equal(tv.players[0].options.height, '100%');
 });
