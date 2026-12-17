@@ -5,16 +5,12 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 
-import { installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
 import { Flap } from '../../../../assets/js/motion/flap.js';
 import { Motion } from '../../../../assets/js/motion/motion.js';
-import { CallRoom } from '../js/call-room.js';
 import { CallState } from '../js/call-state.js';
-import { MeshRoom } from '../js/mesh-room.js';
 import { TeacherBadge } from '../js/panel-teacher-badge.js';
-import { allowPlayback, createFakeGalene } from './fake-galene.mjs';
-import { FakeMediaStream, FakeRTCPeerConnection, FakeTrack, createFakeMeshApi, createFakeSocketMaker, flush, manualMeshTimers } from './fake-mesh.mjs';
 import { readRegistry } from './helpers.mjs';
+import { joinedRoom } from './mentor_hour_fixtures.mjs';
 
 const ENTRY = readRegistry().call_panels.find((item) => item.id === 'teacher-badge').entry;
 const WORDS = ENTRY.text;
@@ -26,35 +22,13 @@ const MENTOR = { 'morgan-5': person('Morgan Lee', { roles: ['ROLE_MENTOR', 'ROLE
 
 afterEach(() => { delete globalThis.matchMedia; });
 
-// Galène: Spring's group data (setdata) is the room's state.
-async function galene() {
-  const { document } = installFakeDom();
-  const kit = createFakeGalene();
-  allowPlayback(document, kit.galene);
-  const room = new CallRoom({ ServerConnection: kit.ServerConnection, devices: kit.devices, MediaStream: kit.MediaStream, audioSink: document.createElement('div'), onChange: () => {} });
-  await room.connect('ws://localhost:8443/ws', 'ocs/call-7', 'pass', {});
-  const sc = kit.galene.connections.at(-1);
-  await settle();
-  return { room, send: (seq, people) => sc.setGroupData(envelope(seq, people)) };
+// Either room class, with send(seq, people) as Spring's state arriving (Galene's setdata or a mesh room frame).
+async function open(media) {
+  const { room, send } = await joinedRoom(media);
+  return { room, send: (seq, people) => send(envelope(seq, people)) };
 }
-
-// Mesh: Spring's room frames over the chat socket are the room's state.
-async function mesh() {
-  const { document } = installFakeDom();
-  allowPlayback(document, { plays: 0, failures: {} });
-  const sockets = createFakeSocketMaker();
-  const api = createFakeMeshApi(sockets, { peers: [], people: { 'me-id': person('Me') }, room: null });
-  FakeRTCPeerConnection.made = [];
-  const devices = { async getUserMedia() { return new FakeMediaStream([new FakeTrack('video')]); }, async getDisplayMedia() { return new FakeMediaStream([]); } };
-  const room = new MeshRoom({
-    api, callId: 7, createSocket: sockets.make, socketURI: 'http://localhost:8589', RTCPeerConnection: FakeRTCPeerConnection,
-    devices, MediaStream: FakeMediaStream, audioSink: document.createElement('div'), onChange: () => {}, timers: manualMeshTimers(), windowTarget: null,
-  });
-  await room.connect('mesh', '7', 'pass', { audio: new FakeTrack('audio'), video: new FakeTrack('video') });
-  await flush();
-  const socket = sockets.sockets[0];
-  return { room, send: (seq, people) => socket.emit({ type: 'room', room: envelope(seq, people) }) };
-}
+const galene = () => open('galene');
+const mesh = () => open('mesh');
 
 // The badge in a header slot, following the room's state as CallSession hands it in.
 function badge(room, { purpose = 'board' } = {}) {

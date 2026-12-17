@@ -1,6 +1,12 @@
 // What the Mentor Hour tests share: a capstone team's chat as Spring keeps it (GET
 // /api/groups/chat/{id}/messages, oldest first), with records of every kind Messages reads, a kind
-// it doesn't, a call in another group, and markup in the team's words that must stay words.
+// it doesn't, a call in another group, and markup in the team's words that must stay words. And a
+// joined room of either class (Galene or the mesh), with send() as Spring's state arriving.
+import { installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
+import { CallRoom } from '../js/call-room.js';
+import { MeshRoom } from '../js/mesh-room.js';
+import { allowPlayback, createFakeGalene } from './fake-galene.mjs';
+import { FakeMediaStream, FakeRTCPeerConnection, FakeTrack, createFakeMeshApi, createFakeSocketMaker, flush, manualMeshTimers } from './fake-mesh.mjs';
 
 export const GROUP_ID = 12;
 
@@ -44,4 +50,34 @@ export function quietChat() {
     saved('201', 'Ada Lovelace', 'first message', '2026-12-01T10:00:00Z'),
     saved('202', 'Grace Hopper', '[[agenda]] Demo the login page', '2026-12-01T10:05:00Z'),
   ];
+}
+
+/**
+ * A room of either class, joined (a fresh fake page): send(envelope) is Spring's room state arriving,
+ * as Galene's group data (setdata) or as a mesh "room" frame on the chat socket.
+ */
+export async function joinedRoom(media) {
+  const { document } = installFakeDom();
+  if (media === 'galene') {
+    const kit = createFakeGalene();
+    allowPlayback(document, kit.galene);
+    const room = new CallRoom({ ServerConnection: kit.ServerConnection, devices: kit.devices, MediaStream: kit.MediaStream, audioSink: document.createElement('div'), onChange: () => {} });
+    await room.connect('ws://localhost:8443/ws', 'ocs/call-7', 'pass', {});
+    const sc = kit.galene.connections.at(-1);
+    await settle();
+    return { room, send: (envelope) => sc.setGroupData(envelope) };
+  }
+  allowPlayback(document, { plays: 0, failures: {} });
+  const sockets = createFakeSocketMaker();
+  const api = createFakeMeshApi(sockets, { peers: [], people: {}, room: null });
+  FakeRTCPeerConnection.made = [];
+  const devices = { async getUserMedia() { return new FakeMediaStream([new FakeTrack('video')]); }, async getDisplayMedia() { return new FakeMediaStream([]); } };
+  const room = new MeshRoom({
+    api, callId: 7, createSocket: sockets.make, socketURI: 'http://localhost:8589', RTCPeerConnection: FakeRTCPeerConnection,
+    devices, MediaStream: FakeMediaStream, audioSink: document.createElement('div'), onChange: () => {}, timers: manualMeshTimers(), windowTarget: null,
+  });
+  await room.connect('mesh', '7', 'pass', { audio: new FakeTrack('audio'), video: new FakeTrack('video') });
+  await flush();
+  const socket = sockets.sockets[0];
+  return { room, send: (envelope) => socket.emit({ type: 'room', room: envelope }) };
 }
