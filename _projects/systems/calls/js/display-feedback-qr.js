@@ -91,7 +91,8 @@ export class DisplayFeedbackQr {
     if (!gap || this.node) return;
     const name = StageModel.tvName(gap, this.words.presenter);
     const url = this.urlFor(gap.topic);
-    const card = CallDom.el('div', 'ocs__screen-fill ocs__split ocs__split--aside-end', { attrs: { 'data-stage': 'feedback' } });
+    // ocs__enter: the card rises in as it lands at the beat (opacity alone under reduced motion).
+    const card = CallDom.el('div', 'ocs__screen-fill ocs__split ocs__split--aside-end ocs__enter', { attrs: { 'data-stage': 'feedback' } });
     const words = CallDom.el('div', 'ocs__takeover-card');
     words.append(
       CallDom.el('h2', '', { text: CallModel.format(this.words.title, { name }) }),

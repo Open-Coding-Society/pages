@@ -104,6 +104,9 @@ test('the card comes in at the gap\'s beat and goes when the next slot starts', 
   assert.equal(card(layer), null, 'waiting for the beat every TV shares');
   await timers.advanceTo(from);
   assert.ok(card(layer));
+  // It rises in as it lands (the grammar's ocs__enter: opacity and a rise, opacity alone under
+  // reduced motion), rather than cutting in over the card that just left.
+  assert.ok(card(layer).classList.contains('ocs__enter'));
   await timers.advanceTo('2026-12-16T18:00:36Z');
   assert.ok(card(layer));
   await timers.advanceTo(until);
