@@ -14,7 +14,9 @@
   weeks), and earlier for an event whose own alert has started (at most alert_limit_days ahead).
   A site without calendar_ticker gets 5, 7 and 30. With nothing to show (signed out, or nothing
   coming up) it stays hidden. On a site without Spring (spring: false) this include writes
-  nothing, so nothing asks Spring.
+  nothing, so nothing asks Spring. With the Events system built, the bar also names
+  /events/upcoming.json (data-events-url, with the baseurl for its links): the course's event pages
+  (their room is the course, or they list it in categories) join the items, signed in or not.
 
   It is the ocs__ticker grammar (_sass/open-coding/elements/ticker) with no CSS of its own: the
   bar stays still unless its items don't fit on one row. [hidden] sits on a plain wrapper,
@@ -30,6 +32,7 @@
 {%- assign ocs_ticker_title = include.title | default: "Coming up" -%}
 {%- assign ocs_ticker_id = ocs_ticker_course | slugify | prepend: "ocs-calendar-ticker-" -%}
 <div data-ocs-calendar-ticker data-course="{{ ocs_ticker_course | escape }}" data-calendar-url="{{ site.baseurl }}/calendar"
+  {%- if site.data.projects.events %} data-events-url="{{ site.baseurl }}/events/upcoming.json" data-baseurl="{{ site.baseurl }}"{% endif %}
   data-school-days-ahead="{{ site.calendar_ticker.school_days_ahead | default: 5 | escape }}"
   data-days-ahead="{{ site.calendar_ticker.days_ahead | default: 7 | escape }}"
   data-alert-limit-days="{{ site.calendar_ticker.alert_limit_days | default: 30 | escape }}" hidden>

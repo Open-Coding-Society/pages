@@ -7,7 +7,9 @@
 // empty bar with them and keeps it current.
 //
 // The calendar is in Spring and Spring answers only signed-in visitors, so a Flask-only site, a
-// signed-out visitor, or a course with nothing coming up gets no bar at all.
+// signed-out visitor, or a course with nothing coming up gets no bar at all. With the Events system
+// built, the bar also lists the course's event pages from the public /events/upcoming.json (their
+// room is the course, or they list it in categories), which a signed-out visitor sees too.
 
 import { createLiveCalendarStore } from './calendar-data.js';
 import {
@@ -24,6 +26,9 @@ const LOOKS_LIKE_MARKUP = /<\/[a-z][\w-]*\s*>|&(#\d+|#x[\da-f]+|[a-z]+\d*);/i;
 const TAG = /<[^<>]*>/g;
 const NAMED_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const URGENT = PRIORITIES[0]; // P0, labeled Urgent
+// An event page's address in /events/upcoming.json: a path on this site under /events/.
+const EVENT_PAGE = /^\/events\/[\w-]+(\/[\w-]+)*\/?$/;
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const PRIORITY_ORDER = PRIORITIES.map((priority) => priority.value);
 
 function decodeEntities(text) {
@@ -119,6 +124,7 @@ export class TickerItems {
    * @returns {string}
    */
   static linkFor(event, { splitLinkedDoc, origin, pageUrl, calendarUrl }) {
+    if (event.page) return event.page;
     const docUrl = splitLinkedDoc ? splitLinkedDoc(event.description, origin).docUrl : '';
     if (!docUrl) return calendarUrl;
     const doc = new URL(docUrl);
@@ -127,8 +133,33 @@ export class TickerItems {
   }
 
   /**
+   * The course's event pages from /events/upcoming.json, shaped like calendar events so the same
+   * rules pick, order and label them: their room is the course, or they list it in categories
+   * (any case); a page without a course ("all") takes every one. Each links to its own page (see
+   * linkFor), is never urgent and has no alert. A row that isn't an event page on this site, or has
+   * no title or day, is left out.
+   * @param {Array} upcoming - the parsed upcoming.json
+   * @param {{course: string, baseurl: string}} options - the bar's course and the site's baseurl
+   * @returns {Array<{date: string, title: string, priority: null, description: string, page: string}>}
+   */
+  static eventPages(upcoming, { course, baseurl }) {
+    const wanted = String(course ?? 'all').toUpperCase();
+    const forCourse = (page) => {
+      if (wanted === 'ALL') return true;
+      const categories = Array.isArray(page.categories) ? page.categories : [];
+      return String(page.room?.course ?? '').toUpperCase() === wanted
+        || categories.some((category) => String(category).toUpperCase() === wanted);
+    };
+    return (Array.isArray(upcoming) ? upcoming : [])
+      .filter((page) => typeof page?.title === 'string' && ISO_DAY.test(page.date ?? '') && EVENT_PAGE.test(page.url ?? ''))
+      .filter(forCourse)
+      .map((page) => ({ date: page.date, title: page.title, priority: null, description: '', page: `${baseurl}${page.url}` }));
+  }
+
+  /**
    * The ticker's items: the events it shows today (shows), by date, the most urgent first within
-   * a day.
+   * a day. Event pages (eventPages) come after the day's calendar events, and one that a calendar
+   * event of the same day already links to shows once, as the calendar's.
    * @param {Array} events - calendar events as calendar-data.js normalizes them
    * @param {object} options
    * @param {string} options.today - YYYY-MM-DD
@@ -145,14 +176,30 @@ export class TickerItems {
       const position = PRIORITY_ORDER.indexOf(priority);
       return position === -1 ? PRIORITY_ORDER.length : position;
     };
+    const linked = new Set();
     return events
       .filter((event) => TickerItems.shows(event, { today, lastDay, calendarAlerts, alertLimitDays }))
       .sort((a, b) => a.date.localeCompare(b.date) || rank(a.priority) - rank(b.priority))
-      .map((event) => ({
-        text: `${TickerItems.dayLabel(event.date, today)}: ${TickerItems.plainTitle(event.title)}`,
-        href: TickerItems.linkFor(event, links),
-        urgent: event.priority === URGENT.value,
-      }));
+      .flatMap((event) => {
+        const href = TickerItems.linkFor(event, links);
+        const key = `${event.date} ${TickerItems.path(href, links.origin)}`;
+        if (event.page && linked.has(key)) return [];
+        linked.add(key);
+        return [{
+          text: `${TickerItems.dayLabel(event.date, today)}: ${TickerItems.plainTitle(event.title)}`,
+          href,
+          urgent: event.priority === URGENT.value,
+        }];
+      });
+  }
+
+  // The path an item opens, so a linked doc's full address and an event page's path compare.
+  static path(href, origin) {
+    try {
+      return new URL(href, origin).pathname;
+    } catch (_) {
+      return href;
+    }
   }
 }
 
@@ -199,6 +246,9 @@ export class CalendarTicker {
         origin: location.origin,
         pageUrl: location.href,
         calendarUrl: wrapper.dataset.calendarUrl,
+        eventsUrl: wrapper.dataset.eventsUrl || null,
+        baseurl: wrapper.dataset.baseurl ?? '',
+        course: wrapper.dataset.course || 'all',
         today,
       });
       ticker.start();
@@ -242,10 +292,13 @@ export class CalendarTicker {
    * @param {string} options.origin
    * @param {string} options.pageUrl
    * @param {string} options.calendarUrl - where an item without a linked doc goes
+   * @param {string|null} [options.eventsUrl] - /events/upcoming.json when the Events system is built
+   * @param {string} [options.baseurl] - the site's baseurl, for event page links
+   * @param {string} [options.course] - the bar's course, for event pages
    * @param {string|null} options.today
    */
   constructor(wrapper, {
-    store, weeks, reach, calendarAlerts, splitLinkedDoc, origin, pageUrl, calendarUrl, today,
+    store, weeks, reach, calendarAlerts, splitLinkedDoc, origin, pageUrl, calendarUrl, eventsUrl = null, baseurl = '', course = 'all', today,
   }) {
     this.wrapper = wrapper;
     this.section = wrapper.querySelector('.ocs__ticker');
@@ -256,6 +309,7 @@ export class CalendarTicker {
     this.reach = reach;
     this.calendarAlerts = calendarAlerts;
     this.links = { splitLinkedDoc, origin, pageUrl, calendarUrl };
+    this.events = eventsUrl ? { url: eventsUrl, baseurl, course } : null;
     this.today = today;
     this.stopped = false;
     this.widthWatcher = null;
@@ -279,8 +333,9 @@ export class CalendarTicker {
 
   /**
    * Ask the calendar for today through the look-ahead (or the alert limit, when alerts can be
-   * read) and show what is on the ticker today. Signed out (401 or 403) there is nothing to show;
-   * any other failure is logged. Either way the bar stays hidden.
+   * read), and the events list when the Events system is built, and show what is on the ticker
+   * today. Signed out (401 or 403) the calendar has nothing to show; any other failure is logged.
+   * With nothing from either the bar stays hidden.
    * @returns {Promise<void>}
    */
   async refresh() {
@@ -288,17 +343,34 @@ export class CalendarTicker {
     const { alertLimitDays } = this.reach;
     const lastDay = TickerItems.lastDay(this.weeks, today, this.reach);
     const until = TickerItems.fetchUntil(today, lastDay, { alertLimitDays, readsAlerts: Boolean(this.calendarAlerts) });
-    let events;
-    try {
-      events = await this.store.listRange(today, until);
-    } catch (error) {
-      if (!SIGNED_OUT.has(error.status)) console.warn('Calendar ticker: could not load the calendar', error);
-      events = [];
-    }
+    const [calendar, pages] = await Promise.all([this.calendarEvents(today, until), this.eventPages()]);
+    const events = [...calendar, ...pages];
     if (this.stopped) return;
     this.show(TickerItems.from(events, {
       today, lastDay, calendarAlerts: this.calendarAlerts, alertLimitDays, ...this.links,
     }));
+  }
+
+  async calendarEvents(today, until) {
+    try {
+      return await this.store.listRange(today, until);
+    } catch (error) {
+      if (!SIGNED_OUT.has(error.status)) console.warn('Calendar ticker: could not load the calendar', error);
+      return [];
+    }
+  }
+
+  // The course's event pages: a public file, so no sign-in cookie goes with it.
+  async eventPages() {
+    if (!this.events) return [];
+    try {
+      const response = await fetch(this.events.url, { cache: 'no-cache' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return TickerItems.eventPages(await response.json(), this.events);
+    } catch (error) {
+      console.warn('Calendar ticker: could not load the events list', error);
+      return [];
+    }
   }
 
   /**

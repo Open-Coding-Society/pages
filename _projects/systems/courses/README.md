@@ -308,8 +308,13 @@ This is a reusable frontend kit, not a standalone backend or complete theme:
   `CalendarAlerts.js`) shows it that many days before its date instead, at most
   `alert_limit_days` ahead (30 when unset). Spring's calendar answers only signed-in
   visitors, so signed out, with nothing coming up, or on `spring: false` there is
-  no bar. Tests: `node --test tests/calendar_ticker.test.mjs`,
-  `bundle exec ruby scripts/test_calendar_ticker.rb`.
+  no bar. When the Events system is built, the include names `/events/upcoming.json`
+  (`data-events-url`, with `data-baseurl`) and the bar adds the course's event pages:
+  those whose `room` is the course or that list it in `categories` (`TickerItems.eventPages`),
+  read with no sign-in cookie, so a signed-out visitor sees them too. They keep to the
+  look-ahead, come after the day's calendar events, link to their page, and one that a
+  calendar event of the same day already links to shows once. Tests:
+  `node --test tests/calendar_ticker.test.mjs`, `bundle exec ruby scripts/test_calendar_ticker.rb`.
 - The generator creates sprint and Blogs pages, and week pages only for weeks
   with lessons. Sidebar links and generated URLs must stay aligned.
 - Desktop and mobile panels put course buttons first, X at upper-right, and the

@@ -27,7 +27,7 @@ class CalendarTickerIncludeTest < Minitest::Test
   # A page's Liquid rendered the way Jekyll renders a page. `spring` and `ticker` are _config.yml's
   # spring and calendar_ticker settings; `calendar_built` puts the Calendar system's published
   # CalendarDocLinks.js and CalendarAlerts.js on the site.
-  def render(markup, page = {}, spring: nil, ticker: nil, calendar_built: true)
+  def render(markup, page = {}, spring: nil, ticker: nil, calendar_built: true, events_built: false)
     Dir.mktmpdir("calendar-ticker-") do |source|
       includes.each do |name, text|
         path = File.join(source, "_includes", name)
@@ -41,7 +41,7 @@ class CalendarTickerIncludeTest < Minitest::Test
       config["spring"] = spring unless spring.nil?
       config["calendar_ticker"] = ticker unless ticker.nil?
       site = Jekyll::Site.new(Jekyll.configuration(config))
-      site.data = DATA
+      site.data = events_built ? DATA.merge("projects" => { "events" => { "event_registry" => {} } }) : DATA
       if calendar_built
         FileUtils.mkdir_p(File.join(source, "assets/js/projects/calendar"))
         %w[CalendarDocLinks.js CalendarAlerts.js].each do |name|
@@ -153,6 +153,20 @@ class CalendarTickerIncludeTest < Minitest::Test
     dev = render("{% include ocs_calendar_ticker.html %}", {}, calendar_built: false)
     assert_equal 0, count(dev, "CalendarAlerts.js")
     assert_match(/calendarAlerts: null\b/, dev)
+  end
+
+  # The course's event pages come from /events/upcoming.json, a file the Events system publishes,
+  # so the bar names it (and the baseurl its links need) only when that system is built.
+  def test_the_events_list_is_named_only_when_the_events_system_is_built
+    built = Nokogiri::HTML.fragment(render("{% include ocs_calendar_ticker.html %}", { "course" => "csa" }, events_built: true))
+      .at_css("[data-ocs-calendar-ticker]")
+    assert_equal "/preview/events/upcoming.json", built["data-events-url"]
+    assert_equal "/preview", built["data-baseurl"]
+
+    dev = Nokogiri::HTML.fragment(render("{% include ocs_calendar_ticker.html %}", { "course" => "csa" }))
+      .at_css("[data-ocs-calendar-ticker]")
+    assert_nil dev["data-events-url"]
+    assert_nil dev["data-baseurl"]
   end
 
   def test_the_course_home_puts_the_ticker_above_the_announcements

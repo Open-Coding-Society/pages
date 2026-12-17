@@ -193,6 +193,58 @@ test('items come in date order, urgent first within a day', () => {
   ]);
 });
 
+/* ── Event pages ────────────────────────────────────────────────────────── */
+
+// /events/upcoming.json as the Events system writes it: listed events from the day the site was built.
+const UPCOMING = [
+  { slug: 'capstone-demo-day', title: 'Capstone Demo Day', url: '/events/capstone-demo-day/', date: '2026-12-01', start_time: '13:00', end_time: '15:00', timezone: 'America/Los_Angeles', room: { course: 'CSA' }, teams: [] },
+  { slug: 'csp-showcase', title: 'CSP Showcase', url: '/events/csp-showcase/', date: '2026-11-30', room: null, categories: ['CSP', 'Showcase'] },
+  { slug: 'booth-night', title: 'Booth Night', url: '/events/booth-night/', date: '2026-11-30', room: { group_id: 12 }, categories: ['csa'] },
+  { slug: 'far-off', title: 'Spring Fair', url: '/events/far-off/', date: '2027-03-01', room: { course: 'CSA' } },
+];
+
+test('a course\'s event pages are the ones whose room is the course or that list it in categories', () => {
+  const pages = TickerItems.eventPages(UPCOMING, { course: 'csa', baseurl: '/base' });
+  assert.deepEqual(pages.map((page) => [page.title, page.page]), [
+    ['Capstone Demo Day', '/base/events/capstone-demo-day/'],
+    ['Booth Night', '/base/events/booth-night/'],
+    ['Spring Fair', '/base/events/far-off/'],
+  ]);
+  assert.ok(pages.every((page) => page.priority === null && page.description === ''), 'never urgent, no alert');
+  assert.equal(TickerItems.eventPages(UPCOMING, { course: 'all', baseurl: '' }).length, 4, 'a page without a course shows every event');
+});
+
+test('an event page that isn\'t a site path, a date or a title is left out', () => {
+  const bad = [
+    { title: 'Off site', url: 'https://example.com/events/x/', date: '2026-11-30', room: { course: 'CSA' } },
+    { title: 'Protocol relative', url: '//example.com/events/x/', date: '2026-11-30', room: { course: 'CSA' } },
+    { title: 'Script', url: 'javascript:alert(1)', date: '2026-11-30', room: { course: 'CSA' } },
+    { title: 'No date', url: '/events/x/', date: 'soon', room: { course: 'CSA' } },
+    { title: 42, url: '/events/x/', date: '2026-11-30', room: { course: 'CSA' } },
+  ];
+  assert.deepEqual(TickerItems.eventPages(bad, { course: 'csa', baseurl: '' }), []);
+  assert.deepEqual(TickerItems.eventPages({ not: 'a list' }, { course: 'csa', baseurl: '' }), []);
+});
+
+test('event pages read like calendar items, link to their page and come after the day\'s calendar events', () => {
+  const pages = TickerItems.eventPages(UPCOMING, { course: 'csa', baseurl: '' });
+  const items = TickerItems.from([event({ date: '2026-11-30', title: 'Live Reviews' }), ...pages], { ...LINKS, today: '2026-11-30', lastDay: '2026-12-07' });
+  assert.deepEqual(items, [
+    { text: 'Today: Live Reviews', href: '/calendar', urgent: false },
+    { text: 'Today: Booth Night', href: '/events/booth-night/', urgent: false },
+    { text: 'Tomorrow: Capstone Demo Day', href: '/events/capstone-demo-day/', urgent: false },
+  ], 'Spring Fair is past the look-ahead');
+});
+
+test('a calendar event linked to an event page on the same day shows once, as the calendar\'s', () => {
+  const pages = TickerItems.eventPages(UPCOMING, { course: 'csa', baseurl: '' });
+  const linked = event({ date: '2026-12-01', title: 'Demo Day', priority: 'P0', description: `Linked doc: ${ORIGIN}/events/capstone-demo-day/` });
+  const items = TickerItems.from([linked, ...pages], { ...LINKS, today: '2026-11-30', lastDay: '2026-12-07' });
+  assert.deepEqual(items.filter((item) => item.text.startsWith('Tomorrow')), [
+    { text: 'Tomorrow: Demo Day', href: `${ORIGIN}/events/capstone-demo-day/`, urgent: true },
+  ]);
+});
+
 /* ── The bar on the page ────────────────────────────────────────────────── */
 
 const SPRING = 'https://spring.test';
@@ -234,7 +286,7 @@ class FakeResizeObserver {
 
 // A fresh page with the include's empty bar (ocs_calendar_ticker.html) and the school weeks
 // (ocs_calendar_card_data.html), and Spring answering every request with `answer`.
-function setUp({ status = 200, rows = ROWS, answer, reach = {} } = {}) {
+function setUp({ status = 200, rows = ROWS, answer, reach = {}, events = null } = {}) {
   const { document } = installFakeDom();
   const element = (tag, attributes = {}, ...children) => {
     const node = document.createElement(tag);
@@ -270,6 +322,7 @@ function setUp({ status = 200, rows = ROWS, answer, reach = {} } = {}) {
     'data-ocs-calendar-ticker': '',
     'data-course': 'csa',
     'data-calendar-url': '/calendar',
+    ...(events ? { 'data-events-url': '/base/events/upcoming.json', 'data-baseurl': '/base' } : {}),
     ...Object.fromEntries(Object.entries(lookAhead).filter(([, value]) => value !== null)),
     hidden: '',
   }, section);
@@ -280,6 +333,7 @@ function setUp({ status = 200, rows = ROWS, answer, reach = {} } = {}) {
   globalThis.fetch = async (url, init) => {
     calls.push({ url, init });
     if (answer) return answer(url);
+    if (events && url === '/base/events/upcoming.json') return events(url);
     return { ok: status < 400, status, text: async () => JSON.stringify(rows) };
   };
   const mount = (options = {}) => CalendarTicker.mountAll(document.body, {
@@ -480,4 +534,48 @@ test('the calendar store\'s errors carry the HTTP status, so a signed-out answer
   globalThis.fetch = async () => ({ ok: false, status: 401, text: async () => '' });
   const store = createLiveCalendarStore({ course: 'csa', javaURI: SPRING, fetchOptions: FETCH_OPTIONS });
   await assert.rejects(store.listRange('2026-11-20', '2026-12-04'), (error) => error.status === 401);
+});
+
+/* ── Event pages in the bar ─────────────────────────────────────────────── */
+
+const upcomingAnswer = (list = UPCOMING) => async () => ({ ok: true, status: 200, json: async () => list });
+
+test('with the Events system built, the bar adds the course\'s event pages from upcoming.json', async () => {
+  const today = UPCOMING.map((page) => ({ ...page, date: page.date === '2026-12-01' ? '2026-11-23' : page.date }));
+  const { track, calls, mount } = setUp({ events: upcomingAnswer(today) });
+  mount();
+  await settle();
+  const upcoming = calls.find((call) => call.url === '/base/events/upcoming.json');
+  assert.ok(upcoming, 'it reads the events list');
+  assert.equal(upcoming.init?.credentials, undefined, 'a public file: no sign-in cookie');
+  const texts = links(lists(track)[0]).map((link) => [link.textContent, link.getAttribute('href')]);
+  assert.ok(texts.some(([text, href]) => text === `${formatShortDate('2026-11-23')}: Capstone Demo Day` && href === '/base/events/capstone-demo-day/'), JSON.stringify(texts));
+});
+
+test('a signed-out visitor still sees the course\'s event pages, which are public', async () => {
+  const soon = [{ ...UPCOMING[0], date: '2026-11-20' }];
+  const { wrapper, track, mount } = setUp({ status: 401, events: upcomingAnswer(soon) });
+  const seen = await warnings(async () => { mount(); await settle(); });
+  assert.equal(wrapper.hidden, false);
+  assert.deepEqual(links(lists(track)[0]).map((link) => link.textContent), ['Today: Capstone Demo Day']);
+  assert.deepEqual(seen, []);
+});
+
+test('when upcoming.json fails, the console says so and the calendar\'s items still show', async () => {
+  const { wrapper, track, mount } = setUp({ events: async () => ({ ok: false, status: 404, json: async () => ({}) }) });
+  const seen = await warnings(async () => { mount(); await settle(); });
+  assert.equal(wrapper.hidden, false);
+  assert.equal(links(lists(track)[0])[0].textContent, 'Today: Live Reviews');
+  assert.equal(seen.length, 1);
+  assert.match(seen[0], /Calendar ticker/);
+});
+
+test('an event page\'s title is text', async () => {
+  const attack = '<img src=x onerror=alert(1)>';
+  const { track, mount } = setUp({ rows: [], events: upcomingAnswer([{ ...UPCOMING[0], title: attack, date: '2026-11-20' }]) });
+  mount();
+  await settle();
+  assert.equal(track.querySelectorAll('img').length, 0);
+  assert.equal(links(lists(track)[0])[0].textContent, `Today: ${attack}`);
+  assert.deepEqual(htmlWrites, []);
 });
