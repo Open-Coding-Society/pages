@@ -172,6 +172,19 @@ export function createMessageLog(element, {
   const rowFor = key => element.querySelector(`[data-key="${CSS.escape(key)}"]`);
   const isNearBottom = () => element.scrollHeight - element.scrollTop - element.clientHeight < 40;
 
+  // A log that gets shorter keeps its latest message in view: on a phone the header wraps
+  // when a group's Team room link or a call's notice appears after the log has drawn. Whether
+  // the log shows its foot is kept as you scroll, since by the time it has shrunk it no longer does.
+  let showsFoot = true;
+  const onScroll = () => { showsFoot = isNearBottom(); };
+  element.addEventListener('scroll', onScroll);
+  const sizeWatch = typeof globalThis.ResizeObserver === 'function'
+    ? new globalThis.ResizeObserver(() => {
+      if (showsFoot && !isNearBottom()) element.scrollTop = element.scrollHeight;
+    })
+    : null;
+  sizeWatch?.observe(element);
+
   function destroyPickers() {
     pickers.forEach(picker => picker.destroy());
     pickers.clear();
@@ -270,6 +283,8 @@ export function createMessageLog(element, {
   function destroy() {
     destroyPickers();
     records.destroy();
+    sizeWatch?.disconnect();
+    element.removeEventListener('scroll', onScroll);
     closeViewer();
     viewer?.remove();
     viewer = null;
