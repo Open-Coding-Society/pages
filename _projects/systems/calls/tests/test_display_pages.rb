@@ -17,7 +17,7 @@ class DisplayPagesTest < Minitest::Test
   PAGES = {
     "display" => { permalink: "/calls/display/", layout: "projects/calls/screen", start: "DisplayPage.start(", module: "display-page.js", title: "display-title" },
     "claim" => { permalink: "/calls/display/claim/", layout: "projects/calls/screen", start: "CallClaim.start(", module: "call-claim.js", title: "claim-title" },
-    "screens" => { permalink: "/calls/screens/", layout: "opencsplus", start: "CallScreens.start(", module: "call-screens.js", title: "screens-title" },
+    "screens" => { permalink: "/calls/screens/", layout: "opencs", start: "CallScreens.start(", module: "call-screens.js", title: "screens-title" },
     "lap" => { permalink: "/calls/lap/", layout: "projects/calls/screen", start: "LapScreen.start(", module: "lap-screen.js", title: "lap-title" },
   }.freeze
   ON = [{ "calls" => { "enabled" => true } }, { "calls" => { "enabled" => true }, "spring" => true }].freeze
@@ -40,6 +40,9 @@ class DisplayPagesTest < Minitest::Test
       }.merge(config)))
       FileUtils.mkdir_p(File.join(dir, "_includes/projects/calls"))
       FileUtils.cp(File.join(PROJECT, "_includes/registry.html"), File.join(dir, "_includes/projects/calls/registry.html"))
+      # The site's sidebar include, which this test doesn't render.
+      FileUtils.mkdir_p(File.join(dir, "_includes/aesthetihawk"))
+      File.write(File.join(dir, "_includes/aesthetihawk/sidebar.html"), "<ul data-sidebar-stub></ul>")
       modules = Dir[File.join(PROJECT, "data/display_modules/*.yml")].to_h { |file| [File.basename(file, ".yml"), SafeYAML.load_file(file)] }
       site.data = { "projects" => { "calls" => { "display" => WORDS, "display_modules" => modules } } }
       payload = site.site_payload
@@ -57,6 +60,19 @@ class DisplayPagesTest < Minitest::Test
     end
     assert_equal "calls", front_matter(source("screens"))["sidebar_project"]
     assert_equal "calls_sidebar", front_matter(source("screens"))["sidebar"]
+  end
+
+  # opencsplus asks Spring who is signed in on every page; a Flask-only site must send nothing, so the
+  # Screens page puts the Calls sidebar beside its card itself.
+  def test_screens_never_uses_the_layout_that_asks_spring_and_shows_the_calls_sidebar
+    matter = front_matter(source("screens"))
+    refute_equal "opencsplus", matter["layout"]
+    assert_nil matter["opencsplus"]
+    (ON + OFF).each do |config|
+      fragment = Nokogiri::HTML.fragment(render("screens", config))
+      assert fragment.at_css(".ocs__split.ocs__split--aside > nav.ocs__card [data-sidebar-stub]"), "#{config.inspect}: the sidebar sits beside the card"
+      assert fragment.at_css(".ocs__split.ocs__split--aside > section.ocs__card h2#screens-title"), config.inspect
+    end
   end
 
   def test_calls_on_with_spring_loads_one_module_script_with_its_words
@@ -98,7 +114,9 @@ class DisplayPagesTest < Minitest::Test
   def test_the_tv_lists_its_layers_and_reads_upcoming_events_only_when_events_is_built
     script = Nokogiri::HTML.fragment(render("display", ON.first)).at_css("script").text
     layers = JSON.parse(script[/display_modules: (\[.*\]),\n/, 1])
-    assert_equal %w[pairing shown signage], layers.map { |entry| entry["id"] }.sort
+    registered = Dir[File.join(PROJECT, "data/display_modules/*.yml")].map { |file| File.basename(file, ".yml") }.sort
+    assert_equal registered, layers.map { |entry| entry["id"] }.sort, "every registered TV module"
+    assert_empty %w[pairing shown signage] - registered, "the room TV's own layers"
     assert_includes script, "upcomingUrl: null"
   end
 

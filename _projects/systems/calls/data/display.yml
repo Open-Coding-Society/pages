@@ -44,6 +44,7 @@ claim:
   too_many: Too many tries. Wait a minute and try again.
   unreachable: Can’t reach OCS. Check your connection and try again.
 screens:
+  menu: Menu
   page_title: Screens you paired
   title: Screens you paired
   intro: The room TVs you paired. Each one stops at the end of the school day unless you renew it.
