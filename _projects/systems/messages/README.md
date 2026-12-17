@@ -59,6 +59,10 @@ same way they reach a direct message.
 | `js/local-prefs.js` | What this browser keeps per account: `LocalPrefs`, `Drafts`, `Starred` and `SavedItems`. |
 | `js/saved-panel.js`, `js/workspace-tools.js` | The Saved items dialog, and `WorkspaceTools`: Save for later, the star, Copy link, the account card and the unread count in the tab's title. |
 | `js/jump-latest.js` | `JumpToLatest`: the button over the foot of the log once you scroll up. |
+| `js/record-markers.js` | `RecordMarkers`, static: reads the records a chat keeps (a call's start and end, agenda items, questions and their answers, minutes, and kinds other systems register) and says each as one line of text. See [Call records, agenda and minutes](#call-records-agenda-and-minutes). |
+| `js/record-notes.js` | `RecordNotes`: draws those records in the log, keeps Join, Ended, Answered and the Minutes link true, and runs a live line's landing. |
+| `js/agenda-notes.js` | `AgendaNotes`, static: writes `/agenda` and `/ask` notes, the minutes Mentor Hour posts and the mark that answers a question. |
+| `js/team-room-link.js` | `TeamRoomLink`: the Team room link in a capstone team's group header, from `/capstone/teams.json`. |
 | `tests/*.test.mjs` | Node tests: the models, the sidebar, the message log, the pane, the embed, the Shared panel and pins, sharing files, GitHub links and cards, the commands and code blocks, the Members dialog, the shared composer's `enterKey` and `destroy()`, `page_wiring.test.mjs` (every id the page script looks up is in `dm.md`), and `module_classes.test.mjs`, which fails if a newer module exports anything but classes. |
 | `tests/fake-dom.mjs` | A small stand-in for the browser DOM that the pane, log, embed and composer tests run on. |
 
@@ -226,6 +230,9 @@ Both work in direct messages and group chats.
   - `/files`, `/media`, `/links` and `/pinned` open that tab of the Shared panel, and
     `/members`, `/search` and `/help` open what the page already has.
   - `/me` and `/shrug` change the message itself.
+  - `/agenda <item>` and `/ask <question>` (groups only) keep a team's notes for its next
+    mentor call. Either one with no words says what to type instead of sending. See
+    [Call records, agenda and minutes](#call-records-agenda-and-minutes).
 - **Code blocks.** A code message starts with a `[[code:<language>|<code>]]` marker after
   any reply and files markers, with `%`, `[`, `]`, `|`, `<`, `>`, `&` and control
   characters escaped as `%XX`, up to 20,000 characters of code. The log draws it with Copy,
@@ -238,6 +245,76 @@ Both work in direct messages and group chats.
   open the conversation above or below, as the lists show them, and Ctrl/Cmd+/ opens the
   command menu. With a half-written message in the box it opens `/help` instead and leaves
   the message alone.
+
+## Call records, agenda and minutes
+
+A chat keeps a record of each call and of what a team wants from its next mentor call. Each
+record is an ordinary message whose body starts with its marker, so Spring stores it as it is,
+and `RecordMarkers` (`js/record-markers.js`) reads it back:
+
+| Marker | Written by | The log shows |
+| --- | --- | --- |
+| `[[call:started\|<room>\|<GROUP, DM or COURSE>\|<key>]]` | Spring (`CallRecords`), as whoever started the call, when its room goes live | A line on the chat's timeline: "Call started" and its time, with Join while the call is live and "Ended" after |
+| `[[call:ended\|<room>\|<type>\|<key>\|<started>\|<ended>\|<people>\|<more>]]` | Spring, when the call ends | "Call ended · 23 min · 2 people: Ada Lovelace and Bo" and its time, with a Minutes link when the call has minutes |
+| `[[agenda]] <words>` | `/agenda` | The message, its words after an "Agenda" pill |
+| `[[ask]] <words>` | `/ask` | The message, its words after a "Question for our mentor" pill, and "Answered" once it is |
+| `[[ask:answered\|<message id>]]` | Mentor Hour, when a question is answered | Nothing of its own: it marks its question answered. With words after it, an "Answer" line, and the question links to it |
+| `[[minutes]]` then one `Label: text` line per section | Mentor Hour, at "End and post minutes" | The message, a "Minutes" pill over the sections as a timeline |
+| `[[<kind>]] <words>` (any other kind) | Another system | Its words after a pill naming the kind, or what that system registered |
+
+A call's people are `name:roles` pairs with both parts URL-encoded, and `<more>` counts the
+people Spring left out of a long list. A course's call is recorded in its class group's chat (the
+group named after the course), never in a course's announcement chat. A record either call
+type may end with `|<purpose>` (`board` reads "Mentor hour started" and "Mentor hour ended"),
+which Spring doesn't write yet.
+
+- **Text only.** Every word a record holds is drawn as text (`textContent`, text nodes), never
+  as HTML: a name, an agenda item, a question, a minutes line or an unknown kind's words. A
+  marker that doesn't read as a record (a field missing or extra, a bad id, a capital letter)
+  leaves the message an ordinary one, sanitized as usual.
+- **Call lines** have no avatar and no buttons, since Spring refuses any edit or delete of a
+  call's record and any message from a person that holds `[[call:`; the composer then says
+  "That message has text only the call can write." Consecutive call lines share one
+  `ocs__tree--timeline`; a message or a new day starts the next. Their figures (the minutes, the
+  people) are `ocs__flap` cells, an `i` each.
+- **Join** shows only where the host asks for it: `/dm` when calls are on, and an embed made with
+  `joinCalls: true` (a team room), never the chat beside a call. The pane asks
+  `GET /api/calls/live` which calls the viewer may join once each time a chat that shows a
+  call's start loads, again after the socket reconnects and when the tab comes back, and never
+  per line or per call frame. A start that arrives on the socket offers Join at once. Only the
+  newest start of a room offers it, and an end for that room turns the start into "Ended"
+  (deleting the end gives it back). Join opens `<baseurl>/calls/?group=<id>`, `?dm=<id>` or
+  `?course=<code>`, with `&purpose=` when the record names one, the way the calls page's
+  `CallModel.contextFromQuery` reads it.
+- **Notes** are messages: their author can reply, edit (the editor holds the words; the marker
+  stays) or delete them, react and pin. Minutes can't be edited, only deleted. A minutes message
+  belongs to the latest call that started before it, and that call's end links to it, whichever
+  of the two comes first.
+- **Landing** (MOTION 5.9). History is still. A call line, or a minutes message's sections, that
+  arrives on the socket while the log is at its foot gets `data-fresh="landing"`; at 120 ms its
+  figures get `data-changed`, and at 600 ms both go, so the grammar's tint settles over 1.2 s.
+  A later entry in a timeline waits 40 ms more for each entry before it (at most eleven). One
+  that arrives while you read further up keeps a bare `data-fresh` tint until half of it has
+  been in view for a second. A search or link that jumps to a call line tints it for two
+  seconds. The grammar does the moving and its reduced-motion fade; the log only sets the hooks
+  and clears its timers when the log is cleared or destroyed.
+- **Quotes and excerpts.** A reply's quote, a saved item, a pin note, a thread's context and a
+  direct message search result read a record as its line ("Agenda · Demo the login page"), and
+  Add to calendar takes a note's words without its marker: chat-reply.js's marker list and
+  `Conversation.plainText` know the record markers.
+- **Other systems' kinds.** `RecordMarkers.register(kind, { label, render })` names a kind's pill
+  (`label`, a string or `record => string`) and draws its words (`render(record)` returns nodes).
+  A render that throws falls back to the words as text, with a warning. Built-in kinds and the
+  chat's own markers can't be registered.
+- **Writing notes.** `AgendaNotes.body('agenda' | 'ask', html)`, `AgendaNotes.minutes(lines)`
+  (`[{ label, text }]`, plain text, escaped into the body) and `AgendaNotes.answered(messageId)`
+  give the body to send with the chat's usual `POST`.
+
+The sidebar's **Calls** entry opens `/calls/` on a site where calls are on (not for a guest), and
+a group a capstone team chats in shows a **Team room** link in its header, from
+`/capstone/teams.json` (`[{ group, title, url }]`, made by the capstone system): `dm.md` passes the
+file's address only when the capstone system is built, the page reads it once, matches the group
+by its exact name and offers only links on the site.
 
 ## Guest mode
 
@@ -314,8 +391,8 @@ The build copies it with the other modules, so a page imports it from
 
 | Call | Options |
 | --- | --- |
-| `mountGroupChat(root, options)` | `groupId` (required), `config`, `richText`, `readOnly = false`, `heading = ''`, `texts = {}`, `formatBody = null` |
-| `mountConversation(root, options)` | `conversationId` (required), `config`, `richText`, `heading = ''`, `texts = {}` |
+| `mountGroupChat(root, options)` | `groupId` (required), `config`, `richText`, `readOnly = false`, `heading = ''`, `texts = {}`, `formatBody = null`, `commands = false`, `joinCalls = false` |
+| `mountConversation(root, options)` | `conversationId` (required), `config`, `richText`, `heading = ''`, `texts = {}`, `commands = false`, `joinCalls = false` |
 
 - `config` is `assets/js/api/config.js`: `javaURI`, `javaWebSocketURI` and `fetchOptions`,
   `baseurl` for the sign-in link, and `springEnabled`. With `springEnabled: false` (a
@@ -329,6 +406,12 @@ The build copies it with the other modules, so a page imports it from
   as sent.
 - `texts` is the host's wording for any key in the table below. Other keys, and values
   that aren't strings, are ignored, so a host can pass a bigger table.
+- `commands: true` opens the slash-command menu with the commands that need nothing of
+  `/dm`: `/agenda`, `/ask`, `/me` and `/shrug`. Without it, a message that starts with `/` is
+  sent as typed.
+- `joinCalls: true` lets a call's start line offer Join while the call is live, linked under
+  `config.baseurl` (see [Call records, agenda and minutes](#call-records-agenda-and-minutes)).
+  A team room turns it on; the chat beside a call itself leaves it off.
 
 Both return a promise of `{ state, destroy() }`. A wrong call rejects with a `TypeError`
 that names the problem, and mounts nothing.
@@ -368,6 +451,13 @@ back the listeners the pane and its composer put on `document` and `window`, and
 | `imagePreview` | {name}, shared by {sender} |
 | `openImage`, `closeImage` | View image from {name} larger; Close image (the image viewer) |
 | `today`, `yesterday` | Today; Yesterday (day dividers; older days use the browser's date format) |
+| `agendaNeedsWords`, `askNeedsWords` | Type what you want on the agenda after /agenda; Type your question after /ask |
+| `refusedCallRecord` | That message has text only the call can write. |
+| `callStarted`, `callEnded`, `mentorHourStarted`, `mentorHourEnded` | Call started; Call ended; Mentor hour started; Mentor hour ended |
+| `callJoin`, `callOver`, `callMinutes` | Join; Ended; Minutes (a call line's link, pill and minutes link) |
+| `durationShort`, `durationMinutes`, `durationHours`, `durationWholeHours` | less than a minute; {minutes} min; {hours} h {minutes} min; {hours} h |
+| `onePerson`, `manyPeople`, `twoNames`, `someNames`, `moreNames` | 1 person; {count} people; {first} and {second}; {names} and {last}; {names} and {count} more |
+| `agendaNote`, `askNote`, `askAnswered`, `answerNote`, `minutesNote`, `seeAnswer` | Agenda; Question for our mentor; Answered; Answer; Minutes; See the answer |
 
 `{name}`, `{sender}`, `{files}` and `{size}` are filled in. `thread.js` also has `idleTitle`,
 `idleHint` and `imageUnreadable`, which only `/dm` shows.
@@ -416,6 +506,8 @@ Spring:
   `POST` and `DELETE /api/groups/{id}/members/{personId}`
 - `/api/groups/chat/{id}/messages` (read, send, edit, delete),
   `GET /api/groups/chat/unread`, `POST /api/groups/chat/{id}/read`
+- `GET /api/calls/live` (the live calls the viewer may join, `[{id, title, contextType, count,
+  oneOnOne}]`), only where a call's start line could offer Join
 - Typing: `POST` and `DELETE` `/api/dm/conversations/{id}/typing` and `/api/groups/chat/{id}/typing`
 - Shared files (spring#280): `POST /api/groups/chat/{id}/files` (`{filename, base64Data}`,
   sent with XMLHttpRequest for its progress; 409 when that path is already shared, and 503
