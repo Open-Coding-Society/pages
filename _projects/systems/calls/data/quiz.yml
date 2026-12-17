@@ -115,3 +115,56 @@ play:
   points_many: "{count} points"
   busy: The quiz is busy. This page tries again on its own.
   signed_out_now: You were signed out. Sign in again to keep playing.
+# /calls/cards/?course=CSA (js/answer-cards.js and js/card-scanner.js): paper answer cards for students
+# without a phone. A teacher gives each student a card number, prints the cards, and reads the room:
+# each student holds their card with the answer's letter at the top.
+cards:
+  page_title: Answer cards
+  intro: Paper cards for answering the room TV’s quiz without a phone. Each student holds up their card with their answer’s letter at the top, and you read the room with your camera or by tapping what you see.
+  loading: Loading answer cards…
+  signed_out: Sign in to see your class’s answer cards.
+  staff_only: Only teachers give out and read answer cards.
+  pick_class: Which class?
+  no_classes: You aren’t in a class yet. Add your class on your profile.
+  holders: Who has which card
+  holders_help: Each student gets one number from 1 to 99. A card with no student doesn’t count.
+  no_students: No students in {course} yet.
+  card_for: Card for {name}
+  in_order: Number them in order
+  save: Save cards
+  saving: Saving…
+  saved: Saved
+  duplicate: Another student has card {card}.
+  out_of_range: A card number is from 1 to 99.
+  print_title: Print
+  print_help: Two cards across on each page. Cut along the dashed lines.
+  how_many: Cards to print
+  open_print: Open the cards to print
+  print_page_title: "Answer cards · {course}"
+  print_intro: Print, then cut along the dashed lines. Hold a card with your answer’s letter at the top.
+  print_no_class: Open this page from Answer cards, which says which class the cards are for.
+  print: Print
+  card_label: Answer card {card}
+  qr: Code for answer card {card}
+  read_title: Read the cards
+  no_call: Start a question in {course}’s call, then read the cards here.
+  no_question: Start a question in the class call, then read the cards here.
+  question: Question {n} of {count}
+  scan: Scan with the camera
+  stop_scan: Stop the camera
+  camera_label: The camera, reading the room’s cards
+  camera_failed: The camera didn’t start. Tap what you see instead.
+  scan_help: Point the camera at the room. Each card it reads shows below, and you can fix a letter by tapping another.
+  card_row: Card {card}
+  card_holder: "{name}"
+  no_cards: Give out cards first, then read them here.
+  answers_label: "Card {card}’s answer"
+  send_one: Send 1 answer
+  send_many: Send {count} answers
+  sending: Sending…
+  nothing_to_send: Tap a letter for each card you can see.
+  counted: "{count} counted."
+  unassigned: "No student has card {cards}."
+  already: "Already answered: card {cards}."
+  closed: That question is over. Read the cards while a question is open.
+  check: Check again
