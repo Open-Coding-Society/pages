@@ -85,6 +85,16 @@ module EventsTestSupport
      *registry["texts"].values.flat_map(&:values), registry.dig("viewer", "label")]
   end
 
+  # The Jekyll warnings a build logs, as ["<topic>", "<message>"] pairs.
+  def warnings_from
+    logged = []
+    Jekyll.logger.define_singleton_method(:warn) { |topic, message = nil| logged << [topic, message.to_s] }
+    yield
+    logged
+  ensure
+    Jekyll.logger.singleton_class.send(:remove_method, :warn)
+  end
+
   def assert_build_fails(site, *parts)
     error = assert_raises(Jekyll::Errors::FatalException) { generate(site) }
     parts.each { |part| assert_includes error.message, part }
@@ -550,6 +560,79 @@ end
 
 # Registration: built in `make dev` too (event posts need the layout and the generator there), with
 # every published copy ignored by git, so only the sources here are edited.
+# An event's call room and booths (room: and booths: front matter). A room that isn't one warns and is
+# left out, so a teacher's build (make refresh) never stops on it; a booth that isn't one is left out.
+class EventsRoomTest < Minitest::Test
+  include EventsTestSupport
+
+  def entry_for(changes)
+    workshop = event(changes)
+    logged = warnings_from { generate(site([workshop])) }
+    [workshop.data["event_entry"], logged]
+  end
+
+  def test_a_group_room_is_kept_by_its_id_with_its_label_and_the_default_open_minutes
+    entry, logged = entry_for("room" => { "group_id" => 12, "group" => "OCS Comm and Cap" })
+    assert_equal({ "group_id" => 12, "group" => "OCS Comm and Cap", "open_minutes" => 10 }, entry["room"])
+    assert_empty logged
+  end
+
+  def test_a_class_room_is_its_course_in_capitals_and_open_minutes_can_be_set
+    entry, logged = entry_for("room" => { "course" => "csa", "open_minutes" => 15 })
+    assert_equal({ "course" => "CSA", "open_minutes" => 15 }, entry["room"])
+    assert_empty logged
+    assert_equal 0, entry_for("room" => { "course" => "CSP", "open_minutes" => 0 }).first.dig("room", "open_minutes")
+  end
+
+  def test_an_event_without_a_room_has_none_and_logs_nothing
+    entry, logged = entry_for({})
+    assert_nil entry["room"]
+    assert_empty logged
+  end
+
+  def test_an_invalid_room_warns_naming_the_file_and_the_page_builds_without_it
+    source = "_posts/events/2027-03-15-community-technology-workshop.md"
+    {
+      "a bad id" => [{ "group_id" => 0 }, "group_id"], "a negative id" => [{ "group_id" => -4 }, "group_id"],
+      "an id written as text" => [{ "group_id" => "12" }, "group_id"], "a fraction" => [{ "group_id" => 1.5 }, "group_id"],
+      "an unknown class" => [{ "course" => "CSZ" }, "course"], "a missing value" => [{ "group" => "OCS Comm and Cap" }, "group_id or course"],
+      "both kinds" => [{ "group_id" => 12, "course" => "CSA" }, "not both"], "not a map" => ["OCS Comm and Cap", "room must be"],
+      "bad open minutes" => [{ "group_id" => 12, "open_minutes" => "ten" }, "open_minutes"],
+      "too many open minutes" => [{ "group_id" => 12, "open_minutes" => 600 }, "open_minutes"]
+    }.each do |name, (room, field)|
+      entry, logged = entry_for("room" => room)
+      assert_nil entry["room"], "#{name}: no room"
+      assert_equal 1, logged.size, "#{name}: one warning"
+      assert_includes logged.first.last, source, "#{name}: the warning names the file"
+      assert_includes logged.first.last, field, "#{name}: the warning names the field"
+    end
+  end
+
+  def test_booths_keep_their_place_in_the_list_and_a_bad_one_is_left_out_with_a_warning
+    entry, logged = entry_for("booths" => [
+      { "team" => "OCS Comm and Cap", "project" => "Calls", "table" => "A", "group_id" => 12 },
+      { "project" => "No team" },
+      { "team" => "Jarvis3000", "table" => 7 },
+      { "team" => "Bad id", "group_id" => "x" }
+    ])
+    assert_equal [
+      { "n" => 1, "team" => "OCS Comm and Cap", "project" => "Calls", "table" => "A", "group_id" => 12 },
+      { "n" => 3, "team" => "Jarvis3000", "project" => nil, "table" => "7", "group_id" => nil }
+    ], entry["booths"]
+    assert_equal ["OCS Comm and Cap", "Jarvis3000"], entry["teams"]
+    assert_equal 2, logged.size
+    assert_includes logged[0].last, "booth 2"
+    assert_includes logged[1].last, "booth 4"
+  end
+
+  def test_booths_that_are_not_a_list_warn_and_give_none
+    entry, logged = entry_for("booths" => "OCS Comm and Cap")
+    assert_equal [], entry["booths"]
+    assert_equal [], entry["teams"]
+    assert_equal 1, logged.size
+  end
+end
+
 class EventsRegistrationTest < Minitest::Test
   include EventsTestSupport
 

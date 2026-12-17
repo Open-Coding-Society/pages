@@ -44,6 +44,11 @@ module Events
   FORMATS = %w[date card_date time between separator].freeze
   # The catalog page's address (index.md's permalink).
   CATALOG = "/events/".freeze
+  # Spring's class groups (courses.class-groups): a class's event room is the course's call.
+  CLASS_GROUPS = %w[CSSE CSP CSA CSH].freeze
+  # How long before the start an event's room opens, by default and at most (room.open_minutes).
+  OPEN_MINUTES = 10
+  MAX_OPEN_MINUTES = 120
   # The shared page viewer (_includes/page-viewer.html); its label and item come from the registry.
   VIEWER = {
     "home" => CATALOG, "activation_param" => "events_view", "script" => "/assets/js/projects/events/viewer.js"
@@ -56,6 +61,15 @@ module Events
   # @raise [Jekyll::Errors::FatalException] always
   def self.fail!(source, message)
     raise Jekyll::Errors::FatalException, "#{source}: #{message}"
+  end
+
+  # Logs "<source>: <message>" as a Jekyll warning, for a part of an event the page can build without
+  # (its room, a booth): a teacher's build keeps going, and the warning says what to fix.
+  #
+  # @return [nil] so a check can warn and give nothing in one line
+  def self.warn(source, message)
+    Jekyll.logger.warn("Events:", "#{source}: #{message}")
+    nil
   end
 
   # @return [Boolean] whether value is text that isn't blank
@@ -204,6 +218,7 @@ module Events
       fail!(source, "event_type must be one of #{registry['event_types'].keys.join(', ')}")
     end
     event_categories = categories(source, data["categories"])
+    event_booths = booths(source, data["booths"])
     stage = status == "registration" ? "published" : status # Registration Open waits for the Event Service.
     pill = registry["lifecycle"].find { |each| each["key"] == stage }
     {
@@ -218,8 +233,65 @@ module Events
       "location" => place_details, "place" => place(place_details),
       "organizer" => host, "presenters" => people, "schedule" => schedule(source, data["schedule"], formats),
       "presentation" => presentation, "features" => features(source, data["features"], registry, settings),
-      "sections" => sections(document, registry, page_words, people, presentation), "words" => page_words
+      "sections" => sections(document, registry, page_words, people, presentation), "words" => page_words,
+      "room" => room(source, data["room"]), "booths" => event_booths, "teams" => event_booths.map { |booth| booth["team"] }.uniq
     }.merge(image(source, data))
+  end
+
+  # The event's call room: {group_id, group, open_minutes} for a Messages group (matched by its id;
+  # group is only a label) or {course, open_minutes} for a class. A value that isn't one warns and
+  # gives no room, so the page builds without it.
+  #
+  # @return [Hash, nil]
+  def self.room(source, value)
+    return nil if value.nil?
+    return warn(source, "room must be {group_id: <group id>} or {course: <class>}; the page has no room") unless value.is_a?(Hash)
+
+    id = value["group_id"]
+    course = value["course"]
+    return warn(source, "room needs a group_id or a course, not both; the page has no room") if !id.nil? && !course.nil?
+
+    place = if !id.nil?
+              return warn(source, "room group_id must be a whole number above 0, like 12; the page has no room") unless id.is_a?(Integer) && id.positive?
+
+              label = value["group"]
+              { "group_id" => id }.merge(text?(label) ? { "group" => label.strip } : {})
+            elsif !course.nil?
+              name = course.to_s.strip.upcase
+              return warn(source, "room course must be one of #{CLASS_GROUPS.join(', ')}; the page has no room") unless CLASS_GROUPS.include?(name)
+
+              { "course" => name }
+            else
+              return warn(source, "room needs a group_id or course; the page has no room")
+            end
+    minutes = value.fetch("open_minutes", OPEN_MINUTES)
+    unless minutes.is_a?(Integer) && minutes.between?(0, MAX_OPEN_MINUTES)
+      return warn(source, "room open_minutes must be a whole number from 0 to #{MAX_OPEN_MINUTES}; the page has no room")
+    end
+
+    place.merge("open_minutes" => minutes)
+  end
+
+  # The event's booths, each {n, team, project, table, group_id}. n is the booth's place in the list,
+  # kept when another booth is left out, so a printed QR card's #booth=<n> stays right. A booth with no
+  # team, or with a group_id that isn't a whole number above 0, warns and is left out.
+  #
+  # @return [Array<Hash>]
+  def self.booths(source, value)
+    return [] if value.nil?
+    return warn(source, "booths must be a list of {team, project, table}; the page has no booths") || [] unless value.is_a?(Array)
+
+    value.each_with_index.filter_map do |booth, index|
+      label = "booth #{index + 1}"
+      next warn(source, "#{label} needs a team (its Messages group name); it is left out") unless booth.is_a?(Hash) && text?(booth["team"])
+
+      id = booth["group_id"]
+      next warn(source, "#{label} group_id must be a whole number above 0; it is left out") unless id.nil? || (id.is_a?(Integer) && id.positive?)
+
+      table = booth["table"]
+      { "n" => index + 1, "team" => booth["team"].strip, "project" => text?(booth["project"]) ? booth["project"].strip : nil,
+        "table" => table.is_a?(String) || table.is_a?(Integer) ? table.to_s.strip : nil, "group_id" => id }
+    end
   end
 
   # Checks the fields every event needs: title, date, one of Mort's statuses and an /events/
