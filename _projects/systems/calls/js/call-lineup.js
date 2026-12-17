@@ -816,7 +816,7 @@ export class CallLineup {
     if (this.destroyed || !Array.isArray(teams)) return;
     this.teams = teams
       .filter((team) => typeof team?.title === 'string' && team.title.trim())
-      .map((team) => ({ title: team.title.trim().slice(0, 60), topic: StageModel.topic(team.url) }));
+      .map((team) => ({ title: team.title.trim().slice(0, 60), topic: StageModel.pageTopic(team.url) }));
     this.parts?.add.teams.replaceChildren(...this.teams.map((team) => CallDom.el('option', '', { attrs: { value: team.title } })));
   }
 
