@@ -170,6 +170,19 @@ teacher is in, even alone. It is all registered modules (`call_panels/briefing`,
 `display_modules/teacher-badge` and four reasons), so the call page itself doesn't change. See
 [Mentor hour](docs/mentor-hour.md) and Spring's `docs/calls-mentor-hour.md`.
 
+## Mentor hours
+
+A mentor's hours count the minutes they were in a call while a teacher was connected too: Spring writes a pending
+row when the call ends (at least `mentor-hours.min-minutes`), and a teacher approves it, with the minutes and a
+note, or rejects it with a note. `/calls/mentor-hours/` (`js/mentor-hours.js`, words in `data/mentor_tools.yml`)
+shows a mentor their own ledger (totals, each row's status, a link to the call's chat) and a printable log
+(`?log=<uid>`, `ocs__print`); teachers get the queue, filtered by status, as a Calls home tool, where each row
+names the mentor (a link to their log) and links its room to the call's chat, so a teacher can check the call
+before deciding. The page is full width (`full_width: true`, as Calls home is), so the queue has room for its four columns. Two Calls home
+cards: `mentor-hours.yml` (moderators, in the Calls sidebar) and `mentor-hours-mine.yml` (mentors). The help line,
+the mentor lounge and the TV help line are Help Desk's (`_projects/systems/help-desk/README.md`). See Spring's
+`docs/mentor-hours.md`.
+
 ## Registries
 
 Every system adds to calls by dropping files in its own `data/<kind>/`; nothing in this system

@@ -228,6 +228,12 @@ Anyone the chat's rules turn away gets no room, and the room asks Spring nothing
   (MOTION 5.8; with reduced motion the fresh entries are only tinted). The last visit is kept in
   `localStorage` under `ocs-seen:group:<id>`, written once the timeline has been in view for two
   seconds and when the person presses Got it.
+- **Advice** (`advice.yml`, `js/team-advice.js` with `js/advice-api.js`; a tab, `order: 70`, the team only): what
+  the team's mentor advised, each with the commits that answer it ("Split the login form → 3 commits"). A mentor
+  turns on advice receipts and logs advice; the team's students save its public repo, press Check commits (a
+  commit whose message says "advice #12" links itself) or link a github.com commit by hand. GitHub's hourly limit
+  is shared by the whole server, so a refresh can say "Try again in 15 min" and keep what's linked. Spring's
+  `docs/advice-receipts.md`.
 - The records are the chat's own (`GET /api/groups/chat/{id}/messages`), read once for Last call
   and the timeline, and read again when the chat draws a record the room hasn't read.
 - A link to `#team-room` (Messages' Team room link, a team call's ended page) lands on the room once
@@ -276,6 +282,14 @@ calls). Draw with the `ocs__` grammar and
 `textContent`, never HTML from a string. A section with nothing to show calls `hide(true)` rather
 than leaving an empty band.
 
+## Match night
+
+`/capstone/match/?event=<slug>` (`pages/match.md`, `js/match-night.js`, `js/match-ranking.js`, `js/match-api.js`,
+words in `data/match_night.yml`): mentors rank the teams they'd mentor and each team's students rank mentors, with
+Add, Move up, Move down and Remove buttons, the arrow keys on a row's buttons, or drag with a mouse; every move is
+said in the status line ("Team Nova moved to 2nd"), and only a pointer move slides (`Motion.flip`). Teachers see Spring's stable match (at most `matching.mentor-capacity`
+teams a mentor) and confirm it, which approves each mentor the way a teacher approves a request. Opened from an
+event page that sets `match_night: true`. Spring's `docs/match-night.md`.
 ## Validation
 
 ```sh

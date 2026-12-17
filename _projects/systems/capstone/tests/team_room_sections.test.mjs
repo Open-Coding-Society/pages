@@ -133,9 +133,9 @@ test("the room's own sections are valid and lay out as the spec says", () => {
   const sections = TeamRoomSections.from(ownFiles(), { warn });
   assert.deepEqual(warnings, []);
   // The chat closes the room on a laptop; on a phone it is the first tab.
-  assert.deepEqual(sections.entries.map(entry => entry.id), ['now', 'up-next', 'last-call', 'timeline', 'mentors', 'chat']);
+  assert.deepEqual(sections.entries.map(entry => entry.id), ['now', 'up-next', 'last-call', 'timeline', 'mentors', 'advice', 'chat']);
   assert.deepEqual(sections.layout({ phone: true }).bands.map(entry => entry.id), ['now', 'up-next', 'last-call']);
-  assert.deepEqual(sections.layout({ phone: true }).tabs.map(entry => entry.id), ['chat', 'timeline', 'mentors']);
+  assert.deepEqual(sections.layout({ phone: true }).tabs.map(entry => entry.id), ['chat', 'timeline', 'mentors', 'advice']);
   sections.entries.forEach(entry => {
     const source = readFileSync(new URL(`../js/${entry.module.split('/').pop()}`, import.meta.url), 'utf8');
     assert.match(source, new RegExp(`export class ${entry.class}\\b`), `${entry.module} exports ${entry.class}`);
