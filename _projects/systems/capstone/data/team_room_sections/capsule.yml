@@ -1,0 +1,32 @@
+# Capsule: what a returning visitor missed, as counts after the timeline's "5 new since Tuesday" (the
+# timeline's header line, so placement timeline-header). Built from the records the room already read
+# and the team's light for today (GET /api/andon?group=, only where calls are on); no AI. Each count
+# links to its first record in Messages. Hidden on a first visit and when nothing is new; the
+# timeline's Got it clears it with the one key, ocs-seen:group:<id>.
+id: capsule
+order: 45
+placement: timeline-header
+look: plain
+module: assets/js/projects/capstone/team-capsule.js
+class: TeamCapsule
+audience: everyone
+text:
+  lead: ": "
+  calls_one: "1 call ({length})"
+  calls_many: "{count} calls ({length})"
+  minutes_mentor: "minutes from the mentor hour"
+  minutes_mentors: "minutes from {count} mentor hours"
+  minutes_one: "minutes from a call"
+  minutes_many: "minutes from {count} calls"
+  agenda_one: "1 agenda item"
+  agenda_many: "{count} agenda items"
+  asks_one: "1 new question"
+  asks_many: "{count} new questions"
+  answers_one: "1 question answered"
+  answers_many: "{count} questions answered"
+  reflections_one: "1 reflection"
+  reflections_many: "{count} reflections"
+  handoff: "a new handoff"
+  light_go: "the light went green"
+  light_soon: "the light went yellow"
+  light_stop: "the light went red"
