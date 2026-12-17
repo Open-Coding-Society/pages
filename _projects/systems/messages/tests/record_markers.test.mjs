@@ -94,6 +94,18 @@ test('a note splits into its marker and its words, for an edit that changes only
   assert.equal(RecordMarkers.splitNote('[[pin:4]]'), null);
 });
 
+test('a search excerpt holding a record reads as its line, even when the search cut through it', () => {
+  assert.equal(RecordMarkers.excerpt(STARTED), 'Call started');
+  assert.match(RecordMarkers.excerpt(ENDED), /^Call ended · 23 min · 2 people: Ada Lovelace and Bo$/);
+  assert.equal(RecordMarkers.excerpt('[[call:ended|9|DM|34|2026-12-09T18:00:00Z|2026-12-...'), 'Call ended');
+  assert.equal(RecordMarkers.excerpt('...call:started|9|DM|34]]'), 'Call started');
+  assert.equal(RecordMarkers.excerpt('...00Z|Ada%20Lovelace:ROLE_TEACHER,Bo:|0]]'), 'Call ended');
+  assert.equal(RecordMarkers.excerpt('...|DM|34]]'), 'Call started');
+  assert.equal(RecordMarkers.excerpt('[[agenda]] Demo'), 'Agenda · Demo');
+  assert.equal(RecordMarkers.excerpt('...see you Friday...'), null, 'no record, so the page strips other markers');
+  assert.equal(RecordMarkers.excerpt(''), null);
+});
+
 test('a team\'s notes are their marker and their words', () => {
   assert.deepEqual(RecordMarkers.parse('[[agenda]] Demo the login page'), { kind: 'agenda', args: [], body: 'Demo the login page' });
   assert.deepEqual(RecordMarkers.parse('[[ask]] <p>How do we test the socket?</p>'), { kind: 'ask', args: [], body: '<p>How do we test the socket?</p>' });

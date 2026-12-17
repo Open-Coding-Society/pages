@@ -28,6 +28,13 @@ test('currentPins replays pins and unpins, newest first, and drops deleted messa
   assert.equal(pins[0].pinnedBy, 'Alan');
 });
 
+test('plainText reads a record as the line it shows, and leaves out a thread\'s marker', () => {
+  assert.equal(Conversation.plainText('[[agenda]] Demo the <b>login</b> page'), 'Agenda · Demo the login page');
+  assert.equal(Conversation.plainText('[[call:started|5|GROUP|12]]'), 'Call started');
+  assert.equal(Conversation.plainText('[[ask]] Why does &lt;img src=x&gt; load?'), 'Question for our mentor · Why does <img src=x> load?');
+  assert.equal(Conversation.plainText('[[thread:401]] me too'), 'me too');
+});
+
 test('plainText reads a body the way a list shows it: no tags, markers or entities', () => {
   assert.equal(Conversation.plainText('[[reply:1|A|x]] [[files:f~a.txt~1]] <b>Fish</b> &amp; chips<br>tonight'), 'Fish & chips tonight');
 });

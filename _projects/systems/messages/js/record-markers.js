@@ -281,6 +281,23 @@ export class RecordMarkers {
     return { marker: match[0].trim(), html: String(html).slice(match[0].length).trim() };
   }
 
+  /**
+   * A search excerpt (Spring's cut of a message's text, with "..." where it cut) that holds a
+   * record: the record's line, or, when the cut went through a call's record, its label. null
+   * when the excerpt holds no record, so the caller strips any other marker.
+   */
+  static excerpt(text, texts = {}) {
+    const raw = String(text ?? '');
+    const whole = RecordMarkers.plainText(raw.replace(/^\.\.\./, '').replace(/\.\.\.$/, ''), texts);
+    if (whole !== null) return whole;
+    const shown = /call:(started|ended)\|/.exec(raw);
+    if (shown) return RecordMarkers.callLabel({ kind: `call:${shown[1]}` }, texts);
+    // Only a record's tail survived the cut: its fields, then "]]". A start ends with its place.
+    if (!/^\.\.\.[^[\]]*\|[^[\]]*\]\]\s*$/.test(raw)) return null;
+    const started = /\|(?:GROUP|DM|COURSE)\|[^|[\]]*\]\]\s*$/.test(raw);
+    return RecordMarkers.callLabel({ kind: started ? 'call:started' : 'call:ended' }, texts);
+  }
+
   /** The plain-text line for a body that is a record, or null when it isn't one. */
   static plainText(body, texts = {}) {
     const record = RecordMarkers.parse(body);

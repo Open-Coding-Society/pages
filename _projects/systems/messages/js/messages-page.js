@@ -24,11 +24,12 @@ import {
 } from './messages-model.js';
 import { initNewChat } from './new-chat.js';
 import { initNotifyButton } from './notify-button.js';
+import { RecordMarkers } from './record-markers.js';
 import { initScheduleDialog } from './schedule-dialog.js';
 import { Shortcuts } from './shortcuts.js';
 import { conversationHref, createSidebar } from './sidebar.js';
-import { createThread } from './thread.js';
 import { TeamRoomLink } from './team-room-link.js';
+import { createThread } from './thread.js';
 import { ThreadPanel } from './thread-panel.js';
 import { WorkspaceTools } from './workspace-tools.js';
 
@@ -561,7 +562,9 @@ export async function startMessagesPage({ config, richText, push, calls = null, 
     me,
     // The box only searches the open chat, so a match is always in the thread on screen.
     onPick: hit => thread.showMessage(String(hit.id)),
-    cleanExcerpt: typeof richText.stripChatMarkers === 'function' ? richText.stripChatMarkers : undefined,
+    // A record reads as its line (record-markers.js); any other marker comes out (chat-reply.js).
+    cleanExcerpt: text => RecordMarkers.excerpt(text)
+      ?? (typeof richText.stripChatMarkers === 'function' ? richText.stripChatMarkers(text) : text),
     elements: {
       form: byId('messagesSearchForm'), input: byId('messagesSearch'), panel: byId('messagesSearchPanel'),
       status: byId('messagesSearchStatus'), results: byId('messagesSearchResults'),
