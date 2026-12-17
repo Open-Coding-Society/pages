@@ -360,9 +360,10 @@ active_tab: calendar
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <script type="module">
     import { javaURI, fetchOptions } from '{{site.baseurl}}/assets/js/api/config.js';
-    import { normalizeDocUrl, splitLinkedDoc, joinLinkedDoc, readDocLaunchParams } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarDocLinks.js';
+    import { normalizeDocUrl, splitLinkedDoc, joinLinkedDoc, readDocLaunchParams, pickLaunchGroup } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarDocLinks.js';
     import { CalendarSafeHtml } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarSafeHtml.js';
     import { CalendarAlerts } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarAlerts.js';
+    import { CalendarGroups } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarGroups.js';
 
     // ─── Auth helpers ───────────────────────────────────────────────
     let javaAuthenticated = true;
@@ -409,6 +410,7 @@ active_tab: calendar
     // ─── State ──────────────────────────────────────────────────────
     let allEvents = [];          // Every event from the backend + holidays
     let userGroups = [];         // Groups the current user belongs to
+    let everyGroup = [];         // The groups GET /api/groups returned (the Group box lists them after the user's own), for the course of a group the user isn't in
     let currentPersonId = null;
     // Filter mode: 'my-groups' (default) or 'all'
     let filterMode = 'my-groups';
@@ -595,6 +597,8 @@ active_tab: calendar
         userGroups.forEach(group => {
             const opt = document.createElement('option');
             opt.value = group.name;
+            // A call's Add to calendar picks a group by its id, and Save finds its course by it.
+            if (group.id != null) opt.dataset.groupId = String(group.id);
             // Display: "Group 2 — CSA Period 3" or "Hunger Games — CSP"
             let label = group.name;
             const parts = [];
@@ -1021,12 +1025,16 @@ active_tab: calendar
             return normalizeDocUrl(pickedUrl, window.location.origin) || null;
         }
         // An event may belong to a group the user isn't in; keep it selectable so saving doesn't clear it.
-        function selectEventGroup(groupName) {
+        // When two groups share its name, pick the one with the event's saved course, so saving an edit
+        // keeps that course (select.value would pick the first).
+        function selectEventGroup(groupName, period) {
             const select = document.getElementById('editGroupName');
             if (groupName && !Array.from(select.options).some(option => option.value === groupName)) {
                 select.add(new Option(groupName, groupName));
             }
-            select.value = groupName || '';
+            const picked = CalendarGroups.optionForEvent(Array.from(select.options, option => ({ value: option.value, groupId: option.dataset.groupId || '' })), { groupName: groupName || '', period }, userGroups, everyGroup);
+            if (picked >= 0) select.selectedIndex = picked;
+            else select.value = groupName || '';
         }
 
         // ── fetch events + breaks ───────────────────────────────────
@@ -1789,7 +1797,7 @@ active_tab: calendar
                     document.getElementById('editDate').value = formatDate(currentEvent.start);
                     document.getElementById("editPriority").value = currentEvent.extendedProps.priority || "P2";
                     document.getElementById("editEventType").value = currentEvent.extendedProps.type || "event";
-                    selectEventGroup(currentEvent.extendedProps.groupName);
+                    selectEventGroup(currentEvent.extendedProps.groupName, currentEvent.extendedProps.period);
                     document.getElementById("eventModal")?.classList.add('open');
                     document.getElementById("eventModal").dataset.isIssue = isIssue ? "true" : "false";
                     const isSchoolHoliday = currentEvent.extendedProps && currentEvent.extendedProps.isSchoolHoliday === true;
@@ -1886,7 +1894,7 @@ active_tab: calendar
 
         // ── Add New Event modal ─────────────────────────────────────
         // Used by a date click and by "Add to Calendar" on a doc page (pickDate lets the user choose the day).
-        function openAddEventModal(date, { title = '', docUrl = '', pickDate = false } = {}) {
+        function openAddEventModal(date, { title = '', docUrl = '', pickDate = false, group = null } = {}) {
             isAddingNewEvent = true;
             currentEvent = null;
             const modal = document.getElementById("eventModal");
@@ -1903,6 +1911,11 @@ active_tab: calendar
             document.getElementById("editEventType").value = "event";
             document.getElementById("editGroupName").disabled = false;
             selectEventGroup('');
+            // A call's Add to calendar names its class, by the group's id or a class group's name: picked
+            // when the box lists it, as a link can't add one.
+            const groupSelect = document.getElementById("editGroupName");
+            const launchOption = pickLaunchGroup(group, Array.from(groupSelect.options, option => ({ value: option.value, groupId: option.dataset.groupId || '' })));
+            if (launchOption >= 0) groupSelect.selectedIndex = launchOption;
             showLinkedDoc(docUrl);
             setDocFieldEditable(true);
             showAlert(null);
@@ -1919,20 +1932,23 @@ active_tab: calendar
             document.getElementById("makeBreakButton").style.display = pickDate ? "none" : "inline-block";
         }
 
-        // A doc page links here with ?doc=<url>&title=<title> to start an event for that doc.
+        // A doc page links here with ?doc=<url>&title=<title> to start an event for that doc; a call
+        // adds its class, &groupId=<a group's id> or &group=<a course's class group>.
         function openAddEventFromDocLink() {
             const launch = readDocLaunchParams(window.location.search, window.location.origin);
             if (!launch) return;
             const nextUrl = new URL(window.location.href);
             nextUrl.searchParams.delete('doc');
             nextUrl.searchParams.delete('title');
+            nextUrl.searchParams.delete('group');
+            nextUrl.searchParams.delete('groupId');
             window.history.replaceState({}, '', nextUrl.toString());
             if (!javaAuthenticated || ((!window.user || !window.user.uid) && !currentPersonId)) {
                 alert('You must be logged in to create events. Please log in and try again.');
                 return;
             }
             switchDashboardTab('calendar');
-            openAddEventModal(new Date(), { title: launch.title, docUrl: launch.docUrl, pickDate: true });
+            openAddEventModal(new Date(), { title: launch.title, docUrl: launch.docUrl, pickDate: true, group: { groupName: launch.groupName, groupId: launch.groupId } });
         }
 
         // Priority is embedded in the title so it persists even if the backend
@@ -1940,10 +1956,11 @@ active_tab: calendar
         function withPriorityPrefix(title, priority) {
             return priority && !/^\[P[0-3]\]/.test(title) ? `[${priority}] ${title}` : title;
         }
-        // The backend validates period, so derive the course from the chosen group.
-        function getGroupCourse(groupName) {
-            const matchedGroup = userGroups.find(g => g.name === groupName);
-            return matchedGroup && matchedGroup.course ? matchedGroup.course.toUpperCase() : '';
+        // The backend validates period, so derive the course from the chosen group, by its id (by its name
+        // for an option without one): in the user's own groups and then in the groups the Group box lists,
+        // so a group the user isn't in (a call's class, say) keeps its course.
+        function getGroupCourse(form) {
+            return CalendarGroups.course({ id: form.groupId, name: form.groupName }, userGroups, everyGroup);
         }
 
         // ── Save ────────────────────────────────────────────────────
@@ -1971,7 +1988,8 @@ active_tab: calendar
                 date: document.getElementById("editDate").value,
                 priority: document.getElementById("editPriority").value,
                 type: document.getElementById("editEventType").value,
-                groupName: document.getElementById("editGroupName").value
+                groupName: document.getElementById("editGroupName").value,
+                groupId: document.getElementById("editGroupName").selectedOptions[0]?.dataset.groupId || ''
             };
             if (!form.title || !form.description.trim() || (requireDate && !form.date)) {
                 alert(requireDate ? "Title, Description, and Date cannot be empty!" : "Title and Description cannot be empty!");
@@ -1990,7 +2008,7 @@ active_tab: calendar
                 date: form.date,
                 priority: form.priority,
                 groupName: form.groupName,
-                period: getGroupCourse(form.groupName),
+                period: getGroupCourse(form),
                 type: form.type,
                 individual: form.type === 'appointment' ? currentUserName : ''
             };
@@ -2037,7 +2055,7 @@ active_tab: calendar
                 newTitle: withPriorityPrefix(form.title, form.priority), description: form.description, date: form.date,
                 priority: form.priority, type: form.type,
                 groupName: form.groupName,
-                period: getGroupCourse(form.groupName) || currentEvent.extendedProps?.period || PERSONAL_EVENT_PERIOD,
+                period: getGroupCourse(form) || currentEvent.extendedProps?.period || PERSONAL_EVENT_PERIOD,
                 individual: currentEvent.extendedProps?.individual || ''
             };
             const id = currentEvent.id;
@@ -2738,6 +2756,7 @@ active_tab: calendar
                 if (!r.ok) throw new Error('Failed to load groups');
                 const groups = await r.json();
                 if (!Array.isArray(groups) || groups.length === 0) return;
+                everyGroup = groups;
 
                 // Populate issue-assigned-groups select (clear existing options except placeholder)
                 if (issueGroupSelect) {
@@ -2751,6 +2770,11 @@ active_tab: calendar
                 if (issuesFilter) {
                     while (issuesFilter.options.length > 1) issuesFilter.remove(1);
                 }
+
+                // The event modal's Group box already lists the user's own groups. Add the others, told
+                // apart by id, so two groups with one name each get an option.
+                const editGroupSelect = document.getElementById('editGroupName');
+                const unlisted = new Set(editGroupSelect ? CalendarGroups.unlisted(groups, Array.from(editGroupSelect.options, option => ({ value: option.value, groupId: option.dataset.groupId || '' }))) : []);
 
                 // Build a lookup for group labels by id for display elsewhere
                 window.allGroupsById = {};
@@ -2778,12 +2802,11 @@ active_tab: calendar
                         issuesFilter.appendChild(opt);
                     }
                     // Also populate the event modal's group select so events can be assigned.
-                    // Events store the group *name*, so use it as the value and skip groups already listed.
-                    const editGroupSelect = document.getElementById('editGroupName');
-                    const groupName = String(group.name || '');
-                    if (editGroupSelect && groupName && !Array.from(editGroupSelect.options).some(o => o.value === groupName)) {
+                    // Events store the group *name*, so it's the option's value.
+                    if (unlisted.has(group)) {
                         const opt2 = document.createElement('option');
-                        opt2.value = groupName;
+                        opt2.value = String(group.name);
+                        if (group.id != null) opt2.dataset.groupId = String(group.id);
                         opt2.textContent = label;
                         editGroupSelect.appendChild(opt2);
                     }

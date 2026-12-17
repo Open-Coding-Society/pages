@@ -85,11 +85,17 @@ For detailed module documentation, see [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Create, edit, and delete calendar events
 - Priority levels (P0-P3) with visual indicators
 - Group assignment and filtering
+  - The event modal's Group box lists the user's own groups, then the other groups `GET /api/groups` returns, told apart by id (`CalendarGroups.unlisted`), so two groups with one name each get an option; reopening an event picks the one whose group has the event's saved course (`CalendarGroups.optionForEvent`), so saving an edit keeps that course
+  - An event saves its group's course as `period`, found by the group's id (by its exact name for a Group box option without one): from the user's own groups, then from the groups `GET /api/groups` returns ([CalendarGroups.js](js/CalendarGroups.js)), so a group the user isn't in, such as the class a call picks, keeps its course
+  - Coming up on a course home filters only by course: an event shows on its course's home, and a new event for a group with no course (such as "Demo Team — Period 1") shows on every course home (an edit saves it as `Personal`, which no course home shows)
+  - Test: `node --test tests/calendar_groups.test.mjs` (it also reads the page's `index.md` to check its group wiring: each option's group id, Save's group id, the launch and reopen picks and `everyGroup`)
 - Break day management
 - Recurring event support
 - Linked docs: an event's **Linked Doc** field picks a site doc (from the Topics catalog, `site.data.topics_catalog`) or takes any web link
   - Spring's `CalendarEvent` has no doc column, so the link is the description's last line, `Linked doc: <url>` ([CalendarDocLinks.js](js/CalendarDocLinks.js)); sprint-synced lesson URLs in a description count as the linked doc
   - Every doc page (Blogs `post.html`) has an **Add to Calendar** button that opens `/calendar?doc=<url>&title=<title>` with the Add New Event modal filled in
+  - A teacher's **Add to calendar** in a group's or a course's call (this system's call panel, below) sends the call's link the same way, such as `/calls/?course=CSA`, so a doc's query string is part of its address
+  - A link can also send the event's group, as a call does with its class: `&groupId=<group id>` for a group's call, or `&group=<exact group name>` for a course's call, its class group. The Group box picks that group by id or exact name when it lists it (the box lists the user's own groups, then the other groups `GET /api/groups` returns) and otherwise stays on -- Select Group -- (`pickLaunchGroup`). A doc page sends no group
   - Edits always send a `period` (the backend requires one); events with no course are saved as `Personal`, which the calendar treats as no course
   - Test: `node --test tests/calendar_doc_links.test.mjs`
 - Ticker alerts: an event's **Ticker alert** field sets how many days before its date the course home's calendar ticker starts showing it (0 means only on the day; blank means the ticker's default, `calendar_ticker` in `_config.yml`)

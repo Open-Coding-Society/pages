@@ -2,6 +2,7 @@
 // CalendarDocLinks.js
 // RESPONSIBILITY: Link a site doc to a calendar event.
 // This module does ONE thing: read and write the doc link stored with an event.
+// It also reads the URL a doc page or a call opens the calendar with (readDocLaunchParams).
 // It does NOT: make API calls, render modals, or touch the DOM.
 //
 // The Spring CalendarEvent has no doc column, so the link is kept as the last
@@ -82,15 +83,36 @@ export function joinLinkedDoc(body, docUrl) {
 }
 
 /**
- * Read the "start an event from this doc" request a doc page puts in the URL.
+ * Read the "start an event from this doc" request a doc page puts in the URL. A call's Add to
+ * calendar also names the event's group, the class the call is for: a group's call by the group's id
+ * (?groupId=), a course's call by its class group's name (?group=), exactly as given.
  * @param {string} search - window.location.search, e.g. "?doc=/csa/x&title=X"
  * @param {string} origin - window.location.origin
- * @returns {{docUrl: string, title: string} | null}
+ * @returns {{docUrl: string, title: string, groupName: string, groupId: string} | null}
  */
 export function readDocLaunchParams(search, origin) {
   const params = new URLSearchParams(search || '');
   const docUrl = normalizeDocUrl(params.get('doc'), origin);
   // Only this site's docs, so a shared link can't pre-fill an outside URL.
   if (!docUrl.startsWith(`${origin}/`)) return null;
-  return { docUrl, title: String(params.get('title') || '').trim() };
+  const groupId = String(params.get('groupId') || '');
+  return {
+    docUrl,
+    title: String(params.get('title') || '').trim(),
+    groupName: String(params.get('group') || ''),
+    groupId: /^[1-9]\d*$/.test(groupId) ? groupId : ''
+  };
+}
+
+/**
+ * The Group box option a launch's group picks: the option for that group's id, or else for that
+ * exact name, or -1 when the box doesn't list it. A link can't add a group to the box.
+ * @param {{groupName: string, groupId: string}} launch - readDocLaunchParams' result
+ * @param {Array<{value: string, groupId: string}>} options - the Group box's options, in order
+ * @returns {number} the option's index, or -1
+ */
+export function pickLaunchGroup(launch, options) {
+  if (launch?.groupId) return options.findIndex((option) => option.groupId === launch.groupId);
+  if (launch?.groupName) return options.findIndex((option) => option.value === launch.groupName);
+  return -1;
 }

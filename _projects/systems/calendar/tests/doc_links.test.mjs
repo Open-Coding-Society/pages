@@ -4,7 +4,8 @@ import {
   normalizeDocUrl,
   splitLinkedDoc,
   joinLinkedDoc,
-  readDocLaunchParams
+  readDocLaunchParams,
+  pickLaunchGroup
 } from '../js/CalendarDocLinks.js';
 
 const origin = 'https://pages.opencodingsociety.com';
@@ -91,8 +92,34 @@ test('outside links in the text are not taken as the linked doc', () => {
 test('a doc page launch reads the doc and title', () => {
   assert.deepEqual(readDocLaunchParams('?doc=%2Fcsa%2Fcalendar-card&title=Calendar+smart+card', origin), {
     docUrl: `${origin}/csa/calendar-card`,
-    title: 'Calendar smart card'
+    title: 'Calendar smart card',
+    groupName: '',
+    groupId: ''
   });
+});
+
+test('a launch can name the event\'s group, which the Group box picks only when it offers that group', () => {
+  // The Group box's options, each with its group's id: -- Select Group --, then the groups.
+  const box = [{ value: '', groupId: '' }, { value: 'CSA', groupId: '9' }, { value: 'Demo Team', groupId: '54' }];
+  // A course's call names its class group, picked by its exact name.
+  const course = readDocLaunchParams('?doc=%2Fcalls%2F%3Fcourse%3DCSA&title=CSA+call&group=CSA', origin);
+  assert.equal(course.groupName, 'CSA');
+  assert.equal(pickLaunchGroup(course, box), 1);
+  assert.equal(pickLaunchGroup(readDocLaunchParams('?doc=%2Fx&group=+CSA+', origin), box), -1, 'names match exactly, spaces too');
+  assert.equal(pickLaunchGroup({ groupName: 'csa', groupId: '' }, box), -1, 'and case');
+  // A group's call names its group by id.
+  const team = readDocLaunchParams('?doc=%2Fcalls%2F%3Fgroup%3D54&title=Demo+Team+call&groupId=54', origin);
+  assert.equal(team.groupId, '54');
+  assert.equal(pickLaunchGroup(team, box), 2);
+  // An id is a positive whole number, or the launch has none.
+  for (const groupId of ['0', '-3', '5a', '1e3', ' 54']) {
+    assert.equal(readDocLaunchParams(`?doc=%2Fx&groupId=${encodeURIComponent(groupId)}`, origin).groupId, '', groupId);
+  }
+  // A link can't add a group to the box: one it doesn't list leaves it as it is.
+  assert.equal(pickLaunchGroup({ groupName: '', groupId: '7' }, box), -1);
+  assert.equal(pickLaunchGroup({ groupName: 'Nobody', groupId: '' }, box), -1);
+  // A doc page sends no group, so the box stays on its first choice, as before.
+  assert.equal(pickLaunchGroup({ groupName: '', groupId: '' }, box), -1);
 });
 
 test('a launch without a doc, or with an outside doc, is ignored', () => {
