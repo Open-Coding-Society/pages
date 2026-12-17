@@ -1,0 +1,4 @@
+# The lap screen is closed: the teacher opens it from the call.
+code: WATCH_CLOSED
+text: The teacher hasn’t opened the screen yet.
+tone: warn

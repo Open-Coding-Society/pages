@@ -76,5 +76,20 @@ screens:
     offline: Offline since {time}
     never: Not seen yet
     sound_blocked: Sound blocked
+lap:
+  page_title: Lap screen
+  title: Lap screen
+  connecting: Connecting…
+  no_room: Open the lap screen from your class’s call.
+  signed_out: Sign in to watch the room TV’s screens.
+  sign_in: Sign in
+  not_yours: Only the class can watch this screen.
+  mesh: The room TV is showing its board only. Watching screens on a laptop needs the school’s media server.
+  not_live: The call hasn’t started.
+  closed: The teacher hasn’t opened the screen yet.
+  nothing_shown: Nothing is on the room TV right now.
+shown:
+  screens: Shared screens
+  screen_label: Shared screen
 screens_room_device:
   label: Room joins the call

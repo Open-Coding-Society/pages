@@ -297,8 +297,9 @@ export class PairedSource {
 /** const source = new SessionSource({api, context: {contextType, contextKey, purpose}, Poller}); source.start(). */
 export class SessionSource {
   constructor({ api, context, Poller, timers = globalThis, document = globalThis.document, random = Math.random, now = () => Date.now(),
-    timeZone = SessionSource.localZone() }) {
+    timeZone = SessionSource.localZone(), watchPath = 'display' }) {
     this.api = api;
+    this.watchPath = watchPath; // 'display' for a teacher's laptop, 'watch' for the lap screen
     this.context = context;
     this.Poller = Poller;
     this.timers = timers;
@@ -363,9 +364,9 @@ export class SessionSource {
     this.poller?.at(serverTimeIso, this.channel.offset);
   }
 
-  /** The teacher's watch-only pass into the room's screen group (POST /api/calls/{id}/display). */
+  /** A watch-only pass into the room's screen group: POST /api/calls/{id}/display (a teacher's laptop) or /watch (the lap screen). */
   watchPass() {
-    return this.api.request('POST', `/${this.roomId}/display`);
+    return this.api.request('POST', `/${this.roomId}/${this.watchPath}`);
   }
 
   stop() {
