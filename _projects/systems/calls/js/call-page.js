@@ -306,13 +306,14 @@ export class CallPage {
     this.state = 'lobby';
   }
 
-  // Waiting: the lobby says why. A pause keeps Join off with the reason beside it, under the PAUSED
-  // banner, until a teacher resumes you; a wait for a teacher keeps Join usable (it asks again now).
+  // Waiting: the lobby says why. A pause keeps Join off under the PAUSED banner, which says why (the
+  // lobby doesn't say it again), until a teacher resumes you; a wait for a teacher keeps Join usable
+  // (it asks again now).
   waitIn(reason) {
     this.waitingFor = reason;
-    this.lobby.setStatus(this.reasonWords(reason));
-    this.lobby.setBusy(false);
     const paused = reason === 'PAUSED';
+    this.lobby.setStatus(paused ? '' : this.reasonWords(reason));
+    this.lobby.setBusy(false);
     this.lobby.setPaused(paused);
     this.view.banner('paused', paused ? { text: this.reasonWords('PAUSED'), tone: this.registry.reason('PAUSED')?.tone ?? 'warn' } : null, this.motion);
     this.view.setStatus(SUPERVISOR_WAITS.has(reason) ? 'waiting' : null);

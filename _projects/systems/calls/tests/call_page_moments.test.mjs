@@ -113,6 +113,8 @@ test('a pause shows its banner over the lobby, with Join off, until the teacher 
   assert.ok(banner, 'the paused banner');
   assert.equal(banner.querySelector('.ocs__banner-text').textContent, env.reasons.PAUSED.text ?? env.t.paused_by_teacher);
   assert.equal(hook(env.root, 'join').disabled, true, 'Join waits for the teacher');
+  const said = env.reasons.PAUSED.text ?? env.t.paused_by_teacher;
+  assert.equal(env.root.textContent.split(said).length - 1, 1, 'the page says why once, in the banner, not again in the lobby');
   await env.timers.runAll();
   assert.equal(env.page.state, 'ready');
   assert.ok(hook(env.root, 'banner-paused') === null, 'the banner goes when you are back in');
