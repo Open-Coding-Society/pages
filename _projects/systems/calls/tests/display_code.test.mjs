@@ -79,3 +79,52 @@ test('the TV’s lines carry their code’s own indent for the hanging wrap, the
   handle.update(feed({ first: 1, line: 2, total: 3, lines: ['if (ok) {', '    run();', '}'], title: 'A.java', role: 'student' }));
   assert.deepEqual(Array.from(layer.querySelectorAll('li')).map((item) => item.style.getPropertyValue('--ocs-listing-indent')), ['', '4', '']);
 });
+
+// A TV is only so tall, and a long line wraps: while the lines overflow the listing, the line
+// farthest from the sharer's gives way (the end first on a tie), the numbering follows the first line
+// left, the sharer's line stays, and "and N more lines" counts every line not shown. A listing the
+// TV hasn't laid out yet (its layer hidden) fits once the TV shows it or changes its size.
+function sized(list, { height, perLine }) {
+  let clientHeight = height;
+  Object.defineProperty(list, 'clientHeight', { get: () => clientHeight, configurable: true });
+  Object.defineProperty(list, 'scrollHeight', { get: () => Math.max(clientHeight, list.children.length * perLine), configurable: true });
+  return { resize: (value) => { clientHeight = value; } };
+}
+
+test('lines that would run off the TV give way farthest from the sharer’s line first', () => {
+  const { layer, handle } = mount();
+  sized(handle.list, { height: 100, perLine: 10 });
+  handle.update(feed({ lines: forty.slice(2, 14), first: 3, line: 9, total: 17, title: 'Loops', role: 'student' }));
+  const items = Array.from(layer.querySelectorAll('li'));
+  assert.deepEqual(items.map((item) => item.textContent), forty.slice(3, 13), 'line 3 and line 14 gave way');
+  assert.equal(layer.querySelector('.ocs__listing').getAttribute('start'), '4');
+  assert.equal(layer.querySelector('.ocs__listing-line--now').textContent, 'line 9');
+  assert.match(layer.textContent, /and 7 more lines/);
+});
+
+test('a listing laid out later, or resized, fits then', () => {
+  const { document } = installFakeDom();
+  const layer = document.createElement('section');
+  document.body.appendChild(layer);
+  const observed = [];
+  class FakeResizeObserver {
+    constructor(fn) { this.fn = fn; observed.push(this); }
+    observe(target) { this.target = target; }
+    disconnect() { this.target = null; }
+  }
+  const handle = DisplayCode.mount(layer, { text: TEXT, document, ResizeObserver: FakeResizeObserver });
+  const size = sized(handle.list, { height: 0, perLine: 10 });
+  handle.update(feed({ lines: forty.slice(0, 12), first: 1, line: 1, total: 12, title: 'Loops', role: 'student' }));
+  assert.equal(layer.querySelectorAll('li').length, 12, 'not laid out yet: nothing to measure');
+  assert.doesNotMatch(layer.textContent, /more line/);
+  size.resize(80);
+  observed[0].fn();
+  assert.deepEqual(Array.from(layer.querySelectorAll('li')).map((item) => item.textContent), forty.slice(0, 8), 'from the sharer’s first line down');
+  assert.match(layer.textContent, /and 4 more lines/);
+  size.resize(120);
+  observed[0].fn();
+  assert.equal(layer.querySelectorAll('li').length, 12, 'a taller TV shows them all again');
+  assert.doesNotMatch(layer.textContent, /more line/);
+  handle.destroy();
+  assert.equal(observed[0].target, null, 'stops watching');
+});

@@ -2,8 +2,10 @@
 // room: about twelve lines at row size centred on the sharer's line (Spring cuts the feed's window
 // the same way DisplayCode.window does for the relay's copy), long lines wrapping under themselves
 // (the grammar's ocs__listing), the sharer's line on the now edge, and "and N more lines" at meta
-// size. The sharer shows as a role. Code is text: every line goes in with textContent and nothing
-// runs it. The stage layer is shared, so its nodes go in only while code is shared.
+// size. A TV is only so tall: lines that would run off it give way, farthest from the sharer's line
+// first, and the count says so. The sharer shows as a role. Code is text: every line goes in with
+// textContent and nothing runs it. The stage layer is shared, so its nodes go in only while code is
+// shared.
 import { CallCode } from './call-code.js';
 import { CallModel } from './call-model.js';
 
@@ -41,6 +43,12 @@ export class DisplayCode {
     this.header.append(this.title, this.by);
     this.list = this.el('ol', 'ocs__listing ocs__screen-fill');
     this.more = this.el('p', 'ocs__listing-more');
+    this.code = null; // what is shown
+    this.fitted = null; // the listing's height when its lines were last fitted to it
+    // The listing is laid out only once the stage layer shows, and the TV may change size: fit then.
+    const Observer = context.ResizeObserver ?? globalThis.ResizeObserver;
+    this.watch = typeof Observer === 'function' ? new Observer(() => this.refit()) : null;
+    this.watch?.observe(this.list);
     this.stopRelay = context.relay?.on?.('code', (message) => this.heard(message?.data)) ?? null;
   }
 
@@ -77,17 +85,55 @@ export class DisplayCode {
   }
 
   draw(code) {
+    this.code = code;
     if (!code) {
       [this.header, this.list, this.more].forEach((node) => node.remove());
+      this.fitted = null;
       return;
     }
     this.title.textContent = typeof code.title === 'string' && code.title ? code.title : this.words.title ?? '';
     this.by.textContent = CallModel.format(this.words.shared_by ?? '', { role: this.words.roles?.[ROLES.has(code.role) ? code.role : 'student'] ?? '' });
-    const first = Math.max(1, Number(code.first) || 1);
-    const now = Number(code.line) || null;
-    this.list.setAttribute('start', String(first));
     this.list.setAttribute('aria-label', this.title.textContent);
-    this.list.replaceChildren(...code.lines.map((text, index) => {
+    if (this.header.parentNode !== this.layer) this.layer.append(this.header, this.list);
+    this.fit();
+  }
+
+  // The whole window, then, while it runs off the listing, the line farthest from the sharer's gives
+  // way (the end first on a tie). Measured once per draw or resize, never while anything moves.
+  fit() {
+    const code = this.code;
+    const first = Math.max(1, Number(code.first) || 1);
+    const total = Number(code.total) || 0;
+    const items = this.lines(code, first);
+    let from = 0;
+    let to = items.length;
+    const centre = Math.max(0, items.findIndex((item) => item.hasAttribute('aria-current')));
+    this.show(first, items, from, to, total);
+    while (to - from > 1 && this.overflows()) {
+      if (to - 1 - centre >= centre - from) {
+        to -= 1;
+        items[to].remove();
+      } else {
+        items[from].remove();
+        from += 1;
+      }
+      this.show(first, null, from, to, total);
+    }
+    this.fitted = this.list.clientHeight;
+  }
+
+  refit() {
+    if (this.code && this.list.clientHeight !== this.fitted) this.fit();
+  }
+
+  // A listing with no height isn't laid out yet (its layer is hidden), so it has nothing to fit.
+  overflows() {
+    return this.list.clientHeight > 0 && this.list.scrollHeight > this.list.clientHeight + 1;
+  }
+
+  lines(code, first) {
+    const now = Number(code.line) || null;
+    return code.lines.map((text, index) => {
       const item = this.el('li', first + index === now ? 'ocs__listing-line--now' : '');
       if (first + index === now) item.setAttribute('aria-current', 'true');
       CallCode.indent(item, text);
@@ -95,16 +141,23 @@ export class DisplayCode {
       line.textContent = String(text);
       item.appendChild(line);
       return item;
-    }));
-    const hidden = Math.max(0, (Number(code.total) || 0) - code.lines.length);
+    });
+  }
+
+  // Lines from..to of the window (all of them when items are given), numbered from the first shown,
+  // and the count of every line not shown.
+  show(first, items, from, to, total) {
+    if (items) this.list.replaceChildren(...items);
+    this.list.setAttribute('start', String(first + from));
+    const hidden = Math.max(0, total - (to - from));
     this.more.textContent = hidden === 1 ? this.words.one_more ?? '' : CallModel.format(this.words.more ?? '', { count: hidden });
-    if (this.header.parentNode !== this.layer) this.layer.append(this.header, this.list);
-    if (hidden) this.layer.appendChild(this.more);
-    else this.more.remove();
+    if (!hidden) this.more.remove();
+    else if (this.more.parentNode !== this.layer) this.layer.appendChild(this.more);
   }
 
   destroy() {
     this.stopRelay?.();
+    this.watch?.disconnect();
     this.draw(null);
   }
 
