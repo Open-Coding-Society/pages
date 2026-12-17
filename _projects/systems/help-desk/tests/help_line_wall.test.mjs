@@ -77,6 +77,32 @@ test('a new count flaps, a new ticket rises once, and the empty line holds for a
   assert.equal(wall.wants(paired(null)), false);
 });
 
+test('the wall shares the scheduled layer: it keeps to its own screen, hides it when not wanted and leaves the rest', () => {
+  installFakeDom();
+  const layer = document.createElement('div');
+  const pairing = document.createElement('h2');
+  pairing.textContent = 'Pair this screen';
+  layer.append(pairing);
+  const wall = HelpLineWall.mount(layer, { text: WALL, now: () => Date.UTC(2026, 11, 16, 20, 0) });
+  const own = layer.querySelector('[data-help-line]');
+  assert.ok(own, 'the wall draws in a screen of its own');
+  assert.equal(own.hidden, true, 'hidden until a team waits');
+  const waiting = paired({ course: 'csa', waiting: 1, next: 'Comet', teams: [{ ticket: 13, team: 'Comet', waitedMinutes: 4 }] });
+  assert.equal(wall.wants(waiting), true);
+  wall.update(waiting);
+  assert.equal(own.hidden, false);
+  assert.ok(own.classList.contains('ocs__screen') && own.classList.contains('ocs__screen-layer'), 'a whole screen over the layer');
+  assert.equal(own.getAttribute('aria-labelledby'), own.querySelector('h2').id);
+  assert.equal(pairing.parentNode, layer, 'another module’s nodes stay where they were');
+  const unpaired = { kind: 'unpaired', code: { value: 'ABC123' } };
+  assert.equal(wall.wants(unpaired), false);
+  wall.update(unpaired);
+  assert.equal(own.hidden, true, 'an unpaired TV shows pairing, not a stale line');
+  wall.destroy();
+  assert.equal(layer.querySelector('[data-help-line]'), null);
+  assert.equal(pairing.parentNode, layer);
+});
+
 test('the TV sets team names as text', () => {
   installFakeDom();
   const layer = document.createElement('div');

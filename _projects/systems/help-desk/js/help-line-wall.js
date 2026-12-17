@@ -18,6 +18,11 @@ export class HelpLineWall {
 
   constructor(layer, context = {}) {
     this.layer = layer;
+    // The scheduled layer is shared (room-tv's pairing draws there too), so the wall keeps to a whole
+    // screen of its own over the layer, hidden unless it wants the TV, and never touches the rest.
+    this.root = HelpDeskDom.el('div', 'ocs__screen ocs__screen-layer', { attrs: { 'data-help-line': '', 'aria-labelledby': 'help-line-title' } });
+    this.root.hidden = true;
+    layer.append(this.root);
     this.text = context.text ?? {};
     this.motion = context.motion ?? null;
     this.now = context.now ?? (() => Date.now());
@@ -36,12 +41,13 @@ export class HelpLineWall {
 
   update(feed) {
     const line = this.read(feed);
+    this.root.hidden = line === null;
     if (line === null) return;
     this.draw(line, feed.sections?.tv?.schoolTimezone);
   }
 
   destroy() {
-    this.layer.replaceChildren();
+    this.root.remove();
     this.parts = null;
   }
 
@@ -70,7 +76,7 @@ export class HelpLineWall {
 
   build() {
     const header = HelpDeskDom.el('div', 'ocs__card-header');
-    const title = HelpDeskDom.el('h2', 'ocs__section-title');
+    const title = HelpDeskDom.el('h2', 'ocs__section-title', { attrs: { id: 'help-line-title' } });
     const clock = HelpDeskDom.el('time', 'ocs__clock');
     header.append(title, clock);
     const count = HelpDeskDom.el('dd');
@@ -87,7 +93,7 @@ export class HelpLineWall {
     const foot = HelpDeskDom.el('div', 'ocs__card-header');
     foot.append(HelpDeskDom.el('p', 'ocs__board-more', { text: this.text.footer }));
     this.parts = { header, title, clock, readout, count, next, wait, board, empty, foot };
-    this.layer.replaceChildren(header, readout, board, foot);
+    this.root.replaceChildren(header, readout, board, foot);
   }
 
   draw(line, timeZone) {
@@ -110,7 +116,7 @@ export class HelpLineWall {
     const longest = teams.reduce((most, team) => Math.max(most, Number(team.waitedMinutes) || 0), 0);
     parts.wait.textContent = waiting ? HelpDeskDom.fill(this.text.minutes, { minutes: longest }) : '–';
     // The board and the empty line take turns in one place: replaceChildren keeps the order fixed.
-    this.layer.replaceChildren(parts.header, parts.readout, waiting ? parts.board : parts.empty, parts.foot);
+    this.root.replaceChildren(parts.header, parts.readout, waiting ? parts.board : parts.empty, parts.foot);
     if (!waiting) {
       this.shownTickets = new Set();
       return;
