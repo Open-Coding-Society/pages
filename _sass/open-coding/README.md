@@ -185,6 +185,8 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__bar-row`, `ocs__bar-name` | `accent-tint` on a row that opens something; `.ocs__truncate` for the name |
 | `ocs__screen`, `ocs__screen-layer` | `screen-type` for its type and its parts' sizes; `screen-focus`; the motion keyframes for a takeover's wipe and `ocs__sweep` |
 | `ocs__takeover` | `screen-type`; its band is the live banner's look (`$status-tones` live over the page, with the now edge) |
+| `ocs__board` | the now row's accent tint and edge like `accent-tint`; `.ocs__truncate` for a what on a screen; `motion-change`, `motion-land` and `motion-leave`; its data is the ticker's (`TickerItems`) |
+| `ocs__readout` | `screen-type`; `motion-change` |
 | `ocs__rating`, `ocs__rating-step` | `surface` ringed in `--field-border` for each square; `accent-tint` when hovered; the steps mix the accent into the panel, and a step's count is a `$radius-pill` chip |
 
 Start a new element from these. See [`mixins/README.md`](mixins/README.md).
@@ -916,6 +918,76 @@ Ask for full screen from a click (`element.requestFullscreen()`): browsers allow
 only after one. In a call (`[data-call]`), on a room display (`[data-screen]`) and in a screen,
 a card header's title breaks anywhere, since names are typed. See
 [`elements/screens`](elements/screens).
+
+### Board
+
+```html
+<ol class="ocs__board" aria-label="Today in Room 104">
+  <li class="ocs__board-row ocs__board-row--done">
+    <time class="ocs__board-time" datetime="08:30">8:30</time>
+    <b class="ocs__board-what">Warm-up: arrays</b>
+    <em class="ocs__board-where">Room 104</em>
+  </li>
+  <li class="ocs__board-row ocs__board-row--now" aria-current="true">
+    <time class="ocs__board-time" datetime="09:15">9:15</time>
+    <a class="ocs__board-what" href="/calls/">Team standups</a>
+    <em class="ocs__board-where">Call</em>
+    <b class="ocs__status-pill ocs__status-pill--good ocs__status-pill--live ocs__board-end">Live</b>
+  </li>
+  <li class="ocs__board-row ocs__board-row--next">
+    <time class="ocs__board-time" datetime="10:00">10:00</time>
+    <b class="ocs__board-what">Demo day practice</b>
+    <em class="ocs__board-where">Library</em>
+    <time class="ocs__countdown ocs__board-end">in 19 min</time>
+  </li>
+</ol>
+<p class="ocs__board-more">3 more today</p>
+```
+
+A departure board: one row per thing in fixed columns (time, what, where, then an end cell), read
+at a glance from across a room. Keep it to 6 rows and put the rest in `ocs__board-more`.
+
+- `ocs__board`: an `<ol>` with no surface of its own; its rows share its columns.
+- `ocs__board-row`: one row. Every row keeps the now edge's room, so the columns never jump.
+  On a phone a row folds into two lines: what and its end cell, then time and where.
+- `ocs__board-time`: a `<time>` in tabular figures. `ocs__board-what`: a `<b>`, or an `<a>` when
+  it opens something (underlined in the accent; the text keeps the row's color, which reads on
+  every tint); it wraps on pages and keeps to one line on a screen. `ocs__board-where`: an `<em>`
+  in the muted color. `ocs__board-end`: the end cell, a status pill or a countdown.
+- `ocs__board-row--now`: the row happening now: the now edge (a 0.25em accent edge) and a 12%
+  accent tint. Mark it `aria-current="true"`. `ocs__board-row--next`: the next row, a step up
+  (`--panel-mid`). `ocs__board-row--done`: a row that is over, its parts muted.
+- `ocs__board--edge`, `ocs__board-edge`: on a TV the now edge is an `<i>` of its own, which the
+  kit moves into the next row inside an `ocs-edge` view transition, so the edge travels down.
+
+In a screen rows read at `row` size, the now row's what at `lead`. A cell the kit marks
+`data-changed` rises in on a page and flaps on a TV (`motion-change`), cells 30ms apart; a new
+row lands (`data-fresh="landing"`) and keeps a 12% accent tint while `data-fresh` is set, which
+settles over 1.2s when the kit removes it; nothing moves on the first render. When the now row
+changes, a page changes at once and a screen crosses the tints over 200ms while the edge travels.
+
+A board isn't an `ocs__ticker`: the ticker runs one line of what's coming along the foot of a
+page, a board lists the day in columns. Both take their items from the course calendar the same
+way (`TickerItems`), so a page can show either. See [`elements/boards`](elements/boards).
+
+### Readout
+
+```html
+<dl class="ocs__readout">
+  <div class="ocs__readout-item"><dt>In the room</dt><dd>24</dd></div>
+  <div class="ocs__readout-item"><dt>Hands up</dt><dd>3</dd></div>
+  <div class="ocs__readout-item"><dt>Minutes left</dt><dd>12</dd></div>
+</dl>
+```
+
+- `ocs__readout`: a few figures in a wrapping row, such as people in the room, hands up or
+  minutes left.
+- `ocs__readout-item`: one figure: a `<div>` with a `<dt>` (what it counts, in sentence case, muted)
+  and a `<dd>` (the number, bold and tabular so a changing number keeps its width).
+- `ocs__readout--large`: larger numbers, for a page's one headline row.
+
+In a screen the term reads at `meta` size and the number at `lead`. A number the kit marks
+`data-changed` rises in on a page and flaps on a TV. See [`elements/readouts`](elements/readouts).
 
 ## Theme file reference
 
