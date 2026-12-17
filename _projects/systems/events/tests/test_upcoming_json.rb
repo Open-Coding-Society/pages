@@ -52,8 +52,20 @@ class UpcomingJsonTest < Minitest::Test
     assert_equal [{
       "slug" => "demo-day", "title" => "Demo day", "url" => "/events/demo-day/", "date" => day(2),
       "start_time" => "09:30", "end_time" => "10:30", "timezone" => "America/Los_Angeles",
-      "room" => { "group_id" => 12 }, "teams" => ["Team Turing"]
+      "room" => { "group_id" => 12 }, "teams" => ["Team Turing"], "schedule" => [], "categories" => []
     }], rows
+  end
+
+  # A room TV shows the run of show on the event's day and a course's Coming up bar matches categories:
+  # each row's time and title only (no detail, which can name a person), in the author's order.
+  def test_the_run_of_show_and_categories_come_with_each_event
+    rows = upcoming("demo-day" => event("demo-day", 2, "categories" => ["Capstone", "CSA"], "schedule" => [
+      { "time" => "09:30", "title" => "Team Turing", "detail" => "Grace Student demos" },
+      { "time" => "10:00", "title" => %(Team "Lovelace" <b>) }
+    ]))
+    assert_equal [{ "time" => "09:30", "title" => "Team Turing" }, { "time" => "10:00", "title" => %(Team "Lovelace" <b>) }], rows.first["schedule"]
+    assert_equal %w[Capstone CSA], rows.first["categories"]
+    refute_includes JSON.generate(rows), "Grace Student"
   end
 
   def test_past_drafts_and_archived_events_are_left_out_and_the_rest_come_by_day

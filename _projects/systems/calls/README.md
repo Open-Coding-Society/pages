@@ -59,6 +59,7 @@ decided; each tool's setting is named in its registry file (`setting:`) and list
 |---|---|
 | The room's name, its purpose when it isn't a meeting, the status pill (Live, Waiting for a teacher, Teacher in the call; beside a header panel marked `data-call-supervision`, which names the teacher itself, a teacher in the call reads Live), Back to the event | `h2.ocs__section-title` in `ocs__card-header`, `ocs__status-pill`, `ocs__btn small` |
 | Lobby: your camera as your own tile, Mic and Camera toggles, camera, microphone and speaker pickers with a mic meter, Join, and one line with one action for each media state | `ocs__card`, `ocs__pane ocs__pane--tile` with `ocs__pane-media`, `ocs__field` and `select.ocs__input`, `meter.ocs__meter`, `ocs__btn medium accent fill` |
+| Lobby, an event's room: "This room is for Capstone Demo Day, 1:00 – 3:00 PM" (with the date on another day), from the window the event page saved on the room, and nothing when no window is on now or ahead. With `calls.events.enforce-windows` on, a student's Join outside the event's time comes back as "This room opens for its event. Come back when the event starts." | `data/call_panels/event-window.yml` (`js/panel-event-window.js`, a `p.ocs__text` with the title in `strong`), `data/reasons/OUTSIDE_WINDOW.yml` |
 | Notices above the call: Reconnecting…, You're muted, paused | `ocs__banner` with `--warn` or `--bad`, its action and close |
 | The stage: a shared screen across the top, then one tile per person (camera or initials, name, roles, hand, speaking or Mic off, weak connection, a reaction) | `figure.ocs__pane ocs__pane--tile` (`--speaking` for the active speaker, `--waiting` with an `ocs__avatar`), `figcaption.ocs__pane-label`, `ocs__status-pill`; Gallery is `ocs__grid ocs__grid--col2` (two a row, up to `large_cells_up_to`), then `ocs__grid--standard` (three a row, up to `three_a_row_up_to`), then `ocs__grid--standard cols-4`; Speaker is one large pane (`ocs__pane--spotlight`: no taller than the screen leaves room for, with the camera shown whole) and `ocs__grid--strip` |
 | Toolbar: how many are in, Mic, Camera, Share screen, Raise hand, React, other systems' buttons, Leave; on a phone it sits at the bottom in thumb reach | `ocs__viewer ocs__viewer--dock` with `role="toolbar"`, `ocs__links` |
@@ -90,7 +91,8 @@ chat-only groups), Upcoming rooms (`/events/upcoming.json`'s events whose room i
 the Events system is built), Tools (every system's `data/calls_home` cards your role and settings
 allow; one that needs Galène shows off under mesh with "Needs the school's media server") and the
 Sounds and vibration card. Each empty band says what to do next. Teachers get the tools marked
-`tool: true` in the Calls sidebar too (`plugins/calls_sidebar.rb`).
+`tool: true` in the Calls sidebar too (`plugins/calls_sidebar.rb`). When the Events system is built, Tools has its
+Events card (`_projects/systems/events/data/calls_home/events.yml`).
 
 The Sounds and vibration card (`SoundAndVibration`) is this browser's own choice for the kit's
 sound cues and, on a phone, vibration. Another page shows it with
@@ -104,6 +106,10 @@ laptops can watch the same screens (`/calls/lap/`). See [the room TV](docs/room-
 [room TVs on a TV stick](docs/TV-STICKS.md). Spring's switches, all off by default: `calls.display.pairing-enabled`,
 `calls.watch.students-allowed` (students on the lap screen; staff always) and `calls.room-device.enabled` (a TV's
 camera and mic in the call).
+
+On the day of an event whose room is this TV's room, the TV shows the event's run of show (the Events system's
+`event-schedule` module in the scheduled layer; see "The event room" in `_projects/systems/events/README.md`),
+matched by the room's group id or a class's course and showing team names only.
 
 ## The stage
 
@@ -174,7 +180,7 @@ changes. Each kind's folder here has a README with the file's fields:
 | `call_panels` | a panel in a slot: `header`, `lobby`, `stage`, `aside` (Tools), `toolbar` or `overlay` | `CallPanelHost` |
 | `person_actions` | an action in a person's Manage menu (Show on the room TV) | `CallPersonHost` |
 | `person_badges` | a pill beside a person's name (Guest) | `CallPersonHost` |
-| `display_modules` | a layer on a room TV (`pairing`, `signage`, `shown`, `stage-band`, `feedback-qr`, `takeover`, `quiz`, `teacher-badge`) | `CallDisplayHost`, `layouts/screen.html` |
+| `display_modules` | a layer on a room TV (`pairing`, `signage`, `shown`, `stage-band`, `feedback-qr`, `takeover`, `quiz`, `teacher-badge`, `event-schedule`) | `CallDisplayHost`, `layouts/screen.html` |
 | `calls_home` | a card in Calls home's Tools (and the staff sidebar with `tool: true`) | `CallsHome` |
 | `reasons` | the words, tone and one action for a reason code Spring or the browser gives | `CallRegistry.reason` |
 
@@ -231,8 +237,9 @@ Two small Liquid pages give Calls what other systems know, and the page gets the
 when that system is built:
 
 - `/events/upcoming.json` (Events' `pages/upcoming.json`): the listed events from the build's day on,
-  `[{slug, title, url, date, start_time, end_time, timezone, room, teams}]`, with a `room` only when the
-  event names a valid one and team names only.
+  `[{slug, title, url, date, start_time, end_time, timezone, room, teams, schedule, categories}]`, with a `room`
+  only when the event names a valid one and team names only; `schedule` is the run of show as `[{time, title}]`
+  (no detail), and `categories` the event's own.
 - `/capstone/teams.json` (Capstone's `pages/teams.json`): `[{group, title, url}]` for each capstone
   project with a `team_group`, so a team's call ends with a link to its page.
 

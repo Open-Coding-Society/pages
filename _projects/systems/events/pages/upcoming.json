@@ -8,11 +8,13 @@ hide: true
 {%- comment -%}
 The listed events from the day the site was built, for Calls home's Upcoming rooms (the Calls
 system's js/calls-home.js, which also drops any that have passed since):
-[{slug, title, url, date, start_time, end_time, timezone, room, teams}].
+[{slug, title, url, date, start_time, end_time, timezone, room, teams, schedule, categories}].
 room is the event's own front matter room, kept only when it is valid: a Messages group id (a
 whole number above 0) or a class group's course (Spring's courses.class-groups, the same four as
 Messages and Capstone). teams lists team group names only: no presenter, organizer or student is
-ever named here.
+ever named here. schedule is the run of show as [{time, title}] (24-hour HH:MM, no detail), which a
+room TV shows on the event's day (the Events system's display-event-schedule.js); categories is the
+event's, for a course's Coming up bar (the Courses system's calendar-ticker.js).
 {%- endcomment -%}
 {%- assign today = site.time | date: "%Y-%m-%d" -%}
 {%- assign class_groups = "CSSE,CSP,CSA,CSH" | split: "," -%}
@@ -37,9 +39,10 @@ ever named here.
 {%- assign name = team | append: "" -%}
 {%- if name == team -%}{%- assign name = name | strip -%}{%- if name != "" -%}{%- assign teams = teams | push: name -%}{%- endif -%}{%- endif -%}
 {%- endfor -%}
+{%- capture schedule_json -%}[{%- for row in entry.schedule -%}{%- unless forloop.first -%},{%- endunless -%}{"time": {{ row.time | jsonify }}, "title": {{ row.title | jsonify }}}{%- endfor -%}]{%- endcapture -%}
 {%- unless first -%},{%- endunless -%}
 {%- assign first = false %}
-  {"slug": {{ entry.url | remove_first: "/events/" | remove: "/" | jsonify }}, "title": {{ entry.title | jsonify }}, "url": {{ entry.url | jsonify }}, "date": {{ entry.day | jsonify }}, "start_time": {{ entry.start_time | jsonify }}, "end_time": {{ entry.end_time | jsonify }}, "timezone": {{ entry.timezone | jsonify }}, "room": {{ room_json }}, "teams": {{ teams | jsonify }}}
+  {"slug": {{ entry.url | remove_first: "/events/" | remove: "/" | jsonify }}, "title": {{ entry.title | jsonify }}, "url": {{ entry.url | jsonify }}, "date": {{ entry.day | jsonify }}, "start_time": {{ entry.start_time | jsonify }}, "end_time": {{ entry.end_time | jsonify }}, "timezone": {{ entry.timezone | jsonify }}, "room": {{ room_json }}, "teams": {{ teams | jsonify }}, "schedule": {{ schedule_json }}, "categories": {{ entry.categories | jsonify }}}
 {%- endif -%}
 {%- endfor %}
 ]

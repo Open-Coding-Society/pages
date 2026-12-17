@@ -4,3 +4,8 @@ import '../_projects/systems/events/tests/event_page.test.mjs';
 import '../_projects/systems/events/tests/event_discussion.test.mjs';
 import '../_projects/systems/events/tests/viewer.test.mjs';
 import '../_projects/systems/events/tests/module_classes.test.mjs';
+import '../_projects/systems/events/tests/event_room.test.mjs';
+import '../_projects/systems/events/tests/event_windows.test.mjs';
+import '../_projects/systems/events/tests/event_booths.test.mjs';
+import '../_projects/systems/events/tests/passport.test.mjs';
+import '../_projects/systems/events/tests/display_event_schedule.test.mjs';
