@@ -53,6 +53,7 @@ class TeamRoomTest < Minitest::Test
     html = Nokogiri::HTML.fragment(render(build_site, room_tag))
     room = html.at_css("section[data-team-room]")
     refute_nil room
+    assert_equal "team-room", room["id"], "the id links land on (TeamRoom.ID)"
     assert room.key?("hidden"), "hidden until the team chat shows"
     assert_equal "team-room-title", room["aria-labelledby"]
     assert_equal GROUP, room.at_css("h2#team-room-title").text

@@ -38,6 +38,8 @@ function make(tag, className = '', text = null) {
 
 /** new TeamRoom(root, options).start() answers the team chat's view ('chat' when the room shows). */
 export class TeamRoom {
+  static ID = 'team-room'; // the room's id, so a link can land on it
+
   #root;
   #options;
   #body;
@@ -72,7 +74,7 @@ export class TeamRoom {
    *   motion ({ Feedback, Flap, Motion, Poller, Toasts }), callLink (CallLink, or null with calls
    *   off), calendarUrl, upcomingUrl (null without the events system) and load(module) for a
    *   section's module. storage, matchMedia, MutationObserver, IntersectionObserver, timers, now,
-   *   random, locale, timeZone and warn default to the browser's; tests pass their own.
+   *   random, location, locale, timeZone and warn default to the browser's; tests pass their own.
    */
   constructor(root, options) {
     this.#root = root;
@@ -113,6 +115,10 @@ export class TeamRoom {
       tab: null,
     };
     this.#root.hidden = false;
+    // A link to the room (#team-room: Messages' Team room link, a team call's ended page) can't
+    // scroll to it while it is hidden, so the room scrolls itself into view once it shows.
+    const location = this.#options.location === undefined ? globalThis.location : this.#options.location;
+    if (location?.hash === `#${TeamRoom.ID}`) this.#root.scrollIntoView?.({ block: 'start' });
     const calendar = globalThis.document?.documentElement?.querySelector('[data-team-calendar]')?.closest('.ocs__card');
     if (calendar) calendar.hidden = true; // Up next lists the same calendar
 

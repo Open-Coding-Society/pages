@@ -136,9 +136,11 @@ function fakeMutations() {
 
 async function startRoom({
   outcome = 'chat', viewer = student, sections = LAYOUT, routes = {}, phone = false, callLink = CallLink, storage = fakeStorage(),
-  extraModules = {},
+  extraModules = {}, location = { hash: '' },
 } = {}) {
   const dom = page();
+  const scrolled = [];
+  dom.element.scrollIntoView = options => scrolled.push(options);
   const spring = fakeSpring({ [`GET ${CHAT_PATH}`]: { data: CHAT }, 'GET /api/calls/live': { data: [] }, ...routes });
   const stubs = stubSections();
   const media = fakeMedia(phone);
@@ -174,6 +176,7 @@ async function startRoom({
     pollDocument: visibility,
     now: () => NOW,
     ...ZONE,
+    location,
     warn: message => warnings.push(String(message)),
   });
   const started = room.start();
@@ -181,7 +184,7 @@ async function startRoom({
   else announce(dom.chatRoot, { view: outcome });
   const view = await started;
   await settle();
-  return { ...dom, room, view, spring, stubs, media, mutations, timers, warnings, loaded };
+  return { ...dom, room, view, spring, stubs, media, mutations, timers, warnings, loaded, scrolled };
 }
 
 const bandIds = body => body.querySelectorAll('[data-team-room-section]').filter(node => !node.closest('[role="tabpanel"]'))
@@ -212,6 +215,13 @@ test('the chat view shows the room, takes in the chat card and the mentors, and 
   assert.equal(chatCard.closest('[data-team-room-section]').dataset.teamRoomSection, 'chat');
   assert.equal(mentors.closest('[data-team-room-section]').dataset.teamRoomSection, 'mentors');
   assert.ok(body.contains(chatCard));
+});
+
+test('a link to the room (#team-room, from Messages or a call that ended) lands on it once it shows', async () => {
+  const linked = await startRoom({ location: { hash: '#team-room' } });
+  assert.deepEqual(linked.scrolled, [{ block: 'start' }]);
+  assert.deepEqual((await startRoom()).scrolled, [], 'no link, no scroll');
+  assert.deepEqual((await startRoom({ outcome: 'not-member', location: { hash: '#team-room' } })).scrolled, []);
 });
 
 // --- Places ---

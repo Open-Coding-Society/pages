@@ -8,7 +8,7 @@ and nothing asks Spring about calls.
 {%- endcomment -%}
 {%- if site.spring != false and include.group -%}
 {%- assign team_room_text = site.data.projects.capstone.team_room -%}
-<section data-team-room{% if site.calls.enabled == true %} data-calls{% endif %} aria-labelledby="team-room-title" hidden>
+<section id="team-room" data-team-room{% if site.calls.enabled == true %} data-calls{% endif %} aria-labelledby="team-room-title" hidden>
   <div class="ocs__stack ocs__stack--wide">
     <h2 id="team-room-title">{{ include.group | escape }}</h2>
     <p class="ocs__lead">{{ team_room_text.lead | escape }}</p>
