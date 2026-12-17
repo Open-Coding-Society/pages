@@ -206,6 +206,21 @@ test('the clock ticks with no motion, warns at 0:59, flaps its last ten seconds 
   assert.equal(pick(layer, 'digits').querySelectorAll('.ocs__flap-cell').length, 0, 'over-time ticks never animate');
 });
 
+test('in the last ten seconds only the digits that change flap, from the first one in', async () => {
+  const { layer, push, timers } = tv();
+  push(stage());
+  const flapped = () => pick(layer, 'digits').querySelectorAll('.ocs__flap-cell')
+    .map((cell) => `${cell.textContent}${cell.hasAttribute('data-changed') ? '*' : ''}`).join('');
+  await timers.advanceTo('2026-12-16T18:03:49.500Z');
+  assert.equal(clockText(layer), '0:11');
+  await timers.advanceTo('2026-12-16T18:03:50Z');
+  assert.equal(flapped(), '0:10*', 'into the last ten: the seconds digit turns, the rest stay still');
+  await timers.advanceTo('2026-12-16T18:03:51Z');
+  assert.equal(flapped(), '0:0*9*', 'the tens digit turns only when it changes');
+  await timers.advanceTo('2026-12-16T18:03:52Z');
+  assert.equal(flapped(), '0:08*');
+});
+
 test('the bar fills once a second, and every ten seconds under reduced motion', async () => {
   const normal = tv();
   normal.push(stage());

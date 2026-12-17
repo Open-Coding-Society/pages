@@ -305,6 +305,13 @@ export class DisplayStageBand {
     const { digits } = this.parts;
     // Reduced motion: the digits change plainly, even in the last ten seconds.
     if (flap && !this.motion.Motion.reduced) {
+      // Into the last ten seconds: the plain digits become still cells first, so only the digits
+      // that change turn (the tens digit only when it changes, MOTION 5.5).
+      if (!digits.classList.contains('ocs__flap')) {
+        const before = digits.textContent;
+        this.motion.Flap.set(digits, before, { unit: 'char', label: before });
+        digits.querySelectorAll('[data-changed]').forEach((cell) => cell.removeAttribute('data-changed'));
+      }
       this.motion.Flap.set(digits, text, { unit: 'char', label: text });
       return;
     }
