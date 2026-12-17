@@ -132,6 +132,9 @@ test('a student on a team with no handoff gets four labelled notes and Save', as
   assert.equal(field(slot, 'What works').getAttribute('maxlength'), '2000');
   assert.equal(shown(pill(slot)), 'Not written yet');
   assert.equal(shown(pill(slot).parentNode.querySelector('h4')), 'For the next team', 'in no one voice: teachers and mentors read it too');
+  const body = pill(slot).parentNode.nextSibling;
+  assert.equal(body.firstChild.getAttribute('role'), 'status', 'where the handoff stands comes before the fields');
+  assert.equal(shown(body.firstChild), 'No handoff yet. Write one before your project passes to the next team.');
   assert.ok(button(slot, 'Save handoff'));
   assert.equal(slot.firstChild.className, 'ocs__stack ocs__stack--wide', 'blocks sit further apart than a heading from its fields');
 });

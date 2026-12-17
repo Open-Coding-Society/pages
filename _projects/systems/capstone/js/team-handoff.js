@@ -175,6 +175,11 @@ export class TeamHandoff {
     ours.appendChild(header);
     parts.body = make('div', 'ocs__stack');
     ours.appendChild(parts.body);
+    // Where the handoff stands (saved when and by whom, or not yet) and who it passes to come first.
+    parts.status = make('p', 'ocs__text');
+    parts.status.setAttribute('role', 'status');
+    parts.linked = make('p', 'ocs__text');
+    parts.body.append(parts.status, parts.linked);
     if (this.#answer.canEdit) {
       [...NOTES, 'links'].forEach(name => {
         const field = make('div', 'ocs__field');
@@ -205,10 +210,6 @@ export class TeamHandoff {
       parts.notes = make('div', 'ocs__stack');
       parts.body.appendChild(parts.notes);
     }
-    parts.status = make('p', 'ocs__text');
-    parts.status.setAttribute('role', 'status');
-    parts.linked = make('p', 'ocs__text');
-    parts.body.append(parts.status, parts.linked);
     this.#passParts = null;
     parts.pass = this.#answer.canLink === true ? this.#buildPass(id) : null;
     this.#parts = parts;
