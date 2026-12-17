@@ -84,7 +84,13 @@ test('with no quiz running, the panel lists the class\'s approved sets to start'
   assert.deepEqual(rows.map((row) => row.querySelector('.ocs__file-name').textContent), ['Arrays warm-up', 'One question']);
   assert.equal(rows[0].querySelector('.ocs__file-meta').textContent, '3 questions');
   assert.equal(rows[1].querySelector('.ocs__file-meta').textContent, '1 question');
-  await press(rows[0].querySelector('[data-quiz="start"]'));
+  // Start on a line of its own under the name: at the row's end in the tools column (about 250px)
+  // it left a set's name a dozen letters.
+  assert.equal(rows[0].querySelector('.ocs__file-actions'), null);
+  const start = rows[0].querySelector('[data-quiz="start"]');
+  assert.equal(start.parentNode.className, 'ocs__links');
+  assert.equal(start.parentNode.parentNode.className, 'ocs__file-text');
+  await press(start);
   assert.deepEqual(asks(env, '/api/calls/41/quiz/start')[0].body, { setId: 5 });
   assert.ok(env.slot.textContent.includes('Question 1 of 3'), 'Spring\'s answer shows at once, before the room\'s next update');
 });

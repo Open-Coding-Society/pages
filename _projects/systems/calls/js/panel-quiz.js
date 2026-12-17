@@ -133,9 +133,10 @@ export class QuizPanel {
     );
     const start = CallDom.button(this.words.start, 'ocs__btn small accent fill', { icon: 'fa-play', attrs: { 'data-quiz': 'start', 'aria-label': CallModel.format(this.words.start_label, { title }) } });
     this.on(start, 'click', () => this.step('start', start, this.words.starting, { setId: set.id }), this.bodyListeners);
-    const actions = CallDom.el('div', 'ocs__file-actions');
-    actions.appendChild(start);
-    item.append(CallDom.el('i', 'fas fa-list-check ocs__file-icon', { attrs: { 'aria-hidden': 'true' } }), text, actions);
+    // Start on a line of its own under the name: at the row's end in the tools column it left a set's
+    // name a dozen letters.
+    text.appendChild(CallDom.links(start));
+    item.append(CallDom.el('i', 'fas fa-list-check ocs__file-icon', { attrs: { 'aria-hidden': 'true' } }), text);
     return item;
   }
 
