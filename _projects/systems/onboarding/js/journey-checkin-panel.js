@@ -15,9 +15,10 @@ const MESSAGES = {
 };
 
 /**
- * What to tell the student after Spring accepted the check-in. Spring grades during the submit
- * itself (SubmissionAiGrader.autoGrade), so the reply usually carries the grade already; when the
- * AI fails, Spring flags the check-in (needsAiRegrade) and retries it later.
+ * What to tell the student after Spring accepted the check-in. Spring usually grades during the
+ * submit itself (SubmissionAiGrader.autoGrade), so the reply carries the grade. Otherwise it flags
+ * the check-in (needsAiRegrade) to grade later: inside the night-grading window it queues every
+ * submission for the overnight run, and when the AI fails it retries, so the wording stays neutral.
  *
  * @param {{revised: boolean, points: number|null, grading: Object|null}} result from JourneySubmission
  * @returns {string}
@@ -31,7 +32,7 @@ export function submittedMessage({ revised, points, grading }) {
     return `${submitted} and graded: ${score}${outOf}. Open Grades for the AI's feedback on each part.`;
   }
   if (grading?.needsAiRegrade) {
-    return `${submitted}. The AI could not grade it yet and will try again; check Grades later.`;
+    return `${submitted}. Your journey is saved and waiting for its AI grade; check Grades later.`;
   }
   return revised ? 'Submitted again. This check-in replaced your earlier one; check Grades for your score.'
     : 'Submitted. Check Grades for your score.';

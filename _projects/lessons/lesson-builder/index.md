@@ -4,7 +4,7 @@ title: Lesson Builder
 description: Build a lesson with code runners that the AI grader can score. Pick a template, then follow the parts, runners, submission types and checks here.
 categories: [Lesson-Building]
 permalink: /lesson-builder/
-author: Sathwik
+author: Sathwik, Akshaj Gurugubelli
 date: 2026-12-01
 ---
 

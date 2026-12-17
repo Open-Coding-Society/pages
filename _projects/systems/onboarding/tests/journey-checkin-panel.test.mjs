@@ -161,7 +161,7 @@ test('the after-submit message follows what Spring reported', () => {
   assert.equal(submittedMessage({ revised: false, points: null, grading: { effectiveGrade: 0.75 } }),
     "Submitted and graded: 0.75. Open Grades for the AI's feedback on each part.");
   assert.equal(submittedMessage({ revised: false, points: 1, grading: { effectiveGrade: null, needsAiRegrade: true } }),
-    'Submitted. The AI could not grade it yet and will try again; check Grades later.');
+    'Submitted. Your journey is saved and waiting for its AI grade; check Grades later.');
   assert.equal(submittedMessage({ revised: false, points: 1, grading: null }), 'Submitted. Check Grades for your score.');
   assert.match(submittedMessage({ revised: true, points: 1, grading: null }), /replaced your earlier one/);
 });

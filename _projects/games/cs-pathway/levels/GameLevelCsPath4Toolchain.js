@@ -62,6 +62,7 @@ import { buildChatProgress } from '../model/chatContext.js';
 import { sampleSpline, resolveCircle, clampToCorridor, roundedLoop } from '../model/splineBarriers.js';
 import { recordLevelRatio } from '../model/pathwayScores.js';
 import { stationLogosFor } from '../data/toolchainTrailLogos.js';
+import { stationBlocking } from '../model/stationOrder.js';
 import {
   STATION_STATUS,
   formatStationGlyph,
@@ -594,6 +595,11 @@ class GameLevelCsPath4Toolchain {
     }
     this._stationById = Object.fromEntries(this.STATIONS.map((s) => [s.id, s]));
     this._nonBossOrder = this.STATIONS.filter((s) => !s.isBoss).map((s) => s.id);
+    // Order the stations must be completed in: the six in list order, then the boss.
+    this._completionOrder = [
+      ...this._nonBossOrder,
+      ...this.STATIONS.filter((s) => s.isBoss).map((s) => s.id),
+    ];
 
     // In-memory only: when each active station was first shown, used for the
     // client-side "stuck" fallback heuristic (see stationStatus.js).
@@ -1050,13 +1056,16 @@ class GameLevelCsPath4Toolchain {
         return;
       }
 
+      // Strict order: a station stays locked until every station before it passes.
+      const blocking = this._stationById[this._blockingStationId(stationId)];
+      if (blocking) {
+        await this.showDialogue(`${station.icon} ${station.name}`, [
+          `🔒 Locked. Complete ${blocking.icon} ${blocking.name} before you can move on to ${station.name}.`,
+        ]);
+        return;
+      }
+
       const status = this.getStationStatus(stationId);
-
-      // Locked stations still show their instructions, flagged as preview-only,
-      // so the whole trail can be walked through. Nothing done here counts.
-      const previewOnly = status === STATION_STATUS.LOCKED;
-      const previewNote = previewOnly ? this._previewNote(station) : null;
-
       if (status === STATION_STATUS.COMPLETE) {
         await this.showDialogue(`${station.icon} ${station.name}`, [
           `${station.name} is already verified.`,
@@ -1077,16 +1086,8 @@ class GameLevelCsPath4Toolchain {
         os: this.selectedOS || 'linux',
         // If StationVerificationTrial supports it, it can call this with the
         // pasted output before onComplete and skip completion when it returns true.
-        onOutputSubmitted: (output) => (previewOnly ? true : this._handleTerminalOutput(station.id, output)),
+        onOutputSubmitted: (output) => this._handleTerminalOutput(station.id, output),
         onComplete: async ({ stationId: completedId, output }) => {
-          if (previewOnly) {
-            this._stationTrialOpen = false;
-            this._openTrialStationId = null;
-            this._previewStationId = null;
-            this._hidePreviewBanner();
-            this.showToast('Preview only. Finish the earlier stations to verify this one.');
-            return;
-          }
           this._stationTrialOpen = false;
           this._openTrialStationId = null;
           this._hidePanelFailureAlert();
@@ -1112,16 +1113,12 @@ class GameLevelCsPath4Toolchain {
           }
         },
         onClose: () => {
-          this._previewStationId = null;
-          this._hidePreviewBanner();
           this._stationTrialOpen = false;
           this._openTrialStationId = null;
           this._hidePanelFailureAlert();
         },
       });
-      this._previewStationId = previewOnly ? station.id : null;
       trial.start();
-      if (previewNote) this._showPreviewBanner(previewNote);
       // Reopening the failing station: show the in-panel alert right away.
       if (this.failureState) this._showPanelFailureAlert();
     };
@@ -1318,7 +1315,6 @@ class GameLevelCsPath4Toolchain {
     const checkText = (text, path) => {
       if (!text) return;
       if (path.some((n) => n?.id === PROFILE_PANEL_ID)) return;
-      if (this._previewStationId) return; // preview panels never charge a failure
       if (this._stationTrialOpen) this._lastPastedOutput = text;
       if (this.failureState) return; // already locked; clears on a clean verify
       const stationId = this._openTrialStationId || this._getActiveStationId();
@@ -1365,12 +1361,10 @@ class GameLevelCsPath4Toolchain {
    */
   update() {
     this._syncLogoBadges();
-    // Keep the padlocks glued to the stations and hide the banner while a
-    // station panel is open (so it doesn't cover the panel's controls).
-    if (this.failureState) {
-      this._syncLockOverlays();
-      this._positionFailureBanner();
-    }
+    // Keep the padlocks glued to the stations (hidden while a station panel
+    // is open, so they don't cover the panel's controls).
+    this._syncLockOverlays();
+    if (this.failureState) this._positionFailureBanner();
 
     const player = this.gameEnv?.gameObjects?.find((obj) => obj?.constructor?.name === 'Player' || obj?.constructor?.name === 'CsPathwayPlayer');
     if (player && this._barrierPolylines) this._applyBarriers(player);
@@ -1788,38 +1782,9 @@ class GameLevelCsPath4Toolchain {
     el.style.width = `${Math.max(220, Math.min(320, innerW * scale))}px`;
   }
 
-  /** Text for the preview banner: which station must be finished first. */
-  _previewNote(station) {
-    const firstId = this._nonBossOrder.find((id) => !this.completedStations.has(id));
-    const first = this._stationById[firstId];
-    const needed = first && first.id !== station.id
-      ? `${first.icon} ${first.name}`
-      : 'the earlier stations';
-    return `🔒 PREVIEW ONLY: finish ${needed} first. Nothing you do here counts.`;
-  }
-
-  _showPreviewBanner(message) {
-    this._hidePreviewBanner();
-    const el = document.createElement('div');
-    el.setAttribute('role', 'status');
-    el.textContent = message;
-    el.style.cssText = `
-      position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
-      z-index: 2147483000; pointer-events: none;
-      width: min(460px, calc(100vw - 32px)); box-sizing: border-box;
-      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
-      border: 2px solid #fef3c7; border-radius: 8px;
-      color: #1f1300; font-family: "Courier New", monospace;
-      font-size: 13px; font-weight: 900; line-height: 1.4; text-align: center;
-      padding: 10px 16px;
-    `;
-    document.body.appendChild(el);
-    this._previewBannerEl = el;
-  }
-
-  _hidePreviewBanner() {
-    this._previewBannerEl?.remove();
-    this._previewBannerEl = null;
+  /** Id of the earlier station that must pass before this one opens, or null. */
+  _blockingStationId(stationId) {
+    return stationBlocking(stationId, this._completionOrder, this.completedStations);
   }
 
   _hideFailureBanner() {
@@ -1967,37 +1932,37 @@ class GameLevelCsPath4Toolchain {
     this._sirenOsc = null;
   }
 
-  // Big red padlock drawn over every station except the one that failed.
-  _syncLockOverlays() {
+  // Which padlock a station shows, or null for none:
+  //   'failure' = big red padlock on every station except the one that failed;
+  //   'order'   = padlock on every station after the first one not yet passed.
+  _lockKindFor(stationId) {
     const failedId = this.failureState?.stationId;
-    if (!failedId) { this._removeLockOverlays(); return; }
+    if (failedId) return stationId === failedId ? null : 'failure';
+    return this._blockingStationId(stationId) ? 'order' : null;
+  }
+
+  _syncLockOverlays() {
     this._ensureFailureStyles();
     this._lockOverlays = this._lockOverlays || {};
     const objects = this.gameEnv?.gameObjects || [];
 
     this.STATIONS.forEach((station) => {
+      const kind = this._lockKindFor(station.id);
       let el = this._lockOverlays[station.id];
-      if (station.id === failedId) {
-        el?.remove();
+      const kindChanged = el && el.dataset.lockKind !== kind;
+      if (kindChanged) {
+        el.remove();
+        el = null;
         delete this._lockOverlays[station.id];
-        return;
       }
+      if (!kind) return;
+
       const obj = objects.find((o) => o?.spriteData?.id === station.id || o?.data?.id === station.id);
       const rect = obj?.canvas?.getBoundingClientRect();
       if (!rect || rect.width === 0) return;
 
       if (!el) {
-        el = document.createElement('div');
-        el.className = 'tt-lock-overlay';
-        el.textContent = '🔒';
-        el.style.cssText = `
-          position: fixed; z-index: 100005; pointer-events: none;
-          display: flex; align-items: center; justify-content: center;
-          border-radius: 50%; line-height: 1;
-          background: rgba(213,0,0,0.45); border: 4px solid #ff1744;
-          box-shadow: 0 0 24px 6px rgba(255,23,68,0.8);
-          transform: translate(-50%, -50%);
-        `;
+        el = this._createLockOverlay(kind);
         document.body.appendChild(el);
         this._lockOverlays[station.id] = el;
       }
@@ -2009,6 +1974,26 @@ class GameLevelCsPath4Toolchain {
       el.style.top = `${rect.top + rect.height / 2}px`;
       el.style.display = this._stationTrialOpen ? 'none' : 'flex';
     });
+  }
+
+  // Failure padlocks are red and throb; order padlocks are calm and dark.
+  _createLockOverlay(kind) {
+    const el = document.createElement('div');
+    el.dataset.lockKind = kind;
+    el.textContent = '🔒';
+    el.setAttribute('aria-hidden', 'true');
+    const look = kind === 'failure'
+      ? 'background: rgba(213,0,0,0.45); border: 4px solid #ff1744; box-shadow: 0 0 24px 6px rgba(255,23,68,0.8);'
+      : 'background: rgba(2,6,23,0.7); border: 3px solid #94a3b8; box-shadow: 0 0 12px 2px rgba(15,23,42,0.8);';
+    if (kind === 'failure') el.className = 'tt-lock-overlay';
+    el.style.cssText = `
+      position: fixed; z-index: 100005; pointer-events: none;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 50%; line-height: 1;
+      transform: translate(-50%, -50%);
+      ${look}
+    `;
+    return el;
   }
 
   _removeLockOverlays() {
