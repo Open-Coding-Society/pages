@@ -24,6 +24,11 @@ export class TeamCalendar {
     return typeof value === 'string' ? value.slice(0, 10) : '';
   }
 
+  /** An event's title without the calendar's priority prefix ([P0] to [P3]). The team room's Up next reads it too. */
+  static title(event) {
+    return String(event?.title || '').replace(/^\[P[0-3]\]\s*/, '');
+  }
+
   static upcoming(events, groupName, today) {
     return events.filter(event => {
       const date = TeamCalendar.date(event.date);
@@ -53,7 +58,7 @@ export class TeamCalendar {
       const list = document.createElement('ul');
       upcoming.forEach(event => {
         const item = document.createElement('li');
-        item.textContent = `${TeamCalendar.date(event.date)} — ${String(event.title || '').replace(/^\[P[0-3]\]\s*/, '')}`;
+        item.textContent = `${TeamCalendar.date(event.date)} — ${TeamCalendar.title(event)}`;
         list.appendChild(item);
       });
       this.root.replaceChildren(list);

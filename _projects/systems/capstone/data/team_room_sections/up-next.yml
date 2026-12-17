@@ -1,0 +1,23 @@
+# Up next: the team's calendar entries for the next 14 days, and the events whose room is this
+# team's group, as a board. Plan a call opens the calendar's Add flow with the team's group.
+id: up-next
+order: 20
+placement: band
+look: card
+module: assets/js/projects/capstone/team-up-next.js
+class: TeamUpNext
+audience: everyone
+text:
+  title: "Up next"
+  empty: "Nothing planned."
+  plan: "Plan a call"
+  plan_title: "{team} call"
+  failed: "Couldn't load the calendar."
+  retry: "Try again"
+  retrying: "Trying again…"
+  today: "Today"
+  tomorrow: "Tomorrow"
+  calendar: "Team calendar"
+  event: "Event"
+  now: "Now"
+  more: "{count} more in the next two weeks"
