@@ -59,6 +59,14 @@ export class HandoffLinks {
     return String(text ?? '').split('\n').map(line => line.trim()).filter(Boolean);
   }
 
+  /**
+   * An address as the pieces a line may break after: up to and with each slash, so a long address
+   * wraps on a phone instead of running out of its box. Joined, the pieces are the address.
+   */
+  static pieces(address) {
+    return String(address ?? '').match(/[^/]*\/+|[^/]+$/g) ?? [];
+  }
+
   /** An http or https address with a host, as Spring accepts them. */
   static isWeb(address) {
     if (typeof address !== 'string' || address.length > MAX_LINK) return false;
@@ -116,7 +124,9 @@ export class TeamHandoff {
       this.#context.hide(true);
       return;
     }
-    this.#root = make('div', 'ocs__stack');
+    // Blocks (from the last team, the team's own, Pass it to) sit further apart than a heading
+    // from its fields.
+    this.#root = make('div', 'ocs__stack ocs__stack--wide');
     this.#slot.replaceChildren(this.#root);
     this.#read();
   }
@@ -153,12 +163,13 @@ export class TeamHandoff {
   // ── Drawing ────────────────────────────────────────────────────────────────────────
 
   // The lasting nodes: the team's own block (its title row with the state, the editor or the notes,
-  // the saved line) and, for a teacher, Pass it to. "From the last team" goes before them.
+  // the saved line) and, for a teacher, Pass it to. "From the last team" goes before them. What the
+  // section hides is a plain box: a grammar class that lays an element out outranks hidden.
   #build() {
     const { texts, group } = this.#context;
     const id = `team-handoff-${group.id}`;
-    const parts = { from: make('div', 'ocs__stack'), fields: {} };
-    const ours = make('div', 'ocs__stack');
+    const parts = { from: make('div'), fields: {} };
+    const ours = make('div');
     const header = make('div', 'ocs__card-header');
     header.append(make('h4', 'ocs__section-title', texts.ours ?? ''), parts.pill = make('b', 'ocs__status-pill'));
     ours.appendChild(header);
@@ -197,7 +208,7 @@ export class TeamHandoff {
     parts.status = make('p', 'ocs__text');
     parts.status.setAttribute('role', 'status');
     parts.linked = make('p', 'ocs__text');
-    ours.append(parts.status, parts.linked);
+    parts.body.append(parts.status, parts.linked);
     this.#passParts = null;
     parts.pass = this.#answer.canLink === true ? this.#buildPass(id) : null;
     this.#parts = parts;
@@ -224,10 +235,14 @@ export class TeamHandoff {
     const unlink = make('button', 'ocs__btn small ocs__btn--press', texts.unlink ?? '');
     unlink.setAttribute('type', 'button');
     unlink.addEventListener('click', () => this.#unlink(unlink));
-    actions.append(link, unlink);
+    const unlinkBox = make('span');
+    unlinkBox.appendChild(unlink);
+    actions.append(link, unlinkBox);
     block.append(field, actions);
-    this.#passParts = { block, field, select, link, unlink };
-    return block;
+    const box = make('div');
+    box.appendChild(block);
+    this.#passParts = { box, field, select, link, unlink, unlinkBox };
+    return box;
   }
 
   #fill() {
@@ -257,9 +272,9 @@ export class TeamHandoff {
     const pass = this.#passParts;
     if (!pass) return;
     const show = Boolean(own);
-    pass.block.hidden = !show;
+    pass.box.hidden = !show;
     if (!show) return;
-    pass.unlink.hidden = !own.inheritedBy;
+    pass.unlinkBox.hidden = !own.inheritedBy;
     if (this.#teams === null) {
       this.#readTeams();
       return;
@@ -295,9 +310,13 @@ export class TeamHandoff {
   #fromLastTeam(handoff) {
     const { texts } = this.#context;
     const callout = make('div', 'ocs__callout');
+    const notes = make('div', 'ocs__stack');
     const title = make('p', 'ocs__text');
     title.appendChild(make('strong', '', fill(texts.from_last, { team: handoff.team ?? '' })));
-    callout.append(title, make('p', 'ocs__text', this.#savedLine(handoff)), ...this.#notes(handoff));
+    const saved = this.#savedLine(handoff);
+    if (saved) title.append(document.createElement('br'), document.createTextNode(`\n${saved}`));
+    notes.append(title, ...this.#notes(handoff));
+    callout.appendChild(notes);
     return callout;
   }
 
@@ -316,25 +335,27 @@ export class TeamHandoff {
       });
       nodes.push(note);
     });
+    // Links are lines like the notes': a web address opens in a new tab, anything else stays words.
     const links = Array.isArray(handoff.links) ? handoff.links.filter(link => typeof link === 'string' && link) : [];
     if (links.length) {
-      const label = make('p', 'ocs__text');
-      label.appendChild(make('strong', '', texts.links ?? ''));
-      const list = make('ul');
+      const note = make('p', 'ocs__text');
+      note.appendChild(make('strong', '', texts.links ?? ''));
       links.forEach(address => {
-        const item = make('li');
-        if (HandoffLinks.isWeb(address)) {
-          const link = make('a', '', address);
-          link.setAttribute('href', address);
-          link.setAttribute('rel', 'noopener noreferrer');
-          link.setAttribute('target', '_blank');
-          item.appendChild(link);
-        } else {
-          item.textContent = address;
+        note.append(document.createElement('br'), document.createTextNode('\n'));
+        const web = HandoffLinks.isWeb(address);
+        const line = make(web ? 'a' : 'span');
+        if (web) {
+          line.setAttribute('href', address);
+          line.setAttribute('rel', 'noopener noreferrer');
+          line.setAttribute('target', '_blank');
         }
-        list.appendChild(item);
+        HandoffLinks.pieces(address).forEach((piece, index) => {
+          if (index) line.appendChild(document.createElement('wbr'));
+          line.appendChild(document.createTextNode(piece));
+        });
+        note.appendChild(line);
       });
-      nodes.push(label, list);
+      nodes.push(note);
     }
     return nodes;
   }

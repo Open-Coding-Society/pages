@@ -16,7 +16,7 @@ text:
   record: "Handoff"
   loading: "Loading the handoff…"
   from_last: "From the last team: {team}"
-  ours: "Our handoff"
+  ours: "For the next team"
   saved_by: "Saved {day} at {time} by {name}."
   today: "today"
   yesterday: "yesterday"

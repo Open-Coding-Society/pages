@@ -6,7 +6,7 @@ import test from 'node:test';
 
 import { fakeEvent, installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
 import { RecordMarkers } from '../../messages/js/record-markers.js';
-import { HandoffApi, TeamHandoff } from '../js/team-handoff.js';
+import { HandoffApi, HandoffLinks, TeamHandoff } from '../js/team-handoff.js';
 import { GROUP_ID, fakeMotion, mentor, readSection, sectionContext, shown, teacher } from './team_room_fixtures.mjs';
 
 const SPRING = 'http://spring.test';
@@ -73,6 +73,9 @@ const type = (area, text) => {
   area.dispatchEvent(fakeEvent('input'));
 };
 const pill = slot => slot.querySelector('.ocs__status-pill');
+// A grammar class that lays an element out (ocs__stack, ocs__btn) outranks the hidden attribute's
+// display: none, so the section hides plain wrappers, or lines with no layout of their own.
+const hiddenButLaidOut = root => root.querySelectorAll('[hidden]').filter(node => node.className && node.className !== 'ocs__text');
 
 test('the section is a tab after Mentors, with its words in its file', () => {
   const file = readSection('handoff');
@@ -81,6 +84,16 @@ test('the section is a tab after Mentors, with its words in its file', () => {
   assert.equal(file.module, 'assets/js/projects/capstone/team-handoff.js');
   assert.ok(file.order > readSection('mentors').order);
   assert.equal(file.text.from_last, 'From the last team: {team}');
+});
+
+test('an address breaks only after its slashes, and its pieces make it up again', () => {
+  const address = 'https://github.com/orgs/open-coding-society/projects/12';
+  const pieces = HandoffLinks.pieces(address);
+  assert.equal(pieces.join(''), address);
+  assert.deepEqual(pieces, ['https://', 'github.com/', 'orgs/', 'open-coding-society/', 'projects/', '12']);
+  assert.deepEqual(HandoffLinks.pieces('https://example.org/'), ['https://', 'example.org/']);
+  assert.deepEqual(HandoffLinks.pieces('notes'), ['notes']);
+  assert.deepEqual(HandoffLinks.pieces(''), []);
 });
 
 test('HandoffApi speaks the routes Spring has', async () => {
@@ -118,7 +131,19 @@ test('a student on a team with no handoff gets four labelled notes and Save', as
   });
   assert.equal(field(slot, 'What works').getAttribute('maxlength'), '2000');
   assert.equal(shown(pill(slot)), 'Not written yet');
+  assert.equal(shown(pill(slot).parentNode.querySelector('h4')), 'For the next team', 'in no one voice: teachers and mentors read it too');
   assert.ok(button(slot, 'Save handoff'));
+  assert.equal(slot.firstChild.className, 'ocs__stack ocs__stack--wide', 'blocks sit further apart than a heading from its fields');
+});
+
+test('nothing the section hides carries a grammar class that would lay it out anyway', async () => {
+  const teams = { body: { teams: [{ groupId: 13, team: 'Jarvis3000' }] } };
+  const unsaved = await mount({ routes: { [`GET ${PATH}`]: { body: answer({ canLink: true }) }, 'GET /api/andon': teams }, overrides: { viewer: teacher } });
+  assert.ok(unsaved.slot.querySelectorAll('[hidden]').length >= 2, 'no last team, and nothing to pass yet');
+  assert.deepEqual(hiddenButLaidOut(unsaved.slot), []);
+  const unlinked = await mount({ routes: { [`GET ${PATH}`]: { body: answer({ canLink: true, handoff: notes() }) }, 'GET /api/andon': teams }, overrides: { viewer: teacher } });
+  assert.ok(button(unlinked.slot, 'Unlink').parentNode.hidden, 'nothing to unlink');
+  assert.deepEqual(hiddenButLaidOut(unlinked.slot), []);
 });
 
 test('typing makes it a draft, and Save sends the notes and the links, one per line', async () => {
@@ -211,6 +236,10 @@ test('the team taking the project on reads "From the last team" first, its links
   assert.match(shown(callout), /javascript:alert\(1\)/, 'a link that is not a web address stays words');
   const works = callout.querySelectorAll('p').find(node => shown(node.querySelector('strong') ?? node) === 'What works');
   assert.equal(works.querySelectorAll('br').length, 2, 'the label ends a line, and so does the line break in the note');
+  assert.equal(callout.firstChild.className, 'ocs__stack', 'the notes are spaced apart inside the callout');
+  assert.equal(callout.querySelector('ul'), null, 'links are lines like the notes, with no bullets hanging out of the box');
+  assert.equal(shown(links[0]), 'https://github.com/jarvis/app');
+  assert.ok(links[0].querySelectorAll('wbr').length >= 3, 'a long address can break after its slashes on a phone');
 });
 
 test('what people wrote is text, never markup', async () => {
