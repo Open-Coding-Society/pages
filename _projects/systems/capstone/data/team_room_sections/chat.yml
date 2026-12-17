@@ -1,0 +1,12 @@
+# Chat: Mort's team chat (capstone-team-chat.html's team_chat card), moved into the room as it is. The
+# card is its own surface, so the section adds none (plain). First of the tabs on a phone.
+id: chat
+order: 50
+tab_order: 0
+placement: tab
+look: plain
+module: assets/js/projects/capstone/team-room.js
+class: TeamRoomChat
+audience: everyone
+text:
+  tab: "Chat"

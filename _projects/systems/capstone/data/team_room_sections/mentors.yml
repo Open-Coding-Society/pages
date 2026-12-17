@@ -1,0 +1,10 @@
+# Mentors: the team chat's mentors panel (team-mentors.js), in a section of its own.
+id: mentors
+order: 60
+placement: tab
+look: card
+module: assets/js/projects/capstone/team-room.js
+class: TeamRoomMentors
+audience: everyone
+text:
+  tab: "Mentors"
