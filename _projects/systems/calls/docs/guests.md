@@ -49,7 +49,9 @@ A guest has no account, so the guest and watch pages read the two switches from
    to the guest right away. The list below shows each invite still to come or under way, with Revoke.
 3. The guest opens the link. Their page reads the invite (`POST /api/calls/guests/invite-info`), says
    which call it is and when, and checks their camera and microphone. Early, it says when the call
-   opens and goes in by itself then.
+   opens and goes in by itself then. If the school's server is busy (429) as the page opens, the page
+   says so and tries again by itself after the wait Spring sent (`Retry-After`); Try again goes at
+   once. The Demo Night page does the same.
 4. They press Join (`POST /api/calls/guests/join`). With no teacher connected Spring answers
    `WAITING_FOR_SUPERVISOR`: the page says it is waiting for a teacher and asks again through the
    motion kit's `Poller`, backing off while Spring is busy. With a teacher there, they are in.

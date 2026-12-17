@@ -99,6 +99,52 @@ function screenFrom(env, identity) {
   return id;
 }
 
+// The public settings answer 429 (with Retry-After) the first time, then as usual.
+function busyAtFirst(seconds) {
+  const base = spring();
+  let reads = 0;
+  const routes = (method, path, call) => {
+    if (method === 'GET' && path === '/api/calls/settings/public') {
+      reads += 1;
+      if (reads === 1) return answer(429, { reason: 'SLOW_DOWN' }, { 'Retry-After': String(seconds) });
+    }
+    return base(method, path, call);
+  };
+  return { routes, reads: () => reads };
+}
+
+test('a busy school at the start tries again by itself after the wait Spring asks for, as its words say', async () => {
+  const busy = busyAtFirst(30);
+  const env = await open({ routes: busy.routes });
+  assert.equal(env.page.state, 'trouble');
+  assertShows(env.root, W.busy);
+  assert.equal(env.root.querySelector('h2')?.textContent, W.page_title, 'the page keeps its heading');
+  await env.timers.advance(29_000);
+  assert.equal(busy.reads(), 1, 'it waits as long as Spring asked');
+  await env.timers.advance(2_000);
+  await flush();
+  assert.equal(busy.reads(), 2);
+  assert.equal(env.page.state, 'booths');
+});
+
+test('Try again on a busy start asks once, and not again when the wait runs out', async () => {
+  const busy = busyAtFirst(30);
+  const env = await open({ routes: busy.routes });
+  await press(hook(env.root, 'try-again'));
+  assert.equal(busy.reads(), 2);
+  assert.equal(env.page.state, 'booths');
+  await env.timers.advance(60_000);
+  assert.equal(busy.reads(), 2, 'the waiting try was put away');
+});
+
+test('a page closed while a busy start waits asks nothing more', async () => {
+  const busy = busyAtFirst(30);
+  const env = await open({ routes: busy.routes });
+  env.page.destroy();
+  await env.timers.advance(60_000);
+  assert.equal(busy.reads(), 1);
+});
+
 test('a Flask-only site sends nothing and says calls are off', async () => {
   const env = await open({ springEnabled: false });
   assert.equal(env.page.state, 'unavailable');

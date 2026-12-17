@@ -64,10 +64,12 @@ export class WatchPage {
     this.banners = new Map();
     this.listeners = [];
     this.clearFailure = null;
+    this.restart = null; // a timer before starting again, after a busy school's 429
     this.destroyed = false;
   }
 
   async begin() {
+    this.stopRestart();
     if (!this.api) return this.show('unavailable', CallDom.callout(this.t.turned_off));
     this.show('loading', CallDom.callout(this.words.checking));
     let settings;
@@ -100,11 +102,19 @@ export class WatchPage {
     return CallDom.el('h2', 'ocs__section-title', { text: this.words.page_title, attrs: { id: 'watch-title' } });
   }
 
+  // Spring could not be reached, or was busy: say so, with Try again. A busy school is asked again by
+  // itself after the wait it sent (Retry-After), as the busy words say.
   trouble(error) {
     const busy = error instanceof CallsApiError && error.status === 429;
     const again = CallDom.button(this.t.try_again, 'ocs__btn medium accent fill', { hook: 'try-again' });
     this.listen(again, 'click', () => this.begin());
+    if (busy) this.restart = this.timers.setTimeout(() => this.begin(), GuestModel.busyWaitMs(error.retryAfter, this.strings.wait_retry_seconds));
     return this.show('trouble', CallDom.callout(busy ? this.words.busy : this.t.unavailable), CallDom.links(again));
+  }
+
+  stopRestart() {
+    if (this.restart !== null) this.timers.clearTimeout(this.restart);
+    this.restart = null;
   }
 
   layout() {
@@ -466,6 +476,7 @@ export class WatchPage {
 
   destroy() {
     this.destroyed = true;
+    this.stopRestart();
     this.stopRefreshing();
     this.stopWatching();
     this.clearCodeFailure();
