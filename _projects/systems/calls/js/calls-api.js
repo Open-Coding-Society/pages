@@ -5,6 +5,9 @@
 // Spring's path patterns: ids are positive whole numbers, identities [A-Za-z0-9_-]{1,64}
 // (CallApiRestController), so nothing else can reach a route.
 const IDENTITY = /^[A-Za-z0-9_-]{1,64}$/;
+const COURSE = /^[A-Za-z0-9]{1,32}$/;
+// A relay channel's name (a CallRelayChannel's on Spring): lowercase words with dashes.
+const CHANNEL = /^[a-z][a-z0-9-]{0,31}$/;
 
 /** A refused or failed request: the HTTP status (0 when nothing answered), Spring's reason, and Retry-After seconds. */
 export class CallsApiError extends Error {
@@ -19,13 +22,80 @@ export class CallsApiError extends Error {
 
 /** One client for the calls routes; make it with config.js's javaURI and fetchOptions. */
 export class CallsApi {
-  constructor({ javaURI, fetchOptions, fetch = null }) {
+  /**
+   * routeBase and headers are for guest pages (guests-and-play): their mesh routes are
+   * routeBase/{join,hello,beat,signal,state,leave} with no call id, and headers carries the guest's
+   * key. The defaults keep /api/calls/{id}/mesh/* and the sign-in cookie.
+   */
+  constructor({ javaURI, fetchOptions, fetch = null, routeBase = null, headers = {} }) {
     if (typeof javaURI !== 'string' || !javaURI) throw new TypeError('CallsApi: javaURI must be config.js\'s javaURI');
     if (!fetchOptions || typeof fetchOptions !== 'object') throw new TypeError('CallsApi: fetchOptions must be config.js\'s fetchOptions');
-    this.base = `${javaURI.replace(/\/+$/, '')}/api/calls`;
+    this.javaURI = javaURI.replace(/\/+$/, '');
+    this.base = `${this.javaURI}/api/calls`;
     this.fetchOptions = fetchOptions;
+    if (routeBase !== null && !(typeof routeBase === 'string' && routeBase.startsWith(`${this.base}/`))) {
+      throw new TypeError('CallsApi: routeBase must be one of Spring\'s /api/calls routes');
+    }
+    this.routeBase = routeBase;
+    this.headers = { ...headers };
+    this.fetch = fetch;
     // Called as a plain function: window.fetch called as a method of this object throws "Illegal invocation".
     this.send = fetch ?? ((url, init) => globalThis.fetch(url, init));
+  }
+
+  /** The same client with other mesh routes and headers (a guest page's). */
+  with({ routeBase = null, headers = {} }) {
+    return new CallsApi({ javaURI: this.javaURI, fetchOptions: this.fetchOptions, fetch: this.fetch, routeBase, headers });
+  }
+
+  /** What this school's calls can do: {media, mediaConfigured, feed, features}. CallSettings reads it. */
+  settings() {
+    return this.request('GET', '/settings');
+  }
+
+  /** The same for a signed-out page, Booleans only: {media, features}. */
+  publicSettings() {
+    return this.request('GET', '/settings/public');
+  }
+
+  /** The calls running now that the person may join, [{id, title, contextType, count, oneOnOne}], or one course's. */
+  live(course = null) {
+    if (course === null) return this.request('GET', '/live');
+    if (typeof course !== 'string' || !COURSE.test(course)) throw new TypeError(`CallsApi.live: a course is a class group's name, not ${String(course)}`);
+    return this.request('GET', `/live?course=${course.toUpperCase()}`);
+  }
+
+  /** An app message to everyone in the call (or only `to`): POST /api/calls/relay. */
+  relay(callId, channel, payload, to = null) {
+    if (typeof channel !== 'string' || !CHANNEL.test(channel)) throw new TypeError(`CallsApi.relay: no channel is called ${String(channel)}`);
+    const body = { callId: CallsApi.id(callId), channel, payload };
+    if (to !== null) body.to = CallsApi.identity(to, 'relay');
+    return this.request('POST', '/relay', body);
+  }
+
+  /** A moderator puts someone's screen on the room display; they are asked first (ASK_FIRST). */
+  show(id, identity) {
+    return this.participant(id, identity, 'show');
+  }
+
+  /** The same, taking every other screen off. */
+  showOnly(id, identity) {
+    return this.participant(id, identity, 'show-only');
+  }
+
+  /** A moderator takes someone's screen off the room display. */
+  hide(id, identity) {
+    return this.participant(id, identity, 'hide');
+  }
+
+  /** The presenter's Allow: {pass} into the room's screen group under Galène, null under mesh; 404 NOT_ASKED. */
+  allowDisplay(id) {
+    return this.request('POST', `/${CallsApi.id(id)}/display/allow`);
+  }
+
+  /** The presenter's Not now, or Take my screen off. */
+  leaveDisplay(id) {
+    return this.request('POST', `/${CallsApi.id(id)}/display/leave`);
   }
 
   /** The room of a group, DM or course, made on first use: POST /api/calls. */
@@ -70,54 +140,60 @@ export class CallsApi {
 
   // ---- A mesh call (Spring's calls.media=mesh, MeshRoom): /api/calls/{id}/mesh/* ----
 
-  /** Joins with the pass from token(): {connection, identity, inbox, peers, people, heartbeatSeconds}. */
-  meshJoin(id, token) {
-    return this.request('POST', `/${CallsApi.id(id)}/mesh/join`, { token });
+  /**
+   * Joins with the pass from token(): {connection, identity, inbox, peers, people, room,
+   * heartbeatSeconds}. shareOnly is a person's second connection that only sends a screen.
+   */
+  meshJoin(id, token, { shareOnly = false } = {}) {
+    return this.mesh(id, 'join', shareOnly ? { token, shareOnly: true } : { token });
   }
 
   /** Asks Spring to answer on this page's inbox, to show the subscription works. */
   meshHello(id, connection) {
-    return this.request('POST', `/${CallsApi.id(id)}/mesh/hello`, { connection });
+    return this.mesh(id, 'hello', { connection });
   }
 
   /** Says this page is still in the call; 404 NOT_IN_CALL once it isn't. */
   meshBeat(id, connection) {
-    return this.request('POST', `/${CallsApi.id(id)}/mesh/beat`, { connection });
+    return this.mesh(id, 'beat', { connection });
   }
 
   /** Passes an offer, answer or network candidate to another page in the call. */
   meshSignal(id, connection, to, signal) {
-    return this.request('POST', `/${CallsApi.id(id)}/mesh/signal`, { connection, to, signal });
+    return this.mesh(id, 'signal', { connection, to, signal });
   }
 
   /** Tells the others {connection, muted, camera, screen}: whether you are muted and your streams' ids. */
   meshState(id, state) {
-    return this.request('POST', `/${CallsApi.id(id)}/mesh/state`, state);
+    return this.mesh(id, 'state', state);
   }
 
   /** Leaves the call; keepalive lets it finish while the tab closes. */
   meshLeave(id, connection, { keepalive = false } = {}) {
-    return this.request('POST', `/${CallsApi.id(id)}/mesh/leave`, { connection }, { keepalive });
+    return this.mesh(id, 'leave', { connection }, { keepalive });
+  }
+
+  // A mesh route: the call's own, or the guest routes this client was made with.
+  mesh(id, step, body, options = {}) {
+    if (this.routeBase !== null) return this.request('POST', `${this.routeBase}/${step}`, body, { ...options, absolute: true });
+    return this.request('POST', `/${CallsApi.id(id)}/mesh/${step}`, body, options);
   }
 
   participant(id, identity, action) {
-    if (typeof identity !== 'string' || !IDENTITY.test(identity)) {
-      throw new TypeError(`CallsApi.${action}: identity must match [A-Za-z0-9_-]{1,64}`);
-    }
-    return this.request('POST', `/${CallsApi.id(id)}/participants/${identity}/${action}`);
+    return this.request('POST', `/${CallsApi.id(id)}/participants/${CallsApi.identity(identity, action)}/${action}`);
   }
 
-  async request(method, path, body = undefined, { keepalive = false } = {}) {
+  async request(method, path, body = undefined, { keepalive = false, absolute = false } = {}) {
     const init = {
       ...this.fetchOptions,
       method,
-      headers: { ...this.fetchOptions.headers },
+      headers: { ...this.fetchOptions.headers, ...this.headers },
     };
     if (keepalive) init.keepalive = true;
     if (body !== undefined) init.body = JSON.stringify(body);
     let response;
     try {
-      response = await this.send(`${this.base}${path}`, init);
+      response = await this.send(absolute ? path : `${this.base}${path}`, init);
     } catch (error) {
       throw Object.assign(new CallsApiError(0, 'NETWORK'), { cause: error });
     }
@@ -147,6 +223,13 @@ export class CallsApi {
 
   static id(value) {
     if (!Number.isSafeInteger(value) || value < 1) throw new TypeError(`CallsApi: a call id must be a positive whole number, not ${String(value)}`);
+    return value;
+  }
+
+  static identity(value, action) {
+    if (typeof value !== 'string' || !IDENTITY.test(value)) {
+      throw new TypeError(`CallsApi.${action}: identity must match [A-Za-z0-9_-]{1,64}`);
+    }
     return value;
   }
 }

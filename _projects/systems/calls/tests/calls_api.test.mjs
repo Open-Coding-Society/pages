@@ -105,3 +105,62 @@ test('a body that can\'t be read is a CallsApiError too', async () => {
   const refused = apiWith(() => broken(403)).api;
   await assert.rejects(refused.get(7), (error) => error instanceof CallsApiError && error.status === 403 && error.reason === null);
 });
+
+test('settings, public settings and the live calls are plain reads', async () => {
+  const { api, calls } = apiWith(() => answer(200, { media: 'mesh', features: {} }));
+  await api.settings();
+  await api.publicSettings();
+  await api.live();
+  await api.live('csa');
+  assert.deepEqual(calls.map((c) => `${c.method} ${c.path}`), [
+    'GET /api/calls/settings', 'GET /api/calls/settings/public', 'GET /api/calls/live', 'GET /api/calls/live?course=CSA',
+  ]);
+  assert.throws(() => api.live('c$a'), TypeError);
+});
+
+test('a relay message posts the call, its channel, payload and who it is for', async () => {
+  const { api, calls } = apiWith(() => answer(204));
+  await api.relay(7, 'hand', { action: 'raise' });
+  await api.relay(7, 'hand', { action: 'lower', identity: 'ada-1' }, 'ada-1');
+  assert.deepEqual(calls.map((c) => `${c.method} ${c.path}`), ['POST /api/calls/relay', 'POST /api/calls/relay']);
+  assert.deepEqual(calls[0].body, { callId: 7, channel: 'hand', payload: { action: 'raise' } });
+  assert.deepEqual(calls[1].body, { callId: 7, channel: 'hand', payload: { action: 'lower', identity: 'ada-1' }, to: 'ada-1' });
+  assert.throws(() => api.relay(7, 'Hand!', {}), TypeError);
+});
+
+test('the room display: show, show only and hide a person, and the presenter allows or leaves', async () => {
+  const { api, calls } = apiWith((method, path) => (path.endsWith('/allow') ? answer(200, { pass: null }) : answer(204)));
+  await api.show(7, 'ada-1');
+  await api.showOnly(7, 'ada-1');
+  await api.hide(7, 'ada-1');
+  assert.deepEqual(await api.allowDisplay(7), { pass: null });
+  await api.leaveDisplay(7);
+  assert.deepEqual(calls.map((c) => `${c.method} ${c.path}`), [
+    'POST /api/calls/7/participants/ada-1/show', 'POST /api/calls/7/participants/ada-1/show-only',
+    'POST /api/calls/7/participants/ada-1/hide', 'POST /api/calls/7/display/allow', 'POST /api/calls/7/display/leave',
+  ]);
+});
+
+test('a share-only join says so', async () => {
+  const { api, calls } = apiWith(() => answer(200, { connection: 'c2' }));
+  await api.meshJoin(7, 'pass', { shareOnly: true });
+  assert.deepEqual(calls[0].body, { token: 'pass', shareOnly: true });
+  await api.meshJoin(7, 'pass');
+  assert.deepEqual(calls[1].body, { token: 'pass' });
+});
+
+test('a guest page signals through its own routes with its key in a header', async () => {
+  const { api, calls } = apiWith(() => answer(204));
+  const guest = api.with({ routeBase: `${CONFIG.javaURI}/api/calls/guests/mesh`, headers: { Authorization: 'Bearer guest-key' } });
+  await guest.meshHello(7, 'c1');
+  await guest.meshBeat(7, 'c1');
+  await guest.meshLeave(7, 'c1', { keepalive: true });
+  assert.deepEqual(calls.map((c) => c.path), ['/api/calls/guests/mesh/hello', '/api/calls/guests/mesh/beat', '/api/calls/guests/mesh/leave']);
+  assert.equal(calls[0].init.headers.Authorization, 'Bearer guest-key');
+  assert.equal(calls[0].init.headers['X-Origin'], 'client');
+  assert.equal(calls[2].init.keepalive, true);
+  await api.meshHello(7, 'c1');
+  assert.equal(calls.at(-1).path, '/api/calls/7/mesh/hello');
+  assert.equal(calls.at(-1).init.headers.Authorization, undefined);
+  assert.throws(() => api.with({ routeBase: 'https://evil.example/mesh' }), TypeError);
+});
