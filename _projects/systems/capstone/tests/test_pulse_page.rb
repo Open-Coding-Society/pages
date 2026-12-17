@@ -34,7 +34,9 @@ class PulsePageTest < Minitest::Test
     SafeYAML.load(source.split(/^---\s*$/, 3)[1])
   end
 
-  def render(config)
+  # calls_system: false is a site without the Calls system, like the capstone-only site
+  # scripts/test_system_project_distribution.rb builds: no sidebar include and no Calls menu data.
+  def render(config, calls_system: true)
     Dir.mktmpdir("pulse-page-") do |dir|
       FileUtils.mkdir_p(File.join(dir, "_posts"))
       POSTS.each do |file, (permalink, group)|
@@ -42,14 +44,19 @@ class PulsePageTest < Minitest::Test
         matter["capstone_project"] = { "team_group" => group } if group
         File.write(File.join(dir, "_posts", file), "#{matter.to_yaml}---\nbody\n")
       end
-      FileUtils.mkdir_p(File.join(dir, "_includes/aesthetihawk"))
-      File.write(File.join(dir, "_includes/aesthetihawk/sidebar.html"), "<ul data-sidebar-stub></ul>")
+      if calls_system
+        FileUtils.mkdir_p(File.join(dir, "_includes/aesthetihawk"))
+        File.write(File.join(dir, "_includes/aesthetihawk/sidebar.html"), "<ul data-sidebar-stub></ul>")
+      end
       site = Jekyll::Site.new(Jekyll.configuration({
         "source" => dir, "destination" => File.join(dir, "_site"), "config" => [], "plugins_dir" => [],
         "quiet" => true, "baseurl" => "/preview", "title" => "Open Coding Society", "liquid" => { "error_mode" => "strict" }
       }.merge(config)))
       site.read
-      site.data = { "projects" => { "capstone" => { "capstone_extras" => WORDS, "team_room_sections" => { "pulse" => PULSE } } } }
+      projects = { "capstone" => { "capstone_extras" => WORDS, "team_room_sections" => { "pulse" => PULSE } } }
+      # What the Calls system's plugins/calls_sidebar.rb makes when Calls is installed.
+      projects["calls"] = { "calls_sidebar" => [{ "id" => "calls", "section" => "Calls", "items" => [] }] } if calls_system
+      site.data = { "projects" => projects }
       payload = site.site_payload
       payload["page"] = front_matter
       body = source.split(/^---\s*$/, 3).last
@@ -76,6 +83,17 @@ class PulsePageTest < Minitest::Test
       # The page's own title, like Calls home's and Broadcasts': sentence case, not a card's kicker.
       assert_equal "ocs__section-title ocs__section-title--page", title["class"], config.inspect
       assert fragment.at_css(".ocs__split.ocs__split--aside > nav.ocs__card [data-sidebar-stub]"), config.inspect
+    end
+  end
+
+  # The capstone system also builds on a site without the Calls system: with no Calls menu to show,
+  # the wall stands alone at full width instead of in the menu's narrow column.
+  def test_on_a_site_without_the_calls_system_the_wall_stands_alone_without_the_calls_menu
+    (ON + OFF).each do |config|
+      fragment = Nokogiri::HTML.fragment(render(config, calls_system: false))
+      assert_nil fragment.at_css("nav"), config.inspect
+      assert_nil fragment.at_css(".ocs__split"), config.inspect
+      assert_equal "Team pulse", fragment.at_css("section.ocs__card h2#pulse-title")&.text, config.inspect
     end
   end
 

@@ -19,9 +19,13 @@ Words: data/capstone_extras.yml (wall); the lights' words are the Team Room Puls
 team_group. The andon routes ride on the calls API, so without Spring, or with calls off, the page says
 so and loads nothing. Like the calls tool pages it uses the plain opencs layout with the Calls sidebar
 beside it: opencsplus asks Spring who is signed in on every page, and a Flask-only site must send nothing.
+The Calls menu shows when the Calls system is installed (its plugins/calls_sidebar.rb makes the list);
+the capstone system also builds without it, and then the wall stands alone at full width.
 {%- endcomment -%}
 {%- assign pulse_words = site.data.projects.capstone.capstone_extras.wall -%}
 {%- assign pulse_lights = site.data.projects.capstone.team_room_sections.pulse.text -%}
+{%- assign calls_menu = site.data.projects.calls.calls_sidebar -%}
+{%- if calls_menu %}
 <div class="ocs__split ocs__split--aside">
   <nav class="ocs__card" aria-label="{{ pulse_words.menu }}">
     <details open>
@@ -29,6 +33,9 @@ beside it: opencsplus asks Spring who is signed in on every page, and a Flask-on
       {%- include aesthetihawk/sidebar.html -%}
     </details>
   </nav>
+{%- else %}
+<div>
+{%- endif %}
   <section class="ocs__card ocs__stack" aria-labelledby="pulse-title">
     <div class="ocs__card-header">
       <h2 class="ocs__section-title ocs__section-title--page" id="pulse-title">{{ pulse_words.title }}</h2>
