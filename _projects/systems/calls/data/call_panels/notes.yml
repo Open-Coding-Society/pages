@@ -1,0 +1,30 @@
+# Room notes (js/call-room-notes.js, CallRoomNotes): a moderator takes notes, adds headings, and
+# stops with or without saving. The page that took them keeps a still of each OK'd presenter's
+# shared screen every calls.notes.still-seconds when it changed; Spring keeps the record and puts
+# its line in the call's chat. Off until the school sets calls.notes.enabled. Both transports.
+id: notes
+slot: aside
+order: 66
+module: assets/js/projects/calls/call-room-notes.js
+class: CallRoomNotes
+audience: moderators
+media: any
+setting: notes.enabled
+text:
+  title: Room notes
+  intro: Stills of a presenter’s shared screen, taken only after they say OK, and your headings.
+  start: Take notes
+  save: Stop and save
+  discard: Stop without saving
+  heading_label: Heading
+  heading_add: Add heading
+  waiting: Waiting for the presenter’s OK. No stills are taken until then.
+  taking: 'A still every {seconds} seconds when the screen changes.'
+  stills: '{count} stills kept.'
+  one_still: 1 still kept.
+  full: '{max} stills kept, the most notes can hold.'
+  withdrawn: '{name} withdrew. Their stills are gone.'
+  saved: Saved. The notes are in the call’s chat.
+  open: Open the notes
+  elsewhere: Another teacher is taking these notes.
+  someone: Someone

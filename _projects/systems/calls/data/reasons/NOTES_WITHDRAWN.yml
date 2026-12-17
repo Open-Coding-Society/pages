@@ -1,0 +1,4 @@
+# The presenter withdrew; Spring keeps their screen out of these notes.
+code: NOTES_WITHDRAWN
+text: The presenter withdrew, so their screen stays out of these notes.
+tone: warn

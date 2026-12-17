@@ -1,0 +1,4 @@
+# calls.notes.enabled is off on this site.
+code: NOTES_OFF
+text: Room notes are off on this site.
+tone: warn

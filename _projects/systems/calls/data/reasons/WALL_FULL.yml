@@ -1,0 +1,4 @@
+# More rooms than calls.wall.max-rooms on the supervision wall.
+code: WALL_FULL
+text: The wall is full. Take a room off it first.
+tone: warn

@@ -1,0 +1,4 @@
+# A student started a video while someone else was on stage (calls.video.students lets only the student on stage start one).
+code: NOT_PRESENTER
+text: Only the student on stage can start a video.
+tone: warn

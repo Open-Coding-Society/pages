@@ -1,0 +1,18 @@
+# Everyone's line while room notes run (js/call-room-notes.js, CallRoomNotesBanner), and the
+# presenter's OK: whoever is sharing a screen says OK before any still of it is kept, and can
+# Withdraw, which throws away the stills taken under that OK.
+id: notes-banner
+slot: overlay
+order: 8
+module: assets/js/projects/calls/call-room-notes.js
+class: CallRoomNotesBanner
+audience: everyone
+media: any
+setting: notes.enabled
+text:
+  banner: The room TV is taking notes.
+  ask: Stills of your shared screen go in the notes only if you say OK.
+  ok: OK, keep stills
+  okd: Stills of your shared screen are going in the notes.
+  withdraw: Withdraw
+  withdrawn: Your screen stays out of these notes.

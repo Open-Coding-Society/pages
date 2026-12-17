@@ -1,0 +1,4 @@
+# A still of a screen whose presenter never said OK.
+code: NOT_OKAYED
+text: That screen’s presenter hasn’t said OK.
+tone: warn

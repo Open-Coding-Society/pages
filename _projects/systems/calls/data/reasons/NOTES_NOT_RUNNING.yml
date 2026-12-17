@@ -1,0 +1,4 @@
+# A save, OK or Withdraw after the notes stopped.
+code: NOTES_NOT_RUNNING
+text: These notes have stopped.
+tone: warn

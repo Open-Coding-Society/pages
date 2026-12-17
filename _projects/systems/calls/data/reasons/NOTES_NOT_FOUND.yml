@@ -1,0 +1,4 @@
+# The record was deleted, or purged after calls.notes.retention-days.
+code: NOTES_NOT_FOUND
+text: These notes are gone. They were deleted, or kept past the days the school keeps notes.
+tone: warn
