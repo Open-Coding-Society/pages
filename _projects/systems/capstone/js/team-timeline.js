@@ -29,6 +29,7 @@ const REVEAL_MS = 800;
 const SETTLE_MS = 600; // a lone landing (320ms) is done well before its tint is left to hold
 const SEEN_AFTER_MS = 2000;
 const IN_VIEW = 0.3;
+const BLANK = '\u00a0'; // a non-breaking space: a line's height with nothing on it
 const ICONS = Object.freeze({
   'call:started': 'fa-video',
   'call:ended': 'fa-phone-slash',
@@ -474,7 +475,7 @@ export class TeamTimeline {
     list.setAttribute('aria-busy', 'true');
     list.setAttribute('aria-label', this.#context.texts.title ?? '');
     for (let index = 0; index < 2; index += 1) {
-      const row = make('li', 'ocs__tree-item ocs__skeleton');
+      const row = make('li', 'ocs__tree-item ocs__skeleton', BLANK);
       row.setAttribute('aria-hidden', 'true');
       list.appendChild(row);
     }

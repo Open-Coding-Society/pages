@@ -6,6 +6,8 @@ import { TeamDates } from './team-records.js';
 // A newer call that ends while the page is open turns the values over (MOTION 5.9); the first
 // draw is still.
 
+const BLANK = '\u00a0'; // a non-breaking space: a line's height with nothing on it
+
 function make(tag, className = '', text = null) {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -27,6 +29,20 @@ export class TeamLastCall {
 
   static mount(slot, context) {
     return new TeamLastCall(slot, context);
+  }
+
+  // The readout's size with nothing in it: its three figures, every term and value blank.
+  static #placeholder() {
+    const skeleton = make('div', 'ocs__skeleton');
+    skeleton.setAttribute('aria-hidden', 'true');
+    const readout = make('dl', 'ocs__readout');
+    for (let index = 0; index < 3; index += 1) {
+      const item = make('div', 'ocs__readout-item');
+      item.append(make('dt', '', BLANK), make('dd', '', BLANK));
+      readout.appendChild(item);
+    }
+    skeleton.appendChild(readout);
+    return skeleton;
   }
 
   /** The newest ended call and its minutes, or null. */
@@ -77,7 +93,7 @@ export class TeamLastCall {
     // band steps aside: the timeline says which, once, with Try again.
     this.#context.hide(state.phone === true || (!loading && !found));
     if (loading) {
-      if (this.#shown === null && !this.#slot.firstChild) this.#slot.replaceChildren(make('div', 'ocs__skeleton'));
+      if (this.#shown === null && !this.#slot.firstChild) this.#slot.replaceChildren(TeamLastCall.#placeholder());
       return;
     }
     if (!found) {

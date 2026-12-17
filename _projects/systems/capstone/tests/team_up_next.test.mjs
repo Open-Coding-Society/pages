@@ -152,6 +152,11 @@ test('while it loads: two flat placeholder rows and no words', async () => {
   TeamUpNext.mount(slot, sectionContext('up-next', { api: never })).update({ phone: false });
   assert.equal(slot.querySelectorAll('li.ocs__board-row.ocs__skeleton').length, 2, 'each row is the placeholder');
   assert.equal(slot.querySelector('ol').getAttribute('aria-busy'), 'true');
+  // A row's size: the cells a row lays out (one line on a laptop, two on a phone), each a blank.
+  slot.querySelectorAll('li.ocs__skeleton').forEach(row => {
+    assert.deepEqual(row.children.map(cell => [cell.className, cell.textContent]),
+      [['ocs__board-time', '\u00a0'], ['ocs__board-what', '\u00a0']]);
+  });
 });
 
 test('titles and team names are text, never markup', async () => {

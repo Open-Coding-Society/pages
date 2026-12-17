@@ -13,6 +13,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 // An event page on this site: a path, never another site's address or a script.
 const SITE_PATH = /^\/(?!\/)[^\s\\]*$/;
 
+const BLANK = '\u00a0'; // a non-breaking space: a line's height with nothing on it
+
 function make(tag, className = '', text = null) {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -151,6 +153,8 @@ export class TeamUpNext {
     for (let index = 0; index < 2; index += 1) {
       const row = make('li', 'ocs__board-row ocs__skeleton');
       row.setAttribute('aria-hidden', 'true');
+      // The cells a row lays out, blank: one line on a laptop, two on a phone, as a row has.
+      row.append(make('span', 'ocs__board-time', BLANK), make('span', 'ocs__board-what', BLANK));
       board.appendChild(row);
     }
     this.#slot.replaceChildren(board);

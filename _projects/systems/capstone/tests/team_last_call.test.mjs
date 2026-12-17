@@ -51,6 +51,10 @@ test("with no call to show the band steps aside; while the records load it waits
   assert.equal(loading.context.hidden, false);
   assert.ok(loading.slot.querySelector('.ocs__skeleton'));
   assert.equal(shown(loading.slot), '');
+  // The readout's size: its three figures, every term and value blank.
+  const blank = loading.slot.querySelector('.ocs__skeleton').querySelector('dl.ocs__readout');
+  assert.ok(blank, 'the placeholder holds a readout');
+  assert.deepEqual(blank.querySelectorAll('dt, dd').map(cell => cell.textContent), Array(6).fill('\u00a0'));
 });
 
 test('the first call to end brings the band back', () => {

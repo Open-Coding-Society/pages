@@ -261,6 +261,8 @@ test('leaving view before two seconds keeps the visit unseen', () => {
 test('loading shows two flat rows; a failed read says so with Try again', async () => {
   const loading = mount({ records: null }).slot;
   assert.equal(loading.querySelectorAll('li.ocs__tree-item.ocs__skeleton').length, 2);
+  // An entry's size: one line, blank.
+  loading.querySelectorAll('li.ocs__skeleton').forEach(row => assert.equal(row.textContent, '\u00a0'));
   let asked = 0;
   const failed = mount({ records: false, refresh: async () => { asked += 1; } });
   assert.match(shown(failed.slot), /Couldn't load the timeline\./);
