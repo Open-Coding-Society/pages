@@ -1,0 +1,12 @@
+# Room notes (pages/notes.md): a call's saved notes open from their line in the call's chat. Shown only
+# where the school turned notes on (calls.notes.enabled). Listed in the staff sidebar.
+id: notes
+order: 70
+audience: everyone
+url: /calls/notes/
+setting: notes.enabled
+media: any
+tool: true
+text:
+  title: Room notes
+  body: Stills of a presenter’s screen and your headings, kept from a call. Open them from the call’s chat.

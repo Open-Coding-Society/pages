@@ -1,0 +1,20 @@
+# Words for the in-call tools' own pages (pages/notes.md, pages/wall.md) and the Share this box button
+# on lesson runners (_includes/runners/fragments/call-share.html). The call page panels keep their
+# words in data/call_panels/*.yml. Plain text everywhere: the pages put each line in as text.
+notes_page:
+  title: Room notes
+  intro: Stills of a presenter’s shared screen and the teacher’s headings, kept from a call.
+  menu: Calls
+  loading: Loading the notes…
+  none: Open notes from their line in your call’s chat.
+  kept: 'Notes are kept for {days} days, then removed.'
+  saved_on: 'Saved {date}'
+  still: 'Still {n}'
+  delete: Delete these notes
+  confirm: Delete these notes for everyone? This can’t be undone.
+  confirm_yes: Yes, delete them
+  cancel: Keep them
+  deleted: The notes are deleted.
+  gone: These notes are gone. They were deleted, or kept past the days the school keeps notes.
+  failed: The notes didn’t load. Try again in a minute.
+  calls_off: Calls are off on this site.
