@@ -35,6 +35,15 @@ export class CallState {
     return room.on('state', (envelope) => this.apply(envelope));
   }
 
+  /**
+   * One section of the room's data, from a CallState or from an envelope: CallPanelHost hands a panel's
+   * update() the envelope (state.get()), while its context's state is the CallState itself.
+   */
+  static sectionOf(state, name) {
+    if (typeof state?.section === 'function') return state.section(name);
+    return state !== null && typeof state === 'object' && Object.hasOwn(state, name) ? state[name] : null;
+  }
+
   /** The whole envelope, or null before the first. */
   get() {
     return this.envelope;

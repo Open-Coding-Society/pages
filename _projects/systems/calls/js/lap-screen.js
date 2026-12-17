@@ -8,6 +8,7 @@
 // element and the line goes between them, never a screen inside a page column.
 import { CallDom } from './call-dom.js';
 import { CallModel } from './call-model.js';
+import { CallState } from './call-state.js';
 import { CallsApi } from './calls-api.js';
 import { SessionSource } from './display-source.js';
 import { DisplayShown } from './display-shown.js';
@@ -134,7 +135,7 @@ export class LapPanel {
   }
 
   update(state) {
-    const lap = state?.section?.('lap');
+    const lap = CallState.sectionOf(state, 'lap');
     const open = lap?.open === true;
     const watching = Number(lap?.watching ?? 0);
     this.open = open;

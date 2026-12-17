@@ -7,6 +7,7 @@
 // its title until it is answered.
 import { CallConsent } from './call-consent.js';
 import { CallDom } from './call-dom.js';
+import { CallState } from './call-state.js';
 
 export class ConsentPanel {
   static NOTE_MS = 5000;
@@ -17,7 +18,6 @@ export class ConsentPanel {
     this.slot = slot;
     this.context = context;
     this.words = context.text ?? {};
-    this.identity = context.self?.identity ?? null;
     this.doc = context.document ?? globalThis.document;
     this.timers = context.timers ?? globalThis;
     this.view = null; // 'asking' | 'shown' | null
@@ -33,11 +33,16 @@ export class ConsentPanel {
     return panel;
   }
 
+  // Who this page is, read each time: on Galène the room names you a moment after the join.
+  get identity() {
+    return this.context.self?.identity ?? null;
+  }
+
   update(state) {
     const shown = CallConsent.isShown(state, this.identity);
     const asking = !shown && CallConsent.isAsking(state, this.identity);
     const view = shown ? 'shown' : (asking ? 'asking' : null);
-    const lap = state?.section?.('lap')?.open === true || CallConsent.destinations(state).includes(ConsentPanel.LAP_SCREEN);
+    const lap = CallState.sectionOf(state, 'lap')?.open === true || CallConsent.destinations(state).includes(ConsentPanel.LAP_SCREEN);
     if (view === this.view && lap === this.lap) return;
     this.view = view;
     this.lap = lap;

@@ -62,3 +62,11 @@ test('a TV\'s dialog on Screens you paired has the toggle only when the site tur
     if (toggle) assert.equal(toggle.className, 'ocs__btn');
   }
 });
+
+test('the banner reads the envelope the call page hands update()', () => {
+  const { document } = installFakeDom();
+  const slot = document.createElement('div');
+  const banner = RoomDeviceBanner.mount(slot, { text: { in_call: 'This room’s camera and mic are in the call' }, state: state(null) });
+  banner.update({ v: 1, seq: 2, 'room-device': { live: true } });
+  assert.equal(slot.querySelectorAll('.ocs__banner--live').length, 1);
+});

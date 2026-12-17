@@ -117,3 +117,21 @@ test('a hidden tab shows the ask in its title until it is answered', () => {
   view.handle.update(quiet);
   assert.equal(view.document.title, 'CSA call');
 });
+
+test('the call page hands update() the room\'s envelope, and the ask still comes', () => {
+  const view = panel();
+  view.handle.update({ v: 1, seq: 4, display: { shown: [], asking: ['ada'], destinations: ['room-tv'], max: 4 } });
+  assert.equal(view.slot.querySelector('.ocs__banner-text').textContent, 'The teacher wants to show your screen on the room TV');
+});
+
+test('who the page is is read at each update, since on Galène the room names you a moment after the join', () => {
+  const { document } = installFakeDom();
+  const slot = document.createElement('div');
+  const self = { identity: null };
+  const handle = ConsentPanel.mount(slot, { text: TEXT, self, consent: {}, motion: recordingMotion(), timers: clockTimers(), document });
+  handle.update(asking());
+  assert.equal(slot.childNodes.length, 0);
+  self.identity = 'ada';
+  handle.update(asking(['room-tv', 'lap-screen']));
+  assert.equal(slot.querySelector('.ocs__banner-text').textContent, 'The teacher wants to show your screen on the room TV and classmates’ laptops');
+});
