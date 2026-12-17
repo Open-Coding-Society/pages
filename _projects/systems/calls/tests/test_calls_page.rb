@@ -15,6 +15,7 @@ class CallsPageTest < Minitest::Test
   PAGE = File.join(PROJECT, "pages/calls.md")
   DM = "_projects/systems/messages/pages/dm.md".freeze
   STRINGS = SafeYAML.load_file(File.join(PROJECT, "data/calls.yml"))
+  IN_CALL = SafeYAML.load_file(File.join(PROJECT, "data/in_call.yml"))
   SCRIPTS = %w[
     /preview/assets/js/api/config.js
     /preview/assets/js/chat/rich-text.js
@@ -41,7 +42,7 @@ class CallsPageTest < Minitest::Test
       }.merge(config)))
       FileUtils.mkdir_p(File.join(source, "_includes/projects/calls"))
       FileUtils.cp(File.join(PROJECT, "_includes/registry.html"), File.join(source, "_includes/projects/calls/registry.html"))
-      site.data = { "projects" => { "calls" => { "calls" => STRINGS, "reasons" => REASONS } }.merge(extra_systems) }
+      site.data = { "projects" => { "calls" => { "calls" => STRINGS, "in_call" => IN_CALL, "reasons" => REASONS } }.merge(extra_systems) }
       payload = site.site_payload
       payload["page"] = front_matter(text)
       Liquid::Template.parse(body(text), error_mode: :strict).render!(payload, registers: { site: site, page: front_matter(text) })
@@ -127,6 +128,17 @@ class CallsPageTest < Minitest::Test
     assert_equal REASONS.keys.sort, reasons.sort
   end
 
+  # A saved notes record's line in the chat beside the call ([[notes|<id>]] <title>, which Spring writes)
+  # links to its record: the page registers the kind with Messages' RecordMarkers, with in_call.yml's
+  # words, before CallPage starts and mounts the chat.
+  def test_the_page_registers_the_notes_line_before_the_call_page_starts
+    script = scripts(render("calls" => { "enabled" => true })).first.text
+    assert_includes script, "import { CallNotesLine } from '/preview/assets/js/projects/calls/call-notes-line.js';"
+    register = script.index("CallNotesLine.register(RecordMarkers, { baseurl, label: #{IN_CALL['notes_line']['label'].to_json} });")
+    refute_nil register, "the notes line is registered with the in-call words"
+    assert_operator register, :<, script.index("CallPage.start(")
+  end
+
   def test_team_and_upcoming_urls_come_only_when_capstone_and_events_are_built
     without = scripts(render("calls" => { "enabled" => true })).first.text
     assert_includes without, "teamsUrl: null,"
@@ -165,6 +177,10 @@ class CallsPageTest < Minitest::Test
     call = script[/calls: new CallEntry\(\{ javaURI, fetchOptions, baseurl: "\/preview", text: (\{.*\}) \}\) \}\);/, 1]
     refute_nil call, "startMessagesPage gets a CallEntry"
     assert_equal STRINGS["text"], JSON.parse(call)
+    assert_includes script, "import { CallNotesLine } from '/preview/assets/js/projects/calls/call-notes-line.js';"
+    register = script.index("CallNotesLine.register(RecordMarkers, { baseurl: \"/preview\", label: #{IN_CALL['notes_line']['label'].to_json} });")
+    refute_nil register, "/dm registers the notes line with the in-call words"
+    assert_operator register, :<, script.index("startMessagesPage(")
   end
 end
 

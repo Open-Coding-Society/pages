@@ -123,6 +123,16 @@ theirs goes on until a teacher approves it. Spring keeps both off (`calls.broadc
 `calls.broadcasts.station-enabled`). Cards work under mesh; a screen, camera or encoder needs Galène. See
 [docs/broadcasting.md](docs/broadcasting.md).
 
+## In-call tools
+
+Eight tools for a call in progress: captions (Galène), a pointer and ink that fades on its own, code shared as
+text, room notes a moderator takes for the room (a presenter's screen only after their OK; the record opens from
+its line in the call's chat), Share this box beside a lesson's runner, a supervision wall for teachers
+(`/calls/wall/`) and a YouTube video on the room TV with a remote and Watch along. Each stays off or quiet until
+its Spring setting is on, and a Flask-only site asks Spring for nothing. See [the in-call tools](docs/in-call-tools.md).
+Spring's switches, all off by default: `calls.captions.enabled`, `calls.notes.enabled`, `calls.video.enabled` and
+`calls.video.students`; `calls.wall.counts-as-supervision` stays `false`.
+
 ## Registries
 
 Every system adds to calls by dropping files in its own `data/<kind>/`; nothing in this system

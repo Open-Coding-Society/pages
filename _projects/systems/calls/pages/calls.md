@@ -42,7 +42,12 @@ so a site without them never asks for either. See README.md in this system.
   import { RecordMarkers } from '{{ site.baseurl }}/assets/js/projects/messages/record-markers.js';
   import { AgendaNotes } from '{{ site.baseurl }}/assets/js/projects/messages/agenda-notes.js';
   import { CallPage } from '{{ site.baseurl }}/assets/js/projects/calls/call-page.js';
+  import { CallNotesLine } from '{{ site.baseurl }}/assets/js/projects/calls/call-notes-line.js';
   import * as motion from '{{ site.baseurl }}/assets/js/motion/index.js';
+
+  // A saved notes record's line in the chat beside the call links to its record: the kind is registered
+  // before the call page, and so its chat, starts.
+  CallNotesLine.register(RecordMarkers, { baseurl, label: {{ site.data.projects.calls.in_call.notes_line.label | jsonify }} });
 
   CallPage.start({
     root: document.getElementById('callPage'),

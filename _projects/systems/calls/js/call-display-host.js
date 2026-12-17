@@ -3,6 +3,10 @@
 // over takeover over stage over scheduled over signage); overlay always shows. Every feed reaches every
 // module; a module times a moment every TV starts together with context.beat; a feed's pollAgainAt asks
 // the source for one more poll. The source is room-tv's: {subscribe(fn), refusal(), pollAt(iso)}.
+// context.relay is the TV's end of the call's relay: modules listen with relay.on(channel, fn); the
+// shown screens' watch-only connection (display-shown.js) emits Spring's copies into it; relay.wanted
+// says whether any module's wantsRelay(feed) asks for them, so the TV joins the screen group to hear
+// them even with no screen shown.
 import { CallDom } from './call-dom.js';
 import { CallPanelHost } from './call-panel-host.js';
 
@@ -22,6 +26,29 @@ export class CallDisplayHost {
     this.offset = 0;
     this.lastFeed = null;
     this.stop = null;
+    this.relay = CallDisplayHost.relayHub();
+  }
+
+  /** The TV's end of the relay: on(channel, fn) -> stop, emit({channel, from, data, sentAt}), wanted. */
+  static relayHub() {
+    const listeners = new Map(); // channel -> Set of fn
+    return {
+      wanted: false,
+      on(channel, fn) {
+        if (!listeners.has(channel)) listeners.set(channel, new Set());
+        listeners.get(channel).add(fn);
+        return () => listeners.get(channel)?.delete(fn);
+      },
+      emit(message) {
+        listeners.get(message?.channel)?.forEach((fn) => {
+          try {
+            fn(message);
+          } catch (error) {
+            console.warn(`Calls: a TV module failed on relay channel ${message.channel}`, error);
+          }
+        });
+      },
+    };
   }
 
   static async mount({ registry, root, source, motion, context = {}, importModule = (url) => import(url), warn = (message, error) => console.warn(message, error) }) {
@@ -42,7 +69,7 @@ export class CallDisplayHost {
         const module = await importModule(`${CallPanelHost.base(context.baseurl)}/${entry.module}`);
         const Layer = module?.[entry.class];
         if (typeof Layer?.mount !== 'function') throw new TypeError(`${entry.module} has no class ${entry.class} with a mount()`);
-        const handle = Layer.mount(host.layers.get(entry.layer), { ...context, entry, text: entry.text ?? {}, motion, beat: (startsAt, fn) => host.beat(startsAt, fn) });
+        const handle = Layer.mount(host.layers.get(entry.layer), { ...context, entry, text: entry.text ?? {}, motion, relay: host.relay, beat: (startsAt, fn) => host.beat(startsAt, fn) });
         host.modules.push({ entry, handle: handle ?? {} });
       } catch (error) {
         warn(`Calls: ${entry.system}'s TV module ${entry.id} didn't load`, error);
@@ -66,6 +93,13 @@ export class CallDisplayHost {
     if (Number.isFinite(server)) this.offset = this.motion.SyncedBeat.offset(feed.serverTime, Date.now());
     this.lastFeed = feed;
     this.choose(feed);
+    this.relay.wanted = this.modules.some(({ handle }) => {
+      try {
+        return handle.wantsRelay?.(feed) === true;
+      } catch {
+        return false;
+      }
+    });
     this.modules.forEach(({ entry, handle }) => {
       try {
         handle.update?.(feed);

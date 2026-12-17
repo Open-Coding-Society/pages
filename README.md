@@ -82,6 +82,10 @@ hides them: `enabled` under `calls:` in `_config.yml`, and Spring's `calls.enabl
 | A call tool's setting (`setting:` in its registry file) | Spring, `GET /api/calls/settings` (Spring's `docs/calls-deployment.md`) | off | A tool shows only when Spring says its setting is on; no answer, an error or an older Spring means every tool is off and calls are plain |
 | `calls.media` | Spring | `mesh` | Browsers send video to each other, up to `calls.mesh.max-people` (8); `galene` uses the school's media server |
 | `calls.stage.feedback-audience` | Spring (`docs/calls-stage.md`) | `SIGNED_IN` | The QR a room TV shows after each stage slot opens the presenter's page for signed-in students; `GUESTS` opens `/review` for anyone while a teacher has the Guest Window open |
+| `calls.captions.enabled`, `calls.notes.enabled`, `calls.video.enabled` | Spring (`docs/calls-captions.md`, `calls-room-notes.md`, `calls-video.md`) | off | Captions in a Galène call, the room TV's notes and videos on the room TV; each panel shows only once its switch is on |
+| `calls.captions.bot-key` | Spring, from `CALLS_CAPTIONS_BOT_KEY` only | blank | The caption service's own key; blank keeps its routes closed |
+| `calls.video.students` | Spring (`docs/calls-video.md`) | `false` | Only moderators start a video on the TV; on, the student on stage may too |
+| `calls.wall.counts-as-supervision` | Spring (`docs/calls-wall.md`) | `false` | A teacher on `/calls/wall/` never counts as the supervisor a mentor needs in a students' call |
 | Sounds | this browser, `localStorage` `ocs-sound-cues` | off | The knock, let-in and on-air sounds play only after this device turns them on (Sounds and vibration, on Calls home and Profile) |
 | Vibration | this browser, `localStorage` `ocs-haptics` | on, where the phone can vibrate | `off` stops the kit's vibration on this device |
 | Motion | this browser, `localStorage` `ocs-motion` | `full`; a slow TV drops itself to `lite` (`ocs-motion-probe`) | The motion kit's tier; the system's reduced-motion setting always wins |
