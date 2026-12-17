@@ -188,6 +188,7 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__board` | the now row's accent tint and edge like `accent-tint`; `.ocs__truncate` for a what on a screen; `motion-change`, `motion-land` and `motion-leave`; its data is the ticker's (`TickerItems`) |
 | `ocs__readout` | `screen-type`; `motion-change` |
 | `ocs__countdown`, `ocs__clock` | `$radius-pill`; `$status-tones` with `status-mark` for warn and over; `screen-type` |
+| `ocs__code`, `ocs__qr` | `screen-type`; `$radius-md` for the QR code's tile |
 | `ocs__rating`, `ocs__rating-step` | `surface` ringed in `--field-border` for each square; `accent-tint` when hovered; the steps mix the accent into the panel, and a step's count is a `$radius-pill` chip |
 
 Start a new element from these. See [`mixins/README.md`](mixins/README.md).
@@ -1020,6 +1021,28 @@ In a screen the term reads at `meta` size and the number at `lead`. A number the
 The tones change over 300ms. The ring's `conic-gradient` is the grammar's only gradient: it draws
 data (time left), not decoration, and it lives only in `elements/timers/` (the guard test
 `tests/ocs_grammar_guard.test.mjs` fails anywhere else). See [`elements/timers`](elements/timers).
+
+### Codes
+
+```html
+<p class="ocs__code" aria-label="Join code K 7 Q 4 P X"><b>K7Q</b><b>4PX</b></p>
+<figure class="ocs__qr">
+  <span class="ocs__qr-code"><svg viewBox="0 0 29 29" role="img" aria-label="QR code for the join page"></svg></span>
+  <figcaption>pages.opencodingsociety.com/join</figcaption>
+</figure>
+```
+
+- `ocs__code`: a code read across a room and typed on a phone: large, heavy, spaced, uppercase,
+  tabular with slashed zeros, in groups of three (`<b>` each). A new code fades up a hair.
+- `ocs__qr`: a QR code with its caption. `ocs__qr-code`: the code's tile, dark modules on white
+  with a quiet zone in every theme, since a scanner needs them; draw the modules in
+  `currentColor`. 12rem on a page, up to a fifth of a TV's width in a screen (half the width of
+  a phone that opens one).
+
+In a screen a code reads at `figure` size. On a pairing screen, put the code and its steps first
+and the QR last in an `ocs__split ocs__split--aside-end`: in a screen the QR's column is as wide as
+the QR (its caption wraps under it), so the code keeps to one line; a phone stacks them. See
+[`elements/codes`](elements/codes).
 
 ## Theme file reference
 

@@ -1,0 +1,89 @@
+// Codes: a join code read across a room and typed on a phone, and a QR code a phone scans from the
+// back row (UI-DIRECTION 5.5).
+//
+// Public grammar:
+//   p.ocs__code         a code in groups: <p class="ocs__code"><b>K7Q</b><b>4PX</b></p>
+//   figure.ocs__qr      a QR code with its caption
+//   .ocs__qr-code       the QR code's tile: dark modules on white, in every theme, for scanners
+.ocs__code {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  margin: 0;
+  color: var(--pref-text-color);
+  font-size: $text-xxl * 1.5;
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+  // A new code (the kit replaces the element) fades up a hair; under reduced motion it only fades.
+  transition: opacity $transition-base $ease-out, translate $transition-base $ease-out;
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 calc(var(--ocs-rise) * 0.4);
+  }
+
+  @include motion-reduce {
+    transition: opacity $transition-base $ease-out;
+  }
+}
+
+.ocs__code > b {
+  font-weight: inherit;
+  white-space: nowrap;
+}
+
+.ocs__screen .ocs__code {
+  @include screen-type(figure);
+}
+
+.ocs__qr {
+  display: grid;
+  justify-items: start;
+  gap: 0.5em;
+  margin: 0;
+}
+
+.ocs__qr-code {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 12rem;
+  aspect-ratio: 1;
+  padding: 0.6rem;
+  border-radius: $radius-md;
+  background-color: white;
+  color: black;
+}
+
+// A preset theme recolours every span and div with !important, so the tile's own color can't
+// reach an SVG drawn in currentColor; the code element takes it directly.
+.ocs__qr-code > :is(svg, img, canvas) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: black;
+}
+
+.ocs__qr > figcaption {
+  color: var(--text-muted);
+  font-size: $text-sm;
+  overflow-wrap: anywhere;
+}
+
+.ocs__screen .ocs__qr-code {
+  inline-size: min(36vh, 20vw);
+  padding: 0.4em;
+}
+
+// A screen opened on a phone stacks, so the QR takes half its width instead of a fifth.
+@media (max-width: $breakpoint-mobile) {
+  .ocs__screen .ocs__qr-code {
+    inline-size: min(36vh, 50vw);
+  }
+}
+
+.ocs__screen .ocs__qr > figcaption {
+  @include screen-type(meta);
+}
