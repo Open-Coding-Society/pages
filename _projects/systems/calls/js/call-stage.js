@@ -100,7 +100,7 @@ export class CallStage {
   layout() {
     const speaker = this.view === 'speaker';
     this.grid.classList.toggle('ocs__grid--col2', !speaker && this.small);
-    this.grid.classList.toggle('ocs__grid--card', speaker || !this.small);
+    this.grid.classList.toggle('ocs__grid--card', !speaker && !this.small);
     this.grid.classList.toggle('ocs__grid--strip', speaker);
   }
 

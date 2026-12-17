@@ -225,6 +225,7 @@ test('Speaker view puts one person large and the rest in a strip; Gallery puts t
   await click(hook(env.root, 'view-speaker'));
   const grid = hook(env.root, 'cells');
   assert.ok(grid.classList.contains('ocs__grid--strip'));
+  assert.ok(!grid.classList.contains('ocs__grid--card') && !grid.classList.contains('ocs__grid--col2'), 'the strip alone lays out the rest');
   const spotlight = hook(env.root, 'spotlight');
   assert.equal(spotlight.hidden, false);
   assert.equal(spotlight.querySelectorAll('figure.ocs__pane').length, 1);
