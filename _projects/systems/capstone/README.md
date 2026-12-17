@@ -212,8 +212,9 @@ Anyone the chat's rules turn away gets no room, and the room asks Spring nothing
   `call:started` or `call:ended` line on the chat's socket changes Now at once. The fallback is
   `GET /api/calls/live`, polled every 30 s by the motion kit's `Poller` (paused while the page is
   hidden). When that read fails, Now says "Couldn't check for a live call." and keeps Call.
-- Up next: an `ocs__board` of the next 14 days, from `GET /api/calendar/events/filter` for the
-  group (read like the team calendar) and, when the events system is built, the
+- Up next: an `ocs__board` of the next 14 days, from `GET /api/calendar/events/range` kept to the
+  group (read like the team calendar; `/events/filter` keeps only a signed-in person's own entries)
+  and, when the events system is built, the
   `/events/upcoming.json` events whose `room.group_id` is the group's id. Plan a call opens the
   calendar's Add flow with the group and, when calls are on, the team's call as its link. It says
   "Nothing planned." when empty. When the calendar can't be read it says so with Try again, and the

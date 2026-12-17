@@ -531,7 +531,7 @@ test('the real sections draw a room from the seeded records', async () => {
   const routes = {
     'GET /api/calls/live': { data: [LIVE] },
     'GET /api/calls/41': { data: ROOM },
-    'GET /api/calendar/events/filter?groupName=OCS%20Comm%20and%20Cap&start=2026-12-16&end=2026-12-30': { data: [] },
+    'GET /api/calendar/events/range?start=2026-12-16&end=2026-12-30': { data: [] },
   };
   const { body } = await startRoom({ sections, extraModules: modules, routes });
   await settle();

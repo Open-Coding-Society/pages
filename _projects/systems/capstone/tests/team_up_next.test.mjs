@@ -9,7 +9,7 @@ import { TeamCalendar } from '../js/team-calendar.js';
 import { TeamUpNext } from '../js/team-up-next.js';
 import { fakeMotion, sectionContext, shown } from './team_room_fixtures.mjs';
 
-const FILTER = '/api/calendar/events/filter?groupName=OCS%20Comm%20and%20Cap&start=2026-12-16&end=2026-12-30';
+const RANGE = '/api/calendar/events/range?start=2026-12-16&end=2026-12-30';
 
 // A fake Spring and a fake site file: each answer by path, every request kept.
 function fakes({ calendar = [], calendarStatus = 200, upcoming = null, upcomingFails = false } = {}) {
@@ -49,9 +49,9 @@ const event = (date, title, room, extra = {}) => ({
   start_time: '', end_time: '', timezone: 'America/Los_Angeles', room, teams: [], ...extra,
 });
 
-test("it asks the calendar for the team's next 14 days, by its group name", async () => {
+test("it asks the calendar for the next 14 days, not /events/filter, which keeps only a signed-in person's own entries", async () => {
   const { asked } = await mount();
-  assert.deepEqual(asked, [`GET ${FILTER}`]);
+  assert.deepEqual(asked, [`GET ${RANGE}`]);
 });
 
 test('calendar entries become date-only rows, soonest first, with no now edge', async () => {

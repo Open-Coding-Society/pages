@@ -2,7 +2,7 @@ import { TeamCalendar } from './team-calendar.js';
 import { TeamDates } from './team-records.js';
 
 // The Team Room's Up next: an ocs__board of the team's calendar entries for the next 14 days
-// (GET /api/calendar/events/filter by the group's name, read the way TeamCalendar reads them) and of
+// (GET /api/calendar/events/range, kept to the group's name the way TeamCalendar reads them) and of
 // the events whose room is this team's group (/events/upcoming.json, matched by room.group_id only,
 // read only when the page was given the file's address, which it is only when the events system is
 // built). Calendar entries have a date and no time, so they never get the now edge; an event whose
@@ -123,9 +123,10 @@ export class TeamUpNext {
     this.#showRows(TeamUpNext.rows({ calendar, events, groupName, groupId: group.id, today, end }));
   }
 
+  // The window's entries this person may see; rows() keeps the team's. Not /events/filter: for a
+  // signed-in person it keeps only entries made for them alone, and a team's entry never is.
   async #calendar(today, end) {
-    const query = `groupName=${encodeURIComponent(this.#context.groupName)}&start=${today}&end=${end}`;
-    const answer = await this.#context.api.request('GET', `/api/calendar/events/filter?${query}`);
+    const answer = await this.#context.api.request('GET', `/api/calendar/events/range?start=${today}&end=${end}`);
     if (answer.ok && Array.isArray(answer.data)) return answer.data;
     console.warn(`Team room: the team calendar answered HTTP ${answer.status}`);
     return null;
