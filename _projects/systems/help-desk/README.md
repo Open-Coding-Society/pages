@@ -33,6 +33,28 @@ project draws it.
 - **`/help-desk/`:** the same panel without the Ask tab, for browsing every lesson's
   requests by course and status.
 
+## The help line (teams)
+
+On sites with calls on (`site.calls.enabled`), a student on a capstone team gets one more
+field in Ask for help: **Put it on your team's help line too?** The ordinary request is filed
+first; then the panel links it to the team with
+`POST /api/calls/help-line/requests/{id}/team` (Spring's `calls/helpline`, its own
+`help_request_teams` table; Help Desk's tables don't change). If the link fails, the request
+stays the student's own and the panel says so with **Retry**. The teams come from
+`/capstone/teams.json`, matched against the student's groups.
+
+- **Mentor lounge `/help-desk/lounge/`** (mentors): their teams with whether each team's call
+  is on, the tickets those teams have on the help line with **Visit**, and their hours this
+  month. Visit lets the mentor into the team's call for `calls.mentors.visit-minutes`; they
+  still wait in its lobby until a teacher is in (see `docs/help-line.md` in spring). The
+  lounge is a card on Calls home for mentors.
+- **On a classroom TV:** the `help-line` display module (scheduled layer, a course room's TV)
+  shows how many teams are in line, the team up next, the longest wait and the first five
+  tickets: numbers and team names only, never a student's name or question. It takes the
+  screen only while a team is waiting, then says "No one's waiting." for a minute.
+- **Flask-only sites** (`spring: false`) and sites with calls off: no team field, and the
+  lounge says it needs Spring. Neither sends Spring a request.
+
 ## Notifications
 
 - A match sends a direct message, so the requester gets Messages' unread count, the navbar
@@ -54,6 +76,13 @@ project draws it.
 | `js/help-desk-dialog.js` | `HelpDeskDialog`: the lesson's modal; builds the panel on first open. |
 | `js/help-desk-live.js` | `HelpDeskLive`: follows `/topic/help-desk`, one reload per burst. |
 | `js/help-desk-start.js` | `HelpDeskStart`: the two entry points, `lessonButton` and `page`. |
+| `js/help-desk-dom.js` | `HelpDeskDom`: small element helpers (text, buttons, links, pills, readouts) that set text as text. |
+| `js/help-line.js` | `HelpLine`: roles, a student's capstone teams, the queue summary and refusal words. No DOM. |
+| `js/help-line-visit.js` | `HelpLineVisit`: the Visit button, Spring's visit and the notice of what happens next. |
+| `js/help-line-wall.js` | `HelpLineWall`: the TV's help line (display module `data/display_modules/help-line.yml`). |
+| `js/mentor-lounge.js` | `MentorLounge`: the lounge page, refreshed every 30 seconds. |
+| `pages/mentor-lounge.md` | `/help-desk/lounge/`, words in `data/lounge.yml`. |
+| `data/calls_home/lounge.yml` | The lounge's card on Calls home (mentors). |
 | `navigation/help-desk-button.html` | The Help button and the script that starts it, published to `_includes/projects/help-desk/`. |
 | `pages/help-desk.md` | `/help-desk/`. |
 | `sass/main.scss` | Spacing only; the pieces are the grammar's, so it follows every theme. |
@@ -63,9 +92,13 @@ with `{{ site.baseurl }}` and passed in.
 
 ## Build and test
 
-Registered in `_projects/.makeprojects` as `systems/help-desk:dev`. Tests (Node, using
-Messages' fake DOM):
+Registered in `_projects/.makeprojects` as `systems/help-desk:dev`. `distribution.json` uses the
+standard folders, so `data/` is published to `_data/projects/help-desk/` (the lounge's words,
+the display module and the Calls home card) while the scripts and the Help button keep their
+paths. Tests (Node, using Messages' fake DOM):
 
 ```bash
 node --test _projects/systems/help-desk/tests/*.test.mjs
 ```
+
+The distribution case: `bundle exec ruby scripts/test_system_project_distribution.rb`.
