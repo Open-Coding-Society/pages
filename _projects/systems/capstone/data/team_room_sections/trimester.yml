@@ -1,0 +1,43 @@
+# Trimester: the team's look back, from the records the room already read. Calls per week as bars
+# (Monday to Sunday where the reader is, from the first record, the last 13 weeks at most), the totals
+# (calls, time in calls, mentor hours from the calls made for one, reflections), the calls, minutes,
+# handoffs and reflections week by week, and a Reflection box for the team's students and teachers
+# that posts [[reflection]] into the team chat (Spring's /api/capstone/handoff/{id}/reflection). With
+# calls off the section steps aside and asks nothing.
+id: trimester
+order: 80
+placement: tab
+look: card
+module: assets/js/projects/capstone/team-trimester.js
+class: TeamTrimester
+audience: everyone
+text:
+  title: "Trimester"
+  tab: "Trimester"
+  record: "Reflection"
+  loading: "Loading the trimester…"
+  read_failed: "Couldn't load the team's records."
+  retry: "Try again"
+  empty: "No calls yet this trimester. Each week's calls show here as they happen."
+  totals: "This trimester"
+  calls: "Calls"
+  time: "Time in calls"
+  time_none: "0 min"
+  mentor_hours: "Mentor hours"
+  reflections: "Reflections"
+  weeks: "Calls per week"
+  week_of: "Week of {date}"
+  week_none: "No calls"
+  week_one: "1 call"
+  week_many: "{count} calls"
+  week_bar: "{calls} in the week of {date}"
+  by_week: "Week by week"
+  reflect: "Your reflection"
+  reflect_hint: "What you learned or changed this week. It goes into the team chat."
+  post: "Post reflection"
+  posting: "Posting…"
+  posted: "Posted"
+  write_first: "Write a few words first."
+  too_long: "Keep it under 2000 characters."
+  failed: "Couldn't post your reflection."
+  read_only: "Only the team's students and teachers post reflections."
