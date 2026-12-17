@@ -77,12 +77,29 @@ test('a first visit: everything is new, the header says how much, the first scre
   assert.equal(header(slot).getAttribute('role'), 'status');
   assert.equal(list(slot).dataset.fresh, 'landing', 'the guide line draws down');
   assert.deepEqual(fresh(slot), ['6:landing', '5:landing', '4:landing', '3:landing', '2:landing']);
-  // Newest first, from 80ms (two steps of 40ms), 40ms apart.
-  assert.deepEqual(entries(slot).map(item => item.style.getPropertyValue('--ocs-stagger-index')), ['2', '3', '4', '5', '6']);
-  // Day headings of days with new entries turn over, 60ms apart.
+  // Newest first, from 120ms (three steps of 40ms), 40ms apart.
+  assert.deepEqual(entries(slot).map(item => item.style.getPropertyValue('--ocs-stagger-index')), ['3', '4', '5', '6', '7']);
+  // Day headings of days with new entries turn over, 40ms apart.
   const headings = slot.querySelectorAll('li.ocs__tree-day');
   assert.deepEqual(headings.map(day => day.hasAttribute('data-changed')), [true, true]);
-  assert.deepEqual(headings.map(day => day.style.getPropertyValue('--ocs-delay')), ['0ms', '60ms']);
+  assert.deepEqual(headings.map(day => day.style.getPropertyValue('--ocs-delay')), ['0ms', '40ms']);
+});
+
+// The grammar adds its own sibling stagger to a heading (40ms a sibling, for up to four), so the
+// timings must still turn each heading before the first of its new entries lands under it.
+test("each day's heading turns before its new entries land", () => {
+  const STEP = 40;
+  for (const seen of [null, MONDAY_MORNING]) {
+    const { slot } = mount({ seen });
+    const children = [...list(slot).children];
+    children.forEach((node, index) => {
+      if (!node.hasAttribute('data-changed')) return;
+      const starts = parseFloat(node.style.getPropertyValue('--ocs-delay')) + (Math.min(index + 1, 4) - 1) * STEP;
+      const first = children.slice(index + 1).find(item => item.dataset.fresh === 'landing');
+      if (!first || first.classList.contains('ocs__tree-day')) return;
+      assert.ok(starts <= Number(first.style.getPropertyValue('--ocs-stagger-index')) * STEP, `${shown(node)} turns by ${starts}ms`);
+    });
+  }
 });
 
 test('the reveal ends within 800ms: the tint stays, nothing is left animating', () => {
@@ -211,7 +228,7 @@ test('with an IntersectionObserver the reveal waits until the timeline is in vie
   io.show([list(slot)]);
   assert.equal(list(slot).dataset.fresh, 'landing');
   assert.deepEqual(fresh(slot), ['6:landing', '5:landing', '4:']);
-  assert.deepEqual(['6', '5'].map(key => entry(slot, key).style.getPropertyValue('--ocs-stagger-index')), ['2', '3']);
+  assert.deepEqual(['6', '5'].map(key => entry(slot, key).style.getPropertyValue('--ocs-stagger-index')), ['3', '4']);
   io.show([entry(slot, '4')], 0.1);
   assert.equal(entry(slot, '4').dataset.fresh, '', 'not yet: less than 30% in view');
   io.show([entry(slot, '4')], 0.3);

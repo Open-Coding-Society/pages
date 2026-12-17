@@ -7,8 +7,9 @@ import { TeamDates } from './team-records.js';
 // What is newer than the last visit is fresh (MOTION 5.8). The newest time seen is kept in
 // localStorage under ocs-seen:group:<id>, written once the timeline has been in view for two
 // seconds and when the person presses Got it. The first time the timeline is in view, the guide
-// line draws down, the headings of days with fresh entries turn over 60ms apart, and up to eight
-// fresh entries in view land newest first from 80ms, 40ms apart; the reveal is over by 800ms.
+// line draws down, the headings of days with fresh entries turn over 40ms apart, each before its own
+// entries, and up to eight fresh entries in view land newest first from 120ms, 40ms apart; the
+// reveal is over by 800ms.
 // Fresh entries keep their tint until Got it, and one below the fold lands when 30% of it is in
 // view. A record that arrives later lands on its own. With reduced motion nothing moves: fresh
 // entries are tinted and the header line says how many. The grammar draws all of it; this only
@@ -19,8 +20,11 @@ import { TeamDates } from './team-records.js';
 
 const PAGE = 50;
 const LANDING_CAP = 8;
-const FIRST_STEP = 2; // the first entry lands two stagger steps (80ms) after the guide line starts
-const DAY_STEP_MS = 60;
+// The first entry lands three stagger steps (120ms) after the guide line starts, and each day's
+// heading turns 40ms after the last. The grammar adds up to three more steps to a heading by its place
+// among its siblings, so with these a heading never turns after its first new entry lands.
+const FIRST_STEP = 3;
+const DAY_STEP_MS = 40;
 const REVEAL_MS = 800;
 const SETTLE_MS = 600; // a lone landing (320ms) is done well before its tint is left to hold
 const SEEN_AFTER_MS = 2000;
