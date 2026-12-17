@@ -522,6 +522,7 @@ test('a stage that disappears without Clear can be put back as it was', async ()
   view.push();
   const problem = hook(view.element, 'problem');
   assert.equal(problem.querySelector('.ocs__banner-text').textContent, words.reset);
+  assert.equal(hook(view.element, 'live').textContent, '', 'nobody is on now, so the live line says nothing');
   named(problem, words.put_back).click();
   await view.timers.advance(1000);
   await settle();
@@ -563,6 +564,7 @@ test('Clear asks first, then clears without saying the stage was reset', async (
   assert.equal(hook(view.element, 'problem'), null);
   assert.equal(rows(view.element).length, 0);
   assert.equal(hook(view.element, 'empty').textContent, words.empty);
+  assert.equal(hook(view.element, 'live').textContent, '', 'the cleared show has nobody on');
 });
 
 test('someone who can\'t run the show sees the board only, and nothing before there is one', async () => {

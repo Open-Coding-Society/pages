@@ -704,11 +704,16 @@ export class CallLineup {
     this.edit(lineup.map((slot) => ({ ...slot, key: slot.id ?? this.newKey() })));
   }
 
-  // The live line: who is on now, then 1 minute left and time's up once each, and the end.
+  // The live line: who is on now, then 1 minute left and time's up once each, and the end. Once
+  // the show is cleared or lost nobody is on, so it says nothing (an emptied status announces nothing).
   announce(people) {
     const { live } = this.parts;
     const stage = this.stage;
-    if (!stage) return;
+    if (!stage || !this.started()) {
+      this.said = { slot: null, warn: false, over: false };
+      if (live.textContent) live.textContent = '';
+      return;
+    }
     if (this.running()) {
       const now = this.onNow();
       const name = StageModel.nameOf(now, people, this.words.presenter, stage.current);
