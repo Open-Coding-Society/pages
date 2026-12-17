@@ -71,6 +71,22 @@ without tags remain independent. Older saved code without tags is not silently
 rewritten; add the documented tags to that saved code to enable dependencies.
 Tests: `node --test tests/runner_dependencies.test.mjs tests/runner_dependency_controls.test.mjs tests/runner_submission_selection.test.mjs`.
 
+## Calls switches and defaults
+
+Video calls (`/calls/`, [the Calls system](_projects/systems/calls/README.md)) have two switches, and either one
+hides them: `enabled` under `calls:` in `_config.yml`, and Spring's `calls.enabled`. A Flask-only site
+(`spring: false`) says calls are off and asks Spring for nothing. Everything else starts at its safest setting:
+
+| Setting | Where | Default | What it does |
+| --- | --- | --- | --- |
+| A call tool's setting (`setting:` in its registry file) | Spring, `GET /api/calls/settings` (Spring's `docs/calls-deployment.md`) | off | A tool shows only when Spring says its setting is on; no answer, an error or an older Spring means every tool is off and calls are plain |
+| `calls.media` | Spring | `mesh` | Browsers send video to each other, up to `calls.mesh.max-people` (8); `galene` uses the school's media server |
+| Sounds | this browser, `localStorage` `ocs-sound-cues` | off | The knock, let-in and on-air sounds play only after this device turns them on (Sounds and vibration, on Calls home and Profile) |
+| Vibration | this browser, `localStorage` `ocs-haptics` | on, where the phone can vibrate | `off` stops the kit's vibration on this device |
+| Motion | this browser, `localStorage` `ocs-motion` | `full`; a slow TV drops itself to `lite` (`ocs-motion-probe`) | The motion kit's tier; the system's reduced-motion setting always wins |
+| Devices | this browser, `localStorage` `ocs-call-devices` | the system's | The camera, microphone and speaker picked in a call's lobby |
+| Gallery sizes | `_projects/systems/calls/data/calls.yml` | 4 and 9 | Two tiles a row up to `large_cells_up_to`, three up to `three_a_row_up_to`, then four |
+
 ## History
 
 This project is in its 4th revision (aka 4.0).

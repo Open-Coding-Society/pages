@@ -16,6 +16,8 @@ class ProfileSourceInclude < Liquid::Tag
                   File.join(DIRECTORY, name.delete_prefix('projects/profile/'))
                 when 'projects/onboarding/profile-evidence.html'
                   File.expand_path('../_projects/systems/onboarding/_includes/profile-evidence.html', __dir__)
+                when 'projects/calls/sound-and-vibration.html'
+                  File.expand_path('../_projects/systems/calls/_includes/sound-and-vibration.html', __dir__)
                 else
                   raise "Unexpected Profile include: #{name}"
                 end
@@ -78,6 +80,18 @@ class AiProfileLayoutTest < Minitest::Test
     assert_includes html, '/preview/assets/js/projects/profile/profile-security.js'
     assert_includes html, "import { javaURI, fetchOptions } from '/preview/assets/js/api/config.js'"
     refute_includes render_profile(false), 'id="security"'
+  end
+
+  # Calls' Sounds and vibration card keeps this browser's own choices, so every site shows it,
+  # a Flask-only one too, and it reads no backend's address.
+  def test_sounds_and_vibration_card_shows_on_every_site
+    [true, false, nil].each do |spring|
+      html = render_profile(spring)
+      assert Nokogiri::HTML.fragment(html).at_css('#callsSoundsCard[data-call="sounds"]'), "spring: #{spring.inspect}"
+      assert_includes html, '/preview/assets/js/projects/calls/sound-and-vibration.js'
+    end
+    card = File.read(File.expand_path('../_projects/systems/calls/_includes/sound-and-vibration.html', __dir__))
+    refute_includes card, 'config.js'
   end
 
   def test_missing_spring_setting_keeps_education_defaults

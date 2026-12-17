@@ -215,6 +215,9 @@ Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leave
     {% include projects/profile/profile-security.html %}
     {%- endif %}
 
+    <!-- Sounds and vibration: this browser's own choice for the calls kit's sounds and a phone's vibration (Calls' include) -->
+    {% include projects/calls/sound-and-vibration.html %}
+
     {%- if site.ocs_ai_url %}
     <!-- OCS AI: the student's API key and a link to the chat (its own include) -->
     {% include projects/profile/profile-ocs-ai.html %}
