@@ -116,10 +116,23 @@ test('calls per week are bars from the first record to this week, weeks with non
 
 test('the totals: calls, time in calls, mentor hours from the calls made for one, and reflections', () => {
   const { slot } = mount();
-  const items = slot.querySelector('.ocs__readout').querySelectorAll('.ocs__readout-item');
+  const readout = slot.querySelector('.ocs__readout');
+  const items = readout.querySelectorAll('.ocs__readout-item');
   assert.deepEqual(items.map(item => [shown(item.querySelector('dt')), shown(item.querySelector('dd'))]), [
     ['Calls', '3'], ['Time in calls', '1 h 24 min'], ['Mentor hours', '1'], ['Reflections', '1'],
   ]);
+  // The tab already says Trimester, so the totals open the view with no heading of their own.
+  const view = readout.parentNode;
+  assert.equal(view.firstChild, readout);
+  assert.equal(view.className, 'ocs__stack ocs__stack--wide', 'blocks sit further apart than a heading from what it titles');
+});
+
+test('each heading sits with what it titles: the bars, then the weeks', () => {
+  const { slot } = mount();
+  const headings = slot.querySelectorAll('h4');
+  assert.deepEqual(headings.map(heading => shown(heading)), ['Calls per week', 'Week by week']);
+  assert.ok(headings[0].parentNode.contains(slot.querySelector('.ocs__bar-list')));
+  assert.ok(headings[1].parentNode.contains(slot.querySelector('ol.ocs__tree')));
 });
 
 test('the records week by week: calls, minutes, handoffs and reflections, each linked to the chat', () => {

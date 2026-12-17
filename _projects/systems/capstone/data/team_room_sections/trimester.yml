@@ -19,7 +19,6 @@ text:
   read_failed: "Couldn't load the team's records."
   retry: "Try again"
   empty: "No calls yet this trimester. Each week's calls show here as they happen."
-  totals: "This trimester"
   calls: "Calls"
   time: "Time in calls"
   time_none: "0 min"

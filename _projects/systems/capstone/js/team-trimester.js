@@ -142,8 +142,10 @@ export class TeamTrimester {
       this.#context.hide(true);
       return;
     }
-    const root = make('div', 'ocs__stack');
-    this.#view = make('div', 'ocs__stack');
+    // Blocks (the totals, the bars, the weeks, the Reflection box) sit further apart than a heading
+    // from what it titles.
+    const root = make('div', 'ocs__stack ocs__stack--wide');
+    this.#view = make('div', 'ocs__stack ocs__stack--wide');
     root.appendChild(this.#view);
     if (TeamWriters.canWrite(viewer, group)) root.appendChild(this.#buildReflect());
     else root.appendChild(make('p', 'ocs__text', texts.read_only ?? ''));
@@ -159,15 +161,19 @@ export class TeamTrimester {
       this.#view.replaceChildren(make('p', 'ocs__text', texts.empty ?? ''));
       return;
     }
+    // The tab already says Trimester, so the totals need no heading of their own.
     this.#view.replaceChildren(
-      this.#heading(texts.totals), this.#totals(totals),
-      this.#heading(texts.weeks), this.#bars(weeks),
-      this.#heading(texts.by_week), this.#weekList(weeks),
+      this.#totals(totals),
+      this.#titled(texts.weeks, this.#bars(weeks)),
+      this.#titled(texts.by_week, this.#weekList(weeks)),
     );
   }
 
-  #heading(words) {
-    return make('h4', 'ocs__section-title', words ?? '');
+  // A heading kept with what it titles, so the stack's wider gap falls between blocks.
+  #titled(words, body) {
+    const block = make('div');
+    block.append(make('h4', 'ocs__section-title', words ?? ''), body);
+    return block;
   }
 
   #totals(totals) {
