@@ -67,7 +67,9 @@ Next steps: Write the pitch
 
 Messages draws it as a Minutes record; the next briefing and the team room's timeline read it back
 as the same lines. Markup in a note is escaped on the way in and read back as the characters typed.
-A failed post keeps every note and offers Try again. Posted notes leave the tab's storage. Leaving
+A failed post keeps every note and offers Try again. Once posted, the notes leave the tab's storage,
+every section's box starts over (so pressing again can't post the same minutes twice), the card
+stops asking for the minutes, and a line says when they went until someone writes again. Leaving
 the call with notes that were never posted asks first, through the panel's `beforeLeave()`.
 
 ## Being honest about who is there

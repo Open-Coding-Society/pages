@@ -194,7 +194,8 @@ export class CallMinutes {
     this.box.value = '';
     const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(this.now());
     this.postedLine?.remove();
-    this.postedLine = CallDom.el('p', 'ocs__text', { text: CallModel.format(this.words.posted_line, { time }), attrs: { role: 'status', 'data-call': 'minutes-posted' } });
+    // Not a status region: the toast says it once, and this line stays for whoever looks later.
+    this.postedLine = CallDom.el('p', 'ocs__text', { text: CallModel.format(this.words.posted_line, { time }), attrs: { 'data-call': 'minutes-posted' } });
     this.element.insertBefore(this.postedLine, this.field);
     this.onPosted();
   }

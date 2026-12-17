@@ -239,7 +239,8 @@ test('posted: every section\'s box starts over, and a line says when the minutes
   const line = minutes.element.querySelector('[data-call="minutes-posted"]');
   const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(POSTED_AT);
   assert.equal(line.textContent, WORDS.posted_line.replace('{time}', time));
-  assert.equal(line.getAttribute('role'), 'status');
+  // The toast already says it once to a screen reader; the line stays for whoever looks later.
+  assert.equal(line.getAttribute('role'), null);
   assert.equal(notesBox(minutes).value, '');
   minutes.show('wins');
   assert.equal(notesBox(minutes).value, '', 'the other sections start over too');
