@@ -53,7 +53,7 @@ export class CallRoomNotes {
     this.startButton = CallDom.button(this.words.start, 'ocs__btn small accent fill', { hook: 'notes-start', icon: 'fa-camera' });
     this.startButton.addEventListener('click', () => this.start());
     this.headingInput = CallDom.el('input', 'ocs__input', {
-      attrs: { type: 'text', maxlength: String(CallRoomNotes.HEADING_LENGTH), 'aria-label': this.words.heading_label ?? '', autocomplete: 'off' },
+      attrs: { type: 'text', maxlength: String(CallRoomNotes.HEADING_LENGTH), autocomplete: 'off' },
     });
     this.addButton = CallDom.button(this.words.heading_add, 'ocs__btn small', { hook: 'notes-heading-add' });
     this.addButton.addEventListener('click', () => this.addHeading());
@@ -63,8 +63,11 @@ export class CallRoomNotes {
         this.addHeading();
       }
     });
-    this.headingRow = CallDom.el('div', 'ocs__split');
-    this.headingRow.append(this.headingInput, this.addButton);
+    // The field above its button: the Tools column is too narrow for the two side by side.
+    const field = CallDom.el('label', 'ocs__field');
+    field.append(this.document.createTextNode(this.words.heading_label ?? ''), this.headingInput);
+    this.headingRow = CallDom.el('div', 'ocs__stack');
+    this.headingRow.append(field, CallDom.links(this.addButton));
     this.list = CallDom.el('ol', 'ocs__tree', { attrs: { 'data-call': 'notes-headings' } });
     this.saveButton = CallDom.button(this.words.save, 'ocs__btn small accent fill', { hook: 'notes-save', icon: 'fa-floppy-disk' });
     this.saveButton.addEventListener('click', () => this.save());
@@ -242,7 +245,7 @@ export class CallRoomNotes {
     }
     this.gone.forEach((name) => lines.push(CallModel.format(this.words.withdrawn ?? '', { name })));
     this.status.textContent = lines.filter(Boolean).join(' ');
-    this.list.replaceChildren(...this.headings.map((heading) => CallDom.el('li', '', { text: heading.text })));
+    this.list.replaceChildren(...this.headings.map((heading) => CallDom.el('li', 'ocs__tree-item', { text: heading.text })));
     const parts = [];
     if (!this.running && this.context.room?.canModerate) parts.push(CallDom.links(this.startButton));
     if (this.running && this.mine) parts.push(this.headingRow, this.list, this.actions);

@@ -202,3 +202,23 @@ test('someone not sharing a screen sees only that notes are running', () => {
   assert.match(page.slot.textContent, /The room TV is taking notes/);
   assert.equal(page.slot.querySelector('[data-call="notes-ok"]'), null);
 });
+
+// The Tools column is narrow: the heading field carries its own visible label and sits above its
+// button, and each heading is a tree item (the grammar's list marker, kept inside the panel).
+test('the heading field is labelled where it can be seen, and headings list as tree items', async () => {
+  const page = call();
+  page.button('notes-start').click();
+  await settle();
+  page.set({ running: true, ok: [ADA] });
+  const input = page.slot.querySelector('input[type="text"]');
+  const label = input.parentNode;
+  assert.equal(label.tagName, 'LABEL');
+  assert.equal(label.className, 'ocs__field');
+  assert.match(label.textContent, /^Heading/);
+  assert.equal(input.hasAttribute('aria-label'), false, 'the label names it, once');
+  input.value = 'Arrays';
+  page.button('notes-heading-add').click();
+  const item = page.slot.querySelector('[data-call="notes-headings"]').firstChild;
+  assert.equal(item.className, 'ocs__tree-item');
+  assert.equal(item.textContent, 'Arrays');
+});
