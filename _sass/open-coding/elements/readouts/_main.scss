@@ -1,0 +1,51 @@
+// Readout element: a few figures in a row that a room reads at a glance, such as people in the
+// room, hands up or minutes left (UI-DIRECTION 5.3). A <dl>: each figure is a <div> holding a <dt>
+// (what it counts, in sentence case) and a <dd> (the number).
+//
+// Public grammar:
+//   dl.ocs__readout          a row of figures
+//   .ocs__readout-item       one figure: a <div> with its <dt> and <dd>
+//   .ocs__readout--large     larger numbers, for a page's one headline row
+.ocs__readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em 2em;
+  margin: 0;
+}
+
+.ocs__readout-item {
+  display: grid;
+  gap: 0.15em;
+  min-width: 0;
+}
+
+.ocs__readout-item > dt {
+  color: var(--text-muted);
+  font-size: $text-sm;
+  font-weight: 600;
+}
+
+.ocs__readout-item > dd {
+  margin: 0;
+  font-size: $text-xl;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.ocs__readout--large .ocs__readout-item > dd {
+  font-size: $text-xxl;
+}
+
+.ocs__screen .ocs__readout-item > dt {
+  @include screen-type(meta);
+}
+
+.ocs__screen .ocs__readout-item > dd {
+  @include screen-type(lead);
+}
+
+// A number that just changed rises in on a page and flaps on a TV.
+.ocs__readout [data-changed] {
+  @include motion-change;
+}

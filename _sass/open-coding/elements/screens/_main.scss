@@ -1,0 +1,21 @@
+// Screen element: a page that fills the window, or the whole screen once it asks for full screen,
+// for something a room watches from across the room, such as the calls room display
+// (/calls/display/) on a classroom TV. Inside a screen, type takes the room scale
+// (mixins/_screen.scss), and broadcast layers wipe in over each other (MOTION-DIRECTION 5.3).
+//
+// Public grammar:
+//   .ocs__screen                  the surface: at least the window's height, in the theme's colours
+//   .ocs__screen--cover           a screen laid over the site's own page, under native dialogs
+//   .ocs__screen--compact         a header row at row size, so the picture gets the height
+//   .ocs__screen-fill             the part that takes the height left over, such as a <video>
+//   .ocs__screen-layer            one layer stacked over the screen: signage, stage, takeover, alert
+//   .ocs__screen-layer--takeover  a layer that wipes in over the rest (data-state)
+//   .ocs__takeover                a takeover's content: its band, then a picture or a card
+//   .ocs__takeover-bar            the band across the top: what is on air, and who
+//   .ocs__takeover-media          a broadcast picture, kept whole
+//   .ocs__takeover-card           an announcement at room scale: an <h2> and a <p>
+//   .ocs__takeover--live          the band in the live tone, with the on-air dot
+//   .ocs__takeover--card          a takeover that shows a card instead of a picture
+@import "screen";
+@import "layers";
+@import "takeover";

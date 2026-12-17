@@ -1,0 +1,23 @@
+// Press: a pressed button gives a little (MOTION-DIRECTION 7.1). Only where calls and room screens
+// live ([data-call], [data-screen], ocs__screen) and where a button opts in with ocs__btn--press,
+// so every other page keeps the buttons it has. The old hover lift (scale 1.05) is cancelled there:
+// a button can't give under a press while it grows under the pointer.
+[data-call],
+[data-screen],
+.ocs__screen {
+  .ocs__btn {
+    @include motion-press;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}
+
+.ocs__btn--press {
+  @include motion-press;
+
+  &:hover {
+    transform: none;
+  }
+}

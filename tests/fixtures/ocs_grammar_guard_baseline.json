@@ -1,0 +1,70 @@
+{
+  "sass": {
+    "_projects/systems/capstone/sass/_pnec.scss": "e9ff8dc3b1fcc437129279360315f7b73806eb7c58bc72864bd2706efe21899e",
+    "_projects/systems/capstone/sass/acs-cancer-infograph.scss": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "_projects/systems/capstone/sass/flaskandfurious.scss": "7d6fe8db8b495b0e5011b6e87e8e6254e63475f2b72c32a597de6e241ee051e3",
+    "_projects/systems/capstone/sass/fops-infographic.scss": "43569ae02a03e5fb3dec62ae7ab855b588d33f9cec698a89d9a25da33fd7a6cb",
+    "_projects/systems/capstone/sass/infograph.scss": "195f9a25be47ce4c0ef98c27a939ac1872f38f8c21dc9794a22c3f973aa4beaf",
+    "_projects/systems/capstone/sass/jarvis-dashboard.scss": "5cea11767b9890a0e81857d8304afc7d6dec7196a6552f247451a8347bec27c0",
+    "_projects/systems/capstone/sass/jarvis.scss": "3720c37561f3bffb30e31f22c491ac3dddac21d52a86b37cb87b9b63c30da53b",
+    "_projects/systems/capstone/sass/main.scss": "80944bcfefa8ba25ce1e9bf6ff2620e5c395d15b3d14f258ceabe06e25eabea8",
+    "_projects/systems/capstone/sass/ocs-intelligence.scss": "b28a84e92e317a8e707b7f264ac1c448b17c801c754d50de2926773dd4e3897b",
+    "_projects/systems/capstone/sass/presence.scss": "ef94dbbd60141fe589a72515ddd00f06633ec59fc2779553583f02db95304e86",
+    "_projects/systems/capstone/sass/pwc-infograph.scss": "3c8f9ef1346f84adec9bca5be5f4194c6758e64967dfb657b4ab6bc528c583ce",
+    "_projects/systems/calendar/sass/main.scss": "711a28609967370a26f5f89564af944f1dc4fe44579c653bd45d314e56b06b24",
+    "_projects/systems/help-desk/sass/main.scss": "0aeace022246b15de612cdbacf7e444579ad3b3ae4391d5810417be0f532d489"
+  },
+  "styleAttributes": {
+    "_projects/systems/capstone/_includes/jarvis-infograph.html": 21,
+    "_projects/systems/capstone/posts/2025-2026/2026-02-06-slack-messaging-capstone.md": 27,
+    "_projects/systems/capstone/posts/2025-2026/2026-02-08-wayfinding-pages-capstone.md": 9,
+    "_projects/systems/capstone/posts/2025-2026/2026-03-04-carelink-capstone.md": 1,
+    "_projects/systems/capstone/posts/2025-2026/2026-03-04-greppers-capstone.md": 10,
+    "_projects/systems/capstone/posts/2025-2026/2026-03-04-sentri-capstone.md": 2,
+    "_projects/systems/capstone/posts/2025-2026/2026-03-05-uesl-capstone.md": 158,
+    "_projects/systems/capstone/posts/2025-2026/2026-03-06-pvo-redesign-infographic.md": 12,
+    "_projects/systems/capstone/posts/2025-2026/2026-03-06-pybl-capstone.md": 2,
+    "_projects/systems/capstone/posts/2025-2026/2026-03-06-rcr-poway-midland-capstone.md": 2,
+    "_projects/systems/capstone/posts/2025-2026/2026-03-08-Flask-and-Furious-capstone.md": 4,
+    "_projects/systems/capstone/posts/2025-2026/2026-03-08-nodcursor-capstone.md": 1,
+    "_projects/systems/capstone/posts/2025-2026/2026-03-08-sip-infograph.md": 19,
+    "_projects/systems/capstone/posts/2025-2026/2026-03-09-doing-exceptional-deeds.md": 10,
+    "_projects/systems/capstone/posts/2025-2026/2026-03-09-dsa-website-redesign-blog.md": 29,
+    "_projects/systems/capstone/posts/2025-2026/2026-03-09-poway-library.md": 15,
+    "_projects/systems/capstone/posts/2025-2026/2026-04-15-sd-auto-capstone.md": 2,
+    "_projects/systems/capstone/posts/2025-2026/2026-04-29-debug-divas-digidivide-lesson.md": 4,
+    "_projects/systems/capstone/posts/2026-2027/2026-08-26-ocs-communications-capstone.md": 8,
+    "_projects/systems/capstone/posts/2026-2027/2026-09-04-srfsc-redesign-examples.md": 4,
+    "_projects/systems/capstone/posts/2026-2027/2026-09-08-ncsncf-capstone.md": 8,
+    "_projects/systems/capstone/posts/2026-2027/2026-09-08-oncologysesh-capstone.md": 2,
+    "_projects/systems/capstone/posts/2026-2027/2026-09-09-fops-2026-2027-capstone.md": 4,
+    "_projects/systems/capstone/posts/2026-2027/2026-09-09-poway-recovery-center-capstone.md": 4,
+    "_projects/systems/capstone/posts/2026-2027/2026-09-10-sdrm-capstone.md": 5,
+    "_projects/systems/capstone/posts/2026-2027/2026-09-11-shoreline-volunteer-capstone.md": 1,
+    "_projects/systems/capstone/posts/2026-2027/2026-09-16-doing-exceptional-deeds.md": 7,
+    "_projects/systems/capstone/posts/2026-2027/2026-10-29-powpac-capstone.md": 6,
+    "_projects/systems/capstone/posts/2026-2027/2026-11-12-xrcare.md": 4,
+    "_projects/systems/capstone/posts/2026-2027/2026-12-14-ocsvr-story-progress.md": 1,
+    "_projects/systems/capstone/posts/Intelligence/2026-11-17-ocs-intelligence-phase-3.md": 1,
+    "_projects/systems/capstone/posts/Jarvis3000/2026-09-01-jarvis-capstone.md": 8,
+    "_projects/systems/capstone/posts/Jarvis3000/2026-09-01-jarvis-research-1.md": 6,
+    "_projects/systems/capstone/posts/Jarvis3000/2026-09-01-jarvis-research-2.md": 17,
+    "_projects/systems/capstone/posts/Jarvis3000/2026-09-01-jarvis-research-3.md": 3,
+    "_projects/systems/capstone/posts/Jarvis3000/2026-09-01-jarvis-research-4.md": 29,
+    "_projects/systems/capstone/posts/Jarvis3000/2026-09-01-jarvis-technical.md": 28,
+    "_projects/systems/capstone/posts/OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md": 4,
+    "_projects/systems/calendar/index.md": 4
+  },
+  "colourWrites": {
+    "_projects/systems/capstone/js/new-capstone.js": 1
+  },
+  "styleWrites": {
+    "_projects/systems/capstone/js/new-capstone.js": 6,
+    "_projects/systems/calendar/js/CalendarUI.js": 8
+  },
+  "unreachableSass": [
+    "_sass/open-coding/forms/ocs-builder.scss",
+    "_sass/open-coding/rps.scss",
+    "_sass/open-coding/user-preferences.scss"
+  ]
+}

@@ -1,0 +1,15 @@
+// Motion element: the grammar's shared motion (MOTION-DIRECTION 3, 4 and 7 to 11). The tokens
+// as --ocs-* custom properties, every keyframe the grammar uses, the state hooks the call kit sets
+// (data-state, data-changed, data-fresh, data-leaving) and the base styles for view transitions.
+// Elements import nothing from here: keyframes are global, and each element names the ones it uses.
+//
+// Public grammar:
+//   .ocs__flap        a value that turns over like a departure board: a row of .ocs__flap-cell
+//   .ocs__flap-cell   one character or word of a flap, an <i>
+//   .ocs__sweep       the accent bar that rides a takeover layer's wipe, the layer's last child
+//   .ocs__enter       anything that should rise and fade in when it first appears
+//   .ocs__skeleton    a flat block standing in for content while it loads, shown after 150ms
+@import "properties";
+@import "keyframes";
+@import "hooks";
+@import "view-transitions";

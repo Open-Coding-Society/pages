@@ -12,3 +12,55 @@
 .ocs__tree-item {
   padding: $spacing-xxxs 0 $spacing-xxxs $spacing-sm;
 }
+
+// A timeline: a tree of entries in time order, such as a call's record. New entries land one after
+// another (data-fresh, set by the kit) and keep an accent tint until it settles; when the kit reveals
+// what's new since a visit it marks the timeline itself, and the guide line draws down. A timeline
+// with nothing new is calm (MOTION 5.8). A day's heading (.ocs__tree-day) turns over when it changes.
+.ocs__tree--timeline {
+  position: relative;
+  padding-left: 0;
+  border-left-color: transparent;
+  list-style: none;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -1px;
+    width: 1px;
+    background-color: color-mix(in srgb, var(--pref-accent-color) 40%, var(--panel));
+    transform-origin: 50% 0;
+  }
+
+  // Only during the reveal, so an entry that arrives live lands without the whole line regrowing.
+  // Once the kit clears the attribute the rule stops matching and the finished growth leaves
+  // document.getAnimations() as well.
+  &[data-fresh="landing"]::before {
+    animation: ocs-edge-grow $motion-reveal $ease-out backwards;
+  }
+
+  > .ocs__tree-item {
+    @include motion-land;
+    @include motion-stagger($motion-stagger, 12, animation-delay);
+  }
+}
+
+.ocs__tree-day {
+  margin: $spacing-xs 0 0;
+  padding-left: $spacing-sm;
+  color: var(--text-muted);
+  font-size: $text-sm;
+  font-weight: 700;
+}
+
+.ocs__tree-day[data-changed] {
+  @include motion-change;
+}
+
+@include motion-reduce {
+  .ocs__tree--timeline[data-fresh="landing"]::before {
+    animation: none;
+  }
+}

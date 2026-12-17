@@ -1,0 +1,45 @@
+// The answer pad (UI-DIRECTION 5.10, MOTION-DIRECTION 7.2): two to four big lettered keys a phone
+// answers with, shown read-only on the room screen with the right answer revealed.
+// Run: node --test tests/ocs_pad.test.mjs
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { OcsGrammar } from './support/ocs_grammar.mjs';
+
+const { block } = OcsGrammar;
+const rules = OcsGrammar.rules(OcsGrammar.folder('pads'));
+
+OcsGrammar.registerBasics(test, {
+  folder: 'pads', heading: 'Pad', shared: ['ocs__pad'], compiled: ['.ocs__pad-key[aria-pressed="true"]'],
+});
+
+test('keys sit two across, thumb-sized, lettered, on the panel', () => {
+  assert.match(block(rules, /^\.ocs__pad\s*\{/m), /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(rules, /\.ocs__pad--row\s*\{[^}]*grid-auto-flow: column/);
+  const key = block(rules, /^\.ocs__pad-key\s*\{/m);
+  assert.match(key, /min-height: 4rem/);
+  assert.match(key, /border-radius: \$radius-xl/);
+  assert.match(key, /border: 1px solid var\(--field-border\)/);
+  assert.match(key, /background-color: var\(--panel\)/);
+  assert.match(key, /touch-action: manipulation/);
+  assert.match(rules, /\.ocs__pad-key > b\s*\{[^}]*inline-size: 1\.8em/);
+});
+
+test('the picked key fills with the accent, the rest step back once locked, and the right one is ringed', () => {
+  assert.match(block(rules, /\.ocs__pad-key\[aria-pressed="true"\]\s*\{/), /background-color: var\(--pref-accent-color\)/);
+  assert.match(rules, /\.ocs__pad--locked \.ocs__pad-key:not\(\[aria-pressed="true"\]\)\s*\{\s*opacity: 0\.45/);
+  assert.match(block(rules, /\.ocs__pad-key--right\s*\{/), /map-get\(\$status-tones, go\)/);
+  assert.match(rules, /\.ocs__pad--show\s*\{[^}]*pointer-events: none/, 'the room screen\'s pad is read-only');
+  assert.match(rules, /\.ocs__screen \.ocs__pad-key\s*\{\s*@include screen-type\(lead\)/);
+});
+
+test('keys press through ocs__btn--press, colour changes ease and focus shows a ring', () => {
+  assert.match(OcsGrammar.example(OcsGrammar.section('Pad')), /class="ocs__pad-key ocs__btn--press"/);
+  assert.match(block(rules, /^\.ocs__pad-key\s*\{/m), /&:focus-visible\s*\{\s*outline: 2px solid var\(--pref-accent-color\)/);
+});
+
+test('a picked key keeps page-coloured words on its accent fill when a theme is saved', () => {
+  // The theme sheet makes every button inherit its colour with !important, so the fill pair lives
+  // with the grammar's other accent fills in the theme file.
+  const theme = OcsGrammar.read('_sass/open-coding/theme/user-preferences.scss');
+  assert.match(theme, /\.ocs__btn\.accent\.fill,\s*\.ocs__pad-key\[aria-pressed="true"\]\s*\{\s*color: var\(--pref-bg-color\) !important;/);
+});

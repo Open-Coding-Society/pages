@@ -1,0 +1,104 @@
+// The state hooks: attributes and classes the call kit sets, styled here once for every element.
+// Each [data-state] rule names its grammar element: the quiz and game pages already use
+// data-state for their own states.
+
+// A value that turns over like a departure board: the kit wraps each character or word in an
+// <i class="ocs__flap-cell"> and marks the ones that changed with data-changed for one beat.
+.ocs__flap {
+  display: inline-flex;
+  gap: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ocs__flap-cell {
+  @include motion-flap-cell;
+  font-style: normal;
+  color: inherit;
+}
+
+.ocs__flap-cell[data-changed] {
+  @include motion-change(12);
+}
+
+// The accent bar that rides a takeover's wipe (screens/layers.scss runs it). Hidden at rest.
+.ocs__sweep {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 0.25em;
+  background-color: var(--pref-accent-color);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ocs__enter {
+  @include motion-enter;
+}
+
+// A skeleton: a flat --panel block at the content's final size while it loads, with no shimmer.
+// It shows only if loading passes 150ms, so a quick answer never flashes one. Give it the size of
+// what it stands in for (a board row, a readout).
+.ocs__skeleton {
+  display: block;
+  min-height: 1.2em;
+  border-radius: $radius-md;
+  background-color: var(--panel);
+  animation: ocs-fade-in $transition-fast ease $transition-fast backwards;
+}
+
+// A button waiting on the server keeps its width (the kit sets --ocs-lock-width to its width
+// before swapping the label), and shows a small spinner only if the wait passes 150ms, so a quick
+// answer never flashes one.
+.ocs__btn[data-state="pending"] {
+  min-inline-size: var(--ocs-lock-width, auto);
+  gap: 0.5em;
+  cursor: progress;
+
+  > .ocs__spinner {
+    width: 1em;
+    height: 1em;
+    margin: 0;
+    border-width: 0.15em;
+    transition: opacity $transition-fast ease $transition-fast;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+// It is disabled so a second press can't send twice, but its new label ("Pairing…") is the
+// news, so it stays readable rather than fading like a button that can't be used.
+.ocs__btn[data-state="pending"]:disabled {
+  opacity: 1;
+}
+
+// A room screen never spins: it shows the state in words.
+.ocs__screen .ocs__btn[data-state="pending"] > .ocs__spinner {
+  display: none;
+}
+
+// A field the server turned down: its edge turns to the bad tone, the reason rises in under it,
+// and an input marked aria-invalid shakes its head once.
+.ocs__field[data-state="failed"] {
+  // The theme sheet (assets/js/user-preferences.js) frames every input with !important, so the
+  // failed frame needs it too; it still changes over the input's own colour transition.
+  > .ocs__input {
+    border-color: map-get($status-tones, bad) !important;
+  }
+
+  > small {
+    @include motion-enter(calc(var(--ocs-rise) * 0.8), $transition-fast);
+  }
+
+  > .ocs__input[aria-invalid="true"] {
+    @include motion-full {
+      animation: ocs-nudge $motion-flap $ease-out;
+    }
+  }
+}
+
+// Anything the kit is about to remove (data-leaving) fades and settles back first.
+* {
+  @include motion-leave;
+}

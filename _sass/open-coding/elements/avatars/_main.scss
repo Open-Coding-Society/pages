@@ -17,3 +17,10 @@
   letter-spacing: 0.04em;
   text-decoration: none;
 }
+
+// An empty seat: nobody has taken it yet. A quiet ring with no tint, the letters muted.
+.ocs__avatar--empty {
+  border-color: var(--field-border);
+  background-color: transparent;
+  color: var(--text-muted);
+}

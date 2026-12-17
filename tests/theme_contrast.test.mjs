@@ -70,6 +70,8 @@ function applied(theme) {
     bg: t('--pref-bg-color'), text: t('--pref-text-color'), accent: t('--pref-accent-color'),
     panel: t('--panel'), panelMid: t('--panel-mid'), uiBg: t('--ui-bg'), muted: t('--text-muted'),
     fieldBorder: t('--field-border'), sheet: engine.sheet(),
+    // The status tones ($status-tones in mixins/_variables.scss): live is the accent.
+    warn: t('--priority-p2'), bad: t('--priority-p0'), go: t('--priority-p3'),
   };
 }
 
@@ -167,3 +169,52 @@ test('theme overrides leave the selected lesson background visible', () => {
   const sass = readFileSync(new URL('../_sass/open-coding/theme/user-preferences.scss', import.meta.url), 'utf8');
   assert.doesNotMatch(sass, /,\s*\.lesson-item\s*\{/);
 });
+
+// The room and TV grammar (UI-DIRECTION 5): words stay in the text colour on every status tint at
+// 4.5:1, and each mark is edged in the text colour, so its shape meets 3:1 by itself (WCAG 1.4.11)
+// whatever its tone does against the surface.
+for (const [name, theme] of Object.entries(THEMES)) {
+  test(`${name}: banners, toasts and the takeover band read at 4.5:1`, () => {
+    const c = applied(theme);
+    atLeast(contrast(c.text, mix(c.text, c.panel, 0.05)), 4.5, 'text on a plain banner (the callout surface)');
+    for (const tone of ['accent', 'warn', 'bad']) {
+      atLeast(contrast(c.text, mix(c[tone], c.bg, 0.12)), 4.5, `text on a ${tone} banner (12% over the page)`);
+    }
+    atLeast(contrast(c.accent, mix(c.accent, c.bg, 0.12)), 3, 'the live banner and takeover band\'s now edge');
+    atLeast(contrast(c.text, c.panelMid), 4.5, 'text on a toast (--panel-mid)');
+    atLeast(contrast(c.text, mix(c.accent, c.bg, 0.12)), 3, 'the on-air dot\'s text-colour edge on the band');
+  });
+
+  test(`${name}: board rows read at 4.5:1 and the now edge shows at 3:1`, () => {
+    const c = applied(theme);
+    const now = mix(c.accent, c.panel, 0.12);
+    atLeast(contrast(c.text, now), 4.5, 'text and links on the now row');
+    atLeast(contrast(c.accent, now), 3, 'the now edge and a link\'s underline on the now row');
+    atLeast(contrast(c.text, c.panelMid), 4.5, 'text on the next row');
+    atLeast(contrast(c.muted, c.bg), 4.5, 'a done row\'s muted parts on the page');
+  });
+
+  test(`${name}: countdowns, signals and live and waiting pills: words 4.5:1, marks 3:1 by themselves`, () => {
+    const c = applied(theme);
+    for (const tone of ['accent', 'warn', 'bad', 'go']) {
+      const tint = mix(c[tone], c.panel, 0.12);
+      atLeast(contrast(c.text, tint), 4.5, `words on a ${tone} tint (countdown, signal, pill)`);
+      atLeast(contrast(c.text, tint), 3, `a mark's text-colour edge on a ${tone} tint`);
+      atLeast(contrast(c.text, mix(c[tone], c.bg, 0.12)), 4.5, `a ring's digits on its ${tone} middle`);
+    }
+    atLeast(contrast(c.fieldBorder, c.panel), 3, 'an off signal\'s empty ring on the panel');
+    const track = mix(c.text, c.bg, 0.15);
+    atLeast(contrast(c.accent, track), 3, 'a ring\'s arc against its track');
+    atLeast(contrast(c.warn, track), 3, 'a warning ring\'s arc against its track');
+    atLeast(contrast(c.text, c.bg), 3, 'a ring\'s text-colour edge on the page');
+  });
+
+  test(`${name}: answer pad keys read at 4.5:1 picked, unpicked and right`, () => {
+    const c = applied(theme);
+    atLeast(contrast(c.text, mix(c.accent, c.panel, 0.14)), 4.5, 'a key\'s letter on its tinted box');
+    atLeast(contrast(c.accent, c.bg), 4.5, 'a picked key\'s letter (the accent) on its page-coloured box');
+    atLeast(contrast(c.bg, c.accent), 3, 'a picked key\'s box against the accent fill');
+    atLeast(contrast(c.text, mix(c.go, c.panel, 0.14)), 4.5, 'text on the right answer\'s tint');
+    atLeast(contrast(c.go, c.bg), 3, 'the right answer\'s ring on the page');
+  });
+}

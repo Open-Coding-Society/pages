@@ -1,0 +1,14 @@
+// Pad element: the answer pad (UI-DIRECTION 5.10, MOTION-DIRECTION 7.2). Two to four big lettered
+// keys a phone answers with, and the same pad read-only on the room screen when the answer shows.
+// Keys are <button class="ocs__pad-key ocs__btn--press" aria-pressed="false"> with the letter in a
+// <b> and the answer as plain text (a preset theme recolours <span>s, which would hide the text on
+// the accent fill).
+//
+// Public grammar:
+//   ul.ocs__pad              the keys, two across
+//   .ocs__pad--row           the keys in one row
+//   .ocs__pad--locked        answers are in: keys that weren't picked step back
+//   .ocs__pad--show          the room screen's pad: read-only
+//   .ocs__pad-key            one key; aria-pressed="true" once picked
+//   .ocs__pad-key--right     the right answer, ringed in the go tone
+@import "pad";

@@ -66,6 +66,54 @@ $transition-fast: 0.15s;
 $transition-base: 0.2s;
 $transition-slow: 0.3s;
 
+// Motion
+// ===========================
+// Curves and durations for the motion grammar (elements/motion, mixins/_motion.scss). Short
+// durations above stay for hovers and colour changes; these are for presses, things that enter,
+// leave or travel, and the room screens' scenes. elements/motion mirrors them as --ocs-* custom
+// properties for the call kit and view transitions.
+$ease-out: cubic-bezier(0.23, 1, 0.32, 1);     // enters, answers a press
+$ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); // crosses the screen
+$ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);  // toasts and sheets
+// Springs as linear() curves; write the cubic-bezier fallback on the line before, for browsers
+// that don't know linear().
+$ease-settle: linear(0, 0.0046 1.2%, 0.0195 2.5%, 0.0459 4%, 0.0841 5.7%, 0.1627 8.5%, 0.3625 15%, 0.4549 18.2%, 0.5474 21.7%, 0.6283 25.2%, 0.6944 28.5%, 0.7531 32%, 0.8038 35.7%, 0.8467 39.5%, 0.8874 44.2%, 0.9197 49.2%, 0.945 54.7%, 0.9644 60.8%, 0.9876 75.5%, 1);
+$ease-snap: linear(0, 0.0068 1.5%, 0.0255 3%, 0.0574 4.7%, 0.1029 6.5%, 0.1981 9.7%, 0.4277 16.5%, 0.5291 19.7%, 0.626 23%, 0.7109 26.3%, 0.7796 29.5%, 0.837 32.7%, 0.886 36%, 0.9262 39.5%, 0.9602 43.5%, 0.9844 47.7%, 1.0014 52.3%, 1.0112 57.5%, 1.0147 68.5%, 1);
+$transition-press: 0.12s;
+$motion-flap: 0.28s;
+$motion-shuffle: 0.07s;
+$motion-land: 0.32s;
+$motion-swap-out: 0.24s;
+$motion-swap-in: 0.32s;
+$motion-travel: 0.42s;
+$motion-settle: 0.52s;
+$motion-scene: 0.56s;
+$motion-scene-out: 0.42s;
+$motion-reveal: 0.6s;
+$motion-fresh: 1.2s;
+$motion-tick: 1s;
+$motion-stagger: 40ms;
+$motion-stagger-flap: 30ms;
+$motion-stagger-scene: 60ms;
+$motion-rise: 0.25em;
+$motion-rise-scene: 0.5em;
+$motion-press-scale: 0.97;
+$motion-enter-scale: 0.96;
+$motion-perspective: 12em;    // flaps; panes use 60em (perspective(#{$motion-perspective * 5}))
+
+// Status tones
+// ===========================
+// One set of tones for everything that reports a state: banners, signals, countdowns and pads.
+// The status pills use the same theme variables. The engine in assets/js/user-preferences.js
+// sets --priority-p0..p3 per theme; the second value is the legacy colour for pages it hasn't
+// styled yet.
+$status-tones: (
+  live: var(--pref-accent-color),
+  warn: var(--priority-p2, var(--warn)),
+  bad: var(--priority-p0, var(--red)),
+  go: var(--priority-p3, var(--green))
+);
+
 // ===========================
 // Shadow Presets
 // ===========================
