@@ -79,6 +79,7 @@
 </section>
 {%- endcapture -%}
 {%- endif -%}
+{%- include projects/capstone/team-room.html group=team_group -%}
 {%- if include.calendar_first -%}
   {{ team_calendar }}{{ team_chat }}{{ team_roles }}
 {%- else -%}

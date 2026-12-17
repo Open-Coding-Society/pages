@@ -1,0 +1,20 @@
+{%- comment -%}
+The Team Room's sections as one JSON array: every system's data/team_room_sections/<id>.yml,
+published to site.data.projects.<system>.team_room_sections.<id>, as {"system", "id", "entry"} items
+that TeamRoomSections.from (js/team-room-sections.js) checks and orders. A system adds a section with
+one file and never edits the room. Every "<" is written as its JSON escape, so the array is safe
+inside a <script>.
+{%- endcomment -%}
+{%- assign room_first = true -%}
+[
+{%- for room_system in site.data.projects -%}
+{%- assign room_entries = room_system[1].team_room_sections -%}
+{%- if room_entries -%}
+{%- for room_entry in room_entries -%}
+{%- unless room_first %},{% endunless -%}
+{%- assign room_first = false -%}
+{"system":{{ room_system[0] | jsonify }},"id":{{ room_entry[0] | jsonify }},"entry":{{ room_entry[1] | jsonify | replace: '<', '\u003c' }}}
+{%- endfor -%}
+{%- endif -%}
+{%- endfor -%}
+{{- "]" -}}

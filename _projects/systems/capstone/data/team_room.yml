@@ -1,0 +1,4 @@
+# The Team Room's own words (_includes/team-room.html). Each section's words are in its own file under
+# data/team_room_sections/. See the README, "Team Room".
+lead: "Your team's calls, plans and records in one place."
+tabs: "Team room"

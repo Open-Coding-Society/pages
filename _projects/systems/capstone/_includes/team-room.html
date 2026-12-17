@@ -1,0 +1,46 @@
+{%- comment -%}
+The capstone Team Room: a team's call, plans and records in one place. capstone-team-chat.html renders
+it with the team's group, just before the team chat, and js/team-room.js shows it only when the team
+chat shows (it moves the chat card in and stands in for the calendar card). The sections come from
+every system's data/team_room_sections/<id>.yml (team-room-sections.html); the README's "Team Room"
+has the fields. Flask-only sites (spring: false) get nothing; with calls off there is no Call or Join
+and nothing asks Spring about calls.
+{%- endcomment -%}
+{%- if site.spring != false and include.group -%}
+{%- assign team_room_text = site.data.projects.capstone.team_room -%}
+<section data-team-room{% if site.calls.enabled == true %} data-calls{% endif %} aria-labelledby="team-room-title" hidden>
+  <div class="ocs__stack ocs__stack--wide">
+    <h2 id="team-room-title">{{ include.group | escape }}</h2>
+    <p class="ocs__lead">{{ team_room_text.lead | escape }}</p>
+    <div class="ocs__stack ocs__stack--wide" data-team-room-body></div>
+  </div>
+  <script type="application/json" data-team-room-texts>{{ team_room_text | jsonify | replace: "<", "\u003c" }}</script>
+  <script type="application/json" data-team-room-sections>{% include projects/capstone/team-room-sections.html %}</script>
+  <script type="module">
+    import * as config from '{{ site.baseurl }}/assets/js/api/config.js';
+    import * as motion from '{{ site.baseurl }}/assets/js/motion/index.js';
+    import { RecordMarkers } from '{{ site.baseurl }}/assets/js/projects/messages/record-markers.js';
+{%- if site.calls.enabled == true %}
+    import { CallLink } from '{{ site.baseurl }}/assets/js/projects/calls/call-link.js';
+{%- endif %}
+    import { TeamGroupApi } from '{{ site.baseurl }}/assets/js/projects/capstone/team-group-api.js';
+    import { TeamRoom } from '{{ site.baseurl }}/assets/js/projects/capstone/team-room.js';
+
+    const root = document.querySelector('[data-team-room]');
+    const read = name => JSON.parse(root.querySelector(`[data-team-room-${name}]`).textContent);
+    new TeamRoom(root, {
+      config,
+      texts: read('texts'),
+      sections: read('sections'),
+      chatRoot: document.querySelector('[data-team-chat]'),
+      api: new TeamGroupApi({ javaURI: config.javaURI, fetchOptions: config.fetchOptions }),
+      RecordMarkers,
+      motion,
+      callLink: {% if site.calls.enabled == true %}CallLink{% else %}null{% endif %},
+      calendarUrl: {{ '/calendar' | relative_url | jsonify }},
+      upcomingUrl: {% if site.data.projects.events %}{{ '/events/upcoming.json' | relative_url | jsonify }}{% else %}null{% endif %},
+      load: module => import(`{{ site.baseurl }}/${module}`),
+    }).start();
+  </script>
+</section>
+{%- endif -%}
