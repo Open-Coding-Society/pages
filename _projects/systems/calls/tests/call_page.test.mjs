@@ -806,6 +806,38 @@ test('a panel\'s context carries the records the page was given and the page\'s 
   assert.equal(seen[0].reasonWords('NOT_ALLOWED'), env.reasons.NOT_ALLOWED.text);
 });
 
+test('a students-only panel mounts once the room lists the student with their roles, and only once', async () => {
+  const registry = readRegistry();
+  registry.call_panels.push({ system: 'stage', id: 'probe', entry: { id: 'probe', slot: 'overlay', order: 50, module: 'assets/js/projects/stage/probe.js', class: 'Panel', audience: 'students', media: 'any' } });
+  const seen = [];
+  const Panel = { mount: (element, context) => { seen.push(context); return {}; } };
+  const env = await open({ registry, importModule: async (url) => (url.includes('/projects/stage/') ? { Panel } : sourceModule(url)) });
+  await click(hook(env.root, 'join'));
+  await settle();
+  assert.equal(seen.length, 0, 'Galène hasn\'t listed anyone yet, so nobody knows this is a student');
+  sc(env).list({ 'me-id': { name: 'Me Myself', roles: ['ROLE_USER', 'ROLE_STUDENT'], paused: false } });
+  await settle();
+  await settle();
+  assert.equal(seen.length, 1, 'the cue, the consent ask and the station are students-only panels like this one');
+  assert.ok(env.root.querySelector('[data-call-panel="stage/probe"]'));
+  sc(env).list({ 'me-id': { name: 'Me Myself', roles: ['ROLE_USER', 'ROLE_STUDENT'], paused: false }, 'ada-id': { name: 'Ada', roles: ['ROLE_STUDENT'], paused: false } });
+  await settle();
+  assert.equal(seen.length, 1, 'a later list leaves the panels as they are');
+});
+
+test('when the room never lists this person, the panels mount after a wait with what is known', async () => {
+  const registry = readRegistry();
+  registry.call_panels.push({ system: 'stage', id: 'probe', entry: { id: 'probe', slot: 'aside', order: 50, module: 'assets/js/projects/stage/probe.js', class: 'Panel', audience: 'everyone', media: 'any' } });
+  const seen = [];
+  const Panel = { mount: (element, context) => { seen.push(context); return {}; } };
+  const env = await open({ registry, importModule: async (url) => (url.includes('/projects/stage/') ? { Panel } : sourceModule(url)) });
+  await click(hook(env.root, 'join'));
+  await settle();
+  assert.equal(seen.length, 0);
+  await env.timers.runAll();
+  assert.equal(seen.length, 1, 'the tools still come');
+});
+
 test('a refused join says the reason\'s own words from its file', async () => {
   const env = await open({ routes: spring({ 'POST /api/calls/7/token': answer(403, { reason: 'NOT_ALLOWED' }) }) });
   await click(hook(env.root, 'join'));
