@@ -163,7 +163,7 @@ export class InkCanvas {
   point(who, x, y, label) {
     let entry = this.dots.get(who);
     if (!entry) {
-      entry = { dot: this.tip(label), timer: null };
+      entry = { dot: this.tip(label, CallInk.toneOf(who)), timer: null };
       this.layer.appendChild(entry.dot);
       this.dots.set(who, entry);
     }
@@ -185,15 +185,16 @@ export class InkCanvas {
   /** A new stroke: one polyline in the drawer's tone, their name (or role) at its tip. */
   stroke(key, { tone, label }) {
     if (this.strokes.has(key)) return;
+    const shade = CallInk.TONES.includes(tone) ? tone : CallInk.TONES[0];
     const line = this.document.createElementNS(SVG, 'polyline');
     line.setAttribute('class', 'ocs__ink-stroke');
-    line.setAttribute('data-tone', CallInk.TONES.includes(tone) ? tone : CallInk.TONES[0]);
+    line.setAttribute('data-tone', shade);
     line.setAttribute('points', '');
     this.svg.appendChild(line);
     // One name per person: their earlier strokes give theirs up (the lines stay until they fade).
     const who = InkCanvas.whoOf(key);
     this.strokes.forEach((entry, other) => { if (InkCanvas.whoOf(other) === who) entry.tip.remove(); });
-    const tip = this.tip(label);
+    const tip = this.tip(label, shade);
     this.layer.appendChild(tip);
     this.strokes.set(key, { line, points: [], tip, timer: null, tipTimer: null });
     while (this.strokes.size > this.maxStrokes) this.drop(this.strokes.keys().next().value, { instant: true });
@@ -262,9 +263,11 @@ export class InkCanvas {
     return colon < 0 ? text : text.slice(0, colon);
   }
 
-  tip(label) {
+  // A dot with a name (or a role): in the person's tone, the same as their strokes.
+  tip(label, tone) {
     const dot = this.document.createElement('i');
     dot.className = 'ocs__ink-dot';
+    dot.setAttribute('data-tone', tone);
     const name = this.document.createElement('b');
     name.textContent = String(label ?? '');
     dot.appendChild(name);

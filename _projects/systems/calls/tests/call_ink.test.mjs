@@ -193,3 +193,16 @@ test('only a person’s newest stroke carries their name; others’ names stay',
   canvas.undo('ada:2');
   assert.deepEqual(Array.from(layer.querySelectorAll('.ocs__ink-dot')).map((dot) => dot.textContent), ['Eve']);
 });
+
+// One colour per person: the dot at a stroke's tip and a pointer's dot take the tone that person's
+// strokes take, so on a busy picture whose dot is whose reads at a glance.
+test('a stroke’s tip and a pointer’s dot take the person’s tone', () => {
+  const { figure, canvas } = pane();
+  canvas.stroke('ada:1', { tone: 'warn', label: 'Ada' });
+  canvas.point('niko', 1024, 3072, 'Niko');
+  const [tip, dot] = figure.querySelectorAll('.ocs__ink-dot');
+  assert.equal(tip.getAttribute('data-tone'), 'warn');
+  assert.equal(dot.getAttribute('data-tone'), CallInk.toneOf('niko'));
+  canvas.stroke('bob:1', { tone: 'nonsense', label: 'Bob' });
+  assert.equal(figure.querySelectorAll('.ocs__ink-dot')[2].getAttribute('data-tone'), CallInk.TONES[0], 'an unknown tone is the first');
+});
