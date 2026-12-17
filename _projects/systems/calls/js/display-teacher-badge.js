@@ -69,7 +69,7 @@ export class DisplayTeacherBadge {
   build() {
     this.corner = CallDom.el('div', 'ocs__screen-corner');
     this.pill = CallDom.el('b', LOOKS.waiting, { attrs: { 'data-call': 'tv-teacher-badge' } });
-    this.flap = CallDom.el('i', 'ocs__flap', { attrs: { 'aria-hidden': 'true' } });
+    this.flap = CallDom.el('span', 'ocs__flap', { attrs: { 'aria-hidden': 'true' } });
     this.pill.appendChild(this.flap);
     this.corner.appendChild(this.pill);
     this.layer.appendChild(this.corner);

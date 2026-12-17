@@ -120,3 +120,9 @@ test('the overlay shows only while something is in it, so an empty one never cov
 test('it updates after room-tv\'s overlay health module, which hides the overlay while the TV is well', () => {
   assert.ok(ENTRY.order > 10, 'room-tv\'s health is order 10 in the same overlay');
 });
+
+test('the TV\'s words stand upright before the first flip too: the flap is a span, not an <i>', () => {
+  const { handle, pill } = mount();
+  handle.update(feed({ teacherHere: false }));
+  assert.equal(pill().querySelector('.ocs__flap').tagName, 'SPAN');
+});

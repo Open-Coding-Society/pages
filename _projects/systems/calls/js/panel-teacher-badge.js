@@ -75,7 +75,7 @@ export class TeacherBadge {
   build() {
     this.pill = CallDom.el('b', LOOKS.waiting, { attrs: { role: 'status', 'data-call': 'teacher-badge', 'data-call-supervision': '' } });
     // The words a sighted reader sees; the pill's own name is what a screen reader hears.
-    this.flap = CallDom.el('i', 'ocs__flap', { attrs: { 'aria-hidden': 'true' } });
+    this.flap = CallDom.el('span', 'ocs__flap', { attrs: { 'aria-hidden': 'true' } });
     this.pill.appendChild(this.flap);
     this.slot.appendChild(this.pill);
   }

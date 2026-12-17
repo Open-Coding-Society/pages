@@ -136,3 +136,10 @@ test('destroy() stops listening and takes the pill away', async () => {
   assert.deepEqual(toasts, []);
   assert.equal(slot.textContent, '');
 });
+
+test('its words stand upright before the first flip too: the flap is a span, not an <i>, which browsers set in italics', async () => {
+  const { room, send } = await galene();
+  const { pill } = badge(room);
+  send(1, TEAM);
+  assert.equal(pill().querySelector('.ocs__flap').tagName, 'SPAN');
+});
