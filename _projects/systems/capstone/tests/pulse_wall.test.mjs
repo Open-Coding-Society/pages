@@ -85,13 +85,20 @@ const cards = root => root.querySelectorAll('[data-team]');
 const card = (root, name) => cards(root).find(node => node.dataset.team === name);
 const ackButton = node => node.querySelectorAll('button').find(button => shown(button) === 'On my way');
 
-test('while the lights load, each team with a page shows as a flat card with no light and its name', async () => {
+test('while the lights load, each team with a page shows as a flat card with its name, and no light is claimed', async () => {
   const { root } = await start({ read: false });
-  assert.deepEqual(cards(root).map(node => [node.querySelector('.ocs__signal').className, shown(node)]), [
-    ['ocs__signal ocs__signal--off', 'Jarvis3000 No light set'],
-    ['ocs__signal ocs__signal--off', 'OCS Comm and Cap No light set'],
-  ]);
+  assert.match(shown(root), /Loading the team lights…/);
+  assert.deepEqual(cards(root).map(node => shown(node)), ['Jarvis3000', 'OCS Comm and Cap']);
+  assert.equal(root.querySelector('.ocs__signal'), null, 'not "No light set": the lights are not known yet');
   assert.equal(root.querySelectorAll('button').filter(button => shown(button) === 'On my way').length, 0);
+});
+
+test('when the first read fails the loading cards go, so no team seems to have no light', async () => {
+  const { root } = await start({ routes: { 'GET /api/andon': { status: 503, body: { reason: 'CALLS_UNAVAILABLE' } } } });
+  assert.ok(root.querySelector('.ocs__banner--bad'));
+  assert.equal(cards(root).length, 0);
+  const loading = root.querySelectorAll('p').find(node => shown(node) === 'Loading the team lights…');
+  assert.equal(loading?.hidden ?? true, true, 'the loading words go with the cards');
 });
 
 test('every team, blocked first, then stuck, then no light, then on track, each with its room', async () => {

@@ -141,7 +141,12 @@ export class PulseWall {
 
   #took(answer) {
     if (!answer.ok) {
-      if (this.#teams === null) this.#showFailed();
+      // Only before the first read: after it the wall keeps the lights it has and reads again.
+      if (this.#teams === null) {
+        this.#parts.grid.querySelectorAll('[data-loading]').forEach(cell => cell.remove());
+        this.#parts.empty.hidden = true;
+        this.#showFailed();
+      }
       return;
     }
     this.#hideFailed();
@@ -220,23 +225,23 @@ export class PulseWall {
     this.#parts.knock.checked = Boolean(sounds.enabled);
   }
 
-  // Before the first read: a flat card with no light for each team with a page (UI-DIRECTION 6.12),
-  // or the words when the wall shows one course (its teams aren't known yet).
+  // Before the first read: the words, and a flat card with only its name for each team with a page
+  // (UI-DIRECTION 6.12), none when the wall shows one course (its teams aren't known yet). No signal:
+  // "No light set" would claim what isn't known yet.
   #drawLoading() {
     const parts = this.#parts;
-    if (this.#options.course || !this.#pages.size) {
-      parts.empty.textContent = this.#words.loading ?? '';
-      parts.empty.hidden = false;
-      return;
-    }
-    parts.empty.hidden = true;
+    parts.empty.textContent = this.#words.loading ?? '';
+    parts.empty.hidden = false;
+    if (this.#options.course) return;
     const names = [...this.#pages.keys()].sort((a, b) => a.localeCompare(b));
     parts.grid.replaceChildren(...names.map(name => {
       const cell = make('div', 'ocs__grid-cell');
       cell.setAttribute('role', 'listitem');
       cell.dataset.team = name;
       cell.dataset.loading = '';
-      cell.appendChild(this.#header(name, null));
+      const header = make('div', 'ocs__card-header');
+      header.appendChild(make('strong', '', name));
+      cell.appendChild(header);
       return cell;
     }));
   }
