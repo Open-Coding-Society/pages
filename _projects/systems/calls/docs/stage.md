@@ -105,13 +105,15 @@ person's name, whether or not a supervisor is in the call.
 - **Under the mesh**, nobody is asked. The TV shows the team's card, the timer and Up next, and the
   Lineup panel says so once (`mesh_note`). No Galène words reach a TV.
 - A presenter change waits for the synced beat (`startsAt`), so every TV in the room turns over at
-  once. The countdown turns over like a departure board in its last ten seconds.
+  once. The countdown turns over like a departure board in its last ten seconds: only the digits
+  that change, so the tens digit turns only when it changes.
 - After a slot with a feedback page (`topic`), the TVs show "Tell Team Comet what you think" with a
-  QR for 30 seconds; Next during the gap starts the waiting slot at once. With
+  QR for 30 seconds (it rises in at the beat); Next during the gap starts the waiting slot at once. With
   `calls.stage.feedback-audience=GUESTS` the QR opens `/review` on that page, which takes a guest's
   name and comment while a teacher has the Guest Window open.
 - After the last slot (and its QR), "That's the show": slots run, minutes planned and taken, over or
-  under. Spring drops it after 60 seconds and the TV goes back to its board.
+  under, on the same panel as the slot cards, so the last card turns over into it. Spring drops it
+  after 60 seconds and the TV goes back to its board.
 
 ## When Spring restarts
 
