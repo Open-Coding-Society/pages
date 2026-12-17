@@ -281,7 +281,7 @@ export class CallClicker {
     const header = this.header(this.room?.title || this.words.page_title);
     this.root.replaceChildren(header, fill, pad, hint, this.backLinks());
     this.parts = {
-      header, fill, clock, digits, small, status, now: now.value, next: upNext.value, pad,
+      header, fill, clock, digits, small, status, readout, now: now.value, next: upNext.value, pad,
       keys: { previous: previous.button, next: next.button, blank: blank.button }, problem: null, listeners,
     };
     document.addEventListener('keydown', this.onKey);
@@ -305,6 +305,7 @@ export class CallClicker {
     CallClicker.write(parts.next, phase === 'finished' ? this.words.nobody : name(upNext, index >= 0 ? index + 1 : 0));
     CallClicker.write(parts.status, this.statusWords(phase, nowMs));
     this.renderClock(phase, nowMs);
+    this.renderReadout(phase);
     this.renderKeys();
     this.scheduleTick(phase);
   }
@@ -319,6 +320,17 @@ export class CallClicker {
       return CallModel.format(this.words.starts_in, { time: StageModel.format(wait) });
     }
     return '';
+  }
+
+  // Now and Up next while someone is on or coming: with nobody in the lineup, or once the show is
+  // over, both would say None, so the words above say it alone.
+  renderReadout(phase) {
+    const { parts } = this;
+    if (phase === 'none' || phase === 'finished') {
+      parts.readout.remove();
+      return;
+    }
+    if (!parts.fill.contains(parts.readout)) parts.fill.append(parts.readout);
   }
 
   // The ring: the slot's time left (all of it before Start and while the feedback QR is up), or how

@@ -274,6 +274,7 @@ test('when the show is over it says so; Previous goes back and Next does nothing
   }
   assert.equal(hook(view.root, 'status').textContent, words.finished);
   assert.equal(hook(view.root, 'clock'), null, 'no clock once it is over');
+  assert.equal(hook(view.root, 'readout'), null, 'and no Now and Up next that would both say None');
   assert.equal(keyOf(view.root, 'next').getAttribute('aria-disabled'), 'true', 'Next never starts it again by accident');
   view.press('PageDown');
   await settle();
@@ -281,12 +282,14 @@ test('when the show is over it says so; Previous goes back and Next does nothing
   keyOf(view.root, 'previous').click();
   await settle();
   assert.equal(hook(view.root, 'now').textContent, 'Team Vega');
+  assert.ok(hook(view.root, 'readout'), 'the readout is back with someone on');
   view.page.destroy();
 });
 
 test('an empty lineup says where to add people, and its keys do nothing', async () => {
   const view = await clicker({ lineup: null });
   assert.equal(hook(view.root, 'status').textContent, words.empty);
+  assert.equal(hook(view.root, 'readout'), null, 'no Now and Up next with nobody in the lineup');
   ['previous', 'next', 'blank'].forEach((name) => assert.equal(keyOf(view.root, name).getAttribute('aria-disabled'), 'true'));
   keyOf(view.root, 'next').click();
   view.press('PageDown');
