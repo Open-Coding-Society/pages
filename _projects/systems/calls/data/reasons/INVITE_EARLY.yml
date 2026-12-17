@@ -1,0 +1,5 @@
+# A guest speaker who comes more than 15 minutes before the talk. The guest page says the time it
+# opens and keeps asking, so the guest goes in then (js/guest-page.js).
+code: INVITE_EARLY
+text: Your invite opens 15 minutes before your talk.
+tone: warn

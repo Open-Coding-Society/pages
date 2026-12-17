@@ -1,0 +1,5 @@
+# A guest speaker's invite that ended, was revoked, or never was: every bad link reads the same, so a
+# link can't be probed. Spring sends a guest out with it when the invite's time is up (docs/guests.md).
+code: INVITE_EXPIRED
+text: This invite has ended, or the link isn’t complete. Ask the teacher who invited you for a new link.
+tone: bad

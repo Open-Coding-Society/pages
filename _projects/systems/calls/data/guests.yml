@@ -1,0 +1,24 @@
+# Words for the pages guests use, published as site.data.projects.calls.guests: a guest speaker's page
+# (/calls/guest/: pages/guest.md and js/guest-page.js) and the booth guests' page for Demo Night
+# (/calls/watch/: pages/watch.md and js/watch-page.js). The Guest speakers and Booth guests panels and
+# the Guest badge keep their words in their registry files (data/call_panels/, data/person_badges/).
+# Keys are plain words: YAML reads on, off, yes and no as true and false.
+guest:
+  page_title: Guest speaker
+  checking: Checking your invite…
+  no_invite: Open this page from the link in your invite. If it doesn’t work, ask the teacher who invited you to send it again.
+  turned_off: Guest speakers aren’t turned on for this school right now.
+  invite_gone: This invite has ended, or the link isn’t complete. Ask the teacher who invited you for a new link.
+  label: "Guest · {name}"
+  label_org: "Guest · {name} ({organization})"
+  when: "{day}, {start} to {end}"
+  opens_at: "The call opens at {time}. Leave this page open and you’ll go in then."
+  early_pill: "Opens at {time}"
+  sent_back: The teacher left, so you’re back in the lobby. You’ll go in again when a teacher returns.
+  ends_at: "Your time ends at {time}."
+  busy: The school’s server is busy. Trying again…
+  over: Your time in this call is over. Thanks for joining!
+  call_ended: The teacher ended the call. Thanks for joining!
+  left: You left the call.
+  lost: The connection dropped.
+  rejoin: Rejoin

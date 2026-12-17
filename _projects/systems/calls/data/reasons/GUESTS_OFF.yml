@@ -1,0 +1,4 @@
+# Guest speakers or booth guests are turned off (calls.guests.speakers-enabled, calls.guests.watch-enabled).
+code: GUESTS_OFF
+text: Guests aren’t turned on for this school right now.
+tone: warn
