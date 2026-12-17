@@ -2,7 +2,8 @@
 // It polls at once, then every intervalMs plus 0..jitterMs, so a hundred TVs don't arrive in step.
 // It stops while the tab is hidden and polls once when it comes back. A busy server (429, 5xx) or
 // no network doubles the wait up to maxMs, a Retry-After is honoured, and a success goes back to
-// intervalMs. at() asks for one extra poll at a server time (a feed's pollAgainAt).
+// intervalMs. at() asks for one extra poll at a server time (a feed's pollAgainAt): one per time, however
+// many feeds name it, since the server lets one extra poll through and answers the next with 429.
 
 const BUSY = (status) => status === 0 || status === 429 || status >= 500;
 
@@ -16,7 +17,8 @@ export class Poller {
   #random;
   #waitMs;
   #timer = null;
-  #extras = new Set();
+  #extras = new Map(); // due time (ms) -> its timer
+  #lastExtraDue = -Infinity;
   #running = false;
   #onVisibility = () => this.#visibilityChanged();
 
@@ -53,12 +55,15 @@ export class Poller {
   at(serverTimeIso, offset = 0) {
     const due = Date.parse(serverTimeIso);
     if (!this.#running || Number.isNaN(due)) return;
+    // Every feed before that time names it, and so can the extra poll's own answer when it lands early.
+    if (this.#extras.has(due) || due <= this.#lastExtraDue) return;
     const wait = Math.max(0, due - (this.#now() + (Number(offset) || 0)));
     const timer = this.#timers.setTimeout(() => {
-      this.#extras.delete(timer);
+      this.#extras.delete(due);
+      this.#lastExtraDue = Math.max(this.#lastExtraDue, due);
       this.#poll({ extra: true });
     }, wait);
-    this.#extras.add(timer);
+    this.#extras.set(due, timer);
   }
 
   async #poll({ extra = false } = {}) {

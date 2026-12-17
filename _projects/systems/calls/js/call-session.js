@@ -24,6 +24,8 @@ import { CallDevices } from './call-devices.js';
 
 const PHONE_WIDTH = 768;
 const NUDGE_EVERY_MS = 100;
+// How long the panels wait for the room to list this person before they mount with what is known.
+const PANELS_WAIT_MS = 5000;
 
 /**
  * new CallSession({...}).start(); redraw() after every change the room reports; destroy().
@@ -48,6 +50,8 @@ export class CallSession {
     this.names = {};
     this.unsubscribers = [];
     this.nudgeTimer = null;
+    this.panelsStarted = false;
+    this.panelsWait = null;
   }
 
   start() {
@@ -134,7 +138,11 @@ export class CallSession {
       this.redraw();
     }));
     this.stage.setCues({ handFor: (identity) => this.hands.labelFor(identity) });
-    this.mountPanels();
+    // A panel for students, mentors or members is picked by this person's roles, which come with the
+    // room's people: on Galène a moment after joining. So the panels mount once the room lists this
+    // person, or after PANELS_WAIT_MS with what is known.
+    if (this.selfListed()) this.startPanels();
+    else this.panelsWait = this.timers.set(() => this.startPanels(), PANELS_WAIT_MS);
     return this;
   }
 
@@ -166,6 +174,7 @@ export class CallSession {
     const snapshot = this.call.snapshot();
     const self = snapshot.people.find((person) => person.isSelf);
     if (!self) return;
+    if (!this.panelsStarted && this.selfListed()) this.startPanels();
     this.hands.self = self.identity;
     this.reactions.self = self.identity;
     this.names = Object.fromEntries([...snapshot.people, ...snapshot.paused].map((person) => [person.identity, person.name]));
@@ -203,6 +212,22 @@ export class CallSession {
       action: { label: this.t.unmute, hook: 'unmute', run: () => this.actions.toggle('microphone') },
       close: { label: this.t.dismiss, run: () => { this.nudges.dismiss(this.now()); this.view.banner('muted', null, this.motion); } },
     });
+  }
+
+  // Whether the room has listed this person (with their roles) yet; a room that can't say counts as listed.
+  selfListed() {
+    if (typeof this.call.entry !== 'function') return true;
+    const self = this.call.snapshot().people.find((person) => person.isSelf);
+    return Boolean(self && this.call.entry(self.identity));
+  }
+
+  // The panels mount once: when the room lists this person, or when PANELS_WAIT_MS runs out.
+  startPanels() {
+    if (this.panelsStarted || this.destroyed) return;
+    this.panelsStarted = true;
+    if (this.panelsWait !== null) this.timers.clear(this.panelsWait);
+    this.panelsWait = null;
+    this.mountPanels();
   }
 
   // Every system's panels (in the background: Join never waits for them), actions and badges.
@@ -274,6 +299,7 @@ export class CallSession {
     this.destroyed = true;
     this.unsubscribers.forEach((stop) => stop());
     this.unsubscribers = [];
+    if (this.panelsWait !== null) this.timers.clear(this.panelsWait);
     if (this.nudgeTimer !== null) this.every.stop(this.nudgeTimer);
     this.audio?.close?.().catch?.(() => {});
     this.voice?.stop();

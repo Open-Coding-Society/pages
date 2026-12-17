@@ -160,7 +160,10 @@ system's files).
 
 A panel's class has `static mount(slot, context)` and gives back `{ update(state), destroy() }`,
 and `beforeLeave()` when leaving could lose something: it returns `{ title, text, confirm }` and
-Leave asks that first (Cancel keeps the call), or `null`. The context:
+Leave asks that first (Cancel keeps the call), or `null`. Panels mount once the room lists the person
+who joined: their roles pick the panels for students, mentors and members, and on Galène they come a
+moment after the join. A room that hasn't listed them within five seconds gets its panels with what is
+known. The context:
 
 | Key | What it is |
 |---|---|

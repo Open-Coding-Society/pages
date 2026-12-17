@@ -196,7 +196,8 @@ call.on('admitted', () => SoundCues.play('admit'));
 for live surfaces. It polls at once, then every `intervalMs` plus up to `jitterMs`. It stops while
 the tab is hidden and polls once when it comes back. A 429, a 5xx or no network doubles the wait up
 to `maxMs` (a `Retry-After` is honoured); a success goes back to `intervalMs`. `at(iso, offset)`
-asks for one extra poll at a server time. `fetchOnce` throws an error with a `status` (and
+asks for one extra poll at a server time, once per time: the feeds before it all name it, and a TV
+feed lets one extra poll through. `fetchOnce` throws an error with a `status` (and
 `retryAfter` in seconds) when the server refuses, as `CallsApi` does.
 
 ```js
