@@ -146,6 +146,34 @@ test('the relay’s copy of a press is followed at once', async () => {
   assert.equal(players[0].destroyed, true);
 });
 
+test('it shares the stage layer: its own nodes go in while a video plays and only they leave', async () => {
+  const tv = mount();
+  const sibling = tv.layer.ownerDocument.createElement('div');
+  sibling.className = 'ocs__panes';
+  tv.layer.appendChild(sibling);
+  assert.equal(tv.layer.children.length, 1, 'nothing of its own before a video');
+  tv.handle.update(feed(VIDEO));
+  await settle();
+  assert.equal(tv.layer.children[0].classList.contains('ocs__embed'), true, 'the video reads first');
+  assert.ok(Array.from(tv.layer.children).includes(sibling));
+  tv.handle.update(feed(null));
+  assert.deepEqual(Array.from(tv.layer.children), [sibling]);
+  tv.handle.destroy();
+  assert.deepEqual(Array.from(tv.layer.children), [sibling]);
+});
+
+test('a video that can’t embed shows the reason instead of YouTube’s own error, and isn’t retried', async () => {
+  const tv = mount();
+  tv.handle.update(feed(VIDEO));
+  await settle();
+  tv.players[0].options.events.onError({ data: 150 });
+  assert.equal(tv.players[0].destroyed, true);
+  tv.handle.update(feed(VIDEO));
+  await settle();
+  assert.equal(tv.players.length, 1, 'the same video is not loaded again');
+  assert.match(tv.layer.textContent, /Share your screen instead/);
+});
+
 test('the meta line never names anyone', async () => {
   const tv = mount();
   tv.handle.update(feed({ ...VIDEO, startedBy: '<b>Ada</b>', sender: 'Ada Lovelace' }));

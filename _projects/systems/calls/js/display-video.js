@@ -15,19 +15,19 @@ export class DisplayVideo {
     this.words = context.text ?? {};
     this.now = context.now ?? (() => Date.now());
     this.Player = context.VideoPlayer ?? VideoPlayer;
+    this.document = context.document ?? globalThis.document;
     this.player = null;
     this.videoId = null;
+    this.refused = null; // a video YouTube won't play here: not loaded again
     this.offset = 0;
-    this.document = context.document ?? globalThis.document;
     this.onKey = (event) => this.keyPressed(event);
-    layer.classList.add('ocs__screen');
+    // The stage layer is shared (room-tv's panes, the stage band): these nodes go in only while a video plays.
     this.frame = this.el('div', 'ocs__embed ocs__embed--video ocs__screen-fill');
+    this.notice = this.el('p', 'ocs__callout');
+    this.notice.setAttribute('role', 'status');
     this.meta = this.el('b', 'ocs__status-pill');
     this.corner = this.el('p', 'ocs__screen-corner');
     this.corner.appendChild(this.meta);
-    this.notice = this.el('p', 'ocs__callout');
-    this.notice.setAttribute('role', 'status');
-    layer.replaceChildren(this.frame, this.corner);
     this.stopRelay = context.relay?.on?.('video', (message) => this.heard(message)) ?? null;
   }
 
@@ -64,24 +64,39 @@ export class DisplayVideo {
       this.stop();
       return;
     }
-    if (video.videoId !== this.videoId) {
-      this.stop();
-      this.videoId = video.videoId;
-      const mount = this.el('div', '');
-      this.frame.replaceChildren(mount);
-      this.player = new this.Player({
-        mount, videoId: video.videoId, start: Number(video.position) || 0, muted: false, timers: this.context.timers ?? globalThis,
-        onError: (code) => this.failed(code),
-        onSoundBlocked: () => this.soundBlocked(),
-      });
-    }
+    this.attach();
     this.meta.textContent = CallModel.format(this.words.started_by ?? '', { role: CallVideo.roleWord(video, this.words.roles ?? {}) });
-    this.player.apply(video, this.now() + this.offset);
+    if (video.videoId === this.refused) return;
+    if (video.videoId !== this.videoId) this.load(video);
+    this.player?.apply(video, this.now() + this.offset);
   }
 
+  load(video) {
+    this.closePlayer();
+    this.notice.remove();
+    this.videoId = video.videoId;
+    const mount = this.el('div', '');
+    this.frame.replaceChildren(mount);
+    this.player = new this.Player({
+      mount, videoId: video.videoId, start: Number(video.position) || 0, muted: false, timers: this.context.timers ?? globalThis,
+      onError: (code) => this.failed(code),
+      onSoundBlocked: () => this.soundBlocked(),
+    });
+  }
+
+  // The video first, so it reads before anything else in the layer.
+  attach() {
+    if (this.frame.parentNode === this.layer) return;
+    this.layer.insertBefore(this.frame, this.layer.firstChild);
+    this.layer.appendChild(this.corner);
+  }
+
+  // YouTube's own error screen never shows: the player goes and the reason takes its place.
   failed(code) {
+    this.refused = code === 'VIDEO_CANT_EMBED' ? this.videoId : null;
+    this.closePlayer();
     this.notice.textContent = code === 'VIDEO_CANT_EMBED' ? this.words.cant_embed ?? '' : this.words.cant_play ?? '';
-    this.layer.insertBefore(this.notice, this.corner);
+    this.frame.replaceChildren(this.notice);
   }
 
   // Sound is off on this TV: OK (Enter) on the remote turns it on.
@@ -98,19 +113,25 @@ export class DisplayVideo {
     this.document?.removeEventListener?.('keydown', this.onKey);
   }
 
-  stop() {
+  closePlayer() {
     this.player?.destroy();
     this.player = null;
+    this.document?.removeEventListener?.('keydown', this.onKey);
+  }
+
+  stop() {
+    this.closePlayer();
     this.videoId = null;
+    this.refused = null;
     this.notice.remove();
     this.frame.replaceChildren();
-    this.document?.removeEventListener?.('keydown', this.onKey);
+    this.frame.remove();
+    this.corner.remove();
   }
 
   destroy() {
     this.stop();
     this.stopRelay?.();
-    this.layer.replaceChildren();
   }
 
   el(tag, className) {
