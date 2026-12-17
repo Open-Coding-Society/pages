@@ -714,6 +714,30 @@ class EventsBuildTest < Minitest::Test
         presenters: Speakers
       ---
     MD
+    "2027-06-01-booth-night.md" => <<~MD,
+      ---
+      layout: event
+      title: Booth Night
+      date: 2027-06-01
+      start_time: "18:00"
+      end_time: "21:00"
+      status: published
+      permalink: /events/booth-night/
+      presenters:
+        - name: Sam Student
+          role: Booth A
+      room:
+        group_id: 12
+        group: OCS Comm and Cap
+      booths:
+        - team: OCS Comm and Cap
+          project: Calls
+          table: A
+          group_id: 12
+        - team: "<img src=x onerror=alert(1)>"
+          table: B
+      ---
+    MD
     "2025-01-10-long-gone.md" => "---\nlayout: event\ntitle: Long gone\ndate: 2025-01-10\nstatus: archived\npermalink: /events/long-gone/\n---\n",
     "2027-01-10-not-ready.md" => "---\nlayout: event\ntitle: Not ready\ndate: 2027-01-10\nstatus: draft\npermalink: /events/not-ready/\n---\n"
   }.freeze
@@ -721,7 +745,7 @@ class EventsBuildTest < Minitest::Test
   def self.build = (@build ||= build_site)
 
   # Builds the temporary site; registry replaces the published registry (a marked copy, below).
-  def self.build_site(registry: nil)
+  def self.build_site(registry: nil, config: {})
     begin
       # The real path: macOS temp folders sit behind a symlink, and Jekyll compares the two.
       dir = File.realpath(Dir.mktmpdir("events-site"))
@@ -743,7 +767,7 @@ class EventsBuildTest < Minitest::Test
         "source" => dir, "destination" => File.join(dir, "_site"), "config" => [], "plugins_dir" => [],
         "layouts_dir" => File.join(dir, "_layouts"), "includes_dir" => File.join(dir, "_includes"),
         "quiet" => true, "future" => true, "baseurl" => "/preview", "events" => SETTINGS
-      ))
+      ).merge(config))
       # Only this system's generator: the Topics one is loaded for its own test above.
       site.generators.select! { |generator| generator.is_a?(Events::Generator) }
       # Jekyll 3 reads _layouts from the current folder when it has one, so build from inside.
@@ -917,6 +941,80 @@ end
 # Every visible word on the Events pages comes from the registry: the same temporary site, built
 # with a copy of the registry whose every word is wrapped in ⟦ ⟧, shows the wrapped words, and
 # none of the registry's words appears unwrapped (as a template that spelled it would print it).
+# The booths card, the passport and the event room on built pages, per gate: the room and every script
+# that asks Spring only where calls are on (site.spring isn't false and site.calls.enabled), the booths
+# and the passport everywhere (they ask no server), and team names always as text.
+class EventsRoomPagesTest < Minitest::Test
+  include EventsTestSupport
+
+  CALLS = { "calls" => { "enabled" => true } }.freeze
+  def self.builds = (@builds ||= {})
+  def build(name, config) = (self.class.builds[name] ||= EventsBuildTest.build_site(config: config))
+  def html(name, config, path) = Nokogiri::HTML(File.read(File.join(build(name, config)[:site], path, "index.html")))
+  def raw(name, config, path) = File.read(File.join(build(name, config)[:site], path, "index.html"))
+
+  def test_booths_show_as_text_with_the_passport_and_print_cards_on_every_build
+    page = html(:plain, {}, "events/booth-night")
+    # A card grid like the catalog's, not a bulleted list: the theme gives every <ul> a bullet and an
+    # indent, so the list is a div that says it is one (role list, a listitem per booth).
+    grid = page.at_css("[data-event-booths]")
+    assert_equal ["div", "list"], [grid.name, grid["role"]]
+    # The grid, the passport button and the print cards are spaced by one ocs__stack, not touching.
+    stack = page.at_css("#event-booths > div.ocs__stack")
+    assert_equal [grid, page.at_css("#event-booths p.ocs__links:has(> a.ocs__btn)"), page.at_css("[data-booth-print]")], stack.element_children.to_a
+    sheet = page.at_css("[data-booth-print] > div.ocs__stack")
+    assert_equal ["ocs__print ocs__print-sheet", "ocs__links"], sheet.element_children.map { |part| part["class"] }, "the print button sits below the cards, not on them"
+    booths = page.css("[data-event-booths] > div.ocs__grid-cell[role=listitem]")
+    assert_equal booths.size, grid.element_children.size
+    assert_equal ["OCS Comm and Cap", "<img src=x onerror=alert(1)>"], booths.map { |booth| booth.at_css("h3").text }
+    assert_empty page.css("article img[onerror]"), "a team name is text"
+    assert_equal ["Table A", "Table B"], booths.map { |booth| booth.at_css("b.ocs__status-pill").text }
+    assert_equal "/preview/events/passport/?event=booth-night", page.at_css("#event-booths a.ocs__btn")["href"]
+    assert_equal ["/preview/events/passport/?event=booth-night#booth=1", "/preview/events/passport/?event=booth-night#booth=2"],
+                 page.css("[data-booth-card]").map { |card| card["data-booth-path"] }
+    assert_includes page.css("a.ocs__nav-card .ocs__nav-card-title").map(&:text), "Booths"
+    # The links row is filled in by event-booths.js; a plain wrapper takes [hidden] until then (an
+    # ocs__links row's display beats [hidden]).
+    assert_equal 2, page.css("[data-event-booths] > [role=listitem] > div[data-booth-links][hidden]:not([class]) > p.ocs__links:empty").size
+    assert_empty page.css("#event-booths [hidden][class]"), "nothing with a class is hidden"
+  end
+
+  def test_without_calls_the_page_has_no_room_and_its_scripts_ask_spring_nothing
+    [[:plain, {}], [:flask_only, CALLS.merge("spring" => false)]].each do |name, config|
+      page = raw(name, config, "events/booth-night")
+      refute_includes page, "data-event-room", name.to_s
+      refute_includes page, "call-link.js", name.to_s
+      refute_includes page, "event-room.js", name.to_s
+      refute_includes page, "javaURI", name.to_s
+      assert_includes page, "event-booths.js", "#{name}: the booths still work"
+    end
+  end
+
+  def test_with_calls_on_the_room_and_its_scripts_are_on_the_page
+    page = html(:calls, CALLS, "events/booth-night")
+    room = page.at_css("section#event-room[data-event-room]")
+    assert_equal ["12", "", "10"], %w[data-room-group data-room-course data-room-open].map { |name| room[name] }
+    assert_empty room.children.select(&:element?), "the banner comes when its data does, so it rises then"
+    code = raw(:calls, CALLS, "events/booth-night")
+    %w[call-link.js event-room.js event-windows.js].each { |file| assert_includes code, "/preview/assets/js/projects/#{file.start_with?('call-') ? 'calls' : 'events'}/#{file}" }
+    assert_includes code, "watch: { javaURI, fetchOptions }"
+    refute_includes html(:calls, CALLS, "events/robots").to_html, "data-event-room", "an event without a room has none"
+  end
+
+  def test_the_passport_page_carries_booths_and_words_but_never_a_person
+    page = raw(:plain, {}, "events/passport")
+    json = JSON.parse(page[%r{<script type="application/json" data-passport-data[^>]*>(.*?)</script>}m, 1])
+    night = json["events"].find { |event| event["slug"] == "booth-night" }
+    assert_equal [{ "n" => 1, "team" => "OCS Comm and Cap", "project" => "Calls", "table" => "A" },
+                  { "n" => 2, "team" => "<img src=x onerror=alert(1)>", "project" => nil, "table" => "B" }], night["booths"]
+    refute_includes page, "Sam Student", "presenters stay on the event page"
+    refute_includes page[%r{<script type="application/json" data-passport-data[^>]*>.*?</script>}m], "</script><", "the JSON can't close its script"
+    assert_equal REGISTRY.dig("texts", "passport"), json["texts"]
+    refute_includes page, "fetch(", "the passport asks no server"
+    assert_includes page, "events: window", "a booth's code opened in the same tab (a hash change) stamps it too"
+  end
+end
+
 class EventsMarkedBuildTest < Minitest::Test
   include EventsTestSupport
 

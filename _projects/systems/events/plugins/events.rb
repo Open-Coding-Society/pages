@@ -38,8 +38,11 @@ module Events
   # must have, so a kit that deletes or renames one gets a message instead of a NoMethodError.
   REGISTRY_PARTS = {
     "features" => Array, "sections" => Array, "event_types" => Hash, "attachment_types" => Hash, "formats" => Hash,
-    "viewer" => Hash, "discussion" => Hash, "texts" => Hash, "texts.page" => Hash, "texts.catalog" => Hash, "texts.viewer" => Hash
+    "viewer" => Hash, "discussion" => Hash, "texts" => Hash, "texts.page" => Hash, "texts.catalog" => Hash, "texts.viewer" => Hash,
+    "texts.room" => Hash, "texts.booths" => Hash, "texts.passport" => Hash
   }.freeze
+  # The passport page's address (pages/passport.md's permalink).
+  PASSPORT = "/events/passport/".freeze
   # The registry's date and time formats (strftime patterns, and the words between the parts).
   FORMATS = %w[date card_date time between separator].freeze
   # The catalog page's address (index.md's permalink).
@@ -233,7 +236,7 @@ module Events
       "location" => place_details, "place" => place(place_details),
       "organizer" => host, "presenters" => people, "schedule" => schedule(source, data["schedule"], formats),
       "presentation" => presentation, "features" => features(source, data["features"], registry, settings),
-      "sections" => sections(document, registry, page_words, people, presentation), "words" => page_words,
+      "sections" => sections(document, registry, page_words, people, presentation, event_booths), "words" => page_words,
       "room" => room(source, data["room"]), "booths" => event_booths, "teams" => event_booths.map { |booth| booth["team"] }.uniq
     }.merge(image(source, data))
   end
@@ -501,11 +504,12 @@ module Events
   # content. The gallery has none until the Event Service has photos.
   #
   # @return [Array<Hash>] key, label and icon
-  def self.sections(document, registry, words, presenters, presentation)
+  def self.sections(document, registry, words, presenters, presentation, booths = [])
     filled = {
       "description" => !document.content.to_s.strip.empty? || !presentation.nil?,
       "schedule" => true, # every event has its date
-      "presenters" => !presenters.empty?
+      "presenters" => !presenters.empty?,
+      "booths" => !booths.empty?
     }
     registry["sections"].select { |section| filled[section["key"]] }
                         .map { |section| { "key" => section["key"], "label" => words[section["key"]], "icon" => section["icon"] } }
@@ -542,11 +546,27 @@ module Events
   # @param registry [Hash]
   # @param page [Hash, nil] the page's words (Events.words), or nil
   # @return [String] JSON for Events.script_json's script element
-  def self.texts_json(registry, page)
-    script_json({
+  def self.texts_json(registry, page, room: nil, booths: nil)
+    words = {
       "lifecycle" => registry["lifecycle"], "catalog" => registry.dig("texts", "catalog"),
       "viewer" => registry.dig("texts", "viewer"), "discussion" => registry["discussion"], "page" => page
-    })
+    }
+    # An event with a room or booths also sends those words, for js/event-room.js and js/event-booths.js.
+    script_json(words.merge({ "room" => room, "booths" => booths }.compact))
+  end
+
+  # What the passport page reads: its words and, for each listed event with booths, the booths'
+  # team, project and table (never a person), as script-safe JSON.
+  #
+  # @param entries [Array<Hash>] every event's entry
+  # @return [String]
+  def self.passport_json(registry, entries)
+    events = entries.select { |entry| entry["listed"] && !entry["booths"].empty? }.map do |entry|
+      { "slug" => entry["url"].delete_prefix(CATALOG).delete_suffix("/"), "title" => entry["title"], "url" => entry["url"],
+        "when" => entry["when"], "day" => entry["day"], "start_time" => entry["start_time"], "end_time" => entry["end_time"],
+        "timezone" => entry["timezone"], "booths" => entry["booths"].map { |booth| booth.slice("n", "team", "project", "table") } }
+    end
+    script_json({ "texts" => registry.dig("texts", "passport"), "events" => events })
   end
 
   # A schema.org Event for search engines. Times carry no UTC offset: the site declares no time
@@ -585,7 +605,9 @@ module Events
   def self.publish(document, registry, settings, site)
     entry = entry(document, registry, settings)
     entry["json_ld"] = json_ld(entry, site) unless entry["sample"] || entry["status"] == "draft"
-    entry["texts_json"] = texts_json(registry, entry["features"]["microblog"] ? entry["words"] : nil)
+    entry["texts_json"] = texts_json(registry, entry["features"]["microblog"] ? entry["words"] : nil,
+                                     room: entry["room"] && registry.dig("texts", "room"), booths: entry["booths"].empty? ? nil : registry.dig("texts", "booths"))
+    entry["passport_url"] = "#{PASSPORT}?event=#{entry['url'].delete_prefix(CATALOG).delete_suffix('/')}" unless entry["booths"].empty?
     data = document.data
     data["event_entry"] = entry
     data["hide"] = true
@@ -660,6 +682,7 @@ module Events
       site.data["events_categories"] = Events.category_labels(catalog)
       site.data["events_settings"] = settings
       site.data["events_texts_json"] = Events.texts_json(registry, nil)
+      site.data["events_passport_json"] = Events.passport_json(registry, entries)
     end
   end
 end

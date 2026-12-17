@@ -7,6 +7,12 @@
 {%- assign event = page.event_entry -%}
 {%- assign words = event.words -%}
 {%- assign catalog_words = site.data.projects.events.event_registry.texts.catalog -%}
+{%- assign room_words = site.data.projects.events.event_registry.texts.room -%}
+{%- assign booth_words = site.data.projects.events.event_registry.texts.booths -%}
+{%- assign table_place = "{table}" -%}
+{%- comment -%} The room and its scripts only where calls are on: a Flask-only site shows the times. {%- endcomment -%}
+{%- assign calls_on = false -%}
+{%- if site.spring != false and site.calls.enabled == true -%}{%- assign calls_on = true -%}{%- endif -%}
 <article class="ocs__container" data-event-page data-event-day="{{ event.day }}" data-event-start="{{ event.start_time }}" data-event-end="{{ event.end_time }}" data-event-zone="{{ event.timezone | escape }}" data-event-stage="{{ event.stage }}">
   {%- if event.sample %}
   <div class="ocs__callout">{{ words.sample_note | escape }}</div>
@@ -29,6 +35,10 @@
   <div class="ocs__keypoints">
     <p class="ocs__keypoint"><i class="fas fa-location-dot" aria-hidden="true"></i> {% if event.location.url %}<a href="{{ event.location.url | escape }}" rel="noopener">{{ event.place | escape }}</a>{% else %}{{ event.place | escape }}{% endif %}</p>
   </div>
+  {%- endif %}
+  {%- if event.room and calls_on %}
+  <!-- The event's call room: js/event-room.js puts its banner here when it knows the time and who is looking. -->
+  <section class="ocs__stack" id="event-room" aria-label="{{ room_words.title | escape }}" data-event-room data-room-group="{{ event.room.group_id }}" data-room-course="{{ event.room.course }}" data-room-open="{{ event.room.open_minutes }}"></section>
   {%- endif %}
   <hr>
   <h2 class="ocs__section-title">{{ words.sections_title | escape }}</h2>
@@ -66,6 +76,42 @@
       <li><abbr class="ocs__avatar" title="{{ person.name | escape }}">{{ person.initials | escape }}</abbr> <strong>{{ person.name | escape }}</strong>{% if person.role %} <em>{{ person.role | escape }}</em>{% endif %}</li>
       {%- endfor %}
     </ul>
+    {%- when "booths" %}
+    {%- comment -%} A card grid like the catalog's; a <ul> would take the theme's bullets and indent. {%- endcomment %}
+    <div class="ocs__stack">
+    <div class="ocs__grid ocs__grid--card" role="list" data-event-booths>
+      {%- for booth in event.booths %}
+      <div class="ocs__grid-cell" role="listitem" data-booth="{{ booth.n }}" data-booth-team="{{ booth.team | escape }}">
+        <h3>{{ booth.team | escape }}</h3>
+        {%- if booth.project %}
+        <p>{{ booth.project | escape }}</p>
+        {%- endif %}
+        {%- if booth.table %}
+        <p><b class="ocs__status-pill ocs__status-pill--neutral">{{ booth_words.table | replace: table_place, booth.table | escape }}</b></p>
+        {%- endif %}
+        <div data-booth-links hidden><p class="ocs__links"></p></div>
+      </div>
+      {%- endfor %}
+    </div>
+    <p class="ocs__links"><a class="ocs__btn accent fill" href="{{ event.passport_url | relative_url | escape }}">{{ booth_words.passport | escape }}</a></p>
+    <details data-booth-print>
+      <summary>{{ booth_words.print | escape }}</summary>
+      <div class="ocs__stack">
+      <div class="ocs__print ocs__print-sheet">
+        {%- for booth in event.booths %}
+        <article class="ocs__print-card" data-booth-card="{{ booth.n }}" data-booth-path="{{ event.passport_url | relative_url | escape }}#booth={{ booth.n }}">
+          <h3>{{ booth.team | escape }}</h3>
+          {%- if booth.table %}
+          <p><b>{{ booth_words.table | replace: table_place, booth.table | escape }}</b></p>
+          {%- endif %}
+          <figure class="ocs__qr"><span class="ocs__qr-code" data-booth-qr></span><figcaption>{{ booth_words.scan | escape }}</figcaption></figure>
+        </article>
+        {%- endfor %}
+      </div>
+      <p class="ocs__links"><button type="button" class="ocs__btn" data-booth-print-button>{{ booth_words.print_button | escape }}</button></p>
+      </div>
+    </details>
+    </div>
     {%- endcase %}
   </section>
   {%- endfor %}
@@ -95,3 +141,40 @@
     texts: EventTexts.read(document), topic: MicroblogTopic, pythonURI, fetchOptions,
   }).start();
 </script>
+{%- if event.booths.size > 0 %}
+<script type="module">
+  import { EventBooths } from '{{ site.baseurl }}/assets/js/projects/events/event-booths.js';
+  import { EventTexts } from '{{ site.baseurl }}/assets/js/projects/events/event-texts.js';
+  {%- if calls_on %}
+  import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
+  {%- endif %}
+
+  // Booth cards: the team page (when Capstone is built), Watch this booth (only where calls are on and
+  // guest watching is on) and the printed QR cards, drawn when the teacher opens them.
+  EventBooths.start(document.querySelector('[data-event-page]'), {
+    texts: EventTexts.read(document).booths, baseurl: '{{ site.baseurl }}', slug: {{ event.url | remove_first: "/events/" | remove: "/" | jsonify }},
+    teamsUrl: {% if site.data.projects.capstone %}'{{ site.baseurl }}/capstone/teams.json'{% else %}null{% endif %},
+    watch: {% if calls_on %}{ javaURI, fetchOptions }{% else %}null{% endif %},
+  });
+</script>
+{%- endif %}
+{%- if event.room and calls_on %}
+<script type="module">
+  import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
+  import * as motion from '{{ site.baseurl }}/assets/js/motion/index.js';
+  import { CallLink } from '{{ site.baseurl }}/assets/js/projects/calls/call-link.js';
+  import { EventRoom } from '{{ site.baseurl }}/assets/js/projects/events/event-room.js';
+  import { EventWindows } from '{{ site.baseurl }}/assets/js/projects/events/event-windows.js';
+  import { EventTexts } from '{{ site.baseurl }}/assets/js/projects/events/event-texts.js';
+
+  // The room's banner (before, open, ended), and for the room's moderators the event's window saved on
+  // the room, so the call's lobby and the room TV know it.
+  const room = EventRoom.mount(document.querySelector('[data-event-page]'), {
+    texts: EventTexts.read(document).room, CallLink, baseurl: '{{ site.baseurl }}', eventPath: {{ event.url | jsonify }},
+    title: {{ event.title | jsonify }}, javaURI, fetchOptions, motion,
+  });
+  room.ready.then((person) => EventWindows.save(room.place(), person, {
+    javaURI, fetchOptions, sourceKey: {{ event.url | jsonify }}, title: {{ event.title | jsonify }}, window: room.window(),
+  })).catch((error) => console.warn('Events: the event\'s room window was not saved', error));
+</script>
+{%- endif %}
