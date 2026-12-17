@@ -153,3 +153,20 @@ test('a lost feed keeps the board up and says Reconnecting in its status row, wi
     console.warn = warn;
   }
 });
+
+// Until Spring says which media it runs, the TV mounts as CallSettings.none() reads it (mesh, every
+// feature off), so a TV that can't reach OCS when it starts says when it will try again.
+test('a TV that can\'t reach OCS when it starts says when it will try again, then pairs once OCS answers', async () => {
+  const spring = tvSpring();
+  let down = true;
+  const tv = await openTv({ route: (method, path, call) => (down ? answer(503, null) : spring.route(method, path, call)) });
+  const pairing = tv.root.querySelector('[data-layer="scheduled"]');
+  assert.ok(pairing && !pairing.hidden, 'the pairing layer shows');
+  assert.match(pairing.textContent, /Can’t reach OCS\. Trying again in 15 seconds\./);
+  assert.equal(layers(tv.root).some(([name]) => name === 'stage'), false, 'no stage until Spring says Galène');
+  down = false;
+  await tv.timers.advance(15000);
+  await tv.timers.advance(0);
+  assert.ok(tv.root.querySelector('.ocs__code'), 'the code shows');
+  assert.ok(layers(tv.root).some(([name]) => name === 'stage'), 'Galène: the stage is there now');
+});

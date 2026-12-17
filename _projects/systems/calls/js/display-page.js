@@ -207,7 +207,10 @@ export class DisplayPage {
     if (tv?.schoolTimezone && this.clock.setZone(tv.schoolTimezone)) this.drawClock();
     if (tv?.reloadAt) this.scheduleReload(tv.reloadAt);
     this.drawStatus(feed);
-    if (typeof feed.media === 'string') this.mountFor(feed.media, feed.features ?? {});
+    // Until Spring has said which media it runs, an unpaired TV mounts as CallSettings.none() reads it
+    // (mesh, every feature off), so one that can't reach OCS says when it will try again.
+    const media = typeof feed.media === 'string' ? feed.media : (feed.kind === 'unpaired' ? 'mesh' : null);
+    if (media) this.mountFor(media, feed.features ?? {});
   }
 
   drawStatus(feed) {

@@ -57,6 +57,7 @@ same element while it lasts, so it drops in once, and leaves with the motion kit
 | State | What the TV shows |
 |---|---|
 | Connecting | the site's name, the clock and Connecting… |
+| OCS out of reach while it needs a code | "Can't reach OCS. Trying again in 15 seconds." Until Spring says which media it runs, the TV mounts its layers as mesh (no stage), the way `CallSettings.none()` reads an unknown site |
 | Pairing off (`calls.display.pairing-enabled=false`) | the clock and "This screen isn't paired yet". It asks for no code |
 | Waiting to be paired | the pairing code, its QR code and when it changes |
 | Pairing ended (the end of the school day, or unpaired) | "Pairing ended at 4:00 PM" for 60 s, then a new code |
