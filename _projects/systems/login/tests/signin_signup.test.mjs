@@ -159,6 +159,14 @@ test("a wrong password while Spring is locked shows Flask's error and the lock",
   assert.equal(page.element('login-button').disabled, true);
 });
 
+test("a wrong password says how many tries are left before the lock", async () => {
+  const spring = fakeBackend({ 'POST /authenticate': refuse(401, { message: 'Authentication failed: INVALID_CREDENTIALS', triesLeft: 1, lockMinutes: 5 }) });
+  const page = startPage({ session: new SpringSession({ flask: signedIn(refuse(401)), spring }) });
+  await page.signIn();
+  assert.match(page.element('message').textContent, /^Login error: 401 1 try left before sign-ins to this account lock on this computer for 5 minutes\. Forgot your password\?$/);
+  assert.equal(page.element('login-button').disabled, false);
+});
+
 test("an older Spring's lock has no time, so the button stays usable", async () => {
   const spring = fakeBackend({ 'POST /authenticate': refuse(429, 'Too many failed logins for this account.') });
   const page = startPage({ session: new SpringSession({ flask: signedIn(), spring }) });
