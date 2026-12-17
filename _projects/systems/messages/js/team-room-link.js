@@ -1,4 +1,4 @@
-// The "Team room" link in a group's header. A capstone team chats in a Messages group, and its
+// The "Team room" link with a group's actions. A capstone team chats in a Messages group, and its
 // room page lists the team's calls, plans and chat. Which groups have a room comes from
 // /capstone/teams.json ([{ group, title, url }], made by the capstone system), read once per page
 // and matched by the group's exact name, the way the capstone plugin checks team_group. dm.md
@@ -8,7 +8,7 @@
 // A room page is on this site: a path, never another site's address or a script.
 const SITE_PATH = /^\/(?!\/)/;
 
-/** Shows the header's Team room link for the open conversation, when it has a room. */
+/** Shows the Team room link for the open conversation, when it has a room. */
 export class TeamRoomLink {
   #link;
   #teamsUrl;
@@ -18,7 +18,7 @@ export class TeamRoomLink {
 
   /**
    * @param {object} options
-   * @param {HTMLAnchorElement|null} options.link the header's link (absent on a site without it)
+   * @param {HTMLAnchorElement|null} options.link the group actions' link (absent on a site without it)
    * @param {string|null} options.teamsUrl /capstone/teams.json under the site's baseurl, or null
    * @param {Function} options.readJson readJson(url) resolves the file's JSON (tests pass a stand-in)
    */

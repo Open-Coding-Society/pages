@@ -44,6 +44,8 @@ test('a capstone team\'s group links to its Team room, from teams.json passed on
   const page = read('../pages/dm.md');
   assert.match(page, /\{%- if site\.data\.projects\.capstone -%\}\{%- assign teams_url = site\.baseurl \| append: '\/capstone\/teams\.json' -%\}\{%- endif -%\}/);
   assert.match(page, /\{%- if teams_url %\}\s*<a class="dm__action hidden" id="messagesTeamRoom">/);
+  // With the group's actions, which take a line of their own on a phone, so the group's name keeps its room.
+  assert.match(page, /<div class="dm__thread-actions hidden" id="messagesGroupActions">\s*\{%- if teams_url %\}\s*<a class="dm__action hidden" id="messagesTeamRoom">/);
   assert.match(page, /push\{% if teams_url %\}, teamsUrl: \{\{ teams_url \| jsonify \}\}\{% endif %\}/);
   const source = read('../js/messages-page.js');
   assert.match(source, /new TeamRoomLink\(\{ link: byId\('messagesTeamRoom'\), teamsUrl \}\)/);

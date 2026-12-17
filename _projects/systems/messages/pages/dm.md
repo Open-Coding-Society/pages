@@ -157,10 +157,10 @@ the open conversation each start with a bar of the same height.
         {%- if calls_text %}
         <a class="dm__action hidden" id="messagesCall"></a>
         {%- endif %}
-        {%- if teams_url %}
-        <a class="dm__action hidden" id="messagesTeamRoom"><i class="fas fa-people-group" aria-hidden="true"></i> Team room</a>
-        {%- endif %}
         <div class="dm__thread-actions hidden" id="messagesGroupActions">
+          {%- if teams_url %}
+          <a class="dm__action hidden" id="messagesTeamRoom"><i class="fas fa-people-group" aria-hidden="true"></i> Team room</a>
+          {%- endif %}
           <button type="button" class="dm__action" id="messagesMembers"><i class="fas fa-user-group" aria-hidden="true"></i> Members</button>
           <button type="button" class="dm__action" id="messagesSharedButton" title="Files, media, links and pins"><i class="fas fa-folder-open" aria-hidden="true"></i> Shared</button>
           <button type="button" class="dm__action" id="messagesLeaveGroup"><i class="fas fa-right-from-bracket" aria-hidden="true"></i> Leave</button>
