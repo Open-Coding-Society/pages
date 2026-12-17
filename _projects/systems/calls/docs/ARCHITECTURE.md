@@ -136,8 +136,8 @@ row of reactions, the device pickers and the mic meter. Empty rows would add a s
 (`CallSession.placeSlots`, once panels have mounted) join the page only while they hold something. The page's
 section and the lobby card are plain blocks rather than stacks, so a header's margin and the split's collapse
 into one gap and an empty status line takes no room. The chat sits at the top of the lobby's aside, level with
-the lobby card, and moves into the Chat tab when the call starts (`CallView.placeChat`, with the kit's
-`Motion.move`, so Messages keeps its scroll and a half-written line). Parts that join the page this way rise in through
-`ocs__enter` or their own entrance. `tests/hidden_parts.test.mjs` walks the lobby and a call and fails on a
-hidden part with one of those classes. A room TV's layers are the exception: `CallDisplayHost` hides them with
+the lobby card, and moves into the Chat tab when the call starts (`CallView.placeChat` calls the kit's
+`Motion.move(parent, node, before)`, so Messages keeps its scroll and a half-written line). Parts that join the page
+this way rise in through `ocs__enter` or their own entrance. `tests/hidden_parts.test.mjs` walks the lobby and a
+call and fails on a hidden part with one of those classes. A room TV's layers are the exception: `CallDisplayHost` hides them with
 `hidden`, which the grammar's `.ocs__screen-layer[hidden]` rule honours.
