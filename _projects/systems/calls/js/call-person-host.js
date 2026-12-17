@@ -24,7 +24,7 @@ export class CallPersonHost {
   actionsFor(person) {
     return this.actions.flatMap(({ entry, Class }) => {
       try {
-        const actions = Class.actionsFor(person, this.context);
+        const actions = Class.actionsFor(person, { ...this.context, entry, text: entry.text ?? {} });
         return (Array.isArray(actions) ? actions : [])
           .filter((action) => typeof action?.id === 'string' && typeof action.label === 'string' && typeof action.run === 'function')
           .map((action) => ({ ...action, system: entry.system }));
@@ -39,7 +39,7 @@ export class CallPersonHost {
   badgesFor(person) {
     return this.badges.flatMap(({ entry, Class }) => {
       try {
-        const badge = Class.badgeFor(person, this.context);
+        const badge = Class.badgeFor(person, { ...this.context, entry, text: entry.text ?? {} });
         return badge && typeof badge.text === 'string' ? [{ text: badge.text, tone: typeof badge.tone === 'string' ? badge.tone : 'neutral' }] : [];
       } catch (error) {
         this.warn(`Calls: ${entry.system}'s badge for a person failed`, error);

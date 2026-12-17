@@ -1,0 +1,5 @@
+# The one code for every step that can put a student on camera: a broadcast with a screen, a camera
+# or an encoder, a station approval, a guest invite and a door code all need releasesOnFile: true.
+code: RELEASES_REQUIRED
+text: Tick the box that says you have releases on file for everyone on camera.
+tone: warn

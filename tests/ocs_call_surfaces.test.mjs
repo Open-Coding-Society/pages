@@ -103,17 +103,20 @@ test('a screen layer the kit isn\'t showing stays hidden', () => {
   assert.match(folder('screens'), /\.ocs__screen-layer\[hidden\]\s*\{\s*display: none;\s*\}/);
 });
 
-test('a call\'s tabs keep their underline under a theme preset\'s rule for plain buttons', () => {
+test('a call\'s tabs, and any tab made of a button, keep their underline under a theme preset\'s rule for plain buttons', () => {
   const tabs = folder('tabs');
-  assert.match(block(tabs, /^\[data-call\] \.ocs__tabs-btn\s*\{/m), /border: none;/);
-  assert.match(block(tabs, /^\[data-call\] \.ocs__tabs-btn\[aria-selected="true"\]\s*\{/m), /border-bottom-color: var\(--pref-accent-color\);/);
+  assert.match(block(tabs, /^\[data-call\] \.ocs__tabs-btn,\nbutton\.ocs__tabs-btn\s*\{/m), /border: none;/);
+  assert.match(block(tabs, /^\[data-call\] \.ocs__tabs-btn\[aria-selected="true"\],\nbutton\.ocs__tabs-btn\[aria-selected="true"\]\s*\{/m), /border-bottom-color: var\(--pref-accent-color\);/);
+  // The preset's rule weighs (0,1,1); button.ocs__tabs-btn weighs the same and comes after it, so a page's own
+  // (0,2,0) tab rules, such as card tabs' corners or a selected quick tab's tint, still win.
+  assert.doesNotMatch(tabs, /^\.ocs__tabs-list \.ocs__tabs-btn/m, 'no (0,2,0) rule that would beat a page\'s own tab rules');
 });
 
 test('the grammar still compiles with Ruby Sass 3.7.4 and carries every piece', (t) => {
   const css = OcsGrammar.compile();
   if (!css) return t.skip('Ruby Sass is not installed (bundle install brings it)');
   for (const selector of ['.ocs__pane--tile', '.ocs__pane--spotlight', '.ocs__grid--strip', '.ocs__viewer--dock', 'meter.ocs__meter',
-    '.ocs__hub-card[aria-disabled="true"]', '.ocs__section-title--page', '.ocs__screen-layer[hidden]', '[data-call] .ocs__tabs-btn']) {
+    '.ocs__hub-card[aria-disabled="true"]', '.ocs__section-title--page', '.ocs__screen-layer[hidden]', '[data-call] .ocs__tabs-btn', 'button.ocs__tabs-btn']) {
     assert.ok(css.includes(selector), `${selector} is in the compiled grammar`);
   }
   return undefined;

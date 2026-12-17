@@ -1,0 +1,4 @@
+# Every bad, expired or already used code reads the same, so a code can't be probed.
+code: CODE_NOT_VALID
+text: That code didn’t work. Check the TV and try again.
+tone: warn

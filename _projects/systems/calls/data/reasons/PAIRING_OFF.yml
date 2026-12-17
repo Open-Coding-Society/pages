@@ -1,0 +1,4 @@
+# calls.display.pairing-enabled is false: a teacher can still open the room TV from their own laptop.
+code: PAIRING_OFF
+text: Pairing is off on this site. A teacher can open the room TV from their own laptop instead.
+tone: warn

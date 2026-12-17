@@ -39,6 +39,8 @@ so a site without them never asks for either. See README.md in this system.
   import * as richText from '{{ site.baseurl }}/assets/js/chat/rich-text.js';
   import * as embed from '{{ site.baseurl }}/assets/js/projects/messages/conversation-embed.js';
   import { createChatSocket } from '{{ site.baseurl }}/assets/js/projects/messages/chat-socket.js';
+  import { RecordMarkers } from '{{ site.baseurl }}/assets/js/projects/messages/record-markers.js';
+  import { AgendaNotes } from '{{ site.baseurl }}/assets/js/projects/messages/agenda-notes.js';
   import { CallPage } from '{{ site.baseurl }}/assets/js/projects/calls/call-page.js';
   import * as motion from '{{ site.baseurl }}/assets/js/motion/index.js';
 
@@ -49,6 +51,7 @@ so a site without them never asks for either. See README.md in this system.
     richText,
     embed,
     createSocket: createChatSocket,
+    records: { RecordMarkers, AgendaNotes },
     motion,
     registry: {
       call_panels: {% include projects/calls/registry.html kind="call_panels" %},

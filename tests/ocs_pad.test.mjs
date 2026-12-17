@@ -32,6 +32,19 @@ test('the picked key fills with the accent, the rest step back once locked, and 
   assert.match(rules, /\.ocs__screen \.ocs__pad-key\s*\{\s*@include screen-type\(lead\)/);
 });
 
+test('a key that does nothing right now steps back, keeps its edge on hover and never gives', () => {
+  const key = block(rules, /\.ocs__pad-key\[aria-disabled="true"\]\s*\{/);
+  assert.match(key, /opacity: 0\.45/);
+  assert.match(key, /cursor: default/);
+  assert.match(key, /@include motion-hover\s*\{\s*border-color: var\(--field-border\)/);
+  const press = OcsGrammar.rules(OcsGrammar.read('_sass/open-coding/mixins/_motion.scss'));
+  assert.match(press, /&:active:not\(:disabled\):not\(\[aria-disabled="true"\]\)\s*\{\s*scale: \$scale/);
+  const buttons = OcsGrammar.rules(OcsGrammar.read('_sass/open-coding/elements/buttons/_states.scss'));
+  assert.match(buttons, /\.ocs__btn:disabled,\s*\.ocs__btn\[aria-disabled="true"\]\s*\{\s*opacity: 0\.5/);
+  const css = OcsGrammar.compile();
+  if (css) assert.match(css, /\.ocs__pad-key\[aria-disabled="true"\]\s*\{[^}]*opacity: 0\.45/);
+});
+
 test('keys press through ocs__btn--press, colour changes ease and focus shows a ring', () => {
   assert.match(OcsGrammar.example(OcsGrammar.section('Pad')), /class="ocs__pad-key ocs__btn--press"/);
   assert.match(block(rules, /^\.ocs__pad-key\s*\{/m), /&:focus-visible\s*\{\s*outline: 2px solid var\(--pref-accent-color\)/);

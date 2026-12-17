@@ -1,0 +1,9 @@
+# The room's own camera and mic in People (js/person-badge-room-device.js).
+id: room-device
+order: 20
+module: assets/js/projects/calls/person-badge-room-device.js
+class: RoomDeviceBadge
+audience: everyone
+media: any
+text:
+  badge: Room device

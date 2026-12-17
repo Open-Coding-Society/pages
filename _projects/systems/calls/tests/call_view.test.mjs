@@ -8,7 +8,7 @@ import { installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
 import { CallView } from '../js/call-view.js';
 import { mediaError } from './fake-galene.mjs';
 import { readRegistry, readStrings } from './helpers.mjs';
-import { ROOM, hook, joinCall, moderator, open, sc } from './page-harness.mjs';
+import { ME, ROOM, hook, joinCall, moderator, open, pills, sc, sourceModule } from './page-harness.mjs';
 
 function built({ hasChat = true } = {}) {
   const { document } = installFakeDom();
@@ -94,7 +94,7 @@ test('a stage panel\'s slot joins the stage above the call, and the overlay\'s a
   const entry = (id, slot) => ({ system: 'stage', id, entry: { id, slot, order: 50, module: `assets/js/projects/stage/${id}.js`, class: 'Panel', audience: 'everyone', media: 'any' } });
   registry.call_panels.push(entry('lineup', 'stage'), entry('ink', 'overlay'));
   const Panel = { mount: (element) => { element.append(globalThis.document.createElement('p')); return {}; } };
-  const env = await joinCall({ registry, importModule: async () => ({ Panel }) });
+  const env = await joinCall({ registry, importModule: async (url) => (url.includes('/projects/stage/') ? { Panel } : sourceModule(url)) });
   await settle();
   assert.deepEqual(stageRows(env.root), ['stage', 'spotlight', 'cells', 'toolbar', 'overlay']);
 });
@@ -108,4 +108,30 @@ test('People is the grammar\'s list of people: one row each, the name first and 
   const ada = list.querySelector('[data-person="ada-id"]');
   assert.equal(ada.children[0].tagName, 'STRONG');
   assert.equal(ada.children[ada.children.length - 1].tagName, 'DETAILS', 'Manage ends the row');
+});
+
+test('beside a header panel that names the teacher, the status pill says Live, not Teacher in the call', async () => {
+  const registry = readRegistry();
+  registry.call_panels.push({ system: 'mentor', id: 'badge', entry: { id: 'badge', slot: 'header', order: 50, module: 'assets/js/projects/mentor/badge.js', class: 'Panel', audience: 'everyone', media: 'any' } });
+  const Panel = { mount: (element) => {
+    const pill = globalThis.document.createElement('b');
+    pill.setAttribute('data-call-supervision', '');
+    pill.textContent = 'Teacher here: Ms. Lee';
+    element.append(pill);
+    return {};
+  } };
+  const env = await joinCall({ registry, importModule: async (url) => (url.includes('/projects/mentor/') ? { Panel } : sourceModule(url)) });
+  sc(env).list({ ...ME, 'lee-9': { name: 'Ms. Lee', roles: ['ROLE_TEACHER'], paused: false, supervisor: true } });
+  await settle();
+  await settle();
+  const header = env.root.querySelector('.ocs__card-header');
+  assert.deepEqual(pills(header).filter((text) => [env.t.live, env.t.teacher_in].includes(text)), [env.t.live]);
+});
+
+test('with no such panel, the status pill still says a teacher is in the call', async () => {
+  const env = await joinCall();
+  sc(env).list({ ...ME, 'lee-9': { name: 'Ms. Lee', roles: ['ROLE_TEACHER'], paused: false, supervisor: true } });
+  await settle();
+  const header = env.root.querySelector('.ocs__card-header');
+  assert.ok(pills(header).includes(env.t.teacher_in));
 });

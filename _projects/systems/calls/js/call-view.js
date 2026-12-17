@@ -114,9 +114,15 @@ export class CallView {
     if (!on) this.tabs.panels.forEach((panel, id) => { panel.hidden = id !== 'chat'; });
   }
 
-  /** The status pill: 'live', 'waiting', 'teacher' or null. */
+  /**
+   * The status pill: 'live', 'waiting', 'teacher' or null. A header panel that names the teacher
+   * (marked data-call-supervision, Mentor Hour's badge) owns that news, so beside it 'teacher' reads
+   * as Live; refreshStatus() redraws it once the header's panels are in.
+   */
   setStatus(kind) {
     if (!this.pill) return;
+    this.statusKind = kind;
+    if (kind === 'teacher' && this.headerSlot.querySelector('[data-call-supervision]')) kind = 'live';
     const look = {
       live: ['ocs__status-pill ocs__status-pill--good ocs__status-pill--live', this.t.live],
       waiting: ['ocs__status-pill ocs__status-pill--warn ocs__status-pill--waiting', this.t.waiting_pill],
@@ -129,6 +135,10 @@ export class CallView {
     this.pill.className = look[0];
     this.pill.textContent = look[1];
     if (this.pill.parentNode !== this.actions) this.actions.insertBefore(this.pill, this.pillBefore);
+  }
+
+  refreshStatus() {
+    this.setStatus(this.statusKind ?? null);
   }
 
   // With no aside the stage takes the whole width, rather than leaving the aside's column empty.

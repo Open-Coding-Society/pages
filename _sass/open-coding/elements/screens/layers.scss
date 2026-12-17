@@ -17,6 +17,18 @@
   display: none;
 }
 
+// The overlay is drawn over whichever layer shows: CallDisplayHost always shows it, so it has no
+// background of its own (a layer's page background would cover the screen) and lets the pointer
+// through to the layer below, except on what it holds.
+.ocs__screen-layer[data-layer="overlay"] {
+  background: none;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
 // A takeover wipes down over everything, the accent sweep riding its edge, and wipes back up to
 // leave. Closed, it stays rendered but clipped shut, so its video can start before the wipe.
 // The kit sets data-state: closed, opening, open, closing.
@@ -103,4 +115,20 @@ html[data-motion="lite"] .ocs__screen-layer--takeover {
   .ocs__screen-layer--takeover[data-state="opening"] .ocs__takeover--live .ocs__takeover-bar::before {
     animation: none;
   }
+}
+
+// A TV that reached a takeover late (a slow poll, a wake from sleep; the kit sets data-late) fades
+// it in over 200ms instead of wiping, with no sweep and no dot fill (MOTION-DIRECTION 5.3, Late TV).
+.ocs__screen-layer--takeover[data-state="opening"][data-late],
+html[data-motion="lite"] .ocs__screen-layer--takeover[data-state="opening"][data-late] {
+  clip-path: none;
+  animation: ocs-fade-in $transition-base ease both;
+}
+
+.ocs__screen-layer--takeover[data-late] > .ocs__sweep {
+  display: none;
+}
+
+.ocs__screen-layer--takeover[data-state="opening"][data-late] .ocs__takeover--live .ocs__takeover-bar::before {
+  animation: none;
 }

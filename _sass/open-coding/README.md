@@ -165,8 +165,8 @@ Elements are built from a few shared pieces, so each one adds only what is its o
   signals, countdowns and the answer pad share with the status pills
 - `status-mark` (`mixins/_panel.scss`): a small shape in a status tone, edged in the text color
   so the shape alone meets 3:1 in every theme
-- `screen-type` and `screen-focus` (`mixins/_screen.scss`): the room scale's six type roles and a
-  focus ring a room can see
+- `screen-type`, `screen-type-preview` and `screen-focus` (`mixins/_screen.scss`): the room scale's
+  six type roles, the same roles measured on a preview's width, and a focus ring a room can see
 - the motion mixins (`mixins/_motion.scss`): `motion-press`, `motion-enter`, `motion-leave`,
   `motion-change`, `motion-land` and the rest, from the motion tokens
 
@@ -185,6 +185,7 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__bar-row`, `ocs__bar-name` | `accent-tint` on a row that opens something; `.ocs__truncate` for the name |
 | `ocs__screen`, `ocs__screen-layer` | `screen-type` for its type and its parts' sizes; `screen-focus`; the motion keyframes for a takeover's wipe and `ocs__sweep` |
 | `ocs__takeover` | `screen-type`; its band is the live banner's look (`$status-tones` live over the page, with the now edge) |
+| `ocs__screen-preview`, `ocs__screen--preview` | `ocs__screen` and the takeover's parts with `screen-type-preview`; `$status-tones` live for the now edge; `motion-reduce` |
 | `ocs__board` | the now row's accent tint and edge like `accent-tint`; `.ocs__truncate` for a what on a screen; `motion-change`, `motion-land` and `motion-leave`; its data is the ticker's (`TickerItems`) |
 | `ocs__readout` | `screen-type`; `motion-change` |
 | `ocs__countdown`, `ocs__clock` | `$radius-pill`; `$status-tones` with `status-mark` for warn and over; `screen-type` |
@@ -228,6 +229,9 @@ doesn't. Inside a call (`[data-call]`), a room display (`[data-screen]`) or an
 `ocs__screen`, a pressed `ocs__btn` gives a little (scale 0.97 over 120ms) instead
 of growing under the pointer; anywhere else a button opts in with `ocs__btn--press`.
 Every other button keeps the look it has (`elements/buttons/press.scss`).
+A `disabled` `ocs__btn` steps back to half strength and never gives;
+`aria-disabled="true"` (a button that keeps focus but does nothing right now)
+looks the same as `disabled`.
 A student's button-shape preference reaches `ocs__btn` only when they
 pick square or pill; the default keeps the grammar's own shapes.
 
@@ -336,6 +340,9 @@ video of someone whose camera is off.
 `ocs__avatar--empty`: an empty seat, such as a team member who hasn't joined yet: a
 quiet `--field-border` ring with no tint and muted letters.
 
+`ocs__avatar--small`: a 2rem avatar for a row of faces inside a line, such as who is in a team's live
+call on the Team Room's banner.
+
 ### Tables
 
 ```html
@@ -438,8 +445,9 @@ rows and the phone menu use both classes. The sidebar's week titles use
 - `ocs__tabs-btn`: an individual tab; add `active` for the selected one
 - `ocs__tabs-underline`: optional sliding indicator under the active tab
 - `ocs__tabs-panels`, `ocs__tabs-panel`: the swapped content area
-- Inside a call (`[data-call]`) the tabs keep their underline under a theme preset, whose rule for plain buttons
-  would otherwise box them and hide which one is selected
+- Inside a call (`[data-call]`), and anywhere a tab is a `<button>`, the tabs keep their underline under a theme
+  preset, whose rule for plain buttons would otherwise box them and hide which one is selected; a page's own tab
+  rules (card tabs, a selected tab's tint) still win
 
 See [`elements/tabs`](elements/tabs). The Dashboard uses this for its tab bar.
 
@@ -731,6 +739,8 @@ theme's yellow (`--priority-p2`) for `--warn` and its red (`--priority-p0`) for
 - `ocs__status-pill--live`: leads with a dot in the accent that fills in as the pill goes
   live (240ms; a fade under reduced motion). Pair it with `--good`.
 - `ocs__status-pill--waiting`: leads with an empty ring in the warn tone. Pair it with `--warn`.
+  A pill that changes from one state to another in place crosses its tint and ring over 200ms,
+  with reduced motion too (it moves nothing).
 
 Both marks are edged in the text color, so the mark alone meets 3:1 in every theme, and the
 dot and the ring tell the states apart without color.
@@ -938,6 +948,8 @@ classroom TV. It is a column: a header row, then one part that takes the rest of
 - A heading inside a screen (`<h3>`), such as "Pair this screen", reads at `lead` size.
 - `ocs__screen-fill`: the part that takes the height left over, such as a `<video>`. It keeps a
   picture whole (`object-fit: contain`), letterboxed rather than cropped.
+- `ocs__screen-corner`: the bottom end of a screen (or a layer), for a small notice that stays,
+  such as Teacher here. Its pills take room sizes.
 - The header row's `ocs__section-title` is the room's name as typed, at `title` size (88px on a
   1080p TV), balanced and broken anywhere however long; a `ocs__clock` beside it matches it.
 
@@ -964,6 +976,8 @@ takeover over stage over scheduled over signage):
 - `ocs__screen-layer`: one layer, a whole screen of its own over the ones below.
 - `ocs__screen-layer[hidden]`: a layer the kit isn't showing. It stays hidden over the layer's own
   `display: flex`, as a hidden `ocs__viewer` does.
+- `ocs__screen-layer[data-layer="overlay"]`: the layer the call kit always shows over the others:
+  no background of its own, and the pointer goes through it except on what it holds.
 - `ocs__screen-layer--takeover`: a layer that wipes down over everything, the accent
   `ocs__sweep` riding its edge (560ms) and fading at the bottom, and wipes back up to leave
   (420ms). The kit sets `data-state`: `closed` (rendered but clipped shut, so its video can start
@@ -978,6 +992,16 @@ takeover over stage over scheduled over signage):
 - `ocs__takeover-media`: a broadcast picture, kept whole.
 - `ocs__takeover--card`, `ocs__takeover-card`: an announcement at room scale on the panel: an
   `<h2>` at `title` size and a `<p>` at `lead` size.
+- `ocs__screen-layer--takeover[data-late]`: a TV that reached a takeover late (a slow poll, a wake
+  from sleep) fades it in over 200ms instead of wiping, with no sweep and no dot fill.
+- `ocs__screen-preview`: a `<figure>` holding what a TV will show, drawn inside a page (the
+  broadcast console's preview), with a `<figcaption>` under it. It is the container the preview's
+  type is measured on.
+- `ocs__screen--preview`, with `ocs__screen`: that screen at 16:9, clipped to its frame, with the
+  TV's overscan inset and each role at the TV's proportions of the preview's width
+  (`screen-type-preview`). Its `data-state`: `counting` and `live` edge it in the accent, and `live`
+  grows the now edge down its leading side, which shrinks away on `ended`; under reduced motion the
+  edge fades instead.
 
 Ask for full screen from a click (`element.requestFullscreen()`): browsers allow it, and sound,
 only after one. In a call (`[data-call]`), on a room display (`[data-screen]`) and in a screen,
@@ -1015,6 +1039,10 @@ at a glance from across a room. Keep it to 6 rows and put the rest in `ocs__boar
 - `ocs__board`: an `<ol>` with no surface of its own; its rows share its columns.
 - `ocs__board-row`: one row. Every row keeps the now edge's room, so the columns never jump.
   On a phone a row folds into two lines: what and its end cell, then time and where.
+  A board in a narrow box folds the same way: the board is a size container (`ocs-board`), so
+  in an aside or a card under 26rem each row is what and its end cell, then time and where. Give
+  the board its width from the box around it; in a box that takes its width from its content (an
+  inline-block, a `max-content` track) it would have none.
 - `ocs__board-time`: a `<time>` in tabular figures. `ocs__board-what`: a `<b>`, or an `<a>` when
   it opens something (underlined in the accent; the text keeps the row's color, which reads on
   every tint); it wraps on pages and keeps to one line on a screen. `ocs__board-where`: an `<em>`
@@ -1260,6 +1288,8 @@ captions read at `caption` size. See [`elements/captions`](elements/captions).
   Picked, it fills with the accent (`aria-pressed="true"`, 150ms). Keys press through
   `ocs__btn--press`.
 - `ocs__pad--locked`: answers are in; keys that weren't picked step back.
+- `aria-disabled="true"` on a key: it does nothing right now (it keeps focus and says why), so it
+  steps back like a locked pad's other keys and never gives.
 - `ocs__pad-key--right`: the right answer, ringed and tinted in the go tone.
 - `ocs__pad--show`: the room screen's pad, read-only, with keys at `lead` size.
 
@@ -1356,7 +1386,8 @@ Hooks the call kit sets, styled once for every element:
   `ocs__screen-layer` takeover's wipe. `ocs__enter`: anything that should rise in when it first
   appears. `ocs__board--edge`: a now edge that travels. `ocs__btn--press`: a button that gives.
   `ocs__skeleton`: a flat `--panel` block at the content's final size while it loads, with no
-  shimmer, shown only if loading passes 150ms; the content then fades in as it is removed.
+  shimmer, shown only if loading passes 150ms; the content then fades in as it is removed. On a
+  card, or a card or outline band, it steps one tone off the panel.
 - `done`: the kit puts the new label ("Paired", "Posted") in an `ocs__flap-cell` with
   `data-changed`, so the word turns over once, and sets `data-state="done"` for 1.2s.
   `ocs__toasts` and `ocs__banner--toast`: see Toasts.

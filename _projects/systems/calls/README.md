@@ -57,7 +57,7 @@ decided; each tool's setting is named in its registry file (`setting:`) and list
 
 | Part | Built from |
 |---|---|
-| The room's name, its purpose when it isn't a meeting, the status pill (Live, Waiting for a teacher, Teacher in the call), Back to the event | `h2.ocs__section-title` in `ocs__card-header`, `ocs__status-pill`, `ocs__btn small` |
+| The room's name, its purpose when it isn't a meeting, the status pill (Live, Waiting for a teacher, Teacher in the call; beside a header panel marked `data-call-supervision`, which names the teacher itself, a teacher in the call reads Live), Back to the event | `h2.ocs__section-title` in `ocs__card-header`, `ocs__status-pill`, `ocs__btn small` |
 | Lobby: your camera as your own tile, Mic and Camera toggles, camera, microphone and speaker pickers with a mic meter, Join, and one line with one action for each media state | `ocs__card`, `ocs__pane ocs__pane--tile` with `ocs__pane-media`, `ocs__field` and `select.ocs__input`, `meter.ocs__meter`, `ocs__btn medium accent fill` |
 | Notices above the call: Reconnecting…, You're muted, paused | `ocs__banner` with `--warn` or `--bad`, its action and close |
 | The stage: a shared screen across the top, then one tile per person (camera or initials, name, roles, hand, speaking or Mic off, weak connection, a reaction) | `figure.ocs__pane ocs__pane--tile` (`--speaking` for the active speaker, `--waiting` with an `ocs__avatar`), `figcaption.ocs__pane-label`, `ocs__status-pill`; Gallery is `ocs__grid ocs__grid--col2` (two a row, up to `large_cells_up_to`), then `ocs__grid--standard` (three a row, up to `three_a_row_up_to`), then `ocs__grid--standard cols-4`; Speaker is one large pane (`ocs__pane--spotlight`: no taller than the screen leaves room for, with the camera shown whole) and `ocs__grid--strip` |
@@ -66,6 +66,8 @@ decided; each tool's setting is named in its registry file (`setting:`) and list
 | In that chat, the call's own lines: when it started and ended, how long it ran and who was in it | Spring's call records (`[[call:started\|…]]`, `[[call:ended\|…]]`); records render through Messages' `RecordMarkers` and `RecordNotes`, so the calls system parses none |
 | People: hands up first in order, roles and badges, Lower all, and each person's Manage menu | `ocs__links`, `<details>`, `ocs__btn alert-red` |
 | Tools: other systems' panels, Turn off incoming video (mesh), Keyboard shortcuts, End call for everyone | `ocs__btn`, a `<dialog class="ocs__modal-card">` with `kbd` keys, an `ocs__modal` to confirm |
+| Lineup (Tools): the run of show, done, on now and next, with the slot's clock; moderators add slots (a team or title, whose screen, minutes), edit, Start, Previous, Next, Blank the TV, +1 min and Clear, and get the phone clicker's QR | `ol.ocs__board`, `ocs__countdown`, `ocs__links`, `ocs__popover`, `ocs__qr`, `ocs__banner` |
+| The presenter cue (overlay, students): "You're on." with the slot's time left and who is next, "You're up next." for the next one | `ocs__banner`, `ocs__countdown` with `--warn` and `--over` |
 | News whose control is gone (Back in the call, sharing started or stopped, a teacher let you in) | the motion kit's `Toasts` in the page's `ocs__toasts` region; errors go in its `role="alert"` list |
 | After the call: why it ended, how long and how many, Rejoin, Back to the chat, Team room | `ocs__callout`, `dl.ocs__readout`, `ocs__links` |
 
@@ -94,6 +96,33 @@ The Sounds and vibration card (`SoundAndVibration`) is this browser's own choice
 sound cues and, on a phone, vibration. Another page shows it with
 `{% include projects/calls/sound-and-vibration.html %}`.
 
+## The room TV
+
+A classroom TV paired once a day from a teacher's phone shows the room's board and, on Galène, the screens
+students allowed onto it (`/calls/display/`, `/calls/display/claim/`, `/calls/screens/`), and the class's own
+laptops can watch the same screens (`/calls/lap/`). See [the room TV](docs/room-display.md) and
+[room TVs on a TV stick](docs/TV-STICKS.md). Spring's switches, all off by default: `calls.display.pairing-enabled`,
+`calls.watch.students-allowed` (students on the lap screen; staff always) and `calls.room-device.enabled` (a TV's
+camera and mic in the call).
+
+## The stage
+
+A teacher lines up who presents (teams or people, minutes each) in the Lineup panel and runs the show from the
+call page, a presentation clicker (PageDown, PageUp, B) or a phone (`/calls/clicker/`). The student on now gets a
+cue with their time, and a paired room TV shows who is on, the time left and who is next, a feedback QR between
+slots and "That's the show" at the end, with team labels and places only. See [the stage](docs/stage.md).
+Spring's settings: `calls.stage.slot-seconds` (300), `calls.stage.max-lineup` (40) and
+`calls.stage.feedback-audience` (`SIGNED_IN`).
+
+## Broadcasts
+
+`/calls/broadcasts/` (staff; the Broadcasts card in Calls home and the Calls sidebar tab) puts a card, the teacher's
+screen or camera, or an encoder on the school's paired TVs, all on one shared beat, with Cancel until two seconds
+before it starts. Students ask for a segment from their group's call (the Station panel in Tools), and nothing of
+theirs goes on until a teacher approves it. Spring keeps both off (`calls.broadcasts.enabled`,
+`calls.broadcasts.station-enabled`). Cards work under mesh; a screen, camera or encoder needs Galène. See
+[docs/broadcasting.md](docs/broadcasting.md).
+
 ## Registries
 
 Every system adds to calls by dropping files in its own `data/<kind>/`; nothing in this system
@@ -104,7 +133,7 @@ changes. Each kind's folder here has a README with the file's fields:
 | `call_panels` | a panel in a slot: `header`, `lobby`, `stage`, `aside` (Tools), `toolbar` or `overlay` | `CallPanelHost` |
 | `person_actions` | an action in a person's Manage menu (Show on the room TV) | `CallPersonHost` |
 | `person_badges` | a pill beside a person's name (Guest) | `CallPersonHost` |
-| `display_modules` | a layer on a room TV | `CallDisplayHost`, `layouts/screen.html` |
+| `display_modules` | a layer on a room TV (`pairing`, `signage`, `shown`, `stage-band`, `feedback-qr`) | `CallDisplayHost`, `layouts/screen.html` |
 | `calls_home` | a card in Calls home's Tools (and the staff sidebar with `tool: true`) | `CallsHome` |
 | `reasons` | the words, tone and one action for a reason code Spring or the browser gives | `CallRegistry.reason` |
 
@@ -118,8 +147,9 @@ system's files).
 
 ### Call panels
 
-A panel's class has `static mount(slot, context)` and gives back `{ update(state), destroy() }`. The
-context:
+A panel's class has `static mount(slot, context)` and gives back `{ update(state), destroy() }`,
+and `beforeLeave()` when leaving could lose something: it returns `{ title, text, confirm }` and
+Leave asks that first (Cancel keeps the call), or `null`. The context:
 
 | Key | What it is |
 |---|---|
@@ -131,7 +161,12 @@ context:
 | `consent` | `CallConsent` for a student's Allow (a screen on the room TV) |
 | `stage` | `paneFor(identity)` and `onPane(fn)`: a person's tile, and when tiles come and go |
 | `people` | `snapshot()`: the people, paused, screens |
-| `links` | `toChat()`, `event` |
+| `links` | `toChat()`, `event`, `upcoming` (`/events/upcoming.json`, when the Events system is built), `teams` (`/capstone/teams.json`, when the Capstone system is built) |
+| `siteFetch` | the page's fetch, for the site's own JSON |
+| `reason(code)` | a reason's file in `data/reasons/` (its text, tone and action), or `null` |
+| `origin` | the site's origin, for an address a phone scans (a QR) |
+| `records` | Messages' `{ RecordMarkers, AgendaNotes }`, which the page script imports and passes to `CallPage.start` (a calls module never imports another system); `null` without them |
+| `reasonWords(code)` | the words for a reason code: its file in `data/reasons/` (any system's), else the glossary's line |
 | `openShareOnly(stream, pass)` | a second connection that only sends a screen |
 
 The host lets go of a panel's subscriptions when the call ends, and a panel that fails to load shows
@@ -160,7 +195,8 @@ when that system is built:
 Every word the page shows is in `data/calls.yml` (published as `site.data.projects.calls.calls`),
 the one glossary; a reason's words are its file in `data/reasons/`. The page hands both to
 `CallPage.start` as JSON. `calls.yml` also lists the purposes a link can ask for with
-`&purpose=standup` (`meeting` by default, matching Spring's `calls.purposes`), the labels for the
+`&purpose=standup` or `&purpose=board` (a capstone team's mentor hour; `meeting` by default, matching
+Spring's `calls.purposes`), the labels for the
 roles Spring lists for each person, and how the lobby waits: for a teacher, it looks at the room
 every `wait_retry_seconds` and asks for a pass again when someone comes or goes; after a teacher's
 pause, it looks every `pause_retry_seconds` and goes back in once the room says you were resumed.
@@ -185,6 +221,7 @@ pause, it looks every `pause_retry_seconds` and goes back in once the room says 
 node --test tests/calls.test.mjs tests/ocs_motion_kit.test.mjs tests/no_html_sinks.test.mjs tests/registered_module_paths.test.mjs
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/calls/tests/test_calls_page.rb
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/calls/tests/test_calls_distribution.rb
+LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/calls/tests/test_broadcast_pages.rb
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/events/tests/test_upcoming_json.rb
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/capstone/tests/test_teams_json.rb
 ```

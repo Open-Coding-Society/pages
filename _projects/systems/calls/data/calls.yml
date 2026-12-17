@@ -13,6 +13,9 @@ purposes:
   standup:
     label: Standup
     camera: true
+  board:
+    label: Mentor hour
+    camera: true
 
 # While someone waits for a teacher, the lobby looks at the room every wait_retry_seconds and
 # asks for a pass again when someone has come or gone, or after wait_looks_per_try looks. While a

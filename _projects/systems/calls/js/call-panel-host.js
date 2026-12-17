@@ -67,6 +67,19 @@ export class CallPanelHost {
     });
   }
 
+  /** What leaving now would lose: the first panel's question ({title, text, confirm}), or null. */
+  beforeLeave() {
+    for (const { entry, handle } of this.panels) {
+      try {
+        const question = handle?.beforeLeave?.() ?? null;
+        if (question) return question;
+      } catch (error) {
+        console.warn(`Calls: ${entry.system}'s panel ${entry.id} failed to say what leaving loses`, error);
+      }
+    }
+    return null;
+  }
+
   /** The call ended: every panel destroyed, every subscription it made through its context released, its element gone. */
   destroy() {
     this.panels.splice(0).forEach(({ entry, element, handle, cleanups }) => {

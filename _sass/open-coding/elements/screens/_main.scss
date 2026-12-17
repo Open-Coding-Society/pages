@@ -8,6 +8,7 @@
 //   .ocs__screen--cover           a screen laid over the site's own page, under native dialogs
 //   .ocs__screen--compact         a header row at row size, so the picture gets the height
 //   .ocs__screen-fill             the part that takes the height left over, such as a <video>
+//   .ocs__screen-corner           a small lasting notice at the screen's bottom end, such as a mentor hour's teacher badge
 //   .ocs__screen-layer            one layer stacked over the screen: signage, stage, takeover, alert
 //   .ocs__screen-layer--takeover  a layer that wipes in over the rest (data-state)
 //   .ocs__takeover                a takeover's content: its band, then a picture or a card
@@ -16,6 +17,9 @@
 //   .ocs__takeover-card           an announcement at room scale: an <h2> and a <p>
 //   .ocs__takeover--live          the band in the live tone, with the on-air dot
 //   .ocs__takeover--card          a takeover that shows a card instead of a picture
+//   .ocs__screen-preview          a figure holding what a TV will show, drawn inside a page
+//   .ocs__screen--preview         that screen at 16:9, its type at the TV's proportions (data-state)
 @import "screen";
 @import "layers";
 @import "takeover";
+@import "preview";

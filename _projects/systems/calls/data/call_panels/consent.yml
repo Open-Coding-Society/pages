@@ -1,0 +1,21 @@
+# The student's Show it (js/panel-consent.js): the ask to put their screen on the room TV, and while it is
+# there, Take my screen off. The kit's one ask path (CallConsent); every show asks.
+id: consent
+slot: overlay
+order: 20
+module: assets/js/projects/calls/panel-consent.js
+class: ConsentPanel
+audience: students
+media: any
+text:
+  ask: The teacher wants to show your screen on the room TV
+  ask_lap: " and classmates’ laptops"
+  not_now: Not now
+  show_it: Show it
+  showing: Showing…
+  shown: You’re on the room TV
+  take_off: Take my screen off
+  private: Your screen stays private
+  share_first: Share your screen first, then press Show it.
+  failed: That didn’t go through. Try again.
+  tab_title: The teacher wants to show your screen

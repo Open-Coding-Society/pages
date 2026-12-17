@@ -1,0 +1,4 @@
+# An encoder broadcast needs calls.broadcasts.ingest-group and that Galène group (docs/broadcasting.md).
+code: INGEST_OFF
+text: Encoders need their own group on the school’s media server. Ask your admin to set it up.
+tone: warn

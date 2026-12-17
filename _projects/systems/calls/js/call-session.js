@@ -226,6 +226,7 @@ export class CallSession {
       this.people.personHost = persons;
       this.people.shown = null;
       this.redraw();
+      this.view.refreshStatus();
     } catch (error) {
       console.warn('Calls: the call\'s tools did not load', error);
     }

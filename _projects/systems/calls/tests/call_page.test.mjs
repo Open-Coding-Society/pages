@@ -7,9 +7,9 @@ import { test } from 'node:test';
 import { fakeEvent, installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
 import { CallPage } from '../js/call-page.js';
 import { createFakeGalene, mediaError } from './fake-galene.mjs';
-import { CONFIG, answer, readStrings, scriptedFetch } from './helpers.mjs';
+import { CONFIG, answer, readRegistry, readStrings, scriptedFetch } from './helpers.mjs';
 import {
-  ME, ROOM, TEACHER, TOKEN, callouts, cameraUp, cellOf, cells, click, fakeEmbed, hook, joinCall, manualTimers, moderator, open, pills, roomWith, sc, spring, tokenAsks,
+  ME, ROOM, TEACHER, TOKEN, callouts, cameraUp, cellOf, cells, click, fakeEmbed, hook, joinCall, manualTimers, moderator, open, pills, roomWith, sc, sourceModule, spring, tokenAsks,
 } from './page-harness.mjs';
 
 
@@ -769,4 +769,65 @@ test('the lobby\'s status sits in its header row beside its heading, above the p
   assert.ok(header.classList.contains('ocs__card-header'), 'first, the header row');
   assert.equal(header.children[0].tagName, 'H3', 'under the page\'s h2, the room name');
   assert.equal(header.querySelector('[id="callLobbyStatus"]').textContent, env.t.waiting_supervisor);
+});
+
+test('a panel\'s context carries the site links the page has, its fetch, its reasons and its origin', async () => {
+  const registry = readRegistry();
+  registry.call_panels.push({ system: 'stage', id: 'probe', entry: { id: 'probe', slot: 'aside', order: 50, module: 'assets/js/projects/stage/probe.js', class: 'Panel', audience: 'everyone', media: 'any' } });
+  const seen = [];
+  const Panel = { mount: (element, context) => { seen.push(context); return {}; } };
+  const env = await joinCall({
+    registry, teamsUrl: '/capstone/teams.json', upcomingUrl: '/events/upcoming.json',
+    importModule: async (url) => (url.includes('/projects/stage/') ? { Panel } : sourceModule(url)),
+  });
+  await settle();
+  assert.equal(seen.length, 1);
+  const [context] = seen;
+  assert.equal(context.links.teams, '/capstone/teams.json');
+  assert.equal(context.links.upcoming, '/events/upcoming.json');
+  assert.equal(typeof context.links.toChat, 'function');
+  assert.equal(typeof context.siteFetch, 'function');
+  assert.equal(context.reason('PAUSED').text, env.reasons.PAUSED.text, 'a reason\'s own file');
+  assert.equal(context.reason('NO_SUCH_REASON'), null);
+  assert.ok('origin' in context);
+});
+
+test('a panel\'s context carries the records the page was given and the page\'s words for a reason', async () => {
+  const registry = readRegistry();
+  registry.call_panels.push({ system: 'mentor', id: 'probe', entry: { id: 'probe', slot: 'stage', order: 50, module: 'assets/js/projects/mentor/probe.js', class: 'Panel', audience: 'everyone', media: 'any' } });
+  const seen = [];
+  const Panel = { mount: (element, context) => { seen.push(context); return {}; } };
+  const records = { RecordMarkers: {}, AgendaNotes: {} };
+  const env = await joinCall({ registry, records, importModule: async (url) => (url.includes('/projects/mentor/') ? { Panel } : sourceModule(url)) });
+  await settle();
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].records, records);
+  // Any system's reason file (mentor hours add NOT_A_BOARD_CALL); NOT_ALLOWED has no glossary line.
+  assert.equal(seen[0].reasonWords('NOT_ALLOWED'), env.reasons.NOT_ALLOWED.text);
+});
+
+test('a refused join says the reason\'s own words from its file', async () => {
+  const env = await open({ routes: spring({ 'POST /api/calls/7/token': answer(403, { reason: 'NOT_ALLOWED' }) }) });
+  await click(hook(env.root, 'join'));
+  assert.ok(callouts(env.root).includes(env.reasons.NOT_ALLOWED.text), callouts(env.root).join(' | '));
+});
+
+test('Leave asks first when a panel would lose something: Cancel keeps the call, Leave goes', async () => {
+  const registry = readRegistry();
+  registry.call_panels.push({ system: 'mentor', id: 'notes', entry: { id: 'notes', slot: 'stage', order: 50, module: 'assets/js/projects/mentor/notes.js', class: 'Panel', audience: 'everyone', media: 'any' } });
+  let unsaved = true;
+  const question = { title: 'Leave without posting the minutes?', text: 'Your notes stay in this tab.', confirm: 'Leave' };
+  const Panel = { mount: () => ({ beforeLeave: () => (unsaved ? question : null) }) };
+  const env = await joinCall({ registry, importModule: async (url) => (url.includes('/projects/mentor/') ? { Panel } : sourceModule(url)) });
+  await settle();
+  await click(hook(env.root, 'leave'));
+  const dialog = env.root.querySelector('.ocs__modal');
+  assert.ok(dialog, 'the question is on screen');
+  assert.ok(dialog.textContent.includes(question.title));
+  await click(dialog.querySelectorAll('button').find((button) => button.textContent.trim() === env.t.cancel));
+  assert.ok(hook(env.root, 'leave'), 'still in the call');
+  assert.equal(sc(env).closed ?? false, false);
+  unsaved = false;
+  await click(hook(env.root, 'leave'));
+  assert.equal(env.root.querySelector('.ocs__modal'), null, 'nothing to lose: no question');
 });

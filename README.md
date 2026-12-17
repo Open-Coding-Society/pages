@@ -81,6 +81,7 @@ hides them: `enabled` under `calls:` in `_config.yml`, and Spring's `calls.enabl
 | --- | --- | --- | --- |
 | A call tool's setting (`setting:` in its registry file) | Spring, `GET /api/calls/settings` (Spring's `docs/calls-deployment.md`) | off | A tool shows only when Spring says its setting is on; no answer, an error or an older Spring means every tool is off and calls are plain |
 | `calls.media` | Spring | `mesh` | Browsers send video to each other, up to `calls.mesh.max-people` (8); `galene` uses the school's media server |
+| `calls.stage.feedback-audience` | Spring (`docs/calls-stage.md`) | `SIGNED_IN` | The QR a room TV shows after each stage slot opens the presenter's page for signed-in students; `GUESTS` opens `/review` for anyone while a teacher has the Guest Window open |
 | Sounds | this browser, `localStorage` `ocs-sound-cues` | off | The knock, let-in and on-air sounds play only after this device turns them on (Sounds and vibration, on Calls home and Profile) |
 | Vibration | this browser, `localStorage` `ocs-haptics` | on, where the phone can vibrate | `off` stops the kit's vibration on this device |
 | Motion | this browser, `localStorage` `ocs-motion` | `full`; a slow TV drops itself to `lite` (`ocs-motion-probe`) | The motion kit's tier; the system's reduced-motion setting always wins |

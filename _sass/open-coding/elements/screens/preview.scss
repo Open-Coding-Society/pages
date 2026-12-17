@@ -1,0 +1,90 @@
+// What a TV will show, drawn at 16:9 inside a page, such as the broadcast console's preview. The
+// figure is the container; the screen inside it takes the TV's proportions, its overscan inset and
+// its type, measured on the preview's width instead of the window's (screen-type-preview).
+.ocs__screen-preview {
+  container-type: inline-size;
+  display: grid;
+  gap: $spacing-xs;
+  min-width: 0;
+  margin: 0;
+}
+
+.ocs__screen-preview > figcaption {
+  color: var(--text-muted);
+  font-size: $text-sm;
+}
+
+// Two classes: the screen's own padding rule for wide windows is a media query on the window.
+.ocs__screen.ocs__screen--preview {
+  @include screen-type-preview(row);
+  aspect-ratio: 16 / 9;
+  min-height: 0;
+  padding: 5cqw;
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--pref-text-color) 14%, transparent);
+  border-radius: $radius-lg;
+  transition: border-color $transition-slow ease;
+}
+
+.ocs__screen--preview > .ocs__takeover {
+  flex: 1 1 0;
+}
+
+.ocs__screen--preview .ocs__takeover-bar {
+  @include screen-type-preview(row);
+  font-weight: 700;
+}
+
+.ocs__screen--preview .ocs__takeover-card > h2 {
+  @include screen-type-preview(title);
+}
+
+.ocs__screen--preview .ocs__takeover-card > p {
+  @include screen-type-preview(lead);
+}
+
+.ocs__screen--preview .ocs__pane-label {
+  @include screen-type-preview(meta);
+}
+
+// Counting down and on air, the preview's edge turns the accent (MOTION-DIRECTION 5.2).
+.ocs__screen--preview[data-state="counting"],
+.ocs__screen--preview[data-state="live"] {
+  border-color: var(--pref-accent-color);
+}
+
+// On air, the now edge grows down the leading side; off air it shrinks away to the bottom.
+.ocs__screen--preview::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 1;
+  width: 1cqw;
+  background-color: map-get($status-tones, live);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform $transition-slow $ease-out;
+}
+
+.ocs__screen--preview[data-state="live"]::before {
+  transform: scaleY(1);
+}
+
+.ocs__screen--preview[data-state="ended"]::before {
+  transform-origin: bottom;
+  transition-duration: 0.15s;
+}
+
+// Reduced motion: the edge fades in and out instead of growing.
+@include motion-reduce {
+  .ocs__screen--preview::before {
+    transform: none;
+    opacity: 0;
+    transition: opacity $transition-base ease;
+  }
+
+  .ocs__screen--preview[data-state="live"]::before {
+    opacity: 1;
+  }
+}

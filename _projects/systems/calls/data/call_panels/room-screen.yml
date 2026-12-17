@@ -1,0 +1,28 @@
+# The teacher's Room TV panel (js/panel-room-screen.js): the TVs paired with this room and how each is
+# doing, who is asked or shown, and Pair a TV. Under mesh it says why the TV shows only its board.
+id: room-screen
+slot: aside
+order: 50
+module: assets/js/projects/calls/panel-room-screen.js
+class: RoomScreenPanel
+audience: moderators
+media: any
+contexts: [GROUP, COURSE]
+text:
+  title: Room TV
+  tvs: TVs paired with this room
+  no_tvs: No TV is paired with this room.
+  pair_tv: Pair a TV
+  mesh_note: Showing screens on the room TV needs the school’s media server.
+  showing: '{name} is on the room TV'
+  asking: Asking {name}…
+  someone: Someone
+  take_off: Take off
+  take_off_label: Take {name}’s screen off the room TV
+  status:
+    showing: Showing
+    starting: Starting
+    idle: 'On'
+    offline: Offline since {time}
+    never: Not seen yet
+    sound_blocked: Sound blocked

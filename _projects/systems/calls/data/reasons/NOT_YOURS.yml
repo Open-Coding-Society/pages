@@ -1,0 +1,4 @@
+# Only the page whose broadcast or segment it is may send its picture or take it back.
+code: NOT_YOURS
+text: Only the person who started it can do that.
+tone: bad

@@ -1,0 +1,13 @@
+# The broadcast console (pages/broadcasts.md): a teacher puts a card, their screen, their camera or an
+# encoder on the school's paired TVs, and approves the student TV station's segments. A card works on
+# every call setup, so the card shows under mesh too; the console says which sources need Galène.
+id: broadcasts
+order: 40
+audience: moderators
+url: /calls/broadcasts/
+setting: broadcasts.enabled
+media: any
+tool: true
+text:
+  title: Broadcasts
+  body: Put an announcement, your screen or a camera on the school’s TVs, and approve student segments.

@@ -1,0 +1,67 @@
+# The run of show (docs/stage.md), in the Tools tab of the aside: everyone in the call sees the
+# lineup once there is one; moderators build it (people in the call or typed team names, each with
+# minutes), run it (Start, Previous, Next, Blank the TV, a minute more, Clear) from the panel, the
+# keyboard or a phone clicker (/calls/clicker/), and see whether the presenter on now was asked,
+# is showing or said Not now. Saves wait a second after the last edit (StageClient).
+id: lineup
+slot: aside
+order: 60
+module: assets/js/projects/calls/call-lineup.js
+class: CallLineup
+audience: everyone
+media: any
+text:
+  title: Lineup
+  empty: Add people who are sharing their screen, or a team’s name.
+  hint: PageDown next · PageUp back · B blanks the TV
+  board: Run of show
+  minutes: "{n} min"
+  asking: Asking…
+  showing: Showing
+  not_now: Not now
+  presenter: Presenter {n}
+  over: "{time} over"
+  edit: Edit {name}
+  editing: Edit {name}
+  move_up: Move up
+  move_down: Move down
+  move_up_label: Move {name} up
+  move_down_label: Move {name} down
+  less: A minute less
+  more: A minute more
+  remove: Remove
+  remove_label: Remove {name}
+  done: Done
+  start: Start
+  next: Next
+  previous: Previous
+  blank: Blank the TV
+  extend: +1 min
+  extend_label: One more minute for {name}
+  clear: Clear
+  clear_title: Clear the lineup?
+  clear_text: Whoever is on comes off the stage, and the lineup is gone.
+  clear_confirm: Clear it
+  starting: Starting…
+  started: Started
+  add_title: Add to the lineup
+  label: Team or title
+  whose: Whose screen
+  nobody: No screen, a card on the TV
+  slot_minutes: Minutes
+  add: Add
+  added: Added
+  need_one: Type a team or pick whose screen.
+  prefill: Add {n} teams from {event}
+  on_now: "{name} is on now"
+  one_minute: 1 minute left for {name}
+  time_up: Time’s up for {name}
+  finished: That’s the show
+  reset: The run of show was reset.
+  put_back: Put it back
+  clicker: Use a phone as the clicker
+  clicker_open: Open the clicker
+  clicker_qr: QR code for the clicker
+  mesh_note: Showing a screen on the room TV needs the school’s media server, so the TV shows each team’s card and the time instead.
+  too_long: The lineup is full. Remove someone to add another.
+  nobody_on: Add someone to the lineup, then press Start.

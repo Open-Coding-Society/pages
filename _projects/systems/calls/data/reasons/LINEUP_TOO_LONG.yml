@@ -1,0 +1,4 @@
+# Spring refused a lineup longer than calls.stage.max-lineup (or too long for the room's state).
+code: LINEUP_TOO_LONG
+text: The lineup is full. Remove someone to add another.
+tone: warn

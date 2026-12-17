@@ -131,3 +131,32 @@ test('no system registers a module on the alert layer, which is kept for emergen
     });
   });
 });
+
+test('a beat asks the layers again, so a takeover opens on its beat without waiting for the next feed', async () => {
+  const beats = [];
+  const onBeat = { ...motion, SyncedBeat: { offset: motion.SyncedBeat.offset, at: (startsAt, offset, fn) => { beats.push(fn); return () => {}; } } };
+  let started = false;
+  const Takeover = class {
+    static mount(layer, context) {
+      return {
+        wants: () => started,
+        update: (feed) => { if (feed.startsAt) context.beat(feed.startsAt, () => { started = true; }); },
+      };
+    }
+  };
+  const Board = class { static mount() { return { wants: () => true }; } };
+  const modules = { '/assets/js/projects/broadcast/on-air.js': { Layer: Takeover }, '/assets/js/projects/room-tv/signage.js': { Layer: Board } };
+  const { document } = installFakeDom();
+  const root = document.createElement('main');
+  const source = fakeSource();
+  const registry = CallRegistry.from({ display_modules: [module('broadcast', 'on-air', 'takeover'), module('room-tv', 'signage', 'signage')] });
+  await CallDisplayHost.mount({
+    registry, root, source, motion: onBeat, context: { baseurl: '', media: 'galene', settings: { value: () => null } }, importModule: async (url) => modules[url], warn: () => {},
+  });
+  source.push({ n: 1, startsAt: '2026-12-16T18:00:06Z', serverTime: '2026-12-16T18:00:00Z' });
+  assert.deepEqual(shown(root), ['signage'], 'before the beat the board shows');
+  assert.equal(beats.length, 1);
+  beats.forEach((fn) => fn('on-time'));
+  assert.equal(root.querySelector('[data-layer="takeover"]').dataset.state, 'opening', 'the takeover wipes in on the beat, with no new feed');
+  assert.deepEqual(source.polls, [], 'the beat asks for no extra poll');
+});

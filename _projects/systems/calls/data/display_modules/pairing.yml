@@ -1,0 +1,20 @@
+# While the TV has no room: its code, the QR of the claim page and the countdown to a new code, then the
+# pair moment when a teacher claims it (js/display-pairing.js; UI-DIRECTION 6.3, MOTION 5.1).
+id: pairing
+layer: scheduled
+order: 10
+module: assets/js/projects/calls/display-pairing.js
+class: DisplayPairing
+media: any
+text:
+  title: Pair this screen
+  getting_code: Getting a code…
+  steps: Scan with your phone, or go to {address} and type the code.
+  new_code_in: New code in
+  code_label: Pairing code {code}
+  paired_word: Paired
+  paired_label: Paired with {room}
+  busy: Lots of screens are pairing right now. Trying again in a minute.
+  unreachable: Can’t reach OCS. Trying again in {seconds} seconds.
+  ended: Pairing ended at {time}
+  qr_label: QR code for the pairing page

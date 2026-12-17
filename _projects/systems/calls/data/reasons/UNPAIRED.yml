@@ -1,0 +1,4 @@
+# A TV's key that Spring no longer knows (unpaired, expired or never claimed). The TV gets a fresh code by itself.
+code: UNPAIRED
+text: This TV isn’t paired. It shows a new code.
+tone: warn

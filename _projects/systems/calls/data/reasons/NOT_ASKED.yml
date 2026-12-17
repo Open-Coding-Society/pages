@@ -1,0 +1,4 @@
+# Show it without an ask from the teacher: nothing goes on the room TV unless the teacher asked.
+code: NOT_ASKED
+text: The teacher hasn’t asked to show your screen.
+tone: warn

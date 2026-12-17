@@ -107,7 +107,7 @@ test('every string the modules ask for is in data/calls.yml, and every one there
 
 test('the purposes in data/calls.yml are the ones Spring allows by default', () => {
   const { purposes } = readStrings();
-  assert.deepEqual(Object.keys(purposes), ['meeting', 'standup']);
+  assert.deepEqual(Object.keys(purposes), ['meeting', 'standup', 'board']);
 });
 
 // sha256 of static/protocol.js and LICENCE at Galène's galene-1.2.2 tag.

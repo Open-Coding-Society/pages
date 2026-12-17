@@ -53,3 +53,23 @@ $screen-reference-height: 900px;
   outline: max(2px, 0.12em) solid var(--pref-accent-color);
   outline-offset: 0.12em;
 }
+
+// Screen Type Preview
+// A role's TV size as a share of a preview's width, so a 16:9 preview inside a page, such as the
+// broadcast console's, reads as the TV will at any size. The preview's figure is the inline-size
+// container (cqw). There is no phone floor: the preview is a picture of the TV.
+//
+// @param {String} $role - figure, title, lead, caption, row or meta
+//
+// @example
+//   .ocs__screen--preview .ocs__takeover-bar { @include screen-type-preview(row); }
+@mixin screen-type-preview($role) {
+  $type: map-get($screen-type, $role);
+  @if not $type {
+    @error "screen-type-preview: unknown role `#{$role}`; use one of #{map-keys($screen-type)}.";
+  }
+  font-size: #{nth($type, 2) / $screen-reference-width * 100}cqw;
+  font-weight: nth($type, 3);
+  line-height: nth($type, 4);
+  letter-spacing: nth($type, 5);
+}

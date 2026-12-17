@@ -1,0 +1,4 @@
+# The screen was unpaired (or never paired) by the time the request arrived.
+code: SCREEN_NOT_FOUND
+text: That screen isn’t paired any more.
+tone: warn

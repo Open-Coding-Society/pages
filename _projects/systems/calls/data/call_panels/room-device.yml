@@ -1,0 +1,12 @@
+# While the room's own camera and mic are in the call, every call page says so and the line stays up
+# (js/room-device.js). Only when calls.room-device.enabled is on.
+id: room-device
+slot: header
+order: 40
+module: assets/js/projects/calls/room-device.js
+class: RoomDeviceBanner
+audience: everyone
+media: any
+setting: room-device.enabled
+text:
+  in_call: This room’s camera and mic are in the call

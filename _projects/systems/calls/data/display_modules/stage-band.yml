@@ -1,0 +1,34 @@
+# The room TV's stage (docs/stage.md): who is on, the slot's time and who is next, in the stage
+# layer. With a presenter's screen shown (Galène), a readout under room-tv's panes; with none, a
+# card of its own that turns over when the presenter changes. After the last slot, "That's the
+# show" (slots run, minutes over or under) until Spring's minute is up. Never a person's name: the
+# TV's stage has team labels and places only. Order 150: after room-tv's panes in the same layer.
+id: stage-band
+layer: stage
+order: 150
+module: assets/js/projects/calls/display-stage-band.js
+class: DisplayStageBand
+media: any
+text:
+  on_stage: On stage
+  slot_of: "{n} of {total}"
+  up_next: "Up next: {name}"
+  last_up: Last one up
+  presenter: Presenter {n}
+  now: Now
+  time_left: Time left
+  next: Next
+  nobody: None
+  ring_left: left
+  ring_over: over
+  time_gone: Time gone in this slot
+  finished: That’s the show
+  slots_run: Slots run
+  planned: Planned
+  took: Took
+  minutes: "{n} min"
+  over: "{n} min over"
+  over_one: 1 min over
+  under: "{n} min under"
+  under_one: 1 min under
+  on_time: Right on time

@@ -24,3 +24,11 @@
   background-color: transparent;
   color: var(--text-muted);
 }
+
+// A small avatar for a row of faces inside a line, such as who is in a team's live call on its banner
+// (the capstone Team Room's Now). The base's weight and spacing keep the letters readable.
+.ocs__avatar--small {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.75rem;
+}

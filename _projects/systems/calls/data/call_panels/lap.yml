@@ -1,0 +1,18 @@
+# The teacher's Lap screen panel (js/lap-screen.js LapPanel): open or close the shown screens on the
+# class's laptops. Galène only: under mesh it is left out.
+id: lap
+slot: aside
+order: 55
+module: assets/js/projects/calls/lap-screen.js
+class: LapPanel
+audience: moderators
+media: galene
+contexts: [GROUP, COURSE]
+text:
+  title: Lap screen
+  open: Open on laptops
+  close: Close on laptops
+  link: Lap screen link
+  open_line: Open. {count} watching.
+  closed_line: Closed. Open it to show the room TV’s screens on the class’s laptops.
+  failed: That didn’t go through. Try again.
