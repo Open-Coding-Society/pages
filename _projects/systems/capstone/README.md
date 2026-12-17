@@ -239,7 +239,7 @@ Anyone the chat's rules turn away gets no room, and the room asks Spring nothing
   minutes from a call, 2 agenda items, 1 reflection, and the light went yellow"), each linking to its first
   record in Messages. The light comes from one `GET /api/andon?group=` per visit. It hides on a first visit
   and when nothing is new, and the timeline's Got it clears it with the same `ocs-seen:group:<id>` key.
-- **Advice** (`advice.yml`, `js/team-advice.js` with `js/advice-api.js`; a tab, `order: 70`, the team only): what
+- Advice (`advice.yml`, `js/team-advice.js` with `js/advice-api.js`; a tab, `order: 70`, the team only): what
   the team's mentor advised, each with the commits that answer it ("Split the login form → 3 commits"). A mentor
   turns on advice receipts and logs advice; the team's students save its public repo, press Check commits (a
   commit whose message says "advice #12" links itself) or link a github.com commit by hand. GitHub's hourly limit
