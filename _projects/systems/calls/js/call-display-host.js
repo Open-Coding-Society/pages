@@ -27,7 +27,8 @@ export class CallDisplayHost {
     const host = new CallDisplayHost({ root, source, motion });
     const who = { canModerate: false, roles: [], media: context.media ?? 'mesh', settings: context.settings, purpose: null, contextType: null };
     const entries = registry.entries('display_modules').filter((entry) => CallDisplayHost.allowed(entry, who));
-    [...LAYERS, ALWAYS].filter((layer) => entries.some((entry) => entry.layer === layer)).forEach((layer) => {
+    // Built lowest first: a later layer paints over an earlier one, the order the grammar stacks them in.
+    [...[...LAYERS].reverse(), ALWAYS].filter((layer) => entries.some((entry) => entry.layer === layer)).forEach((layer) => {
       const section = CallDom.el('section', `ocs__screen-layer${layer === 'takeover' ? ' ocs__screen-layer--takeover' : ''}`, { attrs: { 'data-layer': layer } });
       if (layer === 'takeover') section.dataset.state = 'closed';
       else if (layer !== ALWAYS) section.hidden = true;
@@ -101,20 +102,31 @@ export class CallDisplayHost {
     this.layers.clear();
   }
 
-  // One layer at a time. A takeover wipes (the grammar's data-state), the others swap in one step.
+  // One layer at a time. A takeover wipes down over the layer showing, which goes once the wipe
+  // covers it; leaving, the next layer is put underneath first, so the wipe back up shows it. The
+  // other layers swap in one step.
   show(next) {
     const before = this.showing;
     this.showing = next;
-    this.motion.Motion.transition(() => {
-      this.layers.forEach((section, layer) => {
-        if (layer === ALWAYS) return;
-        if (layer === 'takeover') {
-          if (layer === next) this.open(section);
-          else if (layer === before) this.close(section);
-          return;
-        }
-        section.hidden = layer !== next;
+    const takeover = this.layers.get('takeover');
+    if (next === 'takeover' && takeover) {
+      this.open(takeover).then(() => {
+        if (this.showing === 'takeover') this.only('takeover');
       });
+      return;
+    }
+    if (before === 'takeover' && takeover) {
+      this.only(next);
+      this.close(takeover);
+      return;
+    }
+    this.motion.Motion.transition(() => this.only(next));
+  }
+
+  // Shows one of the layers that swap (not the takeover, which wipes, nor the overlay, always shown).
+  only(next) {
+    this.layers.forEach((section, layer) => {
+      if (layer !== ALWAYS && layer !== 'takeover') section.hidden = layer !== next;
     });
   }
 
@@ -122,7 +134,7 @@ export class CallDisplayHost {
   open(section) {
     section.dataset.state = 'opening';
     const animations = section.getAnimations?.({ subtree: true }) ?? [];
-    Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
+    return Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
       if (section.dataset.state === 'opening') section.dataset.state = 'open';
     });
   }

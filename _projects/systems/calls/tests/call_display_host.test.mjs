@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { installFakeDom } from '../../messages/tests/fake-dom.mjs';
+import { installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
 import { CallDisplayHost } from '../js/call-display-host.js';
 import { CallRegistry } from '../js/call-registry.js';
 
@@ -68,13 +68,35 @@ test('the highest layer that wants to show is the one shown, and overlay always 
   source.push({ n: 2, stage: true, serverTime: '2026-12-16T18:00:00Z' });
   assert.deepEqual(shown(root), ['stage', 'overlay']);
   source.push({ n: 3, stage: true, live: true, serverTime: '2026-12-16T18:00:00Z' });
-  assert.deepEqual(shown(root), ['takeover', 'overlay']);
   assert.equal(root.querySelector('[data-layer="takeover"]').dataset.state, 'opening');
+  assert.deepEqual(shown(root), ['stage', 'takeover', 'overlay'], 'the takeover wipes down over the stage');
+  await settle();
+  assert.equal(root.querySelector('[data-layer="takeover"]').dataset.state, 'open');
+  assert.deepEqual(shown(root), ['takeover', 'overlay'], 'once it covers the screen, the stage goes');
   source.push({ n: 4, stage: true, serverTime: '2026-12-16T18:00:00Z' });
   assert.equal(root.querySelector('[data-layer="takeover"]').dataset.state, 'closing');
+  assert.deepEqual(shown(root), ['stage', 'takeover', 'overlay'], 'the stage is back underneath, so the wipe up shows it');
+  await settle();
+  assert.deepEqual(shown(root), ['stage', 'overlay']);
   // In registry order: by order, then system, then id.
   assert.deepEqual(log.filter((entry) => entry[0] === 'update' && entry[2] === 1).map((entry) => entry[1]), ['on-air', 'clock', 'signage', 'lineup']);
   assert.ok(log.some((entry) => entry[0] === 'beat'), 'modules get a synced beat');
+});
+
+test('layers are built lowest first, so each one paints over the ones below it, as the grammar stacks them', async () => {
+  const layer = (name) => ({ Layer: wanting([], name, () => false) });
+  const { root } = await mounted([
+    module('alerts', 'siren', 'alert'), module('broadcast', 'on-air', 'takeover'), module('stage', 'lineup', 'stage'),
+    module('room-tv', 'agenda', 'scheduled'), module('room-tv', 'signage', 'signage'), module('room-tv', 'clock', 'overlay'),
+  ], {
+    '/assets/js/projects/alerts/siren.js': layer('siren'),
+    '/assets/js/projects/broadcast/on-air.js': layer('on-air'),
+    '/assets/js/projects/stage/lineup.js': layer('lineup'),
+    '/assets/js/projects/room-tv/agenda.js': layer('agenda'),
+    '/assets/js/projects/room-tv/signage.js': layer('signage'),
+    '/assets/js/projects/room-tv/clock.js': layer('clock'),
+  });
+  assert.deepEqual(root.querySelectorAll('.ocs__screen-layer').map((section) => section.dataset.layer), ['signage', 'scheduled', 'stage', 'takeover', 'alert', 'overlay']);
 });
 
 test('pollAgainAt asks the source for one more poll, and destroy lets go of everything', async () => {
