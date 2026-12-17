@@ -324,8 +324,11 @@ export class PlayPage {
       return button;
     });
     const line = CallDom.el('p', 'ocs__text', { attrs: { 'data-quiz': 'line', role: 'status' } });
-    card.append(clock, pad, line);
-    this.card = { pad, keys, line, clock, choices, timeUp: false };
+    // The time left in a paragraph, so the card's stack doesn't stretch it into a bar.
+    const time = CallDom.el('p');
+    time.appendChild(clock);
+    card.append(time, pad, line);
+    this.card = { pad, keys, line, clock, time, choices, timeUp: false };
     if (view.state === 'question' && view.open) this.startClock();
     return card;
   }
@@ -333,7 +336,7 @@ export class PlayPage {
   // The pad, the line and the clock for the view as it stands, the answer on its way included.
   refresh() {
     const view = this.view;
-    const { pad, keys, line, clock } = this.card;
+    const { pad, keys, line, time } = this.card;
     const mine = Number.isInteger(view.mine?.choice) ? view.mine.choice : null;
     const picked = mine ?? this.sending;
     const revealed = view.state === 'revealed';
@@ -350,7 +353,7 @@ export class PlayPage {
       else button.removeAttribute('aria-disabled');
     });
     if (view.state === 'question' && !open) this.stopClock(true);
-    clock.hidden = revealed;
+    time.hidden = revealed;
     if (revealed) {
       this.stopClock();
       const letter = QuizModel.choice(right, this.quiz)?.letter ?? '';

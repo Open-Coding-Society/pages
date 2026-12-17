@@ -162,14 +162,19 @@ export class QuizPanel {
     } else {
       parts.push(CallDom.el('p', 'ocs__text', { text: CallModel.format(this.words.question, { n: index + 1, count }) }));
       if (quiz.state === 'question') {
+        // In a paragraph, so the stack (a flex column) doesn't stretch it into a bar.
         const clock = CallDom.el('time', 'ocs__countdown', { attrs: { 'data-quiz': 'left' } });
-        parts.push(clock);
+        const line = CallDom.el('p');
+        line.appendChild(clock);
+        parts.push(line);
         this.startClock(clock, quiz.endsAt);
         const reveal = CallDom.button(this.words.reveal, 'ocs__btn small accent fill', { icon: 'fa-eye', attrs: { 'data-quiz': 'reveal' } });
         this.on(reveal, 'click', () => this.step('reveal', reveal, this.words.working), this.bodyListeners);
         buttons.push(reveal, end());
       } else {
-        parts.push(CallDom.pill(this.words.revealed, 'good'));
+        const line = CallDom.el('p');
+        line.appendChild(CallDom.pill(this.words.revealed, 'good'));
+        parts.push(line);
         buttons.push(next(index + 1 >= count ? this.words.totals : this.words.next), end());
       }
       parts.push(CallDom.el('p', 'ocs__text', {

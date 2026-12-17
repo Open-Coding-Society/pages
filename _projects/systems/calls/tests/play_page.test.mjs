@@ -132,6 +132,7 @@ test('a question shows its words, its code and a pad of lettered, shaped keys wi
   assert.equal(all[1].getAttribute('aria-label'), 'Answer B: 5');
   assert.ok(all.every((button) => button.classList.contains('ocs__btn--press') && button.getAttribute('aria-pressed') === 'false'));
   assert.equal(hook(env.root, 'left').textContent, '0:20 left');
+  assert.equal(hook(env.root, 'left').parentNode.tagName, 'P', 'the time left keeps its own width in the card\'s stack');
 });
 
 test('the phone\'s keys sit one under another, so a word or a line of code fits on its key, and stay put from question to question', async () => {
@@ -225,6 +226,7 @@ test('after the reveal the right key is marked and the phone says how its answer
   assert.equal(marked[0].getAttribute('aria-label'), `Answer B: 5, ${P.right}`);
   assert.equal(marked[0].getAttribute('aria-pressed'), 'true');
   assert.ok(right.root.textContent.includes(P.you_right));
+  assert.equal(hook(right.root, 'left').parentNode.hidden, true, 'the time left goes, line and all');
   const wrong = await open({ routes: spring({ quiz: view({ state: 'revealed', open: false, mine: { choice: 0 }, reveal: { answer: 1, counts: [2, 9, 1, 0] } }) }) });
   assert.ok(wrong.root.textContent.includes('Not this time. The right answer is B.'));
   const missed = await open({ routes: spring({ quiz: view({ state: 'revealed', open: false, mine: {}, reveal: { answer: 1, counts: [2, 9, 1, 0] } }) }) });

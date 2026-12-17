@@ -169,6 +169,16 @@ test('after the reveal Next goes on; on the last question it shows team totals',
   assert.equal(hook(env.slot, 'next').textContent.trim(), WORDS.totals);
 });
 
+test('the time left and the "answer shown" pill sit in a line of their own, at their own width', async () => {
+  // Straight in the panel's stack, a flex column, they stretched into bars across the panel.
+  const env = await mount({ section: quiz() });
+  assert.equal(hook(env.slot, 'left').parentNode.tagName, 'P');
+  await env.setSection(quiz({ state: 'revealed', open: false, reveal: { answer: 1, counts: [1, 3, 0, 0] } }));
+  const pill = env.slot.querySelector('.ocs__status-pill');
+  assert.equal(pill.textContent, WORDS.revealed);
+  assert.equal(pill.parentNode.tagName, 'P');
+});
+
 test('once ended, the panel says the totals are on the TV, and then offers the sets again', async () => {
   const env = await mount({ section: quiz({ state: 'ended', question: undefined, teams: [{ name: 'Team 1', points: 3 }] }) });
   assert.ok(env.slot.textContent.includes(WORDS.ended));
