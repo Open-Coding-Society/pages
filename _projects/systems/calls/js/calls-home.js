@@ -184,7 +184,9 @@ export class CallsHome {
     if (this.destroyed) return;
     const ids = new Set(groups.map((group) => group.id));
     const courses = new Set(groups.map((group) => group.name.trim().toUpperCase()).filter((name) => CLASS_GROUPS.includes(name)));
-    const mine = (Array.isArray(events) ? events : []).filter((event) => CallsHome.roomOf(event, ids, courses));
+    // The site rebuilds only on a push, so an event can be past by the time someone looks.
+    const today = CallsHome.day(this.now());
+    const mine = (Array.isArray(events) ? events : []).filter((event) => String(event?.date ?? '') >= today && CallsHome.roomOf(event, ids, courses));
     if (!mine.length) {
       band.body.replaceChildren(CallDom.el('p', 'ocs__text', { text: this.t.no_upcoming }));
       return;
@@ -217,6 +219,12 @@ export class CallsHome {
       CallDom.link(this.t.open_room, link, 'ocs__btn small ocs__board-end', 'open-room'),
     );
     return row;
+  }
+
+  /** This browser's date as YYYY-MM-DD, the way events write theirs. */
+  static day(date) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   }
 
   // "Fri, Dec 18, 9:30 AM", or the date alone.

@@ -160,6 +160,13 @@ test('Upcoming rooms: your groups\' events with a time, a date-only one without,
   assert.ok(env.root.querySelectorAll('.ocs__board-row--now').length === 0, 'nothing upcoming is happening now');
 });
 
+test('an event that already happened leaves Upcoming, though the site was built before it', async () => {
+  const past = { slug: 'old', title: 'Last week’s review', url: '/events/old/', date: '2026-12-10', start_time: '09:00', room: { group_id: 12 }, teams: [] };
+  const env = await open({ routes: spring({ 'GET /events/upcoming.json': answer(200, [past, ...UPCOMING]) }) });
+  const titles = band(env.root, 'upcoming').querySelectorAll('.ocs__board-what').map((link) => link.textContent);
+  assert.deepEqual(titles, ['Demo day', 'Open house']);
+});
+
 test('without the events system the band is left out and nothing is fetched', async () => {
   const env = await open({ upcomingUrl: null });
   assert.equal(band(env.root, 'upcoming'), null);
