@@ -6,8 +6,15 @@ import { TeamMentorsPanel } from './team-mentors.js';
  * Messages' group chat (mountGroupChat) with a link to the group in Messages and the team's mentors
  * (TeamMentorsPanel), or a note saying why not.
  * Each view's words come from the page (texts). One per page; destroy() takes it down.
+ *
+ * The team room (team-room.js) is built on what the chat decided: CapstoneTeamChat.shown(root)
+ * answers the view, and for the chat the group, the viewer and the mentors' element, as soon as
+ * that is known, so the room never asks Spring the same questions again.
  */
 export class CapstoneTeamChat {
+  // Each root's answer for shown(), which the room may ask for before or after start() runs.
+  static #outcomes = new WeakMap();
+
   /**
    * @param {HTMLElement} root The element the chat fills; a plain wrapper, so hidden works on it.
    * @param {object} options
@@ -36,10 +43,48 @@ export class CapstoneTeamChat {
   }
 
   /**
+   * What start() decided for a root: { view } (the same words start() answers), plus { group,
+   * viewer, mentors } for 'chat', where mentors is the element the mentors panel fills.
+   */
+  static shown(root) {
+    return CapstoneTeamChat.#outcome(root).promise;
+  }
+
+  static #outcome(root) {
+    let outcome = CapstoneTeamChat.#outcomes.get(root);
+    if (!outcome) {
+      let resolve;
+      const promise = new Promise(done => { resolve = done; });
+      outcome = { promise, resolve };
+      CapstoneTeamChat.#outcomes.set(root, outcome);
+    }
+    return outcome;
+  }
+
+  /**
+   * Whether a call's start line may offer Join: only where the page's team room says calls are on
+   * (data-calls, set from site.calls.enabled), as there is no call page to join otherwise.
+   */
+  static callsOn() {
+    return Boolean(globalThis.document?.documentElement?.querySelector('[data-team-room][data-calls]'));
+  }
+
+  /**
    * Shows what the signed-in person may see and answers which view that was: 'chat', 'not-member',
    * 'mentor-waiting', 'not-found', 'signed-out' or 'unavailable'.
    */
   async start() {
+    const view = await this.decide();
+    this.announce({ view }); // the chat view announced itself already, with its group
+    return view;
+  }
+
+  /** Tells shown() what was decided; the first answer stays. */
+  announce(outcome) {
+    CapstoneTeamChat.#outcome(this.root).resolve(outcome);
+  }
+
+  async decide() {
     // A Flask-only site (spring: false) never calls Spring. The include isn't rendered there either.
     if (this.config.springEnabled === false) {
       this.root.hidden = true;
@@ -105,6 +150,7 @@ export class CapstoneTeamChat {
     this.root.replaceChildren(room, links, mentors);
     this.mentors = new TeamMentorsPanel(mentors, { api: this.api, group, viewer, texts: this.texts.mentors });
     this.mentors.render();
+    this.announce({ view: 'chat', group, viewer, mentors });
 
     const [embed, richText] = await Promise.all([this.load.embed(), this.load.richText()]);
     if (this.destroyed) return;
@@ -114,6 +160,8 @@ export class CapstoneTeamChat {
       richText,
       heading: '',
       texts: this.texts.embed ?? {},
+      commands: true,
+      joinCalls: CapstoneTeamChat.callsOn(),
     });
     // destroy() may have run while the chat was mounting.
     if (this.destroyed) chat.destroy();

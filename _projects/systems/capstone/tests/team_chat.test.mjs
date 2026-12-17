@@ -386,3 +386,62 @@ test('a note is plain text even when the group name looks like markup', async ()
 test('fill puts values into a text and leaves unknown names alone', () => {
   assert.equal(CapstoneTeamChat.fill('Hi {group}, {other}', { group: 'Team' }), 'Hi Team, {other}');
 });
+
+// --- What the team room reads from the chat ---
+
+test('shown() answers the chat view, with the group, the viewer and the mentors, before the chat finishes mounting', async () => {
+  const { document } = installFakeDom();
+  const root = document.createElement('div');
+  let release;
+  const chat = new CapstoneTeamChat(root, {
+    groupName: NAME, config: { springEnabled: true, baseurl: '' }, texts: TEXTS,
+    api: fakeApi({ me: student, myGroups: [team] }),
+    load: {
+      embed: async () => ({ mountGroupChat: () => new Promise(resolve => { release = () => resolve({ destroy() {} }); }) }),
+      richText: async () => ({}),
+    },
+  });
+  const shown = CapstoneTeamChat.shown(root); // asked before start(), as the room's script may be
+  const started = chat.start();
+  const outcome = await shown;
+  assert.equal(outcome.view, 'chat');
+  assert.equal(outcome.group, team);
+  assert.equal(outcome.viewer, student);
+  assert.match(outcome.mentors.textContent, /Pat Mentor/);
+  assert.equal(outcome.mentors.parentNode, root);
+  assert.equal(release, undefined, 'the chat is still mounting');
+  await settle();
+  release();
+  assert.equal(await started, 'chat');
+});
+
+test('shown() answers every other view with no group', async () => {
+  const views = [[fakeApi({ me: outsider }), 'not-member'], [fakeApi({ meStatus: 401 }), 'signed-out'], [fakeApi({ me: teacher }), 'not-found']];
+  for (const [api, view] of views) {
+    const { root, chat } = setUp({ api });
+    await chat.start();
+    assert.deepEqual(await CapstoneTeamChat.shown(root), { view });
+  }
+  const flaskOnly = setUp({ api: fakeApi({ me: student }), springEnabled: false });
+  await flaskOnly.chat.start();
+  assert.deepEqual(await CapstoneTeamChat.shown(flaskOnly.root), { view: 'unavailable' });
+});
+
+test('the team chat takes the /agenda and /ask commands', async () => {
+  const { embed, chat } = setUp({ api: fakeApi({ me: student, myGroups: [team] }) });
+  await chat.start();
+  assert.equal(embed.mounts[0].options.commands, true);
+});
+
+test("a call's start line offers Join only where the page's team room has calls on", async () => {
+  const off = setUp({ api: fakeApi({ me: student, myGroups: [team] }) });
+  await off.chat.start();
+  assert.equal(off.embed.mounts[0].options.joinCalls, false);
+  const on = setUp({ api: fakeApi({ me: student, myGroups: [team] }) });
+  const room = document.createElement('section');
+  room.setAttribute('data-team-room', '');
+  room.setAttribute('data-calls', '');
+  document.body.appendChild(room);
+  await on.chat.start();
+  assert.equal(on.embed.mounts[0].options.joinCalls, true);
+});
