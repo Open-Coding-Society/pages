@@ -41,12 +41,23 @@ test('a call with no minutes has no minutes link', () => {
   assert.equal(slot.querySelector('a'), null);
 });
 
-test('no call yet says so; loading shows a flat placeholder; a failed read says so', () => {
-  assert.equal(shown(mount({ records: recordsOf([]), phone: false }).slot), 'No calls yet.');
-  const loading = mount({ records: null, phone: false }).slot;
-  assert.ok(loading.querySelector('.ocs__skeleton'));
-  assert.equal(shown(loading), '');
-  assert.match(shown(mount({ records: false, phone: false }).slot), /Couldn't load/);
+// The timeline says the same thing once, with Try again, so this band doesn't repeat it.
+test("with no call to show the band steps aside; while the records load it waits as a placeholder", () => {
+  const none = mount({ records: recordsOf([]), phone: false });
+  assert.equal(none.context.hidden, true, 'no call yet');
+  assert.equal(shown(none.slot), '');
+  assert.equal(mount({ records: false, phone: false }).context.hidden, true, "the records couldn't be read");
+  const loading = mount({ records: null, phone: false });
+  assert.equal(loading.context.hidden, false);
+  assert.ok(loading.slot.querySelector('.ocs__skeleton'));
+  assert.equal(shown(loading.slot), '');
+});
+
+test('the first call to end brings the band back', () => {
+  const { section, context, slot } = mount({ records: recordsOf([]), phone: false });
+  section.update({ records: recordsOf(), phone: false });
+  assert.equal(context.hidden, false);
+  assert.deepEqual(values(slot), ['Monday', '42 min', '4']);
 });
 
 test('on a phone the section folds away (Now carries the readout)', () => {

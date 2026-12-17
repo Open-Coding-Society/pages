@@ -71,19 +71,19 @@ export class TeamLastCall {
   }
 
   update(state = {}) {
-    const context = this.#context;
-    context.hide(state.phone === true);
-    if (state.records === null || state.records === undefined) {
+    const loading = state.records === null || state.records === undefined;
+    const found = loading || state.records === false ? null : TeamLastCall.find(state.records);
+    // On a phone Now carries it. With no call to show (none yet, or the records couldn't be read) the
+    // band steps aside: the timeline says which, once, with Try again.
+    this.#context.hide(state.phone === true || (!loading && !found));
+    if (loading) {
       if (this.#shown === null && !this.#slot.firstChild) this.#slot.replaceChildren(make('div', 'ocs__skeleton'));
       return;
     }
-    if (state.records === false) {
-      this.#note(context.texts.failed);
-      return;
-    }
-    const found = TeamLastCall.find(state.records);
     if (!found) {
-      this.#note(context.texts.none);
+      this.#slot.replaceChildren();
+      this.#shown = null;
+      this.#key = null;
       return;
     }
     if (this.#shown !== null && this.#key !== found.entry.key) {
@@ -114,13 +114,5 @@ export class TeamLastCall {
       const key = dd.dataset.value;
       if (before[key] !== after[key]) Flap.set(dd, after[key]);
     });
-  }
-
-  #note(words) {
-    const note = make('p', 'ocs__callout', words ?? '');
-    note.setAttribute('role', 'status');
-    this.#slot.replaceChildren(note);
-    this.#shown = null;
-    this.#key = null;
   }
 }
