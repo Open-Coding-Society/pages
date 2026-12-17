@@ -1,0 +1,7 @@
+# A teacher removed this person. No automatic rejoin: the readout links back to the chat.
+code: REMOVED
+text: A teacher removed you from this call.
+action:
+  id: back-to-chat
+  label: Back to the chat
+tone: bad

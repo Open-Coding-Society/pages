@@ -1,0 +1,7 @@
+# The browser held the call's sound until a tap.
+code: AUTOPLAY_BLOCKED
+text: Tap to hear the call.
+action:
+  id: start-audio
+  label: Turn on sound
+tone: warn

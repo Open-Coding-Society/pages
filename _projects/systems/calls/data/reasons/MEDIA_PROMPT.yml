@@ -1,0 +1,4 @@
+# The browser is asking for the camera and microphone.
+code: MEDIA_PROMPT
+text: Allow your camera and microphone in the bar above.
+tone: warn

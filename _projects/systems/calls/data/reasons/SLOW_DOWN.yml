@@ -1,0 +1,4 @@
+# Too many relay messages; the page waits for Retry-After.
+code: SLOW_DOWN
+text: That was too fast. Wait a moment, then try again.
+tone: warn

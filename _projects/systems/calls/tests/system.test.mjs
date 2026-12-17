@@ -18,12 +18,15 @@ const sources = Object.fromEntries(modules.map((name) => [name, read(`js/${name}
 // The code without its comments, which name config.js and ServerConnection to explain them.
 const code = (name) => sources[name].replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
-test('the system publishes its page, data and scripts to the generic project roots', () => {
+test('the system publishes its page, data, scripts, include, layout and plugin to the generic project roots', () => {
   const { files } = JSON.parse(read('distribution.json'));
   assert.deepEqual(files, [
     { source: 'pages', destination: 'navigation/projects/calls' },
     { source: 'data', destination: '_data/projects/calls' },
     { source: 'js', destination: 'assets/js/projects/calls' },
+    { source: '_includes', destination: '_includes/projects/calls' },
+    { source: 'layouts', destination: '_layouts/projects/calls' },
+    { source: 'plugins', destination: '_plugins/projects/calls' },
   ]);
   files.forEach(({ source }) => assert.ok(existsSync(new URL(source, system)), `missing ${source}`));
 });
@@ -39,7 +42,10 @@ const inGitCheckout = (() => {
 })();
 
 test('every published copy is git-ignored, so copies are never committed', { skip: inGitCheckout ? false : 'not in a git checkout' }, () => {
-  const paths = ['navigation/projects/calls/calls.md', '_data/projects/calls/calls.yml', 'assets/js/projects/calls/call-page.js'];
+  const paths = [
+    'navigation/projects/calls/calls.md', '_data/projects/calls/calls.yml', 'assets/js/projects/calls/call-page.js',
+    '_includes/projects/calls/registry.html', '_layouts/projects/calls/screen.html', '_plugins/projects/calls/calls_sidebar.rb',
+  ];
   const ignored = execFileSync('git', ['-C', fileURLToPath(root), 'check-ignore', ...paths], { encoding: 'utf8' }).trim().split('\n');
   assert.deepEqual(ignored, paths);
 });

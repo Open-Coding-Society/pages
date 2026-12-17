@@ -1,0 +1,4 @@
+# The relay has no such channel: the tool's Spring side isn't deployed.
+code: UNKNOWN_CHANNEL
+text: This tool isn’t part of this call yet.
+tone: bad

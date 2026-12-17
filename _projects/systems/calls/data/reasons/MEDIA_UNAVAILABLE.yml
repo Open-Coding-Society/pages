@@ -1,0 +1,4 @@
+# Galène is down or not set up. Its words are the glossary's unavailable line (data/calls.yml).
+code: MEDIA_UNAVAILABLE
+tone: bad
+retry_in_lobby: true

@@ -1,0 +1,22 @@
+{%- comment -%}
+One calls registry as a JSON array of every system's entries:
+{% include projects/calls/registry.html kind="call_panels" %} (or person_actions, person_badges,
+display_modules, calls_home, reasons). A system keeps each entry in data/<kind>/<id>.yml, published to
+site.data.projects.<system>.<kind>.<id>; each item here is {"system", "id", "entry"}, which
+CallRegistry.from (js/call-registry.js) flattens and checks. "</" is written "<\/" so the array is
+safe inside a <script>.
+{%- endcomment -%}
+{%- assign registry_kind = include.kind -%}
+{%- assign registry_first = true -%}
+[
+{%- for registry_system in site.data.projects -%}
+{%- assign registry_entries = registry_system[1][registry_kind] -%}
+{%- if registry_entries -%}
+{%- for registry_entry in registry_entries -%}
+{%- unless registry_first %},{% endunless -%}
+{%- assign registry_first = false -%}
+{"system":{{ registry_system[0] | jsonify }},"id":{{ registry_entry[0] | jsonify }},"entry":{{ registry_entry[1] | jsonify | replace: '</', '<\/' }}}
+{%- endfor -%}
+{%- endif -%}
+{%- endfor -%}
+]

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="{{ page.lang | default: site.lang | default: 'en' }}" data-screen>
+{%- comment -%}
+Screens (a classroom TV, a claim, clicker, play or guest page): layout: projects/calls/screen. The
+grammar's stylesheet and the page's own module only: no navbar, footer, head-custom.html (the site's
+shortcuts, analytics tracker and scripts) or theme menu. data-screen on <html> turns on the grammar's
+screen rules and its scoped press.
+{%- endcomment -%}
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>{{ page.title | default: site.title }}</title>
+    <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+  </head>
+  <body>
+    {{ content }}
+  </body>
+</html>

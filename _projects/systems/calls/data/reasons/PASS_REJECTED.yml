@@ -1,0 +1,5 @@
+# The call server refused the page's one-use pass (it ran out or was used): the lobby asks for a new one.
+code: PASS_REJECTED
+text: Your way into the call ran out. Join again to get a new one.
+tone: warn
+retry_in_lobby: true

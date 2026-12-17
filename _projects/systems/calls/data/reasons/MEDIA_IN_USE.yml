@@ -1,0 +1,6 @@
+code: MEDIA_IN_USE
+text: Another app is using your camera. Close it, then try again.
+action:
+  id: try-devices
+  label: Try again
+tone: warn
