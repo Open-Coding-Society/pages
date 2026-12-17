@@ -1,0 +1,31 @@
+# Words for the phone clicker (/calls/clicker/: pages/clicker.md and js/call-clicker.js). The Lineup
+# panel, the presenter cue, the TV's band and the feedback QR keep theirs in their registry files
+# (data/call_panels/, data/display_modules/). Keys are plain words: YAML reads on, off, yes and no
+# as true and false.
+text:
+  page_title: Clicker
+  no_room: Open the clicker from the Lineup panel of a call.
+  to_calls: Go to Calls
+  back: Back to the call
+  not_moderator: Only a teacher can run the show from here.
+  empty: Nobody is in the lineup yet. Add people in the call’s Lineup panel.
+  now: Now
+  up_next: Up next
+  nobody: None
+  presenter: Presenter {n}
+  ring_left: left
+  ring_over: over
+  starts_in: Starts in {time}
+  waiting: Press Start when the room is ready.
+  finished: That’s the show
+  blanked: The TV is blank.
+  keys: Run the show
+  previous: Previous
+  next: Next
+  start: Start
+  blank: Blank the TV
+  previous_key: "←"
+  next_key: "→"
+  blank_key: B
+  hint: PageDown next · PageUp back · B blanks the TV
+  lost: Can’t reach the call. Trying again…
