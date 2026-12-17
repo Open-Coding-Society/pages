@@ -197,6 +197,7 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__captions` | the panel; `screen-type` |
 | `ocs__pad`, `ocs__pad-key` | `$status-tones`; the accent fill of `accent fill` buttons; `ocs__btn--press` |
 | `ocs__ink`, `ocs__ink-dot` | `$radius-pill` for the name; `screen-type` |
+| `ocs__listing`, `ocs__listing-more` | the panel, `$radius-md`, `$text-sm`; `screen-type` |
 | `ocs__print`, `ocs__print-card` | the theme variables, turned into paper and ink in print |
 | `ocs__flap`, `ocs__sweep`, `ocs__enter`, `ocs__skeleton` | `motion-flap-cell`, `motion-change` and `motion-enter`; the panel for a skeleton (see Motion) |
 | `ocs__rating`, `ocs__rating-step` | `surface` ringed in `--field-border` for each square; `accent-tint` when hovered; the steps mix the accent into the panel, and a step's count is a `$radius-pill` chip |
@@ -721,7 +722,8 @@ These shared classes are used by the RFID and Jarvis capstone documents:
 - `ocs__section-title`, `ocs__badge`, `ocs__description`
 - `ocs__callout`, `ocs__status`, `ocs__team`, `ocs__team-label`, `ocs__team-name`
 - `ocs__diagram`, `ocs__entity-list`
-- `ocs__hub-grid`, `ocs__hub-card`, `ocs__hub-card-title`
+- `ocs__hub-grid`, `ocs__hub-card`, `ocs__hub-card-title`; `ocs__hub-grid--three` puts three cards
+  across (one column on a phone)
 - `ocs__pager`, `ocs__pager-link`
 - `ocs__checklist`, `ocs__checklist-box`
 - `ocs__status-pill`, `ocs__status-pill--good`, `--warn`, `--bad`, `--neutral`
@@ -1210,11 +1212,14 @@ A room screen never shows toasts: what it has to say goes in an `ocs__banner`.
 
 - `ocs__panes`: one, two or four shared screens or cameras side by side, filling the height they
   are given. `ocs__panes--2`: two across. `ocs__panes--4`: two by two. A phone stacks them.
-- `ocs__pane`: one `<figure>` on the panel: the picture, then its label.
+- `ocs__pane`: one `<figure>` on the panel: the picture, then its label. A pane is positioned, so
+  what lies over its picture (`ocs__ink`) sits on it.
 - `ocs__pane-media`: the `<video>` or `<img>`, kept whole; it fades up (250ms) when its stream
   arrives.
 - `ocs__pane-label`: the `<figcaption>`: whose (`<b>`), then what, muted.
 - `ocs__pane--waiting`: a pane waiting for its picture, the person's `ocs__avatar` in its place.
+- `ocs__capture`: an element of a page shared by itself into a call (Element Capture's restriction
+  target) is its own stacking context while it is shared; nothing about it looks different.
 
 A pane that appears grows into its place (200ms) and joins the `ocs-pane` view transitions the kit
 starts, so the others move aside. When the presenter changes, the pane turns over like a
@@ -1270,6 +1275,32 @@ A new line replaces the oldest in place; nothing moves. It is not a live region:
 would read every half-finished line, so the call page offers the transcript instead. In a screen
 captions read at `caption` size. See [`elements/captions`](elements/captions).
 
+In a screen, the box sits along the foot of its layer. While a screen's overlay holds a caption box,
+every other layer keeps the band's room at its foot (two lines at caption size), so captions never
+cover the picture or the foot line; an empty box (its words cleared after a pause) keeps that room
+and shows nothing, so the board never jumps.
+
+### Listing
+
+```html
+<ol class="ocs__listing" start="12" aria-label="Loops.java">
+  <li><code>for (int i = 0; i &lt; n; i++) {</code></li>
+  <li class="ocs__listing-line--now" aria-current="true"><code>    total += scores[i];</code></li>
+  <li><code>}</code></li>
+</ol>
+<p class="ocs__listing-more">and 14 more lines</p>
+```
+
+- `ocs__listing`: source code shown as text, not pixels, one `<li>` a line, numbered from `start`
+  in the muted tone with no period; the code keeps its own spaces in the site's code face. A long
+  line wraps under its own code, never under its number: the page sets `--ocs-listing-indent`
+  (characters, at most twelve) on each line through `style.setProperty`. On a screen the lines read
+  at `row` size and the listing clips anything past its height.
+- `ocs__listing-line--now`: the line being talked about: the now edge and the accent tint.
+- `ocs__listing-more`: "and 14 more lines" under a listing that was cut, at meta size on a screen.
+
+See [`elements/listings`](elements/listings).
+
 ### Pad
 
 ```html
@@ -1282,15 +1313,17 @@ captions read at `caption` size. See [`elements/captions`](elements/captions).
 ```
 
 - `ocs__pad`: two to four big lettered keys a phone answers with, two across.
-  `ocs__pad--row`: the keys in one row.
+  `ocs__pad--row`: the keys in one row. `ocs__pad--column`: the keys one under another, so a
+  sentence or a line of code fits a phone's key (two across leave a few letters a line).
 - `ocs__pad-key`: one key, at least 4rem tall, its letter in a `<b>`. Write the answer as plain
   text in the button: a preset theme recolors `<span>`s, which would hide it on the accent fill.
-  Picked, it fills with the accent (`aria-pressed="true"`, 150ms). Keys press through
-  `ocs__btn--press`.
+  A long word or a line of code breaks inside the key. Picked, it fills with the accent
+  (`aria-pressed="true"`, 150ms). Keys press through `ocs__btn--press`.
 - `ocs__pad--locked`: answers are in; keys that weren't picked step back.
 - `aria-disabled="true"` on a key: it does nothing right now (it keeps focus and says why), so it
   steps back like a locked pad's other keys and never gives.
-- `ocs__pad-key--right`: the right answer, ringed and tinted in the go tone.
+- `ocs__pad-key--right`: the right answer, ringed and tinted in the go tone, over a pick, a locked
+  pad and `aria-disabled`; a picked right key keeps its letter's box, so it still reads as the pick.
 - `ocs__pad--show`: the room screen's pad, read-only, with keys at `lead` size.
 
 See [`elements/pads`](elements/pads).
@@ -1310,6 +1343,13 @@ See [`elements/pads`](elements/pads).
   `--ocs-ink-x` and `--ocs-ink-y` (0 to 1, a share of the picture) through
   `style.setProperty`; the dot jumps to each spot, with no tween and no trail, and fades out
   (300ms) when the kit sets `data-idle` after 1.5s without a move.
+- `ocs__ink--draw`: the layer of the person drawing takes the pen (clicks and touches draw instead
+  of scrolling); the kit adds it only while Draw is on. `ocs__ink > svg` holds the strokes in a 4095
+  grid of the picture itself, so a stroke lands on the same spot on every screen.
+- `ocs__ink-stroke`: one stroke, a `<polyline>` in its drawer's tone (`data-tone`: the accent, `go`,
+  `warn` or `text`), 4px (7px on a screen), the same width however far the picture is scaled; it
+  only fades when it leaves (`data-leaving`, 300ms). A dot (`ocs__ink-dot`) with a `data-tone` takes
+  the same tone, so a person's pointer, strokes and pen tip match.
 
 See [`elements/ink`](elements/ink).
 
@@ -1329,9 +1369,12 @@ See [`elements/ink`](elements/ink).
 
 - `ocs__print`: something a teacher prints, such as quiz answer cards, booth QR cards or a mentor
   log. On screen it previews in the theme; in print the theme becomes paper and ink (the system
-  colors `Canvas` and `CanvasText`), so a dark theme prints dark ink on white.
+  colors `Canvas` and `CanvasText`), so a dark theme prints dark ink on white. Inside a sheet the
+  ink also wins over a saved theme's text colour, which the theme engine sets on headings, `p`, `li`,
+  `span` and `div` with `!important`.
 - `ocs__print-sheet`: a grid of cards, two across on paper.
-- `ocs__print-card`: one card that stays whole on its page, cut along its dashed edge.
+- `ocs__print-card`: one card that stays whole on its page, cut along its dashed edge. A QR code
+  (`ocs__qr-code`) on a card shrinks to fit it, still square.
 - `ocs__print-card--answer`: an answer card: its number (`ocs__print-card-number`) in the middle
   and a letter on each edge (`ocs__print-edge`, with `ocs__print-edge--top`,
   `ocs__print-edge--right`, `ocs__print-edge--bottom` and `ocs__print-edge--left`), each upright

@@ -57,7 +57,7 @@ test('the READMEs say what each element reuses and document the mixins', () => {
 
 // The room and TV grammar and the motion grammar (UI-DIRECTION 4-5, MOTION-DIRECTION 3-4).
 const NEW_ELEMENTS = ['motion', 'screens', 'boards', 'readouts', 'timers', 'codes', 'banners', 'panes', 'signals',
-  'captions', 'pads', 'ink', 'print'];
+  'captions', 'pads', 'ink', 'print', 'listings'];
 
 test('the screen and motion mixins load right after panel, before anything uses them', () => {
   const lines = read('_sass/open-coding/_main.scss').split('\n');
@@ -95,7 +95,7 @@ test('the README lists what each new element reuses, and the mixins README docum
   const readme = read('_sass/open-coding/README.md');
   const shared = readme.slice(readme.indexOf('### Shared pieces'), readme.indexOf('### Buttons and links'));
   ['ocs__screen', 'ocs__takeover', 'ocs__board', 'ocs__readout', 'ocs__countdown', 'ocs__code', 'ocs__banner',
-    'ocs__toasts', 'ocs__panes', 'ocs__signal', 'ocs__captions', 'ocs__pad', 'ocs__ink', 'ocs__print', 'ocs__flap']
+    'ocs__toasts', 'ocs__panes', 'ocs__signal', 'ocs__captions', 'ocs__pad', 'ocs__ink', 'ocs__listing', 'ocs__print', 'ocs__flap']
     .forEach((name) => assert.ok(shared.includes(`\`${name}\``), `Shared pieces lists ${name}`));
   const mixins = read('_sass/open-coding/mixins/README.md');
   ['screen-type', 'screen-type-preview', 'screen-focus', 'motion-reduce', 'motion-hover', 'motion-full', 'motion-press', 'motion-enter',
@@ -123,4 +123,14 @@ test('a status pill that changes in place crosses only its tint and ring, and th
   const readme = read('_sass/open-coding/README.md');
   assert.match(readme, /- `ocs__screen-corner`: the bottom end of a screen/);
   assert.match(readme, /`ocs__screen-layer\[data-layer="overlay"\]`: the layer the call kit always shows/);
+});
+
+test('a hub grid can hold three cards across, and a phone still gets one column', () => {
+  const cards = read('_sass/open-coding/elements/capstone/_main.scss');
+  const three = cards.indexOf('.ocs__hub-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }');
+  assert.ok(three > cards.indexOf('@media (max-width: 900px)'), 'after the 900px rule, so it stays three across there');
+  const phone = cards.slice(cards.lastIndexOf('@media (max-width: 600px)'));
+  assert.match(phone, /\.ocs__hub-grid,\s*\.ocs__hub-grid--three,\s*\.ocs__pager \{ grid-template-columns: 1fr; \}/);
+  assert.ok(cards.lastIndexOf('@media (max-width: 600px)') > three, 'the phone rule comes after it');
+  assert.match(read('_sass/open-coding/README.md'), /`ocs__hub-grid--three` puts three cards/);
 });

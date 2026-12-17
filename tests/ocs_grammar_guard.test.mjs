@@ -21,7 +21,7 @@ const SYSTEMS = ['calls', 'capstone', 'events', 'calendar', 'help-desk'];
 const BASELINE = 'tests/fixtures/ocs_grammar_guard_baseline.json';
 const UPDATE = 'UPDATE_GUARD_BASELINE=1 node --test tests/ocs_grammar_guard.test.mjs';
 const NEW_FOLDERS = ['motion', 'screens', 'boards', 'readouts', 'timers', 'codes', 'banners', 'panes', 'signals',
-  'captions', 'pads', 'ink', 'print'];
+  'captions', 'pads', 'ink', 'print', 'listings'];
 const COLOUR = /#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(|['"`](white|black|red|green|blue|yellow|orange|purple|pink|gray|grey)['"`]/i;
 
 // Every file under a folder, skipping what never ships: docs, READMEs and tests.
