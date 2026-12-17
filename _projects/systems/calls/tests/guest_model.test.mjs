@@ -40,6 +40,12 @@ test('times read in the visitor\'s clock with a plain space before AM and PM', (
   assert.equal(GuestModel.when({ startsAt: null, endsAt: '2026-12-17T22:45:00Z' }, WORDS, PACIFIC), '');
 });
 
+test('a short day and time fit a row in the call\'s narrow tools column', () => {
+  const words = { when_short: '{day}, {start}–{end}' };
+  assert.equal(GuestModel.whenShort({ startsAt: '2026-12-17T22:00:00Z', endsAt: '2026-12-17T22:45:00Z' }, words, PACIFIC), 'Thu, Dec 17, 2:00 PM–2:45 PM');
+  assert.equal(GuestModel.whenShort({ startsAt: '2026-12-17T22:00:00Z', endsAt: 'later' }, words, PACIFIC), '');
+});
+
 test('a busy start waits what Spring asked for, and never less than the usual wait', () => {
   assert.equal(GuestModel.busyWaitMs(30, 10), 30_000);
   assert.equal(GuestModel.busyWaitMs(3, 10), 10_000);

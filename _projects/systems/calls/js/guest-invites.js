@@ -11,7 +11,6 @@ import { GuestModel } from './guest-model.js';
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 const DEFAULT_MINUTES = 45;
-const TONES = Object.freeze({ waiting: 'neutral', open: 'good', used: 'neutral' });
 
 export class GuestInvitesPanel {
   static #panels = 0;
@@ -126,16 +125,24 @@ export class GuestInvitesPanel {
     const text = CallDom.el('div', 'ocs__file-text');
     text.append(
       CallDom.el('b', 'ocs__file-name', { text: name, attrs: { title: name } }),
-      CallDom.el('em', 'ocs__file-meta', { text: GuestModel.when(invite, this.words, this.clock) }),
+      CallDom.el('em', 'ocs__file-meta', { text: this.standing(invite) }),
     );
     const revoke = CallDom.button(this.words.revoke, 'ocs__btn small', { hook: 'invite-revoke', attrs: { 'aria-label': CallModel.format(this.words.revoke_label, { name }) } });
     const handler = () => this.revoke(invite, revoke);
     revoke.addEventListener('click', handler);
     this.rowListeners.push([revoke, handler]);
     const actions = CallDom.el('div', 'ocs__file-actions');
-    actions.append(CallDom.pill(this.words[invite.state] ?? this.words.open, TONES[invite.state] ?? 'neutral'), revoke);
+    actions.append(revoke);
     item.append(CallDom.el('i', 'fas fa-user-tie ocs__file-icon', { attrs: { 'aria-hidden': 'true' } }), text, actions);
     return item;
+  }
+
+  // Where an invite stands, then when it is, in words: the tools column is about 250px wide, so a
+  // status pill beside Revoke left the guest's name a few letters.
+  standing(invite) {
+    const state = this.words[invite.state] ?? this.words.open;
+    const when = GuestModel.whenShort(invite, this.words, this.clock);
+    return when ? CallModel.format(this.words.row_meta, { state, when }) : state;
   }
 
   async submit() {

@@ -63,6 +63,16 @@ export class GuestModel {
     return CallModel.format(words.when, { day: GuestModel.day(startsAt, clock), start, end });
   }
 
+  /** "Thu, Dec 17, 2:00 PM–2:45 PM": the same, short enough for a row in the call's tools column. */
+  static whenShort({ startsAt, endsAt }, words, clock = {}) {
+    const start = GuestModel.time(startsAt, clock);
+    const end = GuestModel.time(endsAt, clock);
+    if (!start || !end) return '';
+    const { locale = 'en-US', timeZone = undefined } = clock;
+    const day = GuestModel.format(startsAt, { weekday: 'short', month: 'short', day: 'numeric' }, { locale, timeZone });
+    return CallModel.format(words.when_short, { day, start, end });
+  }
+
   static format(iso, options, { locale, timeZone }) {
     const instant = Date.parse(iso);
     if (Number.isNaN(instant)) return '';

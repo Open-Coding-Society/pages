@@ -94,10 +94,13 @@ test('the panel lists the call\'s invites with when each is and where it stands'
   assert.equal(env.calls[0].path, '/api/calls/7/invites');
   const [rao, lee] = rows(env.slot);
   assert.equal(rao.querySelector('.ocs__file-name').textContent, 'Dr. Priya Rao (UCSD)');
-  assert.equal(rao.querySelector('.ocs__file-meta').textContent, 'Thursday, December 17, 2:00 PM to 2:45 PM');
-  assert.equal(rao.querySelector('.ocs__status-pill').textContent, WORDS.waiting);
+  // Where it stands, then a short day and time: the tools column is about 250px wide, and a status
+  // pill beside Revoke left a name seven letters.
+  assert.equal(rao.querySelector('.ocs__file-meta').textContent, `${WORDS.waiting} · Thu, Dec 17, 2:00 PM–2:45 PM`);
+  assert.equal(rao.querySelector('.ocs__status-pill'), null);
+  assert.deepEqual([...rao.querySelector('.ocs__file-actions').children].map((child) => child.dataset.call), ['invite-revoke']);
   assert.equal(lee.querySelector('.ocs__file-name').textContent, 'Sam Lee');
-  assert.equal(lee.querySelector('.ocs__status-pill').textContent, WORDS.used);
+  assert.ok(lee.querySelector('.ocs__file-meta').textContent.startsWith(`${WORDS.used} · `));
   assert.equal(hook(env.slot, 'invites-none').hidden, true);
 });
 
