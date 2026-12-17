@@ -12,7 +12,7 @@ import { clockTimers, recordingMotion } from './room-tv-harness.mjs';
 
 const WORDS = {
   lap: {
-    connecting: 'Connecting…', no_room: 'Open the lap screen from your class’s call.', signed_out: 'Sign in to watch the room TV’s screens.', sign_in: 'Sign in',
+    title: 'Lap screen', connecting: 'Connecting…', no_room: 'Open the lap screen from your class’s call.', signed_out: 'Sign in to watch the room TV’s screens.', sign_in: 'Sign in',
     not_yours: 'Only the class can watch this screen.', mesh: 'The room TV is showing its board only. Watching screens on a laptop needs the school’s media server.',
     not_live: 'The call hasn’t started.', closed: 'The teacher hasn’t opened the screen yet.', nothing_shown: 'Nothing is on the room TV right now.',
   },
@@ -20,7 +20,7 @@ const WORDS = {
 };
 const ROOM = (changes = {}) => ({ id: 41, state: 'LIVE', title: 'CSA', contextType: 'COURSE', contextKey: 'CSA', media: 'galene', participantCount: 3, people: { ada: { name: 'Ada', onDisplay: true } }, serverTime: '2026-12-16T21:00:00Z', ...changes });
 
-async function openLap({ search = '?course=CSA', room = ROOM(), watch = () => answer(200, { url: 'wss://g/ws', group: 'ocs/room-41/screen', token: 'w' }) } = {}) {
+async function openLap({ search = '?course=CSA', room = ROOM(), watch = () => answer(200, { url: 'wss://g/ws', group: 'ocs/room-41/screen', token: 'w' }), open = () => answer(200, room) } = {}) {
   const { document } = installFakeDom();
   const kit = createFakeGalene({ identity: 'lap-1' });
   allowPlayback(document, kit.galene);
@@ -29,7 +29,7 @@ async function openLap({ search = '?course=CSA', room = ROOM(), watch = () => an
   const root = document.createElement('main');
   document.body.appendChild(root);
   const scripted = scriptedFetch(CONFIG.javaURI, (method, path) => {
-    if (method === 'POST' && path === '/api/calls') return answer(200, room);
+    if (method === 'POST' && path === '/api/calls') return open();
     if (method === 'GET' && path === '/api/calls/settings') return answer(200, { media: room.media, features: {} });
     if (method === 'GET' && path === '/api/calls/41') return answer(200, room);
     if (method === 'POST' && path === '/api/calls/41/watch') return watch();
@@ -43,6 +43,27 @@ async function openLap({ search = '?course=CSA', room = ROOM(), watch = () => an
 }
 
 const status = (lap) => lap.root.querySelector('[role="status"]').textContent;
+const childClasses = (root) => root.children.map((child) => child.className);
+
+// A laptop shows what the TV shows, as big as the window: the page is the room's screen itself, its
+// name at the top, the line under it, then the panes, never a screen inside a page column.
+test('the lap screen is the window: the room\'s name, the line under it, then the panes', async () => {
+  const lap = await openLap({ room: ROOM({ people: { ada: { name: 'Ada', onDisplay: false } } }) });
+  assert.ok(lap.root.classList.contains('ocs__screen'));
+  assert.deepEqual(childClasses(lap.root), ['ocs__card-header', 'ocs__text', 'ocs__panes ocs__screen-fill']);
+  assert.equal(lap.root.querySelector('h2').textContent, 'CSA');
+  assert.equal(lap.root.getAttribute('aria-labelledby'), lap.root.querySelector('h2').id);
+  assert.equal(status(lap), 'Nothing is on the room TV right now.');
+  assert.equal(lap.root.querySelectorAll('.ocs__screen').length, 0);
+});
+
+test('signed out keeps the page\'s title over the line and its Sign in link', async () => {
+  const lap = await openLap({ open: () => answer(401, null) });
+  assert.equal(lap.root.querySelector('h2').textContent, 'Lap screen');
+  assert.equal(status(lap), 'Sign in to watch the room TV’s screens.');
+  assert.deepEqual(childClasses(lap.root), ['ocs__card-header', 'ocs__text', 'ocs__links', 'ocs__panes ocs__screen-fill']);
+  assert.equal(lap.root.querySelector('a').getAttribute('href'), '/login');
+});
 
 test('a shown screen gets a watch pass and joins the screen group read only', async () => {
   const lap = await openLap();
@@ -79,6 +100,7 @@ test('nothing shown says so', async () => {
 test('no room in the address says where to open it', async () => {
   const lap = await openLap({ search: '' });
   assert.equal(status(lap), 'Open the lap screen from your class’s call.');
+  assert.equal(lap.root.querySelector('h2').textContent, 'Lap screen');
   assert.equal(lap.calls.length, 0);
 });
 

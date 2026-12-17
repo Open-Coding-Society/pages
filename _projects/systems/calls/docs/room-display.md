@@ -116,7 +116,10 @@ rows under it (each row is its own layer).
 laptop, with a watch pass from `POST /api/calls/{id}/watch`. Staff may always watch; students only when
 Spring's `calls.watch.students-allowed` is on and the teacher opened it from the call's Lap screen
 panel. It says plainly when the call hasn't started, the lap screen is closed, nothing is shown, the
-room isn't theirs, or the school has no media server (mesh).
+room isn't theirs, or the school has no media server (mesh). The page's `<main>` is the screen
+(`ocs__screen ocs__screen--compact`), so the panes are as big as the window: `DisplayShown` draws its
+header (the room's name, or "Lap screen" until the feed names it) and panes on it, and that line sits
+between them. A screen inside the page's 900px column would make each pane tall and narrow.
 
 ## Tests
 

@@ -11,14 +11,13 @@ on and the teacher opened it from the call; staff always. Words: data/display.ym
 or with calls off, the page says calls are off and loads nothing.
 {%- endcomment -%}
 {%- assign display_strings = site.data.projects.calls.display -%}
-<main class="ocs__container ocs__stack" aria-labelledby="lap-title">
+{%- if site.spring != false and site.calls.enabled == true %}
+{%- comment -%} The page is the room's screen, as big as the window; the module draws on it. {%- endcomment %}
+<main class="ocs__screen ocs__screen--compact" data-lap aria-labelledby="lap-title">
   <div class="ocs__card-header">
     <h2 class="ocs__section-title" id="lap-title">{{ display_strings.lap.title }}</h2>
   </div>
-{%- if site.spring != false and site.calls.enabled == true %}
-  <div class="ocs__stack" data-lap>
-    <p class="ocs__text" role="status">{{ display_strings.lap.connecting }}</p>
-  </div>
+  <p class="ocs__text" role="status">{{ display_strings.lap.connecting }}</p>
 </main>
 <script type="module">
   import { baseurl, javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
@@ -34,6 +33,10 @@ or with calls off, the page says calls are off and loads nothing.
   });
 </script>
 {%- else %}
+<main class="ocs__container ocs__stack" aria-labelledby="lap-title">
+  <div class="ocs__card-header">
+    <h2 class="ocs__section-title" id="lap-title">{{ display_strings.lap.title }}</h2>
+  </div>
   <p class="ocs__text">{{ display_strings.tv.calls_off }}</p>
 </main>
 {%- endif %}

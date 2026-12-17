@@ -3,7 +3,9 @@
 // (POST /api/calls/{id}/watch, scoped to <group>/screen), sends nothing and asks for no camera or
 // microphone. Students may watch when calls.watch.students-allowed is on and a teacher opened the lap
 // screen from the call (LapPanel); staff always. The panes are the room TV's own stage layer
-// (DisplayShown) fed by the call's room (SessionSource), so a laptop shows what the TV shows.
+// (DisplayShown) fed by the call's room (SessionSource), so a laptop shows what the TV shows. The page is
+// that screen itself, as big as the window: DisplayShown draws its header and panes on the page's own
+// element and the line goes between them, never a screen inside a page column.
 import { CallDom } from './call-dom.js';
 import { CallModel } from './call-model.js';
 import { CallsApi } from './calls-api.js';
@@ -25,7 +27,6 @@ export class LapScreen {
     this.api = new CallsApi({ javaURI, fetchOptions, fetch });
     this.context = CallModel.contextFromQuery(new URLSearchParams(location?.search ?? ''));
     this.status = CallDom.el('p', 'ocs__text', { attrs: { role: 'status' } });
-    this.stage = CallDom.el('section', 'ocs__stack');
     this.closed = false;
     this.feed = null;
     this.source = null;
@@ -39,8 +40,10 @@ export class LapScreen {
   }
 
   run() {
-    this.root.replaceChildren(this.status, this.stage);
     if (!this.context || this.context.contextType === 'DM') {
+      const header = CallDom.el('div', 'ocs__card-header');
+      header.appendChild(CallDom.el('h2', 'ocs__section-title', { text: this.words.title ?? '', attrs: { id: 'lap-title' } }));
+      this.root.replaceChildren(header, this.status);
       this.say(this.words.no_room);
       return;
     }
@@ -56,10 +59,13 @@ export class LapScreen {
         throw error;
       }
     };
-    this.shown = DisplayShown.mount(this.stage, {
+    this.shown = DisplayShown.mount(this.root, {
       text: this.shownWords, motion: this.motion, baseurl: this.baseurl, source: { watchPass }, loadGalene: this.loadGalene,
       refresh: () => this.source.replay(), reportStatus: () => this.drawStatus(),
     });
+    // The page's title until the room's feed names it (a signed-out laptop never gets one).
+    this.shown.title.textContent = this.words.title ?? '';
+    this.root.insertBefore(this.status, this.shown.grid);
     this.source.subscribe((feed) => this.onFeed(feed));
     this.source.start();
   }
@@ -86,7 +92,7 @@ export class LapScreen {
     this.status.textContent = words;
     this.link?.remove();
     this.link = link ? CallDom.links(link) : null;
-    if (this.link) this.root.insertBefore(this.link, this.stage);
+    if (this.link) this.root.insertBefore(this.link, this.shown?.grid ?? null);
   }
 
   say(text) {
