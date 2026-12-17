@@ -8,6 +8,7 @@ import { HelpDeskLive } from './help-desk-live.js';
 import { HelpDeskModel } from './help-desk-model.js';
 import { HelpDeskNotices } from './help-desk-notices.js';
 import { HelpDeskPanel } from './help-desk-panel.js';
+import { HelpLine } from './help-line.js';
 
 /** The two entry points. */
 export class HelpDeskStart {
@@ -28,7 +29,7 @@ export class HelpDeskStart {
    */
   static async lessonButton(button, {
     javaURI, fetchOptions, baseurl = '', createSocket = null, lessonRoot = null, courseSelect = null,
-    fetchImpl = globalThis.fetch, storage = globalThis.localStorage ?? null,
+    fetchImpl = globalThis.fetch, storage = globalThis.localStorage ?? null, teamsUrl = null,
   }) {
     const api = new HelpDeskApi({ javaURI, fetchOptions, fetchImpl });
     const signedIn = HelpDeskStart.#signedIn(api);
@@ -52,7 +53,8 @@ export class HelpDeskStart {
           return;
         }
         const lesson = HelpDeskStart.lessonFrom(button.dataset, { lessonRoot, courseSelect });
-        const panel = new HelpDeskPanel({ root: body, api, me, lesson, baseurl, notices, onUpdate: showCount });
+        const teams = await HelpDeskStart.teamsOf(api, me, teamsUrl, fetchImpl);
+        const panel = new HelpDeskPanel({ root: body, api, me, lesson, baseurl, notices, onUpdate: showCount, teams });
         panel.start();
         live = new HelpDeskLive({ socket: HelpDeskStart.#socket(createSocket), onChange: () => panel.refresh() });
         live.start();
@@ -163,10 +165,24 @@ export class HelpDeskStart {
   }
 
   // The signed-in account, or null for a visitor who isn't signed in or a Spring that is down.
+  /**
+   * A student's capstone teams ([{groupId, name}]), whose help line their request may go on: their groups
+   * that /capstone/teams.json names. Empty for anyone else, without teamsUrl (calls off) or on any failure.
+   */
+  static async teamsOf(api, me, teamsUrl, fetchImpl = globalThis.fetch) {
+    if (!teamsUrl || !HelpLine.isStudent(me) || me.id === undefined || me.id === null) return [];
+    try {
+      const [groups, response] = await Promise.all([api.groupsOf(me.id), fetchImpl(teamsUrl, { cache: 'no-cache' })]);
+      return response.ok ? HelpLine.teamsFor(groups, await response.json()) : [];
+    } catch {
+      return [];
+    }
+  }
+
   static async #signedIn(api) {
     try {
       const person = await api.me();
-      return person?.uid ? { uid: person.uid, name: person.name || person.uid } : null;
+      return person?.uid ? { uid: person.uid, name: person.name || person.uid, id: person.id ?? null, roles: person.roles ?? [] } : null;
     } catch {
       return null;
     }

@@ -26,6 +26,8 @@ export class HelpDeskPanel {
   #els = {};
   #onUpdate;
   #busy = false;
+  #teams = [];
+  #retry = null; // { requestId, groupId } while a team link can be tried again
 
   /**
    * @param {object} options
@@ -38,8 +40,10 @@ export class HelpDeskPanel {
    * @param {import('./help-desk-notices.js').HelpDeskNotices|null} [options.notices]
    * @param {Function} [options.onUpdate] (count) after "My requests" loads: how many changes are new
    * @param {Function} [options.now] Date.now, or a stand-in for tests
+   * @param {{groupId: number, name: string}[]} [options.teams] the student's capstone teams, whose help
+   *   line a request may go on (HelpLine.teamsFor); empty for anyone who isn't a student on a team
    */
-  constructor({ root, api, me, lesson = null, baseurl = '', notices = null, onUpdate = () => {}, now = () => Date.now() }) {
+  constructor({ root, api, me, lesson = null, baseurl = '', notices = null, onUpdate = () => {}, now = () => Date.now(), teams = [] }) {
     this.#root = root;
     this.#api = api;
     this.#me = me;
@@ -48,6 +52,7 @@ export class HelpDeskPanel {
     this.#notices = notices;
     this.#onUpdate = onUpdate;
     this.#now = now;
+    this.#teams = Array.isArray(teams) ? teams : [];
     this.#build();
     this.#root.addEventListener('click', this.#onClick);
   }
@@ -147,13 +152,20 @@ export class HelpDeskPanel {
     submit.append(this.#icon('fa-paper-plane'), ' Ask for help');
     const row = this.#make('div', 'ocs__links');
     row.append(submit);
-    Object.assign(this.#els, { part, description, urgency, askButton: submit });
+    // A student on a capstone team may also put the request on the team's help line, where the team's
+    // mentor sees a number and the team's name only. It stays the student's own unless they choose.
+    const team = this.#teams.length
+      ? this.#select('help-desk-team', [['', 'No, just me'], ...this.#teams.map(item => [String(item.groupId), `${item.name}’s help line`])])
+      : null;
+    Object.assign(this.#els, { part, description, urgency, team, askButton: submit });
     panel.append(
       lesson,
       this.#field('Which part of the lesson or assignment?', part),
       this.#field('Describe the problem', description,
         'Classmates see this on the Help Desk. Don’t paste passwords or keys.'),
       this.#field('How urgent is it?', urgency),
+      ...(team ? [this.#field('Put it on your team’s help line too?', team,
+        'Your team’s mentor sees a number and your team’s name, never your name or what you wrote.')] : []),
       row,
       this.#make('small', 'help-desk__hint', 'When someone volunteers, you’ll both get a private chat in Messages.'),
     );
@@ -340,9 +352,47 @@ export class HelpDeskPanel {
       this.show(tab.dataset.tab);
       return;
     }
+    if (event.target.closest?.('[data-action="retry-team"]') && this.#retry) {
+      this.#linkTeam(this.#retry.requestId, this.#retry.groupId);
+      return;
+    }
     const button = event.target.closest?.('[data-request-id][data-action]');
     if (button) this.#act(button.dataset.action, button.dataset.requestId, button);
   };
+
+  // Puts a request already on the Help Desk on the team's help line. When that fails the request stays
+  // the student's own, and Retry tries the link again (never a second request).
+  async #linkTeam(requestId, groupId) {
+    const team = this.#teams.find(item => item.groupId === groupId);
+    const name = team?.name ?? 'your team';
+    this.#retry = null;
+    this.#els.retryRow?.remove();
+    this.#els.retryRow = null;
+    try {
+      const link = await this.#api.linkTeam(requestId, groupId);
+      this.#say(`Your request is on the Help Desk and on ${name}’s help line as #${link?.ticket ?? ''}.`);
+    } catch (error) {
+      this.#retry = { requestId, groupId };
+      this.#say(`Your request is on the Help Desk, but it couldn’t go on ${name}’s help line. ${HelpDeskPanel.#teamRefusal(error)}`.trim());
+      const retry = this.#make('button', 'ocs__btn small');
+      retry.type = 'button';
+      retry.dataset.action = 'retry-team';
+      retry.append(this.#icon('fa-rotate-right'), ' Try the help line again');
+      const row = this.#make('div', 'ocs__links');
+      row.append(retry);
+      this.#els.status.parentNode?.insertBefore(row, this.#els.status.nextSibling);
+      this.#els.retryRow = row;
+    }
+  }
+
+  static #teamRefusal(error) {
+    return {
+      NOT_WAITING: 'It isn’t waiting any more.',
+      NOT_ON_THE_TEAM: 'You’re not on that team.',
+      ALREADY_LINKED: 'It’s already on a team’s help line.',
+      HELP_DESK_UNAVAILABLE: 'The help line isn’t running right now.',
+    }[error?.reason] ?? '';
+  }
 
   async #ask() {
     const draft = {
@@ -363,7 +413,9 @@ export class HelpDeskPanel {
       });
       this.#notices?.noteOwn(saved);
       this.#els.description.value = '';
-      this.#say('Your request is on the Help Desk. You’ll get a chat in Messages when someone volunteers.');
+      const groupId = this.#els.team?.value ? Number(this.#els.team.value) : null;
+      if (groupId && saved?.id) await this.#linkTeam(saved.id, groupId);
+      else this.#say('Your request is on the Help Desk. You’ll get a chat in Messages when someone volunteers.');
       await this.#loadMine();
       this.show('mine');
     });

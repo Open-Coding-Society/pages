@@ -1,0 +1,23 @@
+# The help line on a course room's TV (js/help-line-wall.js; UI-DIRECTION 6.9): while a capstone team
+# waits on the course's help line, the TV shows the line's count, the team up next and each ticket's
+# team and wait, from Spring's helpLine feed section. Team names and numbers only, never a student's.
+# When the last team is helped it says so for a minute, then the room's board comes back.
+id: help-line
+layer: scheduled
+order: 30
+module: assets/js/projects/help-desk/help-line-wall.js
+class: HelpLineWall
+media: any
+text:
+  title: '{course} help line'
+  in_line: In line
+  next: Next
+  wait: Longest wait
+  minutes: '{minutes} min'
+  count_label: '{count} teams in line'
+  board: Teams waiting for a mentor
+  ticket: '#{ticket}'
+  waited: waited {minutes} min
+  more: and {count} more
+  empty: No one’s waiting.
+  footer: Join the line from the Help Desk on your laptop.

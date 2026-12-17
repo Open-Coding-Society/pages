@@ -100,6 +100,39 @@ export class HelpDeskApi {
     return this.#request('GET', `/helpers${course ? `?course=${encodeURIComponent(course)}` : ''}`);
   }
 
+  /** The help line of a course ('' for every course): GET /api/calls/help-line/queue. */
+  helpLine(course = '') {
+    const query = course ? `?course=${encodeURIComponent(course)}` : '';
+    return this.#request('GET', `/api/calls/help-line/queue${query}`, undefined, { absolute: true });
+  }
+
+  /** Puts the student's own request on their team's help line: POST .../requests/{id}/team. */
+  linkTeam(requestId, groupId) {
+    return this.#request('POST', `/api/calls/help-line/requests/${encodeURIComponent(requestId)}/team`, { groupId },
+      { absolute: true });
+  }
+
+  /** The team's mentor answers a ticket: POST .../requests/{id}/visit. */
+  visit(requestId) {
+    return this.#request('POST', `/api/calls/help-line/requests/${encodeURIComponent(requestId)}/visit`, {},
+      { absolute: true });
+  }
+
+  /** The groups a person is in, with their members: GET /api/groups/person/{id}. */
+  groupsOf(personId) {
+    return this.#request('GET', `/api/groups/person/${encodeURIComponent(personId)}`, undefined, { absolute: true });
+  }
+
+  /** A mentor's own hours: GET /api/mentor-hours/mine. */
+  mentorHours() {
+    return this.#request('GET', '/api/mentor-hours/mine', undefined, { absolute: true });
+  }
+
+  /** The live calls this person may join: GET /api/calls/live. */
+  liveCalls() {
+    return this.#request('GET', '/api/calls/live', undefined, { absolute: true });
+  }
+
   async #request(method, path, body, { absolute = false } = {}) {
     const url = `${this.#javaURI}${absolute ? '' : HelpDeskApi.PATH}${path}`;
     let response;

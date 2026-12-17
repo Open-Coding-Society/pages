@@ -36,6 +36,8 @@
         .then(module => module.createChatSocket(javaWebSocketURI, { onClose: () => {} })),
       lessonRoot: document.querySelector('[data-reader-main]') || document.querySelector('main .opencs_root') || document.querySelector('main'),
       courseSelect: document.querySelector('[data-reader-context]'),
+      // A student on a capstone team may put a request on the team's help line, which runs with calls on.
+      teamsUrl: {% if site.calls.enabled == true %}{{ '/capstone/teams.json' | relative_url | jsonify }}{% else %}null{% endif %},
     });
   }
 </script>

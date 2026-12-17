@@ -187,6 +187,7 @@ async function mountPanel(options = {}) {
   const panel = new HelpDeskPanel({
     root, api, me: { uid: 'ben', name: 'Ben' }, lesson: 'lesson' in options ? options.lesson : lesson,
     baseurl: '', notices: new HelpDeskNotices({ uid: 'ben', storage: memoryStorage() }), now: () => 0,
+    teams: options.teams ?? [],
   });
   await panel.start();
   await settle();
@@ -447,3 +448,51 @@ test('the client calls fetch the way the browser requires, not as its own method
   const api = new HelpDeskApi({ javaURI: 'https://spring.example', fetchImpl: strictFetch });
   assert.equal((await api.me()).uid, 'alan');
 });
+
+test('a student on a capstone team may put the request on the team’s help line, and nobody else sees the choice', async () => {
+  const plain = await mountPanel();
+  assert.equal(plain.root.querySelector('[id="help-desk-team"]'), null);
+
+  const { root, calls } = await mountPanel({
+    teams: [{ groupId: 12, name: 'OCS Comm and Cap' }],
+    api: { linkTeam: async (id, groupId) => { calls.push(['linkTeam', id, groupId]); return { ticket: 7, team: 'OCS Comm and Cap' }; } },
+  });
+  const team = root.querySelector('[id="help-desk-team"]');
+  assert.deepEqual(team.querySelectorAll('option').map(option => option.value), ['', '12']);
+  assert.equal(team.value, '', 'the request is the student’s own unless they choose the team');
+  root.querySelector('[id="help-desk-description"]').value = 'Our login form loses the session.';
+  team.value = '12';
+  root.querySelector('[data-form]').dispatchEvent(fakeEvent('submit'));
+  await settle();
+  assert.deepEqual(calls.find(call => call[0] === 'linkTeam'), ['linkTeam', 'new', 12]);
+  assert.match(root.querySelector('.help-desk__status').textContent, /help line as #7/);
+});
+
+test('when the team link fails the request stays the student’s own, and Retry tries the link again', async () => {
+  let tries = 0;
+  const { root, calls } = await mountPanel({
+    teams: [{ groupId: 12, name: 'OCS Comm and Cap' }],
+    api: {
+      linkTeam: async () => {
+        tries += 1;
+        if (tries === 1) throw new HelpDeskApiError('The Help Desk answered HTTP 409.', 409, 'NOT_WAITING');
+        return { ticket: 8, team: 'OCS Comm and Cap' };
+      },
+    },
+  });
+  root.querySelector('[id="help-desk-description"]').value = 'Our login form loses the session.';
+  root.querySelector('[id="help-desk-team"]').value = '12';
+  root.querySelector('[data-form]').dispatchEvent(fakeEvent('submit'));
+  await settle();
+  assert.equal(calls.filter(call => call[0] === 'ask').length, 1, 'asked once');
+  assert.match(root.querySelector('.help-desk__status').textContent, /on the Help Desk, but it couldn’t go on OCS Comm and Cap’s help line/);
+  const retry = root.querySelector('[data-action="retry-team"]');
+  assert.ok(retry, 'a Retry button');
+  click(root, retry);
+  await settle();
+  assert.equal(tries, 2);
+  assert.equal(calls.filter(call => call[0] === 'ask').length, 1, 'Retry never files a second request');
+  assert.match(root.querySelector('.help-desk__status').textContent, /help line as #8/);
+  assert.equal(root.querySelector('[data-action="retry-team"]'), null);
+});
+
