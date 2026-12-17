@@ -1,0 +1,19 @@
+# Last call: when the team's newest call ended, how long it ran and who was in it, with its minutes
+# when a mentor hour posted them. On a phone it folds into Now while no call is live.
+id: last-call
+order: 30
+placement: band
+look: card
+module: assets/js/projects/capstone/team-last-call.js
+class: TeamLastCall
+audience: everyone
+text:
+  title: "Last call"
+  when: "When"
+  length: "How long"
+  people: "People"
+  none: "No calls yet."
+  minutes: "Read the minutes"
+  failed: "Couldn't load the last call."
+  today: "Today"
+  yesterday: "Yesterday"
