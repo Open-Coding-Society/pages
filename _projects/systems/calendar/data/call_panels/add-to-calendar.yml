@@ -1,0 +1,18 @@
+# Add to calendar in a group's or a course's call (js/panel-add-to-calendar.js, the Tools tab): opens
+# this system's page with the Add New Event window filled in from the call (the call's link as the
+# event's Linked doc, "<room> call" as its title, and the call's group by id or its class group by
+# name). page is the calendar's own address (index.md's permalink); the calls kit's CallLink builds it.
+id: add-to-calendar
+slot: aside
+order: 55
+module: assets/js/projects/calendar/panel-add-to-calendar.js
+class: AddToCalendarPanel
+audience: moderators
+media: any
+contexts: [GROUP, COURSE]
+page: /calendar
+text:
+  title: Calendar
+  body: Put this call on the calendar. The event keeps the call's link, so everyone can come back to it.
+  add: Add to calendar
+  call_title: '{room} call'

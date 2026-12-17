@@ -96,6 +96,10 @@ For detailed module documentation, see [ARCHITECTURE.md](docs/ARCHITECTURE.md).
   - Every doc page (Blogs `post.html`) has an **Add to Calendar** button that opens `/calendar?doc=<url>&title=<title>` with the Add New Event modal filled in
   - A teacher's **Add to calendar** in a group's or a course's call (this system's call panel, below) sends the call's link the same way, such as `/calls/?course=CSA`, so a doc's query string is part of its address
   - A link can also send the event's group, as a call does with its class: `&groupId=<group id>` for a group's call, or `&group=<exact group name>` for a course's call, its class group. The Group box picks that group by id or exact name when it lists it (the box lists the user's own groups, then the other groups `GET /api/groups` returns) and otherwise stays on -- Select Group -- (`pickLaunchGroup`). A doc page sends no group
+  - The call panel is this system's own: `data/call_panels/add-to-calendar.yml` puts **Add to calendar** in the Tools tab of a
+    group's or a course's call for its moderators, and `js/panel-add-to-calendar.js` (`AddToCalendarPanel`) opens this page
+    in a new tab, with the address the calls kit's `CallLink.forCalendar` makes (loaded by the site's address, never with
+    `../`). A DM's call has no calendar event, so it has no panel. Test: `node --test _projects/systems/calendar/tests/panel_add_to_calendar.test.mjs`
   - Edits always send a `period` (the backend requires one); events with no course are saved as `Personal`, which the calendar treats as no course
   - Test: `node --test tests/calendar_doc_links.test.mjs`
 - Ticker alerts: an event's **Ticker alert** field sets how many days before its date the course home's calendar ticker starts showing it (0 means only on the day; blank means the ticker's default, `calendar_ticker` in `_config.yml`)
