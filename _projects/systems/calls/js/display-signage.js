@@ -1,0 +1,327 @@
+// The room TV's idle signage (data/display_modules/signage.yml, the signage layer; UI-DIRECTION
+// 6.1): the room's name and the clock, whether a call is on (a count, never names), and a departure
+// board (ocs__board, six rows at most) of what is coming up from /events/upcoming.json: this room's
+// events first (matched by its group id, or its course), then other public events. A TV on a
+// classroom wall is read by anyone, so the board holds event titles and team names only. The now
+// edge marks a live call or an event whose window holds now; a day-long event sits under Today with
+// none. Rows that change flap in one after another; an idle board changes nothing. Without the
+// events file the board is the clock and "Nothing scheduled".
+const MAX_ROWS = 6;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const ENDED_MS = 60000;
+const EVENTS_MS = 10 * 60 * 1000;
+const ROW_STAGGER_MS = 40;
+
+/** The board's rows from a feed and the events file. */
+export class SignageBoard {
+  /** Whether an event belongs to this room: its group id for a team room, its course for a class. */
+  static ours(event, tv) {
+    const room = event?.room;
+    if (!room || !tv) return false;
+    if (Number.isFinite(tv.groupId) && tv.groupId !== null) return Number(room.group_id) === tv.groupId;
+    return typeof tv.course === 'string' && typeof room.course === 'string' && room.course.toUpperCase() === tv.course.toUpperCase();
+  }
+
+  /** [{key, time, what, where, now, edge}] at most six, and how many more there were. */
+  static rows({ feed, events, clock, now, words }) {
+    const tv = feed.sections?.tv ?? {};
+    const live = feed.room?.live === true;
+    const out = [];
+    if (live) {
+      out.push({ key: 'call', time: words.now, what: SignageBoard.fill(words.room_call, { room: feed.room?.name ?? '' }), where: words.call_where, now: true, edge: true, end: words.on_now });
+    }
+    const upcoming = (Array.isArray(events) ? events : [])
+      .map((event) => SignageBoard.timed(event, clock))
+      .filter((item) => item && item.end > now && item.start < now + WEEK_MS)
+      .sort((a, b) => a.start - b.start);
+    const mine = upcoming.filter((item) => SignageBoard.ours(item.event, tv));
+    const others = upcoming.filter((item) => !SignageBoard.ours(item.event, tv));
+    const first = mine.slice(0, MAX_ROWS - out.length);
+    // What is on now leads; the rest in time order (a day-long event starts at midnight, after it).
+    const happening = (item) => (!item.allDay && item.start <= now && now < item.end ? 0 : 1);
+    const chosen = [...first, ...others.slice(0, MAX_ROWS - out.length - first.length)]
+      .sort((a, b) => happening(a) - happening(b) || a.start - b.start);
+    chosen.forEach((item) => out.push(SignageBoard.row(item, { clock, now, words })));
+    return { rows: out, more: Math.max(0, mine.length + others.length - chosen.length) };
+  }
+
+  // An event with its instants: a timed one from its wall times, a day-long one as its whole day.
+  static timed(event, clock) {
+    if (!event || typeof event.date !== 'string' || typeof event.title !== 'string') return null;
+    const zone = event.timezone || clock.timeZone;
+    if (event.start_time) {
+      const start = clock.wall(event.date, event.start_time, zone);
+      const end = event.end_time ? clock.wall(event.date, event.end_time, zone) : start + HOUR_MS;
+      return Number.isFinite(start) ? { event, start, end: Math.max(end, start), allDay: false } : null;
+    }
+    const start = clock.wall(event.date, '00:00', zone);
+    const [year, month, day] = event.date.split('-').map(Number);
+    const next = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+    return Number.isFinite(start) ? { event, start, end: clock.wall(next, '00:00', zone), allDay: true } : null;
+  }
+
+  static row({ event, start, end, allDay }, { clock, now, words }) {
+    const today = clock.dayKey(now);
+    const day = clock.dayKey(start);
+    const happening = !allDay && start <= now && now < end;
+    let time;
+    if (happening) time = words.now;
+    else if (day === today) time = allDay ? words.today : clock.time(start);
+    else if (day === clock.dayKey(now + 24 * HOUR_MS)) time = words.tomorrow;
+    else if (start - now < 6 * 24 * HOUR_MS) time = clock.weekday(start);
+    else time = clock.monthDay(start);
+    const teams = Array.isArray(event.teams) ? event.teams.filter((name) => typeof name === 'string' && name) : [];
+    const where = teams.length ? teams.join(', ') : (event.room?.course ?? '');
+    return { key: `event:${event.slug ?? event.title}`, time, what: event.title, where, now: happening, edge: happening, end: happening ? words.on_now : null };
+  }
+
+  static fill(template, values) {
+    return String(template ?? '').replace(/\{(\w+)\}/g, (match, key) => (Object.hasOwn(values, key) ? String(values[key]) : match));
+  }
+}
+
+/** DisplaySignage.mount(layer, context) -> {wants(feed), update(feed), destroy()}. */
+export class DisplaySignage {
+  constructor(layer, context) {
+    this.layer = layer;
+    this.context = context;
+    this.words = context.text ?? {};
+    this.clock = context.clock;
+    this.timers = context.timers ?? globalThis;
+    this.events = null; // null until the file answers, or when there is none
+    this.feed = null;
+    this.ended = null; // {length, people, until} for a minute after a call ends
+    this.wasLive = false;
+    this.peak = 0;
+    this.startedAt = null;
+    this.visible = false;
+    this.parts = {};
+    layer.classList.add('ocs__screen');
+    layer.setAttribute('aria-labelledby', 'display-room-title');
+    this.build();
+    this.stopClock = this.clock.onMinute(() => this.draw());
+    this.poller = null;
+    if (context.upcomingUrl) {
+      this.poller = new context.motion.Poller(() => this.loadEvents(), { intervalMs: EVENTS_MS, timers: this.timers, document: context.document ?? globalThis.document });
+      this.poller.start();
+    }
+  }
+
+  static mount(layer, context) {
+    return new DisplaySignage(layer, context);
+  }
+
+  wants(feed) {
+    return feed?.kind === 'paired';
+  }
+
+  update(feed) {
+    if (feed?.kind !== 'paired') return;
+    const tv = feed.sections?.tv ?? {};
+    if (tv.schoolTimezone) this.clock.setZone(tv.schoolTimezone);
+    this.track(feed);
+    this.feed = feed;
+    const showing = !this.layer.hidden;
+    const entering = showing && !this.visible;
+    this.visible = showing;
+    this.draw({ entering });
+  }
+
+  destroy() {
+    this.stopClock?.();
+    this.poller?.stop();
+    if (this.endedTimer) this.timers.clearTimeout(this.endedTimer);
+    this.layer.replaceChildren();
+  }
+
+  async loadEvents() {
+    const fetch = this.context.fetch ?? ((url, init) => globalThis.fetch(url, init));
+    const response = await fetch(this.context.upcomingUrl, { cache: 'no-cache' });
+    if (!response.ok) {
+      this.events = [];
+      return { status: response.status ?? 404 };
+    }
+    const events = await response.json();
+    this.events = Array.isArray(events) ? events : [];
+    if (this.feed) this.draw();
+    return { status: 200 };
+  }
+
+  // A call's length and the most people seen in it, kept for the minute after it ends.
+  track(feed) {
+    const tv = feed.sections?.tv ?? {};
+    const live = feed.room?.live === true;
+    if (live) {
+      this.peak = Math.max(this.peak, Number(tv.peopleCount) || 0);
+      this.startedAt = tv.startedAt ?? this.startedAt;
+      this.ended = null;
+    } else if (this.wasLive) {
+      const start = Date.parse(tv.startedAt ?? this.startedAt);
+      const end = Date.parse(tv.endedAt) || this.clock.now();
+      this.ended = { length: Number.isFinite(start) ? Math.max(1, Math.round((end - start) / 60000)) : null, people: this.peak, until: this.clock.now() + ENDED_MS };
+      this.peak = 0;
+      this.startedAt = null;
+      if (this.endedTimer) this.timers.clearTimeout(this.endedTimer);
+      this.endedTimer = this.timers.setTimeout(() => { this.endedTimer = null; this.draw(); }, ENDED_MS);
+    }
+    if (this.ended && this.ended.until <= this.clock.now()) this.ended = null;
+    this.wasLive = live;
+  }
+
+  build() {
+    const header = this.el('div', 'ocs__card-header');
+    this.parts.title = this.el('h2', 'ocs__section-title');
+    this.parts.title.id = 'display-room-title';
+    this.parts.clock = this.el('time', 'ocs__clock');
+    header.append(this.parts.title, this.parts.clock);
+    this.parts.header = header;
+    this.parts.status = this.el('div', 'ocs__card-header');
+    this.parts.readout = null;
+    this.parts.board = this.el('ol', 'ocs__board ocs__screen-fill');
+    this.parts.board.setAttribute('aria-label', this.words.coming_up ?? '');
+    this.parts.empty = this.el('p', 'ocs__screen-fill');
+    this.parts.foot = this.el('div', 'ocs__card-header');
+    this.layer.replaceChildren(header);
+  }
+
+  // Puts the layer's parts in order, taking out what goes and putting in what comes, so a part that
+  // stays is never moved (a move would restart its rows' flaps).
+  place(parts) {
+    this.layer.children.filter((child) => !parts.includes(child)).forEach((child) => child.remove());
+    parts.forEach((part, index) => {
+      const there = this.layer.children[index] ?? null;
+      if (there !== part) this.layer.insertBefore(part, there);
+    });
+  }
+
+  draw({ entering = false } = {}) {
+    const now = this.clock.now();
+    this.parts.clock.textContent = this.clock.time(now);
+    this.parts.clock.setAttribute('datetime', new Date(now).toISOString());
+    if (!this.feed) return;
+    const words = this.words;
+    const feed = this.feed;
+    if (this.parts.title.textContent !== (feed.room?.name ?? '')) this.parts.title.textContent = feed.room?.name ?? '';
+    if (entering) [this.parts.header, this.parts.status].forEach((part) => part.classList.add('ocs__enter'));
+    if (this.ended && this.ended.until <= now) this.ended = null;
+    this.drawStatus(now);
+    this.drawReadout();
+    const { rows, more } = SignageBoard.rows({ feed, events: this.events, clock: this.clock, now, words });
+    this.drawRows(rows, entering);
+    this.drawEmpty();
+    this.drawFoot(more);
+    this.place([this.parts.header, this.parts.status, this.parts.readout, rows.length ? this.parts.board : this.parts.empty, this.parts.foot].filter(Boolean));
+  }
+
+  drawStatus(now) {
+    const feed = this.feed;
+    const live = feed.room?.live === true;
+    let pill;
+    if (live) {
+      pill = this.pill(SignageBoard.fill(this.words.call_on, { count: Number(feed.sections?.tv?.peopleCount) || 0 }), 'good');
+      pill.classList.add('ocs__status-pill--live');
+    } else if (this.ended) {
+      pill = this.pill(this.words.call_ended, 'neutral');
+    } else {
+      pill = this.pill(this.words.no_call, 'neutral');
+    }
+    const date = this.el('p', 'ocs__board-more', this.clock.date(now));
+    this.same(this.parts.status, [pill, date]);
+  }
+
+  drawReadout() {
+    if (!this.ended) {
+      this.parts.readout = null;
+      return;
+    }
+    if (this.parts.readout) return;
+    const readout = this.el('dl', 'ocs__readout');
+    const item = (label, value) => {
+      const wrap = this.el('div', 'ocs__readout-item');
+      wrap.append(this.el('dt', '', label), this.el('dd', '', value));
+      return wrap;
+    };
+    readout.append(
+      item(this.words.length, this.ended.length === null ? '' : SignageBoard.fill(this.words.minutes, { minutes: this.ended.length })),
+      item(this.words.people, String(this.ended.people)),
+    );
+    this.parts.readout = readout;
+  }
+
+  // Keeps a row that hasn't changed (no flap), and flaps in each new or changed row, 40ms apart.
+  drawRows(rows, entering) {
+    const board = this.parts.board;
+    const existing = new Map(board.children.map((li) => [li.dataset.key, li]));
+    let changed = 0;
+    const items = rows.map((row) => {
+      const signature = JSON.stringify([row.time, row.what, row.where, row.now, row.end]);
+      const old = existing.get(row.key);
+      if (old && old.dataset.signature === signature && !entering) {
+        old.removeAttribute('data-changed');
+        return old;
+      }
+      const li = this.rowElement(row, signature);
+      li.setAttribute('data-changed', '');
+      li.style.setProperty('--ocs-delay', `${changed * ROW_STAGGER_MS}ms`);
+      changed += 1;
+      return li;
+    });
+    const before = board.children;
+    if (items.length !== before.length || items.some((item, index) => item !== before[index])) board.replaceChildren(...items);
+    board.classList.toggle('ocs__board--edge', rows.some((row) => row.edge));
+  }
+
+  rowElement(row, signature) {
+    const li = this.el('li', `ocs__board-row${row.now ? ' ocs__board-row--now' : ''}`);
+    li.dataset.key = row.key;
+    li.dataset.signature = signature;
+    if (row.now) li.setAttribute('aria-current', 'true');
+    if (row.edge) {
+      const edge = this.el('i', 'ocs__board-edge');
+      edge.setAttribute('aria-hidden', 'true');
+      li.appendChild(edge);
+    }
+    li.append(this.el('time', 'ocs__board-time', row.time), this.el('b', 'ocs__board-what', row.what), this.el('em', 'ocs__board-where', row.where));
+    if (row.end) {
+      const end = this.pill(row.end, 'good');
+      end.classList.add('ocs__status-pill--live', 'ocs__board-end');
+      li.appendChild(end);
+    }
+    return li;
+  }
+
+  drawEmpty() {
+    const words = this.context.upcomingUrl && this.events !== null ? this.words.nothing_week : this.words.nothing_scheduled;
+    if (this.parts.empty.textContent !== words) this.parts.empty.textContent = words;
+  }
+
+  drawFoot(more) {
+    const parts = [];
+    const until = this.feed.screen?.expiresAt;
+    if (until) parts.push(this.el('p', 'ocs__board-more', SignageBoard.fill(this.words.paired_until, { time: this.clock.time(until) })));
+    if (this.feed.connection === 'lost' && Number.isFinite(this.feed.updatedAt)) {
+      parts.push(this.el('p', 'ocs__board-more', SignageBoard.fill(this.words.updated, { time: this.clock.time(this.feed.updatedAt) })));
+    }
+    if (more > 0) parts.push(this.el('p', 'ocs__board-more', SignageBoard.fill(this.words.and_more, { count: more })));
+    this.same(this.parts.foot, parts);
+  }
+
+  // Replaces a row of small parts only when their words changed, so an idle screen stays still.
+  same(container, parts) {
+    const now = container.children.map((child) => `${child.className}|${child.textContent}`).join('\n');
+    const next = parts.map((child) => `${child.className}|${child.textContent}`).join('\n');
+    if (now !== next) container.replaceChildren(...parts);
+  }
+
+  pill(text, tone) {
+    return this.el('b', `ocs__status-pill ocs__status-pill--${tone}`, text);
+  }
+
+  el(tag, className, text = null) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== null) node.textContent = text;
+    return node;
+  }
+}

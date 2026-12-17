@@ -1,0 +1,27 @@
+# The idle board: the room's name and the clock, whether a call is on (a count, never names) and what is
+# coming up from /events/upcoming.json, the room's own events first (js/display-signage.js; UI-DIRECTION 6.1).
+id: signage
+layer: signage
+order: 10
+module: assets/js/projects/calls/display-signage.js
+class: DisplaySignage
+media: any
+text:
+  coming_up: Coming up
+  call_on: Call on · {count} in it
+  no_call: No call right now
+  call_ended: Call ended
+  length: Length
+  people: People
+  minutes: '{minutes} min'
+  now: Now
+  today: Today
+  tomorrow: Tmrw
+  on_now: On now
+  room_call: '{room} call'
+  call_where: Call
+  nothing_week: Nothing on the calendar this week
+  nothing_scheduled: Nothing scheduled
+  paired_until: Screen paired until {time}
+  updated: Updated {time}
+  and_more: and {count} more
