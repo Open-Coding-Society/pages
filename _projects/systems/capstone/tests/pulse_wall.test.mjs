@@ -116,6 +116,8 @@ test('every team, blocked first, then stuck, then no light, then on track, each 
   assert.equal(room.getAttribute('href'), '/pages/capstone/communication-system/#team-room', 'the newest page for a team wins');
   assert.equal(card(root, 'OCS Presence').querySelector('a'), null, 'a team with no page has no link');
   assert.equal(shown(root.querySelector('[data-pulse-summary]')), '1 blocked · 1 stuck · 1 on track · 1 with no light');
+  // Three across beside the sidebar (two on a tablet, one on a phone), so a name and its signal share a row.
+  assert.equal(root.querySelector('[role="list"]').className, 'ocs__grid ocs__grid--card cols-3');
 });
 
 test('a course reads only its teams, and the page says which', async () => {

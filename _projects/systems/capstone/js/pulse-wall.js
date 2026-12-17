@@ -203,7 +203,7 @@ export class PulseWall {
     knock.append(parts.knock, make('span', 'ocs__toggle-track'), make('span', 'ocs__toggle-label', words.knock ?? ''));
     parts.controls.appendChild(knock);
     parts.empty = make('p', 'ocs__text');
-    parts.grid = make('div', 'ocs__grid ocs__grid--card');
+    parts.grid = make('div', 'ocs__grid ocs__grid--card cols-3');
     parts.grid.setAttribute('role', 'list');
     parts.grid.setAttribute('aria-label', words.list ?? '');
     parts.banner = null;
