@@ -25,7 +25,7 @@ async function galeneRoom() {
   return { kit, room, sc };
 }
 
-async function meshRoom({ peers = [], people = { 'me-id': ENTRY('Me') }, room: envelopeAtJoin = null } = {}) {
+async function meshRoom({ peers = [], people = { 'me-id': ENTRY('Me') }, room: envelopeAtJoin = null, onChange = () => {} } = {}) {
   const { document } = installFakeDom();
   allowPlayback(document, { plays: 0, failures: {} });
   const sockets = createFakeSocketMaker();
@@ -34,7 +34,7 @@ async function meshRoom({ peers = [], people = { 'me-id': ENTRY('Me') }, room: e
   const devices = { async getUserMedia() { return new FakeMediaStream([new FakeTrack('video')]); }, async getDisplayMedia() { return new FakeMediaStream([new FakeTrack('video', 'screen')]); } };
   const room = new MeshRoom({
     api, callId: 7, createSocket: sockets.make, socketURI: 'http://localhost:8589', RTCPeerConnection: FakeRTCPeerConnection,
-    devices, MediaStream: FakeMediaStream, audioSink: document.createElement('div'), onChange: () => {}, timers: manualMeshTimers(), windowTarget: null,
+    devices, MediaStream: FakeMediaStream, audioSink: document.createElement('div'), onChange, timers: manualMeshTimers(), windowTarget: null,
   });
   const camera = new FakeTrack('video');
   await room.connect('mesh', '7', 'pass', { audio: new FakeTrack('audio'), video: camera });
@@ -80,6 +80,22 @@ test('mesh: the join\'s room and each room frame are the state, and people frame
   assert.equal(room.snapshot().people.find((person) => person.isSelf).onDisplay, true);
   assert.deepEqual(heardAtJoin, [5]);
   assert.equal(room.joinedState.seq, 4, 'the join\'s envelope is kept for a listener added after it');
+});
+
+test('mesh: a room frame tells the page the room changed once its state is in, as Galène\'s group data does', async () => {
+  const people = { 'me-id': ENTRY('Me') };
+  const seen = [];
+  let room = null; // onChange fires while the room connects, before meshRoom gives it back
+  const made = await meshRoom({ people, room: envelope(4, people), onChange: (event) => seen.push({ type: event.type, seq: room?.lastState?.seq }) });
+  room = made.room;
+  const { socket } = made;
+  // Spring sends people, then the room: a section like notes changes only in the room frame.
+  socket.emit({ type: 'people', people });
+  seen.length = 0;
+  socket.emit({ type: 'room', room: envelope(5, people, { notes: { running: true, ok: [] } }) });
+  assert.deepEqual(seen, [{ type: 'people', seq: 5 }], 'the page redraws with the new envelope, so its panels see notes start');
+  socket.emit({ type: 'room', room: { people } });
+  assert.equal(seen.length, 1, 'a room frame that is not an envelope changes nothing');
 });
 
 test('Galène: Spring\'s relay messages and others\' fast frames are heard; only Spring\'s count as relay', async () => {
