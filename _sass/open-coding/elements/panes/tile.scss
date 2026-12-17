@@ -1,0 +1,109 @@
+// A tile: one person in a call, a pane that keeps a camera's shape in a grid of people (a call's
+// gallery, the speaker's spotlight and the strip under it). The picture fills the tile, cropped to
+// fit; with no camera the person's .ocs__avatar sits in the middle (.ocs__pane--waiting). The label
+// floats over the foot of the picture on a panel chip, so its words read on any picture.
+// --speaking rings whoever is talking: it changes many times a minute, so the ring only fades in and
+// out over 150ms (MOTION-DIRECTION, "Speaking and mute pills"), and nothing moves.
+//
+//   figure.ocs__pane.ocs__pane--tile  (+ .ocs__pane--speaking, .ocs__pane--waiting)
+//     video.ocs__pane-media  or  .ocs__avatar
+//     figcaption.ocs__pane-label > <b>whose</b>, then .ocs__status-pill (hand up, muted, a reaction)
+.ocs__pane--tile {
+  position: relative;
+  container-type: inline-size;
+  grid-template-rows: minmax(0, 1fr);
+  aspect-ratio: 16 / 10;
+  background-color: color-mix(in srgb, var(--pref-text-color) 7%, var(--panel));
+  transition: opacity $transition-base $ease-out, scale $transition-base $ease-out, translate $transition-base $ease-out;
+}
+
+.ocs__pane--tile > .ocs__pane-media,
+.ocs__pane--tile > .ocs__avatar,
+.ocs__pane--tile > .ocs__pane-label {
+  grid-area: 1 / 1;
+}
+
+.ocs__pane--tile > .ocs__pane-media {
+  object-fit: cover;
+}
+
+// No camera: the initials, large, in the middle of the tile.
+.ocs__pane--tile.ocs__pane--waiting > .ocs__avatar {
+  width: 26%;
+  height: auto;
+  aspect-ratio: 1;
+  font-size: clamp(1rem, 7cqi, 2.25rem);
+}
+
+.ocs__pane--tile > .ocs__pane-label {
+  z-index: 1;
+  align-self: end;
+  justify-self: start;
+  max-width: calc(100% - 1rem);
+  margin: 0.5rem;
+  padding: 0.2rem 0.55rem;
+  gap: 0.25rem 0.4rem;
+  border-radius: $radius-sm;
+  background-color: color-mix(in srgb, var(--panel) 90%, transparent);
+  font-size: $text-md;
+}
+
+// A small tile (the strip, a phone's gallery) keeps its picture: the label's words shrink with the
+// tile, and a long name stays on one line, cut short, rather than covering the face.
+.ocs__pane--tile > .ocs__pane-label {
+  font-size: clamp(0.6875rem, 4.2cqi, #{$text-md});
+}
+
+.ocs__pane--tile > .ocs__pane-label > b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ocs__pane--tile > .ocs__pane-label > .ocs__status-pill {
+  font-size: clamp(0.5625rem, 3.2cqi, 0.72rem);
+}
+
+// The speaking ring lies over the picture's edge and only fades, so the tile never changes size.
+.ocs__pane--tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 3px solid var(--pref-accent-color);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity $transition-fast ease;
+}
+
+.ocs__pane--tile.ocs__pane--speaking::after {
+  opacity: 1;
+}
+
+// Tiles that rise in together (the others, as a call you waited for lets you in) come one after
+// another. Only their entrance waits: the speaking ring and a leaving tile never do.
+[data-call] .ocs__grid > .ocs__pane--tile.ocs__enter:not([data-leaving]) {
+  @include motion-stagger($motion-stagger, 8, --ocs-tile-delay);
+  transition-delay: var(--ocs-tile-delay, 0s);
+}
+
+// Speaker view's one large tile: no taller than a laptop screen leaves room for, with the site's
+// header, the strip and the toolbar under it, so nobody scrolls to see who else is there. Capped,
+// it widens rather than grows; the camera is shown whole, not cropped to the wider box.
+.ocs__pane--tile.ocs__pane--spotlight {
+  max-height: 60vh;
+  margin-inline: auto;
+}
+
+.ocs__pane--tile.ocs__pane--spotlight > .ocs__pane-media {
+  object-fit: contain;
+}
+
+// Reduced motion: a tile fades in place, and nothing travels.
+@include motion-reduce {
+  .ocs__pane--tile {
+    transition: opacity $transition-base $ease-out;
+  }
+}

@@ -173,11 +173,11 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | Element | Reuses |
 | --- | --- |
 | `ocs__card`, `ocs__pager-link` | `surface` |
-| `ocs__hub-card` | `surface`; `accent-tint` when hovered or chosen |
+| `ocs__hub-card` | `surface`; `accent-tint` when hovered or chosen; with `aria-disabled="true"` a dashed edge, a quiet title and no lift |
 | `ocs__nav-card` | `surface`; `accent-tint` when hovered or `is-active`; `kicker` for its kicker and call to action |
 | `ocs__nav-card--compact` | the whole nav card, tighter, with an accent edge |
 | `ocs__grid-cell` in a card, calculator or gallery grid | `surface`, through `grid-card-cell`, `grid-key-cell` and `gallery-cell` |
-| `ocs__section-title`, `ocs__stat-label` | `kicker` |
+| `ocs__section-title`, `ocs__stat-label` | `kicker`; `ocs__section-title--page` is a page's own title instead: sentence case at `$text-xxl` |
 | `ocs__file`, `ocs__file-preview` | `surface`; `accent-tint` on a row that opens something; `.ocs__truncate` for the name and details |
 | `ocs__menu` | `surface` with a stronger ring; `kicker` for headings; `accent-tint` without a ring on the highlighted item; `.ocs__truncate` for names and hints |
 | `ocs__badge`, `ocs__status`, `ocs__progress` | `$radius-pill` |
@@ -254,6 +254,9 @@ Common layout classes:
 - `ocs__card`: framed content panel
 - `ocs__grid`: grid root
 - `ocs__grid--standard`, `ocs__grid--card`, `ocs__grid--gallery`: grid variants
+- `ocs__grid--strip`: one row of tiles that scrolls sideways, as under a speaker's large tile. It lays out its
+  children alone (use it instead of `--card` or `--col2`) and doesn't snap, so tiles joining in front never scroll
+  the row.
 - `cols-2`, `cols-3`, `cols-4`: standard-grid column counts
 - `ocs__grid-cell--header`, `--accent`, `--muted`, `--wide`: cell modifiers
 - `ocs__stack`: a vertical stack with a 1rem gap between its children, so they
@@ -433,6 +436,8 @@ rows and the phone menu use both classes. The sidebar's week titles use
 - `ocs__tabs-btn`: an individual tab; add `active` for the selected one
 - `ocs__tabs-underline`: optional sliding indicator under the active tab
 - `ocs__tabs-panels`, `ocs__tabs-panel`: the swapped content area
+- Inside a call (`[data-call]`) the tabs keep their underline under a theme preset, whose rule for plain buttons
+  would otherwise box them and hide which one is selected
 
 See [`elements/tabs`](elements/tabs). The Dashboard uses this for its tab bar.
 
@@ -520,6 +525,10 @@ See [`elements/progress`](elements/progress).
 `ocs__progress--clock`: a bar that runs with a clock, such as time left in a talk or a quiz
 question. The kit sets its value once a second and the bar moves linearly between ticks, so
 it never jumps; lite devices and reduced motion step instead.
+
+`meter.ocs__meter`: a level that moves on its own, like a microphone's loudness, on a native `<meter>` with
+`min`, `max`, `low`, `high` and `optimum`: the same slim track with the level in the accent, faded back when it's
+outside the low..high band (too quiet, too loud).
 
 ```html
 <ul class="ocs__bar-list">
@@ -951,6 +960,8 @@ Layers stack over the screen in the order the call kit's `CallDisplayHost` build
 takeover over stage over scheduled over signage):
 
 - `ocs__screen-layer`: one layer, a whole screen of its own over the ones below.
+- `ocs__screen-layer[hidden]`: a layer the kit isn't showing. It stays hidden over the layer's own
+  `display: flex`, as a hidden `ocs__viewer` does.
 - `ocs__screen-layer--takeover`: a layer that wipes down over everything, the accent
   `ocs__sweep` riding its edge (560ms) and fading at the bottom, and wipes back up to leave
   (420ms). The kit sets `data-state`: `closed` (rendered but clipped shut, so its video can start
@@ -1137,6 +1148,21 @@ is the line about what is happening now. See [`elements/banners`](elements/banne
 
 A room screen never shows toasts: what it has to say goes in an `ocs__banner`.
 
+### Viewer dock
+
+```html
+<div class="ocs__viewer ocs__viewer--dock" role="toolbar" aria-label="Call controls">
+  <p class="ocs__viewer__status" role="status">6 in the call</p>
+  <div class="ocs__viewer__actions"><button class="ocs__btn small" type="button">Mic</button></div>
+</div>
+```
+
+- `ocs__viewer--dock`: the viewer bar at the foot of what it controls, like a call's toolbar. It stays in view at
+  the bottom while its column scrolls, its actions in the middle; a row that opens under them (`role="group"`,
+  like a call's reactions) takes the whole width. Other systems' buttons in an `ocs__links` inside the actions
+  join the row as its own. On a phone it sits in thumb reach above the home indicator, every button on one row,
+  each an icon over its word. See [`elements/_viewer.scss`](elements/_viewer.scss).
+
 ### Panes
 
 ```html
@@ -1168,6 +1194,16 @@ departure board (`ocs-swap`). Name each pane after the person it shows:
 presenter's pane then has only an old picture and the new one's only a new picture, so those two
 turn over while the panes that stay keep their live picture. Names must be unique on the page.
 See [`elements/panes`](elements/panes).
+
+A call's people are tiles: `ocs__pane--tile` on a `figure.ocs__pane` in an `ocs__grid` keeps a camera's shape
+(16:10) and crops the picture to fill it; with no camera the person's `ocs__avatar` sits in the middle
+(`ocs__pane--waiting`). The label floats over the foot of the picture on a panel chip, and its words and pills
+shrink with the tile, so a small tile keeps its face; a long name stays on one line, cut short.
+`ocs__pane--speaking` rings whoever is talking in the accent: the ring lies over the picture's edge and fades in
+and out over 150ms, and nothing moves, since it changes many times a minute. `ocs__pane--spotlight` is Speaker
+view's one large tile: no taller than a laptop screen leaves room for with the strip and the toolbar under it
+(60vh), centred, the camera shown whole. Tiles that rise in together come one after another; under reduced
+motion a tile only fades.
 
 ### Signal
 
