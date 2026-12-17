@@ -89,8 +89,9 @@ export class MentorHoursPage {
   async drawMine() {
     const data = await this.get('/api/mentor-hours/mine');
     const totals = data?.totals ?? {};
-    const section = this.section(this.words.mine_title);
-    section.append(this.readout([
+    const print = CallDom.link(this.words.print_mine, `?log=${encodeURIComponent(this.me.uid)}`, 'ocs__btn small');
+    const section = this.section(this.words.mine_title, print);
+    section.body.append(this.readout([
       [this.words.month, totals.monthApprovedMinutes],
       [this.words.approved_all, totals.approvedMinutes],
       [this.words.pending, totals.pendingMinutes],
@@ -99,12 +100,10 @@ export class MentorHoursPage {
     if (hours.length) {
       const board = CallDom.el('ol', 'ocs__board', { attrs: { 'aria-label': this.words.mine_title } });
       board.append(...hours.map(hour => this.mineRow(hour)));
-      section.append(board);
+      section.body.append(board);
     } else {
-      section.append(CallDom.el('p', 'ocs__text', { text: this.words.empty_mine }));
+      section.body.append(CallDom.el('p', 'ocs__text', { text: this.words.empty_mine }));
     }
-    const links = CallDom.links(CallDom.link(this.words.print_mine, `?log=${encodeURIComponent(this.me.uid)}`, 'ocs__btn small'));
-    section.append(links);
     this.root.replaceChildren(section);
   }
 
@@ -118,20 +117,24 @@ export class MentorHoursPage {
   async drawQueue(status) {
     this.status = FILTERS.includes(status) ? status : 'pending';
     const data = await this.get(`/api/mentor-hours?status=${encodeURIComponent(this.status)}`);
-    const section = this.section(this.words.queue_title);
     const filters = CallDom.el('p', 'ocs__links', { attrs: { role: 'group', 'aria-label': this.words.filter_label } });
     FILTERS.forEach(name => {
-      const button = CallDom.button(this.words[`filter_${name}`], 'ocs__btn small', { attrs: { 'aria-pressed': String(name === this.status) } });
+      // The filter in use is the filled one, the way Topics shows its OR/AND choice.
+      const pressed = name === this.status;
+      const button = CallDom.button(this.words[`filter_${name}`], `ocs__btn small accent${pressed ? ' fill' : ''}`, { attrs: { 'aria-pressed': String(pressed) } });
       button.addEventListener('click', () => this.drawQueue(name).catch(error => this.root.replaceChildren(this.failure(() => this.drawQueue(name), error))));
       filters.append(button);
     });
-    section.append(filters);
+    const section = this.section(this.words.queue_title, filters);
     const hours = Array.isArray(data?.hours) ? data.hours : [];
     this.parts.board = CallDom.el('ol', 'ocs__board', { attrs: { 'aria-label': this.words.queue_title } });
     this.parts.board.append(...hours.map(hour => this.queueRow(hour)));
     this.parts.empty = CallDom.el('p', 'ocs__text', { text: this.status === 'pending' ? this.words.empty_queue : this.words.empty_status });
-    this.parts.editorSlot = CallDom.el('div', 'ocs__stack');
-    section.append(hours.length ? this.parts.board : this.parts.empty, this.parts.editorSlot);
+    // Decide's aria-controls names this slot, which is always in the page and takes no room while closed.
+    // A plain div: a grammar class that sets display (ocs__stack) would beat the hidden attribute.
+    this.parts.editorSlot = CallDom.el('div', '', { attrs: { id: 'mentor-hours-editor' } });
+    this.parts.editorSlot.hidden = true;
+    section.body.append(hours.length ? this.parts.board : this.parts.empty, this.parts.editorSlot);
     this.editing = null;
     this.root.replaceChildren(section);
   }
@@ -168,10 +171,11 @@ export class MentorHoursPage {
     }
     decide.setAttribute('aria-expanded', 'true');
     this.editing = { id: hour.id, hour, row, decide };
-    const editor = CallDom.el('div', 'ocs__card ocs__stack', { attrs: { id: 'mentor-hours-editor', role: 'group' } });
+    const editor = CallDom.el('div', 'ocs__card ocs__stack', { attrs: { role: 'group', 'aria-labelledby': 'mentor-hours-editor-title' } });
     const header = CallDom.el('div', 'ocs__card-header');
     header.append(CallDom.el('h4', 'ocs__section-title', {
       text: MentorHoursPage.fill(this.words.decide_title, { name: hour.mentor?.name ?? '', room: hour.room?.title ?? '', date: this.date(hour.startedAt) }),
+      attrs: { id: 'mentor-hours-editor-title' },
     }));
     const minutes = CallDom.el('input', 'ocs__input', { attrs: {
       id: 'mentor-hours-minutes', type: 'number', min: '1', max: String(hour.supervisedMinutes), step: '1',
@@ -181,19 +185,23 @@ export class MentorHoursPage {
     const note = CallDom.el('input', 'ocs__input', { attrs: {
       id: 'mentor-hours-note', type: 'text', maxlength: String(NOTE_MAX), autocomplete: 'off', 'data-field': 'note', 'aria-describedby': 'mentor-hours-note-hint',
     } });
-    const message = CallDom.el('p', 'ocs__text', { attrs: { role: 'alert', 'data-field': 'message' } });
+    // A refusal with no field of its own (Spring said no) is said beside the buttons; empty, it takes no room.
+    const message = CallDom.el('small', '', { attrs: { role: 'alert', 'data-field': 'message' } });
     const approve = CallDom.button(this.words.approve, 'ocs__btn small accent fill', { icon: 'fa-check', attrs: { 'data-decision': 'approve' } });
     const reject = CallDom.button(this.words.reject, 'ocs__btn small alert-red', { icon: 'fa-xmark', attrs: { 'data-decision': 'reject' } });
     const cancel = CallDom.button(this.words.cancel, 'ocs__btn small', { attrs: { 'data-decision': 'cancel' } });
     approve.addEventListener('click', () => this.decide('approve', approve));
     reject.addEventListener('click', () => this.decide('reject', reject));
     cancel.addEventListener('click', () => this.closeEditor());
-    editor.append(header,
+    // Minutes take the narrow column beside the note (one column at 768px and below).
+    const fields = CallDom.el('div', 'ocs__split ocs__split--aside');
+    fields.append(
       this.field(this.words.minutes_label, minutes, 'mentor-hours-minutes-hint', MentorHoursPage.fill(this.words.minutes_hint, { minutes: hour.supervisedMinutes })),
-      this.field(this.words.note_label, note, 'mentor-hours-note-hint', this.words.note_hint),
-      message, CallDom.links(approve, reject, cancel));
+      this.field(this.words.note_label, note, 'mentor-hours-note-hint', this.words.note_hint));
+    editor.append(header, fields, CallDom.links(approve, reject, cancel, message));
     Object.assign(this.editing, { minutes, note, message });
     this.parts.editorSlot.replaceChildren(editor);
+    this.parts.editorSlot.hidden = false;
     minutes.focus?.();
   }
 
@@ -201,6 +209,7 @@ export class MentorHoursPage {
     const decide = this.editing?.decide;
     this.editing = null;
     this.parts.editorSlot.replaceChildren();
+    this.parts.editorSlot.hidden = true;
     decide?.setAttribute('aria-expanded', 'false');
     decide?.focus?.();
   }
@@ -211,6 +220,8 @@ export class MentorHoursPage {
     const { hour, minutes, note, message } = editing;
     const text = note.value.trim();
     message.textContent = '';
+    editing.clearFailure?.();
+    editing.clearFailure = null;
     let body;
     if (decision === 'approve') {
       const value = Number(minutes.value);
@@ -242,6 +253,7 @@ export class MentorHoursPage {
   finish({ row }) {
     this.editing = null;
     this.parts.editorSlot.replaceChildren();
+    this.parts.editorSlot.hidden = true;
     const next = row.nextSibling?.querySelector?.('button') ?? row.previousSibling?.querySelector?.('button') ?? null;
     const leave = this.motion?.Motion?.leave;
     if (leave) leave.call(this.motion.Motion, row);
@@ -252,7 +264,14 @@ export class MentorHoursPage {
     }
   }
 
+  // A refusal about a field goes under that field the kit's way (its reason tied to the input, which is
+  // marked invalid and focused); anything else, or a page without the kit, says it beside the buttons.
   refuse(control, message, text) {
+    const field = control.closest?.('.ocs__field');
+    if (field && this.editing && this.motion?.Feedback?.failed) {
+      this.editing.clearFailure = this.motion.Feedback.failed(field, { message: text, field: control });
+      return;
+    }
     message.textContent = text;
     if (this.motion?.Feedback?.nudge) this.motion.Feedback.nudge(control);
     control.focus?.();
@@ -296,11 +315,14 @@ export class MentorHoursPage {
   }
 
   // ── Small builders ────────────────────────────────────────────────────────────────────────────
-  section(title) {
-    const section = CallDom.el('section', 'ocs__stack');
+  // A view: its title row (the title and what acts on it, a card header's row) right above its body. The
+  // section itself isn't a stack, so the row's own margin is all that sits between the title and the body.
+  section(title, ...actions) {
+    const section = CallDom.el('section');
     const header = CallDom.el('div', 'ocs__card-header');
-    header.append(CallDom.el('h3', 'ocs__section-title', { text: title }));
-    section.append(header);
+    header.append(CallDom.el('h3', 'ocs__section-title', { text: title }), ...actions);
+    section.body = CallDom.el('div', 'ocs__stack');
+    section.append(header, section.body);
     return section;
   }
 

@@ -6,6 +6,7 @@ permalink: /calls/mentor-hours/
 search_exclude: true
 sidebar: calls_sidebar
 sidebar_project: calls
+full_width: true
 comments: false
 ---
 {%- comment -%}
@@ -13,6 +14,7 @@ Mentor hours (js/mentor-hours.js, words in data/mentor_tools.yml): a mentor sees
 printable log (?log=<uid>); a teacher or admin sees the hours waiting for a decision, with Approve with
 minutes and Reject with a note. Spring writes each hour when a call ends (docs/mentor-hours.md in Spring).
 The plain opencs layout, as Screens uses, so a site without Spring or with calls off sends Spring nothing.
+Full width, as Calls is, so the queue's four columns (day, mentor, call and minutes, Decide) don't wrap.
 {%- endcomment -%}
 {%- assign words = site.data.projects.calls.mentor_tools -%}
 <div class="ocs__split ocs__split--aside">

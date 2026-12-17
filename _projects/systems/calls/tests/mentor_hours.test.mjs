@@ -99,6 +99,21 @@ test('a mentor with no hours is told how hours are counted', async () => {
   assert.match(root.textContent, /No hours yet/);
 });
 
+test('each view’s title row holds what acts on it, right above what it names', async () => {
+  const mine = await open(MENTOR, { 'GET /api/mentor-hours/mine': { hours: [hour()], totals: {} } });
+  const ledger = mine.root.children[0];
+  const [header, body] = ledger.children;
+  assert.ok(header.className.split(' ').includes('ocs__card-header'));
+  assert.equal(header.children[0].tagName, 'H3');
+  assert.match(header.querySelector('a').getAttribute('href'), /^\?log=callmentor$/, 'Print my log is the row’s action');
+  assert.ok(body.querySelector('.ocs__board'), 'the ledger follows its title');
+
+  const queue = await open(TEACHER, { 'GET /api/mentor-hours': { hours: [hour()] } });
+  const [queueHeader] = queue.root.children[0].children;
+  assert.equal(queueHeader.children[0].tagName, 'H3');
+  assert.ok(queueHeader.querySelector('[role="group"]'), 'the filters are the queue’s action row');
+});
+
 test('a teacher approves with the minutes and a note, and the hour leaves the queue', async () => {
   const { root, api } = await open(TEACHER, {
     'GET /api/mentor-hours': { hours: [hour(), hour({ id: 2, mentor: { uid: 'callmentor2', name: 'Drew Mentor' } })] },
@@ -106,7 +121,11 @@ test('a teacher approves with the minutes and a note, and the hour leaves the qu
   });
   assert.equal(api.sent.find(call => call[1].startsWith('/api/mentor-hours?'))[1], '/api/mentor-hours?status=pending');
   const decide = root.querySelectorAll('.ocs__board-row')[0].querySelector('button');
+  const slot = root.querySelector('[id="mentor-hours-editor"]');
+  assert.equal(slot.hidden, true, 'the editor takes no room until Decide opens it');
+  assert.equal(slot.className, '', 'a grammar class that sets display (ocs__stack) would beat the hidden attribute');
   decide.dispatchEvent(fakeEvent('click', { target: decide }));
+  assert.equal(slot.hidden, false);
   const minutes = root.querySelector('[data-field="minutes"]');
   assert.equal(minutes.value, '12');
   minutes.value = '15';
@@ -120,6 +139,54 @@ test('a teacher approves with the minutes and a note, and the hour leaves the qu
   await settle();
   assert.deepEqual(api.sent.find(call => call[0] === 'POST'), ['POST', '/api/mentor-hours/1/approve', { minutes: 10, note: 'Great review' }]);
   assert.deepEqual(root.querySelectorAll('.ocs__board-row').filter(row => !row.hasAttribute('data-leaving')).map(row => row.dataset.hour), ['2']);
+  assert.equal(slot.hidden, true, 'a decided hour closes the editor and its room');
+});
+
+test('the filter in use is filled, the way Topics shows its choice, and moves when another is picked', async () => {
+  const { root } = await open(TEACHER, { 'GET /api/mentor-hours': { hours: [hour()] } });
+  const pressed = () => root.querySelectorAll('button').filter(button => button.getAttribute('aria-pressed') === 'true');
+  assert.deepEqual(pressed().map(button => button.textContent.trim()), [WORDS.filter_pending]);
+  assert.ok(pressed()[0].className.split(' ').includes('fill'));
+  const approved = root.querySelectorAll('button').find(button => button.textContent.trim() === WORDS.filter_approved);
+  assert.ok(!approved.className.split(' ').includes('fill'));
+  approved.dispatchEvent(fakeEvent('click', { target: approved }));
+  await settle();
+  assert.deepEqual(pressed().map(button => button.textContent.trim()), [WORDS.filter_approved]);
+  assert.ok(pressed()[0].className.split(' ').includes('fill'));
+});
+
+test('the editor sets minutes beside the note, and the kit marks the field a refusal is about', async () => {
+  installFakeDom();
+  const root = document.createElement('div');
+  document.body.append(root);
+  const api = fakeApi(TEACHER, { 'GET /api/mentor-hours': { hours: [hour()] }, 'POST /api/mentor-hours/1/approve': body => hour({ status: 'approved', approvedMinutes: body.minutes }) });
+  const failed = [];
+  let cleared = 0;
+  const motion = { Feedback: { failed: (control, options) => { failed.push([control, options]); return () => { cleared += 1; }; } } };
+  await MentorHoursPage.start({ root, api, words: WORDS, baseurl: '/pages', search: '', motion, print: () => {} });
+  await settle();
+  const decide = root.querySelector('.ocs__board-row').querySelector('button');
+  decide.dispatchEvent(fakeEvent('click', { target: decide }));
+  const minutes = root.querySelector('[data-field="minutes"]');
+  const note = root.querySelector('[data-field="note"]');
+  const fields = minutes.closest('.ocs__split');
+  assert.ok(fields && fields.contains(note), 'minutes and the note sit side by side on a wide page');
+  assert.ok(fields.className.split(' ').includes('ocs__split--aside'), 'minutes take the narrow column');
+  minutes.value = '99';
+  const approve = root.querySelector('[data-decision="approve"]');
+  approve.dispatchEvent(fakeEvent('click', { target: approve }));
+  await settle();
+  assert.equal(failed.length, 1);
+  assert.equal(failed[0][0], minutes.closest('.ocs__field'), 'the reason goes under the minutes field');
+  assert.equal(failed[0][1].field, minutes);
+  assert.equal(failed[0][1].message, 'Approve between 1 and 12 minutes.');
+  const message = root.querySelector('[data-field="message"]');
+  assert.equal(message.parentElement, approve.parentElement, 'a refusal with no field is said beside the buttons');
+  minutes.value = '10';
+  approve.dispatchEvent(fakeEvent('click', { target: approve }));
+  await settle();
+  assert.equal(cleared, 1, 'trying again takes the old reason away');
+  assert.deepEqual(api.sent.find(call => call[0] === 'POST')[2], { minutes: 10, note: null });
 });
 
 test('rejecting needs a note, and a refusal is said in words', async () => {
