@@ -1,0 +1,100 @@
+// Layers stack inside a screen in the order the call kit's CallDisplayHost builds them (alert over
+// takeover over stage over scheduled over signage). Each is a whole screen of its own.
+.ocs__screen-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  box-sizing: border-box;
+  padding: inherit;
+  background: var(--pref-bg-color);
+}
+
+// A takeover wipes down over everything, the accent sweep riding its edge, and wipes back up to
+// leave. Closed, it stays rendered but clipped shut, so its video can start before the wipe.
+// The kit sets data-state: closed, opening, open, closing.
+.ocs__screen-layer--takeover {
+  container-type: size;
+  overflow: hidden;
+  clip-path: inset(0 0 100% 0);
+}
+
+.ocs__screen-layer--takeover[data-state="opening"] {
+  animation: ocs-wipe-down $motion-scene $ease-in-out both;
+}
+
+.ocs__screen-layer--takeover[data-state="open"] {
+  clip-path: none;
+}
+
+.ocs__screen-layer--takeover[data-state="closing"] {
+  animation: ocs-wipe-up $motion-scene-out $ease-in-out both;
+}
+
+// The sweep rides the edge down and fades at the bottom (150ms after the wipe); leaving, it rides
+// back up and fades as it reaches the top. The kit moves to open when the layer's animations have
+// finished (getAnimations({ subtree: true })), about 710ms, so the fade isn't cut short.
+.ocs__screen-layer--takeover[data-state="opening"] > .ocs__sweep {
+  animation: ocs-sweep-down $motion-scene $ease-in-out both, ocs-fade-out $transition-fast $ease-out $motion-scene both;
+}
+
+.ocs__screen-layer--takeover[data-state="closing"] > .ocs__sweep {
+  animation: ocs-sweep-up $motion-scene-out $ease-in-out both, ocs-fade-out 0.12s $ease-out ($motion-scene-out - 0.12s) both;
+}
+
+// On air: the band's dot fills as the wipe reveals it.
+.ocs__screen-layer--takeover[data-state="opening"] .ocs__takeover--live .ocs__takeover-bar::before {
+  animation: ocs-dot-fill 0.24s $ease-out 0.16s both;
+}
+
+// Lite devices slide the layer in whole, the sweep along its bottom edge as the leading edge.
+html[data-motion="lite"] .ocs__screen-layer--takeover {
+  &[data-state="opening"] {
+    clip-path: none;
+    animation: ocs-slide-down $motion-scene $ease-in-out both;
+  }
+
+  &[data-state="closing"] {
+    clip-path: none;
+    animation: ocs-slide-up $motion-scene-out $ease-in-out both;
+  }
+
+  > .ocs__sweep {
+    top: auto;
+    bottom: 0;
+    animation: none;
+  }
+
+  &[data-state="opening"] > .ocs__sweep,
+  &[data-state="closing"] > .ocs__sweep {
+    opacity: 1;
+  }
+
+  &[data-state="opening"] > .ocs__sweep {
+    animation: ocs-fade-out $transition-fast $ease-out $motion-scene both;
+  }
+}
+
+// Reduced motion: the layer fades in over 300ms and out over 200ms, with no sweep.
+@include motion-reduce {
+  .ocs__screen-layer--takeover[data-state="opening"],
+  html[data-motion="lite"] .ocs__screen-layer--takeover[data-state="opening"] {
+    clip-path: none;
+    animation: ocs-fade-in $transition-slow ease both;
+  }
+
+  .ocs__screen-layer--takeover[data-state="closing"],
+  html[data-motion="lite"] .ocs__screen-layer--takeover[data-state="closing"] {
+    clip-path: none;
+    animation: ocs-fade-out $transition-base ease both;
+  }
+
+  .ocs__screen-layer--takeover .ocs__sweep {
+    display: none;
+  }
+
+  .ocs__screen-layer--takeover[data-state="opening"] .ocs__takeover--live .ocs__takeover-bar::before {
+    animation: none;
+  }
+}

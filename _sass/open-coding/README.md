@@ -183,6 +183,8 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__badge`, `ocs__status`, `ocs__progress` | `$radius-pill` |
 | `ocs__popover-panel` | `overlay-panel` |
 | `ocs__bar-row`, `ocs__bar-name` | `accent-tint` on a row that opens something; `.ocs__truncate` for the name |
+| `ocs__screen`, `ocs__screen-layer` | `screen-type` for its type and its parts' sizes; `screen-focus`; the motion keyframes for a takeover's wipe and `ocs__sweep` |
+| `ocs__takeover` | `screen-type`; its band is the live banner's look (`$status-tones` live over the page, with the now edge) |
 | `ocs__rating`, `ocs__rating-step` | `surface` ringed in `--field-border` for each square; `accent-tint` when hovered; the steps mix the accent into the panel, and a step's count is a `$radius-pill` chip |
 
 Start a new element from these. See [`mixins/README.md`](mixins/README.md).
@@ -836,6 +838,84 @@ an `ocs__status-pill ocs__status-pill--bad` pill at the start of its link instea
 
 Course homes fill one from the calendar with `{% include ocs_calendar_ticker.html %}`: Courses'
 `calendar-ticker.js` builds both lists and moves the bar only when its links don't fit on one row.
+
+### Screen
+
+A page that fills the window, or the whole screen once it asks for full screen, for something a
+room watches from across the room, such as the calls room display (`/calls/display/`) on a
+classroom TV. It is a column: a header row, then one part that takes the rest of the height.
+
+```html
+<main class="ocs__screen ocs__screen--cover" data-screen aria-labelledby="room-title">
+  <div class="ocs__card-header">
+    <h2 class="ocs__section-title" id="room-title">Room 104 · Period 3</h2>
+    <time class="ocs__clock" datetime="09:41">9:41</time>
+  </div>
+  <video class="ocs__screen-fill" autoplay playsinline muted aria-label="Ada’s screen"></video>
+  <section class="ocs__screen-layer ocs__screen-layer--takeover" data-state="closed" aria-label="Broadcast">
+    <div class="ocs__takeover ocs__takeover--live">
+      <p class="ocs__takeover-bar">On air · Teacher broadcast</p>
+      <video class="ocs__takeover-media" autoplay playsinline muted></video>
+    </div>
+    <i class="ocs__sweep" aria-hidden="true"></i>
+  </section>
+</main>
+```
+
+- `ocs__screen`: the surface, at least the window's height, in the theme's page background, text
+  color and font (a browser paints a full-screen element black unless it has a background). From
+  tablet width up it keeps 5% in from every edge, the strip a TV may crop. Everything inside reads
+  at the room scale's `row` size.
+- `ocs__screen--cover`: a screen laid over the site's own page (`position: fixed`, just under
+  native dialogs), so a display page keeps the site's header and footer out of sight.
+- `ocs__screen--compact`: the header row, its clock included, at `row` size, giving a shared
+  picture the height.
+- A heading inside a screen (`<h3>`), such as "Pair this screen", reads at `lead` size.
+- `ocs__screen-fill`: the part that takes the height left over, such as a `<video>`. It keeps a
+  picture whole (`object-fit: contain`), letterboxed rather than cropped.
+- The header row's `ocs__section-title` is the room's name as typed, at `title` size (88px on a
+  1080p TV), balanced and broken anywhere however long; a `ocs__clock` beside it matches it.
+
+The room scale (`screen-type` in `mixins/_screen.scss`) has six roles, each a size on a 1080p TV
+and a floor on a phone, growing with whichever of the window's height or width is smaller, and
+following the text size picked in preferences:
+
+| Role | 1080p TV | Phone | For |
+| --- | --- | --- | --- |
+| `figure` | 192px | 66px | a join code, a big number |
+| `title` | 88px | 33px | the room's name, a takeover card's title, a countdown ring |
+| `lead` | 64px | 22px | the now row's what, a readout's number, an answer key |
+| `caption` | 56px | 18px | captions |
+| `row` | 48px | 16px | board rows, banners, signals: the screen's own size |
+| `meta` | 32px | 14px | labels, pills, buttons, the smallest text the back row reads |
+
+Inside a screen, status pills, buttons, avatars, callouts, progress bars and the ticker take room
+sizes, an `ocs__split` keeps a room-sized gap (its `--aside-end` column as wide as what it holds,
+such as a QR), and focus shows a ring as thick as the text is large (`screen-focus`).
+
+Layers stack over the screen in the order the call kit's `CallDisplayHost` builds them (alert over
+takeover over stage over scheduled over signage):
+
+- `ocs__screen-layer`: one layer, a whole screen of its own over the ones below.
+- `ocs__screen-layer--takeover`: a layer that wipes down over everything, the accent
+  `ocs__sweep` riding its edge (560ms) and fading at the bottom, and wipes back up to leave
+  (420ms). The kit sets `data-state`: `closed` (rendered but clipped shut, so its video can start
+  before the wipe), `opening`, `open` and `closing`, and moves from `opening` to `open` once the
+  layer's animations have finished (`getAnimations({ subtree: true })`, about 710ms). On lite
+  devices it slides in whole; under reduced motion it fades in over 300ms and out over 200ms,
+  with no sweep.
+- `ocs__takeover`: a takeover's content: its band, then the picture or a card.
+- `ocs__takeover-bar`: the band across the top, naming what is on air and who.
+- `ocs__takeover--live`: the band in the live tone over the page, with the now edge and an
+  on-air dot edged in the text color that fills as the wipe reveals it.
+- `ocs__takeover-media`: a broadcast picture, kept whole.
+- `ocs__takeover--card`, `ocs__takeover-card`: an announcement at room scale on the panel: an
+  `<h2>` at `title` size and a `<p>` at `lead` size.
+
+Ask for full screen from a click (`element.requestFullscreen()`): browsers allow it, and sound,
+only after one. In a call (`[data-call]`), on a room display (`[data-screen]`) and in a screen,
+a card header's title breaks anywhere, since names are typed. See
+[`elements/screens`](elements/screens).
 
 ## Theme file reference
 
