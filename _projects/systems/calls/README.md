@@ -183,6 +183,21 @@ cards: `mentor-hours.yml` (moderators, in the Calls sidebar) and `mentor-hours-m
 the mentor lounge and the TV help line are Help Desk's (`_projects/systems/help-desk/README.md`). See Spring's
 `docs/mentor-hours.md`.
 
+## Privacy
+
+`/calls/privacy/` (`js/privacy-page.js`, words in `data/privacy.yml`) is the data sheet a school can hand its
+district: what calls, room TVs, events and the capstone tools keep, where, why, who can see it, how long it stays
+and how it is deleted. The sheet is Spring's (`GET /api/calls/privacy`, free, from its `docs/data-inventory.yml`,
+which `DataInventoryTest` holds against the code), so a feature that stores something adds its entry there, not
+here. The page reads the sheet and the public settings once and shows, all as text: what is never kept, the
+switches that keep nothing until the school turns them on (with this school's On or Off when the public settings
+answer), where a shown screen goes, every entry grouped by where it is kept, the outside services and how to ask
+for a deletion. Print this sheet prints it; the whole page is `ocs__print`, so a dark theme prints dark ink on
+paper. Without Spring, with calls off, or when Spring can't give the whole sheet, the page says only "This sheet
+comes from the calls server." The Calls home card `calls_home/privacy.yml` is for everyone (and in the Calls
+sidebar); the claim page and the guest pages link it in their footers as "What we keep". See Spring's
+`docs/calls-privacy.md`.
+
 ## Registries
 
 Every system adds to calls by dropping files in its own `data/<kind>/`; nothing in this system
@@ -294,6 +309,7 @@ LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/calls/tes
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/calls/tests/test_notes_page.rb
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/calls/tests/test_wall_page.rb
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/calls/tests/test_call_share_fragment.rb
+LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/calls/tests/test_privacy_page.rb
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/events/tests/test_upcoming_json.rb
 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/capstone/tests/test_teams_json.rb
 ```

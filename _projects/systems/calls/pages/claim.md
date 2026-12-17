@@ -35,6 +35,9 @@ calls off, the page says calls are off and loads nothing. See docs/room-display.
     words: {{ display_strings | jsonify }},
   });
 </script>
+<footer class="ocs__container">
+  <p class="ocs__text"><a href="{{ site.baseurl }}/calls/privacy/">{{ site.data.projects.calls.privacy.link }}</a></p>
+</footer>
 {%- else %}
     <p class="ocs__text">{{ display_strings.tv.calls_off }}</p>
   </section>

@@ -34,6 +34,9 @@ the page says calls are off and loads nothing. See docs/guests.md.
     registry: { reasons: {% include projects/calls/registry.html kind="reasons" %} },
   });
 </script>
+<footer class="ocs__container">
+  <p class="ocs__text"><a href="{{ site.baseurl }}/calls/privacy/">{{ site.data.projects.calls.privacy.link }}</a></p>
+</footer>
 {%- else %}
   <p class="ocs__callout">{{ calls_strings.text.turned_off }}</p>
 </main>
