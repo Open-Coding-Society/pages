@@ -483,17 +483,20 @@ export class TeamTimeline {
     this.#slot.replaceChildren(list);
   }
 
+  // A status line like the header line, with Try again at its end (as Up next's failed row has it).
   #showFailed() {
     const { texts, motion } = this.#context;
-    const note = make('div', 'ocs__callout');
+    const note = make('div', 'ocs__banner');
     note.setAttribute('role', 'status');
-    const retry = make('button', 'ocs__btn small ocs__btn--press', texts.retry);
+    const retry = make('button', 'ocs__btn small ocs__btn--press ocs__banner-action', texts.retry);
     retry.setAttribute('type', 'button');
     retry.addEventListener('click', () => {
       motion.Feedback?.pending(retry, texts.retrying);
       this.#context.refresh?.();
     });
-    note.append(`${texts.failed} `, retry);
+    const text = make('p', 'ocs__banner-text');
+    text.appendChild(make('strong', '', texts.failed));
+    note.append(text, retry);
     this.#list = null;
     this.#slot.replaceChildren(note);
   }

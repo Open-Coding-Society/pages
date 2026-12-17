@@ -266,6 +266,11 @@ test('loading shows two flat rows; a failed read says so with Try again', async 
   let asked = 0;
   const failed = mount({ records: false, refresh: async () => { asked += 1; } });
   assert.match(shown(failed.slot), /Couldn't load the timeline\./);
+  // A status line like the header line's, its Try again at the end, as Up next's failed row has it.
+  const banner = failed.slot.querySelector('.ocs__banner');
+  assert.equal(banner?.getAttribute('role'), 'status');
+  assert.ok(banner.querySelector('p.ocs__banner-text') && banner.querySelector('button.ocs__banner-action'));
+  assert.equal(banner.querySelector('p.ocs__banner-text').querySelector('strong')?.textContent, "Couldn't load the timeline.");
   failed.slot.querySelector('button').click();
   assert.equal(asked, 1);
   failed.section.update({ records: recordsOf(), seen: null, phone: false });
