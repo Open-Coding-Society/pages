@@ -677,6 +677,29 @@ class SystemProjectDistributionTest < Minitest::Test
     end
   end
 
+  def test_help_desk_publishes_its_data_and_keeps_its_script_and_button_paths
+    in_workspace do |workspace|
+      project = project_copy(workspace, "help-desk")
+      # The lesson button include is a navigation/*.html file, which the template copies to _includes.
+      FileUtils.cp_r(File.join(ROOT, "_projects/systems/help-desk/navigation"), project)
+      command("make", "-f", TEMPLATE, "-C", project, "assets", "WORKSPACE_ROOT=#{workspace}")
+      %w[
+        assets/js/projects/help-desk/help-desk-start.js
+        assets/js/projects/help-desk/help-line-wall.js
+        _includes/projects/help-desk/help-desk-button.html
+        _data/projects/help-desk/lounge.yml
+        _data/projects/help-desk/display_modules/help-line.yml
+        _data/projects/help-desk/calls_home/lounge.yml
+        navigation/projects/help-desk/help-desk.md
+        navigation/projects/help-desk/mentor-lounge.md
+      ].each { |path| assert File.file?(File.join(workspace, path)), path }
+      ProjectPublisher.files(project, workspace).each do |source, destination|
+        assert_equal File.binread(source), File.binread(destination)
+        command("git", "-C", workspace, "check-ignore", "-q", "--", destination)
+      end
+    end
+  end
+
   def test_grades_standard_directories_migrate_and_track_additions_and_deletions
     in_workspace do |workspace|
       project = project_copy(workspace, "grades")
