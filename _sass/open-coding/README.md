@@ -189,6 +189,8 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__readout` | `screen-type`; `motion-change` |
 | `ocs__countdown`, `ocs__clock` | `$radius-pill`; `$status-tones` with `status-mark` for warn and over; `screen-type` |
 | `ocs__code`, `ocs__qr` | `screen-type`; `$radius-md` for the QR code's tile |
+| `ocs__banner` | the callout's surface (text 5% over the panel) and `$status-tones`; `motion-leave` |
+| `ocs__toasts`, `ocs__banner--toast` | `ocs__banner` on `--panel-mid`; the one shadow (`$shadow-sm`), since a toast floats |
 | `ocs__rating`, `ocs__rating-step` | `surface` ringed in `--field-border` for each square; `accent-tint` when hovered; the steps mix the accent into the panel, and a step's count is a `$radius-pill` chip |
 
 Start a new element from these. See [`mixins/README.md`](mixins/README.md).
@@ -1043,6 +1045,53 @@ In a screen a code reads at `figure` size. On a pairing screen, put the code and
 and the QR last in an `ocs__split ocs__split--aside-end`: in a screen the QR's column is as wide as
 the QR (its caption wraps under it), so the code keeps to one line; a phone stacks them. See
 [`elements/codes`](elements/codes).
+
+### Banner
+
+```html
+<div class="ocs__banner ocs__banner--warn" role="status">
+  <p class="ocs__banner-text"><strong>Reconnecting…</strong> Your audio comes back on its own.</p>
+  <button type="button" class="ocs__btn ocs__banner-action">Try now</button>
+</div>
+```
+
+One line across the top of a page or a room screen that says what is happening and what to do.
+
+- `ocs__banner`: one wrapping row on a quiet surface: the words, then an action or a close.
+- `ocs__banner-text`: its words; a `<strong>` holds the headline.
+- `ocs__banner-action`, `ocs__banner-close`: an `ocs__btn` that acts, or closes it.
+- `ocs__banner--live`: something is live: the live tone over the page and the now edge.
+- `ocs__banner--warn`: a warning, such as "Reconnecting…" while a call finds its way back.
+- `ocs__banner--bad`: something failed.
+- `ocs__banner--toast`: a banner floating in the `ocs__toasts` region (see Toasts).
+
+A banner drops in from above (200ms) when it appears and fades when the kit removes it
+(`data-leaving`); under reduced motion it only fades. Give it `role="status"`, never `alert`: it
+is news, not an interruption. In a screen it reads at `row` size.
+
+A banner reuses the callout's quiet surface (text 5% over the panel) and the status pills' tones
+(`$status-tones`); `ocs__callout` stays the box for advice that sits in the page's flow, a banner
+is the line about what is happening now. See [`elements/banners`](elements/banners).
+
+### Toasts
+
+```html
+<section class="ocs__toasts" popover="manual" aria-label="Notifications">
+  <ol role="status">
+    <li class="ocs__banner ocs__banner--toast"><p class="ocs__banner-text">Saved to the room’s record.</p></li>
+  </ol>
+  <ol role="alert"></ol>
+</section>
+```
+
+- `ocs__toasts`: the region, one per page: a `popover="manual"` the kit opens when the first toast
+  arrives and hides after the last leaves. Bottom centre on a phone (above the home bar), bottom
+  end from tablet width. News goes in the `role="status"` list, errors in the `role="alert"` list.
+- `ocs__banner--toast`: a banner on the raised panel (`--panel-mid`) with the grammar's one
+  shadow, since it floats. It rises from below (240ms, `$ease-drawer`) and fades down a little
+  to leave (150ms); under reduced motion it only fades.
+
+A room screen never shows toasts: what it has to say goes in an `ocs__banner`.
 
 ## Theme file reference
 

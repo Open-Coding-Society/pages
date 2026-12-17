@@ -1,0 +1,66 @@
+.ocs__banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-xs $spacing-md;
+  box-sizing: border-box;
+  margin: 0;
+  padding: $spacing-xs $spacing-md;
+  border: 0;
+  border-radius: $radius-lg;
+  background-color: color-mix(in srgb, var(--pref-text-color) 5%, var(--panel));
+  color: var(--pref-text-color);
+  font-size: $text-md;
+  // It drops in from above when it appears and fades away when the kit removes it.
+  transition: opacity $transition-base $ease-out, translate $transition-base $ease-out;
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--ocs-rise));
+  }
+
+  @include motion-leave;
+
+  @media (min-width: $breakpoint-tablet) {
+    font-size: $text-lg;
+  }
+}
+
+.ocs__banner--live {
+  border-inline-start: 0.25em solid map-get($status-tones, live);
+  background-color: color-mix(in srgb, map-get($status-tones, live) 12%, var(--pref-bg-color));
+}
+
+.ocs__banner--warn {
+  background-color: color-mix(in srgb, map-get($status-tones, warn) 12%, var(--pref-bg-color));
+}
+
+.ocs__banner--bad {
+  background-color: color-mix(in srgb, map-get($status-tones, bad) 12%, var(--pref-bg-color));
+}
+
+.ocs__banner-text {
+  flex: 1 1 16em;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ocs__banner-text > strong {
+  font-weight: 700;
+}
+
+.ocs__banner-action {
+  flex: none;
+}
+
+.ocs__banner-close {
+  flex: none;
+}
+
+.ocs__screen .ocs__banner {
+  @include screen-type(row);
+  gap: 0.3em 1em;
+  padding: 0.3em 0.6em;
+}
