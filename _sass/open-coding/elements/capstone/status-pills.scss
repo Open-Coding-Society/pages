@@ -37,3 +37,43 @@
   background: var(--ui-bg);
   color: var(--text-muted);
 }
+
+// Live and waiting lead with a mark edged in the text colour, so the mark meets 3:1 by itself in
+// every theme: a dot that fills in as the pill goes live, an empty ring in the warn tone while it
+// waits. Pair them with a tone: ocs__status-pill--good ocs__status-pill--live,
+// ocs__status-pill--warn ocs__status-pill--waiting.
+.ocs__status-pill--live,
+.ocs__status-pill--waiting {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.ocs__status-pill--live::before {
+  content: "";
+  flex: none;
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background-color: var(--pref-accent-color);
+  outline: 0.1em solid var(--pref-text-color);
+  animation: ocs-dot-fill 0.24s $ease-out backwards;
+}
+
+.ocs__status-pill--waiting::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 0.7em;
+  height: 0.7em;
+  border: 0.12em solid map-get($status-tones, warn);
+  border-radius: 50%;
+  background-color: transparent;
+  outline: 0.06em solid var(--pref-text-color);
+}
+
+@include motion-reduce {
+  .ocs__status-pill--live::before {
+    animation: ocs-fade-in $transition-base ease backwards;
+  }
+}

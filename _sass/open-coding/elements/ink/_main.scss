@@ -1,0 +1,60 @@
+// Ink: where someone is pointing on a shared screen (UI-DIRECTION 5.11). A dot with a name that
+// jumps to each new spot (no tween, no trail) and fades out when the pointer rests. The kit sets
+// --ocs-ink-x and --ocs-ink-y (0 to 1, a share of the picture), --ocs-ink-inset (the letterbox
+// around a contained picture) and data-idle after 1.5s without a move.
+//
+// Public grammar:
+//   .ocs__ink              the layer over a picture: no clicks, a size container
+//   .ocs__ink-dot          one person's dot, an <i>, with their name (laptops) or role (TVs) in a <b>
+.ocs__ink {
+  position: absolute;
+  inset: var(--ocs-ink-inset, 0);
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+
+.ocs__ink-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  color: var(--pref-text-color);
+  font-size: $text-sm;
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+  translate: calc(var(--ocs-ink-x, 0) * 100cqw) calc(var(--ocs-ink-y, 0) * 100cqh);
+  transition: opacity $transition-slow ease;
+
+  // The point itself: the accent, ringed in the page colour, then the text colour, so it shows on
+  // any picture.
+  &::before {
+    content: "";
+    flex: none;
+    width: 0.8em;
+    height: 0.8em;
+    margin: -0.5em 0 0 -0.5em;
+    border: 0.1em solid var(--pref-bg-color);
+    border-radius: 50%;
+    background-color: var(--pref-accent-color);
+    outline: 0.08em solid var(--pref-text-color);
+  }
+
+  > b {
+    padding: 0.1em 0.5em;
+    border-radius: $radius-pill;
+    background-color: var(--panel);
+    color: var(--pref-text-color);
+  }
+}
+
+.ocs__ink-dot[data-idle] {
+  opacity: 0;
+}
+
+.ocs__screen .ocs__ink-dot {
+  @include screen-type(meta);
+}

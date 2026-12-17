@@ -54,3 +54,51 @@ test('the READMEs say what each element reuses and document the mixins', () => {
   const mixins = read('_sass/open-coding/mixins/README.md');
   MIXINS.forEach((name) => assert.ok(mixins.includes(`### \`@mixin ${name}(`), `mixins README documents ${name}`));
 });
+
+// The room and TV grammar and the motion grammar (UI-DIRECTION 4-5, MOTION-DIRECTION 3-4).
+const NEW_ELEMENTS = ['motion', 'screens', 'boards', 'readouts', 'timers', 'codes', 'banners', 'panes', 'signals',
+  'captions', 'pads', 'ink', 'print'];
+
+test('the screen and motion mixins load right after panel, before anything uses them', () => {
+  const lines = read('_sass/open-coding/_main.scss').split('\n');
+  const at = (start) => lines.findIndex((line) => line.startsWith(start));
+  assert.equal(at('@import "mixins/screen"'), at('@import "mixins/panel"') + 1, 'screen right after panel');
+  assert.equal(at('@import "mixins/motion"'), at('@import "mixins/screen"') + 1, 'motion right after screen');
+  assert.ok(at('@import "mixins/motion"') < at('@import "projects/all"'), 'before the project stylesheets');
+  assert.ok(at('@import "mixins/motion"') < at('@import "elements/main.scss"'), 'before the elements');
+  for (const name of ['_screen', '_motion']) {
+    assert.doesNotMatch(read(`_sass/open-coding/mixins/${name}.scss`), /\/\*/, `${name}.scss writes no CSS comments`);
+  }
+});
+
+test('the screen tokens and the status tones are registered with the other variables', () => {
+  const screen = read('_sass/open-coding/mixins/_screen.scss');
+  assert.match(screen, /\$screen-type: \(/);
+  assert.match(screen, /@mixin screen-type\(\$role\)/);
+  assert.match(screen, /@mixin screen-focus\b/);
+  const variables = read('_sass/open-coding/mixins/_variables.scss');
+  assert.match(variables, /^\$status-tones: \(/m);
+  ['live', 'warn', 'bad', 'go'].forEach((tone) => assert.match(variables, new RegExp(`^  ${tone}: var\\(`, 'm'), `${tone} tone`));
+});
+
+test('the new elements are imported after ratings, motion first so the rest can use its keyframes', () => {
+  const elements = read('_sass/open-coding/elements/_main.scss').split('\n');
+  const at = (name) => elements.indexOf(`@import "${name}/main.scss";`);
+  let previous = at('ratings');
+  for (const name of NEW_ELEMENTS) {
+    assert.ok(at(name) > previous, `${name} is imported after ${NEW_ELEMENTS[NEW_ELEMENTS.indexOf(name) - 1] || 'ratings'}`);
+    previous = at(name);
+  }
+});
+
+test('the README lists what each new element reuses, and the mixins README documents the new mixins', () => {
+  const readme = read('_sass/open-coding/README.md');
+  const shared = readme.slice(readme.indexOf('### Shared pieces'), readme.indexOf('### Buttons and links'));
+  ['ocs__screen', 'ocs__takeover', 'ocs__board', 'ocs__readout', 'ocs__countdown', 'ocs__code', 'ocs__banner',
+    'ocs__toasts', 'ocs__panes', 'ocs__signal', 'ocs__captions', 'ocs__pad', 'ocs__ink', 'ocs__print', 'ocs__flap']
+    .forEach((name) => assert.ok(shared.includes(`\`${name}\``), `Shared pieces lists ${name}`));
+  const mixins = read('_sass/open-coding/mixins/README.md');
+  ['screen-type', 'screen-focus', 'motion-reduce', 'motion-hover', 'motion-full', 'motion-press', 'motion-enter',
+    'motion-leave', 'motion-change', 'motion-stagger', 'motion-flap-cell', 'motion-land', 'status-mark']
+    .forEach((name) => assert.ok(mixins.includes(`### \`@mixin ${name}`), `mixins README documents ${name}`));
+});

@@ -1,0 +1,17 @@
+// Banners and toasts (UI-DIRECTION 5.6, MOTION-DIRECTION 7.4). A banner is one line that says what
+// is happening across the top of a page or a room screen; a toast is the brief note a page raises
+// after an action. A banner reuses the callout's quiet surface (text 5% over the panel) and the
+// status pills' tones; an ocs__callout stays the box for advice that sits in the page's flow.
+//
+// Public grammar:
+//   .ocs__banner           one wrapping row: the words, then an action or a close button
+//   .ocs__banner-text      its words; a <strong> holds the headline
+//   .ocs__banner-action    an action button (an ocs__btn)
+//   .ocs__banner-close     a close button (an ocs__btn)
+//   .ocs__banner--live     live: the live tone over the page, and the now edge
+//   .ocs__banner--warn     a warning, such as Reconnecting…
+//   .ocs__banner--bad      something failed
+//   .ocs__banner--toast    a toast: a banner on the raised panel, floating in the toasts region
+//   .ocs__toasts           the toasts region (popover="manual"): a status list and an alert list
+@import "banner";
+@import "toasts";

@@ -1,0 +1,18 @@
+// A progress bar that runs with a clock, such as time left in a talk or a quiz question: the kit
+// sets its value once a second, and the bar moves linearly between ticks so it never jumps. Lite
+// devices and reduced motion step instead.
+.ocs__progress--clock {
+  &::-webkit-progress-value {
+    transition: width $motion-tick linear;
+  }
+}
+
+html[data-motion="lite"] .ocs__progress--clock::-webkit-progress-value {
+  transition: none;
+}
+
+@include motion-reduce {
+  .ocs__progress--clock::-webkit-progress-value {
+    transition: none;
+  }
+}

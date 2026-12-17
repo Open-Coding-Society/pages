@@ -161,6 +161,14 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 - `kicker`: small capitals over a title or a group
 - `.ocs__truncate`, which other parts `@extend` for one line that ends in "…"
 - `$radius-pill` (`mixins/_variables.scss`): fully round ends
+- `$status-tones` (`mixins/_variables.scss`): the live, warn, bad and go tones that banners,
+  signals, countdowns and the answer pad share with the status pills
+- `status-mark` (`mixins/_panel.scss`): a small shape in a status tone, edged in the text color
+  so the shape alone meets 3:1 in every theme
+- `screen-type` and `screen-focus` (`mixins/_screen.scss`): the room scale's six type roles and a
+  focus ring a room can see
+- the motion mixins (`mixins/_motion.scss`): `motion-press`, `motion-enter`, `motion-leave`,
+  `motion-change`, `motion-land` and the rest, from the motion tokens
 
 | Element | Reuses |
 | --- | --- |
@@ -175,6 +183,21 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__badge`, `ocs__status`, `ocs__progress` | `$radius-pill` |
 | `ocs__popover-panel` | `overlay-panel` |
 | `ocs__bar-row`, `ocs__bar-name` | `accent-tint` on a row that opens something; `.ocs__truncate` for the name |
+| `ocs__screen`, `ocs__screen-layer` | `screen-type` for its type and its parts' sizes; `screen-focus`; the motion keyframes for a takeover's wipe and `ocs__sweep` |
+| `ocs__takeover` | `screen-type`; its band is the live banner's look (`$status-tones` live over the page, with the now edge) |
+| `ocs__board` | the now row's accent tint and edge like `accent-tint`; `.ocs__truncate` for a what on a screen; `motion-change`, `motion-land` and `motion-leave`; its data is the ticker's (`TickerItems`) |
+| `ocs__readout` | `screen-type`; `motion-change` |
+| `ocs__countdown`, `ocs__clock` | `$radius-pill`; `$status-tones` with `status-mark` for warn and over; `screen-type` |
+| `ocs__code`, `ocs__qr` | `screen-type`; `$radius-md` for the QR code's tile |
+| `ocs__banner` | the callout's surface (text 5% over the panel) and `$status-tones`; `motion-leave` |
+| `ocs__toasts`, `ocs__banner--toast` | `ocs__banner` on `--panel-mid`; the one shadow (`$shadow-sm`), since a toast floats |
+| `ocs__panes`, `ocs__pane` | the panel; `screen-type` for labels; `ocs__avatar` for a waiting pane; `motion-leave` |
+| `ocs__signal` | `$status-tones` with `status-mark`; `screen-type` |
+| `ocs__captions` | the panel; `screen-type` |
+| `ocs__pad`, `ocs__pad-key` | `$status-tones`; the accent fill of `accent fill` buttons; `ocs__btn--press` |
+| `ocs__ink`, `ocs__ink-dot` | `$radius-pill` for the name; `screen-type` |
+| `ocs__print`, `ocs__print-card` | the theme variables, turned into paper and ink in print |
+| `ocs__flap`, `ocs__sweep`, `ocs__enter`, `ocs__skeleton` | `motion-flap-cell`, `motion-change` and `motion-enter`; the panel for a skeleton (see Motion) |
 | `ocs__rating`, `ocs__rating-step` | `surface` ringed in `--field-border` for each square; `accent-tint` when hovered; the steps mix the accent into the panel, and a step's count is a `$radius-pill` chip |
 
 Start a new element from these. See [`mixins/README.md`](mixins/README.md).
@@ -201,7 +224,11 @@ Common button classes:
 - `ocs__btn--icon`, `ocs__btn-icon`: icon buttons
 
 Keyboard focus shows a 2px accent ring on every `ocs__btn`; a mouse click
-doesn't. A student's button-shape preference reaches `ocs__btn` only when they
+doesn't. Inside a call (`[data-call]`), a room display (`[data-screen]`) or an
+`ocs__screen`, a pressed `ocs__btn` gives a little (scale 0.97 over 120ms) instead
+of growing under the pointer; anywhere else a button opts in with `ocs__btn--press`.
+Every other button keeps the look it has (`elements/buttons/press.scss`).
+A student's button-shape preference reaches `ocs__btn` only when they
 pick square or pill; the default keeps the grammar's own shapes.
 
 See [`elements/buttons`](elements/buttons) and [`buttons.md`](../../_projects/lessons/sass/navigation/buttons.md).
@@ -303,6 +330,9 @@ Write it as an `<abbr>` with the full name in `title`, not a `<span>` or
 [`elements/avatars`](elements/avatars). The call page shows one in place of the
 video of someone whose camera is off.
 
+`ocs__avatar--empty`: an empty seat, such as a team member who hasn't joined yet: a
+quiet `--field-border` ring with no tint and muted letters.
+
 ### Tables
 
 ```html
@@ -345,6 +375,24 @@ See [`elements/trees`](elements/trees). The course sidebar
 (`_projects/systems/courses/_includes/lesson-sidebar-nav.html`) nests each
 week's lessons and chat this way, and the sidebar layout's sidebar
 (`_includes/aesthetihawk/sidebar.html`) lists a page's sections under it.
+
+```html
+<ol class="ocs__tree ocs__tree--timeline">
+  <li class="ocs__tree-day">Tuesday</li>
+  <li class="ocs__tree-item"><time>9:41</time> Ada shared her screen</li>
+  <li class="ocs__tree-item" data-fresh>9:44 Grace joined</li>
+</ol>
+```
+
+- `ocs__tree--timeline`: entries in time order, such as a call's record. An entry the kit
+  marks `data-fresh="landing"` wipes in from its start edge (320ms), entries 40ms apart, and
+  keeps an accent tint while `data-fresh` is set; the tint settles back over 1.2s when the kit
+  removes it. To reveal what's new since a visit, the kit also sets `data-fresh="landing"` on
+  the timeline itself and the guide line draws down (600ms); it clears it when the reveal
+  ends. An entry that arrives live lands on its own, and a timeline with nothing new is calm.
+  Under reduced motion the line is simply there and entries fade in.
+- `ocs__tree-day`: a day's heading in a timeline; it turns over when it changes
+  (`data-changed`).
 
 ### One-line text
 
@@ -468,6 +516,10 @@ tray and the files under a message this way.
 `ocs__progress`: a thin bar on a native `<progress>`, the accent on a track mixed
 from the text color, in every theme. Leave `value` off while the amount is unknown.
 See [`elements/progress`](elements/progress).
+
+`ocs__progress--clock`: a bar that runs with a clock, such as time left in a talk or a quiz
+question. The kit sets its value once a second and the bar moves linearly between ticks, so
+it never jumps; lite devices and reduced motion step instead.
 
 ```html
 <ul class="ocs__bar-list">
@@ -660,6 +712,18 @@ color; the ring and the tint show the state: the accent for `--good`, the
 theme's yellow (`--priority-p2`) for `--warn` and its red (`--priority-p0`) for
 `--bad`.
 
+```html
+<b class="ocs__status-pill ocs__status-pill--good ocs__status-pill--live">Live</b>
+<b class="ocs__status-pill ocs__status-pill--warn ocs__status-pill--waiting">Waiting for Ada</b>
+```
+
+- `ocs__status-pill--live`: leads with a dot in the accent that fills in as the pill goes
+  live (240ms; a fade under reduced motion). Pair it with `--good`.
+- `ocs__status-pill--waiting`: leads with an empty ring in the warn tone. Pair it with `--warn`.
+
+Both marks are edged in the text color, so the mark alone meets 3:1 in every theme, and the
+dot and the ring tell the states apart without color.
+
 See [`elements/capstone`](elements/capstone).
 
 ### Kanban board
@@ -828,6 +892,463 @@ an `ocs__status-pill ocs__status-pill--bad` pill at the start of its link instea
 
 Course homes fill one from the calendar with `{% include ocs_calendar_ticker.html %}`: Courses'
 `calendar-ticker.js` builds both lists and moves the bar only when its links don't fit on one row.
+
+### Screen
+
+A page that fills the window, or the whole screen once it asks for full screen, for something a
+room watches from across the room, such as the calls room display (`/calls/display/`) on a
+classroom TV. It is a column: a header row, then one part that takes the rest of the height.
+
+```html
+<main class="ocs__screen ocs__screen--cover" data-screen aria-labelledby="room-title">
+  <div class="ocs__card-header">
+    <h2 class="ocs__section-title" id="room-title">Room 104 · Period 3</h2>
+    <time class="ocs__clock" datetime="09:41">9:41</time>
+  </div>
+  <video class="ocs__screen-fill" autoplay playsinline muted aria-label="Ada’s screen"></video>
+  <section class="ocs__screen-layer ocs__screen-layer--takeover" data-state="closed" aria-label="Broadcast">
+    <div class="ocs__takeover ocs__takeover--live">
+      <p class="ocs__takeover-bar">On air · Teacher broadcast</p>
+      <video class="ocs__takeover-media" autoplay playsinline muted></video>
+    </div>
+    <i class="ocs__sweep" aria-hidden="true"></i>
+  </section>
+</main>
+```
+
+- `ocs__screen`: the surface, at least the window's height, in the theme's page background, text
+  color and font (a browser paints a full-screen element black unless it has a background). From
+  tablet width up it keeps 5% in from every edge, the strip a TV may crop. Everything inside reads
+  at the room scale's `row` size.
+- `ocs__screen--cover`: a screen laid over the site's own page (`position: fixed`, just under
+  native dialogs), so a display page keeps the site's header and footer out of sight.
+- `ocs__screen--compact`: the header row, its clock included, at `row` size, giving a shared
+  picture the height.
+- A heading inside a screen (`<h3>`), such as "Pair this screen", reads at `lead` size.
+- `ocs__screen-fill`: the part that takes the height left over, such as a `<video>`. It keeps a
+  picture whole (`object-fit: contain`), letterboxed rather than cropped.
+- The header row's `ocs__section-title` is the room's name as typed, at `title` size (88px on a
+  1080p TV), balanced and broken anywhere however long; a `ocs__clock` beside it matches it.
+
+The room scale (`screen-type` in `mixins/_screen.scss`) has six roles, each a size on a 1080p TV
+and a floor on a phone, growing with whichever of the window's height or width is smaller, and
+following the text size picked in preferences:
+
+| Role | 1080p TV | Phone | For |
+| --- | --- | --- | --- |
+| `figure` | 192px | 66px | a join code, a big number |
+| `title` | 88px | 33px | the room's name, a takeover card's title, a countdown ring |
+| `lead` | 64px | 22px | the now row's what, a readout's number, an answer key |
+| `caption` | 56px | 18px | captions |
+| `row` | 48px | 16px | board rows, banners, signals: the screen's own size |
+| `meta` | 32px | 14px | labels, pills, buttons, the smallest text the back row reads |
+
+Inside a screen, status pills, buttons, avatars, callouts, progress bars and the ticker take room
+sizes, an `ocs__split` keeps a room-sized gap (its `--aside-end` column as wide as what it holds,
+such as a QR), and focus shows a ring as thick as the text is large (`screen-focus`).
+
+Layers stack over the screen in the order the call kit's `CallDisplayHost` builds them (alert over
+takeover over stage over scheduled over signage):
+
+- `ocs__screen-layer`: one layer, a whole screen of its own over the ones below.
+- `ocs__screen-layer--takeover`: a layer that wipes down over everything, the accent
+  `ocs__sweep` riding its edge (560ms) and fading at the bottom, and wipes back up to leave
+  (420ms). The kit sets `data-state`: `closed` (rendered but clipped shut, so its video can start
+  before the wipe), `opening`, `open` and `closing`, and moves from `opening` to `open` once the
+  layer's animations have finished (`getAnimations({ subtree: true })`, about 710ms). On lite
+  devices it slides in whole; under reduced motion it fades in over 300ms and out over 200ms,
+  with no sweep.
+- `ocs__takeover`: a takeover's content: its band, then the picture or a card.
+- `ocs__takeover-bar`: the band across the top, naming what is on air and who.
+- `ocs__takeover--live`: the band in the live tone over the page, with the now edge and an
+  on-air dot edged in the text color that fills as the wipe reveals it.
+- `ocs__takeover-media`: a broadcast picture, kept whole.
+- `ocs__takeover--card`, `ocs__takeover-card`: an announcement at room scale on the panel: an
+  `<h2>` at `title` size and a `<p>` at `lead` size.
+
+Ask for full screen from a click (`element.requestFullscreen()`): browsers allow it, and sound,
+only after one. In a call (`[data-call]`), on a room display (`[data-screen]`) and in a screen,
+a card header's title breaks anywhere, since names are typed. See
+[`elements/screens`](elements/screens).
+
+### Board
+
+```html
+<ol class="ocs__board" aria-label="Today in Room 104">
+  <li class="ocs__board-row ocs__board-row--done">
+    <time class="ocs__board-time" datetime="08:30">8:30</time>
+    <b class="ocs__board-what">Warm-up: arrays</b>
+    <em class="ocs__board-where">Room 104</em>
+  </li>
+  <li class="ocs__board-row ocs__board-row--now" aria-current="true">
+    <time class="ocs__board-time" datetime="09:15">9:15</time>
+    <a class="ocs__board-what" href="/calls/">Team standups</a>
+    <em class="ocs__board-where">Call</em>
+    <b class="ocs__status-pill ocs__status-pill--good ocs__status-pill--live ocs__board-end">Live</b>
+  </li>
+  <li class="ocs__board-row ocs__board-row--next">
+    <time class="ocs__board-time" datetime="10:00">10:00</time>
+    <b class="ocs__board-what">Demo day practice</b>
+    <em class="ocs__board-where">Library</em>
+    <time class="ocs__countdown ocs__board-end">in 19 min</time>
+  </li>
+</ol>
+<p class="ocs__board-more">3 more today</p>
+```
+
+A departure board: one row per thing in fixed columns (time, what, where, then an end cell), read
+at a glance from across a room. Keep it to 6 rows and put the rest in `ocs__board-more`.
+
+- `ocs__board`: an `<ol>` with no surface of its own; its rows share its columns.
+- `ocs__board-row`: one row. Every row keeps the now edge's room, so the columns never jump.
+  On a phone a row folds into two lines: what and its end cell, then time and where.
+- `ocs__board-time`: a `<time>` in tabular figures. `ocs__board-what`: a `<b>`, or an `<a>` when
+  it opens something (underlined in the accent; the text keeps the row's color, which reads on
+  every tint); it wraps on pages and keeps to one line on a screen. `ocs__board-where`: an `<em>`
+  in the muted color. `ocs__board-end`: the end cell, a status pill or a countdown.
+- `ocs__board-row--now`: the row happening now: the now edge (a 0.25em accent edge) and a 12%
+  accent tint. Mark it `aria-current="true"`. `ocs__board-row--next`: the next row, a step up
+  (`--panel-mid`). `ocs__board-row--done`: a row that is over, its parts muted.
+- `ocs__board--edge`, `ocs__board-edge`: on a TV the now edge is an `<i>` of its own, which the
+  kit moves into the next row inside an `ocs-edge` view transition, so the edge travels down.
+
+In a screen rows read at `row` size, the now row's what at `lead`. A cell the kit marks
+`data-changed` rises in on a page and flaps on a TV (`motion-change`), cells 30ms apart; a new
+row lands (`data-fresh="landing"`) and keeps a 12% accent tint while `data-fresh` is set, which
+settles over 1.2s when the kit removes it; nothing moves on the first render. When the now row
+changes, a page changes at once and a screen crosses the tints over 200ms while the edge travels.
+
+A board isn't an `ocs__ticker`: the ticker runs one line of what's coming along the foot of a
+page, a board lists the day in columns. Both take their items from the course calendar the same
+way (`TickerItems`), so a page can show either. See [`elements/boards`](elements/boards).
+
+### Readout
+
+```html
+<dl class="ocs__readout">
+  <div class="ocs__readout-item"><dt>In the room</dt><dd>24</dd></div>
+  <div class="ocs__readout-item"><dt>Hands up</dt><dd>3</dd></div>
+  <div class="ocs__readout-item"><dt>Minutes left</dt><dd>12</dd></div>
+</dl>
+```
+
+- `ocs__readout`: a few figures in a wrapping row, such as people in the room, hands up or
+  minutes left.
+- `ocs__readout-item`: one figure: a `<div>` with a `<dt>` (what it counts, in sentence case, muted)
+  and a `<dd>` (the number, bold and tabular so a changing number keeps its width).
+- `ocs__readout--large`: larger numbers, for a page's one headline row.
+
+In a screen the term reads at `meta` size and the number at `lead`. A number the kit marks
+`data-changed` rises in on a page and flaps on a TV. See [`elements/readouts`](elements/readouts).
+
+### Timers
+
+```html
+<time class="ocs__countdown ocs__countdown--warn" datetime="PT1M30S">1:30 left</time>
+<time class="ocs__countdown ocs__countdown--over">0:42 over</time>
+<time class="ocs__countdown ocs__countdown--ring">0:37</time>
+<time class="ocs__countdown ocs__countdown--ring ocs__countdown--over">0:12<small>over</small></time>
+<time class="ocs__clock" datetime="09:41">9:41</time>
+```
+
+- `ocs__countdown`: time left, in bold tabular digits that never wrap. `ocs__clock`: the time of
+  day, the same digits.
+- `ocs__countdown--warn`: little time left: a tint of the warn tone and the soon triangle.
+- `ocs__countdown--over`: time is up: a tint of the bad tone and the stop square. Say so in words
+  too ("0:42 over"), since a tint alone isn't enough to read.
+- `ocs__countdown--ring`: a ring that empties as time runs out. The kit sets
+  `--ocs-countdown-left` from 1 (all the time left) down to 0 (`element.style.setProperty`).
+  Warn and over change the ring's tone and tint its middle; once over, the whole ring takes the
+  bad tone. The ring is edged in the text color, so its shape meets 3:1 in every theme. It keeps
+  one size whatever it says: words such as "over" go in a `<small>` under the time. In a screen
+  it is drawn at `title` size, about 40% of a TV's height; a compact screen's header countdown
+  stays at `row` size.
+
+The tones change over 300ms. The ring's `conic-gradient` is the grammar's only gradient: it draws
+data (time left), not decoration, and it lives only in `elements/timers/` (the guard test
+`tests/ocs_grammar_guard.test.mjs` fails anywhere else). See [`elements/timers`](elements/timers).
+
+### Codes
+
+```html
+<p class="ocs__code" aria-label="Join code K 7 Q 4 P X"><b>K7Q</b><b>4PX</b></p>
+<figure class="ocs__qr">
+  <span class="ocs__qr-code"><svg viewBox="0 0 29 29" role="img" aria-label="QR code for the join page"></svg></span>
+  <figcaption>pages.opencodingsociety.com/join</figcaption>
+</figure>
+```
+
+- `ocs__code`: a code read across a room and typed on a phone: large, heavy, spaced, uppercase,
+  tabular with slashed zeros, in groups of three (`<b>` each). A new code fades up a hair.
+- `ocs__qr`: a QR code with its caption. `ocs__qr-code`: the code's tile, dark modules on white
+  with a quiet zone in every theme, since a scanner needs them; draw the modules in
+  `currentColor`. 12rem on a page, up to a fifth of a TV's width in a screen (half the width of
+  a phone that opens one).
+
+In a screen a code reads at `figure` size. On a pairing screen, put the code and its steps first
+and the QR last in an `ocs__split ocs__split--aside-end`: in a screen the QR's column is as wide as
+the QR (its caption wraps under it), so the code keeps to one line; a phone stacks them. See
+[`elements/codes`](elements/codes).
+
+### Banner
+
+```html
+<div class="ocs__banner ocs__banner--warn" role="status">
+  <p class="ocs__banner-text"><strong>Reconnecting…</strong> Your audio comes back on its own.</p>
+  <button type="button" class="ocs__btn ocs__banner-action">Try now</button>
+</div>
+```
+
+One line across the top of a page or a room screen that says what is happening and what to do.
+
+- `ocs__banner`: one wrapping row on a quiet surface: the words, then an action or a close.
+- `ocs__banner-text`: its words; a `<strong>` holds the headline.
+- `ocs__banner-action`, `ocs__banner-close`: an `ocs__btn` that acts, or closes it.
+- `ocs__banner--live`: something is live: the live tone over the page and the now edge.
+- `ocs__banner--warn`: a warning, such as "Reconnecting…" while a call finds its way back.
+- `ocs__banner--bad`: something failed.
+- `ocs__banner--toast`: a banner floating in the `ocs__toasts` region (see Toasts).
+
+A banner drops in from above (200ms) when it appears and fades when the kit removes it
+(`data-leaving`); under reduced motion it only fades. Give it `role="status"`, never `alert`: it
+is news, not an interruption. In a screen it reads at `row` size.
+
+A banner reuses the callout's quiet surface (text 5% over the panel) and the status pills' tones
+(`$status-tones`); `ocs__callout` stays the box for advice that sits in the page's flow, a banner
+is the line about what is happening now. See [`elements/banners`](elements/banners).
+
+### Toasts
+
+```html
+<section class="ocs__toasts" popover="manual" aria-label="Notifications">
+  <ol role="status">
+    <li class="ocs__banner ocs__banner--toast"><p class="ocs__banner-text">Saved to the room’s record.</p></li>
+  </ol>
+  <ol role="alert"></ol>
+</section>
+```
+
+- `ocs__toasts`: the region, one per page: a `popover="manual"` the kit opens when the first toast
+  arrives and hides after the last leaves. Bottom centre on a phone (above the home bar), bottom
+  end from tablet width. News goes in the `role="status"` list, errors in the `role="alert"` list.
+- `ocs__banner--toast`: a banner on the raised panel (`--panel-mid`) with the grammar's one
+  shadow, since it floats. It rises from below (240ms, `$ease-drawer`) and fades down a little
+  to leave (150ms); under reduced motion it only fades.
+
+A room screen never shows toasts: what it has to say goes in an `ocs__banner`.
+
+### Panes
+
+```html
+<div class="ocs__panes ocs__panes--2">
+  <figure class="ocs__pane">
+    <video class="ocs__pane-media" autoplay playsinline muted></video>
+    <figcaption class="ocs__pane-label"><b>Ada</b> screen</figcaption>
+  </figure>
+  <figure class="ocs__pane ocs__pane--waiting">
+    <abbr class="ocs__avatar" title="Grace Hopper">GH</abbr>
+    <figcaption class="ocs__pane-label"><b>Grace</b> waiting to share</figcaption>
+  </figure>
+</div>
+```
+
+- `ocs__panes`: one, two or four shared screens or cameras side by side, filling the height they
+  are given. `ocs__panes--2`: two across. `ocs__panes--4`: two by two. A phone stacks them.
+- `ocs__pane`: one `<figure>` on the panel: the picture, then its label.
+- `ocs__pane-media`: the `<video>` or `<img>`, kept whole; it fades up (250ms) when its stream
+  arrives.
+- `ocs__pane-label`: the `<figcaption>`: whose (`<b>`), then what, muted.
+- `ocs__pane--waiting`: a pane waiting for its picture, the person's `ocs__avatar` in its place.
+
+A pane that appears grows into its place (200ms) and joins the `ocs-pane` view transitions the kit
+starts, so the others move aside. When the presenter changes, the pane turns over like a
+departure board (`ocs-swap`). Name each pane after the person it shows:
+`pane.style.setProperty('--ocs-pane-name', 'ocs-pane-<id>')` becomes the pane's
+`view-transition-name`, so a system's scripts still write only `--ocs-*` properties. The old
+presenter's pane then has only an old picture and the new one's only a new picture, so those two
+turn over while the panes that stay keep their live picture. Names must be unique on the page.
+See [`elements/panes`](elements/panes).
+
+### Signal
+
+```html
+<p class="ocs__signal ocs__signal--go">Ready for review</p>
+<p class="ocs__signal ocs__signal--soon">Almost ready</p>
+<p class="ocs__signal ocs__signal--stop">Stuck</p>
+<p class="ocs__signal ocs__signal--off">Not started</p>
+```
+
+- `ocs__signal`: a word with a mark, such as a capstone team's state; a `<button>` when it can be
+  changed.
+- `ocs__signal--go`: a circle in the go tone. `ocs__signal--soon`: a triangle in the warn tone.
+  `ocs__signal--stop`: a square in the bad tone. `ocs__signal--off`: an empty ring on the plain
+  panel, the word muted.
+
+The shape tells the states apart without color, and the mark is edged in the text color
+(`status-mark`), so it meets 3:1 by itself in every theme. A change of state crossfades the colors
+(200ms). In a screen a signal reads at `row` size. See [`elements/signals`](elements/signals).
+
+### Captions
+
+```html
+<div class="ocs__captions">
+  <p><b>Ada:</b> so the loop stops when the index</p>
+  <p>reaches the length of the array.</p>
+</div>
+```
+
+- `ocs__captions`: the last lines of what was said, centred on the panel at a readable measure,
+  under a speaker's picture or along the foot of a room screen. A speaker's name is a `<b>`.
+
+A new line replaces the oldest in place; nothing moves. It is not a live region: a screen reader
+would read every half-finished line, so the call page offers the transcript instead. In a screen
+captions read at `caption` size. See [`elements/captions`](elements/captions).
+
+### Pad
+
+```html
+<ul class="ocs__pad">
+  <li><button type="button" class="ocs__pad-key ocs__btn--press" aria-pressed="true"><b>A</b>1976</button></li>
+  <li><button type="button" class="ocs__pad-key ocs__btn--press" aria-pressed="false"><b>B</b>1984</button></li>
+  <li><button type="button" class="ocs__pad-key ocs__btn--press" aria-pressed="false"><b>C</b>1991</button></li>
+  <li><button type="button" class="ocs__pad-key ocs__btn--press" aria-pressed="false"><b>D</b>2007</button></li>
+</ul>
+```
+
+- `ocs__pad`: two to four big lettered keys a phone answers with, two across.
+  `ocs__pad--row`: the keys in one row.
+- `ocs__pad-key`: one key, at least 4rem tall, its letter in a `<b>`. Write the answer as plain
+  text in the button: a preset theme recolors `<span>`s, which would hide it on the accent fill.
+  Picked, it fills with the accent (`aria-pressed="true"`, 150ms). Keys press through
+  `ocs__btn--press`.
+- `ocs__pad--locked`: answers are in; keys that weren't picked step back.
+- `ocs__pad-key--right`: the right answer, ringed and tinted in the go tone.
+- `ocs__pad--show`: the room screen's pad, read-only, with keys at `lead` size.
+
+See [`elements/pads`](elements/pads).
+
+### Ink
+
+```html
+<div class="ocs__ink" aria-hidden="true">
+  <i class="ocs__ink-dot"><b>Ada</b></i>
+</div>
+```
+
+- `ocs__ink`: the layer over a shared picture: it takes no clicks and is a size container.
+  `--ocs-ink-inset` is the letterbox around a contained picture, so dots land on the picture.
+- `ocs__ink-dot`: one person's point: the accent ringed in the page color and the text color, so
+  it shows on any picture, with their name (a laptop) or role (a TV) beside it. The kit sets
+  `--ocs-ink-x` and `--ocs-ink-y` (0 to 1, a share of the picture) through
+  `style.setProperty`; the dot jumps to each spot, with no tween and no trail, and fades out
+  (300ms) when the kit sets `data-idle` after 1.5s without a move.
+
+See [`elements/ink`](elements/ink).
+
+### Print
+
+```html
+<div class="ocs__print ocs__print-sheet">
+  <article class="ocs__print-card ocs__print-card--answer">
+    <b class="ocs__print-card-number">12</b>
+    <i class="ocs__print-edge ocs__print-edge--top">A</i>
+    <i class="ocs__print-edge ocs__print-edge--right">B</i>
+    <i class="ocs__print-edge ocs__print-edge--bottom">C</i>
+    <i class="ocs__print-edge ocs__print-edge--left">D</i>
+  </article>
+</div>
+```
+
+- `ocs__print`: something a teacher prints, such as quiz answer cards, booth QR cards or a mentor
+  log. On screen it previews in the theme; in print the theme becomes paper and ink (the system
+  colors `Canvas` and `CanvasText`), so a dark theme prints dark ink on white.
+- `ocs__print-sheet`: a grid of cards, two across on paper.
+- `ocs__print-card`: one card that stays whole on its page, cut along its dashed edge.
+- `ocs__print-card--answer`: an answer card: its number (`ocs__print-card-number`) in the middle
+  and a letter on each edge (`ocs__print-edge`, with `ocs__print-edge--top`,
+  `ocs__print-edge--right`, `ocs__print-edge--bottom` and `ocs__print-edge--left`), each upright
+  when its edge is held at the top.
+
+See [`elements/print`](elements/print).
+
+### Motion
+
+The grammar's motion is calm in repeated use and cinematic at the moments a room watches: a
+press gives, things that appear rise into place, a TV's changed values flap like a departure
+board, broadcasts wipe in with a sweep. Every move animates only transforms, opacity and
+`clip-path`, each has a reduced-motion version, and nothing loops on a screen a room watches.
+
+Tokens (`mixins/_variables.scss`, mirrored as `--ocs-*` custom properties in
+`elements/motion/properties.scss`):
+
+- Curves: `$ease-out` (enters, answers a press), `$ease-in-out` (crosses the screen),
+  `$ease-drawer` (toasts and sheets), and two springs as `linear()` curves, `$ease-settle` and
+  `$ease-snap`, each written after a `cubic-bezier` fallback.
+- Durations: `$transition-press` (120ms), `$motion-flap`, `$motion-shuffle`, `$motion-land`,
+  `$motion-swap-out`, `$motion-swap-in`, `$motion-travel`, `$motion-settle`, `$motion-scene`,
+  `$motion-scene-out`, `$motion-reveal`, `$motion-fresh` and `$motion-tick`.
+- Steps and distances: `$motion-stagger`, `$motion-stagger-flap`, `$motion-stagger-scene`,
+  `$motion-rise`, `$motion-rise-scene`, `$motion-press-scale`, `$motion-enter-scale` and
+  `$motion-perspective`.
+
+Mixins (`mixins/_motion.scss`): `motion-reduce`, `motion-hover` (a mouse only), `motion-full`
+(not lite, not reduced), `motion-press`, `motion-enter`, `motion-leave`, `motion-change`,
+`motion-stagger`, `motion-flap-cell` and `motion-land`. See the
+[mixins README](mixins/README.md).
+
+Hooks the call kit sets, styled once for every element:
+
+- `data-state`: `pending` on an `ocs__btn` (keeps its width from `--ocs-lock-width`, shows a
+  small spinner only after 150ms, never on a TV), `failed` on an `ocs__field` (the bad edge, the
+  reason rising in, one head shake for an `aria-invalid` input), and `closed`, `opening`, `open`
+  and `closing` on an `ocs__screen-layer--takeover`. Every `data-state` rule names its element:
+  quiz and game pages use the attribute for their own states.
+- `data-changed`: a value that just changed, for one beat (boards, readouts, `ocs__flap`).
+- `data-fresh`: a new row or entry; `data-fresh="landing"` while it wipes in
+  (`ocs__board`, `ocs__tree--timeline`).
+- `data-leaving`: anything the kit is about to remove fades and settles back first.
+- `data-motion="lite"` on `<html>`: TV sticks and old Chromebooks: wipes become slides, cells
+  flip once with no shuffle, and view-transition morphs and flips become 200ms crossfades.
+- `ocs__flap` and `ocs__flap-cell`: a value that turns over like a departure board, each
+  character an `<i class="ocs__flap-cell">`. `ocs__sweep`: the accent bar that rides an
+  `ocs__screen-layer` takeover's wipe. `ocs__enter`: anything that should rise in when it first
+  appears. `ocs__board--edge`: a now edge that travels. `ocs__btn--press`: a button that gives.
+  `ocs__skeleton`: a flat `--panel` block at the content's final size while it loads, with no
+  shimmer, shown only if loading passes 150ms; the content then fades in as it is removed.
+- `done`: the kit puts the new label ("Paired", "Posted") in an `ocs__flap-cell` with
+  `data-changed`, so the word turns over once, and sets `data-state="done"` for 1.2s.
+  `ocs__toasts` and `ocs__banner--toast`: see Toasts.
+
+Keyframes (`elements/motion/keyframes.scss`): `ocs-flap-in`, `ocs-flap-out`, `ocs-rise-in`,
+`ocs-fade-in`, `ocs-fade-out`, `ocs-edge-grow`, `ocs-wipe-down`, `ocs-wipe-up`, `ocs-sweep-down`,
+`ocs-sweep-up`, `ocs-slide-down`, `ocs-slide-up`, `ocs-pane-in`, `ocs-pane-out`,
+`ocs-pane-flip-in`, `ocs-pane-flip-out`, `ocs-land`, `ocs-nudge` and `ocs-dot-fill`.
+
+At rest nothing moves (MOTION 9.3: `document.getAnimations()` is empty two seconds after a moment,
+and 100ms after a page loads):
+
+- A move that ends where its element rests fills `backwards` only, so once it is done it leaves
+  `document.getAnimations()` and keeps no transform or clip, even while its hook is still set. A
+  takeover layer's moves end in the next state instead, which the kit sets when they finish.
+- Things that rise in when they appear (`ocs__banner`, toasts, `ocs__code`, `ocs__pane`,
+  `ocs__enter`) and a live pill's dot do so whenever they first render, the page's first render
+  included. Put them on the page when their data arrives, never in its first HTML, so a page
+  that has just loaded is still.
+
+View transitions (`elements/motion/view-transitions.scss`, inside an interpolated `@supports`
+that Ruby Sass can compile): the kit names each with a type, and these rules turn off the root
+crossfade for the types that move named parts: `ocs-pair` (a phone pairs with a TV), `ocs-golive`
+(a room goes live), `ocs-pane` (panes come and go), `ocs-swap` (the presenter changes),
+`ocs-edge` (the now edge moves down), `ocs-consent` (a consent prompt opens) and `ocs-admit`
+(someone is let in, a quick 200ms). At most eight names run at once: the panes (each named
+through `--ocs-pane-name`, see Panes) and the now edge. On lite TVs and under
+reduced motion nothing travels or turns: a pane arriving or leaving crossfades where it is
+(200ms) and the rest jump to their places. (The kit skips the view transition in both cases;
+these rules cover a page that starts one itself.)
+
+The page's own motion setting lives in the browser (the kit reads `ocs-motion`, `ocs-haptics` and
+`ocs-sound-cues`); the grammar only styles `html[data-motion="lite"]` and the system's reduced
+motion. See [`elements/motion`](elements/motion).
 
 ## Theme file reference
 

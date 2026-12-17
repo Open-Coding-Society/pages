@@ -1,0 +1,76 @@
+// The toasts region: one per page, a popover the kit opens when the first toast arrives and hides
+// after the last leaves. Toasts sit at the bottom centre of a phone and the bottom end of anything
+// wider. Two lists inside it: role="status" for news, role="alert" for errors.
+.ocs__toasts {
+  position: fixed;
+  inset: auto $spacing-md;
+  inset-block-end: max(#{$spacing-md}, env(safe-area-inset-bottom));
+  z-index: $z-tooltip;
+  box-sizing: border-box;
+  width: auto;
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+  transition: opacity $transition-fast ease, display $transition-fast, overlay $transition-fast;
+  transition-behavior: allow-discrete;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (min-width: $breakpoint-mobile) {
+    inset-inline: auto $spacing-md;
+    width: 24rem;
+    margin: 0;
+  }
+
+  > ol {
+    display: grid;
+    gap: $spacing-xs;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  > ol + ol:not(:empty) {
+    margin-top: $spacing-xs;
+  }
+}
+
+.ocs__toasts:not(:popover-open) {
+  opacity: 0;
+}
+
+// A room screen never shows a toast: what it has to say goes in a banner.
+.ocs__screen .ocs__toasts,
+[data-screen] .ocs__toasts {
+  display: none;
+}
+
+.ocs__banner--toast {
+  background-color: var(--panel-mid);
+  box-shadow: $shadow-sm;
+  transition: opacity 0.24s $ease-drawer, translate 0.24s $ease-drawer;
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 100%;
+  }
+
+  &[data-leaving] {
+    opacity: 0;
+    scale: none;
+    translate: 0 0.5em;
+    transition: opacity $transition-fast $ease-out, translate $transition-fast $ease-out;
+  }
+
+  @include motion-reduce {
+    &,
+    &[data-leaving] {
+      translate: none;
+    }
+  }
+}
