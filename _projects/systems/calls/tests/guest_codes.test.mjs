@@ -191,6 +191,15 @@ test('without an event or a booth nothing is sent and the panel says what is mis
   assert.equal(hook(env.slot, 'code-status').textContent, WORDS.booths_needed);
 });
 
+test('an event is named the way Spring wants it, whatever is typed', () => {
+  assert.equal(GuestCodesPanel.slug('Booth Night (test)'), 'booth-night-test');
+  assert.equal(GuestCodesPanel.slug('  Café Demo Night!! '), 'cafe-demo-night');
+  assert.equal(GuestCodesPanel.slug('---'), '');
+  assert.equal(GuestCodesPanel.slug('x'.repeat(100)).length, 80);
+  assert.equal(GuestCodesPanel.eventOf('/events/booth-night-test/'), 'booth-night-test');
+  assert.equal(GuestCodesPanel.eventOf('/calls/'), '');
+});
+
 test('Spring\'s refusal says why and shows no code', async () => {
   const env = await mount({ routes: spring({ create: () => answer(403, { reason: 'NOT_A_MEMBER' }) }) });
   await tick(hook(env.slot, 'code-releases'));

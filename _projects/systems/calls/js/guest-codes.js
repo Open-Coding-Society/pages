@@ -25,7 +25,7 @@ export class GuestCodesPanel {
 
   /** "Booth Night (test)" -> "booth-night-test": how Spring wants an event named. */
   static slug(text) {
-    return String(text ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    return String(text ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
       .replace(/[^a-z0-9]+/g, '-').replace(/^-+/, '').slice(0, SLUG_LENGTH).replace(/-+$/, '');
   }
 
