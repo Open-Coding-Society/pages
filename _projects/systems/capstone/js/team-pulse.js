@@ -241,7 +241,8 @@ export class TeamPulse {
     parts.banner = null;
     if (this.#canSet) {
       parts.pickerField = make('div', 'ocs__field');
-      parts.picker = make('div', 'ocs__hub-grid');
+      // Three choices side by side (one column on a phone): the hub grid's three-across modifier.
+      parts.picker = make('div', 'ocs__hub-grid ocs__hub-grid--three');
       parts.picker.setAttribute('role', 'group');
       parts.picker.setAttribute('aria-label', texts.picker ?? '');
       COLORS.forEach(color => {
@@ -268,6 +269,9 @@ export class TeamPulse {
       hint.id = `${id}-hint`;
       parts.reason.setAttribute('aria-describedby', hint.id);
       parts.reasonField.append(label, parts.reason, hint);
+      // ocs__field lays itself out, which outranks hidden, so a plain box is what hides it.
+      parts.reasonBox = make('div');
+      parts.reasonBox.appendChild(parts.reasonField);
 
       parts.actions = make('div', 'ocs__links');
       parts.set = make('button', 'ocs__btn accent fill ocs__btn--press', texts.set ?? '');
@@ -276,6 +280,9 @@ export class TeamPulse {
       parts.actions.appendChild(parts.set);
     } else {
       parts.signal = make('p', PulseLights.className(null), PulseLights.word(null, texts));
+      // In a row, so the signal keeps its own width instead of stretching across the stack.
+      parts.signalRow = make('div', 'ocs__links');
+      parts.signalRow.appendChild(parts.signal);
       parts.note = make('p', 'ocs__text', texts.read_only ?? '');
     }
     parts.status = make('p', 'ocs__text');
@@ -287,9 +294,10 @@ export class TeamPulse {
 
   #place() {
     const parts = this.#parts;
+    // What the light is (and whether a teacher is coming) first, then the way to change it.
     const nodes = this.#canSet
-      ? [parts.banner, parts.pickerField, parts.reasonField, parts.actions, parts.status, parts.reasonLine]
-      : [parts.banner, parts.signal, parts.status, parts.reasonLine, parts.note];
+      ? [parts.banner, parts.status, parts.reasonLine, parts.pickerField, parts.reasonBox, parts.actions]
+      : [parts.banner, parts.signalRow, parts.status, parts.reasonLine, parts.note];
     this.#slot.replaceChildren(...nodes.filter(Boolean));
   }
 
@@ -303,7 +311,7 @@ export class TeamPulse {
         button.setAttribute('aria-pressed', String(chosen));
         button.classList.toggle('ocs__hub-card--selected', chosen);
       });
-      parts.reasonField.hidden = !PulseLights.needsReason(this.#choice);
+      parts.reasonBox.hidden = !PulseLights.needsReason(this.#choice);
     } else {
       const color = light?.color ?? null;
       parts.signal.className = PulseLights.className(color);
@@ -320,6 +328,7 @@ export class TeamPulse {
   }
 
   // What the team's light says: none yet today, or the light, since when, and whether a teacher is coming.
+  // Beside a signal (someone who only watches it) the line leaves the light's word to the signal.
   #statusLine() {
     const light = this.#light;
     const texts = this.#texts;
@@ -328,7 +337,7 @@ export class TeamPulse {
     const { locale, timeZone } = this.#context;
     const at = new Date(light.setAt);
     const time = Number.isNaN(at.getTime()) ? '' : TeamDates.time(at, { locale, timeZone });
-    const parts = [fill(texts.since, { light: PulseLights.word(light.color, texts), time })];
+    const parts = [this.#canSet ? fill(texts.since, { light: PulseLights.word(light.color, texts), time }) : fill(texts.since_time, { time })];
     if (light.acknowledged) parts.push(light.acknowledgedBy ? fill(texts.on_my_way, { name: light.acknowledgedBy }) : texts.teacher_on_way);
     return parts.join(' ');
   }

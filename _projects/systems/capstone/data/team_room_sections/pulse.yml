@@ -12,7 +12,7 @@ module: assets/js/projects/capstone/team-pulse.js
 class: TeamPulse
 audience: everyone
 text:
-  title: "Our light"
+  title: "Today's light"
   tab: "Pulse"
   go: "On track"
   soon: "Stuck, can wait"
@@ -27,6 +27,7 @@ text:
   pick_first: "Pick a light first."
   none: "No light set today."
   since: "{light} since {time}."
+  since_time: "Since {time}."
   on_my_way: "{name} is on the way."
   teacher_on_way: "A teacher is on the way."
   reason_line: "Reason: {reason}"

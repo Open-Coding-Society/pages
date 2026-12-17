@@ -61,6 +61,9 @@ async function mount({ routes = { [`GET /api/andon?group=${GROUP_ID}`]: { body: 
 }
 
 const buttons = slot => slot.querySelectorAll('button.ocs__hub-card');
+// A grammar class that lays an element out (ocs__field, ocs__stack, ocs__btn) outranks the hidden
+// attribute's display: none, so the section hides plain wrappers, or lines with no layout of their own.
+const hiddenButLaidOut = root => root.querySelectorAll('[hidden]').filter(node => node.className && node.className !== 'ocs__text');
 const pressed = slot => buttons(slot).filter(button => button.getAttribute('aria-pressed') === 'true').map(button => shown(button));
 const setButton = slot => slot.querySelectorAll('button').find(button => shown(button) === 'Set our light');
 const reasonField = slot => slot.querySelector('textarea');
@@ -107,7 +110,10 @@ test("a student sees three signal buttons with their words, a labelled group and
   assert.deepEqual(spring.calls.map(call => `${call.method} ${call.path}`), ['GET /api/andon?group=7']);
   const group = slot.querySelector('[role="group"]');
   assert.ok(group.classList.contains('ocs__hub-grid'));
+  assert.ok(group.classList.contains('ocs__hub-grid--three'), 'three choices side by side, one column on a phone');
   assert.equal(group.getAttribute('aria-label'), 'Our light today');
+  const top = slot.children;
+  assert.ok(top.indexOf(status(slot)) < top.indexOf(group.closest('.ocs__field')), 'what the light is comes before changing it');
   const all = buttons(slot);
   assert.deepEqual(all.map(button => shown(button)), ['On track', 'Stuck, can wait', 'Blocked']);
   all.forEach(button => {
@@ -133,10 +139,12 @@ test('the light the team set today is pressed, with when it was set', async () =
 test('pressing a light answers at once; the reason box is for yellow and red, labelled with its hint', async () => {
   const { slot } = await mount();
   const field = reasonField(slot).closest('.ocs__field');
-  assert.equal(field.hidden, true, 'nothing picked yet');
+  const box = field.parentNode;
+  assert.equal(box.className, '', 'a plain wrapper: ocs__field lays itself out, so hidden on it would show');
+  assert.equal(box.hidden, true, 'nothing picked yet');
   buttons(slot)[2].click();
   assert.deepEqual(pressed(slot), ['Blocked']);
-  assert.equal(field.hidden, false);
+  assert.equal(box.hidden, false);
   const label = field.querySelector('label');
   assert.equal(shown(label), 'Why (only your teacher sees this)');
   assert.equal(label.getAttribute('for'), reasonField(slot).id);
@@ -145,7 +153,17 @@ test('pressing a light answers at once; the reason box is for yellow and red, la
   assert.equal(reasonField(slot).getAttribute('maxlength'), '200');
   buttons(slot)[0].click();
   assert.deepEqual(pressed(slot), ['On track']);
-  assert.equal(field.hidden, true, 'green keeps no reason');
+  assert.equal(box.hidden, true, 'green keeps no reason');
+});
+
+test('nothing the section hides carries a grammar class that would lay it out anyway', async () => {
+  const student = await mount();
+  assert.deepEqual(hiddenButLaidOut(student.slot), []);
+  const watcher = await mount({
+    routes: { 'GET /api/andon?group=7': { body: answer(light({ color: 'GREEN', setAt: '2026-12-16T18:05:00Z', canSet: false })) } },
+    overrides: { viewer: mentor },
+  });
+  assert.deepEqual(hiddenButLaidOut(watcher.slot), []);
 });
 
 test('Set our light sends the colour and the reason, then says Set and keeps the light pressed', async () => {
@@ -257,6 +275,8 @@ test('a mentor sees the light as a signal and the line, with no buttons and no r
   const signal = slot.querySelector('p.ocs__signal');
   assert.equal(signal.className, 'ocs__signal ocs__signal--soon');
   assert.equal(shown(signal), 'Stuck, can wait');
+  assert.ok(signal.parentNode.classList.contains('ocs__links'), 'in a row, so the signal keeps its own width');
+  assert.equal(shown(status(slot)), 'Since 10:05 AM.', 'the signal says which light; the line says since when');
   assert.match(shown(slot), /Only the team's students and teachers set this light\./);
 });
 
