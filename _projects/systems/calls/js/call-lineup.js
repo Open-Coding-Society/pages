@@ -293,6 +293,9 @@ export class CallLineup {
     const toolbar = CallDom.el('p', 'ocs__links', { attrs: { 'data-stage': 'toolbar' } });
     const hint = CallDom.el('p', 'ocs__text', { text: this.words.hint, attrs: { 'data-stage': 'hint' } });
     const prefill = CallDom.el('p', 'ocs__links', { attrs: { 'data-stage': 'prefill' } });
+    // Clear goes last, away from the keys pressed all show long (it asks first, too). It joins the
+    // panel with the first slot: a links row's own display (flex) would beat [hidden].
+    const clearRow = CallDom.el('p', 'ocs__links', { attrs: { 'data-stage': 'clear' } });
     root.append(header);
     if (this.context.room?.media === 'mesh') root.append(CallDom.el('p', 'ocs__callout', { text: this.words.mesh_note, attrs: { 'data-stage': 'mesh-note' } }));
     root.append(live, board, editorSlot, empty, toolbar, hint, prefill, this.buildAdd(), this.buildClicker());
@@ -311,7 +314,8 @@ export class CallLineup {
     this.listen(buttons.blank, 'click', () => this.act('blank', buttons.blank));
     this.listen(buttons.extend, 'click', () => this.extend());
     this.listen(buttons.clear, 'click', () => this.clear(buttons.clear));
-    this.parts = { ...this.parts, root, header, live, board, empty, editorSlot, toolbar, hint, prefill, buttons, editor: null, problem: null };
+    clearRow.append(buttons.clear);
+    this.parts = { ...this.parts, root, header, live, board, empty, editorSlot, toolbar, clearRow, hint, prefill, buttons, editor: null, problem: null };
   }
 
   // The add form, always open under the board: a team or title, whose screen, and minutes.
@@ -615,12 +619,14 @@ export class CallLineup {
   }
 
   renderToolbar(slots, people) {
-    const { toolbar, buttons, hint } = this.parts;
+    const { toolbar, clearRow, buttons, hint } = this.parts;
     const running = this.running();
-    let order = ['start', 'clear'];
+    let order = ['start'];
     if (!slots.length) order = [];
-    else if (running) order = ['previous', 'next', 'blank', 'extend', 'clear'];
-    else if (this.started()) order = ['previous', 'start', 'clear']; // the show is over: back to the last, or again
+    else if (running) order = ['previous', 'next', 'blank', 'extend'];
+    else if (this.started()) order = ['previous', 'start']; // the show is over: back to the last, or again
+    if (!slots.length) clearRow.remove();
+    else if (clearRow.parentNode !== this.parts.root) this.parts.root.append(clearRow);
     const shown = [...toolbar.children];
     if (order.length !== shown.length || order.some((name, at) => buttons[name] !== shown[at])) toolbar.replaceChildren(...order.map((name) => buttons[name]));
     hint.hidden = !slots.length;

@@ -44,8 +44,9 @@ elements, never from markup.
    less or more, or removes it. The keys at an end stay focused and say why they do nothing
    (`aria-disabled`). The other rows slide into their new places; a removed slot's neighbours close
    the gap.
-3. Press Start. The toolbar becomes Previous, Next, Blank the TV, +1 min and Clear. Once the show
-   is over it is Previous (puts the last slot back on), Start (runs it again) and Clear.
+3. Press Start. The toolbar becomes Previous, Next, Blank the TV and +1 min. Once the show is over
+   it is Previous (puts the last slot back on) and Start (runs it again). Clear sits last in the
+   panel, under the clicker, away from the keys pressed all show long, and asks first.
 
 The now row's time is the slot's clock (its edge and tint already say it is on). On the media
 server its end cell says whether the presenter is being asked, is showing or said Not now. A polite

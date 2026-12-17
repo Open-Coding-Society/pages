@@ -448,7 +448,7 @@ test('once the show is over, Previous goes back to the last slot and Start runs 
   assert.ok(rows(view.element).every((row) => row.classList.contains('ocs__board-row--done')), 'every slot is done');
   assert.equal(hook(view.element, 'live').textContent, words.finished);
   const toolbar = hook(view.element, 'toolbar');
-  assert.deepEqual(all(toolbar).filter((node) => node.tagName === 'BUTTON').map(CallLineupText.label), [words.previous, words.start, words.clear]);
+  assert.deepEqual(all(toolbar).filter((node) => node.tagName === 'BUTTON').map(CallLineupText.label), [words.previous, words.start]);
   view.press('PageUp');
   await settle();
   view.push();
@@ -529,6 +529,20 @@ test('a stage that disappears without Clear can be put back as it was', async ()
   view.push();
   assert.equal(rows(view.element).length, 3);
   assert.equal(hook(view.element, 'problem'), null);
+});
+
+test('Clear sits last in the panel, away from the keys used most, while there is a lineup', async () => {
+  const view = panel();
+  // Out of the panel, not [hidden]: the links row's own display (flex) beats hidden in a browser.
+  assert.equal(hook(view.element, 'clear'), null, 'nothing to clear yet');
+  assert.equal(named(view.element, words.clear), null);
+  await three(view, { start: true });
+  const labels = (node) => all(node).filter((each) => each.tagName === 'BUTTON').map(CallLineupText.label);
+  assert.deepEqual(labels(hook(view.element, 'toolbar')), [words.previous, words.next, words.blank, words.extend]);
+  const row = hook(view.element, 'clear');
+  assert.deepEqual(labels(row), [words.clear]);
+  const parts = [...hook(view.element, 'lineup').children];
+  assert.equal(parts.at(-1)?.getAttribute('data-stage'), 'clear', 'the last thing in the panel');
 });
 
 test('Clear asks first, then clears without saying the stage was reset', async () => {
