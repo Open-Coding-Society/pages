@@ -6,12 +6,16 @@
 // (GET /api/calls/live/mine), captures this tab restricted to the box, and joins that call as my
 // share-only second connection (SafeShare.connect: mesh with a pass of its own, Galène with the Allow
 // pass into the screen group, so the usual stage consent applies). A sharing line with Stop; it stops
-// when the box leaves the page or the browser stops the capture.
+// when the box leaves the page or the browser stops the capture. While it is shared the box carries
+// the grammar's ocs__capture: Element Capture sends an element alone only while it is its own
+// stacking context.
 import { CallDom } from './call-dom.js';
 import { CallModel } from './call-model.js';
 
 /** new SafeShare(button, {box, words, api, connect}).press() */
 export class SafeShare {
+  static CAPTURE = 'ocs__capture';
+
   constructor(button, {
     box, words = {}, api, connect, win = globalThis, document = globalThis.document, reasonWords = () => '',
     MutationObserver = globalThis.MutationObserver,
@@ -19,6 +23,7 @@ export class SafeShare {
     Object.assign(this, { button, box, words, api, connect, win, document, reasonWords, MutationObserver });
     this.line = null; // the message or the sharing line under the button
     this.sharing = null; // {room, stream, stop}
+    this.isolated = false; // whether this share gave the box ocs__capture
   }
 
   /** Whether this browser can capture just one element of the page. */
@@ -72,9 +77,11 @@ export class SafeShare {
         video: { displaySurface: 'browser' }, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude',
       });
       const [track] = stream.getVideoTracks();
+      this.isolate();
       try {
         await SafeShare.restrict(this.win, track, this.box);
       } catch (error) {
+        this.release();
         stream.getTracks().forEach((each) => each.stop());
         this.say(CallDom.callout(this.words.wrong_tab));
         return;
@@ -82,9 +89,22 @@ export class SafeShare {
       const room = await this.connect(call, stream);
       this.started(call, room, stream, track);
     } catch (error) {
+      this.release();
       stream?.getTracks().forEach((each) => each.stop());
       this.say(CallDom.callout(error?.reason ? this.reasonWords(error.reason) : this.words.failed));
     }
+  }
+
+  // The box becomes its own stacking context for the browser to send it alone; a box the page had
+  // already made one keeps the class when the share ends.
+  isolate() {
+    this.isolated = !this.box.classList.contains(SafeShare.CAPTURE);
+    if (this.isolated) this.box.classList.add(SafeShare.CAPTURE);
+  }
+
+  release() {
+    if (this.isolated) this.box.classList.remove(SafeShare.CAPTURE);
+    this.isolated = false;
   }
 
   /** The capture of this tab, restricted to one element (RestrictionTarget), or cropped to it (CropTarget). */
@@ -127,6 +147,7 @@ export class SafeShare {
       console.warn('Calls: the shared box’s connection did not close cleanly', error);
     }
     sharing.stream.getTracks().forEach((each) => each.stop());
+    this.release();
     this.say(null);
   }
 

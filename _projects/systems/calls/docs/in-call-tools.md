@@ -99,8 +99,10 @@ where that is missing) and joins that call as the student's share-only connectio
 microphone: under the mesh with a pass of its own, under Galène with the Allow pass into the room's
 screen group, so the teacher's Show and the student's Allow still come first (`NOT_ASKED` until
 then). A browser that can't capture just one box says to share the screen from the call instead and
-asks Spring nothing. The sharing line has Stop; the share also stops when the box leaves the page or
-the browser stops it. The fragment renders nothing on a Flask-only site or with calls off.
+asks Spring nothing. While it is shared the box carries the grammar's `ocs__capture`, which makes it
+its own stacking context: Element Capture sends an element alone only then, and sends no frames
+otherwise. The sharing line has Stop; the share also stops when the box leaves the page or the
+browser stops it. The fragment renders nothing on a Flask-only site or with calls off.
 
 ## Supervision wall
 

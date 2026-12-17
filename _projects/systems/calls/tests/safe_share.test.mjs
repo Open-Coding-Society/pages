@@ -142,3 +142,34 @@ test('a refusal says why', async () => {
   await page.share.press();
   assert.match(page.box.textContent, /because NETWORK/);
 });
+
+// A browser sends an element's pixels alone (Element Capture) only while it is its own stacking
+// context, so the box takes the grammar's ocs__capture before restrictTo, and loses it when the
+// share ends or fails. A box the page had made one itself keeps the class.
+test('the box is its own stacking context while it is shared, and only then', async () => {
+  const page = await setup();
+  let duringRestrict = null;
+  const restrictTo = page.track.restrictTo;
+  page.track.restrictTo = async (target) => { duringRestrict = page.box.classList.contains('ocs__capture'); return restrictTo(target); };
+  await page.share.press();
+  await settle();
+  assert.equal(duringRestrict, true, 'already one when the browser looks');
+  assert.ok(page.box.classList.contains('ocs__capture'));
+  page.box.querySelector('[data-call-share="stop"]').click();
+  await settle();
+  assert.equal(page.box.classList.contains('ocs__capture'), false);
+
+  const refused = await setup();
+  refused.track.restrictTo = async () => { throw new Error('not eligible'); };
+  await refused.share.press();
+  await settle();
+  assert.equal(refused.box.classList.contains('ocs__capture'), false, 'a failed share leaves no class behind');
+
+  const own = await setup();
+  own.box.classList.add('ocs__capture');
+  await own.share.press();
+  await settle();
+  own.box.querySelector('[data-call-share="stop"]').click();
+  await settle();
+  assert.ok(own.box.classList.contains('ocs__capture'), 'the page’s own class stays');
+});
