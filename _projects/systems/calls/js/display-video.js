@@ -39,6 +39,11 @@ export class DisplayVideo {
     return Boolean(DisplayVideo.videoOf(feed));
   }
 
+  /** The remote's play, pause and seek come over the relay at once (CallDisplayHost's relay.wanted). */
+  wantsRelay(feed) {
+    return this.wants(feed);
+  }
+
   /** The feed's video, or null: sections.video while the call is live. */
   static videoOf(feed) {
     const video = feed?.sections?.video;

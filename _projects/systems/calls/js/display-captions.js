@@ -32,6 +32,11 @@ export class DisplayCaptions {
     return Boolean(feed?.sections?.captions?.on);
   }
 
+  /** The lines come only over the relay, so the TV listens while captions are on it (CallDisplayHost's relay.wanted). */
+  wantsRelay(feed) {
+    return this.wants(feed);
+  }
+
   update(feed) {
     this.on = this.wants(feed);
     if (!this.on) this.clear();

@@ -51,6 +51,11 @@ export class DisplayCode {
     return Boolean(this.relayed ?? DisplayCode.codeOf(feed));
   }
 
+  /** While code is shown, its newer copies come over the relay before the next feed (CallDisplayHost's relay.wanted). */
+  wantsRelay(feed) {
+    return Boolean(DisplayCode.codeOf(feed));
+  }
+
   update(feed) {
     const code = DisplayCode.codeOf(feed);
     // A feed is the truth once it catches up with (or drops) what the relay said.
