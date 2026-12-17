@@ -192,13 +192,53 @@ test('Motion.flip makes no animation when nothing moved or motion is reduced', (
   assert.equal(env.animations.length, 0);
 });
 
+// moveBefore as a browser has it: it keeps a playing video playing, and throws for a node that
+// isn't on the page yet.
+function withMoveBefore(list, moved) {
+  list.isConnected = true;
+  [...list.children].forEach((item) => { item.isConnected = true; });
+  list.moveBefore = (node, reference) => {
+    if (!node.isConnected) throw Object.assign(new Error('not connected'), { name: 'HierarchyRequestError' });
+    moved.push(node.textContent);
+    list.insertBefore(node, reference);
+  };
+}
+
 test('Motion.flip moves with moveBefore where the browser has it', () => {
   const env = page();
   const { list, items, reorder } = placedList(env.document, ['Ada', 'Ben']);
   const moved = [];
-  list.moveBefore = (node, reference) => { moved.push(node.textContent); list.insertBefore(node, reference); };
+  withMoveBefore(list, moved);
   Motion.flip(list, (move) => { move(items[1], items[0]); reorder(); });
   assert.deepEqual(moved, ['Ben']);
+});
+
+test('Motion.flip puts a node that isn\'t on the page yet in with insertBefore', () => {
+  const env = page();
+  const { list, items, reorder } = placedList(env.document, ['Ada', 'Ben']);
+  const moved = [];
+  withMoveBefore(list, moved);
+  const cy = env.document.createElement('li');
+  cy.textContent = 'Cy';
+  Motion.flip(list, (move) => { move(cy, items[0]); move(items[1], items[0]); reorder(); });
+  assert.deepEqual([...list.children].map((item) => item.textContent), ['Cy', 'Ben', 'Ada']);
+  assert.deepEqual(moved, ['Ben'], 'only the node already on the page moved with moveBefore');
+});
+
+test('Motion.move keeps a node on the page with moveBefore, and places a new one with insertBefore', () => {
+  const env = page();
+  const { list, items } = placedList(env.document, ['Ada', 'Ben']);
+  const moved = [];
+  withMoveBefore(list, moved);
+  const cy = env.document.createElement('li');
+  cy.textContent = 'Cy';
+  Motion.move(list, items[0]);
+  Motion.move(list, cy, items[0]);
+  assert.deepEqual([...list.children].map((item) => item.textContent), ['Ben', 'Cy', 'Ada']);
+  assert.deepEqual(moved, ['Ada']);
+  const plain = placedList(env.document, ['Dee', 'Eve']);
+  Motion.move(plain.list, plain.items[0]);
+  assert.deepEqual([...plain.list.children].map((item) => item.textContent), ['Eve', 'Dee'], 'no moveBefore: insertBefore');
 });
 
 test('Motion.leave marks the element leaving and inert, then removes it when its transition ends', async () => {
@@ -799,7 +839,7 @@ test('the kit README shows every class with an example', () => {
 
 // What each class offers, and how each member is used: a getter is read, a method is called.
 const CONTRACT = Object.freeze({
-  Motion: { reduced: 'get', tier: 'get', token: 'call', easing: 'call', transition: 'call', flip: 'call', leave: 'call', firstFrame: 'call', probe: 'call' },
+  Motion: { reduced: 'get', tier: 'get', token: 'call', easing: 'call', transition: 'call', flip: 'call', move: 'call', leave: 'call', firstFrame: 'call', probe: 'call' },
   Flap: { set: 'call' },
   SyncedBeat: { offset: 'call', at: 'call' },
   Feedback: { pending: 'call', done: 'call', failed: 'call', nudge: 'call' },

@@ -40,11 +40,14 @@ What the device allows, the curves, and the helpers for moments.
   the TV is lite or the tab is hidden. A newer call skips an older transition. The promise never
   rejects because a transition was skipped; it rejects only if `update` fails. Nothing inside
   `update` may wait on the network.
+- `Motion.move(parent, node, before)`: puts `node` in `parent` before `before` (or last). A node
+  already on the page moves with `moveBefore` where the browser has it, so its video keeps playing
+  and its entrance doesn't run again; a new node, or a browser without `moveBefore`, uses
+  `insertBefore`.
 - `Motion.flip(container, mutate, { duration, easing, delay })`: measures the children, calls
   `mutate(move)`, then slides the ones that moved from where they were, with translate only.
-  `move(node, before)` uses `moveBefore` where the browser has it (a moved video keeps playing),
-  else `insertBefore`. Nothing animates under reduced motion, on a lite TV, for the focused child
-  or when nothing moved.
+  `move(node, before)` is `Motion.move` into the container. Nothing animates under reduced motion,
+  on a lite TV, for the focused child or when nothing moved.
 - `Motion.leave(element, { instant })`: sets `data-leaving` and `inert`, then removes the element
   when its 150ms fade ends. `{ instant: true }` removes it at once; use it for a person's picture,
   so it is gone before anything else happens. Reduced motion removes at once too.
@@ -62,6 +65,7 @@ await Motion.transition(() => {
 }, { types: ['ocs-admit'] });
 
 Motion.flip(grid, (move) => order.forEach((cell) => move(cell, null)), { delay: 80 });
+Motion.move(spotlight, speakerTile);
 Motion.leave(cell, { instant: true });
 video.addEventListener('playing', () => Motion.firstFrame(video).then(() => pane.removeAttribute('data-waiting')));
 ```

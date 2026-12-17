@@ -75,18 +75,24 @@ export class Motion {
     return Promise.all([view.updateCallbackDone, finished]).then(() => undefined);
   }
 
+  // Puts node in parent before `before` (or last). A node already on the page moves with
+  // moveBefore where the browser has it, which keeps its video playing and doesn't run its
+  // entrance again; a new node, or a browser without moveBefore, uses insertBefore.
+  static move(parent, node, before = null) {
+    if (typeof parent.moveBefore === 'function' && node.isConnected && parent.isConnected) {
+      return parent.moveBefore(node, before);
+    }
+    return parent.insertBefore(node, before);
+  }
+
   // FLIP: measures the children, lets mutate(move) reorder them, then slides each one that moved
   // from where it was. Translate only, never scale, so names don't squash. Nothing animates when
   // motion is reduced, on a lite TV, on a hidden page, for the focused child (keyboard users keep
-  // their place) or when nothing moved. move(node, before) uses moveBefore where the browser has
-  // it, which keeps a video playing and its animations running, else insertBefore.
+  // their place) or when nothing moved. move(node, before) is Motion.move into the container.
   static flip(container, mutate, { duration = 300, easing = 'in-out', delay = 0 } = {}) {
     const children = [...container.children];
     const first = new Map(children.map((child) => [child, child.getBoundingClientRect()]));
-    const move = (node, before = null) => (typeof container.moveBefore === 'function'
-      ? container.moveBefore(node, before)
-      : container.insertBefore(node, before));
-    mutate(move);
+    mutate((node, before = null) => Motion.move(container, node, before));
     if (Motion.reduced || Motion.tier === 'lite' || Motion.#hidden()) return [];
     const focused = globalThis.document?.activeElement;
     const moved = [];
