@@ -17,7 +17,7 @@ notes_page:
   deleted: The notes are deleted.
   gone: These notes are gone. They were deleted, or kept past the days the school keeps notes.
   failed: The notes didn’t load. Try again in a minute.
-  calls_off: Calls are off on this site.
+  calls_off: Calls are turned off on this site.
 share:
   button: Share this box in my call
   unsupported: This browser can’t share just this box. Share your screen from your call instead.
@@ -58,5 +58,5 @@ wall:
     listening: Listening
     ended: Ended
   mesh: These calls run without the school’s media server, so the wall lists them instead of showing them. Join one to see it.
-  calls_off: Calls are off on this site.
+  calls_off: Calls are turned off on this site.
   staff_only: The wall is for teachers.
