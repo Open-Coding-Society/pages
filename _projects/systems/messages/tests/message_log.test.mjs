@@ -610,6 +610,29 @@ test('a log that gets shorter keeps its latest message in view, unless you scrol
   assert.equal(observers[0].targets.size, 0, 'destroy stops watching');
 });
 
+test('a log that gets a little shorter still keeps its latest message whole', t => {
+  // The composer's one-line status (why a message was not sent) takes 33px: less than the
+  // 40px that counts as near the bottom, but enough to hide the latest message's last line.
+  let watch = null;
+  globalThis.ResizeObserver = class {
+    constructor(callback) { watch = callback; }
+
+    observe() {}
+
+    disconnect() {}
+  };
+  t.after(() => { delete globalThis.ResizeObserver; });
+  const { element, log } = makeLog();
+  element.scrollHeight = 1000;
+  element.clientHeight = 400;
+  element.scrollTop = 600; // at its foot
+  element.dispatchEvent(fakeEvent('scroll'));
+  element.clientHeight -= 33;
+  watch([{ target: element }]);
+  assert.equal(element.scrollTop, 1000, 'still at its foot');
+  log.destroy();
+});
+
 test('a log without ResizeObserver still works', () => {
   const { log } = makeLog();
   log.append(message('m1', 'hello'), false);

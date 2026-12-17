@@ -173,14 +173,16 @@ export function createMessageLog(element, {
   const isNearBottom = () => element.scrollHeight - element.scrollTop - element.clientHeight < 40;
 
   // A log that gets shorter keeps its latest message in view: on a phone the header wraps
-  // when a group's Team room link or a call's notice appears after the log has drawn. Whether
-  // the log shows its foot is kept as you scroll, since by the time it has shrunk it no longer does.
+  // when a group's Team room link or a call's notice appears after the log has drawn, and the
+  // composer's status line takes a line under it. Whether the log shows its foot is kept as you
+  // scroll, since by the time it has shrunk it no longer does; a shrink of a few pixels still
+  // counts as near the bottom, so it isn't asked again.
   let showsFoot = true;
   const onScroll = () => { showsFoot = isNearBottom(); };
   element.addEventListener('scroll', onScroll);
   const sizeWatch = typeof globalThis.ResizeObserver === 'function'
     ? new globalThis.ResizeObserver(() => {
-      if (showsFoot && !isNearBottom()) element.scrollTop = element.scrollHeight;
+      if (showsFoot) element.scrollTop = element.scrollHeight;
     })
     : null;
   sizeWatch?.observe(element);
