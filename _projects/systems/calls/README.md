@@ -66,6 +66,8 @@ decided; each tool's setting is named in its registry file (`setting:`) and list
 | In that chat, the call's own lines: when it started and ended, how long it ran and who was in it | Spring's call records (`[[call:started\|…]]`, `[[call:ended\|…]]`); records render through Messages' `RecordMarkers` and `RecordNotes`, so the calls system parses none |
 | People: hands up first in order, roles and badges, Lower all, and each person's Manage menu | `ocs__links`, `<details>`, `ocs__btn alert-red` |
 | Tools: other systems' panels, Turn off incoming video (mesh), Keyboard shortcuts, End call for everyone | `ocs__btn`, a `<dialog class="ocs__modal-card">` with `kbd` keys, an `ocs__modal` to confirm |
+| Lineup (Tools): the run of show, done, on now and next, with the slot's clock; moderators add slots (a team or title, whose screen, minutes), edit, Start, Previous, Next, Blank the TV, +1 min and Clear, and get the phone clicker's QR | `ol.ocs__board`, `ocs__countdown`, `ocs__links`, `ocs__popover`, `ocs__qr`, `ocs__banner` |
+| The presenter cue (overlay, students): "You're on." with the slot's time left and who is next, "You're up next." for the next one | `ocs__banner`, `ocs__countdown` with `--warn` and `--over` |
 | News whose control is gone (Back in the call, sharing started or stopped, a teacher let you in) | the motion kit's `Toasts` in the page's `ocs__toasts` region; errors go in its `role="alert"` list |
 | After the call: why it ended, how long and how many, Rejoin, Back to the chat, Team room | `ocs__callout`, `dl.ocs__readout`, `ocs__links` |
 
@@ -103,6 +105,15 @@ laptops can watch the same screens (`/calls/lap/`). See [the room TV](docs/room-
 `calls.watch.students-allowed` (students on the lap screen; staff always) and `calls.room-device.enabled` (a TV's
 camera and mic in the call).
 
+## The stage
+
+A teacher lines up who presents (teams or people, minutes each) in the Lineup panel and runs the show from the
+call page, a presentation clicker (PageDown, PageUp, B) or a phone (`/calls/clicker/`). The student on now gets a
+cue with their time, and a paired room TV shows who is on, the time left and who is next, a feedback QR between
+slots and "That's the show" at the end, with team labels and places only. See [the stage](docs/stage.md).
+Spring's settings: `calls.stage.slot-seconds` (300), `calls.stage.max-lineup` (40) and
+`calls.stage.feedback-audience` (`SIGNED_IN`).
+
 ## Registries
 
 Every system adds to calls by dropping files in its own `data/<kind>/`; nothing in this system
@@ -113,7 +124,7 @@ changes. Each kind's folder here has a README with the file's fields:
 | `call_panels` | a panel in a slot: `header`, `lobby`, `stage`, `aside` (Tools), `toolbar` or `overlay` | `CallPanelHost` |
 | `person_actions` | an action in a person's Manage menu (Show on the room TV) | `CallPersonHost` |
 | `person_badges` | a pill beside a person's name (Guest) | `CallPersonHost` |
-| `display_modules` | a layer on a room TV (`pairing`, `signage`, `shown`) | `CallDisplayHost`, `layouts/screen.html` |
+| `display_modules` | a layer on a room TV (`pairing`, `signage`, `shown`, `stage-band`, `feedback-qr`) | `CallDisplayHost`, `layouts/screen.html` |
 | `calls_home` | a card in Calls home's Tools (and the staff sidebar with `tool: true`) | `CallsHome` |
 | `reasons` | the words, tone and one action for a reason code Spring or the browser gives | `CallRegistry.reason` |
 
@@ -140,7 +151,10 @@ context:
 | `consent` | `CallConsent` for a student's Allow (a screen on the room TV) |
 | `stage` | `paneFor(identity)` and `onPane(fn)`: a person's tile, and when tiles come and go |
 | `people` | `snapshot()`: the people, paused, screens |
-| `links` | `toChat()`, `event` |
+| `links` | `toChat()`, `event`, `upcoming` (`/events/upcoming.json`, when the Events system is built), `teams` (`/capstone/teams.json`, when the Capstone system is built) |
+| `siteFetch` | the page's fetch, for the site's own JSON |
+| `reason(code)` | a reason's file in `data/reasons/` (its text, tone and action), or `null` |
+| `origin` | the site's origin, for an address a phone scans (a QR) |
 | `openShareOnly(stream, pass)` | a second connection that only sends a screen |
 
 The host lets go of a panel's subscriptions when the call ends, and a panel that fails to load shows

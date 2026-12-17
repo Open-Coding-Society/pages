@@ -129,7 +129,7 @@ export class DisplayShown {
     this.grid = this.el('div', 'ocs__panes ocs__screen-fill');
     this.grid.setAttribute('role', 'group');
     this.grid.setAttribute('aria-label', this.words.screens ?? '');
-    layer.replaceChildren(header, this.grid);
+    layer.replaceChildren(header); // the grid joins the layer with the first pane (draw)
   }
 
   static mount(layer, context) {
@@ -226,6 +226,9 @@ export class DisplayShown {
     entries.forEach((entry) => this.pane(entry));
     const count = this.panes.size;
     this.grid.className = `ocs__panes ocs__screen-fill${count === 2 ? ' ocs__panes--2' : ''}${count > 2 ? ' ocs__panes--4' : ''}`;
+    // With no pane the grid stays out of the layer, so the stage band's card takes the layer's height
+    // instead of half of it; the first pane brings it back under the header.
+    if (count && this.grid.parentNode !== this.layer) this.layer.insertBefore(this.grid, this.header.nextSibling);
     this.report();
   }
 
@@ -262,7 +265,10 @@ export class DisplayShown {
     this.panes.delete(identity);
     pane.video.srcObject = null;
     pane.video.remove();
-    this.motion.Motion.leave(pane.figure);
+    // The last frame fades, then the empty grid leaves.
+    Promise.resolve(this.motion.Motion.leave(pane.figure)).then(() => {
+      if (!this.panes.size && !this.grid.children.length) this.grid.remove();
+    });
   }
 
   report() {

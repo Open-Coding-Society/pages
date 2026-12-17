@@ -141,6 +141,26 @@ test('a screen taken off leaves with its picture gone at once', async () => {
   assert.equal(tv.statuses.at(-1), 'idle');
 });
 
+test('with no pane the screens grid stays out of the layer, so the stage band\'s card gets the height', async () => {
+  const tv = stage();
+  const band = tv.layer.ownerDocument.createElement('section'); // the stage band, a later module in the same layer
+  tv.layer.appendChild(band);
+  assert.equal(tv.layer.querySelector('.ocs__panes'), null, 'no grid before the first pane');
+  const sc = await joined(tv, live(['ada']));
+  sc.offer(sc.someoneJoins({ identity: 'ada', camera: false, microphone: false, listed: false }), 'screenshare', ['video']);
+  await settle();
+  tv.handle.update(live(['ada']));
+  const grid = tv.layer.querySelector('.ocs__panes');
+  assert.ok(grid, 'the first pane brings the grid');
+  assert.equal(grid.getAttribute('aria-label'), 'Shared screens');
+  assert.equal(grid.previousSibling, tv.layer.querySelector('.ocs__card-header'), 'under the header');
+  assert.equal(grid.nextSibling, band, 'above the band');
+  tv.handle.update(live([]));
+  await settle();
+  assert.equal(tv.layer.querySelector('.ocs__panes'), null, 'the last pane leaves, then the empty grid');
+  assert.ok(band.parentNode === tv.layer, 'the band stays');
+});
+
 test('a screen that isn\'t allowed is never drawn, whatever arrives', async () => {
   const tv = stage();
   const sc = await joined(tv, live(['ada']));

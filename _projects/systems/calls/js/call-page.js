@@ -473,7 +473,15 @@ export class CallPage {
       strings: this.strings,
       motion: this.motion,
       toasts: this.motion?.Toasts ?? null,
-      links: { toChat: () => CallEnding.chatLink(this.context, this.baseurl), event: this.context.event },
+      links: {
+        toChat: () => CallEnding.chatLink(this.context, this.baseurl),
+        event: this.context.event,
+        upcoming: this.upcomingUrl, // /events/upcoming.json, only when the Events system is built
+        teams: this.teamsUrl, // /capstone/teams.json, only when the Capstone system is built
+      },
+      siteFetch: this.siteFetch,
+      reason: (code) => this.registry.reason(code),
+      origin: globalThis.location?.origin ?? null,
       state: null,
       relay: null,
       stage: null,

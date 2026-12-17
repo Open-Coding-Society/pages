@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fakeEvent, installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
 import { CallPage } from '../js/call-page.js';
 import { createFakeGalene, mediaError } from './fake-galene.mjs';
-import { CONFIG, answer, readStrings, scriptedFetch } from './helpers.mjs';
+import { CONFIG, answer, readRegistry, readStrings, scriptedFetch } from './helpers.mjs';
 import {
   ME, ROOM, TEACHER, TOKEN, callouts, cameraUp, cellOf, cells, click, fakeEmbed, hook, joinCall, manualTimers, moderator, open, pills, roomWith, sc, spring, tokenAsks,
 } from './page-harness.mjs';
@@ -769,4 +769,25 @@ test('the lobby\'s status sits in its header row beside its heading, above the p
   assert.ok(header.classList.contains('ocs__card-header'), 'first, the header row');
   assert.equal(header.children[0].tagName, 'H3', 'under the page\'s h2, the room name');
   assert.equal(header.querySelector('[id="callLobbyStatus"]').textContent, env.t.waiting_supervisor);
+});
+
+test('a panel\'s context carries the site links the page has, its fetch, its reasons and its origin', async () => {
+  const registry = readRegistry();
+  registry.call_panels.push({ system: 'stage', id: 'probe', entry: { id: 'probe', slot: 'aside', order: 50, module: 'assets/js/projects/stage/probe.js', class: 'Panel', audience: 'everyone', media: 'any' } });
+  const seen = [];
+  const Panel = { mount: (element, context) => { seen.push(context); return {}; } };
+  const env = await joinCall({
+    registry, teamsUrl: '/capstone/teams.json', upcomingUrl: '/events/upcoming.json',
+    importModule: async (url) => (url.includes('/projects/stage/') ? { Panel } : {}),
+  });
+  await settle();
+  assert.equal(seen.length, 1);
+  const [context] = seen;
+  assert.equal(context.links.teams, '/capstone/teams.json');
+  assert.equal(context.links.upcoming, '/events/upcoming.json');
+  assert.equal(typeof context.links.toChat, 'function');
+  assert.equal(typeof context.siteFetch, 'function');
+  assert.equal(context.reason('PAUSED').text, env.reasons.PAUSED.text, 'a reason\'s own file');
+  assert.equal(context.reason('NO_SUCH_REASON'), null);
+  assert.ok('origin' in context);
 });
