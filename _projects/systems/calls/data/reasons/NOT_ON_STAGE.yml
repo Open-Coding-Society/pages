@@ -1,0 +1,4 @@
+# Start with an empty lineup, or Next, Previous or Blank before Start.
+code: NOT_ON_STAGE
+text: Nobody is on stage yet. Add someone to the lineup, then press Start.
+tone: warn
