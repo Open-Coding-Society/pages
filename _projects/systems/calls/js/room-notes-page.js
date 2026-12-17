@@ -80,7 +80,7 @@ export class RoomNotesPage {
   render(id, record) {
     const parts = [];
     const header = CallDom.el('div', 'ocs__card-header');
-    header.appendChild(CallDom.el('h3', 'ocs__section-title', { text: record.title }));
+    header.appendChild(CallDom.el('h3', 'ocs__section-title ocs__section-title--page', { text: record.title }));
     parts.push(header);
     const saved = Date.parse(record.createdAt);
     if (Number.isFinite(saved)) {

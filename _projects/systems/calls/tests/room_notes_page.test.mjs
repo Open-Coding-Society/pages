@@ -111,3 +111,14 @@ test('without retentionDays, the page says how long notes are kept from the scho
   await settle();
   assert.match(root.textContent, /Notes are kept for 30 days, then removed\./);
 });
+
+// The page's h2 is the kicker (Room notes); the record's own title is the page's title, at the
+// largest page size, as a call's room name is on the call page (the grammar's --page title).
+test('the record’s title is the page’s own title, under the Room notes kicker', async () => {
+  const view = open();
+  await view.page;
+  await settle();
+  const title = view.root.querySelector('h3');
+  assert.equal(title.className, 'ocs__section-title ocs__section-title--page');
+  assert.equal(title.textContent, 'Binary Beasts');
+});
