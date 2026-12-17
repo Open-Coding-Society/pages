@@ -173,3 +173,28 @@ test('the box is its own stacking context while it is shared, and only then', as
   await settle();
   assert.ok(own.box.classList.contains('ocs__capture'), 'the page’s own class stays');
 });
+
+// The browser's picker takes a while: a second press while the first share is still starting
+// opens no second picker and asks Spring nothing more.
+test('a second press while a share is starting does nothing', async () => {
+  const page = await setup();
+  const first = page.share.press();
+  const second = page.share.press();
+  await Promise.all([first, second]);
+  await settle();
+  assert.equal(page.requests.filter((request) => request[0] === 'capture').length, 1, 'one picker');
+  assert.equal(page.requests.filter((request) => request[0] === 'GET').length, 1, 'one list of calls');
+  assert.equal(page.connects.length, 1);
+});
+
+test('two quick presses on a call’s name start one share', async () => {
+  const page = await setup({ calls: [{ id: 41, title: 'CSA', contextType: 'COURSE', media: 'galene' }, { id: 46, title: 'Binary Beasts', contextType: 'GROUP', media: 'galene' }] });
+  await page.share.press();
+  await settle();
+  const pick = page.box.querySelector('[data-call-share="pick"]');
+  pick.click();
+  pick.click();
+  await settle();
+  assert.equal(page.requests.filter((request) => request[0] === 'capture').length, 1, 'one picker');
+  assert.equal(page.connects.length, 1);
+});

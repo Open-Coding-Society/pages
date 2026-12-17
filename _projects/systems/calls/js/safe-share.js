@@ -24,6 +24,7 @@ export class SafeShare {
     this.line = null; // the message or the sharing line under the button
     this.sharing = null; // {room, stream, stop}
     this.isolated = false; // whether this share gave the box ocs__capture
+    this.busy = false; // a press or a pick is still starting
   }
 
   /** Whether this browser can capture just one element of the page. */
@@ -34,7 +35,26 @@ export class SafeShare {
   }
 
   async press() {
-    if (this.sharing) return;
+    if (this.sharing || this.busy) return;
+    await this.whileBusy(() => this.start());
+  }
+
+  async share(call) {
+    if (this.sharing || this.busy) return;
+    await this.whileBusy(() => this.capture(call));
+  }
+
+  // One press or pick at a time: the browser's picker takes a while, and a second would open another.
+  async whileBusy(work) {
+    this.busy = true;
+    try {
+      await work();
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  async start() {
     if (!this.supported()) {
       this.say(CallDom.callout(this.words.unsupported));
       return;
@@ -52,7 +72,7 @@ export class SafeShare {
       return;
     }
     if (live.length === 1) {
-      await this.share(live[0]);
+      await this.capture(live[0]);
       return;
     }
     const choices = live.map((call) => {
@@ -69,8 +89,7 @@ export class SafeShare {
     return typeof call?.title === 'string' && call.title.trim() ? call.title : this.words.untitled ?? '';
   }
 
-  async share(call) {
-    if (this.sharing) return;
+  async capture(call) {
     let stream = null;
     try {
       stream = await this.win.navigator.mediaDevices.getDisplayMedia({
