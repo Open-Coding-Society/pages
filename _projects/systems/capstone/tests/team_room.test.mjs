@@ -418,6 +418,21 @@ test('with calls off nothing asks about calls, and live is null', async () => {
   assert.equal(stubs.mounts.find(mount => mount.id === 'now').context.callLink, null);
 });
 
+test("a live check that fails before any answer tells the sections it couldn't check; a later answer replaces it", async () => {
+  let status = 503;
+  const routes = { 'GET /api/calls/live': () => ({ status, data: [] }) };
+  const { stubs, timers } = await startRoom({ routes });
+  assert.equal(lastState(stubs, 'now').live, false);
+  status = 200;
+  timers.tick(80000);
+  await settle();
+  assert.equal(lastState(stubs, 'now').live, null);
+  status = 503;
+  timers.tick(40000);
+  await settle();
+  assert.equal(lastState(stubs, 'now').live, null, 'what was known stays');
+});
+
 test('it polls every 30 seconds or so, and backs off when Spring is busy', async () => {
   let status = 200;
   const routes = { 'GET /api/calls/live': () => ({ status, data: [] }) };

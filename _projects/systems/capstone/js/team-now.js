@@ -124,7 +124,8 @@ export class TeamNow {
     if (!avatars.parentNode) this.#banner.element.insertBefore(avatars, this.#banner.join);
   }
 
-  // No call: what we know (a placeholder until Spring answers) and the buttons that start one.
+  // No call: what we know (a placeholder until Spring answers, or that it couldn't say) and the
+  // buttons that start one. Call works either way: it joins the team's call when one is live.
   #showIdle(live) {
     const { callLink, texts, group, baseurl = '' } = this.#context;
     if (this.#banner) {
@@ -150,7 +151,7 @@ export class TeamNow {
     }
     const status = this.#idle.firstChild;
     if (live === undefined) status.replaceChildren(make('i', 'ocs__skeleton'));
-    else status.textContent = texts.idle;
+    else status.textContent = live === false ? texts.unknown : texts.idle;
   }
 
   static #button(label, iconName, href, tone = '') {

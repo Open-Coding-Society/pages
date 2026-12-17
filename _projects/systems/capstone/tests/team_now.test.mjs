@@ -54,6 +54,14 @@ test('while live state is unknown the buttons are there and the status waits as 
   assert.equal(links(slot).length, 2);
 });
 
+test("when Spring couldn't say whether a call is live, Now says so and keeps the buttons (Call joins a live one)", () => {
+  const { slot } = mount({ live: false, records: recordsOf(), phone: false });
+  assert.equal(slot.querySelector('.ocs__skeleton'), null);
+  assert.match(shown(slot), /Couldn't check for a live call\./);
+  assert.doesNotMatch(shown(slot), /No call right now/);
+  assert.equal(links(slot).length, 2);
+});
+
 test('with calls off there is no Call, Join or mentor hour, and on a laptop the band hides', () => {
   const { slot, context } = mount({ live: null, records: recordsOf(), phone: false }, { callLink: null });
   assert.deepEqual(links(slot), []);

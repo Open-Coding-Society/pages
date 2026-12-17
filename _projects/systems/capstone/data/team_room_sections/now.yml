@@ -10,6 +10,7 @@ class: TeamNow
 audience: everyone
 text:
   idle: "No call right now."
+  unknown: "Couldn't check for a live call."
   call: "Call"
   mentor_hour: "Start a mentor hour"
   live: "In a call for {duration}"

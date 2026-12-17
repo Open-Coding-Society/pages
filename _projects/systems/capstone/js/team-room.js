@@ -13,8 +13,8 @@ import { TeamTimeline } from './team-timeline.js';
 // sections (Chat first) are ocs__tabs. A section is a class with static mount(slot, context) that
 // gives { update(state), destroy() }; the room hands every section the same state:
 //   records  null while loading, false when the read failed, else a TeamRecords
-//   live     undefined until Spring answers, null when no call is live, else
-//            { roomId, startedAt, count, people, purpose }
+//   live     undefined until Spring answers, false when it couldn't (until it does), null when no
+//            call is live, else { roomId, startedAt, count, people, purpose }
 //   seen     the time of the last visit (TeamTimeline's key), moved by Got it
 //   phone    whether the phone layout is showing; tab: the open tab there
 //
@@ -452,6 +452,10 @@ export class TeamRoom {
     const { api } = this.#options;
     const answer = await api.request('GET', '/api/calls/live');
     if (!answer.ok) {
+      if (this.#state.live === undefined && !this.#destroyed) {
+        this.#state.live = false; // couldn't check; a later answer replaces it, a known state stays
+        this.#broadcast();
+      }
       const error = new Error(`Team room: the live calls answered HTTP ${answer.status}`);
       error.status = answer.status;
       throw error;
