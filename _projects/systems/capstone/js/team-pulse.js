@@ -96,6 +96,18 @@ export class SpringJson {
   }
 }
 
+/**
+ * Who writes a team's light, handoff and reflections, as Spring's CapstoneTeams.canWrite: staff, or a
+ * student on the team. A mentor is in the team's group but only reads.
+ */
+export class TeamWriters {
+  static canWrite(viewer, group) {
+    if (TeamChatAccess.isStaff(viewer)) return true;
+    return TeamChatAccess.isMember(viewer, group) && !TeamChatAccess.isMentor(viewer)
+      && TeamChatAccess.roleNames(viewer).includes('ROLE_STUDENT');
+  }
+}
+
 /** Spring's andon routes. */
 export class AndonApi {
   /** GET /api/andon: one team (group), a course's teams (course), or every team a person may read. */
@@ -146,11 +158,9 @@ export class TeamPulse {
     return { update: () => {}, destroy: () => pulse.#destroy() };
   }
 
-  /** Spring's rule, until Spring answers: staff, or a student on the team (never a mentor). */
+  /** Spring's rule, until Spring answers (TeamWriters). */
   static canSet(viewer, group) {
-    if (TeamChatAccess.isStaff(viewer)) return true;
-    return TeamChatAccess.isMember(viewer, group) && !TeamChatAccess.isMentor(viewer)
-      && TeamChatAccess.roleNames(viewer).includes('ROLE_STUDENT');
+    return TeamWriters.canWrite(viewer, group);
   }
 
   #start() {
