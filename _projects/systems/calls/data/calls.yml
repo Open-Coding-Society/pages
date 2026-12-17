@@ -21,9 +21,10 @@ wait_retry_seconds: 10
 wait_looks_per_try: 6
 pause_retry_seconds: 3
 
-# A call of up to this many shows big cells, two a row (one on a phone); a bigger call uses
-# the card grid's smaller cells.
+# Gallery's columns: a call of up to large_cells_up_to shows big cells two a row (one on a
+# phone), up to three_a_row_up_to three a row, and a bigger call four a row (two on a phone).
 large_cells_up_to: 4
+three_a_row_up_to: 9
 
 # Labels for the roles Spring lists for each person in the call (its calls.policy.* role lists).
 # Roles without a label, such as ROLE_STUDENT, show no pill.

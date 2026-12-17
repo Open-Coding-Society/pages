@@ -1,5 +1,5 @@
 // The call itself: shared screens first, then one tile per person (the grammar's figure.ocs__pane).
-// Gallery shows everyone, two a row while the call is small and the card grid once it grows;
+// Gallery shows everyone, two a row while the call is small, then three, then four a row;
 // Speaker puts the person talking (CallSpeaker) large above a strip of the rest. Each person keeps
 // the same tile and <video> while the call goes on: render() changes only what changed and moves
 // only tiles whose order changed, so nothing playing is rebuilt. New tiles rise in, leaving ones
@@ -31,7 +31,7 @@ export class CallStage {
     this.paneListeners = new Set();
     this.cues = { handFor: () => null, weak: new Set(), reactions: new Map() };
     this.rendered = false;
-    this.small = null;
+    this.columns = null;
     this.last = null;
     this.watch = CallStage.observer(onVisibility);
   }
@@ -51,9 +51,9 @@ export class CallStage {
     this.last = snapshot;
     this.renderScreens(snapshot.screens);
     const people = CallModel.order(snapshot.people);
-    const small = people.length <= this.strings.large_cells_up_to;
-    const layoutChanged = this.small !== null && this.small !== small;
-    this.small = small;
+    const columns = CallStage.columnsFor(people.length, this.strings);
+    const layoutChanged = this.columns !== null && this.columns !== columns;
+    this.columns = columns;
     this.layout();
     const present = new Set(people.map((person) => person.identity));
     [...this.tiles.keys()].filter((identity) => !present.has(identity)).forEach((identity) => this.dropTile(identity));
@@ -97,12 +97,20 @@ export class CallStage {
     this.grid.remove();
   }
 
-  // Gallery: big tiles two a row while small, the card grid once it grows. Speaker: a strip.
+  /** Gallery's columns for a call of this many: 2, 3 or 4 (data/calls.yml). */
+  static columnsFor(count, strings) {
+    if (count <= strings.large_cells_up_to) return 2;
+    return count <= strings.three_a_row_up_to ? 3 : 4;
+  }
+
+  // Gallery: the grammar's two-column grid, then its standard grid (three a row, cols-4 for four).
+  // Speaker: a strip.
   layout() {
-    const speaker = this.view === 'speaker';
-    this.grid.classList.toggle('ocs__grid--col2', !speaker && this.small);
-    this.grid.classList.toggle('ocs__grid--card', !speaker && !this.small);
-    this.grid.classList.toggle('ocs__grid--strip', speaker);
+    const gallery = this.view === 'speaker' ? 0 : this.columns;
+    this.grid.classList.toggle('ocs__grid--col2', gallery === 2);
+    this.grid.classList.toggle('ocs__grid--standard', gallery >= 3);
+    this.grid.classList.toggle('cols-4', gallery === 4);
+    this.grid.classList.toggle('ocs__grid--strip', gallery === 0);
   }
 
   // The spotlight holds the speaker's tile; the grid holds the rest in order. Reorders slide, except

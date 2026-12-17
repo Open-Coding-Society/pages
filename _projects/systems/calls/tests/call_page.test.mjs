@@ -610,19 +610,26 @@ test('leaving while the camera is still opening stops it when it arrives', async
   assert.equal(env.root.childNodes.length, 0);
 });
 
-test('a call of up to four shows big cells, two a row; a bigger one uses the card grid', async () => {
+test('Gallery puts up to four two a row, up to nine three a row, and more four a row', async () => {
   const env = await joinCall();
   const grid = hook(env.root, 'cells');
-  assert.ok(grid.classList.contains('ocs__grid--col2'), 'just you');
-  ['a', 'b', 'c'].forEach((name) => sc(env).someoneJoins({ identity: `${name}-id`, name }));
+  const columns = () => ['ocs__grid--col2', 'ocs__grid--standard', 'cols-4'].filter((name) => grid.classList.contains(name));
+  assert.deepEqual(columns(), ['ocs__grid--col2'], 'just you');
+  const join = (count, from) => Array.from({ length: count }, (_, n) => `p${from + n}`).forEach((name) => sc(env).someoneJoins({ identity: `${name}-id`, name }));
+  join(3, 0);
   await settle();
-  assert.ok(grid.classList.contains('ocs__grid--col2'), `${env.strings.large_cells_up_to} people`);
-  assert.ok(!grid.classList.contains('ocs__grid--card'));
-  sc(env).someoneJoins({ identity: 'd-id', name: 'd' });
+  assert.deepEqual(columns(), ['ocs__grid--col2'], `${env.strings.large_cells_up_to} people`);
+  join(1, 3);
   await settle();
-  assert.ok(grid.classList.contains('ocs__grid--card'), 'five people');
-  assert.ok(!grid.classList.contains('ocs__grid--col2'));
+  assert.deepEqual(columns(), ['ocs__grid--standard'], 'five people, three a row');
+  join(4, 4);
+  await settle();
+  assert.deepEqual(columns(), ['ocs__grid--standard'], `${env.strings.three_a_row_up_to} people`);
+  join(1, 8);
+  await settle();
+  assert.deepEqual(columns(), ['ocs__grid--standard', 'cols-4'], 'ten people, four a row');
   assert.ok(grid.classList.contains('ocs__grid'));
+  assert.ok(!grid.classList.contains('ocs__grid--card'));
 });
 
 test('a teacher\'s Manage sits on the person\'s own row', async () => {
