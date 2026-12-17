@@ -722,7 +722,8 @@ These shared classes are used by the RFID and Jarvis capstone documents:
 - `ocs__section-title`, `ocs__badge`, `ocs__description`
 - `ocs__callout`, `ocs__status`, `ocs__team`, `ocs__team-label`, `ocs__team-name`
 - `ocs__diagram`, `ocs__entity-list`
-- `ocs__hub-grid`, `ocs__hub-card`, `ocs__hub-card-title`
+- `ocs__hub-grid`, `ocs__hub-card`, `ocs__hub-card-title`; `ocs__hub-grid--three` puts three cards
+  across (one column on a phone)
 - `ocs__pager`, `ocs__pager-link`
 - `ocs__checklist`, `ocs__checklist-box`
 - `ocs__status-pill`, `ocs__status-pill--good`, `--warn`, `--bad`, `--neutral`

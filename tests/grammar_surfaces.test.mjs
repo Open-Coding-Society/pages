@@ -124,3 +124,13 @@ test('a status pill that changes in place crosses only its tint and ring, and th
   assert.match(readme, /- `ocs__screen-corner`: the bottom end of a screen/);
   assert.match(readme, /`ocs__screen-layer\[data-layer="overlay"\]`: the layer the call kit always shows/);
 });
+
+test('a hub grid can hold three cards across, and a phone still gets one column', () => {
+  const cards = read('_sass/open-coding/elements/capstone/_main.scss');
+  const three = cards.indexOf('.ocs__hub-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }');
+  assert.ok(three > cards.indexOf('@media (max-width: 900px)'), 'after the 900px rule, so it stays three across there');
+  const phone = cards.slice(cards.lastIndexOf('@media (max-width: 600px)'));
+  assert.match(phone, /\.ocs__hub-grid,\s*\.ocs__hub-grid--three,\s*\.ocs__pager \{ grid-template-columns: 1fr; \}/);
+  assert.ok(cards.lastIndexOf('@media (max-width: 600px)') > three, 'the phone rule comes after it');
+  assert.match(read('_sass/open-coding/README.md'), /`ocs__hub-grid--three` puts three cards/);
+});
