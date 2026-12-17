@@ -33,10 +33,13 @@ Liquid::Template.register_tag('include', ProfileSourceInclude)
 class AiProfileLayoutTest < Minitest::Test
   PROFILE = File.expand_path('../_projects/systems/profile', __dir__)
 
-  def render_profile(spring, courses_enabled: nil)
+  # calls_system: false is a site without the Calls system, like the Profile-only site
+  # scripts/test_system_project_distribution.rb builds: no Calls data and no Calls includes.
+  def render_profile(spring, courses_enabled: nil, calls_system: true)
     source = File.read(File.join(PROFILE, 'index.md')).sub(/\A---\s*\n.*?\n---\s*\n/m, '')
+    data = calls_system ? { 'projects' => { 'calls' => { 'calls' => {} } } } : {}
     Liquid::Template.parse(source, error_mode: :strict).render!(
-      'site' => { 'spring' => spring, 'courses_enabled' => courses_enabled, 'baseurl' => '/preview', 'data' => {} }
+      'site' => { 'spring' => spring, 'courses_enabled' => courses_enabled, 'baseurl' => '/preview', 'data' => data }
     )
   end
 
@@ -92,6 +95,16 @@ class AiProfileLayoutTest < Minitest::Test
     end
     card = File.read(File.expand_path('../_projects/systems/calls/_includes/sound-and-vibration.html', __dir__))
     refute_includes card, 'config.js'
+  end
+
+  # A site without the Calls system still builds Profile, with no Sounds and vibration card.
+  def test_profile_without_the_calls_system_leaves_the_sounds_card_out
+    [true, false].each do |spring|
+      html = render_profile(spring, calls_system: false)
+      assert_includes html, 'profileSettingsForm'
+      refute Nokogiri::HTML.fragment(html).at_css('#callsSoundsCard'), "spring: #{spring.inspect}"
+      refute_includes html, 'sound-and-vibration'
+    end
   end
 
   def test_missing_spring_setting_keeps_education_defaults
