@@ -282,6 +282,22 @@ test('done: every row is done and the card says to post the minutes', () => {
   assert.equal(button(slot, 'agenda-next'), null);
 });
 
+test('done and posted: the card stops asking for the minutes, and the minutes say when they went', async () => {
+  const { slot, send } = agendaPanel();
+  send(agendaAt(4, { running: false }));
+  const box = slot.querySelector('[data-call="minutes-notes"]').querySelector('textarea');
+  box.value = 'Demo order set';
+  box.dispatchEvent(fakeEvent('input'));
+  button(slot, 'post-minutes').click();
+  await settle();
+  await settle();
+  assert.equal(line(slot), null, 'no "post the minutes" once they are posted');
+  assert.ok(slot.querySelector('[data-call="minutes-posted"]'));
+  box.value = 'One more thing';
+  box.dispatchEvent(fakeEvent('input'));
+  assert.equal(slot.querySelector('[data-call="minutes-posted"]'), null);
+});
+
 test('in the asks section the open questions show with Answered, which posts the answered mark', async () => {
   const { slot, send, calls } = agendaPanel();
   await settle();

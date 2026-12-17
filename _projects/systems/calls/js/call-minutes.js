@@ -16,7 +16,7 @@ const STORAGE_PREFIX = 'ocs-call-minutes:';
 export class CallMinutes {
   static #made = 0;
 
-  constructor({ api, groupId, roomId, sections = [], words = {}, AgendaNotes, motion = null, storage = CallMinutes.tabStorage(), beforePost = async () => {}, now = () => new Date(), warn = (message, error) => console.warn(message, error) }) {
+  constructor({ api, groupId, roomId, sections = [], words = {}, AgendaNotes, motion = null, storage = CallMinutes.tabStorage(), beforePost = async () => {}, onPosted = () => {}, onWrite = () => {}, now = () => new Date(), warn = (message, error) => console.warn(message, error) }) {
     this.api = api;
     this.groupId = groupId;
     this.words = words;
@@ -25,6 +25,8 @@ export class CallMinutes {
     this.storage = storage;
     this.storageKey = `${STORAGE_PREFIX}${roomId}`;
     this.beforePost = beforePost;
+    this.onPosted = onPosted;
+    this.onWrite = onWrite;
     this.now = now;
     this.warn = warn;
     this.labels = new Map(sections.map((section) => [section.key, section.label]));
@@ -76,9 +78,16 @@ export class CallMinutes {
     this.dirty = true;
     this.clearFailure?.();
     this.clearFailure = null;
+    const wasPosted = this.isPosted();
     this.postedLine?.remove();
     this.postedLine = null;
     this.save();
+    if (wasPosted) this.onWrite();
+  }
+
+  /** Whether the notes went to the chat and nobody has written since. */
+  isPosted() {
+    return this.postedLine !== null;
   }
 
   /** A line per point with words, labelled with its section, in agenda order (then any others). */
@@ -187,6 +196,7 @@ export class CallMinutes {
     this.postedLine?.remove();
     this.postedLine = CallDom.el('p', 'ocs__text', { text: CallModel.format(this.words.posted_line, { time }), attrs: { role: 'status', 'data-call': 'minutes-posted' } });
     this.element.insertBefore(this.postedLine, this.field);
+    this.onPosted();
   }
 
   forget() {

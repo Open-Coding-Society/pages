@@ -89,7 +89,7 @@ export class CallAgenda {
     if (team && readable && typeof this.records?.AgendaNotes?.minutes === 'function') {
       this.minutes = new CallMinutes({
         api: this.api, groupId: this.groupId, roomId: this.room.id, sections: this.sections, words: this.words, AgendaNotes: this.records.AgendaNotes,
-        motion: this.motion, warn: this.warn, beforePost: () => this.endBeforeMinutes(),
+        motion: this.motion, warn: this.warn, beforePost: () => this.endBeforeMinutes(), onPosted: () => this.render(), onWrite: () => this.render(),
       });
     } else {
       this.minutes = null;
@@ -286,7 +286,8 @@ export class CallAgenda {
     if (this.planning()) return null;
     if (phase === 'none') return this.words.waiting_to_start;
     if (phase === 'stopped') return CallModel.format(this.words.stopped, { label: this.board.labelOf(this.currentKey()) });
-    if (phase === 'done') return this.words.finished;
+    // Once the minutes are posted their own line says so.
+    if (phase === 'done') return this.minutes?.isPosted() ? null : this.words.finished;
     return null;
   }
 
