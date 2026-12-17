@@ -8,7 +8,7 @@ share. The box shared is the whole runner around the button.
 {%- endcomment -%}
 {%- if site.spring != false and site.calls.enabled == true -%}
 {%- assign call_share_words = site.data.projects.calls.in_call.share -%}
-<button type="button" class="ocs__btn small" data-call-share="open"><i class="fas fa-crop-simple" aria-hidden="true"></i> {{ call_share_words.button }}</button>
+<button type="button" class="ocs__btn small ocs__btn--icon" data-call-share="open"><i class="fas fa-crop-simple" aria-hidden="true"></i> {{ call_share_words.button }}</button>
 <script type="module">
   document.querySelectorAll('[data-call-share="open"]:not([data-call-share-ready])').forEach((button) => {
     button.setAttribute('data-call-share-ready', '');

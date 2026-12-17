@@ -37,7 +37,7 @@ class CallShareFragmentTest < Minitest::Test
       buttons = fragment.css("button")
       assert_equal 1, buttons.size, config.inspect
       assert_equal "open", buttons.first["data-call-share"]
-      assert_includes buttons.first["class"], "ocs__btn"
+      assert_equal %w[ocs__btn small ocs__btn--icon], buttons.first["class"].split, "an icon button spaces its icon from its words"
       assert_empty buttons.first.css("span"), "a theme preset recolors spans inside a button"
       assert_equal WORDS["share"]["button"], buttons.first.text.strip
       script = fragment.css("script")
