@@ -70,8 +70,9 @@ match.
 2. Show the first question. The TV shows it with its ring of time and a live count of answers and
    teams that answered (numbers that turn over, never names). The panel shows the time left on
    Spring's clock and the same count.
-3. Reveal the answer. The TV rings the right answer and names it, steps the others back, and swaps the
-   ring for a bar per answer with how many chose it.
+3. Reveal the answer. The TV rings the right answer and names it, steps the others back, stops the
+   ring at zero and puts a bar per answer under it with how many chose it. The ring stays so the
+   question and the pad keep their places: in a screen the side column is as wide as what it holds.
 4. Next question, until the last one, where the button is Show team totals. End quiz ends it early
    and asks first.
 5. The TV shows each team's total, largest first, for a minute, then wipes back to its board. A team
@@ -83,8 +84,8 @@ match.
 and the last ETag (Spring answers 304 when nothing changed). A question shows four big keys with the
 letter, the shape and the answer, one under another (`ocs__pad--column`), so a sentence or a line of code
 fits on its key and A is always on top; the TV keeps its keys two across. A tap (or keys 1 to 4 and A to
-D) answers with a haptic tap, and the keys lock. The first answer stands. After the reveal the phone says whether that was right, and at the
-end it shows the team totals.
+D) answers with a haptic tap, and the keys lock. The first answer stands. After the reveal the phone
+says whether that was right, and at the end it shows the team totals.
 
 ### Paper answer cards
 

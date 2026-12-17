@@ -134,7 +134,39 @@ test('the reveal marks the right answer by shape and word and draws a bar for ea
   const progress = bars[1].querySelector('progress');
   assert.equal(progress.getAttribute('max'), '12');
   assert.equal(progress.getAttribute('value'), '9');
-  assert.equal(hook(layer, 'left'), null, 'the ring gives way to the bars');
+});
+
+test('the reveal keeps the ring, stopped and calm, with the bars under it, so the question and the pad stay where they were', async () => {
+  // The aside is as wide as what it holds (min-content in a screen). Alone, the bars shrank it to a
+  // sliver that cut their shapes in half and pulled the question onto a new line.
+  const { layer, push, timers } = tv();
+  await push(section(), at(5));
+  const ring = hook(layer, 'left');
+  assert.ok(ring.textContent.startsWith('0:15'));
+  await timers.advance(16000);
+  assert.ok(ring.classList.contains('ocs__countdown--over'), 'time ran out first');
+  await push(section({ state: 'revealed', open: false, answered: 12, reveal: { answer: 1, counts: [2, 9, 1, 0] } }), at(22));
+  assert.equal(hook(layer, 'left'), ring, 'the same ring');
+  assert.ok(ring.textContent.startsWith('0:00'));
+  assert.ok(ring.textContent.includes(W.time_up));
+  assert.equal(ring.style.getPropertyValue('--ocs-countdown-left'), '0');
+  assert.ok(!ring.classList.contains('ocs__countdown--warn') && !ring.classList.contains('ocs__countdown--over'), 'no warning tone at the reveal');
+  const list = all(layer).find((element) => element.classList?.contains('ocs__bar-list'));
+  assert.equal(list.parentNode, ring.parentNode);
+  assert.equal(ring.nextSibling, list, 'the bars sit under the ring');
+  assert.equal(hook(layer, 'answered'), null, 'the bars carry the counts now');
+  await timers.advance(5000);
+  assert.ok(ring.textContent.startsWith('0:00'), 'the clock stopped');
+  assert.equal(timers.waiting, 0);
+});
+
+test('a TV that first sees a question already revealed draws the stopped ring too', async () => {
+  const { layer, push } = tv();
+  await push(section({ state: 'revealed', open: false, answered: 3, reveal: { answer: 0, counts: [3, 0, 0, 0] } }));
+  const ring = hook(layer, 'left');
+  assert.ok(ring, 'a ring keeps the aside its width');
+  assert.ok(ring.textContent.startsWith('0:00'));
+  assert.equal(ring.nextSibling, all(layer).find((element) => element.classList?.contains('ocs__bar-list')));
 });
 
 test('at the end the TV shows team totals, largest first as Spring sends them, and no people', async () => {

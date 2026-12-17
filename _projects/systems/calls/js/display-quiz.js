@@ -4,8 +4,8 @@
 // Before the first question: the code for phones (/calls/play/?course=<class>) and where to go. Each
 // question: its words at room scale, its code, a read-only pad with each answer's letter and shape,
 // and a ring of time on the server's clock beside how many answered (numbers that turn over, never
-// names). The reveal rings the right answer, says so in words, and swaps the ring for a bar per
-// answer. At the end: team totals, as Spring orders them. Text from Spring is set as text.
+// names). The reveal rings the right answer, says so in words, stops the ring and puts a bar per
+// answer under it. At the end: team totals, as Spring orders them. Text from Spring is set as text.
 import { CallDom } from './call-dom.js';
 import { CallModel } from './call-model.js';
 import { StageModel } from './stage-model.js';
@@ -232,8 +232,11 @@ export class DisplayQuiz {
       item.appendChild(row);
       list.appendChild(item);
     });
-    parts.aside.replaceChildren(list);
-    parts.ring = null;
+    // The ring stays, stopped, above the bars: a screen's aside is as wide as what it holds, and the
+    // bars alone shrank it to a sliver and pulled the question and the pad sideways.
+    parts.ring = parts.ring ?? CallDom.el('time', 'ocs__countdown ocs__countdown--ring', { attrs: { 'data-quiz': 'left' } });
+    this.showStopped();
+    parts.aside.replaceChildren(parts.ring, list);
   }
 
   // ---- the clock ----
@@ -267,6 +270,16 @@ export class DisplayQuiz {
     ring.style.setProperty('--ocs-countdown-left', '0');
     ring.classList.remove('ocs__countdown--warn');
     ring.classList.add('ocs__countdown--over');
+  }
+
+  // The answers are in: zero, in the ring's calm tone (no warning, no "over" beside the right answer).
+  showStopped() {
+    const ring = this.parts?.ring;
+    if (!ring) return;
+    ring.replaceChildren(document.createTextNode(StageModel.format(0)), CallDom.el('small', '', { text: this.words.time_up }));
+    ring.setAttribute('datetime', 'PT0S');
+    ring.style.setProperty('--ocs-countdown-left', '0');
+    ring.classList.remove('ocs__countdown--warn', 'ocs__countdown--over');
   }
 
   stopClock() {
