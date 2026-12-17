@@ -197,6 +197,7 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__captions` | the panel; `screen-type` |
 | `ocs__pad`, `ocs__pad-key` | `$status-tones`; the accent fill of `accent fill` buttons; `ocs__btn--press` |
 | `ocs__ink`, `ocs__ink-dot` | `$radius-pill` for the name; `screen-type` |
+| `ocs__listing`, `ocs__listing-more` | the panel, `$radius-md`, `$text-sm`; `screen-type` |
 | `ocs__print`, `ocs__print-card` | the theme variables, turned into paper and ink in print |
 | `ocs__flap`, `ocs__sweep`, `ocs__enter`, `ocs__skeleton` | `motion-flap-cell`, `motion-change` and `motion-enter`; the panel for a skeleton (see Motion) |
 | `ocs__rating`, `ocs__rating-step` | `surface` ringed in `--field-border` for each square; `accent-tint` when hovered; the steps mix the accent into the panel, and a step's count is a `$radius-pill` chip |
@@ -1210,11 +1211,14 @@ A room screen never shows toasts: what it has to say goes in an `ocs__banner`.
 
 - `ocs__panes`: one, two or four shared screens or cameras side by side, filling the height they
   are given. `ocs__panes--2`: two across. `ocs__panes--4`: two by two. A phone stacks them.
-- `ocs__pane`: one `<figure>` on the panel: the picture, then its label.
+- `ocs__pane`: one `<figure>` on the panel: the picture, then its label. A pane is positioned, so
+  what lies over its picture (`ocs__ink`) sits on it.
 - `ocs__pane-media`: the `<video>` or `<img>`, kept whole; it fades up (250ms) when its stream
   arrives.
 - `ocs__pane-label`: the `<figcaption>`: whose (`<b>`), then what, muted.
 - `ocs__pane--waiting`: a pane waiting for its picture, the person's `ocs__avatar` in its place.
+- `ocs__capture`: an element of a page shared by itself into a call (Element Capture's restriction
+  target) is its own stacking context while it is shared; nothing about it looks different.
 
 A pane that appears grows into its place (200ms) and joins the `ocs-pane` view transitions the kit
 starts, so the others move aside. When the presenter changes, the pane turns over like a
@@ -1270,6 +1274,32 @@ A new line replaces the oldest in place; nothing moves. It is not a live region:
 would read every half-finished line, so the call page offers the transcript instead. In a screen
 captions read at `caption` size. See [`elements/captions`](elements/captions).
 
+In a screen, the box sits along the foot of its layer. While a screen's overlay holds a caption box,
+every other layer keeps the band's room at its foot (two lines at caption size), so captions never
+cover the picture or the foot line; an empty box (its words cleared after a pause) keeps that room
+and shows nothing, so the board never jumps.
+
+### Listing
+
+```html
+<ol class="ocs__listing" start="12" aria-label="Loops.java">
+  <li><code>for (int i = 0; i &lt; n; i++) {</code></li>
+  <li class="ocs__listing-line--now" aria-current="true"><code>    total += scores[i];</code></li>
+  <li><code>}</code></li>
+</ol>
+<p class="ocs__listing-more">and 14 more lines</p>
+```
+
+- `ocs__listing`: source code shown as text, not pixels, one `<li>` a line, numbered from `start`
+  in the muted tone with no period; the code keeps its own spaces in the site's code face. A long
+  line wraps under its own code, never under its number: the page sets `--ocs-listing-indent`
+  (characters, at most twelve) on each line through `style.setProperty`. On a screen the lines read
+  at `row` size and the listing clips anything past its height.
+- `ocs__listing-line--now`: the line being talked about: the now edge and the accent tint.
+- `ocs__listing-more`: "and 14 more lines" under a listing that was cut, at meta size on a screen.
+
+See [`elements/listings`](elements/listings).
+
 ### Pad
 
 ```html
@@ -1310,6 +1340,13 @@ See [`elements/pads`](elements/pads).
   `--ocs-ink-x` and `--ocs-ink-y` (0 to 1, a share of the picture) through
   `style.setProperty`; the dot jumps to each spot, with no tween and no trail, and fades out
   (300ms) when the kit sets `data-idle` after 1.5s without a move.
+- `ocs__ink--draw`: the layer of the person drawing takes the pen (clicks and touches draw instead
+  of scrolling); the kit adds it only while Draw is on. `ocs__ink > svg` holds the strokes in a 4095
+  grid of the picture itself, so a stroke lands on the same spot on every screen.
+- `ocs__ink-stroke`: one stroke, a `<polyline>` in its drawer's tone (`data-tone`: the accent, `go`,
+  `warn` or `text`), 4px (7px on a screen), the same width however far the picture is scaled; it
+  only fades when it leaves (`data-leaving`, 300ms). A dot (`ocs__ink-dot`) with a `data-tone` takes
+  the same tone, so a person's pointer, strokes and pen tip match.
 
 See [`elements/ink`](elements/ink).
 

@@ -26,6 +26,8 @@
 }
 
 .ocs__pane {
+  // A pane is the box for what lies over its picture (ocs__ink).
+  position: relative;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   min-height: 0;
@@ -85,4 +87,11 @@
 
 .ocs__screen .ocs__pane-label {
   @include screen-type(meta);
+}
+
+// An element of a page shared by itself into a call (Share this box on a lesson runner): Element
+// Capture sends an element's pixels alone only while it is its own stacking context, and no frames
+// otherwise. Nothing about the element looks different.
+.ocs__capture {
+  isolation: isolate;
 }

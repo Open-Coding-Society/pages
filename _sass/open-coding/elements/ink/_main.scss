@@ -6,6 +6,8 @@
 // Public grammar:
 //   .ocs__ink              the layer over a picture: no clicks, a size container
 //   .ocs__ink-dot          one person's dot, an <i>, with their name (laptops) or role (TVs) in a <b>
+//   .ocs__ink--draw        the layer of the person drawing: it takes the pen while Draw is on
+//   .ocs__ink-stroke       one stroke, a <polyline> in its drawer's tone (data-tone), in an <svg> over the picture
 .ocs__ink {
   position: absolute;
   inset: var(--ocs-ink-inset, 0);
@@ -57,4 +59,70 @@
 
 .ocs__screen .ocs__ink-dot {
   @include screen-type(meta);
+}
+
+// Draw: the person drawing has their own layer take the pen (the kit adds ocs__ink--draw to that
+// layer only while Draw is on), so a touch draws instead of scrolling the page.
+.ocs__ink--draw {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+// The strokes: one <svg> over the picture, in a 4095 grid of the picture itself (viewBox 0 0 4095
+// 4095, preserveAspectRatio none), so a stroke lands on the same spot on every screen. A line keeps
+// its width however far the picture is scaled (non-scaling-stroke). A stroke that leaves only fades:
+// it never moves, and under reduced motion the kit removes it at once.
+.ocs__ink > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ocs__ink-stroke {
+  fill: none;
+  stroke: var(--pref-accent-color);
+  stroke-width: var(--ocs-ink-width, 4px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition: opacity $transition-slow ease;
+
+  &[data-leaving] {
+    opacity: 0;
+  }
+}
+
+// Each person's strokes keep one tone, so two people drawing can be told apart.
+.ocs__ink-stroke[data-tone="go"] {
+  stroke: map-get($status-tones, go);
+}
+
+.ocs__ink-stroke[data-tone="warn"] {
+  stroke: map-get($status-tones, warn);
+}
+
+.ocs__ink-stroke[data-tone="text"] {
+  stroke: var(--pref-text-color);
+}
+
+// Read across a room: a TV's strokes are thicker.
+.ocs__screen .ocs__ink-stroke {
+  stroke-width: var(--ocs-ink-width, 7px);
+}
+
+// A person's dots (their pointer, the tip of their stroke) take the tone of their strokes, so whose
+// dot is whose reads at a glance. The accent is the first tone, the dot's own colour.
+.ocs__ink-dot[data-tone="go"]::before {
+  background-color: map-get($status-tones, go);
+}
+
+.ocs__ink-dot[data-tone="warn"]::before {
+  background-color: map-get($status-tones, warn);
+}
+
+.ocs__ink-dot[data-tone="text"]::before {
+  background-color: var(--pref-text-color);
 }
