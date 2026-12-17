@@ -614,5 +614,5 @@ the open conversation each start with a bar of the same height.
   import { CallEntry } from '{{ site.baseurl }}/assets/js/projects/calls/call-entry.js';
   {%- endif %}
 
-  startMessagesPage({ config: { javaURI, javaWebSocketURI, pythonURI, fetchOptions }, richText, push{% if calls_text %}, calls: new CallEntry({ javaURI, fetchOptions, baseurl: {{ site.baseurl | jsonify }}, text: {{ calls_text | jsonify }} }){% endif %} });
+  startMessagesPage({ config: { javaURI, javaWebSocketURI, pythonURI, fetchOptions }, richText, push{% if calls_text %}, baseurl: {{ site.baseurl | jsonify }}, calls: new CallEntry({ javaURI, fetchOptions, baseurl: {{ site.baseurl | jsonify }}, text: {{ calls_text | jsonify }} }){% endif %} });
 </script>

@@ -219,6 +219,8 @@ test('a wrong call is refused with a TypeError that names the problem, and mount
     [mountGroupChat, root, { groupId: 7, config, richText, commands: 'yes' }, /commands/],
     [mountConversation, root, { config, richText }, /conversationId/],
     [mountConversation, root, { conversationId: 4, config, richText, commands: null }, /commands/],
+    [mountGroupChat, root, { groupId: 7, config, richText, joinCalls: 1 }, /joinCalls/],
+    [mountConversation, root, { conversationId: 4, config, richText, joinCalls: 'no' }, /joinCalls/],
   ];
   for (const [mount, target, options, problem] of cases) {
     await assert.rejects(mount(target, options), error => error instanceof TypeError && problem.test(error.message));
@@ -460,6 +462,44 @@ test('commands: true lets a group chat take /agenda and /ask, and offers only th
   await settle();
   assert.equal(root.querySelector('.dm__form-status').textContent, 'Type your question after /ask');
   assert.equal(calls.filter(call => call.method === 'POST').length, 1);
+  chat.destroy();
+});
+
+test('joinCalls: true offers Join on a live call\'s start, linked under the site\'s baseurl', async t => {
+  t.mock.method(console, 'warn', () => {});
+  const history = [
+    { id: 'm1', author: 'Grace Hopper', message: '[[call:started|5|GROUP|7]]', date: '2026-12-09T18:00:00Z' },
+    { id: 'm2', author: 'Grace Hopper', message: '[[agenda]] Demo the login page', date: '2026-12-09T18:01:00Z' },
+  ];
+  const calls = fakeSpring({
+    'GET /api/groups/chat/7/messages': { body: history },
+    'GET /api/calls/live': { body: [{ id: 5, title: 'Team Turing', contextType: 'GROUP', count: 2, oneOnOne: false }] },
+  });
+  fakeStomp();
+  const root = newRoot();
+  const chat = await mountGroupChat(root, { groupId: 7, config, richText: stubRichText(), joinCalls: true });
+  await settle();
+  await settle();
+  // Once for the history, and again for what the socket's catch-up brought.
+  assert.equal(calls.filter(call => call.path === '/api/calls/live').length, 2);
+  const join = root.querySelector('li[data-key="m1"]').querySelector('a.ocs__btn');
+  assert.equal(join.getAttribute('href'), '/pages/calls/?group=7');
+  assert.doesNotMatch(root.textContent, /\[\[/);
+  chat.destroy();
+});
+
+test('a chat beside a call (joinCalls off) shows its records and never asks which calls are live', async () => {
+  const calls = fakeSpring({
+    'GET /api/groups/chat/7/messages': { body: [{ id: 'm1', author: 'Grace Hopper', message: '[[call:started|5|GROUP|7]]', date: '2026-12-09T18:00:00Z' }] },
+  });
+  fakeStomp();
+  const root = newRoot();
+  const chat = await mountGroupChat(root, { groupId: 7, config, richText: stubRichText() });
+  await settle();
+  await settle();
+  assert.match(root.textContent, /Call started/);
+  assert.equal(root.querySelector('a.ocs__btn'), null);
+  assert.equal(calls.filter(call => call.path === '/api/calls/live').length, 0);
   chat.destroy();
 });
 

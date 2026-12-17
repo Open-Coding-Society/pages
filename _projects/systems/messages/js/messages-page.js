@@ -60,7 +60,8 @@ async function signedInPerson(api) {
 
 // Without a signed-in account the page opens as a guest (guest-mode.js): the same page, with
 // an api and a socket that keep everything in this browser.
-export async function startMessagesPage({ config, richText, push, calls = null }) {
+// baseurl is the site's: Join on a call's start line links under it.
+export async function startMessagesPage({ config, richText, push, calls = null, baseurl = '' }) {
   const setStatus = createStatus();
   const notice = byId('messagesNotice');
   setStatus('loading…');
@@ -223,6 +224,10 @@ export async function startMessagesPage({ config, richText, push, calls = null }
     onGroupRead: id => markGroupRead(findItem('group', id)),
     onFileShared: id => files.refreshIfShowing(id),
     onCall: (kind, id, change) => calls?.frame(kind, id, change),
+    // A call's start line offers Join while the call is live, only where calls are on (a guest
+    // has none). Join opens the call page under the site's baseurl.
+    joinCalls: Boolean(calls),
+    baseurl,
   });
   calls?.attach({ link: byId('messagesCall'), notice: byId('messagesCallNotice') });
   const page = document.querySelector('.dm');

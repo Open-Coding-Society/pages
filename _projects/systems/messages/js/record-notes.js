@@ -18,7 +18,8 @@
 import { RecordMarkers } from './record-markers.js';
 
 const PARAMS = Object.freeze({ GROUP: 'group', DM: 'dm', COURSE: 'course' });
-const ICONS = Object.freeze({ 'call:started': 'fa-video', 'call:ended': 'fa-video-slash' });
+// The calls system's own: its Call link's camera, and Leave's hang-up for an end.
+const ICONS = Object.freeze({ 'call:started': 'fa-video', 'call:ended': 'fa-phone-slash' });
 
 function make(tag, className = '', text = null) {
   const element = document.createElement(tag);

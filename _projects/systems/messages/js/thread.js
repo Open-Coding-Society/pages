@@ -7,6 +7,10 @@
 // Replies carry a [[reply:...]] marker at the start of their body (chat-reply.js,
 // reached through `richText`); an image pasted into the composer is attached like one
 // picked with the Image control or dropped on the composer.
+// Records (record-markers.js) draw through the log. With joinCalls, the pane asks Spring which
+// calls are live (api.liveCalls) while a call's start shows: once per history load, again after
+// a reconnect and when the tab comes back, never per line or per call frame (a busy call sends
+// one each time someone joins). A start that arrives live offers Join at once.
 import { classifyDmEvent, classifyDmStatus, classifyGroupEvent, dmMessage, groupMessage } from './messages-model.js';
 import { ChatCommands } from './chat-commands.js';
 import { CodeBlocks } from './code-model.js';
@@ -22,6 +26,7 @@ import { FilesMarker } from './files-model.js';
 import { MentionMenu } from './mentions.js';
 import { createMessageLog, withTexts } from './message-log.js';
 import { Reactions } from './reactions.js';
+import { RecordMarkers } from './record-markers.js';
 import { SlashCommands } from './slash-commands.js';
 import { ThreadMarker } from './thread-replies.js';
 import { TypingIndicator, TypingSignal } from './typing-indicator.js';
@@ -71,6 +76,8 @@ export const THREAD_TEXTS = Object.freeze({
   // /agenda and /ask with nothing after them (chat-commands.js).
   agendaNeedsWords: 'Type what you want on the agenda after /agenda',
   askNeedsWords: 'Type your question after /ask',
+  // Spring keeps [[call:…]] for the records a call writes and refuses any message holding one.
+  refusedCallRecord: 'That message has text only the call can write.',
   // The line under the composer while someone else writes (typing-indicator.js).
   ...TypingIndicator.TEXTS,
 });
@@ -97,6 +104,9 @@ export function createThread({
   onCopyLink = null, drafts = null, mentionPeople = null,
   // An embed's command menu offers only the commands marked embed (slash-commands.js).
   embedCommands = false,
+  // Join on a call's start line (record-notes.js): on only where the host links to calls, never
+  // in a chat beside a call. baseurl is the site's, for Join's link.
+  joinCalls = false, baseurl = '',
 }) {
   if (emptyState !== null && (typeof emptyState !== 'object' || typeof emptyState.title !== 'string')) {
     throw new TypeError('createThread: emptyState must be null or { title, hint }');
@@ -156,6 +166,8 @@ export function createThread({
   let editingFiles = []; // the files the message being edited lists, kept on save
   let editingCode = null; // { language, code } of the message being edited, kept on save
   let editingThread = null; // { parentId, alsoToChannel } of a thread reply being edited, kept on save
+  let editingNote = null; // the marker of a note being edited ("[[agenda]]"), kept on save
+  let liveCheck = 0; // a newer check of which calls are live makes an older answer stale
   let draftTimer = null;
   let unsentFiles = null; // files already shared whose message didn't send yet
   let dragDepth = 0;
@@ -194,6 +206,8 @@ export function createThread({
     isSaved: isMessageSaved,
     onCopyLink,
     mentionNames: mentionPeople ? () => [...mentionPeople().map(person => person?.name), me.name] : null,
+    baseurl,
+    joinCalls,
   };
   const log = createMessageLog(elements.messages, logOptions);
 
@@ -365,7 +379,8 @@ export function createThread({
     replyingTo = {
       id: message.id,
       sender: message.isSelf ? me.name : message.senderName,
-      excerpt: richText.replyExcerpt(html)
+      // A record quotes as the words it shows ("Agenda · Demo the login page").
+      excerpt: RecordMarkers.plainText(html, texts) || richText.replyExcerpt(html)
         || (message.image ? text.imageMessage : '')
         || (FilesMarker.extract(html).items.length ? text.filesMessage : '')
         || (CodeBlocks.extractMarker(FilesMarker.extract(html).html).code !== null ? text.codeMessage : ''),
@@ -382,6 +397,7 @@ export function createThread({
     editingFiles = [];
     editingCode = null;
     editingThread = null;
+    editingNote = null;
     clearReply();
     composer?.clear();
     clearImage();
@@ -422,7 +438,10 @@ export function createThread({
     editingCode = code === null ? null : { language, code };
     // A thread reply keeps its thread (message-log.js took the marker off its body).
     editingThread = message.threadOf ? { parentId: message.threadOf, alsoToChannel: Boolean(message.alsoToChannel) } : null;
-    composer.setHTML(words);
+    // A note's marker (an agenda item, a question) isn't editable text either.
+    const note = RecordMarkers.splitNote(words);
+    editingNote = note?.marker || null;
+    composer.setHTML(note ? note.html : words);
     showFormMessage('');
     refreshComposer();
     composer.focus();
@@ -483,6 +502,15 @@ export function createThread({
   }
 
   // asCommand false sends what a command made (/me's words) without reading it as one.
+  // What a refused send or edit says: the words for Spring's reason or, for a message holding a
+  // call's record (Spring refuses those without a reason), why. '' for any other failure.
+  function refusalText(error, outgoing) {
+    const refusal = REFUSAL_TEXTS[error?.reason];
+    if (refusal) return text[refusal];
+    const refused = error?.status === 400 || error?.status === 403;
+    return refused && String(outgoing ?? '').includes('[[call:') ? text.refusedCallRecord : '';
+  }
+
   async function submit({ asCommand = true } = {}) {
     // A finished slash command runs instead of sending ("/issue a/b#3" from the Send button).
     const typed = asCommand && !editing ? commandMenu?.typedCommand() : null;
@@ -525,8 +553,10 @@ export function createThread({
       refreshComposer();
       return;
     }
+    // An edited note keeps its marker in front of its words.
+    const noted = target && editingNote ? `${editingNote} ${html}` : html;
     // A code block goes in the message as its marker; a gist is saved first, and its link goes.
-    let withCode = target && editingCode ? CodeBlocks.addMarker(html, editingCode.language, editingCode.code) : html;
+    let withCode = target && editingCode ? CodeBlocks.addMarker(noted, editingCode.language, editingCode.code) : noted;
     if (code?.mode === 'code') {
       withCode = CodeBlocks.addMarker(html, code.language, code.code);
     } else if (code?.mode === 'gist') {
@@ -566,8 +596,7 @@ export function createThread({
         showFormMessage(text.sharedButNotSent);
       } else {
         refreshComposer();
-        const refusal = REFUSAL_TEXTS[error?.reason];
-        showFormMessage(refusal ? text[refusal] : (target ? text.editFailed : text.sendFailed));
+        showFormMessage(refusalText(error, outgoing) || (target ? text.editFailed : text.sendFailed));
       }
       return;
     }
@@ -621,8 +650,7 @@ export function createThread({
       return '';
     } catch (error) {
       console.warn('Messages: could not send the thread reply', error);
-      const refusal = REFUSAL_TEXTS[error?.reason];
-      return refusal ? text[refusal] : text.sendFailed;
+      return refusalText(error, outgoing) || text.sendFailed;
     }
   }
 
@@ -720,7 +748,8 @@ export function createThread({
     const change = kind === 'group' ? classifyGroupEvent(event) : classifyDmEvent(event, id, key => log.has(key));
     switch (change.type) {
       case 'message':
-        log.append(change.message, isMine(kind, change.message));
+        // What the socket brings arrived live, so a record line lands (record-notes.js).
+        log.append(change.message, isMine(kind, change.message), { live: true });
         if (isMine(kind, change.message)) break;
         // Their message arrived, so they are no longer typing it.
         typingLine?.hide(change.message.senderKey);
@@ -817,9 +846,27 @@ export function createThread({
       // Reactions left or taken back while offline come after the messages that were missed.
       const { kind, id } = current;
       const ticket = openCount;
-      loadNew(kind, id).then(() => loadReactions(kind, id, ticket));
+      loadNew(kind, id).then(() => {
+        refreshLiveCalls();
+        return loadReactions(kind, id, ticket);
+      });
     } else {
       current.catchUp = true;
+    }
+  }
+
+  // Asks Spring which calls the viewer may join, but only while a call's start shows; the log
+  // then offers Join on the newest start of each live one. A failed check leaves Join as it was.
+  async function refreshLiveCalls() {
+    if (!joinCalls || typeof api.liveCalls !== 'function' || !current?.loaded || !log.hasCallStarts()) return;
+    const { kind, id } = current;
+    const check = ++liveCheck;
+    try {
+      const calls = await api.liveCalls();
+      if (destroyed || check !== liveCheck || !isOpen(kind, id)) return;
+      log.setLiveCalls((Array.isArray(calls) ? calls : []).map(call => call?.id));
+    } catch (error) {
+      console.warn('Messages: could not check which calls are live', error);
     }
   }
 
@@ -881,8 +928,15 @@ export function createThread({
     early = [];
     waiting.forEach(event => handleEvent(kind, id, event));
     refreshComposer();
-    if (current.catchUp) loadNew(kind, id).then(() => loadReactions(kind, id, ticket));
-    else loadReactions(kind, id, ticket);
+    refreshLiveCalls();
+    if (current.catchUp) {
+      loadNew(kind, id).then(() => {
+        refreshLiveCalls();
+        return loadReactions(kind, id, ticket);
+      });
+    } else {
+      loadReactions(kind, id, ticket);
+    }
     if (kind === 'dm') markRead(id);
     if (current.reveal) log.reveal(current.reveal);
   }
@@ -909,7 +963,10 @@ export function createThread({
   }
 
   function onVisibilityChange() {
-    if (document.visibilityState !== 'visible' || !unseenWhileHidden) return;
+    if (document.visibilityState !== 'visible') return;
+    // A call may have started or ended while the tab was hidden.
+    refreshLiveCalls();
+    if (!unseenWhileHidden) return;
     unseenWhileHidden = false;
     if (current?.kind === 'dm') markRead(current.id);
     else if (current?.kind === 'group') onGroupRead(current.id);
