@@ -194,3 +194,37 @@ test('the room\'s events match by group id for a team room', () => {
   assert.equal(SignageBoard.ours(event('b', '2026-12-16', null, null, { group_id: 13, course: null }), tvSection), false);
   assert.equal(SignageBoard.ours(event('c', '2026-12-16', null, null, { group_id: null, course: 'CSA' }), { groupId: null, course: 'csa' }), true);
 });
+
+// A browser's element.children is a live HTMLCollection: it can be indexed and iterated, with no map,
+// filter or forEach. The fake DOM hands back an array, so this test swaps in a collection like a
+// browser's while the board draws.
+function browserChildren(document) {
+  let owner = Object.getPrototypeOf(document.createElement('div'));
+  while (owner && !Object.getOwnPropertyDescriptor(owner, 'children')) owner = Object.getPrototypeOf(owner);
+  const original = Object.getOwnPropertyDescriptor(owner, 'children');
+  Object.defineProperty(owner, 'children', {
+    configurable: true,
+    get() {
+      const list = original.get.call(this);
+      const collection = { length: list.length, item: (index) => list[index] ?? null, [Symbol.iterator]: () => list[Symbol.iterator]() };
+      list.forEach((element, index) => { collection[index] = element; });
+      return collection;
+    },
+  });
+  return () => Object.defineProperty(owner, 'children', original);
+}
+
+test('the board draws with a browser\'s children collection, which has no array methods', async () => {
+  const tv = signage({ events: [event('a', '2026-12-16', '15:30', '16:30', { course: 'CSA' })] });
+  const restore = browserChildren(tv.document);
+  try {
+    await tv.timers.advance(0);
+    tv.handle.update({ ...tvFeed(), kind: 'paired' });
+    tv.handle.update({ ...tvFeed({ room: { id: 41, name: 'CSA', live: true, media: 'galene' } }), kind: 'paired' });
+  } finally {
+    restore();
+  }
+  assert.deepEqual(rows(tv.layer).map(([time, what]) => [time, what]), [['Now', 'CSA call'], ['3:30 PM', 'Event a']]);
+  assert.equal(tv.layer.querySelector('.ocs__status-pill').textContent, 'Call on · 0 in it');
+  assert.ok(tv.layer.querySelectorAll('.ocs__board-more').some((line) => /^Screen paired until/.test(line.textContent)));
+});

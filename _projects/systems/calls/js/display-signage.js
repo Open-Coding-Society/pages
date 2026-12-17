@@ -188,7 +188,7 @@ export class DisplaySignage {
   // Puts the layer's parts in order, taking out what goes and putting in what comes, so a part that
   // stays is never moved (a move would restart its rows' flaps).
   place(parts) {
-    this.layer.children.filter((child) => !parts.includes(child)).forEach((child) => child.remove());
+    Array.from(this.layer.children).filter((child) => !parts.includes(child)).forEach((child) => child.remove());
     parts.forEach((part, index) => {
       const there = this.layer.children[index] ?? null;
       if (there !== part) this.layer.insertBefore(part, there);
@@ -252,7 +252,7 @@ export class DisplaySignage {
   // Keeps a row that hasn't changed (no flap), and flaps in each new or changed row, 40ms apart.
   drawRows(rows, entering) {
     const board = this.parts.board;
-    const existing = new Map(board.children.map((li) => [li.dataset.key, li]));
+    const existing = new Map(Array.from(board.children, (li) => [li.dataset.key, li]));
     let changed = 0;
     const items = rows.map((row) => {
       const signature = JSON.stringify([row.time, row.what, row.where, row.now, row.end]);
@@ -309,7 +309,7 @@ export class DisplaySignage {
 
   // Replaces a row of small parts only when their words changed, so an idle screen stays still.
   same(container, parts) {
-    const now = container.children.map((child) => `${child.className}|${child.textContent}`).join('\n');
+    const now = Array.from(container.children, (child) => `${child.className}|${child.textContent}`).join('\n');
     const next = parts.map((child) => `${child.className}|${child.textContent}`).join('\n');
     if (now !== next) container.replaceChildren(...parts);
   }
