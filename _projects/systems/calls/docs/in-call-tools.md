@@ -54,12 +54,16 @@ are left out (the kit marks them `history`).
 
 "Show captions on the TV" makes the ticking moderator's page forward each line to the room TV on
 relay channel `captions`, four a second at most; the TV shows the last two at caption size and clears
-them after eight quiet seconds. On the mesh there is no caption service, so the panel isn't mounted.
+the words after eight quiet seconds. The band is a row of its own along the foot of the TV, never over
+the picture: it is there from the moment captions go on the TV until they come off, so a pause never
+moves the board above it. On the mesh there is no caption service, so the panel isn't mounted.
 
 ## Pointer and ink
 
 Point puts a dot with your name where you point on a shared screen; Draw leaves strokes that fade on
-their own `ink-seconds` after the pen lifts. Points are stored on a 4095 grid of the picture itself
+their own `ink-seconds` after the pen lifts. Each person keeps one tone on every screen, for their
+strokes, their pointer and the dot at their pen tip, and only their newest stroke carries their
+name. Points are stored on a 4095 grid of the picture itself
 (letterboxing left out), so every screen size lands them in the same place. Each page sends its own
 frames on the call's fast channel (`ocs-fast` under Galène, the data channel on the mesh), at most
 `pointer.per-second`, 64 bytes each; strokes are simplified before they go. The TV gets coalesced
@@ -74,7 +78,9 @@ Instead of a screen of tiny pixels, a student pastes their code, or picks one of
 this site, and it goes to the call as text (relay channel `code`, a second after the last keystroke,
 never past `code.max-bytes`): everyone reads it with line numbers at their own size, and nothing ever
 runs it. The newest share is kept for late joiners (`GET /api/calls/{id}/code`); the sharer or a
-moderator stops it. The TV shows twelve lines around the sharer's line.
+moderator stops it. The TV shows twelve lines around the sharer's line; when long lines wrap past
+the TV's height, the lines farthest from the sharer's give way first, and "and N more lines" counts
+every line not shown.
 
 ## Room notes
 
@@ -123,8 +129,10 @@ A moderator (or, with `video.students`, the student on stage) pastes a YouTube l
 id from the link itself (`PUT /api/calls/{id}/video`) and the TV plays it full screen with
 youtube-nocookie. The panel is the remote: play, pause, seek and Stop, sent as state with a time so
 every screen agrees (`POST /api/calls/{id}/video/state`). Everyone else gets Watch along: the same
-video, in step, starting muted so a room never echoes. Nothing loads YouTube until someone watches. When the TV's browser blocks sound it says so; a video whose owner forbids
-embedding shows that reason instead of a black frame.
+video, in step, starting muted so a room never echoes. Nothing loads YouTube until someone watches.
+YouTube's frame fills the player's 16:9 box (it is told 100%, not its own 640 by 390), and on the TV
+the room's name stays above the video, as over code or a shared screen. When the TV's browser blocks
+sound it says so; a video whose owner forbids embedding shows that reason instead of a black frame.
 
 ## What the kit adds
 
