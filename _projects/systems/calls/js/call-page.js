@@ -48,6 +48,7 @@ export class CallPage {
     createSocket = null, RTCPeerConnection = globalThis.RTCPeerConnection, meshTimers = undefined,
     motion = null, registry = null, importModule = (url) => import(url), teamsUrl = null, upcomingUrl = null,
     AudioContext = globalThis.AudioContext ?? null, windowTarget = globalThis.window ?? null,
+    MutationObserver = globalThis.MutationObserver ?? null, now = () => Date.now(),
   }) {
     this.root = root;
     this.strings = strings;
@@ -75,6 +76,8 @@ export class CallPage {
     this.upcomingUrl = upcomingUrl; // /events/upcoming.json, only when the events system is built
     this.AudioContext = AudioContext;
     this.windowTarget = windowTarget;
+    this.MutationObserver = MutationObserver;
+    this.now = now;
     this.settings = CallSettings.none();
     this.state = 'loading';
     this.notices = new Map(); // kind -> its callout
@@ -242,8 +245,8 @@ export class CallPage {
   // New chat lines while People or Tools is open count on the Chat tab ("Chat 3"). Messages draws
   // each line as a .chat-msg row; the history it loads first doesn't count.
   watchChat(holder) {
-    if (typeof globalThis.MutationObserver !== 'function') return;
-    this.chatWatch = new globalThis.MutationObserver((changes) => {
+    if (typeof this.MutationObserver !== 'function') return;
+    this.chatWatch = new this.MutationObserver((changes) => {
       if (this.state !== 'ready' || this.view.tabs.selected === 'chat') return;
       const added = changes.flatMap((change) => [...change.addedNodes]).filter((node) => node.classList?.contains('chat-msg')).length;
       if (added) this.setUnread(this.unread + added);
@@ -444,7 +447,7 @@ export class CallPage {
     this.guard.refresh();
     this.view.liveTitle(true);
     this.listenToNetwork(true);
-    this.startedAt = Date.now();
+    this.startedAt = this.now();
     this.most = 0;
     this.state = 'ready';
     // Spring may have sent you out while the page was still putting the call up.
@@ -482,8 +485,8 @@ export class CallPage {
     if (!deviceId) return;
     const apply = () => this.sink.querySelectorAll('audio').forEach((audio) => audio.setSinkId?.(deviceId).catch?.(() => {}));
     apply();
-    if (typeof globalThis.MutationObserver !== 'function') return;
-    this.speakerWatch = new globalThis.MutationObserver(apply);
+    if (typeof this.MutationObserver !== 'function') return;
+    this.speakerWatch = new this.MutationObserver(apply);
     this.speakerWatch.observe(this.sink, { childList: true });
   }
 
@@ -659,7 +662,7 @@ export class CallPage {
 
   // The call is over for this page: say why, how long and how many, keep the chat, and offer the way on.
   ended(reason) {
-    const endedAt = Date.now();
+    const endedAt = this.now();
     this.teardownCall();
     this.notices.forEach((callout) => callout.remove());
     this.notices.clear();
