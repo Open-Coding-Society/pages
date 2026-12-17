@@ -75,6 +75,25 @@ test('a mentor sees each call’s hours with its status, totals, and a link to t
   assert.match(rows[2].textContent, /not approved: Camera was off/);
 });
 
+test('each queue row links to its call’s record, and the mentor’s name opens their log', async () => {
+  const { root } = await open(TEACHER, { 'GET /api/mentor-hours': { hours: [hour()] } });
+  const row = root.querySelector('.ocs__board-row');
+  assert.equal(row.querySelector('.ocs__board-what').getAttribute('href'), '?log=callmentor');
+  const record = row.querySelector('.ocs__board-where').querySelector('a');
+  assert.ok(record, 'the call’s room links to its record');
+  assert.equal(record.getAttribute('href'), '/pages/dm?group=12');
+  assert.equal(record.textContent, 'OCS Comm and Cap');
+  assert.equal(record.getAttribute('aria-label'), `OCS Comm and Cap: ${WORDS.record}`);
+  assert.equal(row.querySelector('.ocs__board-where').textContent, 'OCS Comm and Cap · 12 min with a teacher');
+});
+
+test('a call with no chat to link names its room as plain text in the muted cell', async () => {
+  const { root } = await open(TEACHER, { 'GET /api/mentor-hours': { hours: [hour({ room: { id: 9, type: null, key: null, title: 'Room 104' } })] } });
+  const where = root.querySelector('.ocs__board-row').querySelector('.ocs__board-where');
+  assert.equal(where.children.length, 0, 'no link and no span, which a theme would recolour');
+  assert.equal(where.textContent, 'Room 104 · 12 min with a teacher');
+});
+
 test('a mentor with no hours is told how hours are counted', async () => {
   const { root } = await open(MENTOR, { 'GET /api/mentor-hours/mine': { hours: [], totals: { pendingMinutes: 0, approvedMinutes: 0, monthApprovedMinutes: 0 } } });
   assert.match(root.textContent, /No hours yet/);

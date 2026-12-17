@@ -139,7 +139,9 @@ export class MentorHoursPage {
   queueRow(hour) {
     const row = CallDom.el('li', 'ocs__board-row', { attrs: { 'data-hour': hour.id } });
     const who = CallDom.el('a', 'ocs__board-what', { text: hour.mentor?.name ?? hour.mentor?.uid ?? '', attrs: { href: `?log=${encodeURIComponent(hour.mentor?.uid ?? '')}` } });
-    const where = CallDom.el('em', 'ocs__board-where', { text: `${hour.room?.title ?? ''} · ${this.detail(hour)}` });
+    // The room links to the call's record, so a teacher can check the call before deciding.
+    const where = CallDom.el('em', 'ocs__board-where');
+    where.append(this.recordLink(hour), ` · ${this.detail(hour)}`);
     row.append(this.dateCell(hour), who, where);
     if (hour.status === 'pending') {
       const decide = CallDom.button(this.words.decide, 'ocs__btn small accent ocs__board-end', {
@@ -325,11 +327,15 @@ export class MentorHoursPage {
 
   // The call's room, linked to its chat in Messages, where the call's record is.
   roomCell(hour) {
+    return this.recordLink(hour, 'ocs__board-what', 'b');
+  }
+
+  // Without a chat to link to, the title is plain text (a span would take the theme's full text colour).
+  recordLink(hour, className = '', plain = null) {
     const href = CallLink.toChat({ contextType: hour.room?.type, contextKey: hour.room?.key }, this.baseurl);
     const title = hour.room?.title ?? '';
-    return href
-      ? CallDom.el('a', 'ocs__board-what', { text: title, attrs: { href, 'aria-label': `${title}: ${this.words.record}` } })
-      : CallDom.el('b', 'ocs__board-what', { text: title });
+    if (href) return CallDom.el('a', className, { text: title, attrs: { href, 'aria-label': `${title}: ${this.words.record}` } });
+    return plain ? CallDom.el(plain, className, { text: title }) : document.createTextNode(title);
   }
 
   detail(hour) {
