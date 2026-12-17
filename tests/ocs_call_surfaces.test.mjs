@@ -3,8 +3,13 @@
 // tabs under a theme preset. These read the Sass and the README the way tests/ocs_board.test.mjs does.
 // Run: node --test tests/ocs_call_surfaces.test.mjs
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { OcsGrammar } from './support/ocs_grammar.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const { block } = OcsGrammar;
 const folder = (name) => OcsGrammar.rules(OcsGrammar.folder(name));
@@ -53,6 +58,20 @@ test('a dock is the viewer bar at the foot of what it controls, every button on 
   assert.match(dock, /env\(safe-area-inset-bottom/);
   assert.match(dock, /flex-wrap: nowrap;/);
   assert.match(OcsGrammar.section('Viewer dock'), /ocs__viewer--dock/);
+});
+
+test('the viewer, dock and all, still compiles on its own, as the capstone viewer test reads it', (t) => {
+  const script = 'require "sass"; print Sass::Engine.new(File.read(ARGV[0]), syntax: :scss, load_paths: [ARGV[1]]).render';
+  const result = spawnSync('ruby', ['-E', 'UTF-8:UTF-8', '-e', script,
+    join(ROOT, '_sass/open-coding/elements/_viewer.scss'), join(ROOT, '_sass')], {
+    encoding: 'utf8', env: { ...process.env, LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' },
+  });
+  if (result.error || /cannot load such file -- sass/.test(result.stderr || '')) {
+    return t.skip('Ruby Sass 3.7.4 is not installed here (bundle install brings it)');
+  }
+  assert.equal(result.status, 0, `the viewer compiles on its own:\n${result.stderr}`);
+  assert.match(result.stdout, /\.ocs__viewer--dock \{/);
+  return undefined;
 });
 
 test('a meter is a native <meter> on the progress track, the level in the accent', () => {
