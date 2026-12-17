@@ -291,13 +291,16 @@ which Spring doesn't write yet.
   belongs to the latest call that started before it, and that call's end links to it, whichever
   of the two comes first.
 - **Landing** (MOTION 5.9). History is still. A call line, or a minutes message's sections, that
-  arrives on the socket while the log is at its foot gets `data-fresh="landing"`; at 120 ms its
-  figures get `data-changed`, and at 600 ms both go, so the grammar's tint settles over 1.2 s.
-  A later entry in a timeline waits 40 ms more for each entry before it (at most eleven). One
-  that arrives while you read further up keeps a bare `data-fresh` tint until half of it has
-  been in view for a second. A search or link that jumps to a call line tints it for two
-  seconds. The grammar does the moving and its reduced-motion fade; the log only sets the hooks
-  and clears its timers when the log is cleared or destroyed.
+  arrives on the socket while the log is at its foot gets `data-fresh="landing"`, and in the same
+  frame its figures get `data-changed`, so they turn over as the wipe passes. Marking them later
+  would show them in the wipe first, then blank them for the flap: the grammar's flap can't yet
+  start a beat late. At 600 ms both attributes go, so the grammar's tint settles over 1.2 s;
+  sections that land together settle 40 ms later for each section after the first (at most
+  eleven). With reduced motion (`prefers-reduced-motion: reduce`) the line just appears with the
+  grammar's fade, and its figures aren't marked. One that arrives while you read further up keeps
+  a bare `data-fresh` tint until half of it has been in view for a second. A search or link that
+  jumps to a call line tints it for two seconds. The grammar does the moving; the log only sets
+  the hooks and clears its timers when the log is cleared or destroyed.
 - **Quotes and excerpts.** A reply's quote, a saved item, a pin note, a thread's context and a
   direct message search result read a record as its line ("Agenda · Demo the login page"), and
   Add to calendar takes a note's words without its marker: chat-reply.js's marker list and

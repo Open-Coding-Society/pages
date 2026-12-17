@@ -196,31 +196,48 @@ test('history is still: nothing is marked fresh', () => {
   assert.equal(element.querySelector('[data-changed]'), null);
 });
 
-test('a line that arrives live at the bottom lands: it wipes in, its figures turn over, its tint settles', t => {
+test('a line that arrives live at the bottom lands: it wipes in with its figures turning over, then its tint settles', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { element, log } = makeLog();
   log.append(message('m2', ENDED), false, { live: true });
   const line = lineOf(element, 'm2');
   assert.equal(line.dataset.fresh, 'landing');
-  assert.equal(line.querySelector('[data-changed]'), null);
-  t.mock.timers.tick(RecordNotes.FIGURES_AT_MS);
+  // In the same turn: a cell marked later would show in the wipe first, then blank and rise again.
   assert.equal(line.querySelectorAll('.ocs__flap-cell[data-changed]').length, 5);
-  t.mock.timers.tick(RecordNotes.SETTLE_AT_MS - RecordNotes.FIGURES_AT_MS);
+  t.mock.timers.tick(RecordNotes.SETTLE_AT_MS - 1);
+  assert.equal(line.dataset.fresh, 'landing');
+  t.mock.timers.tick(1);
   assert.equal(line.hasAttribute('data-fresh'), false);
   assert.equal(line.querySelector('[data-changed]'), null);
 });
 
-test('a later entry in a timeline waits for its turn before its figures and its settle', t => {
+test('a later entry in a timeline lands at once too: one live entry has no stagger to wait for', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { element, log } = makeLog();
   log.append(message('m1', STARTED), false);
   log.append(message('m2', ENDED), false, { live: true });
   const line = lineOf(element, 'm2');
-  t.mock.timers.tick(RecordNotes.FIGURES_AT_MS);
-  assert.equal(line.querySelector('[data-changed]'), null, 'the second entry is a stagger step behind');
-  t.mock.timers.tick(RecordNotes.STAGGER_MS);
-  assert.ok(line.querySelector('[data-changed]'));
-  t.mock.timers.tick(RecordNotes.SETTLE_AT_MS - RecordNotes.FIGURES_AT_MS);
+  assert.equal(line.querySelectorAll('.ocs__flap-cell[data-changed]').length, 5);
+  t.mock.timers.tick(RecordNotes.SETTLE_AT_MS);
+  assert.equal(line.hasAttribute('data-fresh'), false);
+  assert.equal(line.querySelector('[data-changed]'), null);
+});
+
+test('with reduced motion a line that arrives live just appears: its figures stay still and its tint settles', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const queries = [];
+  globalThis.matchMedia = query => {
+    queries.push(query);
+    return { matches: query === '(prefers-reduced-motion: reduce)' };
+  };
+  t.after(() => { delete globalThis.matchMedia; });
+  const { element, log } = makeLog();
+  log.append(message('m2', ENDED), false, { live: true });
+  const line = lineOf(element, 'm2');
+  assert.ok(queries.includes('(prefers-reduced-motion: reduce)'));
+  assert.equal(line.dataset.fresh, 'landing', 'the grammar fades it in and tints it');
+  assert.equal(line.querySelector('[data-changed]'), null);
+  t.mock.timers.tick(RecordNotes.SETTLE_AT_MS);
   assert.equal(line.hasAttribute('data-fresh'), false);
 });
 

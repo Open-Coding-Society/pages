@@ -12,9 +12,10 @@
 // shows nothing at all.
 //
 // History is still. A line that arrives live lands (MOTION 5.9): with the log at its foot it wipes
-// in (data-fresh="landing"), its figures turn over (data-changed) and its tint settles when
+// in (data-fresh="landing") as its figures turn over (data-changed), and its tint settles when
 // data-fresh goes; above the foot it only keeps the tint until half of it has been in view for a
-// second. The grammar draws all of it, reduced motion included; this only sets the hooks.
+// second. With reduced motion the line just appears and its figures stay still. The grammar draws
+// all of it; this only sets the hooks.
 import { RecordMarkers } from './record-markers.js';
 
 const PARAMS = Object.freeze({ GROUP: 'group', DM: 'dm', COURSE: 'course' });
@@ -57,8 +58,7 @@ export class RecordNotes {
     seeAnswer: 'See the answer',
   });
 
-  // MOTION 5.9's beats, and the grammar's stagger ($motion-stagger, 12 entries apart at most).
-  static FIGURES_AT_MS = 120;
+  // MOTION 5.9's settle, and the grammar's stagger ($motion-stagger, 12 entries apart at most).
   static SETTLE_AT_MS = 600;
   static STAGGER_MS = 40;
   static STAGGER_STEPS = 11;
@@ -141,7 +141,7 @@ export class RecordNotes {
     this.#run.appendChild(line);
     if (live && record.kind === 'call:started') this.#live.add(record.call.roomId);
     this.#track(stored, record, line);
-    if (live) this.#land(stored.key, line, [line], nearBottom, this.#run.childNodes.length - 1);
+    if (live) this.#land(stored.key, line, [line], nearBottom);
     return line;
   }
 
@@ -223,7 +223,7 @@ export class RecordNotes {
     this.#track(stored, record, row);
     if (live && row && record.kind === 'minutes') {
       const sections = row.querySelector('.chat-msg-body')?.querySelectorAll('li') || [];
-      if (sections.length) this.#land(stored.key, row, sections, nearBottom, sections.length - 1);
+      if (sections.length) this.#land(stored.key, row, sections, nearBottom);
     }
   }
 
@@ -360,10 +360,16 @@ export class RecordNotes {
 
   // ── Motion ─────────────────────────────────────────────────────────────────────────
 
-  // A line that arrived live. `fresh` are the entries that land (a call line, or a minutes
-  // message's sections); `step` is how far the grammar's stagger puts the last of them back.
-  #land(key, target, fresh, nearBottom, step) {
-    const delay = Math.min(step, RecordNotes.STAGGER_STEPS) * RecordNotes.STAGGER_MS;
+  /** Whether the reader asked for less motion: then a line that lands just appears. */
+  static reducesMotion() {
+    return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+  }
+
+  // A line that arrived live. `fresh` are the entries that land together (a call line, or a minutes
+  // message's sections); the settle waits for the last of them, which the grammar's stagger puts
+  // furthest back. One entry lands at once, wherever it sits in its timeline.
+  #land(key, target, fresh, nearBottom) {
+    const delay = Math.min(fresh.length - 1, RecordNotes.STAGGER_STEPS) * RecordNotes.STAGGER_MS;
     const cells = () => target.querySelectorAll('.ocs__flap-cell');
     const settle = () => {
       fresh.forEach(entry => entry.removeAttribute('data-fresh'));
@@ -375,7 +381,8 @@ export class RecordNotes {
       return;
     }
     fresh.forEach(entry => entry.setAttribute('data-fresh', 'landing'));
-    this.#later(key, RecordNotes.FIGURES_AT_MS + delay, () => cells().forEach(cell => cell.setAttribute('data-changed', '')));
+    // In the same frame as the wipe: a cell marked later would show in the wipe, blank, then rise.
+    if (!RecordNotes.reducesMotion()) cells().forEach(cell => cell.setAttribute('data-changed', ''));
     this.#later(key, RecordNotes.SETTLE_AT_MS + delay, settle);
   }
 
