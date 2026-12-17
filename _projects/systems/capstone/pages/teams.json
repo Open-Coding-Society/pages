@@ -1,0 +1,27 @@
+---
+layout: null
+permalink: /capstone/teams.json
+sitemap: false
+search_exclude: true
+hide: true
+---
+{%- comment -%}
+Each capstone project in the catalog whose front matter names its team group
+(capstone_project.team_group, the exact Messages group name this system's plugin checks), for the
+Calls system: a team's call ends with a link to its page (js/call-ending.js). [{group, title, url}]
+only; it adds links and nothing else, so consumers match a team by that exact name, and no member
+is named here.
+{%- endcomment -%}
+{%- assign first = true -%}
+[
+{%- for project in site.data.capstone_catalog -%}
+{%- assign doc = site.posts | where: "url", project.url | first -%}
+{%- unless doc -%}{%- assign doc = site.pages | where: "url", project.url | first -%}{%- endunless -%}
+{%- assign group = doc.capstone_project.team_group | append: "" | strip -%}
+{%- if group != "" -%}
+{%- unless first -%},{%- endunless -%}
+{%- assign first = false %}
+  {"group": {{ group | jsonify }}, "title": {{ project.title | jsonify }}, "url": {{ project.url | jsonify }}}
+{%- endif -%}
+{%- endfor %}
+]
