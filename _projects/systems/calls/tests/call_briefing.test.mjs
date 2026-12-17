@@ -63,6 +63,7 @@ test('while the chat loads it shows three flat rows, and never touches Join', ()
   assert.equal(box.className, 'ocs__callout');
   assert.equal(box.getAttribute('aria-busy'), 'true');
   assert.equal(box.querySelectorAll('.ocs__skeleton').length, 3);
+  assert.ok(box.querySelector('.ocs__skeleton').parentNode.classList.contains('ocs__stack'), 'the rows stand apart like the records will');
   assert.equal(texts(box, 'h4')[0], ENTRY.text.title);
   assert.equal(slot.querySelectorAll('button').length, 0);
 });
@@ -130,6 +131,28 @@ test('a page that didn\'t hand in RecordMarkers says the chat couldn\'t load, wi
   assert.ok(texts(briefing(slot), 'p').includes(ENTRY.text.chat_failed));
   assert.ok(!calls.some((call) => call.path.startsWith('/api/groups/chat/')));
   assert.equal(warnings.length, 1);
+  assert.equal(slot.querySelector('[data-call="briefing-retry"]'), null, 'trying again wouldn\'t help');
+});
+
+test('Try again reads the chat once more: the rows come back while it loads, then the records', async () => {
+  const answers = [() => answer(500, { reason: 'boom' }), () => answer(200, teamChat())];
+  const { slot, calls } = mount({ chat: () => answers.shift()() });
+  await settle();
+  const retry = slot.querySelector('[data-call="briefing-retry"]');
+  assert.equal(retry.textContent, ENTRY.text.try_again);
+  retry.click();
+  const box = briefing(slot);
+  assert.equal(box.querySelectorAll('.ocs__skeleton').length, 3, 'loading again');
+  assert.equal(box.getAttribute('aria-busy'), 'true');
+  assert.ok(!texts(box, 'p').includes(ENTRY.text.chat_failed));
+  await settle();
+  await settle();
+  assert.ok(box.querySelector('[data-call="briefing-minutes"]'));
+  assert.equal(box.querySelectorAll('.ocs__skeleton').length, 0);
+  assert.equal(box.querySelector('[data-call="briefing-retry"]'), null);
+  assert.equal(calls.filter((call) => call.path === `/api/groups/chat/${GROUP_ID}/messages`).length, 2);
+  // The records sit where the failure was: above the wait line.
+  assert.equal(box.querySelector('.ocs__stack').children.at(-1).getAttribute('data-call'), 'briefing-wait');
 });
 
 test('the wait, told honestly: a mentor waits for a teacher, the team hears why the mentor isn\'t in', async () => {
@@ -156,4 +179,23 @@ test('leaving the lobby before Spring answers draws nothing more', async () => {
   await settle();
   assert.equal(slot.querySelector('[data-call="briefing-minutes"]'), null);
   assert.equal(slot.querySelector('[data-call="briefing-wait"]'), null);
+});
+
+test('its parts are spaced by the grammar: one stack holds the title, the records and the wait line, and each heading keeps its list', async () => {
+  const { slot } = mount();
+  await settle();
+  await settle();
+  const box = briefing(slot);
+  const stack = box.children[0];
+  assert.equal(box.children.length, 1, 'the callout holds one stack');
+  assert.ok(stack.classList.contains('ocs__stack'));
+  const parts = stack.children;
+  assert.equal(parts[0].tagName, 'H4', 'the title leads');
+  assert.equal(parts.at(-1).getAttribute('data-call'), 'briefing-wait', 'the wait line closes it');
+  const records = parts[1];
+  assert.ok(records.classList.contains('ocs__stack') && records.classList.contains('ocs__enter'), 'the records rise in as a stack of their own');
+  const groups = records.children;
+  assert.equal(groups[0].getAttribute('data-call'), 'briefing-last-call');
+  // The minutes and the questions: each a group of its heading and its list, so the stack's gap falls between groups.
+  assert.deepEqual(groups.slice(1).map((group) => group.children.map((child) => child.tagName)), [['H4', 'OL'], ['H4', 'UL']]);
 });

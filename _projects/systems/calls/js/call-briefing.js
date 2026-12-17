@@ -31,15 +31,19 @@ export class CallBriefing {
     this.destroyed = false;
     this.wait = null;
     this.box = CallDom.el('div', 'ocs__callout', { attrs: { 'data-call': 'briefing', 'aria-busy': 'true' } });
-    this.box.appendChild(CallDom.el('h4', 'ocs__section-title', { text: this.words.title }));
-    // Three flat rows at the records' size while the chat loads (shown only past 150ms).
-    this.loading = CallDom.el('div', '', { attrs: { 'aria-hidden': 'true' } });
+    // One stack spaces the title, the records and the wait line.
+    this.stack = CallDom.el('div', 'ocs__stack');
+    this.stack.appendChild(CallDom.el('h4', 'ocs__section-title', { text: this.words.title }));
+    // Three flat rows, apart like the records' rows, while the chat loads (shown only past 150ms).
+    this.loading = CallDom.el('div', 'ocs__stack', { attrs: { 'aria-hidden': 'true' } });
     for (let row = 0; row < SKELETON_ROWS; row += 1) this.loading.appendChild(CallDom.el('i', 'ocs__skeleton'));
-    this.box.appendChild(this.loading);
+    this.stack.appendChild(this.loading);
+    this.box.appendChild(this.stack);
+    this.body = null;
   }
 
   start() {
-    this.readChat().then((briefing) => { if (!this.destroyed) this.drawRecords(briefing); });
+    this.load();
     Promise.allSettled([this.api.get(this.room.id), this.api.me()]).then(([view, me]) => {
       if (this.destroyed || view.status !== 'fulfilled' || me.status !== 'fulfilled') return;
       this.drawWait(CallBriefing.waitWords(roleNames(me.value), view.value?.supervisorPresent === true, this.words));
@@ -66,18 +70,36 @@ export class CallBriefing {
     }
   }
 
+  // Reads the chat (again, after Try again) with the rows standing in for the records.
+  load() {
+    this.body?.remove();
+    this.body = null;
+    this.box.setAttribute('aria-busy', 'true');
+    this.stack.insertBefore(this.loading, this.wait);
+    this.readChat().then((briefing) => { if (!this.destroyed) this.drawRecords(briefing); });
+  }
+
   drawRecords(briefing) {
     this.loading.remove();
     this.box.removeAttribute('aria-busy');
     // The records rise in where the rows were (ocs__enter), above the wait line.
-    const body = CallDom.el('div', 'ocs__enter');
+    const body = CallDom.el('div', 'ocs__stack ocs__enter');
+    this.body = body;
     if (!briefing) {
       body.appendChild(CallDom.el('p', 'ocs__text', { text: this.words.chat_failed }));
+      // Spring or the network failed: reading again may work. A page with no RecordMarkers can't.
+      if (typeof this.records?.RecordMarkers?.parse === 'function') {
+        const retry = CallDom.button(this.words.try_again, 'ocs__btn small', { hook: 'briefing-retry' });
+        retry.addEventListener('click', () => this.load());
+        const actions = CallDom.el('p', 'ocs__links');
+        actions.appendChild(retry);
+        body.appendChild(actions);
+      }
     } else {
       if (briefing.lastCall) body.appendChild(this.lastCall(briefing.lastCall));
       body.append(...this.minutes(briefing.minutes), ...this.asks(briefing.asks));
     }
-    this.box.insertBefore(body, this.wait);
+    this.stack.insertBefore(body, this.wait);
   }
 
   // When the team last met, how long and how many: the grammar's readout.
@@ -96,7 +118,7 @@ export class CallBriefing {
   // The newest minutes as Messages draws them: one line each, its label in strong.
   minutes(minutes) {
     if (!minutes) {
-      return [CallDom.el('h4', 'ocs__section-title', { text: this.words.minutes_title }), CallDom.el('p', 'ocs__text', { text: this.words.no_minutes })];
+      return [CallBriefing.group(CallDom.el('h4', 'ocs__section-title', { text: this.words.minutes_title }), CallDom.el('p', 'ocs__text', { text: this.words.no_minutes }))];
     }
     const list = CallDom.el('ol', 'ocs__tree ocs__tree--timeline', { attrs: { 'data-call': 'briefing-minutes' } });
     minutes.lines.forEach(({ label, text }) => {
@@ -105,13 +127,13 @@ export class CallBriefing {
       else item.textContent = text;
       list.appendChild(item);
     });
-    return [CallDom.el('h4', 'ocs__section-title', { text: CallModel.format(this.words.minutes_from, { date: CallBriefing.day(minutes.at) }) }), list];
+    return [CallBriefing.group(CallDom.el('h4', 'ocs__section-title', { text: CallModel.format(this.words.minutes_from, { date: CallBriefing.day(minutes.at) }) }), list)];
   }
 
   // The questions still waiting for the mentor, oldest first, each with who asked it.
   asks(asks) {
     const heading = CallDom.el('h4', 'ocs__section-title', { text: this.words.asks_title });
-    if (!asks.length) return [heading, CallDom.el('p', 'ocs__text', { text: this.words.no_asks })];
+    if (!asks.length) return [CallBriefing.group(heading, CallDom.el('p', 'ocs__text', { text: this.words.no_asks }))];
     heading.append(document.createTextNode(' '), CallDom.pill(String(asks.length), 'neutral'));
     const list = CallDom.el('ul', 'ocs__tree ocs__tree--timeline', { attrs: { 'data-call': 'briefing-asks' } });
     asks.forEach((ask) => {
@@ -119,13 +141,20 @@ export class CallBriefing {
       item.append(document.createTextNode(`${ask.text} `), CallDom.el('em', '', { text: ask.author }));
       list.appendChild(item);
     });
-    return [heading, list];
+    return [CallBriefing.group(heading, list)];
   }
 
   drawWait(words) {
     if (!words) return;
     this.wait = CallDom.el('p', 'ocs__text', { text: words, attrs: { role: 'status', 'data-call': 'briefing-wait' } });
-    this.box.appendChild(this.wait);
+    this.stack.appendChild(this.wait);
+  }
+
+  /** A heading and what it heads, kept together so the stack's gap falls between groups. */
+  static group(heading, content) {
+    const group = CallDom.el('div');
+    group.append(heading, content);
+    return group;
   }
 
   /**

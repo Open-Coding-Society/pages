@@ -20,6 +20,7 @@ text:
   asks_title: Questions for your mentor
   no_asks: No questions queued. Start one with /ask in the team chat.
   chat_failed: Couldn't load the chat history.
+  try_again: Try again
   # Mentors and guests wait in the lobby until a teacher is in the call (spring-kit's rules); everyone
   # else is told why the mentor isn't in yet.
   mentor_waits: You'll be let in when a teacher joins.
