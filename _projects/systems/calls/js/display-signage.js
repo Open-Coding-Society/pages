@@ -27,8 +27,8 @@ export class SignageBoard {
     return typeof tv.course === 'string' && typeof room.course === 'string' && room.course.toUpperCase() === tv.course.toUpperCase();
   }
 
-  /** [{key, time, what, where, now, edge}] at most six, and how many more there were. */
-  static rows({ feed, events, clock, now, words }) {
+  /** [{key, time, what, where, now, edge}] at most max (six), and how many more there were. */
+  static rows({ feed, events, clock, now, words, max = MAX_ROWS }) {
     const tv = feed.sections?.tv ?? {};
     const live = feed.room?.live === true;
     const out = [];
@@ -41,10 +41,10 @@ export class SignageBoard {
       .sort((a, b) => a.start - b.start);
     const mine = upcoming.filter((item) => SignageBoard.ours(item.event, tv));
     const others = upcoming.filter((item) => !SignageBoard.ours(item.event, tv));
-    const first = mine.slice(0, MAX_ROWS - out.length);
+    const first = mine.slice(0, max - out.length);
     // What is on now leads; the rest in time order (a day-long event starts at midnight, after it).
     const happening = (item) => (!item.allDay && item.start <= now && now < item.end ? 0 : 1);
-    const chosen = [...first, ...others.slice(0, MAX_ROWS - out.length - first.length)]
+    const chosen = [...first, ...others.slice(0, max - out.length - first.length)]
       .sort((a, b) => happening(a) - happening(b) || a.start - b.start);
     chosen.forEach((item) => out.push(SignageBoard.row(item, { clock, now, words })));
     // The edge is one element, on the first row that is on now (the call's, while one is live).
@@ -189,6 +189,8 @@ export class DisplaySignage {
     this.parts.readout = null;
     this.parts.board = this.el('ol', 'ocs__board ocs__screen-fill');
     this.parts.edge = null;
+    this.fitKey = null;
+    this.fitRows = MAX_ROWS;
     this.parts.board.setAttribute('aria-label', this.words.coming_up ?? '');
     this.parts.empty = this.el('p', 'ocs__screen-fill');
     this.parts.foot = this.el('div', 'ocs__card-header');
@@ -220,11 +222,39 @@ export class DisplaySignage {
     this.drawBanner();
     this.drawStatus(now);
     this.drawReadout();
-    const { rows, more } = SignageBoard.rows({ feed, events: this.events, clock: this.clock, now, words });
+    const { rows, more } = SignageBoard.rows({ feed, events: this.events, clock: this.clock, now, words, max: this.fitMax() });
     this.drawRows(rows, entering);
     this.drawEmpty();
     this.drawFoot(more);
     this.place([this.parts.banner, this.parts.header, this.parts.status, this.parts.readout, rows.length ? this.parts.board : this.parts.empty, this.parts.foot].filter(Boolean));
+    if (rows.length) this.fit(more);
+  }
+
+  // How many rows the board may show: six, or as many as fit() last found room for under what is above
+  // the board (the banner, a call's readout) in this window. A change to any of those tries six again.
+  fitMax() {
+    const key = [Boolean(this.parts.banner), Boolean(this.parts.readout), globalThis.innerWidth, globalThis.innerHeight].join('|');
+    if (key !== this.fitKey) {
+      this.fitKey = key;
+      this.fitRows = MAX_ROWS;
+    }
+    return this.fitRows;
+  }
+
+  // A board taller than its room drops rows from its end (they count in "and N more"), so nothing runs
+  // under the foot. The grammar's screen-fill doesn't clip, so the board measures itself: one layout
+  // read per draw, and only while the layer shows. The rows that stay keep their flaps.
+  fit(more) {
+    const board = this.parts.board;
+    if (!board.isConnected || !(board.clientHeight > 0)) return;
+    let dropped = 0;
+    while (board.children.length > 1 && board.scrollHeight > board.clientHeight + 1) {
+      Array.from(board.children).at(-1).remove();
+      dropped += 1;
+    }
+    if (!dropped) return;
+    this.fitRows = board.children.length;
+    this.drawFoot(more + dropped);
   }
 
   // The room device's banner stays the same element while it lasts, and leaves with the kit's leave.

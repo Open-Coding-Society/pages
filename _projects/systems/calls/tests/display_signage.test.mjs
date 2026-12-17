@@ -285,3 +285,46 @@ test('a live call and an event on now share one now edge, on the call\'s row', a
   assert.equal(edges[0].parentNode, eventRow, 'moved down to the row on now');
   assert.equal(eventRow.querySelectorAll('[data-changed]').length, 0, 'the row itself doesn\'t turn over');
 });
+
+// A board with more rows than its room (the banner or a call's readout above it, a short window) drops
+// rows from its end, which count in "and N more", so nothing runs under the foot. The fake DOM has no
+// layout, so this board is given one: 100px a row in a 450px board.
+function laidOut(board, height = 450) {
+  Object.defineProperty(board, 'isConnected', { get: () => true, configurable: true });
+  Object.defineProperty(board, 'clientHeight', { get: () => height, configurable: true });
+  Object.defineProperty(board, 'scrollHeight', { get: () => board.children.length * 100, configurable: true });
+}
+
+const sevenEvents = () => ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((slug, index) => event(slug, '2026-12-17', `0${index + 1}:00`, `0${index + 1}:30`, { course: 'CSA' }));
+const withBanner = () => {
+  const feed = tvFeed();
+  feed.sections['room-device'] = { live: true };
+  return { ...feed, kind: 'paired' };
+};
+
+test('rows that don\'t fit under the banner come off the end and count in "and N more"', async () => {
+  const tv = signage({ events: sevenEvents() });
+  await tv.timers.advance(0);
+  tv.handle.update({ ...tvFeed(), kind: 'paired' });
+  const board = tv.layer.querySelector('.ocs__board');
+  laidOut(board, 450);
+  tv.handle.update(withBanner());
+  assert.deepEqual(rows(tv.layer).map(([, what]) => what), ['Event a', 'Event b', 'Event c', 'Event d']);
+  assert.ok(tv.layer.textContent.includes('and 3 more'));
+  tv.handle.update(withBanner());
+  assert.equal(rows(tv.layer).length, 4, 'the next feed keeps the four');
+  assert.equal(board.querySelectorAll('[data-changed]').length, 0, 'and turns nothing over');
+});
+
+test('once the banner goes the board tries its six rows again', async () => {
+  const tv = signage({ events: sevenEvents() });
+  await tv.timers.advance(0);
+  tv.handle.update({ ...tvFeed(), kind: 'paired' });
+  const board = tv.layer.querySelector('.ocs__board');
+  laidOut(board, 450);
+  tv.handle.update(withBanner());
+  laidOut(board, 650);
+  tv.handle.update({ ...tvFeed(), kind: 'paired' });
+  assert.deepEqual(rows(tv.layer).map(([, what]) => what), ['Event a', 'Event b', 'Event c', 'Event d', 'Event e', 'Event f']);
+  assert.ok(tv.layer.textContent.includes('and 1 more'));
+});
