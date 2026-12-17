@@ -39,11 +39,12 @@ The page then mounts the room's layers through the kit's `CallDisplayHost`, one 
 `data/display_modules/*.yml`, and mounts them again only when the media or a watched setting changes
 (the new layers mount before the old ones go, so the TV never flashes empty).
 
-What the room should know whatever it is looking at (Reconnecting… when the feed is lost, and "This
-room's camera and mic are in the call" while the room device sends) is a pair of status pills from
-`DisplayHealth` (`display-health.js`), drawn in the header of the layer that has the screen: beside
-the call's pill on the board, beside the room's name over the shared screens. A layer is a whole
-screen and a room screen never shows a toast, so nothing is laid over the board or the screens.
+What the room should know whatever it is looking at comes from `DisplayHealth` (`display-health.js`)
+and is drawn inside the layer that has the screen, because a layer is a whole screen and a room screen
+never shows a toast: Reconnecting… is a warning pill in the corner (beside the call's pill on the board,
+beside the room's name over the shared screens) while the feed is lost, and "This room's camera and mic
+are in the call" is the live banner across the top while the room device sends. The banner stays the
+same element while it lasts, so it drops in once, and leaves with the motion kit's leave.
 
 | Layer | Module | What it shows |
 |---|---|---|
@@ -63,7 +64,7 @@ screen and a room screen never shows a toast, so nothing is laid over the board 
 | Paired, call on, nobody shown | the board, with the call on and how many are in it |
 | Screens shown (Galène) | the shown screens over the board |
 | Under mesh | only the board. A mesh call has no screen subgroup; the teacher's panel says why, never the TV |
-| Room device sending | "This room's camera and mic are in the call" beside the call's pill, or beside the room's name over the shared screens |
+| Room device sending | the live banner across the top of the board or the shared screens: "This room's camera and mic are in the call" |
 | Feed lost | the last board or screens, with Reconnecting… beside the call's pill (and when the board was last updated), never a blank TV |
 | A teacher's laptop not allowed | "Only a teacher can show this room's TV.", or Sign in |
 

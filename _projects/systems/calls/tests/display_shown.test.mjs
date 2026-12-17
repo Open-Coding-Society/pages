@@ -170,8 +170,9 @@ test('names are text, never markup', async () => {
   assert.equal(tv.layer.querySelector('.ocs__pane-label').textContent, '<img src=x onerror=alert(1)>');
 });
 
-// The room's notices go in the stage's own header beside the room's name, so the panes stay in view.
-test('the room device line and Reconnecting sit in the stage\'s header while the panes stay', async () => {
+// The room's notices go inside the stage: the room device's banner across the top, Reconnecting beside the
+// room's name. The panes stay in view.
+test('the room device\'s banner tops the stage and Reconnecting sits beside the room\'s name, while the panes stay', async () => {
   const tv = stage();
   const feed = live(['ada']);
   feed.sections['room-device'] = { live: true };
@@ -179,9 +180,16 @@ test('the room device line and Reconnecting sit in the stage\'s header while the
   sc.offer(sc.someoneJoins({ identity: 'ada', camera: false, microphone: false, listed: false }), 'screenshare', ['video']);
   await settle();
   tv.handle.update({ ...feed, connection: 'lost' });
+  const banner = tv.layer.children[0];
+  assert.equal(banner.className, 'ocs__banner ocs__banner--live');
+  assert.equal(banner.textContent, 'This room’s camera and mic are in the call');
   const header = tv.layer.querySelector('.ocs__card-header');
-  assert.deepEqual(header.querySelectorAll('.ocs__status-pill').map((pill) => pill.textContent), ['This room’s camera and mic are in the call', 'Reconnecting…']);
+  assert.deepEqual(header.querySelectorAll('.ocs__status-pill').map((pill) => pill.textContent), ['Reconnecting…']);
   assert.equal(tv.layer.querySelectorAll('.ocs__pane').length, 1);
-  tv.handle.update(live(['ada']));
+  tv.handle.update(feed);
+  assert.equal(tv.layer.children[0], banner, 'the same banner: it drops in once');
   assert.equal(header.querySelectorAll('.ocs__status-pill').length, 0);
+  tv.handle.update(live(['ada']));
+  assert.deepEqual(tv.motion.leaves.filter((element) => element === banner), [banner], 'the banner leaves with the kit\'s leave');
+  assert.equal(tv.layer.querySelector('.ocs__banner'), null);
 });

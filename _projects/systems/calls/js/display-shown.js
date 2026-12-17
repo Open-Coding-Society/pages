@@ -6,8 +6,8 @@
 // screen into that group after its owner's Allow, and the TV draws only the identities the feed
 // lists as allowed. Panes enter with the grammar's own rise; one that leaves loses its picture in
 // the same frame, then its frame fades (MOTION 5.4, TV half: no view transitions on a TV). Under
-// mesh this module isn't loaded and the TV shows its board. The room's notices (Reconnecting…, the
-// room's camera and mic in the call) sit beside the room's name, so the panes stay in view.
+// mesh this module isn't loaded and the TV shows its board. The room's notices stay inside the layer, so
+// the panes stay in view: the room device's banner across the top, Reconnecting… beside the room's name.
 import { DisplayHealth } from './display-health.js';
 import { GaleneScript } from './galene-script.js';
 
@@ -125,6 +125,7 @@ export class DisplayShown {
     header.appendChild(this.title);
     this.header = header;
     this.notices = this.el('div', 'ocs__links');
+    this.banner = null;
     this.grid = this.el('div', 'ocs__panes ocs__screen-fill');
     this.grid.setAttribute('role', 'group');
     this.grid.setAttribute('aria-label', this.words.screens ?? '');
@@ -150,8 +151,13 @@ export class DisplayShown {
     this.draw();
   }
 
-  // The notices join the header only while there are some, and change only when their words do.
+  // The banner stays the same element while it lasts (it drops in once) and leaves with the kit's leave;
+  // the corner's pills join the header only while there are some, and change only when their words do.
   drawNotices(feed) {
+    const banner = DisplayHealth.banner(feed, this.words, this.banner, document);
+    if (this.banner && banner !== this.banner) this.motion.Motion.leave(this.banner);
+    if (banner && banner.parentNode !== this.layer) this.layer.insertBefore(banner, this.header);
+    this.banner = banner;
     const pills = DisplayHealth.pills(feed, this.words, document);
     const words = (list) => list.map((pill) => pill.textContent).join('\n');
     if (words(Array.from(this.notices.children)) !== words(pills)) this.notices.replaceChildren(...pills);

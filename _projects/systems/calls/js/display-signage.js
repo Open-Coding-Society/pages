@@ -5,8 +5,9 @@
 // classroom wall is read by anyone, so the board holds event titles and team names only. The now
 // edge marks a live call or an event whose window holds now; a day-long event sits under Today with
 // none. Rows that change flap in one after another; an idle board changes nothing. Without the
-// events file the board is the clock and "Nothing scheduled". The room's notices (Reconnecting…, the
-// room's camera and mic in the call) sit beside the call's pill, so the board stays up under them.
+// events file the board is the clock and "Nothing scheduled". The room's notices stay inside the layer,
+// so the board stays up under them: Reconnecting… beside the call's pill, and the room device's banner
+// across the top while the room's camera and mic are in the call.
 import { DisplayHealth } from './display-health.js';
 
 const MAX_ROWS = 6;
@@ -90,6 +91,7 @@ export class DisplaySignage {
     this.layer = layer;
     this.context = context;
     this.words = context.text ?? {};
+    this.motion = context.motion;
     this.clock = context.clock;
     this.timers = context.timers ?? globalThis;
     this.events = null; // null until the file answers, or when there is none
@@ -179,6 +181,7 @@ export class DisplaySignage {
     this.parts.clock = this.el('time', 'ocs__clock');
     header.append(this.parts.title, this.parts.clock);
     this.parts.header = header;
+    this.parts.banner = null;
     this.parts.status = this.el('div', 'ocs__card-header');
     this.parts.readout = null;
     this.parts.board = this.el('ol', 'ocs__board ocs__screen-fill');
@@ -189,11 +192,13 @@ export class DisplaySignage {
   }
 
   // Puts the layer's parts in order, taking out what goes and putting in what comes, so a part that
-  // stays is never moved (a move would restart its rows' flaps).
+  // stays is never moved (a move would restart its rows' flaps). A part on its way out (the kit's leave)
+  // is left to go by itself and doesn't count.
   place(parts) {
-    Array.from(this.layer.children).filter((child) => !parts.includes(child)).forEach((child) => child.remove());
+    const staying = () => Array.from(this.layer.children).filter((child) => !child.hasAttribute('data-leaving'));
+    staying().filter((child) => !parts.includes(child)).forEach((child) => child.remove());
     parts.forEach((part, index) => {
-      const there = this.layer.children[index] ?? null;
+      const there = staying()[index] ?? null;
       if (there !== part) this.layer.insertBefore(part, there);
     });
   }
@@ -208,13 +213,21 @@ export class DisplaySignage {
     if (this.parts.title.textContent !== (feed.room?.name ?? '')) this.parts.title.textContent = feed.room?.name ?? '';
     if (entering) [this.parts.header, this.parts.status].forEach((part) => part.classList.add('ocs__enter'));
     if (this.ended && this.ended.until <= now) this.ended = null;
+    this.drawBanner();
     this.drawStatus(now);
     this.drawReadout();
     const { rows, more } = SignageBoard.rows({ feed, events: this.events, clock: this.clock, now, words });
     this.drawRows(rows, entering);
     this.drawEmpty();
     this.drawFoot(more);
-    this.place([this.parts.header, this.parts.status, this.parts.readout, rows.length ? this.parts.board : this.parts.empty, this.parts.foot].filter(Boolean));
+    this.place([this.parts.banner, this.parts.header, this.parts.status, this.parts.readout, rows.length ? this.parts.board : this.parts.empty, this.parts.foot].filter(Boolean));
+  }
+
+  // The room device's banner stays the same element while it lasts, and leaves with the kit's leave.
+  drawBanner() {
+    const banner = DisplayHealth.banner(this.feed, this.words, this.parts.banner, document);
+    if (this.parts.banner && banner !== this.parts.banner) this.motion.Motion.leave(this.parts.banner);
+    this.parts.banner = banner;
   }
 
   drawStatus(now) {

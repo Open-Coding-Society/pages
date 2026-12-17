@@ -33,7 +33,7 @@ function signage({ events = null, upcomingUrl = '/events/upcoming.json', timeZon
   const fetched = [];
   const fetch = async (url) => { fetched.push(url); return { ok: events !== null, json: async () => events }; };
   const handle = DisplaySignage.mount(layer, { text: TEXT, motion, clock, timers, upcomingUrl, fetch });
-  return { layer, handle, timers, fetched, clock, document };
+  return { layer, handle, timers, fetched, clock, document, motion };
 }
 
 const rows = (layer) => layer.querySelectorAll('.ocs__board-row').map((row) => [
@@ -246,18 +246,24 @@ test('a row that changes flaps its cells, never the row, and the next quiet upda
   assert.equal(row.querySelectorAll('[data-changed]').length, 0);
 });
 
-// A layer is a whole screen, so the room's notices sit in the board's own status row, beside the call's
-// pill: the board stays up under them and the TV is never blank.
-test('a lost feed and the room device show in the board\'s status row, and the board stays', async () => {
+// A layer is a whole screen, so the room's notices go inside it: Reconnecting in the corner beside the
+// call's pill, and the room device's banner across the top. The board stays up under them.
+test('a lost feed says Reconnecting beside the call\'s pill, and the room device\'s banner tops the board', async () => {
   const tv = signage({ events: [event('a', '2026-12-16', '15:30', '16:30', { course: 'CSA' })] });
   await tv.timers.advance(0);
   const feed = tvFeed({ room: { id: 41, name: 'CSA', live: true, media: 'galene' } });
   feed.sections['room-device'] = { live: true };
   tv.handle.update({ ...feed, kind: 'paired' });
+  const banner = tv.layer.children[0];
+  assert.equal(banner.className, 'ocs__banner ocs__banner--live');
+  assert.equal(banner.textContent, 'This room’s camera and mic are in the call');
   tv.handle.update({ ...feed, kind: 'paired', connection: 'lost', updatedAt: NOW });
+  assert.equal(tv.layer.children[0], banner, 'the same banner: it drops in once');
   const pills = tv.layer.querySelectorAll('.ocs__status-pill').filter((pill) => !pill.classList.contains('ocs__board-end')).map((pill) => pill.textContent);
-  assert.deepEqual(pills, ['Call on · 0 in it', 'This room’s camera and mic are in the call', 'Reconnecting…']);
+  assert.deepEqual(pills, ['Call on · 0 in it', 'Reconnecting…']);
   assert.deepEqual(rows(tv.layer).map(([time, what]) => [time, what]), [['Now', 'CSA call'], ['3:30 PM', 'Event a']]);
   tv.handle.update({ ...tvFeed(), kind: 'paired' });
+  assert.deepEqual(tv.motion.leaves, [banner], 'the banner leaves with the kit\'s leave');
+  assert.equal(tv.layer.querySelector('.ocs__banner'), null);
   assert.deepEqual(tv.layer.querySelectorAll('.ocs__status-pill').map((pill) => pill.textContent), ['Call ended']);
 });
