@@ -73,6 +73,12 @@ test('the section lists each piece of advice with the commits that answer it', a
   assert.match(slot.textContent, /Commits come from team\/app\./);
 });
 
+test('the room’s band titles the section, so the section draws no title of its own', async () => {
+  const { slot } = await mount(STUDENT, { 'GET /api/advice': { groupId: 12, repo: 'team/app', advice: [advice()] } });
+  assert.equal(slot.querySelectorAll('h3').length, 0);
+  assert.equal(slot.querySelector('ol').getAttribute('aria-label'), 'Advice');
+});
+
 test('a mentor who opted in logs advice, and it appears at once', async () => {
   const { slot, sent } = await mount(MENTOR, {
     'GET /api/advice': { groupId: 12, repo: null, advice: [], optedIn: true },

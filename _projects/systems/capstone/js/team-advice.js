@@ -72,11 +72,10 @@ export class TeamRoomAdvice {
   }
 
   draw() {
+    // The room's band titles the section ("Advice"), as it does every section; a phone's tab names it.
     const stack = make('div', 'ocs__stack');
-    const header = make('div', 'ocs__card-header');
-    header.append(make('h3', 'ocs__section-title', this.texts.title));
     this.parts.notice = make('div', 'ocs__stack', null, { role: 'status', 'aria-live': 'polite' });
-    stack.append(header, this.parts.notice);
+    stack.append(this.parts.notice);
     if (this.mentor) stack.append(this.mentorTools());
     stack.append(this.repoTools());
     const advice = Array.isArray(this.data?.advice) ? this.data.advice : [];
