@@ -1,0 +1,12 @@
+# The room TV's corner badge for a mentor hour (docs/mentor-hour.md): from Spring's "mentorHour" feed
+# section (MentorHourFeedSection), whether a teacher is in the call. A TV is seen by the whole room,
+# so it names the role, never the teacher.
+id: teacher-badge
+layer: overlay
+order: 10
+module: assets/js/projects/calls/display-teacher-badge.js
+class: DisplayTeacherBadge
+media: any
+text:
+  here: Teacher here
+  waiting: Waiting for a teacher
