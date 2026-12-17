@@ -1,7 +1,8 @@
 // One Visit on the help line: the button for a team's ticket, Spring's visit
 // (POST /api/calls/help-line/requests/{id}/visit), and the notice of what happens next. A visit only lets
-// the mentor into the team's call; they still wait in its lobby until a teacher is in (Spring's
-// HelpLineVisitAccess, docs/help-line.md). Text always goes in as text.
+// the mentor into the team's call (Spring's HelpLineVisitAccess); they still wait in its lobby until a
+// teacher is in, even before any student is (HelpLineVisitWait, docs/help-line.md). Text always goes in
+// as text.
 import { HelpDeskDom } from './help-desk-dom.js';
 import { HelpLine } from './help-line.js';
 

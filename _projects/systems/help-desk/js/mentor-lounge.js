@@ -1,7 +1,8 @@
 // The mentor lounge (/help-desk/lounge/): a mentor's capstone teams with whether each team's call is on,
 // the tickets those teams have on the help line with Visit, and the mentor's hours this month. Visit
 // opens the team call for the mentor (Spring's HelpLineVisitAccess), who still waits in its lobby
-// until a teacher is in (docs/help-line.md). Text always goes in as text.
+// until a teacher is in, even before any student is (HelpLineVisitWait, docs/help-line.md). Text always
+// goes in as text.
 import { HelpDeskDom } from './help-desk-dom.js';
 import { HelpLine } from './help-line.js';
 import { HelpLineVisit } from './help-line-visit.js';
