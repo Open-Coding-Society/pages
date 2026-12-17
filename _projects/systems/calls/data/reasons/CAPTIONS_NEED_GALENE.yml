@@ -1,0 +1,4 @@
+# The call runs on the mesh: there is no server to carry captions.
+code: CAPTIONS_NEED_GALENE
+text: Captions need the school’s media server.
+tone: warn

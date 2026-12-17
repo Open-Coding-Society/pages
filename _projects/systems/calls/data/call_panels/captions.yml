@@ -1,0 +1,22 @@
+# Captions for moderators (js/panel-captions.js): turn them on or off for everyone, and show them on
+# the room TV. Galène only: the mesh has no server to carry captions, so the "Not in this call" line
+# names them there. Off and test-only until a school turns on calls.captions.enabled.
+id: captions
+slot: aside
+order: 45
+module: assets/js/projects/calls/panel-captions.js
+class: PanelCaptions
+audience: moderators
+media: galene
+setting: captions.enabled
+mesh_note: Captions
+text:
+  title: Captions
+  hint: Everyone in the call sees a banner while captions are on.
+  turn_on: Turn captions on
+  on: Captions are on
+  tv: Show captions on the TV
+  language: Language
+  languages:
+    en: English
+    es: Spanish
