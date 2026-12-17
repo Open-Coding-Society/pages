@@ -223,7 +223,11 @@ Common button classes:
 - `ocs__btn--icon`, `ocs__btn-icon`: icon buttons
 
 Keyboard focus shows a 2px accent ring on every `ocs__btn`; a mouse click
-doesn't. A student's button-shape preference reaches `ocs__btn` only when they
+doesn't. Inside a call (`[data-call]`), a room display (`[data-screen]`) or an
+`ocs__screen`, a pressed `ocs__btn` gives a little (scale 0.97 over 120ms) instead
+of growing under the pointer; anywhere else a button opts in with `ocs__btn--press`.
+Every other button keeps the look it has (`elements/buttons/press.scss`).
+A student's button-shape preference reaches `ocs__btn` only when they
 pick square or pill; the default keeps the grammar's own shapes.
 
 See [`elements/buttons`](elements/buttons) and [`buttons.md`](../../_projects/lessons/sass/navigation/buttons.md).
@@ -325,6 +329,9 @@ Write it as an `<abbr>` with the full name in `title`, not a `<span>` or
 [`elements/avatars`](elements/avatars). The call page shows one in place of the
 video of someone whose camera is off.
 
+`ocs__avatar--empty`: an empty seat, such as a team member who hasn't joined yet: a
+quiet `--field-border` ring with no tint and muted letters.
+
 ### Tables
 
 ```html
@@ -367,6 +374,24 @@ See [`elements/trees`](elements/trees). The course sidebar
 (`_projects/systems/courses/_includes/lesson-sidebar-nav.html`) nests each
 week's lessons and chat this way, and the sidebar layout's sidebar
 (`_includes/aesthetihawk/sidebar.html`) lists a page's sections under it.
+
+```html
+<ol class="ocs__tree ocs__tree--timeline">
+  <li class="ocs__tree-day">Tuesday</li>
+  <li class="ocs__tree-item"><time>9:41</time> Ada shared her screen</li>
+  <li class="ocs__tree-item" data-fresh>9:44 Grace joined</li>
+</ol>
+```
+
+- `ocs__tree--timeline`: entries in time order, such as a call's record. An entry the kit
+  marks `data-fresh="landing"` wipes in from its start edge (320ms), entries 40ms apart, and
+  keeps an accent tint while `data-fresh` is set; the tint settles back over 1.2s when the kit
+  removes it. To reveal what's new since a visit, the kit also sets `data-fresh="landing"` on
+  the timeline itself and the guide line draws down (600ms); it clears it when the reveal
+  ends. An entry that arrives live lands on its own, and a timeline with nothing new is calm.
+  Under reduced motion the line is simply there and entries fade in.
+- `ocs__tree-day`: a day's heading in a timeline; it turns over when it changes
+  (`data-changed`).
 
 ### One-line text
 
@@ -685,6 +710,18 @@ These shared classes are used by the RFID and Jarvis capstone documents:
 color; the ring and the tint show the state: the accent for `--good`, the
 theme's yellow (`--priority-p2`) for `--warn` and its red (`--priority-p0`) for
 `--bad`.
+
+```html
+<b class="ocs__status-pill ocs__status-pill--good ocs__status-pill--live">Live</b>
+<b class="ocs__status-pill ocs__status-pill--warn ocs__status-pill--waiting">Waiting for Ada</b>
+```
+
+- `ocs__status-pill--live`: leads with a dot in the accent that fills in as the pill goes
+  live (240ms; a fade under reduced motion). Pair it with `--good`.
+- `ocs__status-pill--waiting`: leads with an empty ring in the warn tone. Pair it with `--warn`.
+
+Both marks are edged in the text color, so the mark alone meets 3:1 in every theme, and the
+dot and the ring tell the states apart without color.
 
 See [`elements/capstone`](elements/capstone).
 
