@@ -103,6 +103,16 @@ test('the wall shares the scheduled layer: it keeps to its own screen, hides it 
   assert.equal(pairing.parentNode, layer);
 });
 
+test('the board keeps its rows at their own height: the room left under it is a filler, not the board', () => {
+  installFakeDom();
+  const layer = document.createElement('div');
+  const wall = HelpLineWall.mount(layer, { text: WALL, now: () => Date.UTC(2026, 11, 16, 20, 0) });
+  wall.update(paired(line([{ ticket: 13, team: 'Comet', waitedMinutes: 4 }])));
+  const board = layer.querySelector('ol');
+  assert.ok(!board.className.split(' ').includes('ocs__screen-fill'), 'a filled grid stretches its rows');
+  assert.ok(board.parentElement.className.split(' ').includes('ocs__screen-fill'));
+});
+
 test('the TV sets team names as text', () => {
   installFakeDom();
   const layer = document.createElement('div');

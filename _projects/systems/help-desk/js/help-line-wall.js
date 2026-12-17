@@ -88,12 +88,16 @@ export class HelpLineWall {
       item.append(HelpDeskDom.el('dt', '', { text: label }), value);
       readout.append(item);
     });
-    const board = HelpDeskDom.el('ol', 'ocs__board ocs__screen-fill', { attrs: { 'aria-label': this.text.board ?? '' } });
+    // The filler takes the height left over, so the footer sits at the bottom; the board inside keeps its
+    // rows at their own height (a grid given the room itself would stretch every row to fill it).
+    const board = HelpDeskDom.el('ol', 'ocs__board', { attrs: { 'aria-label': this.text.board ?? '' } });
+    const fill = HelpDeskDom.el('div', 'ocs__screen-fill');
+    fill.append(board);
     const empty = HelpDeskDom.el('p', 'ocs__screen-fill', { text: this.text.empty });
     const foot = HelpDeskDom.el('div', 'ocs__card-header');
     foot.append(HelpDeskDom.el('p', 'ocs__board-more', { text: this.text.footer }));
-    this.parts = { header, title, clock, readout, count, next, wait, board, empty, foot };
-    this.root.replaceChildren(header, readout, board, foot);
+    this.parts = { header, title, clock, readout, count, next, wait, board, fill, empty, foot };
+    this.root.replaceChildren(header, readout, fill, foot);
   }
 
   draw(line, timeZone) {
@@ -116,7 +120,7 @@ export class HelpLineWall {
     const longest = teams.reduce((most, team) => Math.max(most, Number(team.waitedMinutes) || 0), 0);
     parts.wait.textContent = waiting ? HelpDeskDom.fill(this.text.minutes, { minutes: longest }) : '–';
     // The board and the empty line take turns in one place: replaceChildren keeps the order fixed.
-    this.root.replaceChildren(parts.header, parts.readout, waiting ? parts.board : parts.empty, parts.foot);
+    this.root.replaceChildren(parts.header, parts.readout, waiting ? parts.fill : parts.empty, parts.foot);
     if (!waiting) {
       this.shownTickets = new Set();
       return;
