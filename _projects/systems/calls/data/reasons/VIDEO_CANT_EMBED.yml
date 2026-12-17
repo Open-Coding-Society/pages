@@ -1,0 +1,4 @@
+# YouTube's player refused the video (its errors 2, 5, 100, 101 and 150).
+code: VIDEO_CANT_EMBED
+text: This video can’t play here. Its owner turned off playing it on other sites. Share your screen instead.
+tone: warn

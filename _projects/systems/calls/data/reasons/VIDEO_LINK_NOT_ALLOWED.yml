@@ -1,0 +1,4 @@
+# Spring read the link and it is not one YouTube video (another site, a look-alike, a playlist alone).
+code: VIDEO_LINK_NOT_ALLOWED
+text: This link can’t play here. Paste a link to one YouTube video.
+tone: warn

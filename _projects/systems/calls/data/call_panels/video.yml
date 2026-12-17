@@ -1,0 +1,35 @@
+# Play a video on the TV (js/call-video.js): a moderator pastes a YouTube link and works the remote;
+# everyone else sees Video on the TV with Watch along. Works on both transports: every screen runs
+# its own player. Off until a school turns on calls.video.enabled.
+id: video
+slot: aside
+order: 70
+module: assets/js/projects/calls/call-video.js
+class: CallVideo
+audience: everyone
+media: any
+setting: video.enabled
+text:
+  title: Video
+  link_label: YouTube link
+  link_hint: Paste a link to a YouTube video. It plays on the room TV, with its sound.
+  bad_link: This link can’t play here. Paste a link to one YouTube video.
+  thumbnail: The video’s picture
+  play_on_tv: Play on the TV
+  play: Play
+  pause: Pause
+  back: Back 10 s
+  forward: Forward 10 s
+  seek: Where in the video
+  volume: TV volume
+  tv_captions: Captions on the TV
+  stop: Stop
+  on_tv: Video on the TV
+  started_by: 'Started by {role}'
+  watch_along: Watch along
+  sound_on: Turn sound on
+  nothing: When a teacher plays a video on the TV, you can watch along here.
+  roles:
+    teacher: Teacher
+    mentor: Mentor
+    student: Student

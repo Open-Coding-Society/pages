@@ -1,0 +1,4 @@
+# calls.video.enabled is off on this site.
+code: VIDEO_OFF
+text: Playing videos on the TV is off on this site.
+tone: warn
