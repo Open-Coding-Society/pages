@@ -9,6 +9,7 @@ import { CallPage } from '../js/call-page.js';
 import { allowPlayback, createFakeGalene } from './fake-galene.mjs';
 import { FakeRTCPeerConnection, createFakeSocketMaker, flush, manualMeshTimers } from './fake-mesh.mjs';
 import { CONFIG, answer, readRegistry, readStrings, scriptedFetch } from './helpers.mjs';
+import { sourceModule } from './page-harness.mjs';
 
 const ROOM = Object.freeze({ id: 7, state: 'IDLE', title: 'Team Turing', contextType: 'DM', contextKey: '34', purpose: 'meeting', participantCount: 0, paused: false, media: 'mesh' });
 const TOKEN = Object.freeze({ url: 'mesh', group: '7', token: 'pass', expiresIn: 60, canModerate: false, media: 'mesh', iceServers: [{ urls: 'stun:stun.example.test' }] });
@@ -59,6 +60,7 @@ async function open(overrides = {}) {
     RTCPeerConnection: FakeRTCPeerConnection,
     meshTimers: manualMeshTimers(),
     registry: readRegistry(),
+    importModule: sourceModule,
   });
   await page.begin();
   await settle();

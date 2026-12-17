@@ -64,7 +64,7 @@ export function manualTimers() {
 export async function open({
   search = '?group=12', springEnabled = true, failures, holdDevices = false, holdJoins = false, routes = spring(), canShare = true, embed = fakeEmbed(), strings = readStrings(),
   motion = null, windowTarget = null, deviceList = null, userAgent = '', MutationObserver = null, now = null, teamsUrl = null, upcomingUrl = null,
-  registry = readRegistry(), importModule = null,
+  registry = readRegistry(), importModule = sourceModule, records = null,
 } = {}) {
   const { document } = installFakeDom();
   const kit = createFakeGalene({ failures, holdDevices, holdJoins });
@@ -96,6 +96,7 @@ export async function open({
     ...(now ? { now } : {}),
     teamsUrl,
     upcomingUrl,
+    records,
   });
   // CallPage.start is `new` and then begin(); a test with held devices needs the page while
   // begin() still waits for them.
@@ -107,6 +108,13 @@ export async function open({
 }
 
 export const hook = (root, name) => root.querySelector(`[data-call="${name}"]`);
+
+// A registered module's published path (assets/js/projects/calls/x.js) read from its source in js/,
+// so other systems' panels in this system's data/ load in page tests the way the site loads them.
+export const sourceModule = (url) => {
+  const published = /\/assets\/js\/projects\/calls\/([a-z0-9-]+\.js)$/.exec(String(url));
+  return import(published ? new URL(`../js/${published[1]}`, import.meta.url).href : url);
+};
 export const sc = (env) => env.galene.connections.at(-1);
 export const cameraUp = (env) => Object.values(sc(env).up).find((c) => c.label === 'camera');
 

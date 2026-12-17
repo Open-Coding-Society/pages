@@ -57,7 +57,7 @@ decided; each tool's setting is named in its registry file (`setting:`) and list
 
 | Part | Built from |
 |---|---|
-| The room's name, its purpose when it isn't a meeting, the status pill (Live, Waiting for a teacher, Teacher in the call), Back to the event | `h2.ocs__section-title` in `ocs__card-header`, `ocs__status-pill`, `ocs__btn small` |
+| The room's name, its purpose when it isn't a meeting, the status pill (Live, Waiting for a teacher, Teacher in the call; beside a header panel marked `data-call-supervision`, which names the teacher itself, a teacher in the call reads Live), Back to the event | `h2.ocs__section-title` in `ocs__card-header`, `ocs__status-pill`, `ocs__btn small` |
 | Lobby: your camera as your own tile, Mic and Camera toggles, camera, microphone and speaker pickers with a mic meter, Join, and one line with one action for each media state | `ocs__card`, `ocs__pane ocs__pane--tile` with `ocs__pane-media`, `ocs__field` and `select.ocs__input`, `meter.ocs__meter`, `ocs__btn medium accent fill` |
 | Notices above the call: Reconnecting…, You're muted, paused | `ocs__banner` with `--warn` or `--bad`, its action and close |
 | The stage: a shared screen across the top, then one tile per person (camera or initials, name, roles, hand, speaking or Mic off, weak connection, a reaction) | `figure.ocs__pane ocs__pane--tile` (`--speaking` for the active speaker, `--waiting` with an `ocs__avatar`), `figcaption.ocs__pane-label`, `ocs__status-pill`; Gallery is `ocs__grid ocs__grid--col2` (two a row, up to `large_cells_up_to`), then `ocs__grid--standard` (three a row, up to `three_a_row_up_to`), then `ocs__grid--standard cols-4`; Speaker is one large pane (`ocs__pane--spotlight`: no taller than the screen leaves room for, with the camera shown whole) and `ocs__grid--strip` |
@@ -147,8 +147,9 @@ system's files).
 
 ### Call panels
 
-A panel's class has `static mount(slot, context)` and gives back `{ update(state), destroy() }`. The
-context:
+A panel's class has `static mount(slot, context)` and gives back `{ update(state), destroy() }`,
+and `beforeLeave()` when leaving could lose something: it returns `{ title, text, confirm }` and
+Leave asks that first (Cancel keeps the call), or `null`. The context:
 
 | Key | What it is |
 |---|---|
@@ -164,6 +165,8 @@ context:
 | `siteFetch` | the page's fetch, for the site's own JSON |
 | `reason(code)` | a reason's file in `data/reasons/` (its text, tone and action), or `null` |
 | `origin` | the site's origin, for an address a phone scans (a QR) |
+| `records` | Messages' `{ RecordMarkers, AgendaNotes }`, which the page script imports and passes to `CallPage.start` (a calls module never imports another system); `null` without them |
+| `reasonWords(code)` | the words for a reason code: its file in `data/reasons/` (any system's), else the glossary's line |
 | `openShareOnly(stream, pass)` | a second connection that only sends a screen |
 
 The host lets go of a panel's subscriptions when the call ends, and a panel that fails to load shows
@@ -192,7 +195,8 @@ when that system is built:
 Every word the page shows is in `data/calls.yml` (published as `site.data.projects.calls.calls`),
 the one glossary; a reason's words are its file in `data/reasons/`. The page hands both to
 `CallPage.start` as JSON. `calls.yml` also lists the purposes a link can ask for with
-`&purpose=standup` (`meeting` by default, matching Spring's `calls.purposes`), the labels for the
+`&purpose=standup` or `&purpose=board` (a capstone team's mentor hour; `meeting` by default, matching
+Spring's `calls.purposes`), the labels for the
 roles Spring lists for each person, and how the lobby waits: for a teacher, it looks at the room
 every `wait_retry_seconds` and asks for a pass again when someone comes or goes; after a teacher's
 pause, it looks every `pause_retry_seconds` and goes back in once the room says you were resumed.

@@ -46,7 +46,7 @@ export class CallPage {
     navigator = globalThis.navigator, loadGalene = null, MediaStream = globalThis.MediaStream, fetch = null,
     timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) },
     createSocket = null, RTCPeerConnection = globalThis.RTCPeerConnection, meshTimers = undefined,
-    motion = null, registry = null, importModule = (url) => import(url), teamsUrl = null, upcomingUrl = null,
+    motion = null, registry = null, importModule = (url) => import(url), teamsUrl = null, upcomingUrl = null, records = null,
     AudioContext = globalThis.AudioContext ?? null, windowTarget = globalThis.window ?? null,
     MutationObserver = globalThis.MutationObserver ?? null, now = () => Date.now(),
   }) {
@@ -73,6 +73,7 @@ export class CallPage {
     this.registry = registry instanceof CallRegistry ? registry : CallRegistry.from(registry ?? {});
     this.importModule = importModule;
     this.teamsUrl = teamsUrl; // /capstone/teams.json, only when the capstone system is built
+    this.records = records; // Messages' { RecordMarkers, AgendaNotes }, for panels that read a team chat
     this.upcomingUrl = upcomingUrl; // /events/upcoming.json, only when the events system is built
     this.AudioContext = AudioContext;
     this.windowTarget = windowTarget;
@@ -482,6 +483,8 @@ export class CallPage {
       siteFetch: this.siteFetch,
       reason: (code) => this.registry.reason(code),
       origin: globalThis.location?.origin ?? null,
+      records: this.records,
+      reasonWords: (code) => this.reasonWords(code),
       state: null,
       relay: null,
       stage: null,
@@ -629,7 +632,11 @@ export class CallPage {
     this.redraw();
   }
 
-  leave() {
+  // Leave asks first when a panel would lose something, such as minutes not yet posted
+  // (CallPanelHost.beforeLeave); Cancel keeps the call.
+  async leave() {
+    const question = this.session?.panels?.beforeLeave() ?? null;
+    if (question && !(await this.confirm.ask(question))) return;
     this.call?.disconnect();
   }
 
@@ -723,7 +730,7 @@ export class CallPage {
       return;
     }
     if ((status === 403 || status === 404 || status === 400) && reason !== 'calls_disabled') {
-      this.stop('refused', CallDom.callout(CallModel.reasonText(reason, this.strings)));
+      this.stop('refused', CallDom.callout(this.reasonWords(reason)));
       return;
     }
     this.stop('unavailable', CallDom.callout(this.t.unavailable), CallDom.links(CallDom.link(this.t.try_again, this.search || '?')));
