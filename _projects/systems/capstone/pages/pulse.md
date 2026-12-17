@@ -31,7 +31,7 @@ beside it: opencsplus asks Spring who is signed in on every page, and a Flask-on
   </nav>
   <section class="ocs__card ocs__stack" aria-labelledby="pulse-title">
     <div class="ocs__card-header">
-      <h2 class="ocs__section-title" id="pulse-title">{{ pulse_words.title }}</h2>
+      <h2 class="ocs__section-title ocs__section-title--page" id="pulse-title">{{ pulse_words.title }}</h2>
     </div>
     <p class="ocs__text">{{ pulse_words.intro }}</p>
 {%- if site.spring != false and site.calls.enabled == true %}

@@ -73,6 +73,8 @@ class PulsePageTest < Minitest::Test
       assert_nil fragment.at_css("h1"), config.inspect
       title = fragment.at_css(".ocs__split.ocs__split--aside > section.ocs__card h2#pulse-title")
       assert_equal "Team pulse", title&.text, config.inspect
+      # The page's own title, like Calls home's and Broadcasts': sentence case, not a card's kicker.
+      assert_equal "ocs__section-title ocs__section-title--page", title["class"], config.inspect
       assert fragment.at_css(".ocs__split.ocs__split--aside > nav.ocs__card [data-sidebar-stub]"), config.inspect
     end
   end
