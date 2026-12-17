@@ -229,9 +229,13 @@ test('Speaker view puts one person large and the rest in a strip; Gallery puts t
   const spotlight = hook(env.root, 'spotlight');
   assert.equal(spotlight.hidden, false);
   assert.equal(spotlight.querySelectorAll('figure.ocs__pane').length, 1);
+  const large = spotlight.querySelector('figure.ocs__pane');
+  assert.ok(large.classList.contains('ocs__pane--spotlight'), 'the large tile fits the screen with the strip and toolbar under it');
+  assert.ok(grid.children.every((tile) => !tile.classList.contains('ocs__pane--spotlight')));
   await click(hook(env.root, 'view-gallery'));
   assert.ok(!grid.classList.contains('ocs__grid--strip'));
   assert.equal(hook(env.root, 'spotlight').hidden, true);
+  assert.ok(!large.classList.contains('ocs__pane--spotlight'), 'back in the gallery, a tile like the others');
 });
 
 test('tiles that change places, and the speaker\'s tile, move with the kit, so their videos keep playing', async () => {

@@ -127,7 +127,10 @@ export class CallStage {
       CallStage.resume(spotTile);
     }
     this.spotlight.hidden = !spotTile;
+    // The large tile is capped to the screen's height, its camera shown whole (README.md, "Speaker").
+    spotTile?.classList.add('ocs__pane--spotlight');
     const order = people.filter((person) => person.identity !== spot).map((person) => this.tiles.get(person.identity).tile);
+    order.forEach((tile) => tile.classList.remove('ocs__pane--spotlight'));
     if (!order.some((tile, index) => this.grid.children[index] !== tile)) return;
     const move = (moveTo = (tile, before) => this.moveTile(this.grid, tile, before)) => order.forEach((tile) => {
       moveTo(tile, null);
