@@ -123,6 +123,17 @@ theirs goes on until a teacher approves it. Spring keeps both off (`calls.broadc
 `calls.broadcasts.station-enabled`). Cards work under mesh; a screen, camera or encoder needs Galène. See
 [docs/broadcasting.md](docs/broadcasting.md).
 
+## Mentor hour
+
+A capstone team's call with its mentor, opened as `/calls/?group=<id>&purpose=board` (the team room's Start a
+mentor hour). The lobby briefs everyone with the team's last call, its last minutes and the questions waiting in
+its chat; a header badge says whether a teacher is in the call, and which one, while the classroom TV's corner
+says only "Teacher here" or "Waiting for a teacher"; the team runs one shared agenda timer that every page and
+the TV read; and "End and post minutes" posts the notes to the team chat. A mentor waits in the lobby until a
+teacher is in, even alone. It is all registered modules (`call_panels/briefing`, `agenda` and `teacher-badge`,
+`display_modules/teacher-badge` and four reasons), so the call page itself doesn't change. See
+[Mentor hour](docs/mentor-hour.md) and Spring's `docs/calls-mentor-hour.md`.
+
 ## Registries
 
 Every system adds to calls by dropping files in its own `data/<kind>/`; nothing in this system
@@ -133,7 +144,7 @@ changes. Each kind's folder here has a README with the file's fields:
 | `call_panels` | a panel in a slot: `header`, `lobby`, `stage`, `aside` (Tools), `toolbar` or `overlay` | `CallPanelHost` |
 | `person_actions` | an action in a person's Manage menu (Show on the room TV) | `CallPersonHost` |
 | `person_badges` | a pill beside a person's name (Guest) | `CallPersonHost` |
-| `display_modules` | a layer on a room TV (`pairing`, `signage`, `shown`, `stage-band`, `feedback-qr`, `takeover`) | `CallDisplayHost`, `layouts/screen.html` |
+| `display_modules` | a layer on a room TV (`pairing`, `signage`, `shown`, `stage-band`, `feedback-qr`, `takeover`, `teacher-badge`) | `CallDisplayHost`, `layouts/screen.html` |
 | `calls_home` | a card in Calls home's Tools (and the staff sidebar with `tool: true`) | `CallsHome` |
 | `reasons` | the words, tone and one action for a reason code Spring or the browser gives | `CallRegistry.reason` |
 
