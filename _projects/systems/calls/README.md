@@ -133,7 +133,7 @@ changes. Each kind's folder here has a README with the file's fields:
 | `call_panels` | a panel in a slot: `header`, `lobby`, `stage`, `aside` (Tools), `toolbar` or `overlay` | `CallPanelHost` |
 | `person_actions` | an action in a person's Manage menu (Show on the room TV) | `CallPersonHost` |
 | `person_badges` | a pill beside a person's name (Guest) | `CallPersonHost` |
-| `display_modules` | a layer on a room TV (`pairing`, `signage`, `shown`, `stage-band`, `feedback-qr`) | `CallDisplayHost`, `layouts/screen.html` |
+| `display_modules` | a layer on a room TV (`pairing`, `signage`, `shown`, `stage-band`, `feedback-qr`, `takeover`) | `CallDisplayHost`, `layouts/screen.html` |
 | `calls_home` | a card in Calls home's Tools (and the staff sidebar with `tool: true`) | `CallsHome` |
 | `reasons` | the words, tone and one action for a reason code Spring or the browser gives | `CallRegistry.reason` |
 
