@@ -239,6 +239,12 @@ test('on a laptop every section is a band, in order, with its title and look', a
   assert.equal(band('up-next').getAttribute('aria-labelledby'), band('up-next').querySelector('h3').getAttribute('id'));
 });
 
+test("each section's parts sit in a stack, so they are spaced without margins", async () => {
+  const { stubs } = await startRoom();
+  assert.equal(stubs.mounts.length, 4);
+  stubs.mounts.forEach(mount => assert.ok(mount.slot.classList.contains('ocs__stack'), mount.id));
+});
+
 test('on a phone Now, Up next and Last call stay bands and the rest are tabs, Chat first', async () => {
   const { body } = await startRoom({ phone: true });
   assert.deepEqual(bandIds(body), ['now', 'up-next', 'last-call']);

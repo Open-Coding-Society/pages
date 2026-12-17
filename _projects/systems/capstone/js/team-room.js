@@ -174,7 +174,8 @@ export class TeamRoom {
 
   #mount(entry, Section) {
     const header = entry.placement === 'timeline-header';
-    const slot = make(header ? 'span' : 'div');
+    // A section's parts sit in a stack, so they're spaced alike in a band or a tab panel.
+    const slot = header ? make('span') : make('div', 'ocs__stack');
     slot.dataset.teamRoomSlot = entry.id;
     if (header) this.#headerSlots.push(slot);
     try {
