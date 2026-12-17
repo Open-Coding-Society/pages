@@ -109,7 +109,7 @@ test('a question shows at room scale with its code, a read-only pad and the time
   assert.ok(pad.classList.contains('ocs__pad--show'));
   assert.ok(!pad.classList.contains('ocs__pad--column'), 'the TV keeps its keys two across');
   assert.deepEqual(keys(layer).map((key) => key.querySelector('b').textContent), ['A', 'B', 'C', 'D']);
-  assert.deepEqual(keys(layer).map((key) => key.querySelector('i').className), ['fas fa-play', 'fas fa-diamond', 'fas fa-circle', 'fas fa-square']);
+  assert.deepEqual(keys(layer).map((key) => key.querySelector('i').className), ['fas fa-fw fa-play', 'fas fa-fw fa-diamond', 'fas fa-fw fa-circle', 'fas fa-fw fa-square']);
   const ring = hook(layer, 'left');
   assert.ok(ring.classList.contains('ocs__countdown--ring'));
   assert.ok(ring.textContent.startsWith('0:20'));
@@ -158,6 +158,7 @@ test('the reveal marks the right answer by shape and word and draws a bar for ea
   assert.deepEqual(bars.map((row) => row.querySelector('.ocs__bar-value').textContent), ['2', '9', '1', '0']);
   assert.equal(bars[1].querySelector('.ocs__bar-meta').textContent, W.right);
   assert.equal(bars[0].querySelector('.ocs__bar-meta').textContent, '');
+  assert.ok(bars.every((row) => row.querySelector('i').classList.contains('fa-fw')), 'the bars\' letters line up too');
   const progress = bars[1].querySelector('progress');
   assert.equal(progress.getAttribute('max'), '12');
   assert.equal(progress.getAttribute('value'), '9');

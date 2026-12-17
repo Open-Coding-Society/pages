@@ -314,7 +314,7 @@ export class PlayPage {
     const keys = choices.map((choice, index) => {
       const shape = QuizModel.choice(index, this.quiz) ?? { letter: String(index + 1), icon: 'fa-circle' };
       const button = CallDom.el('button', 'ocs__pad-key ocs__btn--press', { attrs: { type: 'button', 'aria-pressed': 'false' } });
-      button.append(CallDom.el('i', `fas ${shape.icon}`, { attrs: { 'aria-hidden': 'true' } }), CallDom.el('b', '', { text: shape.letter }), document.createTextNode(String(choice)));
+      button.append(CallDom.el('i', `fas fa-fw ${shape.icon}`, { attrs: { 'aria-hidden': 'true' } }), CallDom.el('b', '', { text: shape.letter }), document.createTextNode(String(choice)));
       button.dataset.label = CallModel.format(this.words.key_label, { letter: shape.letter, choice: String(choice) });
       button.setAttribute('aria-label', button.dataset.label);
       this.listen(button, 'click', () => this.pick(index));

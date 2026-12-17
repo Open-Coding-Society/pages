@@ -166,7 +166,7 @@ export class DisplayQuiz {
     const keys = choices.map((choice, index) => {
       const shape = this.choices[index] ?? { letter: String(index + 1), icon: 'fa-circle' };
       const key = CallDom.el('button', 'ocs__pad-key', { attrs: { type: 'button', tabindex: '-1' } });
-      key.append(CallDom.el('i', `fas ${shape.icon}`, { attrs: { 'aria-hidden': 'true' } }), CallDom.el('b', '', { text: shape.letter }), document.createTextNode(String(choice)));
+      key.append(CallDom.el('i', `fas fa-fw ${shape.icon}`, { attrs: { 'aria-hidden': 'true' } }), CallDom.el('b', '', { text: shape.letter }), document.createTextNode(String(choice)));
       const item = CallDom.el('li');
       item.appendChild(key);
       pad.appendChild(item);
@@ -252,7 +252,7 @@ export class DisplayQuiz {
       const count = counts[index] ?? 0;
       const row = CallDom.el('div', 'ocs__bar-row');
       const name = CallDom.el('strong', 'ocs__bar-name');
-      name.append(CallDom.el('i', `fas ${shape.icon}`, { attrs: { 'aria-hidden': 'true' } }), document.createTextNode(` ${shape.letter}`));
+      name.append(CallDom.el('i', `fas fa-fw ${shape.icon}`, { attrs: { 'aria-hidden': 'true' } }), document.createTextNode(` ${shape.letter}`));
       row.append(
         name,
         CallDom.el('b', 'ocs__bar-value', { text: String(count) }),

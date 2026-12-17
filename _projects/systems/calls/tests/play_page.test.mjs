@@ -128,7 +128,8 @@ test('a question shows its words, its code and a pad of lettered, shaped keys wi
   assert.ok(pad);
   const all = keys(env.root);
   assert.deepEqual(all.map((button) => button.querySelector('b').textContent), ['A', 'B', 'C', 'D']);
-  assert.deepEqual(all.map((button) => button.querySelector('i').className), ['fas fa-play', 'fas fa-diamond', 'fas fa-circle', 'fas fa-square']);
+  // fa-fw: the shapes take one width, so the letters line up one under another.
+  assert.deepEqual(all.map((button) => button.querySelector('i').className), ['fas fa-fw fa-play', 'fas fa-fw fa-diamond', 'fas fa-fw fa-circle', 'fas fa-fw fa-square']);
   assert.equal(all[1].getAttribute('aria-label'), 'Answer B: 5');
   assert.ok(all.every((button) => button.classList.contains('ocs__btn--press') && button.getAttribute('aria-pressed') === 'false'));
   assert.equal(hook(env.root, 'left').textContent, '0:20 left');

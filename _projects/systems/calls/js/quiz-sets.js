@@ -323,7 +323,7 @@ export class QuizSetsPage {
     const id = `quiz-choice-${this.uid}`;
     const field = CallDom.el('div', 'ocs__field');
     const label = CallDom.el('label', 'ocs__label', { attrs: { for: id } });
-    label.append(CallDom.el('i', `fas ${choice.icon}`, { attrs: { 'aria-hidden': 'true' } }), document.createTextNode(` ${CallModel.format(this.words.choice, { letter: choice.letter })}`));
+    label.append(CallDom.el('i', `fas fa-fw ${choice.icon}`, { attrs: { 'aria-hidden': 'true' } }), document.createTextNode(` ${CallModel.format(this.words.choice, { letter: choice.letter })}`));
     const input = CallDom.el('input', 'ocs__input', { attrs: { id, type: 'text', maxlength: '80', autocomplete: 'off', 'data-quiz': 'choice' } });
     input.value = value ?? '';
     const rightButton = CallDom.button(this.words.right, 'ocs__btn small', { icon: 'fa-check', attrs: { 'data-quiz': 'right', 'aria-label': CallModel.format(this.words.right_label, { letter: choice.letter }) } });

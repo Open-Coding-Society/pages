@@ -168,6 +168,8 @@ test('choices go from 2 to 4 and questions up to the school\'s limit', async () 
   await press(hook(question(env.root, 0), 'add-choice'));
   assert.equal(hooks(question(env.root, 0), 'choice').length, 4);
   assert.equal(hook(question(env.root, 0), 'add-choice').disabled, true, 'four is the most');
+  const shapes = hooks(question(env.root, 0), 'choice').map((input) => input.closest('.ocs__field').querySelector('label').querySelector('i'));
+  assert.ok(shapes.every((shape) => shape.classList.contains('fa-fw')), 'the shapes take one width, so Choice A to D line up');
   await press(hook(env.root, 'add-question'));
   await press(hook(env.root, 'add-question'));
   assert.ok(question(env.root, 2));
