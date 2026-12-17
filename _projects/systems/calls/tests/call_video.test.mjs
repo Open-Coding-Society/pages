@@ -100,7 +100,9 @@ test('a bad link says so before anything is sent, and a good one shows its pictu
   input.value = 'https://youtu.be/dQw4w9WgXcQ?t=1m30s';
   input.dispatchEvent(fakeEvent('input'));
   assert.doesNotMatch(panel.slot.textContent, /This link can’t play here/);
-  assert.equal(panel.slot.querySelector('img').getAttribute('src'), 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+  // YouTube's 16:9 picture (mqdefault; hqdefault is 4:3 with bars), at the grammar's video shape.
+  assert.equal(panel.slot.querySelector('img').getAttribute('src'), 'https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg');
+  assert.equal(panel.slot.querySelector('img').className, 'ocs__embed ocs__embed--video');
   assert.equal(panel.requests.filter((r) => r.method !== 'GET').length, 0);
   panel.slot.querySelector('[data-call="video-play-on-tv"]').click();
   await settle();
@@ -174,6 +176,7 @@ test('the remote says what is on the TV: its picture, Video on the TV and who st
   const picture = panel.slot.querySelector('img');
   assert.ok(picture, 'the video’s picture');
   assert.equal(picture.getAttribute('src'), CallVideo.thumbnail(VIEW.videoId));
+  assert.equal(picture.className, 'ocs__embed ocs__embed--video', 'at the video’s own shape');
   assert.equal(picture.getAttribute('alt'), TEXT.thumbnail);
   assert.match(panel.slot.textContent, new RegExp(TEXT.on_tv));
   assert.match(panel.slot.textContent, /Started by Teacher/);

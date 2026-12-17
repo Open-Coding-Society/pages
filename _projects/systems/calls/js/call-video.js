@@ -220,9 +220,9 @@ export class CallVideo {
     return roles[ROLES.has(view?.startedBy) ? view.startedBy : 'teacher'] ?? '';
   }
 
-  /** YouTube's picture of the video, shown once a link checks out. */
+  /** YouTube's 16:9 picture of the video (hqdefault is 4:3, with bars), shown once a link checks out. */
   static thumbnail(id) {
-    return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+    return `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
   }
 
   constructor(slot, context) {
@@ -299,7 +299,7 @@ export class CallVideo {
       send.disabled = !video;
       if (!input.value.trim()) preview.replaceChildren();
       else if (!video) preview.replaceChildren(CallDom.callout(this.words.bad_link));
-      else preview.replaceChildren(CallDom.el('img', 'ocs__embed', { attrs: { src: CallVideo.thumbnail(video.id), alt: this.words.thumbnail ?? '', loading: 'lazy' } }));
+      else preview.replaceChildren(this.picture(video.id));
     });
     send.addEventListener('click', async () => {
       if (!CallVideo.parse(input.value)) return;
@@ -333,12 +333,14 @@ export class CallVideo {
     seek.input.addEventListener('change', () => this.press({ position: Number(seek.input.value) }));
     const volume = this.range(this.words.volume, 'video-volume', CallVideo.volume(view.volume), 100);
     volume.input.addEventListener('change', () => this.press({ volume: CallVideo.volume(volume.input.value) }));
-    return [this.picture(view), this.status(view), ...this.watchAlong(), CallDom.links(play, back, forward), seek.field, volume.field, CallDom.links(captions, stop)];
+    // What is on the TV, for the remote: the video's picture, as the link form showed it.
+    return [this.picture(view.videoId), this.status(view), ...this.watchAlong(), CallDom.links(play, back, forward), seek.field, volume.field, CallDom.links(captions, stop)];
   }
 
-  // What is on the TV, for the remote: the video's picture, as the link form showed it.
-  picture(view) {
-    return CallDom.el('img', 'ocs__embed', { attrs: { src: CallVideo.thumbnail(view.videoId), alt: this.words.thumbnail ?? '', loading: 'lazy' } });
+
+  /** The video's picture, at the grammar's video shape. */
+  picture(id) {
+    return CallDom.el('img', 'ocs__embed ocs__embed--video', { attrs: { src: CallVideo.thumbnail(id), alt: this.words.thumbnail ?? '', loading: 'lazy' } });
   }
 
   // Video on the TV, and who started it (a role, never a name): the remote's line and everyone else's.
