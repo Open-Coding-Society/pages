@@ -1,0 +1,17 @@
+# Between slots (docs/stage.md): for 30 seconds after a slot with a feedback page, a QR to it.
+# SIGNED_IN (the default) opens the presenter's page for signed-in students; with Spring's
+# calls.stage.feedback-audience=GUESTS (the feature stage.feedback-guests) it opens /review on that
+# page, which takes a guest's name and comment when a teacher has the Guest Window open. Never shows
+# who gave feedback. In the stage layer, not overlay: the overlay layer is opaque and always shown.
+id: feedback-qr
+layer: stage
+order: 160
+module: assets/js/projects/calls/display-feedback-qr.js
+class: DisplayFeedbackQr
+media: any
+text:
+  title: Tell {name} what you think
+  scan: Scan with your phone.
+  scan_guests: Scan with your phone. No account needed.
+  qr: QR code for {name}’s feedback page
+  presenter: Presenter {n}
