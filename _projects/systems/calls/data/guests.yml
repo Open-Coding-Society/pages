@@ -22,3 +22,36 @@ guest:
   left: You left the call.
   lost: The connection dropped.
   rejoin: Rejoin
+watch:
+  page_title: Demo Night
+  checking: Opening the booths…
+  turned_off: Watching booths isn’t turned on for this school right now.
+  code_label: Door code
+  code_hint: It’s on the card at the door.
+  open: See the booths
+  opening: Opening…
+  code_gone: That door code has ended or isn’t right. Ask a teacher at the door for today’s code.
+  until: "Your code works until {time}."
+  booths: Booths
+  none: No booths are open yet. Check back soon.
+  live: Live
+  not_live: Not started
+  teacher: Teacher there
+  no_teacher: Waiting for a teacher
+  no_teacher_now: A teacher isn’t at this booth right now. Try again in a moment.
+  showing: Showing a screen
+  watching_one: 1 guest watching
+  watching_many: "{count} guests watching"
+  watch: Watch
+  watch_label: "Watch {title}"
+  full: Full right now
+  mesh: Watching booths needs the school’s media server, which isn’t on right now.
+  back: All booths
+  connecting: Connecting…
+  sound_off: Screens only, with no sound.
+  screen_label: "Screen {n}"
+  screens: "{title}’s screens"
+  nothing_shown: Nothing is on this booth’s screen right now. It shows here when a student shares.
+  teacher_left: The teacher at this booth left, so watching stopped. Pick another booth or come back soon.
+  stopped: Watching stopped.
+  busy: Lots of people are opening booths. Trying again…

@@ -1,0 +1,4 @@
+# A booth already has calls.guests.max-per-room guests watching.
+code: WATCH_FULL
+text: This booth is full right now. Try another booth, or come back in a few minutes.
+tone: warn

@@ -20,6 +20,10 @@ class GuestPagesTest < Minitest::Test
       permalink: "/calls/guest/", layout: "projects/calls/screen", start: "GuestPage.start(", module: "guest-page.js",
       title: "guest-title", main: "ocs__container ocs__stack", words: GUESTS, socket: true,
     },
+    "watch" => {
+      permalink: "/calls/watch/", layout: "projects/calls/screen", start: "WatchPage.start(", module: "watch-page.js",
+      title: "watch-title", main: "ocs__container ocs__stack", words: GUESTS, socket: false,
+    },
   }.freeze
   ON = [{ "calls" => { "enabled" => true } }, { "calls" => { "enabled" => true }, "spring" => true }].freeze
   OFF = [{}, { "calls" => { "enabled" => false } }, { "calls" => { "enabled" => "true" } }, { "calls" => { "enabled" => true }, "spring" => false }, { "spring" => false }].freeze
@@ -75,6 +79,8 @@ class GuestPagesTest < Minitest::Test
         assert_includes reasons.map { |item| item["id"] }, "WAITING_FOR_SUPERVISOR", name
         if page[:socket]
           assert_includes script.text, "'/preview/assets/js/projects/messages/chat-socket.js'", "#{name}: a mesh call's messages come over Messages' socket"
+        else
+          refute_includes script.text, "chat-socket.js", "#{name} joins no call, so it needs no socket"
         end
       end
     end
