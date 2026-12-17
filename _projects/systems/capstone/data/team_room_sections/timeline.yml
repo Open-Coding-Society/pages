@@ -1,0 +1,22 @@
+# Timeline: every record in the team chat (calls, minutes, agenda items, questions and the kinds other
+# systems add), newest first, grouped by day. What is new since the person's last visit lands.
+id: timeline
+order: 40
+placement: tab
+look: card
+module: assets/js/projects/capstone/team-timeline.js
+class: TeamTimeline
+audience: everyone
+text:
+  title: "Timeline"
+  tab: "Timeline"
+  empty: "No calls yet."
+  new_since: "{count} new since {when}"
+  new_first: "{count} new"
+  got_it: "Got it"
+  older: "Show older"
+  today: "Today"
+  yesterday: "Yesterday"
+  failed: "Couldn't load the timeline."
+  retry: "Try again"
+  retrying: "Trying again…"

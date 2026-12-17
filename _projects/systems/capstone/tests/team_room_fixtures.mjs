@@ -130,3 +130,63 @@ export function sectionContext(id, overrides = {}) {
 
 /** The text a node shows, with runs of space made one. */
 export const shown = node => node.textContent.replace(/\s+/g, ' ').trim();
+
+/** setTimeout and clearTimeout on a clock the test moves with tick(ms). */
+export function fakeTimers() {
+  let now = 0;
+  let nextId = 1;
+  const pending = new Map();
+  return {
+    setTimeout(callback, ms = 0) {
+      const id = nextId++;
+      pending.set(id, { at: now + ms, callback });
+      return id;
+    },
+    clearTimeout(id) { pending.delete(id); },
+    tick(ms) {
+      const until = now + ms;
+      for (;;) {
+        const due = [...pending.entries()].filter(([, timer]) => timer.at <= until).sort((a, b) => a[1].at - b[1].at)[0];
+        if (!due) break;
+        pending.delete(due[0]);
+        now = due[1].at;
+        due[1].callback();
+      }
+      now = until;
+    },
+    get pending() { return pending.size; },
+  };
+}
+
+/**
+ * An IntersectionObserver the test drives: show(targets, ratio) tells every observer watching them
+ * that they are in view (ratio > 0) or out of it (0), as the browser's callback would.
+ */
+export function fakeIntersections() {
+  const observers = [];
+  class FakeIntersectionObserver {
+    constructor(callback, options = {}) {
+      this.callback = callback;
+      this.options = options;
+      this.targets = new Set();
+      observers.push(this);
+    }
+
+    observe(target) { this.targets.add(target); }
+
+    unobserve(target) { this.targets.delete(target); }
+
+    disconnect() {
+      this.targets.clear();
+      this.disconnected = true;
+    }
+  }
+  const show = (targets, ratio = 1) => {
+    observers.filter(observer => !observer.disconnected).forEach(observer => {
+      const entries = targets.filter(target => observer.targets.has(target))
+        .map(target => ({ target, isIntersecting: ratio > 0, intersectionRatio: ratio }));
+      if (entries.length) observer.callback(entries, observer);
+    });
+  };
+  return { IntersectionObserver: FakeIntersectionObserver, observers, show };
+}
