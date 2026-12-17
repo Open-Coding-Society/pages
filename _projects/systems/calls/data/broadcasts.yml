@@ -1,0 +1,156 @@
+# Everything the broadcast console (/calls/broadcasts/), the takeover on a room TV and the student
+# TV station's approval list say. Published to _data/projects/calls/broadcasts.yml, read as
+# site.data.projects.calls.broadcasts and handed to js/broadcast-console.js as JSON. The TV module
+# (data/display_modules/takeover.yml) and the student's station panel (data/call_panels/station.yml)
+# get their words through their registry entries' text, as every module and panel does.
+#
+# {seconds}, {count}, {shown}, {time}, {limit}, {group}, {minutes} and {title} are filled in by
+# CallModel.format.
+
+text:
+  page_title: Broadcasts
+  menu: Menu
+  turned_off: Calls aren’t turned on for this site.
+  loading: Getting the console ready…
+  broadcasts_off: Broadcasts are off for this school. An admin turns them on with calls.broadcasts.enabled.
+  not_staff: Only teachers can put something on the school’s TVs.
+  signed_out: Sign in to broadcast to your room TVs.
+  sign_in: Sign in
+  unavailable: The console can’t reach the calls server. Trying again.
+  refused: The calls server didn’t take that. Try again in a moment.
+  restarted: The calls server restarted, so every broadcast ended. Start again when you’re ready.
+  toasts: Broadcast messages
+  dismiss: Dismiss
+
+  # Sources (UI-DIRECTION 6.17): four picker cards, the line under each says whether it works here.
+  source_title: Source
+  sources_label: What to put on the TVs
+  card: Card
+  card_line: A title and one line. Works on every call setup.
+  screen: Your screen
+  screen_line: A window, a tab or your whole screen.
+  camera: Your camera
+  camera_line: You, live, with sound if you want it.
+  encoder: Encoder
+  encoder_line: OBS or another WHIP encoder.
+  needs_media_server: Needs the school’s media server
+  encoder_off: Needs an encoder group on the media server (ask your admin)
+
+  # The card editor and its preview.
+  content_title: What the TVs show
+  card_title: Title
+  card_body: One line
+  preview_title: Preview
+  preview_label: What every chosen TV will show
+  band_teacher: Teacher broadcast
+  band_student: Student TV
+  on_air: On air
+
+  # Screen and camera.
+  choose_screen: Choose what to share
+  choose_camera: Turn on your camera
+  change_screen: Share something else
+  source_ready: In the preview now. The TVs show it once you go live.
+  source_stopped: Your screen stopped sharing.
+  source_blocked: The browser didn’t let the console use it. Check its permission and try again.
+  audio: Send sound to the TVs
+  audio_help: Off by default. A TV that can’t play sound says so on screen and here.
+  keep_open: Keep this tab open while you broadcast. A broadcast with a screen, camera or encoder ends 30 seconds after its console closes.
+
+  # The encoder.
+  encoder_steps: Go live, then paste the address and key into your encoder and start streaming. The key works for {seconds} seconds.
+  whip_url: WHIP address
+  whip_key: Key
+  show_key: Show
+  hide_key: Hide
+  copy: Copy
+  copied: Copied
+  new_key: New key
+  key_expired: This key has run out. Get a new one, then paste it into your encoder.
+
+  # Screens.
+  screens_title: Screens
+  screens_label: Screens to put it on
+  no_screens: No screens are paired yet.
+  pair_screen: Pair a screen
+  manage_screens: Your screens
+  all_online: All online
+  clear_screens: Clear
+  online: Online
+  offline_since: Offline since {time}
+  offline: Offline
+
+  # The release box (screen, camera and encoder only).
+  releases: I have releases on file for everyone on camera
+  releases_help: Needed for a screen, a camera or an encoder, the same box as station segments and guest invites.
+
+  # Going live (MOTION-DIRECTION 5.2).
+  go_live: Go live
+  starting: Starting…
+  on_air_in: On air in {seconds}
+  cancel: Cancel
+  cancelling: Cancelling…
+  end: End broadcast
+  ending: Ending…
+  off_air: Off air
+  cancelled: Broadcast cancelled
+  ended_on: Broadcast ended on {count} screens
+  ended_on_one: Broadcast ended on 1 screen
+  ended_on_none: Broadcast ended before any screen showed it
+  ended_source: Your source stopped, so the broadcast ended.
+  ended_time: The broadcast reached its {minutes}-minute limit and ended.
+  on_air_title: "● On air: {title}"
+  ready_line: Ready for {count} screens. You can still cancel before it goes on air.
+  ready_line_one: Ready for 1 screen. You can still cancel before it goes on air.
+  why_not_title: Add a title to go live.
+  why_not_long: Shorten the card to go live.
+  why_not_screens: Pick at least one screen to go live.
+  why_not_unpaired: Pair a screen first, then go live.
+  why_not_releases: Tick the release box to go live.
+  why_not_source: Choose what to share to go live.
+  why_not_available: This source doesn’t work on this school’s setup.
+  why_not_busy: Another broadcast of yours is on air. End it first.
+
+  # The status list (once live).
+  status_title: On the screens
+  status_label: Each screen’s state
+  screens_showing: Screens
+  showing_count: "{shown} of {count} showing"
+  showing: Showing
+  starting_state: Starting
+  sound_off: Sound is off on this screen
+  elapsed: On air for
+
+  # Everything live now, and what ended.
+  live_title: Live now
+  live_none: Nothing is on the TVs right now.
+  live_by_you: Yours
+  more_rooms: "+{count} more"
+  ended_title: Ended
+
+  # The student TV station (UI-DIRECTION 6.14), the teacher's side.
+  requests_title: Student TV station
+  requests_none: No segments are waiting.
+  requests_label: Segments students asked to put on the TVs
+  request_from: "{group}"
+  request_by: Asked by {name}
+  request_card: A card
+  request_screen: Their screen
+  request_minutes: "{minutes} min"
+  request_school: All school screens
+  request_course: Their classes’ screens
+  approve: Approve
+  approving: Approving…
+  approved: Approved. {title} goes on air in a moment.
+  decline: Decline
+  declining: Declining…
+  declined: Declined {title}.
+  request_releases: I have releases on file for everyone in this segment
+
+states:
+  WAITING: Waiting
+  APPROVED: Approved
+  LIVE: On air
+  DECLINED: Declined
+  CANCELLED: Taken back
+  ENDED: Ended
