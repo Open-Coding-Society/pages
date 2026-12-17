@@ -47,7 +47,8 @@ stays the student's own and the panel says so with **Retry**. The teams come fro
   is on, the tickets those teams have on the help line with **Visit**, and their hours this
   month. Visit lets the mentor into the team's call for `calls.mentors.visit-minutes`; they
   still wait in its lobby until a teacher is in (see `docs/help-line.md` in spring). The
-  lounge is a card on Calls home for mentors.
+  visited ticket leaves the line, and focus moves to the notice's **Open team room**, read with
+  the sentence about waiting for a teacher. The lounge is a card on Calls home for mentors.
 - **On a classroom TV:** the `help-line` display module (scheduled layer, a course room's TV)
   shows how many teams are in line, the team up next, the longest wait and the first five
   tickets: numbers and team names only, never a student's name or question. It takes the
