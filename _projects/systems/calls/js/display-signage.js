@@ -249,7 +249,9 @@ export class DisplaySignage {
     this.parts.readout = readout;
   }
 
-  // Keeps a row that hasn't changed (no flap), and flaps in each new or changed row, 40ms apart.
+  // Keeps a row that hasn't changed (no flap), and flaps in each new or changed row, 40ms apart. The
+  // grammar flaps whatever carries data-changed as an inline cell, so the row's cells carry it (one
+  // after another) and the row keeps its grid; a quiet update clears them, so the next change flaps.
   drawRows(rows, entering) {
     const board = this.parts.board;
     const existing = new Map(Array.from(board.children, (li) => [li.dataset.key, li]));
@@ -258,11 +260,11 @@ export class DisplaySignage {
       const signature = JSON.stringify([row.time, row.what, row.where, row.now, row.end]);
       const old = existing.get(row.key);
       if (old && old.dataset.signature === signature && !entering) {
-        old.removeAttribute('data-changed');
+        old.querySelectorAll('[data-changed]').forEach((cell) => cell.removeAttribute('data-changed'));
         return old;
       }
       const li = this.rowElement(row, signature);
-      li.setAttribute('data-changed', '');
+      Array.from(li.children).filter((cell) => !cell.classList.contains('ocs__board-edge')).forEach((cell) => cell.setAttribute('data-changed', ''));
       li.style.setProperty('--ocs-delay', `${changed * ROW_STAGGER_MS}ms`);
       changed += 1;
       return li;

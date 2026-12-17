@@ -228,3 +228,19 @@ test('the board draws with a browser\'s children collection, which has no array 
   assert.equal(tv.layer.querySelector('.ocs__status-pill').textContent, 'Call on · 0 in it');
   assert.ok(tv.layer.querySelectorAll('.ocs__board-more').some((line) => /^Screen paired until/.test(line.textContent)));
 });
+
+// The grammar flaps whatever carries data-changed as an inline cell, so a row that changes marks its
+// cells (time, what, where, end), one after another, and the row itself keeps its grid.
+test('a row that changes flaps its cells, never the row, and the next quiet update clears them', async () => {
+  const live = { ...tvFeed({ room: { id: 41, name: 'CSA', live: true, media: 'galene' } }), kind: 'paired' };
+  const tv = signage({ events: [] });
+  await tv.timers.advance(0);
+  tv.handle.update({ ...tvFeed(), kind: 'paired' });
+  tv.handle.update(live);
+  const row = tv.layer.querySelector('.ocs__board-row');
+  assert.equal(row.hasAttribute('data-changed'), false);
+  const marked = row.children.filter((cell) => cell.hasAttribute('data-changed')).map((cell) => cell.className.split(' ')[0]);
+  assert.deepEqual(marked, ['ocs__board-time', 'ocs__board-what', 'ocs__board-where', 'ocs__status-pill']);
+  tv.handle.update(live);
+  assert.equal(row.querySelectorAll('[data-changed]').length, 0);
+});
