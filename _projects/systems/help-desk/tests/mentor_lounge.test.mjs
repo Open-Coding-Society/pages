@@ -60,6 +60,21 @@ test('the lounge shows a mentor’s teams with their calls, only their tickets, 
   assert.deepEqual(root.querySelectorAll('dd').map(dd => dd.textContent), ['45 min', '12 min']);
 });
 
+test('each part of the lounge is a card with its title first, the way Calls home lays out its bands', async () => {
+  const { root } = await openLounge();
+  const sections = root.children.filter(node => node.tagName === 'SECTION');
+  assert.equal(sections.length, 3);
+  sections.forEach(section => {
+    assert.ok(section.className.split(' ').includes('ocs__card'), 'a card encloses the part, so its title sits with it');
+    const first = section.children[0];
+    assert.equal(first.tagName, 'H3');
+    assert.ok(first.className.split(' ').includes('ocs__section-title'));
+  });
+  const [, line] = sections;
+  assert.equal(line.children[1].hidden, true, 'the visit notice takes no room until there is a visit');
+  assert.equal(line.children[1].className, '', 'a grammar class that sets display (ocs__stack) would beat the hidden attribute');
+});
+
 test('Visit opens the visit, says the mentor waits for a teacher, and the ticket leaves', async () => {
   const { root, calls } = await openLounge();
   const visit = root.querySelector('.ocs__board-row').querySelector('button');

@@ -73,7 +73,9 @@ export class MentorLounge {
     this.parts.teamGrid = HelpDeskDom.el('div', 'ocs__hub-grid');
     teams.append(this.teams.length ? this.parts.teamGrid : HelpDeskDom.el('p', 'ocs__text', { text: this.words.teams_empty }));
     const line = this.section(this.words.line_title);
-    this.parts.visits = HelpDeskDom.el('div', 'ocs__stack', { attrs: { role: 'status', 'aria-live': 'polite' } });
+    // A plain div: a grammar class that sets display (ocs__stack) would beat the hidden attribute.
+    this.parts.visits = HelpDeskDom.el('div');
+    this.parts.visits.hidden = true;
     this.parts.line = HelpDeskDom.el('div', 'ocs__stack');
     line.append(this.parts.visits, this.parts.line);
     const mine = this.section(this.words.hours_title);
@@ -83,11 +85,11 @@ export class MentorLounge {
     this.drawLine();
   }
 
+  // A part of the lounge: a card with its title first, then its content (Calls home's bands), so each
+  // title sits with what it names.
   section(title) {
-    const section = HelpDeskDom.el('section', 'ocs__stack');
-    const header = HelpDeskDom.el('div', 'ocs__card-header');
-    header.append(HelpDeskDom.el('h3', 'ocs__section-title', { text: title }));
-    section.append(header);
+    const section = HelpDeskDom.el('section', 'ocs__card ocs__stack');
+    section.append(HelpDeskDom.el('h3', 'ocs__section-title', { text: title }));
     return section;
   }
 
@@ -140,7 +142,14 @@ export class MentorLounge {
 
   drawVisits() {
     const visits = Array.isArray(this.queue?.visits) ? this.queue.visits : [];
-    this.parts.visits.replaceChildren(...visits.map(visit => this.visitNotice(visit)));
+    this.showVisits(...visits.map(visit => this.visitNotice(visit)));
+  }
+
+  // The visits take no room while there are none. A refusal is an alert, heard as it appears; a new visit
+  // is heard through the focus moving to its link.
+  showVisits(...nodes) {
+    this.parts.visits.replaceChildren(...nodes);
+    this.parts.visits.hidden = nodes.length === 0;
   }
 
   visitNotice(visit, sentence = null) {

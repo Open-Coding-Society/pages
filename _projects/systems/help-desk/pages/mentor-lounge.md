@@ -10,13 +10,12 @@ comments: false
 The mentor lounge (js/mentor-lounge.js, words in data/lounge.yml): a mentor's capstone teams with
 whether each call is on, their tickets on the help line with Visit, and the mentor's hours this month.
 It uses the plain opencs layout, not opencsplus, so a site without Spring (site.spring false) or with
-calls off sends Spring nothing: the page says so and loads no script.
+calls off sends Spring nothing: the page says so and loads no script. It is laid out like Calls home: the
+title and intro on the page, then each part of the lounge in its own card.
 {%- endcomment -%}
 {%- assign words = site.data.projects['help-desk'].lounge -%}
-<section class="ocs__card ocs__stack" aria-labelledby="lounge-title">
-  <div class="ocs__card-header">
-    <h2 class="ocs__section-title ocs__section-title--page" id="lounge-title">{{ words.title }}</h2>
-  </div>
+<section class="ocs__stack" aria-labelledby="lounge-title">
+  <h2 class="ocs__section-title ocs__section-title--page" id="lounge-title">{{ words.title }}</h2>
   <p class="ocs__text">{{ words.intro }}</p>
 {%- if site.spring != false and site.calls.enabled == true %}
   <div class="ocs__stack" data-lounge>
