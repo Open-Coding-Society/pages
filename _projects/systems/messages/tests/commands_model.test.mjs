@@ -61,3 +61,20 @@ test('the Shared panel’s tabs are commands in any conversation: /media, /links
   }
   assert.deepEqual(names(SlashCommands.match('/pinn', { kind: 'dm' })), ['pinned']);
 });
+
+test('/agenda and /ask keep a team’s notes for its next mentor call, in a group only', () => {
+  const message = SlashCommands.match('/', { kind: 'group' }).find(group => group.id === 'message').commands.map(command => command.name);
+  assert.ok(['agenda', 'ask'].every(name => message.includes(name)));
+  assert.deepEqual(names(SlashCommands.match('/a', { kind: 'group' })).filter(name => ['agenda', 'ask'].includes(name)), ['agenda', 'ask']);
+  assert.ok(!names(SlashCommands.match('/', { kind: 'dm' })).includes('agenda'), 'a direct message has no mentor call');
+  assert.deepEqual(names(SlashCommands.match('/mentor', { kind: 'group' })), ['agenda', 'ask'], 'found by what they are for');
+  assert.equal(SlashCommands.parse('/agenda Demo the login page', { kind: 'group' }).args, 'Demo the login page');
+  assert.equal(SlashCommands.parse('/ask', { kind: 'dm' }), null);
+});
+
+test('a chat inside another page offers only the commands that need nothing of /dm', () => {
+  const embedded = names(SlashCommands.match('/', { kind: 'group', embed: true }));
+  assert.deepEqual(embedded.sort(), ['agenda', 'ask', 'me', 'shrug']);
+  assert.equal(SlashCommands.parse('/files', { kind: 'group', embed: true }), null);
+  assert.equal(SlashCommands.parse('/ask Why?', { kind: 'group', embed: true }).command.name, 'ask');
+});

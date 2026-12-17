@@ -245,6 +245,16 @@ test('search finds a guest’s own direct messages, newest first, and wants two 
   await assert.rejects(ada.api.searchDms('f', id), error => error.status === 400);
 });
 
+test('a guest\'s search reads a note as the line the chat shows', async () => {
+  const { tab } = browser();
+  const ada = tab();
+  const ben = tab();
+  const { id } = await ada.api.startConversation([ben.me.id]);
+  await ada.api.sendDm(id, '[[agenda]] Friday demo');
+  const hits = await ada.api.searchDms('friday', id);
+  assert.deepEqual(hits.map(hit => hit.excerpt), ['Agenda · Friday demo']);
+});
+
 test('a full browser storage fails the send with a reason the pane can word', async () => {
   const storage = new MemoryStorage();
   const store = new GuestStore({ storage, session: null });

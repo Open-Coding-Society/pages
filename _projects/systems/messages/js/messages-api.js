@@ -114,6 +114,10 @@ export function createMessagesApi({
       `/api/dm/search?q=${part(query)}${conversationId ? `&conversationId=${part(conversationId)}` : ''}`,
     ),
 
+    // The live calls the signed-in person may join, as [{ id, title, contextType, count,
+    // oneOnOne }]: a call's start line offers Join while its room is among them.
+    liveCalls: () => spring('/api/calls/live'),
+
     // Adds one event to the signed-in person's calendar (Spring files it under them when no
     // `individual` is sent).
     addCalendarEvent: event => spring('/api/calendar/add_event', 'POST', event),

@@ -11,6 +11,12 @@
   background: var(--pref-bg-color);
 }
 
+// The kit shows one layer at a time with the `hidden` attribute; the layer's own display (flex)
+// would beat the browser's rule for it, so the layer says it here, as ocs__viewer and ocs__menu do.
+.ocs__screen-layer[hidden] {
+  display: none;
+}
+
 // A takeover wipes down over everything, the accent sweep riding its edge, and wipes back up to
 // leave. Closed, it stays rendered but clipped shut, so its video can start before the wipe.
 // The kit sets data-state: closed, opening, open, closing.

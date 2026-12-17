@@ -20,6 +20,12 @@
   flex: 1;
 }
 
+// `.dm .dm__thread-title { display: block }`: the documentation styles make every h2 a flex box,
+// and only a block box shows the ellipsis that ends a long group name.
+.dm .dm__thread-title {
+  display: block;
+}
+
 .dm__thread-title {
   margin: 0;
   overflow: hidden;
@@ -63,8 +69,15 @@
     gap: var(--dm-space-xs) var(--dm-space-sm);
   }
 
+  // Its buttons wrap as whole buttons: "Team room" never breaks inside its own, and the row
+  // never runs past a 360px screen.
   .dm__thread-actions {
     flex-basis: 100%;
+    flex-wrap: wrap;
+  }
+
+  .dm .dm__thread-actions .dm__action {
+    white-space: nowrap;
   }
 }
 

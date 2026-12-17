@@ -6,6 +6,7 @@
 // no new storage, and the log shows it as a one-line note.
 import { FilesMarker, SharedFiles } from './files-model.js';
 import { pfpSrc } from './messages-model.js';
+import { RecordMarkers } from './record-markers.js';
 
 const PIN_PATTERN = /^\s*\[\[(pin|unpin):([^\]|]+)\]\]\s*$/;
 
@@ -18,7 +19,8 @@ function checkedId(id) {
 const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
 const decode = text => text.replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, entity => ENTITIES[entity]);
 // The chat's markers: never words, and a code block's text is escaped but its quotes aren't.
-const MARKERS = /\[\[(?:reply|event|lesson|files|code|pin|unpin):[^\]]*\]\]/g;
+// The same list as chat-reply.js's, records (record-markers.js) included.
+const MARKERS = /\[\[(?:(?:reply|event|lesson|files|code|pin|unpin|thread|call):[^\]]*|(?:agenda|ask|minutes)(?:[:|][^\]]*)?)\]\]/g;
 const URL_PATTERN = /https?:\/\/[^\s<>"']+/g;
 const HREF_PATTERN = /href\s*=\s*"(https?:\/\/[^"]+)"/gi;
 const count = (text, character) => text.split(character).length - 1;
@@ -95,6 +97,9 @@ export class Conversation {
    * @returns {string}
    */
   static plainText(body) {
+    // A record reads as the line the chat shows for it ("Agenda · Demo the login page").
+    const record = RecordMarkers.plainText(body);
+    if (record !== null) return record;
     return decode(String(body ?? '')
       .replace(MARKERS, ' ')
       .replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, ' ')

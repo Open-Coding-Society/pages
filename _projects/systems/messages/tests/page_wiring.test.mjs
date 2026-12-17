@@ -34,6 +34,10 @@ test('Shared, a folder’s Open and /files, /media, /links, /pinned open the Sha
   assert.ok(!/id="filesDialog"/.test(page), 'the Files dialog is gone');
 });
 
+test('a direct message search reads a record as its line, and strips any other marker', () => {
+  has(script, /cleanExcerpt: text => RecordMarkers\.excerpt\(text\)\s*\?\? \(typeof richText\.stripChatMarkers === 'function' \? richText\.stripChatMarkers\(text\) : text\),/, 'the search cleans its excerpts');
+});
+
 test('the gist command’s Profile link sits beside /dm, so a site under a base path keeps it', () => {
   has(script, /profileUrl: new URL\('profile', window\.location\.href\)\.pathname/, 'the page finds Profile beside itself');
   assert.equal(new URL('profile', 'https://student.github.io/pages/dm?group=12').pathname, '/pages/profile');

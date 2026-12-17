@@ -6,7 +6,8 @@
 const ID = /^[1-9]\d*$/;
 const COURSE = /^[A-Za-z0-9]{1,32}$/;
 const PURPOSE = /^[a-z][a-z0-9-]{0,31}$/;
-const PLACES = Object.freeze([['group', 'GROUP'], ['dm', 'DM'], ['course', 'COURSE']]);
+const EVENT = /^\/events\/(?:[A-Za-z0-9_-]+\/?)*$/;
+const PLACES = Object.freeze([['group', 'GROUP'], ['dm', 'DM'], ['course', 'COURSE'], ['call', 'CALL']]);
 
 // Spring's refusal reasons (CallApiRestController, CallModerationService, and the reason it sends
 // someone out of a call with) and the data/calls.yml key that says each one.
@@ -35,10 +36,13 @@ export class CallModel {
   static CAMERA = Object.freeze({ width: Object.freeze({ ideal: 960 }), height: Object.freeze({ ideal: 540 }) });
 
   /**
-   * The room a /calls/ link names: ?group=12, ?dm=34 or ?course=csa, with an optional
-   * &purpose=standup. A link naming no place, two places or a malformed one gives null.
+   * The room a /calls/ link names: ?group=12, ?dm=34 or ?course=csa, or a running call by its id
+   * (?call=41, from Calls home), with an optional &purpose=standup and &event=/events/<slug>/ (the
+   * event page it belongs to, CallLink.isEventPath). A link naming no place, two places or a
+   * malformed one gives null.
    * @param {URLSearchParams} params
-   * @returns {{contextType: string, contextKey: string, purpose: string|null}|null}
+   * @returns {{contextType: string, contextKey: string, purpose: string|null, event: string|null}
+   *   |{callId: number, purpose: string|null, event: string|null}|null}
    */
   static contextFromQuery(params) {
     const named = PLACES.filter(([param]) => params.has(param));
@@ -50,11 +54,13 @@ export class CallModel {
     const valid = contextType === 'COURSE' ? COURSE.test(value) : ID.test(value) && Number.isSafeInteger(Number(value));
     if (!valid) return null;
     const purpose = params.get('purpose');
-    return {
-      contextType,
-      contextKey: contextType === 'COURSE' ? value.toUpperCase() : value,
+    const event = params.get('event');
+    const extras = {
       purpose: purpose !== null && PURPOSE.test(purpose) ? purpose : null,
+      event: event !== null && EVENT.test(event) && !event.includes('//') ? event : null,
     };
+    if (contextType === 'CALL') return { callId: Number(value), ...extras };
+    return { contextType, contextKey: contextType === 'COURSE' ? value.toUpperCase() : value, ...extras };
   }
 
   /**

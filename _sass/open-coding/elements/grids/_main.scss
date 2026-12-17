@@ -309,3 +309,23 @@ $ocs-color-grid-hues: 0, 40, 70, 120, 160, 200, 240, 280, 320;
     }
   }
 }
+
+// A strip: one row of tiles that scrolls sideways, as under a speaker's large tile. It lays out its
+// children alone: use it instead of --card or --col2, not with them. It doesn't snap: a snapping
+// row scrolls itself to keep the tile it last stopped on in place, so tiles joining in front of
+// yours would push the start of the row out of view.
+.ocs__grid--strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(9rem, 13rem);
+  gap: $spacing-xs;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: $spacing-xxxs;
+}
+
+@media (max-width: $breakpoint-mobile) {
+  .ocs__grid--strip {
+    grid-auto-columns: minmax(7rem, 42%);
+  }
+}

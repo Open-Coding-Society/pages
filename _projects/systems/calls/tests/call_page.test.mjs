@@ -4,123 +4,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
+import { fakeEvent, installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
 import { CallPage } from '../js/call-page.js';
-import { allowPlayback, createFakeGalene, mediaError } from './fake-galene.mjs';
+import { createFakeGalene, mediaError } from './fake-galene.mjs';
 import { CONFIG, answer, readStrings, scriptedFetch } from './helpers.mjs';
+import {
+  ME, ROOM, TEACHER, TOKEN, callouts, cameraUp, cellOf, cells, click, fakeEmbed, hook, joinCall, manualTimers, moderator, open, pills, roomWith, sc, spring, tokenAsks,
+} from './page-harness.mjs';
 
-const ROOM = Object.freeze({ id: 7, state: 'IDLE', title: 'Team Turing', contextType: 'GROUP', contextKey: '12', purpose: 'meeting', participantCount: 0, paused: false });
-const TOKEN = Object.freeze({ url: 'ws://localhost:8443/ws', group: 'ocs/call-7', token: 'pass', expiresIn: 60, canModerate: false });
-const TEACHER = ['ROLE_TEACHER'];
-const ME = Object.freeze({ 'me-id': { name: 'Me Myself', roles: [], paused: false } });
-
-// Each answer in a list is used once, then the last one repeats.
-function spring(overrides = {}) {
-  const queues = Object.fromEntries(Object.entries(overrides).map(([key, value]) => [key, [].concat(value)]));
-  return (method, path) => {
-    const key = `${method} ${path}`;
-    if (queues[key]) {
-      const queue = queues[key];
-      const next = queue.length > 1 ? queue.shift() : queue[0];
-      return typeof next === 'function' ? next() : next;
-    }
-    if (key === 'POST /api/calls') return answer(200, ROOM);
-    if (key === 'POST /api/calls/7/token') return answer(200, TOKEN);
-    if (method === 'POST' && path.startsWith('/api/calls/7/')) return answer(204);
-    return answer(404, { reason: 'CALL_NOT_FOUND' });
-  };
-}
-
-const moderator = (overrides = {}) => spring({ 'POST /api/calls/7/token': answer(200, { ...TOKEN, canModerate: true }), ...overrides });
-
-function fakeEmbed() {
-  const mounts = [];
-  const mount = (kind) => async (element, options) => {
-    const handle = { kind, element, options, destroyed: false, state: 'ready' };
-    handle.destroy = () => { handle.destroyed = true; };
-    mounts.push(handle);
-    return handle;
-  };
-  return { mountGroupChat: mount('group'), mountConversation: mount('dm'), mounts };
-}
-
-function manualTimers() {
-  const pending = new Map();
-  let next = 0;
-  return {
-    set: (fn, ms) => { next += 1; pending.set(next, { fn, ms }); return next; },
-    clear: (id) => { pending.delete(id); },
-    pending,
-    async runAll() {
-      const due = [...pending.entries()];
-      pending.clear();
-      due.forEach(([, { fn }]) => fn());
-      await settle();
-      await settle();
-    },
-  };
-}
-
-async function open({
-  search = '?group=12', springEnabled = true, failures, holdDevices = false, holdJoins = false, routes = spring(), canShare = true, embed = fakeEmbed(), strings = readStrings(),
-} = {}) {
-  const { document } = installFakeDom();
-  const kit = createFakeGalene({ failures, holdDevices, holdJoins });
-  allowPlayback(document, kit.galene);
-  const root = document.createElement('div');
-  document.body.appendChild(root);
-  const scripted = scriptedFetch(CONFIG.javaURI, routes);
-  const timers = manualTimers();
-  let loads = 0;
-  const mediaDevices = canShare ? kit.devices : { getUserMedia: kit.devices.getUserMedia };
-  const page = new CallPage({
-    root,
-    strings,
-    config: { ...CONFIG, springEnabled },
-    richText: { renderRichMessage() {}, createRichComposer() {} },
-    embed,
-    search,
-    navigator: { mediaDevices },
-    loadGalene: async () => { loads += 1; return kit.ServerConnection; },
-    MediaStream: kit.MediaStream,
-    fetch: scripted.fetch,
-    timers,
-  });
-  // CallPage.start is `new` and then begin(); a test with held devices needs the page while
-  // begin() still waits for them.
-  const begun = page.begin();
-  if (!holdDevices) await begun;
-  await settle();
-  return { page, begun, root, galene: kit.galene, calls: scripted.calls, loads: () => loads, embed, timers, t: strings.text, strings };
-}
-
-const hook = (root, name) => root.querySelector(`[data-call="${name}"]`);
-const sc = (env) => env.galene.connections.at(-1);
-const cameraUp = (env) => Object.values(sc(env).up).find((c) => c.label === 'camera');
-
-async function click(element) {
-  assert.ok(element, 'the button is on the page');
-  element.click();
-  await settle();
-  await settle();
-}
-
-// Join, and Spring names you, as CallDirectory does once Galène lets you in.
-async function joinCall(options = {}) {
-  const env = await open(options);
-  await click(hook(env.root, 'join'));
-  sc(env).list({ ...ME });
-  await settle();
-  return env;
-}
-
-const cells = (root) => root.querySelectorAll('.ocs__grid-cell');
-// A person's cell on the stage (People's buttons carry data-identity too).
-const cellOf = (root, identity) => hook(root, 'cells')?.querySelector(`[data-identity="${identity}"]`) ?? null;
-const pills = (element) => element.querySelectorAll('.ocs__status-pill').map((pill) => pill.textContent);
-const callouts = (root) => root.querySelectorAll('.ocs__callout').map((callout) => callout.textContent);
-const roomWith = (participantCount, paused = false) => answer(200, { ...ROOM, state: 'LIVE', participantCount, paused });
-const tokenAsks = (env) => env.calls.filter((c) => c.path === '/api/calls/7/token').length;
 
 test('a Flask-only site sends nothing to Spring and says calls are off', async () => {
   const env = await open({ springEnabled: false });
@@ -130,11 +21,30 @@ test('a Flask-only site sends nothing to Spring and says calls are off', async (
   assert.deepEqual(callouts(env.root), [env.t.turned_off]);
 });
 
-test('a link to no group or DM says where calls start', async () => {
-  const env = await open({ search: '' });
+test('a link with a malformed room says where calls start, and asks Spring nothing', async () => {
+  const env = await open({ search: '?group=abc' });
   assert.equal(env.page.state, 'no-room');
   assert.equal(env.calls.length, 0);
   assert.equal(env.root.querySelector('a.ocs__btn').getAttribute('href'), '/dm');
+  assert.equal(env.root.querySelector('h2').textContent, env.t.page_title);
+  assert.ok(env.root.querySelector('h2').classList.contains('ocs__section-title--page'), 'the page\'s title, not a kicker');
+});
+
+test('/calls/ with no room opens Calls home', async () => {
+  const env = await open({ search: '' });
+  assert.equal(env.page.state, 'home');
+  assert.equal(env.root.querySelector('h2').textContent, env.t.home_title);
+  assert.ok(env.root.querySelector('h2').classList.contains('ocs__section-title--page'), 'the page\'s title, not a kicker');
+  assert.ok(env.calls.some((c) => c.path === '/api/person/get'));
+});
+
+test('a running call opens by its id, and the page takes its room\'s place', async () => {
+  const env = await open({ search: '?call=7', routes: spring({ 'GET /api/calls/7': answer(200, ROOM) }) });
+  assert.equal(env.page.state, 'lobby');
+  assert.ok(!env.calls.some((c) => c.method === 'POST' && c.path === '/api/calls'), 'nothing is opened');
+  assert.equal(env.embed.mounts[0].options.groupId, 12);
+  assert.equal(env.root.querySelector('h2').textContent, 'Team Turing');
+  assert.ok(env.root.querySelector('h2').classList.contains('ocs__section-title--page'), 'the room\'s name is the page\'s title, not a kicker');
 });
 
 test('signed out shows the sign-in link and never loads Galène', async () => {
@@ -161,9 +71,11 @@ test('the lobby opens the group\'s room, names it and previews the camera', asyn
   assert.equal(env.page.state, 'lobby');
   assert.equal(env.loads(), 1);
   assert.deepEqual(env.calls[0].body, { contextType: 'GROUP', contextKey: '12', purpose: 'standup' });
-  assert.equal(env.root.querySelector('h1').textContent, 'Team Turing');
+  assert.equal(env.root.querySelector('h2').textContent, 'Team Turing');
+  assert.equal(env.root.querySelector('h1'), null, 'a site-wide Calendar rule hides h1s');
+  assert.equal(env.root.getAttribute('data-call'), 'page', 'the grammar\'s press scope');
   const preview = env.root.querySelector('video');
-  assert.ok(preview.classList.contains('ocs__embed--video'));
+  assert.ok(preview.classList.contains('ocs__pane-media'));
   assert.equal(preview.srcObject.getVideoTracks()[0], env.galene.previews.find((track) => track.kind === 'video'));
   assert.equal(preview.getAttribute('playsinline'), '');
   assert.equal(hook(env.root, 'join').textContent, env.t.join);
@@ -191,10 +103,49 @@ test('deniedCameraStillJoinsListenOnly', async () => {
   assert.equal(hook(env.root, 'mic').getAttribute('aria-pressed'), 'false');
 });
 
-test('the lobby says when there is no camera or microphone', async () => {
+test('the lobby says when there is no camera or microphone, in its reason file\'s words', async () => {
   const denied = mediaError('NotFoundError');
   const env = await open({ failures: { camera: denied, microphone: denied } });
-  assert.ok(env.root.textContent.includes(env.t.lobby_no_devices));
+  assert.ok(env.root.textContent.includes(env.reasons.MEDIA_NOT_FOUND.text));
+  assert.equal(hook(env.root, 'join').disabled, false, 'you can still join and listen');
+});
+
+test('a blocked camera says how to unblock it in this browser, and Join without camera joins', async () => {
+  const denied = mediaError('NotAllowedError');
+  const chrome = 'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+  const env = await open({ failures: { camera: denied }, userAgent: chrome });
+  assert.ok(env.root.textContent.includes(env.reasons.MEDIA_BLOCKED.text));
+  assert.equal(hook(env.root, 'media-help').textContent, env.reasons.MEDIA_BLOCKED.steps.chrome);
+  await click(hook(env.root, 'join-without-camera'));
+  assert.equal(env.page.state, 'ready');
+  assert.equal(cameraUp(env).stream.getVideoTracks().length, 0, 'the microphone goes, no camera');
+});
+
+test('a camera another app holds offers Try again, which asks for it again', async () => {
+  const env = await open({ failures: { camera: mediaError('NotReadableError') } });
+  assert.ok(env.root.textContent.includes(env.reasons.MEDIA_IN_USE.text));
+  env.galene.failures.camera = null;
+  await click(hook(env.root, 'try-devices'));
+  assert.ok(env.root.querySelector('video'), 'the camera opened');
+  assert.ok(!env.root.textContent.includes(env.reasons.MEDIA_IN_USE.text));
+});
+
+test('the lobby lists the cameras and microphones, and a picked camera opens by its id', async () => {
+  const deviceList = [
+    { kind: 'videoinput', deviceId: 'cam-1', label: 'FaceTime HD Camera' },
+    { kind: 'videoinput', deviceId: 'cam-2', label: 'USB Camera' },
+    { kind: 'audioinput', deviceId: 'mic-1', label: '' },
+  ];
+  const env = await open({ deviceList });
+  const cameras = hook(env.root, 'pick-videoinput');
+  assert.deepEqual(cameras.querySelectorAll('option').map((option) => option.textContent), ['FaceTime HD Camera', 'USB Camera']);
+  assert.deepEqual(hook(env.root, 'pick-audioinput').querySelectorAll('option').map((option) => option.textContent), [`${env.t.mic_picker} 1`]);
+  assert.equal(hook(env.root, 'pick-audiooutput'), null, 'no speaker picker where sound can\'t be sent to one');
+  cameras.value = 'cam-2';
+  cameras.dispatchEvent(fakeEvent('change'));
+  await settle();
+  await settle();
+  assert.deepEqual(env.galene.asked.at(-1).video.deviceId, { exact: 'cam-2' });
 });
 
 test('Join connects to Galène with Spring\'s pass and sends the lobby\'s camera and microphone', async () => {
@@ -334,6 +285,12 @@ test('the mic button keeps its label and reports its state', async () => {
   await click(hook(env.root, 'camera'));
   assert.equal(hook(env.root, 'camera').getAttribute('aria-pressed'), 'false');
   assert.equal(cameraUp(env).stream.getVideoTracks().length, 0);
+});
+
+test('Turn off incoming video is a mesh tool: Galène has no way to ask for it', async () => {
+  const env = await joinCall();
+  assert.equal(hook(env.root, 'incoming-video'), null);
+  assert.ok(hook(env.root, 'shortcuts'), 'Tools still lists the keyboard shortcuts');
 });
 
 test('noDisplayMediaHidesShare', async () => {
@@ -554,7 +511,7 @@ test('a DM call has the conversation beside it', async () => {
   });
   assert.equal(env.embed.mounts[0].kind, 'dm');
   assert.equal(env.embed.mounts[0].options.conversationId, 34);
-  assert.equal(env.root.querySelector('h1').textContent, env.t.dm_title);
+  assert.equal(env.root.querySelector('h2').textContent, env.t.dm_title);
 });
 
 test('a course call has no chat beside it', async () => {
@@ -653,19 +610,26 @@ test('leaving while the camera is still opening stops it when it arrives', async
   assert.equal(env.root.childNodes.length, 0);
 });
 
-test('a call of up to four shows big cells, two a row; a bigger one uses the card grid', async () => {
+test('Gallery puts up to four two a row, up to nine three a row, and more four a row', async () => {
   const env = await joinCall();
   const grid = hook(env.root, 'cells');
-  assert.ok(grid.classList.contains('ocs__grid--col2'), 'just you');
-  ['a', 'b', 'c'].forEach((name) => sc(env).someoneJoins({ identity: `${name}-id`, name }));
+  const columns = () => ['ocs__grid--col2', 'ocs__grid--standard', 'cols-4'].filter((name) => grid.classList.contains(name));
+  assert.deepEqual(columns(), ['ocs__grid--col2'], 'just you');
+  const join = (count, from) => Array.from({ length: count }, (_, n) => `p${from + n}`).forEach((name) => sc(env).someoneJoins({ identity: `${name}-id`, name }));
+  join(3, 0);
   await settle();
-  assert.ok(grid.classList.contains('ocs__grid--col2'), `${env.strings.large_cells_up_to} people`);
-  assert.ok(!grid.classList.contains('ocs__grid--card'));
-  sc(env).someoneJoins({ identity: 'd-id', name: 'd' });
+  assert.deepEqual(columns(), ['ocs__grid--col2'], `${env.strings.large_cells_up_to} people`);
+  join(1, 3);
   await settle();
-  assert.ok(grid.classList.contains('ocs__grid--card'), 'five people');
-  assert.ok(!grid.classList.contains('ocs__grid--col2'));
+  assert.deepEqual(columns(), ['ocs__grid--standard'], 'five people, three a row');
+  join(4, 4);
+  await settle();
+  assert.deepEqual(columns(), ['ocs__grid--standard'], `${env.strings.three_a_row_up_to} people`);
+  join(1, 8);
+  await settle();
+  assert.deepEqual(columns(), ['ocs__grid--standard', 'cols-4'], 'ten people, four a row');
   assert.ok(grid.classList.contains('ocs__grid'));
+  assert.ok(!grid.classList.contains('ocs__grid--card'));
 });
 
 test('a teacher\'s Manage sits on the person\'s own row', async () => {
@@ -769,14 +733,18 @@ test('a Join pressed while the camera toggle is still opening the camera waits f
   assert.deepEqual(cameraUp(env).stream.getTracks().map((track) => track.kind).sort(), ['audio', 'video']);
 });
 
-test('the no-devices line goes once a device works', async () => {
+test('the blocked line stays while a device is blocked, and goes once both work', async () => {
   const denied = mediaError('NotAllowedError');
   const env = await open({ failures: { camera: denied, microphone: denied } });
-  assert.ok(env.root.textContent.includes(env.t.lobby_no_devices));
+  assert.ok(env.root.textContent.includes(env.reasons.MEDIA_BLOCKED.text));
   env.galene.failures.camera = null;
   await click(hook(env.root, 'lobby-camera'));
   assert.ok(env.root.querySelector('video'), 'the camera works now');
-  assert.ok(!env.root.textContent.includes(env.t.lobby_no_devices));
+  assert.ok(env.root.textContent.includes(env.reasons.MEDIA_BLOCKED.text), 'the microphone is still blocked');
+  assert.equal(hook(env.root, 'join-without-camera'), null, 'the camera works, so no camera action');
+  env.galene.failures.microphone = null;
+  await click(hook(env.root, 'lobby-mic'));
+  assert.ok(!env.root.textContent.includes(env.reasons.MEDIA_BLOCKED.text));
 });
 
 test('keyboard focus stays on a teacher\'s Manage when the people list changes', async () => {
@@ -791,13 +759,14 @@ test('keyboard focus stays on a teacher\'s Manage when the people list changes',
   assert.ok(document.activeElement === summary(), 'focus moved to Ada\'s new Manage');
 });
 
-test('the lobby\'s status sits right under its heading, above the preview', async () => {
+test('the lobby\'s status sits in its header row beside its heading, above the preview', async () => {
   const env = await open({
     routes: spring({ 'POST /api/calls/7/token': answer(403, { reason: 'WAITING_FOR_SUPERVISOR' }), 'GET /api/calls/7': roomWith(1) }),
   });
   await click(hook(env.root, 'join'));
   const card = hook(env.root, 'lobby');
-  const [heading, status] = card.children;
-  assert.equal(heading.tagName, 'H2');
-  assert.equal(status.textContent, env.t.waiting_supervisor);
+  const [header] = card.children;
+  assert.ok(header.classList.contains('ocs__card-header'), 'first, the header row');
+  assert.equal(header.children[0].tagName, 'H3', 'under the page\'s h2, the room name');
+  assert.equal(header.querySelector('[id="callLobbyStatus"]').textContent, env.t.waiting_supervisor);
 });

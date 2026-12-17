@@ -3,8 +3,12 @@
 // Copy link. Also the account card at the foot of the list and the unread count in the tab's
 // title. messages-page.js makes one and hands its methods to the thread.
 import { initialsFor } from './messages-model.js';
+import { RecordMarkers } from './record-markers.js';
 import { SavedPanel } from './saved-panel.js';
 import { conversationHref } from './sidebar.js';
+
+// How much of a saved message the Saved items dialog keeps.
+const EXCERPT_LENGTH = 200;
 
 /**
  * Saved items, the star and Copy link for the open conversation.
@@ -106,11 +110,21 @@ export class WorkspaceTools {
     const now = this.#saved.toggle({
       kind: active.kind, conversationId: active.id, conversationName: this.#conversationName(), messageId: message.id,
       sender: message.isSelf ? this.#me.name : message.senderName,
-      excerpt: typeof this.#richText.replyExcerpt === 'function' ? this.#richText.replyExcerpt(message.body, 200) : '',
+      excerpt: WorkspaceTools.excerptOf(message.body, this.#richText),
       sentAt: message.sentAt,
     });
     this.#showSavedCount();
     return now;
+  }
+
+  /**
+   * A saved message's words: a record's line as the chat shows it (record-markers.js), or the
+   * body as a reply quotes it.
+   */
+  static excerptOf(body, richText) {
+    const record = RecordMarkers.plainText(body);
+    if (record !== null) return record.length > EXCERPT_LENGTH ? `${record.slice(0, EXCERPT_LENGTH - 1).trimEnd()}…` : record;
+    return typeof richText?.replyExcerpt === 'function' ? richText.replyExcerpt(body, EXCERPT_LENGTH) : '';
   }
 
   /** @returns {boolean} whether a message of the open conversation is saved */

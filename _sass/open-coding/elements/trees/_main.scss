@@ -13,8 +13,10 @@
   padding: $spacing-xxxs 0 $spacing-xxxs $spacing-sm;
 }
 
-// A timeline: a tree of entries in time order, such as a call's record. New entries land one after
-// another (data-fresh, set by the kit) and keep an accent tint until it settles; when the kit reveals
+// A timeline: a tree of entries in time order, such as a call's record. New entries land (data-fresh,
+// set by the kit), their accent edge growing on the guide line, and keep an accent tint until it
+// settles; entries that land together come one after another as the kit numbers them
+// (--ocs-stagger-index), so one that arrives live lands at once wherever it sits. When the kit reveals
 // what's new since a visit it marks the timeline itself, and the guide line draws down. A timeline
 // with nothing new is calm (MOTION 5.8). A day's heading (.ocs__tree-day) turns over when it changes.
 .ocs__tree--timeline {
@@ -42,8 +44,35 @@
   }
 
   > .ocs__tree-item {
+    position: relative;
     @include motion-land;
-    @include motion-stagger($motion-stagger, 12, animation-delay);
+  }
+
+  // A fresh entry's edge: a short accent bar over the guide line, the height of the entry. It is there
+  // at once and grows down as the entry lands (MOTION 5.9), then fades with the tint when the kit
+  // clears data-fresh: a transition takes the timing of the state it arrives in, so only the fade is slow.
+  > .ocs__tree-item::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -1px;
+    width: 0.25em;
+    background-color: var(--pref-accent-color);
+    opacity: 0;
+    transform-origin: 50% 0;
+    pointer-events: none;
+    transition: opacity $motion-fresh ease;
+  }
+
+  > .ocs__tree-item[data-fresh]::before {
+    opacity: 1;
+    transition: none;
+  }
+
+  > .ocs__tree-item[data-fresh="landing"]::before {
+    animation: ocs-edge-grow $transition-base $ease-out backwards;
+    animation-delay: calc(var(--ocs-stagger-index, 0) * #{$motion-stagger});
   }
 }
 
@@ -61,6 +90,11 @@
 
 @include motion-reduce {
   .ocs__tree--timeline[data-fresh="landing"]::before {
+    animation: none;
+  }
+
+  // The edge is simply there, as selective as the rule that grows it.
+  .ocs__tree--timeline > .ocs__tree-item[data-fresh="landing"]::before {
     animation: none;
   }
 }

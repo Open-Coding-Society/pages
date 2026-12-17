@@ -91,12 +91,14 @@
 // Motion Change
 // A value that just changed (data-changed, set by the kit for one beat): on pages it rises in, on
 // a room screen it flips down like a departure board's flap, a cell after a cell. Reduced motion
-// keeps the rise, which is a fade when --ocs-rise is 0.
+// keeps the rise, which is a fade when --ocs-rise is 0. A kit that turns a value over a beat after
+// something else moves sets --ocs-delay on it or an ancestor (a call line's figures, 120ms after
+// its wipe), so the cells wait that long before their own steps.
 //
 // @param {Number} $max - Siblings to stagger before the rest start together (default: 4)
 @mixin motion-change($max: 4) {
   animation: ocs-rise-in $transition-base $ease-out backwards;
-  @include motion-stagger($motion-stagger, $max, animation-delay);
+  @include motion-stagger($motion-stagger, $max, animation-delay, var(--ocs-delay, 0ms));
 
   // A lite TV flips too: one flip, no shuffle (MOTION 9.4). Reduced motion keeps the fade.
   .ocs__screen & {
@@ -104,7 +106,7 @@
       @include motion-flap-cell;
       animation: ocs-flap-in $motion-flap $ease-out backwards;
       animation: ocs-flap-in $motion-flap $ease-snap backwards;
-      @include motion-stagger($motion-stagger-flap, $max, animation-delay);
+      @include motion-stagger($motion-stagger-flap, $max, animation-delay, var(--ocs-delay, 0ms));
     }
   }
 }
@@ -116,20 +118,37 @@
 // @param {Time} $step - The step between siblings (default: $motion-stagger)
 // @param {Number} $max - How many siblings get their own step (default: 12)
 // @param {String} $property - transition-delay or animation-delay (default: transition-delay)
-@mixin motion-stagger($step: $motion-stagger, $max: 12, $property: transition-delay) {
+// @param {Time} $offset - A wait before the first step, such as var(--ocs-delay, 0ms) (default: none)
+@mixin motion-stagger($step: $motion-stagger, $max: 12, $property: transition-delay, $offset: null) {
   @supports (order: sibling-index()) {
-    #{$property}: calc((min(sibling-index(), #{$max}) - 1) * #{$step});
+    @if $offset {
+      #{$property}: calc(#{$offset} + (min(sibling-index(), #{$max}) - 1) * #{$step});
+    } @else {
+      #{$property}: calc((min(sibling-index(), #{$max}) - 1) * #{$step});
+    }
   }
 
   @supports not (order: sibling-index()) {
+    @if $offset {
+      #{$property}: $offset;
+    }
+
     @for $i from 2 through $max {
       &:nth-child(#{$i}) {
-        #{$property}: $step * ($i - 1);
+        @if $offset {
+          #{$property}: calc(#{$offset} + #{$step * ($i - 1)});
+        } @else {
+          #{$property}: $step * ($i - 1);
+        }
       }
     }
 
     &:nth-child(n + #{$max + 1}) {
-      #{$property}: $step * $max;
+      @if $offset {
+        #{$property}: calc(#{$offset} + #{$step * $max});
+      } @else {
+        #{$property}: $step * $max;
+      }
     }
   }
 }
@@ -145,7 +164,9 @@
 
 // Motion Land
 // A new row lands: an accent tint wipes in from its start edge (data-fresh="landing"), holds while
-// data-fresh is set, then settles back to the row's colour when the kit removes it.
+// data-fresh is set, then settles back to the row's colour when the kit removes it. Rows that land
+// together come one after another: the kit numbers them with --ocs-stagger-index (0, 1, 2...), so a
+// row that lands alone lands at once, wherever it sits.
 //
 // @param {Time} $duration - The wipe (default: $motion-land)
 // @param {Time} $settle - The tint fading back (default: $motion-fresh)
@@ -181,8 +202,10 @@
     }
   }
 
+  // The delay comes after the shorthand, which would reset it.
   &[data-fresh="landing"] {
     animation: ocs-land $duration $ease-out backwards;
+    animation-delay: calc(var(--ocs-stagger-index, 0) * #{$motion-stagger});
   }
 
   @include motion-reduce {

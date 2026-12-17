@@ -569,3 +569,72 @@ test('the reaction menu marks the reactions that are yours', () => {
   assert.deepEqual(checked, ['Love']);
   assert.equal(rowOf(element, '1').querySelector('.ocs__menu').getAttribute('aria-orientation'), 'horizontal');
 });
+
+// A log that gets shorter (on a phone the header wraps when the Team room link or a call's
+// notice appears) keeps its latest message in view, unless you had scrolled up to read.
+test('a log that gets shorter keeps its latest message in view, unless you scrolled up', t => {
+  const observers = [];
+  globalThis.ResizeObserver = class {
+    constructor(callback) {
+      this.callback = callback;
+      this.targets = new Set();
+      observers.push(this);
+    }
+
+    observe(target) { this.targets.add(target); }
+
+    disconnect() { this.targets.clear(); }
+  };
+  t.after(() => { delete globalThis.ResizeObserver; });
+  const { element, log } = makeLog();
+  assert.equal(observers.length, 1);
+  assert.ok(observers[0].targets.has(element), 'the log watches its own size');
+  const shrink = () => {
+    element.clientHeight -= 60;
+    observers[0].callback([{ target: element }]);
+  };
+
+  element.scrollHeight = 1000;
+  element.clientHeight = 400;
+  element.scrollTop = 600; // at its foot
+  element.dispatchEvent(fakeEvent('scroll'));
+  shrink();
+  assert.equal(element.scrollTop, 1000, 'still at its foot');
+
+  element.scrollTop = 200; // scrolled up to read
+  element.dispatchEvent(fakeEvent('scroll'));
+  shrink();
+  assert.equal(element.scrollTop, 200, 'left where you were reading');
+
+  log.destroy();
+  assert.equal(observers[0].targets.size, 0, 'destroy stops watching');
+});
+
+test('a log that gets a little shorter still keeps its latest message whole', t => {
+  // The composer's one-line status (why a message was not sent) takes 33px: less than the
+  // 40px that counts as near the bottom, but enough to hide the latest message's last line.
+  let watch = null;
+  globalThis.ResizeObserver = class {
+    constructor(callback) { watch = callback; }
+
+    observe() {}
+
+    disconnect() {}
+  };
+  t.after(() => { delete globalThis.ResizeObserver; });
+  const { element, log } = makeLog();
+  element.scrollHeight = 1000;
+  element.clientHeight = 400;
+  element.scrollTop = 600; // at its foot
+  element.dispatchEvent(fakeEvent('scroll'));
+  element.clientHeight -= 33;
+  watch([{ target: element }]);
+  assert.equal(element.scrollTop, 1000, 'still at its foot');
+  log.destroy();
+});
+
+test('a log without ResizeObserver still works', () => {
+  const { log } = makeLog();
+  log.append(message('m1', 'hello'), false);
+  log.destroy();
+});

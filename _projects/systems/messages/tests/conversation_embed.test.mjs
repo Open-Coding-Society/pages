@@ -216,7 +216,11 @@ test('a wrong call is refused with a TypeError that names the problem, and mount
     [mountGroupChat, root, { groupId: 7, config, richText, formatBody: 'upper' }, /formatBody/],
     [mountGroupChat, root, { groupId: 7, config, richText, texts: null }, /texts/],
     [mountGroupChat, root, { groupId: 7, config, richText, readOnly: 'yes' }, /readOnly/],
+    [mountGroupChat, root, { groupId: 7, config, richText, commands: 'yes' }, /commands/],
     [mountConversation, root, { config, richText }, /conversationId/],
+    [mountConversation, root, { conversationId: 4, config, richText, commands: null }, /commands/],
+    [mountGroupChat, root, { groupId: 7, config, richText, joinCalls: 1 }, /joinCalls/],
+    [mountConversation, root, { conversationId: 4, config, richText, joinCalls: 'no' }, /joinCalls/],
   ];
   for (const [mount, target, options, problem] of cases) {
     await assert.rejects(mount(target, options), error => error instanceof TypeError && problem.test(error.message));
@@ -399,6 +403,121 @@ test('formatBody changes what each message shows, including live ones', async ()
   server.publish('/topic/group/7', sentFrame('m2', 'Grace Hopper', 'second'));
   assert.match(logOf(root).textContent, /Grace Hopper said first/);
   assert.match(logOf(root).textContent, /Grace Hopper said second/);
+  chat.destroy();
+});
+
+// A composer like the real one: its editor's text follows what is set or typed.
+function typingRichText() {
+  const richText = stubRichText();
+  richText.createRichComposer = options => {
+    let html = '';
+    const element = document.createElement('div');
+    const editor = document.createElement('div');
+    element.appendChild(editor);
+    const sync = () => { editor.textContent = html.replace(/&nbsp;/g, ' ').replace(/<[^>]+>/g, ''); };
+    const composer = {
+      options, element, editor,
+      focus() {}, clear() { html = ''; sync(); },
+      setHTML(value) { html = value; sync(); },
+      getHTML: () => html.replace(/&nbsp;/g, ' ').trim(),
+      isEmpty: () => html.trim() === '', isOverLimit: () => false, setEnabled() {}, destroy() {},
+      type(text) {
+        html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        editor.textContent = text;
+        editor.dispatchEvent(fakeEvent('input'));
+      },
+    };
+    richText.composers.push(composer);
+    return composer;
+  };
+  return richText;
+}
+
+const pressEnter = composer => composer.element.dispatchEvent(fakeEvent('keydown', { key: 'Enter', stopPropagation() {} }));
+
+test('commands: true lets a group chat take /agenda and /ask, and offers only those that need nothing of /dm', async () => {
+  const calls = fakeSpring({
+    'GET /api/groups/chat/7/messages': { body: [] },
+    'POST /api/groups/chat/7/messages': { body: [] },
+  });
+  fakeStomp();
+  const root = newRoot();
+  const richText = typingRichText();
+  const chat = await mountGroupChat(root, { groupId: 7, config, richText, commands: true });
+  await settle();
+  const composer = richText.composers[0];
+  const host = root.querySelector('.dm__command-host');
+  assert.ok(host, 'the menu has somewhere to open');
+  composer.type('/');
+  const offered = host.querySelectorAll('.ocs__menu-name').map(name => name.textContent.split(' ')[0]);
+  assert.deepEqual(offered.sort(), ['/agenda', '/ask', '/me', '/shrug']);
+  composer.type('/agenda Demo the <b>login</b> page');
+  pressEnter(composer);
+  await settle();
+  const post = calls.find(call => call.method === 'POST');
+  assert.deepEqual(post.body, { message: '[[agenda]] Demo the &#60;b&#62;login&#60;/b&#62; page', image: null });
+  composer.type('/ask');
+  pressEnter(composer); // the menu fills it in
+  pressEnter(composer); // and with no words it says what to type
+  await settle();
+  assert.equal(root.querySelector('.dm__form-status').textContent, 'Type your question after /ask');
+  assert.equal(calls.filter(call => call.method === 'POST').length, 1);
+  chat.destroy();
+});
+
+test('joinCalls: true offers Join on a live call\'s start, linked under the site\'s baseurl', async t => {
+  t.mock.method(console, 'warn', () => {});
+  const history = [
+    { id: 'm1', author: 'Grace Hopper', message: '[[call:started|5|GROUP|7]]', date: '2026-12-09T18:00:00Z' },
+    { id: 'm2', author: 'Grace Hopper', message: '[[agenda]] Demo the login page', date: '2026-12-09T18:01:00Z' },
+  ];
+  const calls = fakeSpring({
+    'GET /api/groups/chat/7/messages': { body: history },
+    'GET /api/calls/live': { body: [{ id: 5, title: 'Team Turing', contextType: 'GROUP', count: 2, oneOnOne: false }] },
+  });
+  fakeStomp();
+  const root = newRoot();
+  const chat = await mountGroupChat(root, { groupId: 7, config, richText: stubRichText(), joinCalls: true });
+  await settle();
+  await settle();
+  // Once for the history, and again for what the socket's catch-up brought.
+  assert.equal(calls.filter(call => call.path === '/api/calls/live').length, 2);
+  const join = root.querySelector('li[data-key="m1"]').querySelector('a.ocs__btn');
+  assert.equal(join.getAttribute('href'), '/pages/calls/?group=7');
+  assert.doesNotMatch(root.textContent, /\[\[/);
+  chat.destroy();
+});
+
+test('a chat beside a call (joinCalls off) shows its records and never asks which calls are live', async () => {
+  const calls = fakeSpring({
+    'GET /api/groups/chat/7/messages': { body: [{ id: 'm1', author: 'Grace Hopper', message: '[[call:started|5|GROUP|7]]', date: '2026-12-09T18:00:00Z' }] },
+  });
+  fakeStomp();
+  const root = newRoot();
+  const chat = await mountGroupChat(root, { groupId: 7, config, richText: stubRichText() });
+  await settle();
+  await settle();
+  assert.match(root.textContent, /Call started/);
+  assert.equal(root.querySelector('a.ocs__btn'), null);
+  assert.equal(calls.filter(call => call.path === '/api/calls/live').length, 0);
+  chat.destroy();
+});
+
+test('without commands an embedded chat sends what is typed, "/" included', async () => {
+  const calls = fakeSpring({
+    'GET /api/groups/chat/7/messages': { body: [] },
+    'POST /api/groups/chat/7/messages': { body: [] },
+  });
+  fakeStomp();
+  const root = newRoot();
+  const richText = typingRichText();
+  const chat = await mountGroupChat(root, { groupId: 7, config, richText });
+  await settle();
+  assert.equal(root.querySelector('.dm__command-host'), null);
+  richText.composers[0].setHTML('/agenda Demo');
+  root.querySelector('.dm__composer').dispatchEvent(fakeEvent('submit'));
+  await settle();
+  assert.equal(calls.find(call => call.method === 'POST').body.message, '/agenda Demo');
   chat.destroy();
 });
 

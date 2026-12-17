@@ -10,6 +10,7 @@
 // whether their microphone is muted.
 import { CallDom } from './call-dom.js';
 import { CallModel } from './call-model.js';
+import { RoomEvents, RoomPeople } from './room-events.js';
 
 // The camera and microphone go up as one stream, Galène's "camera". Turning the camera on or off
 // sends a new stream under the same local id, which replaces the old one for everyone.
@@ -19,7 +20,7 @@ const CAMERA_ID = 'camera';
 // The waiting reasons (CallModel.isWaiting) send the page back to its lobby.
 const SENT_OUT = Object.freeze({ REMOVED: 'removed', ENDED: 'ended' });
 
-const CALLBACKS = Object.freeze(['onconnected', 'onjoined', 'onuser', 'ondownstream', 'onusermessage', 'onclose']);
+const CALLBACKS = Object.freeze(['onconnected', 'onjoined', 'onuser', 'ondownstream', 'onusermessage', 'onchat', 'onclose']);
 
 const own = (object, key) => object !== null && typeof object === 'object' && Object.hasOwn(object, key);
 
@@ -35,7 +36,11 @@ export class CallRoom {
   // stream's audio energy every 200 ms, counts above 0.2 squared as talking, and stops 700 ms later.
   static SPEAKING = Object.freeze({ every: 200, energy: 0.04, holdMs: 700 });
 
-  constructor({ ServerConnection, devices, MediaStream, audioSink, onChange, now = () => Date.now() }) {
+  /**
+   * share is a stream for a share-only connection (openShareOnly): it sends only that screen and
+   * receives nothing.
+   */
+  constructor({ ServerConnection, devices, MediaStream, audioSink, onChange, now = () => Date.now(), share = null }) {
     this.ServerConnection = ServerConnection;
     this.devices = devices;
     this.MediaStream = MediaStream;
@@ -56,6 +61,14 @@ export class CallRoom {
     this.leaving = false;
     this.ended = false;
     this.ending = null; // {reason, why} once the call is over
+    this.events = new RoomEvents('CallRoom');
+    this.share = share;
+    this.shares = new Set(); // share-only connections this page opened
+  }
+
+  /** Listens to the room: 'state', 'people', 'relay', 'fast' or 'caption'; returns the way to stop. */
+  on(event, fn) {
+    return this.events.on(event, fn);
   }
 
   /**
@@ -97,7 +110,7 @@ export class CallRoom {
           sc.close(); // Galène took the page out of the room; onclose ends the call
           return;
         }
-        if (kind === 'join' || kind === 'change') this.listed = CallRoom.peopleIn(data);
+        if (kind === 'join' || kind === 'change') this.roomData(data);
         this.changed('people');
       };
       sc.onuser = (id, kind) => {
@@ -108,6 +121,18 @@ export class CallRoom {
       sc.onusermessage = (id, dest, username, time, privileged, kind, error, message) => {
         // Only an operator's message counts, and Spring is the room's only operator.
         if (kind === 'kicked' && privileged) this.kickedWith = typeof message === 'string' ? message : null;
+        if (kind === 'ocs-relay' && privileged) {
+          const relayed = RoomPeople.relayMessage(message);
+          if (relayed) this.events.emit('relay', relayed);
+        }
+        if (kind === 'ocs-fast' && id !== sc.id) {
+          const fast = RoomPeople.fastMessage(message, username);
+          if (fast) this.events.emit('fast', fast);
+        }
+      };
+      // The caption service writes chat lines of kind caption; pages never send them.
+      sc.onchat = (id, dest, username, time, privileged, history, kind, message) => {
+        if (kind === 'caption' && typeof message === 'string') this.events.emit('caption', { from: username, text: message, time });
       };
       sc.onclose = () => {
         if (!this.connected) {
@@ -195,6 +220,50 @@ export class CallRoom {
     }
   }
 
+  /**
+   * Sends a fast frame {channel, data} to everyone in the call as a Galène user message (an empty
+   * dest reaches the whole group); false when it can't, so CallRelay sends it through Spring.
+   */
+  /**
+   * The call's peer connections for CallStats: your camera's (self: true, read for what the server
+   * received) and each camera you receive, by whose it is.
+   */
+  connections() {
+    if (!this.sc || !this.connected || this.ended) return [];
+    const mine = Object.values(this.sc.up).filter((c) => c.label === 'camera' && c.pc)
+      .map((c) => ({ identity: this.sc.username, pc: c.pc, self: true }));
+    const theirs = Object.values(this.sc.down).filter((c) => c.label === 'camera' && c.pc && this.sc.users[c.source])
+      .map((c) => ({ identity: this.sc.users[c.source].username, pc: c.pc, self: false }));
+    return [...mine, ...theirs];
+  }
+
+  sendFast(channel, data) {
+    if (!this.connected || this.ended) return false;
+    try {
+      this.sc.userMessage('ocs-fast', '', { channel, data }, true);
+      return true;
+    } catch (error) {
+      console.warn('Calls: a fast message could not be sent, so it goes through Spring', error);
+      return false;
+    }
+  }
+
+  /**
+   * A second connection of the same person that only sends a screen: under Galène, the presenter's
+   * connection into the room's screen group with the pass from Allow ({url, group, token}). It ends
+   * with this call.
+   */
+  async openShareOnly(pass, stream) {
+    if (!this.connected || this.ended) throw new Error('Join the call first');
+    const share = new CallRoom({
+      ServerConnection: this.ServerConnection, devices: this.devices, MediaStream: this.MediaStream, audioSink: null,
+      onChange: () => {}, now: this.now, share: stream,
+    });
+    await share.connect(pass.url, pass.group, pass.token);
+    this.shares.add(share);
+    return share;
+  }
+
   /** Plays the call's sound after the browser held it back; call it from a click. */
   async startAudio() {
     await Promise.all([...this.audioElements.values()].map((element) => element.play()));
@@ -207,14 +276,15 @@ export class CallRoom {
    * browser is holding back the sound.
    */
   snapshot() {
-    if (!this.sc?.username) return { people: [], paused: [], screens: [], audioBlocked: false };
+    if (!this.sc?.username) return { people: [], paused: [], screens: [], audioBlocked: false, supervisorPresent: false };
     const people = [this.selfView(), ...this.othersInCall()];
     return {
       people,
       paused: this.pausedPeople(),
       screens: people.filter((person) => person.screen)
-        .map((person) => ({ identity: person.identity, name: person.name, isSelf: person.isSelf, stream: person.screen })),
+        .map((person) => ({ identity: person.identity, name: person.name, isSelf: person.isSelf, stream: person.screen, onDisplay: person.onDisplay })),
       audioBlocked: this.audioBlocked,
+      supervisorPresent: RoomPeople.supervisorPresent(this.listed),
     };
   }
 
@@ -240,9 +310,24 @@ export class CallRoom {
     return people !== null && typeof people === 'object' && !Array.isArray(people) ? people : {};
   }
 
+  // Spring's group data: the room's people, and the whole envelope when it has a seq.
+  roomData(data) {
+    const people = CallRoom.peopleIn(data);
+    const changed = JSON.stringify(people) !== JSON.stringify(this.listed);
+    this.listed = people;
+    if (RoomPeople.isEnvelope(data)) this.events.emit('state', data);
+    if (changed) this.events.emit('people', people);
+  }
+
   // Once Galène has added you: ask for everyone's sound and video, then send the lobby's camera and
   // microphone. It throws only when the request can't be sent, before it takes the lobby's tracks.
+  // A share-only connection asks for nothing and sends only its screen.
   start(audio, video) {
+    if (this.share) {
+      this.sc.request({});
+      this.screen = this.publish('screenshare', this.share.getVideoTracks());
+      return;
+    }
     this.sc.request({ '': ['audio', 'video'] });
     this.tracks = { audio, video };
     try {
@@ -404,13 +489,7 @@ export class CallRoom {
 
   // Spring's entry for someone in the room's people, or null when it hasn't listed them.
   entry(identity) {
-    const entry = own(this.listed, identity) ? this.listed[identity] : null;
-    if (entry === null || typeof entry !== 'object') return null;
-    return {
-      name: typeof entry.name === 'string' ? entry.name : '',
-      roles: Array.isArray(entry.roles) ? entry.roles.filter((role) => typeof role === 'string') : [],
-      paused: entry.paused === true,
-    };
+    return RoomPeople.entry(this.listed, identity);
   }
 
   selfView() {
@@ -429,6 +508,8 @@ export class CallRoom {
       camera: cameraOn ? this.camera.stream : null,
       screen: this.screen?.stream ?? null,
       paused: false,
+      onDisplay: entry?.onDisplay ?? false,
+      supervisor: entry?.supervisor ?? false,
     };
   }
 
@@ -439,7 +520,8 @@ export class CallRoom {
       // You, here or in another tab.
       if (id === this.sc.id || user.username === this.sc.username) return;
       const entry = this.entry(user.username);
-      if (!entry || entry.paused) return;
+      // A service (the caption bot, a room device) is in the call but has no tile.
+      if (!entry || entry.paused || entry.service) return;
       const view = this.otherView(id, user, entry);
       const seen = byIdentity.get(view.identity);
       if (!seen || (!seen.camera && view.camera)) byIdentity.set(view.identity, view);
@@ -462,6 +544,8 @@ export class CallRoom {
       camera: video(camera),
       screen: video(streamOf('screenshare')),
       paused: false,
+      onDisplay: entry.onDisplay,
+      supervisor: entry.supervisor,
     };
   }
 
@@ -488,6 +572,8 @@ export class CallRoom {
     this.ended = true;
     this.ending = ending;
     this.unhook();
+    this.shares.forEach((share) => share.disconnect());
+    this.shares.clear();
     Object.values(this.sc.down).forEach((c) => {
       c.setStatsInterval(0);
       c.onstats = null;
@@ -497,6 +583,7 @@ export class CallRoom {
     this.stopScreen();
     [this.tracks.audio, this.tracks.video].forEach((track) => track?.stop());
     this.onChange({ type: 'disconnected', ...ending });
+    this.events.clear();
   }
 
   unhook() {

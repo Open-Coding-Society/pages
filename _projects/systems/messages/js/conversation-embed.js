@@ -7,6 +7,11 @@
 //
 //   const chat = await mountGroupChat(element, { groupId, config, richText });
 //   chat.destroy(); // before the element goes
+//
+// commands: true opens the slash-command menu with the commands that need nothing of /dm
+// (/agenda, /ask, /me, /shrug). joinCalls: true lets a call's start line offer Join while the
+// call is live (a team room does; a chat beside the call itself leaves it off), linked under
+// config.baseurl.
 import { createChatSocket } from './chat-socket.js';
 import { FileViewer } from './file-viewer.js';
 import { GitHubCards } from './github-cards.js';
@@ -69,15 +74,18 @@ export function signInHref(baseurl = '') {
 // result is still sanitized.
 export async function mountGroupChat(root, {
   groupId, config, richText, readOnly = false, heading = '', texts = {}, formatBody = null,
+  commands = false, joinCalls = false,
 } = {}) {
-  return mount('group', root, { id: groupId, config, richText, readOnly, heading, texts, formatBody });
+  return mount('group', root, { id: groupId, config, richText, readOnly, heading, texts, formatBody, commands, joinCalls });
 }
 
 // A direct message. Opening it marks it read, as /dm does, which updates the navbar bell.
 export async function mountConversation(root, {
-  conversationId, config, richText, heading = '', texts = {},
+  conversationId, config, richText, heading = '', texts = {}, commands = false, joinCalls = false,
 } = {}) {
-  return mount('dm', root, { id: conversationId, config, richText, readOnly: false, heading, texts, formatBody: null });
+  return mount('dm', root, {
+    id: conversationId, config, richText, readOnly: false, heading, texts, formatBody: null, commands, joinCalls,
+  });
 }
 
 function describe(value) {
@@ -85,7 +93,7 @@ function describe(value) {
 }
 
 // A wrong call fails here, saying what is wrong, rather than as a chat that half works.
-function checkOptions(kind, root, { id, config, richText, readOnly, heading, texts, formatBody }) {
+function checkOptions(kind, root, { id, config, richText, readOnly, heading, texts, formatBody, commands, joinCalls }) {
   const name = MOUNTERS[kind];
   if (typeof root?.replaceChildren !== 'function') throw new TypeError(`${name}: root must be an element`);
   if (readId(id) === null) {
@@ -107,6 +115,8 @@ function checkOptions(kind, root, { id, config, richText, readOnly, heading, tex
   if (formatBody !== null && typeof formatBody !== 'function') {
     throw new TypeError(`${name}: formatBody must be a function or null`);
   }
+  if (typeof commands !== 'boolean') throw new TypeError(`${name}: commands must be true or false`);
+  if (typeof joinCalls !== 'boolean') throw new TypeError(`${name}: joinCalls must be true or false`);
 }
 
 function make(tag, className = '') {
@@ -133,7 +143,7 @@ function signInNote(label, href) {
 
 // The part of /dm's thread pane (pages/dm.md) that thread.js uses, with its classes.
 // No ids except the heading's, which is numbered, because a page can hold several embeds.
-function buildPane(t, { heading, readOnly }) {
+function buildPane(t, { heading, readOnly, commands }) {
   const section = make('section', 'dm__thread');
   const head = make('header', 'dm__thread-head');
   const headingBox = make('div', 'dm__thread-heading');
@@ -175,6 +185,12 @@ function buildPane(t, { heading, readOnly }) {
     form.append(cancelEdit, send);
     section.appendChild(form);
     Object.assign(elements, { form, cancelEdit, send });
+    if (commands) {
+      // The slash-command menu opens here, over the composer, as on /dm.
+      const commandHost = make('div', 'dm__command-host');
+      form.insertBefore(commandHost, form.firstChild);
+      elements.commandHost = commandHost;
+    }
   }
   section.appendChild(formStatus);
   return { section, status, elements };
@@ -194,7 +210,7 @@ async function whoIsSignedIn(api) {
 
 async function mount(kind, root, options) {
   checkOptions(kind, root, options);
-  const { config, richText, readOnly, heading, formatBody } = options;
+  const { config, richText, readOnly, heading, formatBody, commands, joinCalls } = options;
   const id = readId(options.id);
   const t = embedTexts(kind, options.texts);
   // A second embed in the same element would leave the first one's socket open.
@@ -238,7 +254,7 @@ async function mount(kind, root, options) {
       return mounted(state);
     }
 
-    const pane = buildPane(t, { heading, readOnly });
+    const pane = buildPane(t, { heading, readOnly, commands });
     const showOffline = () => {
       pane.status.textContent = t.offline;
     };
@@ -252,6 +268,9 @@ async function mount(kind, root, options) {
     githubCards = new GitHubCards({ source: new GitHubSource({ readGist: id => api.readGist(id), storage: GitHubSource.browserStorage() }) });
     thread = createThread({
       api, socket, richText, me, readOnly, formatBody,
+      embedCommands: true,
+      joinCalls,
+      baseurl: typeof config.baseurl === 'string' ? config.baseurl : '',
       groupFiles: files ? () => files : null,
       viewer,
       linkCards: html => githubCards.forBody(html),

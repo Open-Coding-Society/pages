@@ -115,3 +115,14 @@ test('the sidebar lists starred conversations first, hides Starred when there ar
   assert.deepEqual(titles(groupList), ['Team Turing']);
   assert.match(dmList.textContent, /all starred/);
 });
+
+test('a saved record keeps the line the chat shows as its words', async () => {
+  const { WorkspaceTools } = await import('../js/workspace-tools.js');
+  const richText = { replyExcerpt: (html, max) => `quoted(${max}): ${html}` };
+  assert.equal(WorkspaceTools.excerptOf('[[agenda]] Demo the <b>login</b> page', richText), 'Agenda · Demo the login page');
+  assert.equal(WorkspaceTools.excerptOf('hello', richText), 'quoted(200): hello', 'anything else reads as a reply quotes it');
+  assert.equal(WorkspaceTools.excerptOf('hello', {}), '');
+  const long = WorkspaceTools.excerptOf(`[[ask]] ${'why '.repeat(80)}`, richText);
+  assert.equal(long.length, 200);
+  assert.ok(long.endsWith('…'));
+});

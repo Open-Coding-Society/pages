@@ -26,15 +26,59 @@ export class CallDom {
   }
 
   /**
-   * A toggle: the label stays, aria-pressed says whether it is on, and "on" looks filled.
-   * icons are [on, off] Font Awesome names.
+   * A toggle: the label stays and aria-pressed says whether it is on; "on" takes the accent ring,
+   * never the fill (Join is the page's one filled button). icons are [on, off] Font Awesome names.
    */
   static setToggle(button, on, icons = null) {
     button.setAttribute('aria-pressed', on ? 'true' : 'false');
     button.classList.toggle('accent', on);
-    button.classList.toggle('fill', on);
     const icon = button.firstChild;
     if (icons && icon?.tagName === 'I') icon.className = `fas ${on ? icons[0] : icons[1]}`;
+  }
+
+  /** A button's label after its icon, as a text node (never a span, which themes recolor). */
+  static relabel(button, label) {
+    const last = button.lastChild;
+    if (last?.nodeType === 3) last.nodeValue = label;
+    else button.appendChild(document.createTextNode(label));
+  }
+
+  /**
+   * An ocs__banner: one line about what is happening now (Reconnecting…, You're muted). tone is
+   * warn, live or bad; action is {label, run, hook}; close is {label, run}.
+   */
+  static banner(text, { tone = null, action = null, close = null, hook = null } = {}) {
+    const banner = CallDom.el('div', tone ? `ocs__banner ocs__banner--${tone}` : 'ocs__banner', { attrs: { role: 'status', ...(hook ? { 'data-call': hook } : {}) } });
+    banner.appendChild(CallDom.el('p', 'ocs__banner-text', { text }));
+    const handlers = [];
+    if (action) {
+      const button = CallDom.button(action.label, 'ocs__btn small ocs__banner-action', { hook: action.hook ?? null });
+      button.addEventListener('click', action.run);
+      handlers.push([button, action.run]);
+      banner.appendChild(button);
+    }
+    if (close) {
+      const button = CallDom.button(close.label, 'ocs__btn small ocs__btn--icon ocs__banner-close', { icon: 'fa-xmark', attrs: { 'aria-label': close.label } });
+      button.addEventListener('click', close.run);
+      handlers.push([button, close.run]);
+      banner.appendChild(button);
+    }
+    banner.release = () => handlers.forEach(([button, run]) => button.removeEventListener('click', run));
+    return banner;
+  }
+
+  /** A status pill with a Font Awesome icon before its words. */
+  static iconPill(text, icon, tone = null) {
+    const pill = CallDom.pill('', tone);
+    pill.replaceChildren(CallDom.el('i', `fas ${icon}`, { attrs: { 'aria-hidden': 'true' } }), document.createTextNode(` ${text}`));
+    return pill;
+  }
+
+  /** A link out of the call (Back to the event, Team room): marked so CallLinkGuard can guard it. */
+  static crossLink(label, href, className = 'ocs__btn small', hook = null) {
+    const link = CallDom.link(label, href, className, hook);
+    link.setAttribute('data-call-link', '');
+    return link;
   }
 
   /** A link styled as a button. */
@@ -47,6 +91,13 @@ export class CallDom {
   /** A status pill: tone is good (accent), warn, bad or neutral; none is the plain ring. */
   static pill(text, tone = null) {
     return CallDom.el('b', tone ? `ocs__status-pill ocs__status-pill--${tone}` : 'ocs__status-pill', { text });
+  }
+
+  /** A row of links or buttons. */
+  static links(...children) {
+    const row = CallDom.el('p', 'ocs__links');
+    row.append(...children);
+    return row;
   }
 
   /** A notice in the theme's callout box. */

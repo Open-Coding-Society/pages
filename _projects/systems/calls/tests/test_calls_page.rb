@@ -3,6 +3,7 @@ require "jekyll"
 require "json"
 require "nokogiri"
 require "tmpdir"
+require "fileutils"
 
 # The /calls/ page from its source, rendered by Jekyll's Liquid in strict mode for each way
 # _config.yml can set it. The scripts load only when the site runs Spring and calls.enabled is
@@ -19,7 +20,10 @@ class CallsPageTest < Minitest::Test
     /preview/assets/js/chat/rich-text.js
     /preview/assets/js/projects/messages/conversation-embed.js
     /preview/assets/js/projects/calls/call-page.js
+    /preview/assets/js/motion/index.js
   ].freeze
+  KINDS = %w[call_panels person_actions person_badges calls_home reasons].freeze
+  REASONS = Dir[File.join(PROJECT, "data/reasons/*.yml")].to_h { |file| [File.basename(file, ".yml"), SafeYAML.load_file(file)] }
 
   def body(text = File.read(PAGE))
     text.split(/^---\s*$/, 3).last
@@ -29,13 +33,15 @@ class CallsPageTest < Minitest::Test
     SafeYAML.load(text.split(/^---\s*$/, 3)[1])
   end
 
-  def render(config, text = File.read(PAGE))
+  def render(config, text = File.read(PAGE), extra_systems = {})
     Dir.mktmpdir("calls-page-") do |source|
       site = Jekyll::Site.new(Jekyll.configuration({
         "source" => source, "destination" => File.join(source, "_site"), "config" => [], "plugins_dir" => [],
         "quiet" => true, "baseurl" => "/preview", "liquid" => { "error_mode" => "strict" }
       }.merge(config)))
-      site.data = { "projects" => { "calls" => { "calls" => STRINGS } } }
+      FileUtils.mkdir_p(File.join(source, "_includes/projects/calls"))
+      FileUtils.cp(File.join(PROJECT, "_includes/registry.html"), File.join(source, "_includes/projects/calls/registry.html"))
+      site.data = { "projects" => { "calls" => { "calls" => STRINGS, "reasons" => REASONS } }.merge(extra_systems) }
       payload = site.site_payload
       payload["page"] = front_matter(text)
       Liquid::Template.parse(body(text), error_mode: :strict).render!(payload, registers: { site: site, page: front_matter(text) })
@@ -86,6 +92,49 @@ class CallsPageTest < Minitest::Test
       callouts = Nokogiri::HTML.fragment(html).css("#callPage .ocs__callout").map(&:text)
       assert_equal [STRINGS["text"]["turned_off"]], callouts, config.inspect
     end
+  end
+
+  def test_every_state_is_the_grammars_press_scope_with_an_h2_title_and_no_h1
+    [{ "calls" => { "enabled" => true } }, {}, { "spring" => false }].each do |config|
+      fragment = Nokogiri::HTML.fragment(render(config))
+      page = fragment.at_css("#callPage")
+      assert_equal "page", page["data-call"], config.inspect
+      assert_equal STRINGS["text"]["page_title"], page.at_css("h2.ocs__section-title.ocs__section-title--page")&.text, config.inspect
+      assert_nil fragment.at_css("h1"), "#{config.inspect}: a site-wide Calendar rule hides h1s"
+    end
+  end
+
+  def test_calls_on_has_the_toasts_region_with_both_lists_and_its_words
+    region = Nokogiri::HTML.fragment(render("calls" => { "enabled" => true })).at_css("section.ocs__toasts")
+    refute_nil region
+    assert_equal "manual", region["popover"]
+    assert_equal STRINGS["text"]["toasts"], region["aria-label"]
+    assert_equal STRINGS["text"]["dismiss"], region["data-dismiss-label"]
+    assert_equal %w[status alert], region.css("ol").map { |list| list["role"] }
+    assert_nil Nokogiri::HTML.fragment(render({})).at_css("section.ocs__toasts"), "calls off: no toasts"
+  end
+
+  def test_the_page_hands_every_registry_and_the_motion_kit_to_call_page
+    script = scripts(render("calls" => { "enabled" => true })).first.text
+    assert_includes script, "import * as motion from '/preview/assets/js/motion/index.js';"
+    assert_match(/^\s+motion,$/, script)
+    KINDS.each do |kind|
+      json = script[/^\s+#{kind}: (\[.*\]),$/, 1]
+      refute_nil json, "the #{kind} registry is handed in"
+      JSON.parse(json).each { |item| assert_equal "calls", item["system"] }
+    end
+    reasons = JSON.parse(script[/^\s+reasons: (\[.*\]),$/, 1]).map { |item| item["id"] }
+    assert_equal REASONS.keys.sort, reasons.sort
+  end
+
+  def test_team_and_upcoming_urls_come_only_when_capstone_and_events_are_built
+    without = scripts(render("calls" => { "enabled" => true })).first.text
+    assert_includes without, "teamsUrl: null,"
+    assert_includes without, "upcomingUrl: null,"
+    built = { "capstone" => { "capstone_registry" => {} }, "events" => { "event_registry" => {} } }
+    with = scripts(render({ "calls" => { "enabled" => true } }, File.read(PAGE), built)).first.text
+    assert_includes with, "teamsUrl: '/preview/capstone/teams.json',"
+    assert_includes with, "upcomingUrl: '/preview/events/upcoming.json',"
   end
 
   # With calls off (or on a Flask-only site) /dm carries nothing of the calls hook: no Call

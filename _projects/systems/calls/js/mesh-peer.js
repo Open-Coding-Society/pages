@@ -11,7 +11,11 @@
  * other page sent; peer.streams holds what they send, by stream id; onChange() fires when it changes.
  */
 export class MeshPeer {
-  constructor({ id, identity, polite, RTCPeerConnection, iceServers = [], send, onChange }) {
+  /**
+   * onMessage(text) hears the other page on the call's own data channel (CallRelay's fast frames); a
+   * share-only connection has none.
+   */
+  constructor({ id, identity, polite, RTCPeerConnection, iceServers = [], send, onChange, onMessage = null, dataChannel = true }) {
     this.id = id;
     this.identity = identity;
     this.polite = polite;
@@ -30,6 +34,15 @@ export class MeshPeer {
       if (candidate) this.send({ candidate: MeshPeer.plain(candidate) });
     };
     this.pc.ontrack = ({ track, streams }) => this.received(track, streams);
+    // Both pages make the same negotiated channel, so neither has to announce it to the other.
+    this.channel = dataChannel && typeof this.pc.createDataChannel === 'function'
+      ? this.pc.createDataChannel('ocs', { negotiated: true, id: 0 })
+      : null;
+    if (this.channel) {
+      this.channel.onmessage = (event) => onMessage?.(event.data);
+      this.channel.onopen = () => this.onChannelOpen?.();
+    }
+    this.videoPaused = false; // the other page asked not to get this page's camera
     this.pc.onconnectionstatechange = () => {
       // A connection that failed tries again with a fresh network search; the call goes on meanwhile.
       if (this.pc.connectionState === 'failed') this.pc.restartIce?.();
@@ -41,11 +54,49 @@ export class MeshPeer {
    * The first offer, from the page that joined: these tracks, plus a line to receive each kind it
    * doesn't send, so someone joining with no camera or microphone still sees and hears the others.
    */
-  call(wanted) {
+  call(wanted, { receive = true } = {}) {
     this.setTracks(wanted);
+    if (!receive) return;
     const sends = new Set(this.wanted.map((item) => item.track.kind));
     ['audio', 'video'].filter((kind) => !sends.has(kind))
       .forEach((kind) => this.pc.addTransceiver(kind, { direction: 'recvonly' }));
+  }
+
+  /** Sends a text frame on the data channel; false when it isn't open. */
+  sendText(text) {
+    if (this.channel?.readyState !== 'open') return false;
+    try {
+      this.channel.send(text);
+      return true;
+    } catch (error) {
+      console.warn('Calls: a message to someone in the call could not be sent', error);
+      return false;
+    }
+  }
+
+  /**
+   * Caps this page's camera to the other page (cap {scale, maxBitrate}, or null to lift it), with
+   * the sender's encoding parameters: no new negotiation.
+   */
+  capVideo(cap, track) {
+    const sender = track ? this.senders.get(track) : null;
+    if (!sender?.getParameters || !sender.setParameters) return;
+    const parameters = sender.getParameters();
+    const encodings = parameters.encodings?.length ? parameters.encodings.map((encoding) => ({ ...encoding })) : [{}];
+    encodings[0].scaleResolutionDownBy = cap ? cap.scale : 1;
+    if (cap) encodings[0].maxBitrate = cap.maxBitrate;
+    else delete encodings[0].maxBitrate;
+    sender.setParameters({ ...parameters, encodings })
+      .catch((error) => console.warn('Calls: the camera\'s size could not be changed', error));
+  }
+
+  /** Stops or restarts sending this page's camera to the other page, without a new negotiation. */
+  pauseVideo(paused, track) {
+    this.videoPaused = paused;
+    const sender = track ? this.senders.get(track) : null;
+    if (!sender?.replaceTrack) return;
+    sender.replaceTrack(paused ? null : track)
+      .catch((error) => console.warn('Calls: the camera could not be paused for someone', error));
   }
 
   /** Sends exactly these tracks, each with its stream (so the other page can group them). */
@@ -96,6 +147,11 @@ export class MeshPeer {
     this.pc.onicecandidate = null;
     this.pc.ontrack = null;
     this.pc.onconnectionstatechange = null;
+    if (this.channel) {
+      this.channel.onmessage = null;
+      this.channel.onopen = null;
+      this.channel.close?.();
+    }
     this.pc.close();
     this.streams.clear();
     this.senders.clear();

@@ -9,4 +9,8 @@
 //   .ocs__pane-media        the <video> or <img>, kept whole
 //   .ocs__pane-label        the <figcaption>: <b>whose</b>, then what
 //   .ocs__pane--waiting     a pane waiting for its picture: the person's avatar in its place
+//   .ocs__pane--tile        one person in a call: a camera's shape, the label over its foot (tile.scss)
+//   .ocs__pane--speaking    a tile whose person is talking: an accent ring that fades in
+//   .ocs__pane--spotlight   Speaker view's one large tile, no taller than the screen leaves room for
 @import "pane";
+@import "tile";

@@ -1,0 +1,11 @@
+# Calls home's own card: the first link in the staff sidebar (plugins/calls_sidebar.rb). Calls home
+# leaves out a card that points at itself.
+id: live-calls
+order: 10
+audience: everyone
+url: /calls/
+media: any
+tool: true
+text:
+  title: Calls home
+  body: Calls you can join now, your rooms and what’s coming up.

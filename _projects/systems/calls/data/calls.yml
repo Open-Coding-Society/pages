@@ -21,9 +21,10 @@ wait_retry_seconds: 10
 wait_looks_per_try: 6
 pause_retry_seconds: 3
 
-# A call of up to this many shows big cells, two a row (one on a phone); a bigger call uses
-# the card grid's smaller cells.
+# Gallery's columns: a call of up to large_cells_up_to shows big cells two a row (one on a
+# phone), up to three_a_row_up_to three a row, and a bigger call four a row (two on a phone).
 large_cells_up_to: 4
+three_a_row_up_to: 9
 
 # Labels for the roles Spring lists for each person in the call (its calls.policy.* role lists).
 # Roles without a label, such as ROLE_STUDENT, show no pill.
@@ -45,7 +46,7 @@ text:
   try_again: Try again
   not_a_member: Only the members of this group or conversation can join its call.
   not_found: This call doesn’t exist.
-  removed: You were removed from this call.
+  removed: A teacher removed you from this call.
   waiting_supervisor: Waiting for a teacher to join. You’ll go in as soon as one does.
   waiting_second_adult: Waiting for a second adult to join. You’ll go in as soon as one does.
   paused_by_teacher: A teacher paused you. You’ll go back in when they let you.
@@ -53,12 +54,19 @@ text:
   not_a_moderator: Only a teacher can do that.
   participant_gone: They already left the call.
   stays_paused: They stay paused until a teacher is in the call.
-  room_full: This call is full. Try again when someone leaves.
 
   lobby_title: Ready to join?
   lobby_no_devices: Your camera or microphone isn’t available. You can still join to listen.
   join: Join
   joining: Joining…
+  # The lobby's pickers (CallDevices); a device the browser doesn't name yet is "Camera 2".
+  camera_picker: Camera
+  mic_picker: Microphone
+  speaker_picker: Speaker
+  device_n: "{label} {n}"
+  mic_level: Mic level
+  # A mentor's or student's wait ends when a teacher is in (MOTION 5.7, the admitted moment).
+  admitted: A teacher joined. Taking you in.
 
   # The toggles keep one label; aria-pressed and the filled look say whether each is on.
   controls: Call controls
@@ -66,21 +74,72 @@ text:
   camera: Camera
   camera_off: Camera off
   share: Share screen
+  hand: Raise hand
+  lower_hand: Lower hand
+  lower_all: Lower all
+  react: React
   leave: Leave
   people_count: "{count} in the call"
   device_failed: Your browser didn’t let the call use your camera or microphone.
   share_failed: Screen sharing didn’t start.
   audio_blocked: Your browser is holding the call’s sound.
   start_audio: Turn on sound
+  sharing_started: You’re sharing your screen
+  sharing_stopped: Screen sharing stopped
+
+  # The header row: the room's state, a way back to its event, and the view switch.
+  live: Live
+  waiting_pill: Waiting for a teacher
+  teacher_in: Teacher in the call
+  back_to_event: Back to the event
+  view: View
+  gallery: Gallery
+  speaker_view: Speaker
+  # A background tab's title while you are in a call.
+  in_call_title: "● In a call: {room}"
+  # The browser lost its network; the banner stays until the call is back.
+  reconnecting: Reconnecting…
+  back_in: Back in the call
+  # Your voice while your mic is off (CallNudges): at most once a minute.
+  muted_nudge: You’re muted.
+  unmute: Turn on mic
+  dismiss: Dismiss
+  toasts: Notifications
+  weak_connection: Weak connection
 
   you: You
   speaking: Speaking
-  muted: Muted
+  muted: Mic off
   paused: Paused
   screen_of: "{name}’s screen"
+  someone: Someone
+
+  # Raised hands (CallHands): Spring keeps the order; {order} is an English ordinal.
+  hand_up: "Hand up · {order}"
+  ordinal:
+    one: "{n}st"
+    two: "{n}nd"
+    few: "{n}rd"
+    other: "{n}th"
+  hand_raised: "{name} raised a hand"
+
+  # Reactions (CallReactions): a pill on the sender's tile for 3 seconds; never on a TV.
+  reactions:
+    thumbs: Thumbs up
+    clap: Clap
+    heart: Love
+    laugh: Laugh
+    wow: Wow
+  reacted: "{name} reacted"
+
+  # While live, links out of the call open a new tab (CallLinkGuard).
+  opens_new_tab: (opens a new tab)
 
   people: People
   chat: Chat
+  tools: Tools
+  call_panels: Chat, people and tools
+  unread: "{count} new"
   manage: Manage
   pause: Pause
   resume: Resume
@@ -91,11 +150,51 @@ text:
   end_title: End the call for everyone?
   end_text: Everyone leaves the call, and the room closes.
   cancel: Cancel
+  close: Close
+  incoming_video_off: Turn off incoming video
+  shortcuts: Keyboard shortcuts
+  shortcut_list:
+    mic: Turn your mic on or off
+    camera: Turn your camera on or off
+    hand: Raise or lower your hand
+    help: Show these shortcuts
+
+  # Panels other systems add to the call (CallPanelHost).
+  panel_failed: This tool didn’t load. The call goes on without it.
+  not_in_call: "Not in this call: {tools}. They need the school’s media server."
 
   ended: The call was ended for everyone.
   left: You left the call.
   disconnected: The call disconnected.
   rejoin: Rejoin
+  # The readout when the call is over for this page.
+  call_length: Length
+  minutes: "{count} min"
+  back_to_chat: Back to the chat
+  team_room: Team room
+
+  # Calls home (/calls/ with no room): three bands, then the tools each system adds.
+  home_title: Calls
+  live_now: Live now
+  no_live: No calls right now.
+  live_failed: Couldn’t load live calls. Trying again.
+  start_call: Start a call
+  class_call: Class room
+  group_call: Group room
+  no_groups: Add your class on your Profile to see its room.
+  to_profile: Open Profile
+  upcoming: Upcoming rooms
+  no_upcoming: Nothing scheduled with a room.
+  open_room: Open the room
+  tools_band: Tools
+  needs_galene: Needs the school’s media server
+  home_signed_out: Sign in to see your rooms.
+
+  # Sounds and vibration (Calls home and Profile): this browser's own choices.
+  sounds_title: Sounds and vibration
+  sound_cues: Play sounds (knock, let in, on air)
+  haptics: Vibrate on this phone (game pads and pairing)
+  test_sound: Test sound
 
   # Messages (/dm), through js/call-entry.js: the Call link in a group's or DM's header, and
   # the line shown while a call is on there.

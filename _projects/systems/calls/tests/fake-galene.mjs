@@ -132,7 +132,7 @@ class FakeStream {
 export function createFakeGalene({ failures = {}, holdDevices = false, holdJoins = false, identity = 'me-id' } = {}) {
   const galene = {
     failures: {
-      camera: null, microphone: null, screen: null, connect: null, join: null, request: null, upstream: null, transceiver: null, audio: null, ...failures,
+      camera: null, microphone: null, screen: null, connect: null, join: null, request: null, upstream: null, transceiver: null, audio: null, userMessage: null, ...failures,
     },
     identity,
     connections: [],
@@ -230,6 +230,11 @@ export function createFakeGalene({ failures = {}, holdDevices = false, holdJoins
       c.username = this.username;
       this.up[c.id] = c;
       return c;
+    }
+
+    userMessage(kind, dest, value, noecho) {
+      if (galene.failures.userMessage) throw galene.failures.userMessage;
+      this.send({ type: 'usermessage', kind, dest, value, noecho });
     }
 
     userAction(kind, dest, value) {
@@ -366,6 +371,27 @@ export function createFakeGalene({ failures = {}, holdDevices = false, holdJoins
     kick(reason, { privileged = true } = {}) {
       this.call('onusermessage', 'spring-conn', this.id, 'spring', new Date(), privileged, 'kicked', null, reason);
       this.socketClosed(1000, '');
+    }
+
+    /** Spring changes the room's group data: the whole envelope, its keys at the top level. */
+    setGroupData(data) {
+      this.people = data.people ?? this.people;
+      this.call('onjoined', 'change', this.group, this.permissions, {}, data, null, null);
+    }
+
+    /** Spring relays an app message (POST /api/calls/relay): a usermessage of kind ocs-relay from its connection. */
+    relayFromSpring(message, { privileged = true } = {}) {
+      this.call('onusermessage', 'spring-conn', this.id, 'spring', new Date(), privileged, 'ocs-relay', null, message);
+    }
+
+    /** Someone's page sends a fast frame: a usermessage of kind ocs-fast to everyone. */
+    fastFrom(source, value) {
+      this.call('onusermessage', source, '', this.users[source]?.username ?? null, new Date(), false, 'ocs-fast', null, value);
+    }
+
+    /** The caption service writes a line: a chat message of kind caption. */
+    caption(username, text, { kind = 'caption' } = {}) {
+      this.call('onchat', 'captions-conn', '', username, new Date(), false, false, kind, text);
     }
 
     /** Galène drops one of this page's streams (an "abort", as when it can't take the offer). */

@@ -45,6 +45,13 @@ the open conversation each start with a bar of the same height.
 {%- endcomment -%}
 {%- assign calls_text = nil -%}
 {%- if site.spring != false and site.calls.enabled == true -%}{%- assign calls_text = site.data.projects.calls.calls.text -%}{%- endif -%}
+{%- comment -%}
+  Capstone (_projects/systems/capstone/): a group a capstone team chats in links to its Team room,
+  from /capstone/teams.json (js/team-room-link.js). The file's address is passed only when the
+  capstone system is built, so a site without it never asks for the file.
+{%- endcomment -%}
+{%- assign teams_url = nil -%}
+{%- if site.data.projects.capstone -%}{%- assign teams_url = site.baseurl | append: '/capstone/teams.json' -%}{%- endif -%}
 
 <div class="dm">
 
@@ -83,12 +90,16 @@ the open conversation each start with a bar of the same height.
         </form>
         {%- comment -%}
           Slack's sidebar shortcuts. Saved items lists the messages saved for later
-          (js/saved-panel.js); the count is how many.
+          (js/saved-panel.js); the count is how many. Calls opens the calls page, on a
+          site where calls are on (a guest's page drops it).
         {%- endcomment -%}
         <div class="dm__shortcuts">
           <button type="button" class="dm__nav-item" id="messagesSavedButton">
             <i class="fas fa-bookmark" aria-hidden="true"></i> Saved items <b class="dm__nav-count" id="messagesSavedCount"></b>
           </button>
+          {%- if calls_text %}
+          <a class="dm__nav-item" id="messagesCallsLink" href="{{ site.baseurl }}/calls/"><i class="fas fa-video" aria-hidden="true"></i> Calls</a>
+          {%- endif %}
         </div>
         {%- comment -%}
           Starred conversations (the star in a conversation's header) move here, above the
@@ -147,6 +158,9 @@ the open conversation each start with a bar of the same height.
         <a class="dm__action hidden" id="messagesCall"></a>
         {%- endif %}
         <div class="dm__thread-actions hidden" id="messagesGroupActions">
+          {%- if teams_url %}
+          <a class="dm__action hidden" id="messagesTeamRoom"><i class="fas fa-people-group" aria-hidden="true"></i> Team room</a>
+          {%- endif %}
           <button type="button" class="dm__action" id="messagesMembers"><i class="fas fa-user-group" aria-hidden="true"></i> Members</button>
           <button type="button" class="dm__action" id="messagesSharedButton" title="Files, media, links and pins"><i class="fas fa-folder-open" aria-hidden="true"></i> Shared</button>
           <button type="button" class="dm__action" id="messagesLeaveGroup"><i class="fas fa-right-from-bracket" aria-hidden="true"></i> Leave</button>
@@ -614,5 +628,5 @@ the open conversation each start with a bar of the same height.
   import { CallEntry } from '{{ site.baseurl }}/assets/js/projects/calls/call-entry.js';
   {%- endif %}
 
-  startMessagesPage({ config: { javaURI, javaWebSocketURI, pythonURI, fetchOptions }, richText, push{% if calls_text %}, calls: new CallEntry({ javaURI, fetchOptions, baseurl: {{ site.baseurl | jsonify }}, text: {{ calls_text | jsonify }} }){% endif %} });
+  startMessagesPage({ config: { javaURI, javaWebSocketURI, pythonURI, fetchOptions }, richText, push{% if teams_url %}, teamsUrl: {{ teams_url | jsonify }}{% endif %}{% if calls_text %}, baseurl: {{ site.baseurl | jsonify }}, calls: new CallEntry({ javaURI, fetchOptions, baseurl: {{ site.baseurl | jsonify }}, text: {{ calls_text | jsonify }} }){% endif %} });
 </script>

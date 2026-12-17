@@ -66,3 +66,12 @@ test('excerpts and search results leave out /dm’s pin and unpin messages', () 
   assert.equal(replyExcerpt('[[thread:401]] <p>in a thread</p>'), 'in a thread');
   assert.equal(replyExcerpt('[[unpin:g7]] '), '');
 });
+
+test('excerpts and search results leave out the markers of a chat\'s records too', () => {
+  assert.equal(stripChatMarkers('[[agenda]] Demo the login page'), 'Demo the login page');
+  assert.equal(stripChatMarkers('[[ask:answered|q1]] Because it reconnects'), 'Because it reconnects');
+  assert.equal(stripChatMarkers('[[call:started|5|GROUP|12]]'), '');
+  assert.equal(replyExcerpt('[[reply:9|Bob|hey]] [[ask]] Why?'), 'Why?');
+  assert.equal(replyExcerpt('[[minutes]]\nWins: Login works'), 'Wins: Login works');
+  assert.equal(stripChatMarkers('see [[askew]] and [[agendas]]'), 'see [[askew]] and [[agendas]]', 'only the markers themselves');
+});

@@ -1,0 +1,13 @@
+# The camera and microphone were blocked. steps is what to do in each browser; the lobby picks one.
+code: MEDIA_BLOCKED
+text: Your browser blocked the camera and microphone.
+steps:
+  chrome: Click the camera icon at the right of the address bar, choose Always allow, then reload.
+  edge: Click the camera icon at the right of the address bar, choose Always allow, then reload.
+  safari: Open Safari, then Settings for This Website, set Camera and Microphone to Allow, then reload.
+  firefox: Click the camera icon at the left of the address bar, clear the blocks, then reload.
+  default: Allow this site to use your camera and microphone in your browser’s settings, then reload.
+action:
+  id: join-without-camera
+  label: Join without camera
+tone: bad

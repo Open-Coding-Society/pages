@@ -4,6 +4,7 @@
 // and publishes the frame Spring's socket would send (guest-socket.js), so thread.js, the
 // sidebar and the dialogs work unchanged. Nothing here makes a network request.
 import { GuestStore } from './guest-store.js';
+import { RecordMarkers } from './record-markers.js';
 
 const MIN_SEARCH_LENGTH = 2;
 const MAX_SEARCH_RESULTS = 50;
@@ -24,8 +25,9 @@ const TIPS = Object.freeze([
 
 const refuse = (status, reason, message) => Object.assign(new Error(message), { status, reason });
 
-// Plain text for a search excerpt: no tags, no chat markers.
-const plainText = html => String(html || '')
+// Plain text for a search excerpt: a record as the line the chat shows, else no tags and no
+// chat markers.
+const plainText = html => RecordMarkers.plainText(html) ?? String(html || '')
   .replace(/\[\[[a-z]+:[^\]]*\]\]/g, ' ')
   .replace(/<[^>]*>/g, ' ')
   .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')

@@ -8,15 +8,15 @@ const strings = readStrings();
 const q = (search) => new URLSearchParams(search);
 
 test('a group link names the group', () => {
-  assert.deepEqual(CallModel.contextFromQuery(q('?group=12')), { contextType: 'GROUP', contextKey: '12', purpose: null });
+  assert.deepEqual(CallModel.contextFromQuery(q('?group=12')), { contextType: 'GROUP', contextKey: '12', purpose: null, event: null });
 });
 
 test('a DM link names the conversation', () => {
-  assert.deepEqual(CallModel.contextFromQuery(q('?dm=34')), { contextType: 'DM', contextKey: '34', purpose: null });
+  assert.deepEqual(CallModel.contextFromQuery(q('?dm=34')), { contextType: 'DM', contextKey: '34', purpose: null, event: null });
 });
 
 test('a course link names the course the way Spring stores it', () => {
-  assert.deepEqual(CallModel.contextFromQuery(q('?course=csa')), { contextType: 'COURSE', contextKey: 'CSA', purpose: null });
+  assert.deepEqual(CallModel.contextFromQuery(q('?course=csa')), { contextType: 'COURSE', contextKey: 'CSA', purpose: null, event: null });
 });
 
 test('ids are positive whole numbers', () => {

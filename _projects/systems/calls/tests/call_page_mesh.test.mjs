@@ -8,7 +8,7 @@ import { installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
 import { CallPage } from '../js/call-page.js';
 import { allowPlayback, createFakeGalene } from './fake-galene.mjs';
 import { FakeRTCPeerConnection, createFakeSocketMaker, flush, manualMeshTimers } from './fake-mesh.mjs';
-import { CONFIG, answer, readStrings, scriptedFetch } from './helpers.mjs';
+import { CONFIG, answer, readRegistry, readStrings, scriptedFetch } from './helpers.mjs';
 
 const ROOM = Object.freeze({ id: 7, state: 'IDLE', title: 'Team Turing', contextType: 'DM', contextKey: '34', purpose: 'meeting', participantCount: 0, paused: false, media: 'mesh' });
 const TOKEN = Object.freeze({ url: 'mesh', group: '7', token: 'pass', expiresIn: 60, canModerate: false, media: 'mesh', iceServers: [{ urls: 'stun:stun.example.test' }] });
@@ -29,6 +29,7 @@ async function open(overrides = {}) {
     const key = `${method} ${path}`;
     if (overrides[key]) return overrides[key]();
     if (key === 'POST /api/calls') return answer(200, ROOM);
+    if (key === 'GET /api/calls/settings') return answer(200, { media: 'mesh', mediaConfigured: false, features: {} });
     if (key === 'POST /api/calls/7/token') return answer(200, TOKEN);
     if (key === 'POST /api/calls/7/mesh/join') return answer(200, JOINED);
     if (key === 'POST /api/calls/7/mesh/hello') {
@@ -57,10 +58,12 @@ async function open(overrides = {}) {
     createSocket: sockets.make,
     RTCPeerConnection: FakeRTCPeerConnection,
     meshTimers: manualMeshTimers(),
+    registry: readRegistry(),
   });
   await page.begin();
   await settle();
-  return { page, root, calls: scripted.calls, sockets, loads: () => loads, t: strings.text };
+  const reasons = Object.fromEntries(readRegistry().reasons.map(({ entry }) => [entry.code, entry]));
+  return { page, root, calls: scripted.calls, sockets, loads: () => loads, t: strings.text, reasons };
 }
 
 async function join(env) {
@@ -92,9 +95,10 @@ test('Join goes through the mesh routes and puts the call on the stage', async (
   const offer = env.calls.find((call) => call.path === '/api/calls/7/mesh/signal');
   assert.equal(offer.body.to, 'conn-ada');
   assert.equal(offer.body.signal.description.type, 'offer');
-  // Both people show, with the controls.
-  assert.equal(env.root.querySelectorAll('.ocs__grid-cell').length, 2);
+  // Both people show, with the controls; under mesh, Tools can turn off everyone's video to you.
+  assert.equal(env.root.querySelector('[data-call="cells"]').querySelectorAll('figure.ocs__pane').length, 2);
   assert.ok(env.root.querySelector('[data-call="leave"]'));
+  assert.ok(env.root.querySelector('[data-call="incoming-video"]'));
 });
 
 test('Leave tells Spring and offers Rejoin', async () => {
@@ -113,7 +117,7 @@ test('a full call stays in the lobby and says so', async () => {
   await join(env);
 
   assert.equal(env.page.state, 'lobby');
-  assert.ok(env.root.textContent.includes(env.t.room_full));
+  assert.ok(env.root.textContent.includes(env.reasons.ROOM_FULL.text), 'the ROOM_FULL reason file\'s words');
   assert.ok(env.root.querySelector('[data-call="join"]'));
 });
 

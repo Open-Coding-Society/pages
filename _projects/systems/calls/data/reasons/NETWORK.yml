@@ -1,0 +1,5 @@
+# The page lost the call server while joining.
+code: NETWORK
+text: The call lost its connection. Check your Wi-Fi, then join again.
+tone: warn
+retry_in_lobby: true

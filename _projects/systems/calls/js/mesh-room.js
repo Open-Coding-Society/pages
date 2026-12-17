@@ -11,6 +11,7 @@
 import { CallDom } from './call-dom.js';
 import { CallModel } from './call-model.js';
 import { MeshPeer } from './mesh-peer.js';
+import { RoomEvents, RoomPeople } from './room-events.js';
 
 const TOPIC = '/topic/call-mesh/';
 // How Spring's reason for sending this page out reads, as in CallRoom.
@@ -19,6 +20,10 @@ const SENT_OUT = Object.freeze({ REMOVED: 'removed', ENDED: 'ended' });
 const HELLO = Object.freeze({ every: 1000, tries: 5 });
 // Heartbeats that may fail in a row (a network blip) before the page counts itself as out.
 const MISSED_BEATS = 2;
+// Mesh media care: from this many connections each camera goes out at 360p (540p / 1.5), at most ~450 kb/s.
+const MEDIA_CARE = Object.freeze({ from: 5, scale: 1.5, maxBitrate: 450000 });
+// The data channel frame a page sends to ask a peer not to send it their camera (off screen, or Turn off incoming video).
+const VIDEO_CHANNEL = 'ocs-video';
 
 const own = (object, key) => object !== null && typeof object === 'object' && Object.hasOwn(object, key);
 
@@ -36,7 +41,16 @@ export class MeshRoom {
     onChange, now = () => Date.now(),
     timers = { every: (fn, ms) => setInterval(fn, ms), stop: (id) => clearInterval(id), set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) },
     windowTarget = globalThis.window ?? null,
+    share = null,
   }) {
+    this.options = { api, callId, createSocket, socketURI, RTCPeerConnection, iceServers, devices, MediaStream, audioSink, now, timers, windowTarget };
+    this.share = share; // a share-only connection's screen: it sends only that and receives nothing
+    this.shareOnly = share !== null;
+    this.shares = new Set();
+    this.events = new RoomEvents('MeshRoom');
+    this.incomingVideo = true;
+    this.lastState = null;
+    this.joinedState = null;
     this.api = api;
     this.callId = callId;
     this.createSocket = createSocket;
@@ -88,7 +102,7 @@ export class MeshRoom {
     }
     let joined;
     try {
-      joined = await this.api.meshJoin(this.callId, token);
+      joined = await this.api.meshJoin(this.callId, token, this.shareOnly ? { shareOnly: true } : {});
     } catch (error) {
       this.socket?.disconnect();
       this.socket = null;
@@ -102,6 +116,11 @@ export class MeshRoom {
     }
     this.identity = joined.identity;
     this.listed = MeshRoom.peopleIn(joined.people);
+    if (RoomPeople.isEnvelope(joined.room)) {
+      this.joinedState = joined.room;
+      this.lastState = joined.room;
+      this.events.emit('state', joined.room);
+    }
     this.socket.follow(`${TOPIC}${joined.inbox}`, (frame) => this.frame(frame));
     try {
       await this.sayHello();
@@ -176,6 +195,63 @@ export class MeshRoom {
     }
   }
 
+  /** Listens to the room: 'state', 'people', 'relay' or 'fast' (captions are Galène's); returns the way to stop. */
+  on(event, fn) {
+    return this.events.on(event, fn);
+  }
+
+  /**
+   * Sends a fast frame {channel, data} on every peer's data channel. False when there are peers and
+   * none of their channels is open yet, so CallRelay sends it through Spring instead.
+   */
+  /**
+   * The call's peer connections for CallStats: one per peer, read both ways: what arrives from them
+   * (self: false) and what they report receiving from you (self: true).
+   */
+  connections() {
+    if (!this.connected || this.ended) return [];
+    return [...this.peers.values()].filter((peer) => peer.pc && !peer.shareOnly)
+      .flatMap((peer) => [{ identity: this.identity, pc: peer.pc, self: true }, { identity: peer.identity, pc: peer.pc, self: false }]);
+  }
+
+  sendFast(channel, data) {
+    if (!this.connected || this.ended) return false;
+    const peers = [...this.peers.values()];
+    const open = peers.filter((peer) => peer.channel?.readyState === 'open');
+    if (peers.length > 0 && open.length === 0) return false;
+    const text = JSON.stringify({ channel, data });
+    open.forEach((peer) => peer.sendText(text));
+    return true;
+  }
+
+  /** Asks one person's pages not to send their camera to this page (their tile is off screen), or to start again. */
+  pauseVideoFrom(identity, paused) {
+    const text = JSON.stringify({ channel: VIDEO_CHANNEL, data: { paused } });
+    this.peers.forEach((peer) => {
+      if (peer.identity === identity) peer.sendText(text);
+    });
+  }
+
+  /** Tools' Turn off incoming video: asks everyone not to send their camera to this page, or to start again. */
+  setIncomingVideo(on) {
+    this.incomingVideo = on;
+    const text = JSON.stringify({ channel: VIDEO_CHANNEL, data: { paused: !on } });
+    this.peers.forEach((peer) => peer.sendText(text));
+  }
+
+  /**
+   * A second connection of the same person that only sends this screen, with a pass of its own. It
+   * takes a place toward calls.mesh.max-people and ends with this call.
+   */
+  async openShareOnly(stream) {
+    if (!this.connected || this.ended) throw new Error('Join the call first');
+    const pass = await this.api.token(this.callId);
+    const share = new MeshRoom({ ...this.options, onChange: () => {}, share: stream });
+    await share.connect(pass.url, pass.group, pass.token);
+    this.shares.add(share);
+    return share;
+  }
+
   /** Plays the call's sound after the browser held it back; call it from a click. */
   async startAudio() {
     await Promise.all([...this.audioElements.values()].map((element) => element.play()));
@@ -184,14 +260,15 @@ export class MeshRoom {
 
   /** Who is in the call and what they send, in the shape CallRoom.snapshot gives. */
   snapshot() {
-    if (!this.connected && !this.ended) return { people: [], paused: [], screens: [], audioBlocked: false };
+    if (!this.connected && !this.ended) return { people: [], paused: [], screens: [], audioBlocked: false, supervisorPresent: false };
     const people = [this.selfView(), ...this.othersInCall()];
     return {
       people,
       paused: this.pausedPeople(),
       screens: people.filter((person) => person.screen)
-        .map((person) => ({ identity: person.identity, name: person.name, isSelf: person.isSelf, stream: person.screen })),
+        .map((person) => ({ identity: person.identity, name: person.name, isSelf: person.isSelf, stream: person.screen, onDisplay: person.onDisplay })),
       audioBlocked: this.audioBlocked,
+      supervisorPresent: RoomPeople.supervisorPresent(this.listed),
     };
   }
 
@@ -243,11 +320,15 @@ export class MeshRoom {
   start(audio, video, joined) {
     this.tracks = { audio, video };
     this.camera = new this.MediaStream([audio, video].filter(Boolean));
+    if (this.shareOnly) this.screen = this.share;
     (joined.peers ?? []).forEach((peer) => {
       if (typeof peer?.connection !== 'string' || typeof peer.identity !== 'string') return;
-      this.pages.set(peer.connection, { identity: peer.identity, state: MeshRoom.stateOf(peer.state) });
-      this.peerFor(peer.connection, peer.identity).call(this.wanted());
+      this.pages.set(peer.connection, { identity: peer.identity, state: MeshRoom.stateOf(peer.state), shareOnly: peer.shareOnly === true });
+      // Nobody sends to a share-only connection, and a share-only connection receives nothing.
+      if (peer.shareOnly === true && !this.shareOnly) return;
+      this.peerFor(peer.connection, peer.identity).call(this.wantedBy(peer.connection), { receive: !this.shareOnly });
     });
+    this.careForMedia();
     this.tellState();
     const every = Math.max(2, Number(joined.heartbeatSeconds) || 10) * 1000;
     this.heartbeat = this.timers.every(() => this.beat(), every);
@@ -265,14 +346,28 @@ export class MeshRoom {
         return;
       case 'people':
         this.listed = MeshRoom.peopleIn(frame.people);
+        this.events.emit('people', this.listed);
         break;
+      case 'room':
+        if (RoomPeople.isEnvelope(frame.room)) {
+          this.lastState = frame.room;
+          this.events.emit('state', frame.room);
+        }
+        return;
+      case 'relay': {
+        const relayed = RoomPeople.relayMessage(frame);
+        if (relayed) this.events.emit('relay', relayed);
+        return;
+      }
       case 'peer-joined':
         if (typeof frame.connection === 'string' && typeof frame.identity === 'string') {
-          this.pages.set(frame.connection, { identity: frame.identity, state: MeshRoom.stateOf(frame.state) });
+          this.pages.set(frame.connection, { identity: frame.identity, state: MeshRoom.stateOf(frame.state), shareOnly: frame.shareOnly === true });
+          this.careForMedia();
         }
         break;
       case 'peer-left':
         this.forget(frame.connection);
+        this.careForMedia();
         break;
       case 'state':
         if (this.pages.has(frame.connection)) this.pages.get(frame.connection).state = MeshRoom.stateOf(frame.state);
@@ -292,13 +387,13 @@ export class MeshRoom {
   // An offer, answer or candidate from another page; the first offer from a newcomer makes its peer.
   signalled({ from, identity, signal }) {
     if (typeof from !== 'string' || from === this.connection || !signal || typeof signal !== 'object') return;
-    if (!this.pages.has(from) && typeof identity === 'string') this.pages.set(from, { identity, state: MeshRoom.stateOf(null) });
+    if (!this.pages.has(from) && typeof identity === 'string') this.pages.set(from, { identity, state: MeshRoom.stateOf(null), shareOnly: false });
     const page = this.pages.get(from);
     if (!page) return;
     let peer = this.peers.get(from);
     if (!peer) {
       peer = this.peerFor(from, page.identity);
-      peer.wanted = this.wanted(); // sent with the answer (MeshPeer.receive)
+      peer.wanted = this.wantedBy(from); // sent with the answer (MeshPeer.receive)
     }
     peer.receive(signal);
   }
@@ -312,12 +407,41 @@ export class MeshRoom {
       iceServers: this.iceServers,
       send: (signal) => this.signal(connection, signal),
       onChange: () => {
-        this.playFrom(peer);
+        if (!this.shareOnly) this.playFrom(peer);
         this.changed('people');
       },
+      onMessage: (text) => this.fastFrame(peer, text),
+      dataChannel: !this.shareOnly,
     });
+    // A newcomer's channel opens after this page asked everyone to stop sending video: ask it too.
+    peer.onChannelOpen = () => {
+      if (!this.incomingVideo) peer.sendText(JSON.stringify({ channel: VIDEO_CHANNEL, data: { paused: true } }));
+    };
     this.peers.set(connection, peer);
     return peer;
+  }
+
+  // A frame from a peer's data channel: a request about this page's camera, or a fast frame for the tools.
+  fastFrame(peer, text) {
+    let value;
+    try {
+      value = JSON.parse(text);
+    } catch {
+      return;
+    }
+    if (value?.channel === VIDEO_CHANNEL) {
+      peer.pauseVideo(value.data?.paused === true, this.tracks.video);
+      return;
+    }
+    const fast = RoomPeople.fastMessage(value, peer.identity);
+    if (fast && !this.ended) this.events.emit('fast', fast);
+  }
+
+  // At five or more connections every camera goes out at 360p; below that, at full size.
+  careForMedia() {
+    if (this.shareOnly) return;
+    const crowded = this.pages.size + 1 >= MEDIA_CARE.from;
+    this.peers.forEach((peer) => peer.capVideo(crowded ? MEDIA_CARE : null, this.tracks.video));
   }
 
   // Passes a signal to Spring, one after another so the other page gets them in order.
@@ -342,6 +466,11 @@ export class MeshRoom {
 
   // ---- What this page sends ----
 
+  // What one connection gets: nothing for a share-only connection, everything for the rest.
+  wantedBy(connection) {
+    return this.pages.get(connection)?.shareOnly && !this.shareOnly ? [] : this.wanted();
+  }
+
   wanted() {
     const list = [];
     if (this.tracks.audio) list.push({ track: this.tracks.audio, stream: this.camera });
@@ -351,8 +480,12 @@ export class MeshRoom {
   }
 
   sendTracks() {
-    const wanted = this.wanted();
-    this.peers.forEach((peer) => peer.setTracks(wanted));
+    this.peers.forEach((peer, connection) => peer.setTracks(this.wantedBy(connection)));
+    this.careForMedia();
+    // A camera that came back on stays paused for a peer that asked.
+    this.peers.forEach((peer) => {
+      if (peer.videoPaused) peer.pauseVideo(true, this.tracks.video);
+    });
   }
 
   // Tells the others whether you are muted and which of your streams is the camera and which the screen.
@@ -473,13 +606,7 @@ export class MeshRoom {
   // ---- The snapshot's pieces ----
 
   entry(identity) {
-    const entry = own(this.listed, identity) ? this.listed[identity] : null;
-    if (entry === null || typeof entry !== 'object') return null;
-    return {
-      name: typeof entry.name === 'string' ? entry.name : '',
-      roles: Array.isArray(entry.roles) ? entry.roles.filter((role) => typeof role === 'string') : [],
-      paused: entry.paused === true,
-    };
+    return RoomPeople.entry(this.listed, identity);
   }
 
   selfView() {
@@ -496,6 +623,8 @@ export class MeshRoom {
       camera: cameraOn ? this.camera : null,
       screen: this.screen,
       paused: false,
+      onDisplay: entry?.onDisplay ?? false,
+      supervisor: entry?.supervisor ?? false,
     };
   }
 
@@ -505,10 +634,12 @@ export class MeshRoom {
     this.pages.forEach((page, connection) => {
       if (page.identity === this.identity) return; // you, in another tab
       const entry = this.entry(page.identity);
-      if (!entry || entry.paused) return;
+      if (!entry || entry.paused || entry.service) return;
       const view = this.otherView(connection, page, entry);
       const seen = byIdentity.get(view.identity);
-      if (!seen || (!seen.camera && view.camera)) byIdentity.set(view.identity, view);
+      // A share-only connection's screen is its person's screen.
+      if (seen && !seen.screen && view.screen) seen.screen = view.screen;
+      if (!seen || (!seen.camera && view.camera)) byIdentity.set(view.identity, { ...view, screen: view.screen ?? seen?.screen ?? null });
     });
     return [...byIdentity.values()];
   }
@@ -532,6 +663,8 @@ export class MeshRoom {
       camera,
       screen: withVideo(page.state.screen),
       paused: false,
+      onDisplay: entry.onDisplay,
+      supervisor: entry.supervisor,
     };
   }
 
@@ -562,6 +695,8 @@ export class MeshRoom {
     if (this.ended) return;
     this.ended = true;
     this.ending = ending;
+    this.shares.forEach((share) => share.disconnect());
+    this.shares.clear();
     if (this.heartbeat !== null) this.timers.stop(this.heartbeat);
     if (this.speaking !== null) this.timers.stop(this.speaking);
     this.windowTarget?.removeEventListener?.('pagehide', this.onPageHide);
@@ -573,6 +708,7 @@ export class MeshRoom {
     this.socket?.disconnect();
     this.socket = null;
     this.onChange({ type: 'disconnected', ...ending });
+    this.events.clear();
   }
 
   changed(type) {

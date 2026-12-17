@@ -1,0 +1,5 @@
+# Mesh calls hold calls.mesh.max-people (8); a full call waits in the lobby. seed-env checks these words.
+code: ROOM_FULL
+text: This call is full. Try again when someone leaves.
+tone: warn
+retry_in_lobby: true

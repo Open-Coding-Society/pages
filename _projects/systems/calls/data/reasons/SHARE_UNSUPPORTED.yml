@@ -1,0 +1,4 @@
+# Phones and tablets can't share a screen from a browser.
+code: SHARE_UNSUPPORTED
+text: Screen sharing needs a computer.
+tone: warn

@@ -1,0 +1,3 @@
+# A teacher paused this person (Manage, Pause). Its words are the glossary's paused_by_teacher line.
+code: PAUSED
+tone: warn

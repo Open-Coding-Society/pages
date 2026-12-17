@@ -39,3 +39,14 @@ test('a failure whose body can\'t be read still carries its status', async () =>
   const api = createMessagesApi({ javaURI: 'http://spring', pythonURI: 'http://flask', fetchOptions: {} });
   await assert.rejects(api.sendDm(4, 'hi'), error => error.status === 502 && error.reason === '');
 });
+
+test('which calls are live comes from Spring\'s list of the calls you may join', async () => {
+  const seen = [];
+  globalThis.fetch = async (url, options) => {
+    seen.push([url, options.method]);
+    return { ok: true, status: 200, text: async () => '[{"id":5,"title":"Team Turing","contextType":"GROUP","count":2,"oneOnOne":false}]' };
+  };
+  const api = createMessagesApi({ javaURI: 'http://spring', pythonURI: 'http://flask', fetchOptions: {} });
+  assert.deepEqual(await api.liveCalls(), [{ id: 5, title: 'Team Turing', contextType: 'GROUP', count: 2, oneOnOne: false }]);
+  assert.deepEqual(seen, [['http://spring/api/calls/live', 'GET']]);
+});

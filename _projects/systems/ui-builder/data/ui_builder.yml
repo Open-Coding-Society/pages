@@ -964,7 +964,32 @@ text:
     lastReply: "Last reply {time}"
     viewThread: View thread
     inThread: "replied to a thread:"
+    callStarted: Call started
+    callEnded: Call ended
+    mentorHourStarted: Mentor hour started
+    mentorHourEnded: Mentor hour ended
+    callJoin: Join
+    callOver: Ended
+    callMinutes: Minutes
+    durationShort: less than a minute
+    durationMinutes: "{minutes} min"
+    durationHours: "{hours} h {minutes} min"
+    durationWholeHours: "{hours} h"
+    onePerson: 1 person
+    manyPeople: "{count} people"
+    twoNames: "{first} and {second}"
+    someNames: "{names} and {last}"
+    moreNames: "{names} and {count} more"
+    agendaNote: Agenda
+    askNote: Question for our mentor
+    askAnswered: Answered
+    answerNote: Answer
+    minutesNote: Minutes
+    seeAnswer: See the answer
     guestStorageFull: This browser has no room left for guest messages. Delete a few images, or sign in.
+    agendaNeedsWords: Type what you want on the agenda after /agenda
+    askNeedsWords: Type your question after /ask
+    refusedCallRecord: That message has text only the call can write.
     typingOne: "{name} is typing…"
     typingTwo: "{first} and {second} are typing…"
     typingMany: Several people are typing…

@@ -1,0 +1,3 @@
+# Students and mentors wait until a teacher is in. Its words are the glossary's waiting_supervisor line, which seed-env checks.
+code: WAITING_FOR_SUPERVISOR
+tone: warn
