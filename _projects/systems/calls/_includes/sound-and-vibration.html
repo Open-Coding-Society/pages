@@ -1,0 +1,17 @@
+{%- comment -%}
+The Sounds and vibration card (js/sound-and-vibration.js) on another system's page, such as
+Profile's preferences: {% include projects/calls/sound-and-vibration.html %}. It keeps this
+browser's own choices in localStorage (ocs-sound-cues, ocs-haptics) and asks no server, so it works
+on every site. Calls home builds the same card itself.
+{%- endcomment -%}
+{%- assign sounds_words = site.data.projects.calls.calls.text -%}
+<div class="ocs__stack" data-call="sounds" id="callsSoundsCard"></div>
+<script type="module">
+  import * as motion from '{{ site.baseurl }}/assets/js/motion/index.js';
+  import { SoundAndVibration } from '{{ site.baseurl }}/assets/js/projects/calls/sound-and-vibration.js';
+
+  SoundAndVibration.mount(document.getElementById('callsSoundsCard'), {
+    motion,
+    strings: { text: {"sounds_title": {{ sounds_words.sounds_title | jsonify }}, "sound_cues": {{ sounds_words.sound_cues | jsonify }}, "haptics": {{ sounds_words.haptics | jsonify }}, "test_sound": {{ sounds_words.test_sound | jsonify }}} },
+  });
+</script>

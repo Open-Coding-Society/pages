@@ -103,6 +103,7 @@ text:
   muted_nudge: You’re muted.
   unmute: Turn on mic
   dismiss: Dismiss
+  toasts: Notifications
   weak_connection: Weak connection
 
   you: You

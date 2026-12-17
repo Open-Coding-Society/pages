@@ -73,6 +73,24 @@ class CallsDistributionTest < Minitest::Test
     assert_equal sneaky, JSON.parse(html).first["entry"]
   end
 
+  def test_the_sounds_card_include_mounts_the_card_with_its_four_words
+    words = SafeYAML.load_file(File.join(DATA, "calls.yml"))["text"]
+    html = site_with("calls" => { "calls" => { "text" => words } }) do |site|
+      FileUtils.cp(File.join(PROJECT, "_includes/sound-and-vibration.html"), File.join(site.source, "_includes/projects/calls/"))
+      site.config["baseurl"] = "/preview"
+      render(site, %({% include projects/calls/sound-and-vibration.html %}))
+    end
+    fragment = Nokogiri::HTML.fragment(html)
+    holder = fragment.at_css("#callsSoundsCard")
+    assert_equal "sounds", holder["data-call"]
+    script = fragment.at_css("script[type=module]").text
+    assert_includes script, "import * as motion from '/preview/assets/js/motion/index.js';"
+    assert_includes script, "import { SoundAndVibration } from '/preview/assets/js/projects/calls/sound-and-vibration.js';"
+    handed = JSON.parse(script[/text: (\{.*\}) \}/, 1])
+    assert_equal words.slice("sounds_title", "sound_cues", "haptics", "test_sound"), handed
+    assert_empty html.scan(/\{\{|\{%/), "no Liquid left"
+  end
+
   def test_every_reason_file_has_its_code_a_tone_and_at_most_one_action
     assert_operator reasons.size, :>=, 18
     reasons.each do |code, reason|
