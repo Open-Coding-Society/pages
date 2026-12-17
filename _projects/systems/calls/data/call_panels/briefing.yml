@@ -1,0 +1,26 @@
+# Mentor Hour's lobby briefing (docs/mentor-hour.md): what the team left off with, read from its
+# own chat (CallChatReader) while you wait to join, and whether your mentor can come in yet.
+id: briefing
+slot: lobby
+order: 10
+module: assets/js/projects/calls/call-briefing.js
+class: CallBriefing
+audience: everyone
+media: any
+purposes: [board]
+contexts: [GROUP]
+text:
+  title: Before your mentor hour
+  last_call: Last call
+  length: Length
+  people: People
+  minutes_title: Last minutes
+  minutes_from: "Minutes from {date}"
+  no_minutes: No minutes yet. This is the team's first mentor hour.
+  asks_title: Questions for your mentor
+  no_asks: No questions queued. Start one with /ask in the team chat.
+  chat_failed: Couldn't load the chat history.
+  # Mentors and guests wait in the lobby until a teacher is in the call (spring-kit's rules); everyone
+  # else is told why the mentor isn't in yet.
+  mentor_waits: You'll be let in when a teacher joins.
+  team_waits: Your mentor joins as soon as a teacher is here.
