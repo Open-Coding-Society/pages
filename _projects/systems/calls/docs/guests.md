@@ -55,8 +55,9 @@ A guest has no account, so the guest and watch pages read the two switches from
    motion kit's `Poller`, backing off while Spring is busy. With a teacher there, they are in.
 5. In the call they have Mic, Camera, Share screen (where the browser can) and Leave, and the stage,
    Gallery and Speaker views. They have no hands, reactions, people list or tools.
-6. Everyone else sees them as "Guest · Dr. Rao (UCSD)", with the Guest badge beside their name in
-   People.
+6. Everyone else sees them named by their invite, "Dr. Rao (UCSD)", with the Guest badge beside their
+   name in People. A guest has no account, so Spring names them in the room's people list from the
+   invite (`CallGuestNames`).
 7. When the last teacher leaves, Spring sends the guest back to the lobby to wait. When their time is
    up, or a teacher revokes the invite, they are sent out for good.
 
