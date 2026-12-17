@@ -1,0 +1,10 @@
+# The room TVs a teacher paired (pages/screens.md): Renew, Change and Unpair. Listed in the staff sidebar.
+id: screens
+order: 60
+audience: moderators
+url: /calls/screens/
+media: any
+tool: true
+text:
+  title: Screens
+  body: Pair the room TV with your phone, and see the TVs you paired.

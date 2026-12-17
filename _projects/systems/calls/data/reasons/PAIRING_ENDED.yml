@@ -1,0 +1,4 @@
+# The claim ran out or was revoked; the TV shows when for a minute, then a fresh code.
+code: PAIRING_ENDED
+text: This TV’s pairing ended. Pair it again from your phone.
+tone: warn

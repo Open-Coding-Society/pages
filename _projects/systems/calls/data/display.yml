@@ -11,3 +11,70 @@ tv:
   sign_in: Sign in
   teacher_only: Only a teacher can show this room’s TV.
   refused: This room has no TV.
+claim:
+  page_title: Pair a room TV
+  title: Pair a room TV
+  loading: Loading your rooms…
+  code: Code
+  code_hint: Only pair a TV that’s in front of you.
+  show: Show
+  classes: Classes
+  teams: Teams
+  name: Name
+  name_placeholder: Room 210 TV
+  keep_paired: Keep paired
+  keep_options:
+    TODAY: Today
+    WEEK: This week
+    TERM: This term
+  pair: Pair this TV
+  pairing: Pairing…
+  paired: Paired
+  success: The TV in front of you now shows {room} until {time}.
+  screens_link: Screens you paired
+  call_link: Go to the call
+  bad_code: That code didn’t work. Check the TV and try again.
+  pick_room: Pick the room this TV is in.
+  bad_name: That name can’t be used. Try something like Room 210 TV.
+  not_teacher: Only a teacher can pair a room TV.
+  no_rooms: You don’t teach a class or team yet.
+  signed_out: Sign in as a teacher to pair a room TV.
+  sign_in: Sign in
+  pairing_off: Pairing is off on this site. A teacher can open the room TV from their own laptop instead.
+  too_many: Too many tries. Wait a minute and try again.
+  unreachable: Can’t reach OCS. Check your connection and try again.
+screens:
+  page_title: Screens you paired
+  title: Screens you paired
+  intro: The room TVs you paired. Each one stops at the end of the school day unless you renew it.
+  loading: Loading your screens…
+  empty: No screens paired today.
+  pair_tv: Pair a TV
+  expires: Expires {time}
+  renew: Renew
+  renewed: Renewed until {time}.
+  change: Change
+  name: Name
+  room: Room
+  save: Save
+  saved: Saved.
+  cancel: Cancel
+  unpair: Unpair
+  unpair_title: Unpair {name}?
+  unpair_text: The TV goes back to its code at once.
+  unpaired: Unpaired. That TV is back to its code.
+  failed: That didn’t work. Try again.
+  bad_name: That name can’t be used. Try something like Room 210 TV.
+  signed_out: Sign in to see the TVs you paired.
+  sign_in: Sign in
+  pairing_off: Pairing is off on this site. A teacher can open the room TV from their own laptop instead.
+  unreachable: Can’t reach OCS. Check your connection and try again.
+  status:
+    showing: Showing
+    starting: Starting
+    idle: 'On'
+    offline: Offline since {time}
+    never: Not seen yet
+    sound_blocked: Sound blocked
+screens_room_device:
+  label: Room joins the call
