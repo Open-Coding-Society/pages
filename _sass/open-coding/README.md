@@ -229,6 +229,9 @@ doesn't. Inside a call (`[data-call]`), a room display (`[data-screen]`) or an
 `ocs__screen`, a pressed `ocs__btn` gives a little (scale 0.97 over 120ms) instead
 of growing under the pointer; anywhere else a button opts in with `ocs__btn--press`.
 Every other button keeps the look it has (`elements/buttons/press.scss`).
+A `disabled` `ocs__btn` steps back to half strength and never gives;
+`aria-disabled="true"` (a button that keeps focus but does nothing right now)
+looks the same as `disabled`.
 A student's button-shape preference reaches `ocs__btn` only when they
 pick square or pill; the default keeps the grammar's own shapes.
 
@@ -1026,6 +1029,10 @@ at a glance from across a room. Keep it to 6 rows and put the rest in `ocs__boar
 - `ocs__board`: an `<ol>` with no surface of its own; its rows share its columns.
 - `ocs__board-row`: one row. Every row keeps the now edge's room, so the columns never jump.
   On a phone a row folds into two lines: what and its end cell, then time and where.
+  A board in a narrow box folds the same way: the board is a size container (`ocs-board`), so
+  in an aside or a card under 26rem each row is what and its end cell, then time and where. Give
+  the board its width from the box around it; in a box that takes its width from its content (an
+  inline-block, a `max-content` track) it would have none.
 - `ocs__board-time`: a `<time>` in tabular figures. `ocs__board-what`: a `<b>`, or an `<a>` when
   it opens something (underlined in the accent; the text keeps the row's color, which reads on
   every tint); it wraps on pages and keeps to one line on a screen. `ocs__board-where`: an `<em>`
@@ -1271,6 +1278,8 @@ captions read at `caption` size. See [`elements/captions`](elements/captions).
   Picked, it fills with the accent (`aria-pressed="true"`, 150ms). Keys press through
   `ocs__btn--press`.
 - `ocs__pad--locked`: answers are in; keys that weren't picked step back.
+- `aria-disabled="true"` on a key: it does nothing right now (it keeps focus and says why), so it
+  steps back like a locked pad's other keys and never gives.
 - `ocs__pad-key--right`: the right answer, ringed and tinted in the go tone.
 - `ocs__pad--show`: the room screen's pad, read-only, with keys at `lead` size.
 

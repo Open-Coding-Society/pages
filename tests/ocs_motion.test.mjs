@@ -126,7 +126,7 @@ test('the motion mixins are defined, and each does only its own job', () => {
   assert.match(block(m, /@mixin motion-full\b/), /html:not\(\[data-motion="lite"\]\) &[\s\S]*prefers-reduced-motion: no-preference/);
   const press = block(m, /@mixin motion-press\b/);
   assert.match(press, /transition: scale \$transition-press \$ease-out, background-color \$transition-fast ease,\s*border-color \$transition-fast ease, color \$transition-fast ease;/);
-  assert.match(press, /&:active:not\(:disabled\)\s*\{\s*scale: \$scale;/);
+  assert.match(press, /&:active:not\(:disabled\):not\(\[aria-disabled="true"\]\)\s*\{\s*scale: \$scale;/, 'a disabled control, native or aria-disabled, never gives');
   assert.match(press, /@include motion-reduce[\s\S]*opacity: 0\.85/, 'reduced motion dims instead of giving');
   const enter = block(m, /@mixin motion-enter\b/);
   assert.match(enter, /transition: opacity \$duration \$ease-out, translate \$duration \$ease-out;/);

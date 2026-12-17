@@ -81,6 +81,17 @@
   opacity: 0.45;
 }
 
+// A key that does nothing right now (the clicker's Next once the show is over) keeps focus and
+// says why through aria-disabled, and steps back like a locked pad's other keys.
+.ocs__pad-key[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+
+  @include motion-hover {
+    border-color: var(--field-border);
+  }
+}
+
 .ocs__pad-key--right {
   $tone: map-get($status-tones, go);
   border-color: $tone;

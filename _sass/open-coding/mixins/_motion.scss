@@ -42,12 +42,12 @@
   transition: scale $transition-press $ease-out, background-color $transition-fast ease,
     border-color $transition-fast ease, color $transition-fast ease;
 
-  &:active:not(:disabled) {
+  &:active:not(:disabled):not([aria-disabled="true"]) {
     scale: $scale;
   }
 
   @include motion-reduce {
-    &:active:not(:disabled) {
+    &:active:not(:disabled):not([aria-disabled="true"]) {
       opacity: 0.85;
     }
   }
