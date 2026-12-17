@@ -57,3 +57,6 @@
         - section: all-submissions
           title: All Submissions
           audience: Teachers
+        - section: requirements
+          title: Requirements
+          audience: Teachers

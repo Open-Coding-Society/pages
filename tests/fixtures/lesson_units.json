@@ -1,0 +1,18 @@
+{
+  "about": "Lesson unit keys, checked by both rules: scripts/sync_assignments.py (LessonUnits, sent to Spring) and the Grades dashboard (describeLessons with Topics' unitOf). Primary topics come from _projects/systems/topics/data/topics_primary.yml.",
+  "cases": [
+    { "title": "1.01 Introduction to Algorithms, Programming, and Compilers", "categories": ["Java", "Algorithms"], "unit": "java:1" },
+    { "title": "2.12 Informal Run-Time Analysis", "categories": ["Java", "Run-Time-Analysis"], "unit": "java:2" },
+    { "title": "4.13 Implementing 2D Algorithms", "categories": ["CS112", "Java"], "unit": "java:4" },
+    { "title": "10.2 Recursion", "categories": ["Java"], "unit": "java:10" },
+    { "title": "Unit 2 Quiz", "categories": ["Java"], "unit": "java:2" },
+    { "title": "MCQ1 - Unit 1 Quiz", "categories": ["Java"], "unit": "java:1" },
+    { "title": "3.1 Boolean Expressions", "categories": ["Python", "Booleans"], "unit": "python:3" },
+    { "title": "2016 FRQ 3", "categories": ["Java"], "unit": null },
+    { "title": "Units 3 and 4 Review", "categories": ["Java"], "unit": null },
+    { "title": "1.01Variables", "categories": ["Java"], "unit": null },
+    { "title": "Chat CRUD - Editing an OCS Message", "categories": ["Java", "CS111"], "unit": null },
+    { "title": "1.15 String Manipulation", "categories": ["String-Manipulation"], "unit": null },
+    { "title": "1.15 String Manipulation", "categories": [], "unit": null }
+  ]
+}
