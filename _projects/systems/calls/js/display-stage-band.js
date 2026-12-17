@@ -268,9 +268,15 @@ export class DisplayStageBand {
     this.setDigits(clock.text, flap);
     parts.clock.classList.toggle('ocs__countdown--warn', clock.warn);
     parts.clock.classList.toggle('ocs__countdown--over', clock.over);
-    parts.small.textContent = clock.over ? this.words.ring_over : this.words.ring_left;
+    // The ring says "left" or "over" under its time; in the readout "Time left" already says it, so
+    // only "over" follows the time, after a space.
+    const ring = parts.clock.classList.contains('ocs__countdown--ring');
+    let small = clock.over ? this.words.ring_over : '';
+    if (ring && !clock.over) small = this.words.ring_left;
+    else if (!ring && small) small = ` ${small}`;
+    if (parts.small.textContent !== small) parts.small.textContent = small;
     parts.clock.setAttribute('datetime', `PT${clock.over ? 0 : clock.seconds}S`);
-    if (parts.clock.classList.contains('ocs__countdown--ring')) {
+    if (ring) {
       const left = StageModel.left(stage.startedAt, stage.endsAt, now);
       parts.clock.style.setProperty('--ocs-countdown-left', String(Math.round(left * 1000) / 1000));
     }

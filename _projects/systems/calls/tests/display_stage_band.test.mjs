@@ -123,6 +123,17 @@ test('a screen on the TV turns the card into a readout under room-tv\'s panes', 
   assert.ok(pick(layer, 'progress'), 'the bar runs under the readout');
 });
 
+test('the readout\'s clock is just the time under Time left, then the time and "over"', async () => {
+  const { layer, push, timers } = tv();
+  const shown = { display: { shown: [{ identity: 'ada', name: 'Ada Lovelace', allowed: true }], asking: [] } };
+  push(stage(), shown);
+  const clock = pick(layer, 'clock');
+  assert.equal(clock.textContent, '4:00', 'Time left already says "left"');
+  await timers.advanceTo('2026-12-16T18:04:00Z');
+  push(stage(), shown);
+  assert.equal(clock.textContent.replaceAll(String.fromCharCode(160), ' '), `+0:01 ${words.ring_over}`, 'a space before "over"');
+});
+
 test('an asked screen that isn\'t allowed yet keeps the card', () => {
   const { layer, push } = tv();
   push(stage(), { display: { shown: [{ identity: 'ada', name: null, allowed: false }], asking: ['ada'] } });
