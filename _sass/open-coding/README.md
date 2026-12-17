@@ -195,6 +195,8 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__signal` | `$status-tones` with `status-mark`; `screen-type` |
 | `ocs__captions` | the panel; `screen-type` |
 | `ocs__pad`, `ocs__pad-key` | `$status-tones`; the accent fill of `accent fill` buttons; `ocs__btn--press` |
+| `ocs__ink`, `ocs__ink-dot` | `$radius-pill` for the name; `screen-type` |
+| `ocs__print`, `ocs__print-card` | the theme variables, turned into paper and ink in print |
 | `ocs__rating`, `ocs__rating-step` | `surface` ringed in `--field-border` for each square; `accent-tint` when hovered; the steps mix the accent into the panel, and a step's count is a `$radius-pill` chip |
 
 Start a new element from these. See [`mixins/README.md`](mixins/README.md).
@@ -1186,6 +1188,50 @@ captions read at `caption` size. See [`elements/captions`](elements/captions).
 - `ocs__pad--show`: the room screen's pad, read-only, with keys at `lead` size.
 
 See [`elements/pads`](elements/pads).
+
+### Ink
+
+```html
+<div class="ocs__ink" aria-hidden="true">
+  <i class="ocs__ink-dot"><b>Ada</b></i>
+</div>
+```
+
+- `ocs__ink`: the layer over a shared picture: it takes no clicks and is a size container.
+  `--ocs-ink-inset` is the letterbox around a contained picture, so dots land on the picture.
+- `ocs__ink-dot`: one person's point: the accent ringed in the page color and the text color, so
+  it shows on any picture, with their name (a laptop) or role (a TV) beside it. The kit sets
+  `--ocs-ink-x` and `--ocs-ink-y` (0 to 1, a share of the picture) through
+  `style.setProperty`; the dot jumps to each spot, with no tween and no trail, and fades out
+  (300ms) when the kit sets `data-idle` after 1.5s without a move.
+
+See [`elements/ink`](elements/ink).
+
+### Print
+
+```html
+<div class="ocs__print ocs__print-sheet">
+  <article class="ocs__print-card ocs__print-card--answer">
+    <b class="ocs__print-card-number">12</b>
+    <i class="ocs__print-edge ocs__print-edge--top">A</i>
+    <i class="ocs__print-edge ocs__print-edge--right">B</i>
+    <i class="ocs__print-edge ocs__print-edge--bottom">C</i>
+    <i class="ocs__print-edge ocs__print-edge--left">D</i>
+  </article>
+</div>
+```
+
+- `ocs__print`: something a teacher prints, such as quiz answer cards, booth QR cards or a mentor
+  log. On screen it previews in the theme; in print the theme becomes paper and ink (the system
+  colors `Canvas` and `CanvasText`), so a dark theme prints dark ink on white.
+- `ocs__print-sheet`: a grid of cards, two across on paper.
+- `ocs__print-card`: one card that stays whole on its page, cut along its dashed edge.
+- `ocs__print-card--answer`: an answer card: its number (`ocs__print-card-number`) in the middle
+  and a letter on each edge (`ocs__print-edge`, with `ocs__print-edge--top`,
+  `ocs__print-edge--right`, `ocs__print-edge--bottom` and `ocs__print-edge--left`), each upright
+  when its edge is held at the top.
+
+See [`elements/print`](elements/print).
 
 ## Theme file reference
 

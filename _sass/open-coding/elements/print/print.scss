@@ -1,0 +1,90 @@
+.ocs__print-sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: $spacing-md;
+}
+
+.ocs__print-card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 2.5rem;
+  border: 1px dashed var(--field-border);
+  border-radius: $radius-md;
+  background-color: var(--panel);
+  color: var(--pref-text-color);
+  break-inside: avoid;
+}
+
+.ocs__print-card--answer {
+  aspect-ratio: 1;
+}
+
+.ocs__print-card-number {
+  font-size: 3rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.ocs__print-edge {
+  position: absolute;
+  font-size: 1.5rem;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+
+// Each letter reads upright when its edge is held at the top.
+.ocs__print-edge--top {
+  top: 0.6rem;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.ocs__print-edge--right {
+  top: 50%;
+  right: 0.6rem;
+  translate: 0 -50%;
+  rotate: 90deg;
+}
+
+.ocs__print-edge--bottom {
+  bottom: 0.6rem;
+  left: 50%;
+  translate: -50% 0;
+  rotate: 180deg;
+}
+
+.ocs__print-edge--left {
+  top: 50%;
+  left: 0.6rem;
+  translate: 0 -50%;
+  rotate: -90deg;
+}
+
+@media print {
+  .ocs__print {
+    --pref-bg-color: Canvas;
+    --pref-text-color: CanvasText;
+    --pref-accent-color: CanvasText;
+    --panel: Canvas;
+    --panel-mid: Canvas;
+    --ui-bg: Canvas;
+    --ui-border: CanvasText;
+    --text-muted: CanvasText;
+    --field-border: CanvasText;
+    background-color: Canvas;
+    color: CanvasText;
+  }
+
+  .ocs__print-sheet {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0;
+  }
+
+  .ocs__print-card {
+    border-radius: 0;
+  }
+}
