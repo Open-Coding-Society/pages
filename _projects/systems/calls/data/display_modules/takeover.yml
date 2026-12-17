@@ -1,0 +1,17 @@
+# A broadcast on a room TV (MOTION-DIRECTION 5.3): the card or picture a teacher, or an approved
+# station segment, puts on the TVs. It wipes down over the room's board on the beat every TV shares
+# and wipes back up when the broadcast ends. A card rides the feed, so this works on mesh too; a
+# picture needs Galène. Its words match data/broadcasts.yml, whose console preview shows the same.
+id: takeover
+layer: takeover
+order: 10
+module: assets/js/projects/calls/display-takeover.js
+class: DisplayTakeover
+media: any
+setting: broadcasts.enabled
+text:
+  on_air: On air
+  band_teacher: Teacher broadcast
+  band_student: Student TV
+  starting: Starting…
+  sound_off: Sound is off on this screen
