@@ -43,6 +43,9 @@ module Events
   }.freeze
   # The passport page's address (pages/passport.md's permalink).
   PASSPORT = "/events/passport/".freeze
+  # The Capstone system's match night page, and the longest event slug Spring takes there.
+  MATCH_NIGHT = "/capstone/match/".freeze
+  MATCH_SLUG_MAX = 64
   # The registry's date and time formats (strftime patterns, and the words between the parts).
   FORMATS = %w[date card_date time between separator].freeze
   # The catalog page's address (index.md's permalink).
@@ -237,8 +240,24 @@ module Events
       "organizer" => host, "presenters" => people, "schedule" => schedule(source, data["schedule"], formats),
       "presentation" => presentation, "features" => features(source, data["features"], registry, settings),
       "sections" => sections(document, registry, page_words, people, presentation, event_booths), "words" => page_words,
-      "room" => room(source, data["room"]), "booths" => event_booths, "teams" => event_booths.map { |booth| booth["team"] }.uniq
+      "room" => room(source, data["room"]), "booths" => event_booths, "teams" => event_booths.map { |booth| booth["team"] }.uniq,
+      "match_night_url" => match_night(source, data["match_night"], document.url)
     }.merge(image(source, data))
+  end
+
+  # match_night: true links the Capstone system's match night for this event, by the event's slug.
+  # Spring takes a slug of at most 64 characters; any other value, or a longer slug, warns and the
+  # page builds without the link.
+  #
+  # @return [String, nil] the match night address, without the site's baseurl
+  def self.match_night(source, value, url)
+    return nil if value.nil? || value == false
+    return warn(source, "match_night must be true or false; the page has no match night link") unless value == true
+
+    slug = url.delete_prefix(CATALOG).delete_suffix("/")
+    return warn(source, "match_night needs an event address of at most #{MATCH_SLUG_MAX} characters; the page has no match night link") if slug.length > MATCH_SLUG_MAX
+
+    "#{MATCH_NIGHT}?event=#{slug}"
   end
 
   # The event's call room: {group_id, group, open_minutes} for a Messages group (matched by its id;

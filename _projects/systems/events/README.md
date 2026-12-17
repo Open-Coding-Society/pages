@@ -51,6 +51,7 @@ is always named.
 | `labels` | | this event's own words for a section or a page text, like `labels: {presenters: Speakers}` |
 | `room` | | the event's call: `group_id` (a Messages group, a whole number above 0, with `group`, its name, for people reading the file) or `course` (a class group: CSSE, CSP, CSA or CSH), and `open_minutes` (0 to 120, 10 when left out) |
 | `booths` | | a list of `{team, project, table, group_id}`; `team` is needed, `group_id` is the team's Messages group |
+| `match_night` | | `true` links the Capstone system's match night for this event (`/capstone/match/?event=<slug>`, a slug of at most 64 characters) where calls are on; any other value warns and the page builds without it |
 | `sample` | | `true` on a sample: a Sample pill and note, and no schema.org data |
 
 A wrong value stops the build with the file and the field, for example

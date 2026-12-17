@@ -631,6 +631,29 @@ class EventsRoomTest < Minitest::Test
     assert_equal [], entry["teams"]
     assert_equal 1, logged.size
   end
+
+  # match_night: true links the Capstone system's match night for this event, by the event's slug
+  # (Spring takes [a-z0-9][a-z0-9-]{0,63}). Anything else warns and the page builds without it.
+  def test_match_night_links_the_capstone_match_page_by_the_events_slug
+    entry, logged = entry_for("match_night" => true)
+    assert_equal "/capstone/match/?event=community-technology-workshop", entry["match_night_url"]
+    assert_empty logged
+    [{}, { "match_night" => false }].each do |changes|
+      entry, logged = entry_for(changes)
+      assert_nil entry["match_night_url"], changes.inspect
+      assert_empty logged, changes.inspect
+    end
+    entry, logged = entry_for("match_night" => "yes")
+    assert_nil entry["match_night_url"]
+    assert_equal 1, logged.size
+    assert_includes logged.first.last, "_posts/events/2027-03-15-community-technology-workshop.md"
+    assert_includes logged.first.last, "match_night"
+    long = event({ "match_night" => true }, name: "a" * 65)
+    logged = warnings_from { generate(site([long])) }
+    assert_nil long.data.dig("event_entry", "match_night_url"), "Spring would refuse a slug over 64 characters"
+    assert_equal 1, logged.size
+    assert_includes logged.first.last, "64"
+  end
 end
 
 class EventsRegistrationTest < Minitest::Test
@@ -723,6 +746,7 @@ class EventsBuildTest < Minitest::Test
       end_time: "21:00"
       status: published
       permalink: /events/booth-night/
+      match_night: true
       presenters:
         - name: Sam Student
           role: Booth A
@@ -999,6 +1023,18 @@ class EventsRoomPagesTest < Minitest::Test
     %w[call-link.js event-room.js event-windows.js].each { |file| assert_includes code, "/preview/assets/js/projects/#{file.start_with?('call-') ? 'calls' : 'events'}/#{file}" }
     assert_includes code, "watch: { javaURI, fetchOptions }"
     refute_includes html(:calls, CALLS, "events/robots").to_html, "data-event-room", "an event without a room has none"
+  end
+
+  # Match night is a Capstone page that asks Spring, so its link is there only where calls are on.
+  def test_match_night_is_linked_only_where_calls_are_on
+    link = html(:calls, CALLS, "events/booth-night").at_css('article[data-event-page] p.ocs__links > a.ocs__btn[href="/preview/capstone/match/?event=booth-night"]')
+    refute_nil link
+    assert_equal "Match night", link.text.strip
+    assert_equal "true", link.at_css("i.fas")["aria-hidden"]
+    refute_includes html(:calls, CALLS, "events/robots").to_html, "capstone/match", "an event without match_night has none"
+    [[:plain, {}], [:flask_only, CALLS.merge("spring" => false)]].each do |name, config|
+      refute_includes raw(name, config, "events/booth-night"), "capstone/match", name.to_s
+    end
   end
 
   def test_the_passport_page_carries_booths_and_words_but_never_a_person

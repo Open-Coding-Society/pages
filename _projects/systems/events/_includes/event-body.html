@@ -40,6 +40,10 @@
   <!-- The event's call room: js/event-room.js puts its banner here when it knows the time and who is looking. -->
   <section class="ocs__stack" id="event-room" aria-label="{{ room_words.title | escape }}" data-event-room data-room-group="{{ event.room.group_id }}" data-room-course="{{ event.room.course }}" data-room-open="{{ event.room.open_minutes }}"></section>
   {%- endif %}
+  {%- if event.match_night_url and calls_on %}
+  {%- comment -%} The Capstone system's match night for this event, a page that asks Spring. {%- endcomment -%}
+  <p class="ocs__links"><a class="ocs__btn" href="{{ event.match_night_url | relative_url | escape }}"><i class="fas fa-people-arrows" aria-hidden="true"></i> {{ words.match_night | escape }}</a></p>
+  {%- endif %}
   <hr>
   <h2 class="ocs__section-title">{{ words.sections_title | escape }}</h2>
   <nav class="ocs__nav-grid" aria-label="{{ words.sections_title | escape }}">
