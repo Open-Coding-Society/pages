@@ -20,7 +20,8 @@ export class DisplayStageBand {
     this.context = context;
     this.words = context.text ?? {};
     this.motion = context.motion;
-    this.timers = context.timers ?? globalThis;
+    // Only setTimeout-shaped timers replace the page's (the kit's own {set, clear} are another shape).
+    this.timers = typeof context.timers?.setTimeout === 'function' ? context.timers : globalThis;
     this.offset = 0;
     this.screens = false; // a presenter's screen is on the TV (room-tv shows it in panes)
     this.shown = null; // the stage on the TV now

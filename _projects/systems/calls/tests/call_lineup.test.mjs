@@ -80,7 +80,7 @@ class FakeSpring {
   }
 }
 
-function panel({ canModerate = true, media = 'galene', people = PEOPLE, links = {}, site = null, room = {} } = {}) {
+function panel({ canModerate = true, media = 'galene', people = PEOPLE, links = {}, site = null, room = {}, kitTimers = null } = {}) {
   const { document, window } = installFakeDom();
   window.qrcode = undefined;
   const timers = new ManualTimers(NOW);
@@ -116,7 +116,7 @@ function panel({ canModerate = true, media = 'galene', people = PEOPLE, links = 
     settings: { value: (key) => (key === 'stage.slot-seconds' ? 240 : null) },
     strings,
     motion: motionKit(),
-    timers,
+    timers: kitTimers ?? timers,
     entry,
     text: words,
     state,
@@ -614,6 +614,20 @@ test('the clicker popover closes on Escape, with focus back on its button, and o
   view.document.dispatchEvent(fakeEvent('click', { target: view.document.body }));
   assert.equal(details.open, false);
   assert.equal(posts(view.calls).length, 0, 'Escape is not a stage key');
+});
+
+test('timers of the kit\'s own shape ({set, clear}) leave the panel on the page\'s clock', () => {
+  const view = panel({ kitTimers: { set: () => 0, clear: () => {} } });
+  const now = Date.now();
+  const at = (seconds) => new Date(now + seconds * 1000).toISOString();
+  const stage = {
+    v: 3, lineup: [{ id: 's1', label: 'Team Comet', identity: null, minutes: 2, topic: null }], current: 0,
+    startsAt: at(0), startedAt: at(0), endsAt: at(90), blank: false, feedback: null, finished: null,
+  };
+  view.lineup.update({ v: 1, seq: 1, serverTime: at(0), stage, display: { shown: [], asking: [] } });
+  const clock = rows(view.element)[0].querySelector('.ocs__countdown');
+  assert.match(clock.textContent, /^1:(29|30)$/);
+  view.lineup.destroy();
 });
 
 test('destroy lets go of the keys, the clock and the element', async () => {

@@ -24,7 +24,8 @@ export class DisplayFeedbackQr {
     this.context = context;
     this.words = context.text ?? {};
     this.motion = context.motion;
-    this.timers = context.timers ?? globalThis;
+    // Only setTimeout-shaped timers replace the page's (the kit's own {set, clear} are another shape).
+    this.timers = typeof context.timers?.setTimeout === 'function' ? context.timers : globalThis;
     this.offset = 0;
     this.guests = false;
     this.gap = null; // the feedback on the TV, or waiting for its beat

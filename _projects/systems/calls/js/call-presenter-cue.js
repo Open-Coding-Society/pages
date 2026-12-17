@@ -22,7 +22,8 @@ export class CallPresenterCue {
     this.element = element;
     this.context = context;
     this.words = context.text ?? {};
-    this.timers = context.timers ?? globalThis;
+    // Only setTimeout-shaped timers replace the page's (the kit's own {set, clear} are another shape).
+    this.timers = typeof context.timers?.setTimeout === 'function' ? context.timers : globalThis;
     this.stage = null;
     this.display = null;
     this.parts = null; // the banner: {root, text, strong, rest, clock}

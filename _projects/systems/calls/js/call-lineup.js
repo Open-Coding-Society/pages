@@ -33,7 +33,8 @@ export class CallLineup {
     this.element = element;
     this.context = context;
     this.words = context.text ?? {};
-    this.timers = context.timers ?? globalThis;
+    // Only setTimeout-shaped timers replace the page's (the kit's own {set, clear} are another shape).
+    this.timers = typeof context.timers?.setTimeout === 'function' ? context.timers : globalThis;
     this.motion = context.motion ?? null;
     this.canRun = context.room?.canModerate === true && Boolean(context.api);
     this.client = this.canRun ? new StageClient({ api: context.api, callId: context.room.id, timers: this.timers }) : null;
