@@ -2,9 +2,11 @@ import { PulseLights } from './team-pulse.js';
 
 // Team lights on a course room's TV (data/display_modules/pulse.yml, the scheduled layer). Spring's
 // feed has an "andon" section ({teams: [{team, color, acknowledged}]}, AndonFeedSection) for a course
-// room once one of its teams set a light today; while it does, this board shows every team by name, by
-// the ocs__signal's shape and by its word, at the screen's row size. A TV is read by the whole room, so
-// the board reads only team names and colours: never a reason or a person, whatever the feed carries.
+// room once one of its teams set a light today; while it does, this board shows every team: its name
+// over its ocs__signal (the shape and the word), three across at the screen's row size, which a 1080p
+// TV holds for nine teams. A larger course needs the denser ocs__grid--signals requested from the
+// grammar. A TV is read by the whole room, so the board reads only team names and colours: never a
+// reason or a person, whatever the feed carries.
 //
 // A light that changes flips its own row once (its shape crossfades in the grammar, its word flaps);
 // the rows keep their places, so nothing else moves, and a red light makes no sound and never asks for
@@ -88,7 +90,9 @@ export class DisplayPulse {
     this.#title.id = TITLE_ID;
     this.#time = make('time', 'ocs__clock');
     header.append(this.#title, this.#time);
-    this.#grid = make('div', 'ocs__grid ocs__grid--card');
+    this.#grid = make('div', 'ocs__grid ocs__grid--card cols-3 ocs__grid--signals');
+    this.#grid.setAttribute('role', 'list');
+    this.#grid.setAttribute('aria-label', this.#words.lights ?? '');
     this.#root.append(header, this.#grid);
     this.#layer.appendChild(this.#root);
   }
@@ -117,19 +121,24 @@ export class DisplayPulse {
     teams.forEach(team => this.#paint(this.#rows.get(team.team), team.color ?? null));
   }
 
+  // A team's name over its signal. The word sits in its own span, so a flap's letters stay one line
+  // inside the signal instead of each becoming a flex item.
   #tile(name) {
-    const tile = make('p', PulseLights.className(null));
+    const tile = make('div', 'ocs__grid-cell ocs__stack');
+    tile.setAttribute('role', 'listitem');
     tile.dataset.team = name;
-    const word = make('b');
-    tile.append(make('b', '', name), document.createTextNode(' '), word);
-    return { tile, word, color: undefined };
+    const signal = make('p', PulseLights.className(null));
+    const word = make('span');
+    signal.appendChild(word);
+    tile.append(make('b', '', name), signal);
+    return { tile, signal, word, color: undefined };
   }
 
   #paint(row, color) {
     if (row.color === color) return;
     const first = row.color === undefined;
     row.color = color;
-    row.tile.className = PulseLights.className(color);
+    row.signal.className = PulseLights.className(color);
     const word = PulseLights.word(color, this.#words);
     if (first || !this.#motion?.Flap) row.word.textContent = word;
     else this.#motion.Flap.set(row.word, word, { unit: 'word', label: word });

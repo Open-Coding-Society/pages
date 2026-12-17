@@ -64,8 +64,9 @@ function mountPulse({ motion = fakeMotion(), clock = fakeClock() } = {}) {
 }
 
 const board = layer => layer.querySelector('[data-pulse-board]');
-const tiles = layer => board(layer).querySelectorAll('p.ocs__signal');
+const tiles = layer => board(layer).querySelectorAll('[data-team]');
 const tile = (layer, name) => tiles(layer).find(node => node.dataset.team === name);
+const signal = node => node.querySelector('.ocs__signal');
 
 test('the module is a scheduled-layer TV module of its own system, never the alert layer', () => {
   assert.equal(FILE.id, 'pulse');
@@ -95,13 +96,19 @@ test('the board is the course and the clock over one tile per team: its name, it
   assert.equal(shown(title), 'Team lights · CSA');
   assert.equal(root.getAttribute('aria-labelledby'), title.id);
   assert.equal(shown(root.querySelector('time.ocs__clock')), '12:04 PM');
-  assert.ok(root.querySelector('.ocs__grid.ocs__grid--card'));
-  assert.deepEqual(tiles(layer).map(node => [node.className, shown(node)]), [
-    ['ocs__signal ocs__signal--go', 'Jarvis3000 On track'],
-    ['ocs__signal ocs__signal--soon', 'OCS Comm and Cap Stuck, can wait'],
-    ['ocs__signal ocs__signal--off', 'OCS Presence No light set'],
+  // Three across at the screen's row size: a name over its signal reads from the back row. The
+  // requested ocs__grid--signals packs a larger course in at meta size once the grammar has it.
+  const grid = root.querySelector('.ocs__grid');
+  assert.equal(grid.className, 'ocs__grid ocs__grid--card cols-3 ocs__grid--signals');
+  assert.equal(grid.getAttribute('role'), 'list');
+  assert.equal(grid.getAttribute('aria-label'), 'Team lights');
+  assert.deepEqual(tiles(layer).map(node => [node.getAttribute('role'), shown(node.querySelector('b')), signal(node).className, shown(signal(node))]), [
+    ['listitem', 'Jarvis3000', 'ocs__signal ocs__signal--go', 'On track'],
+    ['listitem', 'OCS Comm and Cap', 'ocs__signal ocs__signal--soon', 'Stuck, can wait'],
+    ['listitem', 'OCS Presence', 'ocs__signal ocs__signal--off', 'No light set'],
   ]);
-  assert.equal(tile(layer, 'Jarvis3000').querySelector('b').textContent, 'Jarvis3000');
+  // The signal is a word with its mark (the grammar's own words); the name sits above it.
+  assert.equal(signal(tile(layer, 'Jarvis3000')).textContent.includes('Jarvis3000'), false);
 });
 
 test('a TV never shows a reason or a person, whatever the feed carries', () => {
@@ -124,7 +131,7 @@ test('a team that turns red flips its own row once: its shape and word; nothing 
   assert.equal(handle.wants(feed(red)), true, 'the layer it is in stays the one that shows');
   handle.update(feed(red));
   assert.deepEqual(motion.calls.flap, ['Blocked']);
-  assert.equal(tile(layer, 'OCS Comm and Cap').className, 'ocs__signal ocs__signal--stop');
+  assert.equal(signal(tile(layer, 'OCS Comm and Cap')).className, 'ocs__signal ocs__signal--stop');
   assert.deepEqual(tiles(layer), before, 'the same rows in the same places');
   others.forEach(([node, className, html]) => {
     assert.equal(node.className, className);
