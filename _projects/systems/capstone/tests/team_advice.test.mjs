@@ -79,6 +79,30 @@ test('the room’s band titles the section, so the section draws no title of its
   assert.equal(slot.querySelector('ol').getAttribute('aria-label'), 'Advice');
 });
 
+test('the commits under a piece of advice are a timeline, and its details sit on a line of their own', async () => {
+  const { slot } = await mount(STUDENT, { 'GET /api/advice': { groupId: 12, repo: 'team/app', advice: [
+    advice({ receipts: [{ sha: '12a552bd', url: 'https://github.com/team/app/commit/12a552bd', message: 'Split (advice #1)' }] }),
+  ] } });
+  const item = slot.querySelectorAll('.ocs__tree-item').find(node => node.dataset.advice === '1');
+  const commits = item.querySelector('ol');
+  assert.ok(commits.className.split(' ').includes('ocs__tree--timeline'), 'a timeline has no list numbers');
+  assert.notEqual(item.querySelector('strong').parentElement, item.querySelector('small').parentElement);
+});
+
+test('the notice takes no room until it has something to say', async () => {
+  const { slot } = await mount(STUDENT, {
+    'GET /api/advice': { groupId: 12, repo: 'team/app', advice: [advice()] },
+    'POST /api/advice/refresh': { status: 503, reason: 'GITHUB_LIMIT', retryAfter: '900' },
+  });
+  const notice = slot.querySelector('[data-advice-notice]');
+  assert.equal(notice.hidden, true);
+  assert.equal(notice.className, '', 'a grammar class that sets display (ocs__stack) would beat the hidden attribute');
+  click(slot.querySelector('[data-action="refresh"]'));
+  await settle();
+  assert.equal(notice.hidden, false);
+  assert.equal(notice.querySelector('.ocs__banner').getAttribute('role'), 'alert', 'it shows as it is said, so it must be an alert to be heard');
+});
+
 test('a mentor who opted in logs advice, and it appears at once', async () => {
   const { slot, sent } = await mount(MENTOR, {
     'GET /api/advice': { groupId: 12, repo: null, advice: [], optedIn: true },
@@ -91,6 +115,19 @@ test('a mentor who opted in logs advice, and it appears at once', async () => {
   assert.deepEqual(sent.find(call => call[0] === 'POST'), ['POST', '/api/advice', { groupId: 12, text: 'Write one test for the login' }]);
   assert.match(slot.textContent, /Write one test for the login · no commits yet/);
   assert.equal(box.value, '');
+});
+
+test('linking by hand sets the advice and the link side by side, under their title', async () => {
+  const { slot } = await mount(STUDENT, { 'GET /api/advice': { groupId: 12, repo: 'team/app', advice: [advice()] } });
+  const pick = slot.querySelector('[data-field="pick"]');
+  const fields = pick.closest('.ocs__split');
+  assert.ok(fields && fields.contains(slot.querySelector('[data-field="url"]')), 'two columns on a wide page, one on a phone');
+  assert.equal(fields.parentElement.children[0].textContent, TEXTS.link_label, 'the title sits right above the fields it names');
+  assert.equal(fields.parentElement.className, '', 'title and fields share a plain block, so their margins fold into one gap');
+  assert.ok(slot.children[0].className.split(' ').includes('ocs__stack--wide'), 'the parts of the section sit further apart than a title and its fields');
+  const hint = slot.querySelectorAll('p').find(p => p.textContent === 'Cite advice like “advice #1”.');
+  assert.deepEqual(hint.parentElement.children.map(child => child.tagName), ['OL', 'P'], 'how to cite advice sits with the receipts it makes');
+  assert.equal(hint.parentElement.className, '', 'the receipts and their hint are one part of the section');
 });
 
 test('a mentor who hasn’t opted in is offered the switch, not the form', async () => {

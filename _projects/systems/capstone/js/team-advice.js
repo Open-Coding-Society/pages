@@ -73,8 +73,13 @@ export class TeamRoomAdvice {
 
   draw() {
     // The room's band titles the section ("Advice"), as it does every section; a phone's tab names it.
-    const stack = make('div', 'ocs__stack');
-    this.parts.notice = make('div', 'ocs__stack', null, { role: 'status', 'aria-live': 'polite' });
+    // Its parts sit further apart than a title and its fields, so each title reads with what it names.
+    const stack = make('div', 'ocs__stack ocs__stack--wide');
+    // What went wrong with the last action, which takes no room while there is nothing to say. It appears
+    // as it is said, so what it says is an alert (a region that appears with its text isn't heard as a status).
+    // A plain div: a grammar class that sets display (ocs__stack) would beat the hidden attribute.
+    this.parts.notice = make('div', '', null, { 'data-advice-notice': '' });
+    this.parts.notice.hidden = true;
     stack.append(this.parts.notice);
     if (this.mentor) stack.append(this.mentorTools());
     stack.append(this.repoTools());
@@ -82,7 +87,10 @@ export class TeamRoomAdvice {
     if (advice.length) {
       const list = make('ol', 'ocs__tree ocs__tree--timeline', null, { 'aria-label': this.texts.title });
       list.append(...advice.map(item => this.adviceItem(item)));
-      stack.append(list, make('p', 'ocs__text', TeamRoomAdvice.fill(this.texts.cite_hint, { id: advice[0].id })));
+      // How to cite advice sits right under the receipts it makes, as one part of the section.
+      const receipts = make('div');
+      receipts.append(list, make('p', 'ocs__text', TeamRoomAdvice.fill(this.texts.cite_hint, { id: advice[0].id })));
+      stack.append(receipts);
       if (!this.mentor) stack.append(this.linkTools(advice));
     } else {
       stack.append(make('p', 'ocs__text', this.texts.empty));
@@ -95,10 +103,14 @@ export class TeamRoomAdvice {
     const item = make('li', 'ocs__tree-item', null, { 'data-advice': advice.id });
     const key = receipts.length === 0 ? 'item_none' : receipts.length === 1 ? 'item_one' : 'item';
     const icon = make('i', 'fas fa-lightbulb', null, { 'aria-hidden': 'true' });
-    item.append(icon, ' ', make('strong', '', TeamRoomAdvice.fill(this.texts[key], { text: advice.text, count: receipts.length })), ' ',
-      make('small', '', TeamRoomAdvice.fill(this.texts.meta, { id: advice.id, mentor: advice.mentor?.name ?? '', date: this.date(advice.createdAt) })));
+    const title = make('div');
+    title.append(icon, ' ', make('strong', '', TeamRoomAdvice.fill(this.texts[key], { text: advice.text, count: receipts.length })));
+    const meta = make('div');
+    meta.append(make('small', '', TeamRoomAdvice.fill(this.texts.meta, { id: advice.id, mentor: advice.mentor?.name ?? '', date: this.date(advice.createdAt) })));
+    item.append(title, meta);
     if (receipts.length) {
-      const commits = make('ol', 'ocs__tree');
+      // The commits that answer it, in the order they came: a timeline, which draws no list numbers.
+      const commits = make('ol', 'ocs__tree ocs__tree--timeline');
       receipts.forEach(receipt => {
         const row = make('li', 'ocs__tree-item');
         const sha = String(receipt.sha ?? '').slice(0, 7);
@@ -151,7 +163,8 @@ export class TeamRoomAdvice {
 
   linkTools(advice) {
     const tools = make('div', 'ocs__stack');
-    tools.append(make('h4', 'ocs__section-title', this.texts.link_label));
+    // The title and its fields share a plain block, where the title's and the split's margins fold into one gap.
+    const titled = make('div');
     const pick = make('select', 'ocs__input', null, { id: 'team-advice-pick', 'data-field': 'pick' });
     advice.forEach(item => {
       const option = make('option', '', `#${item.id} ${item.text}`);
@@ -162,7 +175,11 @@ export class TeamRoomAdvice {
     const url = make('input', 'ocs__input', null, { id: 'team-advice-url', type: 'url', inputmode: 'url', autocomplete: 'off', 'data-field': 'url', 'aria-describedby': 'team-advice-url-hint' });
     const link = this.button(this.texts.link, 'ocs__btn small accent', 'fa-link', 'link');
     link.addEventListener('click', () => this.linkCommit(pick, url, link));
-    tools.append(this.field(this.texts.link_advice, pick), this.field(this.texts.link_url, url, 'team-advice-url-hint', this.texts.link_hint), this.links(link));
+    // The advice and the link side by side (one column at 768px and below), under their title.
+    const fields = make('div', 'ocs__split');
+    fields.append(this.field(this.texts.link_advice, pick), this.field(this.texts.link_url, url, 'team-advice-url-hint', this.texts.link_hint));
+    titled.append(make('h4', 'ocs__section-title', this.texts.link_label), fields);
+    tools.append(titled, this.links(link));
     return tools;
   }
 
@@ -240,11 +257,13 @@ export class TeamRoomAdvice {
   }
 
   say(text, tone) {
-    this.parts.notice?.replaceChildren(this.banner(text, tone));
+    if (!this.parts.notice) return;
+    this.parts.notice.replaceChildren(this.banner(text, tone, null, true));
+    this.parts.notice.hidden = false;
   }
 
-  banner(text, tone, retry = null) {
-    const banner = make('div', `ocs__banner ocs__banner--${tone}`, null, tone === 'bad' ? { role: 'alert' } : {});
+  banner(text, tone, retry = null, alert = tone === 'bad') {
+    const banner = make('div', `ocs__banner ocs__banner--${tone}`, null, alert ? { role: 'alert' } : {});
     banner.append(make('p', 'ocs__banner-text', text));
     if (retry) {
       const again = this.button(this.texts.retry, 'ocs__btn small ocs__banner-action', 'fa-rotate-right', 'retry');
