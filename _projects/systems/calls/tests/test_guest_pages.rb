@@ -33,6 +33,15 @@ class GuestPagesTest < Minitest::Test
       permalink: "/calls/quiz-sets/", layout: "opencs", start: "QuizSetsPage.start(", module: "quiz-sets.js",
       title: "quiz-sets-title", main: nil, words: QUIZ, socket: false,
     },
+    "cards" => {
+      permalink: "/calls/cards/", layout: "opencs", start: "AnswerCardsPage.start(", module: "answer-cards.js",
+      title: "cards-title", main: nil, words: QUIZ, socket: false,
+    },
+    # The print view draws the cards from the address alone: no glossary, registry or motion kit.
+    "cards-print" => {
+      permalink: "/calls/cards/print/", layout: "projects/calls/screen", start: "AnswerCardSheet.start(", module: "answer-card-sheet.js",
+      title: "cards-print-title", main: "ocs__container ocs__stack", words: QUIZ, socket: false, kit: false,
+    },
   }.freeze
   ON = [{ "calls" => { "enabled" => true } }, { "calls" => { "enabled" => true }, "spring" => true }].freeze
   OFF = [{}, { "calls" => { "enabled" => false } }, { "calls" => { "enabled" => "true" } }, { "calls" => { "enabled" => true }, "spring" => false }, { "spring" => false }].freeze
@@ -83,12 +92,16 @@ class GuestPagesTest < Minitest::Test
         assert_equal "module", script["type"]
         assert_includes script.text, "'/preview/assets/js/projects/calls/#{page[:module]}'", name
         assert_includes script.text, "'/preview/assets/js/api/config.js'", name
-        assert_includes script.text, "'/preview/assets/js/motion/index.js'", name
         assert_includes script.text, page[:start], name
-        assert_equal CALLS, JSON.parse(script.text[/strings: (\{.*\}),\n/, 1]), "#{name}: the glossary reaches the page unchanged"
         assert_equal page[:words], JSON.parse(script.text[/words: (\{.*\}),\n/, 1]), "#{name}: its words reach the page unchanged"
-        reasons = JSON.parse(script.text[/reasons: (\[.*\]) \}/, 1])
-        assert_includes reasons.map { |item| item["id"] }, "WAITING_FOR_SUPERVISOR", name
+        if page.fetch(:kit, true)
+          assert_includes script.text, "'/preview/assets/js/motion/index.js'", name
+          assert_equal CALLS, JSON.parse(script.text[/strings: (\{.*\}),\n/, 1]), "#{name}: the glossary reaches the page unchanged"
+          reasons = JSON.parse(script.text[/reasons: (\[.*\]) \}/, 1])
+          assert_includes reasons.map { |item| item["id"] }, "WAITING_FOR_SUPERVISOR", name
+        else
+          refute_includes script.text, "motion/index.js", "#{name} has nothing that moves"
+        end
         if page[:socket]
           assert_includes script.text, "'/preview/assets/js/projects/messages/chat-socket.js'", "#{name}: a mesh call's messages come over Messages' socket"
         else
