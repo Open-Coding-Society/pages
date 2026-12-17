@@ -191,6 +191,7 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__code`, `ocs__qr` | `screen-type`; `$radius-md` for the QR code's tile |
 | `ocs__banner` | the callout's surface (text 5% over the panel) and `$status-tones`; `motion-leave` |
 | `ocs__toasts`, `ocs__banner--toast` | `ocs__banner` on `--panel-mid`; the one shadow (`$shadow-sm`), since a toast floats |
+| `ocs__panes`, `ocs__pane` | the panel; `screen-type` for labels; `ocs__avatar` for a waiting pane; `motion-leave` |
 | `ocs__rating`, `ocs__rating-step` | `surface` ringed in `--field-border` for each square; `accent-tint` when hovered; the steps mix the accent into the panel, and a step's count is a `$radius-pill` chip |
 
 Start a new element from these. See [`mixins/README.md`](mixins/README.md).
@@ -1092,6 +1093,38 @@ is the line about what is happening now. See [`elements/banners`](elements/banne
   to leave (150ms); under reduced motion it only fades.
 
 A room screen never shows toasts: what it has to say goes in an `ocs__banner`.
+
+### Panes
+
+```html
+<div class="ocs__panes ocs__panes--2">
+  <figure class="ocs__pane">
+    <video class="ocs__pane-media" autoplay playsinline muted></video>
+    <figcaption class="ocs__pane-label"><b>Ada</b> screen</figcaption>
+  </figure>
+  <figure class="ocs__pane ocs__pane--waiting">
+    <abbr class="ocs__avatar" title="Grace Hopper">GH</abbr>
+    <figcaption class="ocs__pane-label"><b>Grace</b> waiting to share</figcaption>
+  </figure>
+</div>
+```
+
+- `ocs__panes`: one, two or four shared screens or cameras side by side, filling the height they
+  are given. `ocs__panes--2`: two across. `ocs__panes--4`: two by two. A phone stacks them.
+- `ocs__pane`: one `<figure>` on the panel: the picture, then its label.
+- `ocs__pane-media`: the `<video>` or `<img>`, kept whole; it fades up (250ms) when its stream
+  arrives.
+- `ocs__pane-label`: the `<figcaption>`: whose (`<b>`), then what, muted.
+- `ocs__pane--waiting`: a pane waiting for its picture, the person's `ocs__avatar` in its place.
+
+A pane that appears grows into its place (200ms) and joins the `ocs-pane` view transitions the kit
+starts, so the others move aside. When the presenter changes, the pane turns over like a
+departure board (`ocs-swap`). Name each pane after the person it shows:
+`pane.style.setProperty('--ocs-pane-name', 'ocs-pane-<id>')` becomes the pane's
+`view-transition-name`, so a system's scripts still write only `--ocs-*` properties. The old
+presenter's pane then has only an old picture and the new one's only a new picture, so those two
+turn over while the panes that stay keep their live picture. Names must be unique on the page.
+See [`elements/panes`](elements/panes).
 
 ## Theme file reference
 
