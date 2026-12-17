@@ -38,9 +38,13 @@ export class PulseLights {
     return Object.hasOwn(MODIFIERS, color ?? '') ? MODIFIERS[color] : 'off';
   }
 
-  /** The light's word from a section's or a page's words ({go, soon, stop, off}). */
+  /**
+   * The light's word from a section's or a page's words ({go, soon, stop, unset}). No light's word is
+   * unset, not off: YAML reads a key named off as false.
+   */
   static word(color, words = {}) {
-    return words[PulseLights.modifier(color)] ?? '';
+    const modifier = PulseLights.modifier(color);
+    return words[modifier === 'off' ? 'unset' : modifier] ?? '';
   }
 
   /** Blocked first, then stuck, then no light, then on track. */

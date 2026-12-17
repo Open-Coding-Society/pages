@@ -17,7 +17,7 @@ text:
   go: "On track"
   soon: "Stuck, can wait"
   stop: "Blocked"
-  off: "No light set"
+  unset: "No light set"
   picker: "Our light today"
   reason: "Why (only your teacher sees this)"
   reason_hint: "A few words, up to 200 characters."

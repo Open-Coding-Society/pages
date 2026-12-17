@@ -67,7 +67,7 @@ const status = slot => slot.querySelector('[role="status"]');
 test('the lights are three shapes with a word each, and no light reads as an empty ring', () => {
   assert.deepEqual(PulseLights.COLORS, ['GREEN', 'YELLOW', 'RED']);
   assert.deepEqual(['GREEN', 'YELLOW', 'RED', null, 'PURPLE'].map(color => PulseLights.modifier(color)), ['go', 'soon', 'stop', 'off', 'off']);
-  const words = { go: 'On track', soon: 'Stuck, can wait', stop: 'Blocked', off: 'No light set' };
+  const words = { go: 'On track', soon: 'Stuck, can wait', stop: 'Blocked', unset: 'No light set' };
   assert.equal(PulseLights.word('RED', words), 'Blocked');
   assert.equal(PulseLights.word(null, words), 'No light set');
   // Blocked first, then stuck, then teams that set nothing, then on track.

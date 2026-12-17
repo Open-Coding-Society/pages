@@ -15,5 +15,5 @@ text:
   go: "On track"
   soon: "Stuck, can wait"
   stop: "Blocked"
-  off: "No light set"
+  unset: "No light set"
   lights: "Team lights"
