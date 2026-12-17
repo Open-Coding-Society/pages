@@ -59,14 +59,14 @@ export class QuizPanel {
     const pages = CallDom.links(this.pageLink(this.words.manage, 'quiz-sets', 'manage', 'fa-list-check'), this.pageLink(this.words.cards, 'cards', 'cards', 'fa-print'));
     this.body = CallDom.el('div', 'ocs__stack', { attrs: { 'data-quiz': 'run' } });
     this.status = CallDom.el('p', 'ocs__text', { attrs: { 'data-quiz': 'status', role: 'status' } });
-    this.card = CallDom.el('section', 'ocs__card ocs__stack', { attrs: { 'aria-labelledby': `${this.id}Title`, 'data-quiz': 'panel' } });
+    this.card = CallDom.el('section', 'ocs__stack', { attrs: { 'aria-labelledby': `${this.id}Title`, 'data-quiz': 'panel' } });
     this.card.append(header, CallDom.el('p', 'ocs__text', { text: this.words.intro }), this.body, this.status, field, pages);
     this.slot.replaceChildren(this.card);
   }
 
   pageLink(label, page, hook, icon) {
-    const link = CallDom.el('a', 'ocs__btn small', { attrs: { href: `${this.context.baseurl ?? ''}/calls/${page}/?course=${encodeURIComponent(this.course)}`, 'data-quiz': hook } });
-    link.append(CallDom.el('i', `fas ${icon}`, { attrs: { 'aria-hidden': 'true' } }), document.createTextNode(` ${label}`));
+    const link = CallDom.el('a', 'ocs__btn small ocs__btn--icon', { attrs: { href: `${this.context.baseurl ?? ''}/calls/${page}/?course=${encodeURIComponent(this.course)}`, 'data-quiz': hook } });
+    link.append(CallDom.el('i', `fas ${icon}`, { attrs: { 'aria-hidden': 'true' } }), document.createTextNode(label));
     return link;
   }
 

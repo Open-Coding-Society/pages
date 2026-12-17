@@ -99,6 +99,23 @@ test('the phones\' link and the class\'s quiz sets and answer cards are a tap aw
   assert.equal(hook(env.slot, 'cards').getAttribute('href'), '/preview/calls/cards/?course=CSA');
 });
 
+test('the panel sits like the call\'s other panels, and its links space their icons like its buttons', async () => {
+  const env = await mount();
+  const panel = hook(env.slot, 'panel');
+  assert.equal(panel.parentNode, env.slot);
+  // Guest speakers, Booth guests and the kit's panels sit straight in the tools column; a card of
+  // its own made the quiz the one boxed panel in it.
+  assert.ok(!panel.classList.contains('ocs__card'));
+  assert.ok(panel.classList.contains('ocs__stack'));
+  for (const name of ['manage', 'cards']) {
+    const link = hook(env.slot, name);
+    // ocs__btn--icon gives the icon its gap; a leading space is dropped in the button's flex row.
+    assert.ok(link.classList.contains('ocs__btn--icon'), name);
+    assert.equal(link.querySelector('i').getAttribute('aria-hidden'), 'true');
+    assert.equal(link.textContent, link.textContent.trim(), `${name} has no stray space`);
+  }
+});
+
 test('with no approved set the panel says so', async () => {
   const env = await mount({ routes: spring({ sets: [SETS[1]] }) });
   assert.ok(env.slot.textContent.includes('No approved quiz sets for CSA yet.'));
