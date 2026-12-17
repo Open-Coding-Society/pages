@@ -310,7 +310,7 @@ wall: every capstone team's light for today, blocked first, with the reason, who
 (the newest capstone post whose `capstone_project.team_group` names the team) and On my way. `?course=CSA` shows
 one class's teams. It reads again every `capstone.andon.wall-refresh-seconds`, also in a background tab, where a
 new red light puts "● 1 red · " before the title and, with Knock switched on, knocks (the motion kit's
-`SoundCues`). A red card rises to the top with the motion kit's `Motion.flip`. The Calls home card
+`SoundCues`). A red card rises to the top with the motion kit's `Motion.flip()`. The Calls home card
 (`data/calls_home/pulse.yml`, moderators, `tool: true`) puts it in the Calls menu, which the page shows beside the
 wall when the Calls system is installed. On a Flask-only site, or with calls off, the page says so and loads nothing.
 
@@ -320,14 +320,17 @@ and word), three across, which a 1080p screen holds for nine teams. A changed li
 light makes no sound and changes no layer. The TV never shows a reason or a person's name.
 
 Spring's `docs/andon.md` and `docs/team-handoff.md` have the routes, the rules and the tables.
+
 ## Match night
 
 `/capstone/match/?event=<slug>` (`pages/match.md`, `js/match-night.js`, `js/match-ranking.js`, `js/match-api.js`,
 words in `data/match_night.yml`): mentors rank the teams they'd mentor and each team's students rank mentors, with
 Add, Move up, Move down and Remove buttons, the arrow keys on a row's buttons, or drag with a mouse; every move is
-said in the status line ("Team Nova moved to 2nd"), and only a pointer move slides (`Motion.flip`). Teachers see Spring's stable match (at most `matching.mentor-capacity`
-teams a mentor) and confirm it, which approves each mentor the way a teacher approves a request. Opened from an
-event page that sets `match_night: true`. Spring's `docs/match-night.md`.
+said in the status line ("Team Nova moved to 2nd"), and only a pointer move slides (`Motion.flip()`). Teachers see
+Spring's stable match (at most `matching.mentor-capacity` teams a mentor) and confirm it, which approves each mentor
+the way a teacher approves a request. Opened from an event page that sets `match_night: true`. Spring's
+`docs/match-night.md`.
+
 ## Validation
 
 ```sh
