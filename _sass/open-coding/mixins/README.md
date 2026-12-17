@@ -643,11 +643,12 @@ A value that just changed (`data-changed`, for one beat): on a page it rises in;
 `ocs__screen` it flips down like a departure board's flap, siblings one step apart. A lite TV
 flips too (one flip, never a shuffle); under reduced motion it only fades. The move fills
 backwards only, so once it is done nothing is left animating, even before the kit clears
-`data-changed`.
+`data-changed`. `--ocs-delay` on the value or an ancestor (default `0ms`) holds every step back
+that long, for a value that turns over a beat after something else moves.
 
 - `$max`: siblings that get their own step before the rest start together (default 4)
 
-### `@mixin motion-stagger($step, $max, $property)`
+### `@mixin motion-stagger($step, $max, $property, $offset)`
 
 Siblings start one step after another: `sibling-index()` where the browser has it, `nth-child`
 rules up to `$max` elsewhere.
@@ -655,6 +656,8 @@ rules up to `$max` elsewhere.
 - `$step`: the step (default `$motion-stagger`, 40ms)
 - `$max`: siblings that get their own step (default 12)
 - `$property`: `transition-delay` or `animation-delay` (default `transition-delay`)
+- `$offset`: a wait before the first step that every step adds to, such as
+  `var(--ocs-delay, 0ms)` (default none)
 
 ### `@mixin motion-flap-cell`
 
@@ -665,7 +668,9 @@ back, so `ocs-flap-in` and `ocs-flap-out` look like a card turning.
 
 A new row lands: with `data-fresh="landing"` it wipes in from its start edge; while `data-fresh`
 is set it keeps a 12% accent tint, which settles back when the kit removes it. The wipe fills
-backwards only, so a landed row keeps no clip (a focus ring stays whole).
+backwards only, so a landed row keeps no clip (a focus ring stays whole). Rows that land together
+start `$motion-stagger` apart in the order the kit numbers them with `--ocs-stagger-index` (0, 1,
+2...); a row with no index lands at once, wherever it sits.
 
 - `$duration`: the wipe (default `$motion-land`, 320ms)
 - `$settle`: the tint fading back (default `$motion-fresh`, 1.2s)

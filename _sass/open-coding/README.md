@@ -388,12 +388,14 @@ week's lessons and chat this way, and the sidebar layout's sidebar
 ```
 
 - `ocs__tree--timeline`: entries in time order, such as a call's record. An entry the kit
-  marks `data-fresh="landing"` wipes in from its start edge (320ms), entries 40ms apart, and
-  keeps an accent tint while `data-fresh` is set; the tint settles back over 1.2s when the kit
-  removes it. To reveal what's new since a visit, the kit also sets `data-fresh="landing"` on
-  the timeline itself and the guide line draws down (600ms); it clears it when the reveal
-  ends. An entry that arrives live lands on its own, and a timeline with nothing new is calm.
-  Under reduced motion the line is simply there and entries fade in.
+  marks `data-fresh="landing"` wipes in from its start edge (320ms) as its accent edge grows down
+  the guide line (200ms), and keeps the edge and an accent tint while `data-fresh` is set; both
+  settle back over 1.2s when the kit removes it. Entries that land together come 40ms apart in
+  the order the kit numbers them with `--ocs-stagger-index` (0, 1, 2...), so an entry that
+  arrives live lands at once wherever it sits. To reveal what's new since a visit, the kit also
+  sets `data-fresh="landing"` on the timeline itself and the guide line draws down (600ms); it
+  clears it when the reveal ends. A timeline with nothing new is calm. Under reduced motion the
+  line and the edge are simply there and entries fade in.
 - `ocs__tree-day`: a day's heading in a timeline; it turns over when it changes
   (`data-changed`).
 
@@ -1341,7 +1343,11 @@ Hooks the call kit sets, styled once for every element:
   quiz and game pages use the attribute for their own states.
 - `data-changed`: a value that just changed, for one beat (boards, readouts, `ocs__flap`).
 - `data-fresh`: a new row or entry; `data-fresh="landing"` while it wipes in
-  (`ocs__board`, `ocs__tree--timeline`).
+  (`ocs__board`, `ocs__tree--timeline`). Rows that land together take `--ocs-stagger-index`
+  (0, 1, 2...) and start 40ms apart in that order.
+- `--ocs-delay`: a wait before a `data-changed` value turns over, set on it or an ancestor, such
+  as a call line's figures turning 120ms after its wipe. Like every `--ocs-*` property, a script
+  sets it with `style.setProperty`.
 - `data-leaving`: anything the kit is about to remove fades and settles back first.
 - `data-motion="lite"` on `<html>`: TV sticks and old Chromebooks: wipes become slides, cells
   flip once with no shuffle, and view-transition morphs and flips become 200ms crossfades.
