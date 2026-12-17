@@ -140,6 +140,12 @@ test('a slot\'s feedback page is a path on this site, or nothing', () => {
     .forEach((value) => assert.equal(StageModel.topic(value), null, String(value)));
 });
 
+test('a team\'s link gives its page without the #part, and only a path on this site', () => {
+  assert.equal(StageModel.pageTopic('/capstone/comet/#team-room'), '/capstone/comet/');
+  assert.equal(StageModel.pageTopic('/capstone/comet/'), '/capstone/comet/');
+  ['https://example.com/#team-room', '#team-room', null, 42].forEach((value) => assert.equal(StageModel.pageTopic(value), null, String(value)));
+});
+
 test('a synced start: a moment waits for the server time every screen shares', () => {
   const offset = 2000; // this device runs two seconds behind the server
   assert.equal(StageModel.serverNow(offset, at('2026-12-16T18:00:00Z')), at('2026-12-16T18:00:02Z'));

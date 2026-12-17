@@ -221,7 +221,7 @@ test('an add with neither a team nor a screen says what is missing and saves not
 
 test('team names come from the capstone list only when the page was given it, and a team\'s page takes its feedback', async () => {
   const teams = [
-    { group: 'comet-group', title: 'Team Comet', url: '/capstone/comet/' },
+    { group: 'comet-group', title: 'Team Comet', url: '/capstone/comet/#team-room' }, // lands on the team room
     { group: 'nova-group', title: 'Team Nova', url: 'https://elsewhere.example/' },
   ];
   const view = panel({ links: { teams: '/capstone/teams.json' }, site: { '/capstone/teams.json': teams } });

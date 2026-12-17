@@ -172,6 +172,12 @@ export class StageModel {
     return value;
   }
 
+  /** A team's feedback page from its link: the page without its #part (a /capstone/teams.json link
+   * lands on the team room, /capstone/comet/#team-room), checked as a topic. */
+  static pageTopic(url) {
+    return typeof url === 'string' ? StageModel.topic(url.split('#')[0]) : null;
+  }
+
   /** The server's time now, from this device's clock and the offset to the server's. */
   static serverNow(offsetMs, nowMs = Date.now()) {
     return nowMs + (Number(offsetMs) || 0);
