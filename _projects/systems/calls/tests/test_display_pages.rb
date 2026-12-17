@@ -98,7 +98,7 @@ class DisplayPagesTest < Minitest::Test
   def test_the_tv_lists_its_layers_and_reads_upcoming_events_only_when_events_is_built
     script = Nokogiri::HTML.fragment(render("display", ON.first)).at_css("script").text
     layers = JSON.parse(script[/display_modules: (\[.*\]),\n/, 1])
-    assert_equal %w[health pairing shown signage], layers.map { |entry| entry["id"] }.sort
+    assert_equal %w[pairing shown signage], layers.map { |entry| entry["id"] }.sort
     assert_includes script, "upcomingUrl: null"
   end
 

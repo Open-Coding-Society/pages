@@ -16,6 +16,7 @@ const TEXT = {
   length: 'Length', people: 'People', minutes: '{minutes} min', now: 'Now', today: 'Today', tomorrow: 'Tmrw',
   on_now: 'On now', room_call: '{room} call', call_where: 'Call', nothing_week: 'Nothing on the calendar this week',
   nothing_scheduled: 'Nothing scheduled', paired_until: 'Screen paired until {time}', updated: 'Updated {time}', and_more: 'and {count} more',
+  reconnecting: 'Reconnecting…', room_device: 'This room’s camera and mic are in the call',
 };
 
 // Wed Dec 16 2026, 1:00 PM in Los Angeles.
@@ -243,4 +244,20 @@ test('a row that changes flaps its cells, never the row, and the next quiet upda
   assert.deepEqual(marked, ['ocs__board-time', 'ocs__board-what', 'ocs__board-where', 'ocs__status-pill']);
   tv.handle.update(live);
   assert.equal(row.querySelectorAll('[data-changed]').length, 0);
+});
+
+// A layer is a whole screen, so the room's notices sit in the board's own status row, beside the call's
+// pill: the board stays up under them and the TV is never blank.
+test('a lost feed and the room device show in the board\'s status row, and the board stays', async () => {
+  const tv = signage({ events: [event('a', '2026-12-16', '15:30', '16:30', { course: 'CSA' })] });
+  await tv.timers.advance(0);
+  const feed = tvFeed({ room: { id: 41, name: 'CSA', live: true, media: 'galene' } });
+  feed.sections['room-device'] = { live: true };
+  tv.handle.update({ ...feed, kind: 'paired' });
+  tv.handle.update({ ...feed, kind: 'paired', connection: 'lost', updatedAt: NOW });
+  const pills = tv.layer.querySelectorAll('.ocs__status-pill').filter((pill) => !pill.classList.contains('ocs__board-end')).map((pill) => pill.textContent);
+  assert.deepEqual(pills, ['Call on · 0 in it', 'This room’s camera and mic are in the call', 'Reconnecting…']);
+  assert.deepEqual(rows(tv.layer).map(([time, what]) => [time, what]), [['Now', 'CSA call'], ['3:30 PM', 'Event a']]);
+  tv.handle.update({ ...tvFeed(), kind: 'paired' });
+  assert.deepEqual(tv.layer.querySelectorAll('.ocs__status-pill').map((pill) => pill.textContent), ['Call ended']);
 });

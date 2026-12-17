@@ -1,5 +1,6 @@
 # The screens people allowed onto the room TV, up to four panes, from the room's screen group
-# (js/display-shown.js; MOTION 5.4). Galène only: under mesh the TV shows its board.
+# (js/display-shown.js; MOTION 5.4). Galène only: under mesh the TV shows its board. Beside the room's
+# name: Reconnecting… and the room's camera and mic line, as on the board (js/display-health.js).
 id: shown
 layer: stage
 order: 10
@@ -9,3 +10,5 @@ media: galene
 text:
   screens: Shared screens
   screen_label: Shared screen
+  reconnecting: Reconnecting…
+  room_device: This room’s camera and mic are in the call

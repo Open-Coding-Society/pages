@@ -39,12 +39,17 @@ The page then mounts the room's layers through the kit's `CallDisplayHost`, one 
 `data/display_modules/*.yml`, and mounts them again only when the media or a watched setting changes
 (the new layers mount before the old ones go, so the TV never flashes empty).
 
+What the room should know whatever it is looking at (Reconnecting… when the feed is lost, and "This
+room's camera and mic are in the call" while the room device sends) is a pair of status pills from
+`DisplayHealth` (`display-health.js`), drawn in the header of the layer that has the screen: beside
+the call's pill on the board, beside the room's name over the shared screens. A layer is a whole
+screen and a room screen never shows a toast, so nothing is laid over the board or the screens.
+
 | Layer | Module | What it shows |
 |---|---|---|
 | `scheduled` | `DisplayPairing` (`display-pairing.js`) | While unpaired: the code as flap cells, a QR code to `/calls/display/claim/#code=…` (the code stays out of the server's logs), and when the code changes. When the claim lands the code flaps out and the room's name flaps in for 2 s. No view transition on a TV |
 | `signage` | `DisplaySignage` (`display-signage.js`) | The idle board: the clock in the school's time zone, the call's state (on, with how many are in it; ended, with its length), and Coming up: the room's events from `/events/upcoming.json`, matched by the room's group id or course, never by name, and only team names. Without that file, "Nothing scheduled" |
 | `stage` | `DisplayShown` (`display-shown.js`, Galène only) | The shown screens, up to four, each with its person's name only while a teacher is in the call. It joins the room's screen subgroup with a watch-only pass and asks only for screens. A screen taken off loses its picture in the same frame, then its frame fades |
-| `overlay` | `DisplayHealth` (`display-health.js`) | Reconnecting… when the feed is lost, and "This room's camera and mic are in the call" for as long as the room device sends. Empty, the overlay layer stays hidden |
 
 ### The TV's states
 
@@ -58,7 +63,8 @@ The page then mounts the room's layers through the kit's `CallDisplayHost`, one 
 | Paired, call on, nobody shown | the board, with the call on and how many are in it |
 | Screens shown (Galène) | the shown screens over the board |
 | Under mesh | only the board. A mesh call has no screen subgroup; the teacher's panel says why, never the TV |
-| Room device sending | the banner over whatever shows |
+| Room device sending | "This room's camera and mic are in the call" beside the call's pill, or beside the room's name over the shared screens |
+| Feed lost | the last board or screens, with Reconnecting… beside the call's pill (and when the board was last updated), never a blank TV |
 | A teacher's laptop not allowed | "Only a teacher can show this room's TV.", or Sign in |
 
 A TV left on all day: the page reloads itself at 03:45 in the school's time zone (Spring sends the

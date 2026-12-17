@@ -1,59 +1,23 @@
-// The room TV's overlay (data/display_modules/health.yml): what the room should know whatever layer
-// shows. "Reconnecting…" in a pill while the feed can't be reached (the board below keeps its last
-// state, so the TV is never blank), and, while the room's own camera and mic are in the call, the
-// banner that says so for as long as they are. Nothing at all while the TV is well: the layer stays
-// hidden. No live regions: nobody listens to a TV across a room.
+// What the room should know whatever the TV shows, as status pills for the header of the layer that has
+// the screen (the board's status row, the shared screens' header): "Reconnecting…" while the feed can't
+// be reached (the layer keeps its last state, so the TV is never blank) and, while the room's own camera
+// and mic are in the call, a line that says so. A room TV's layer is a whole screen and a room screen
+// never shows a toast, so nothing goes over the board or the shared screens. No live regions: nobody
+// listens to a TV across a room. The words are each layer's own (reconnecting, room_device).
 export class DisplayHealth {
-  constructor(layer, context) {
-    this.layer = layer;
-    this.words = context.text ?? {};
-    this.notices = new Map(); // what -> element on screen
-    layer.hidden = true;
+  /** [<b class="ocs__status-pill">] for a paired feed: the room device's line first, then Reconnecting. */
+  static pills(feed, words, document = globalThis.document) {
+    if (feed?.kind !== 'paired') return [];
+    const pills = [];
+    if (feed.sections?.['room-device']?.live === true) pills.push(DisplayHealth.pill(document, words?.room_device, 'ocs__status-pill--good ocs__status-pill--live'));
+    if (feed.connection === 'lost') pills.push(DisplayHealth.pill(document, words?.reconnecting, 'ocs__status-pill--warn ocs__status-pill--waiting'));
+    return pills;
   }
 
-  static mount(layer, context) {
-    return new DisplayHealth(layer, context);
-  }
-
-  /** The overlay always shows when it has something; it never takes the screen from another layer. */
-  wants() {
-    return false;
-  }
-
-  update(feed) {
-    if (!feed) return;
-    const paired = feed.kind === 'paired';
-    this.notice('room-device', paired && feed.sections?.['room-device']?.live === true, () => {
-      const banner = this.el('div', 'ocs__banner ocs__banner--live');
-      banner.appendChild(this.el('p', 'ocs__banner-text', this.words.room_device));
-      return banner;
-    });
-    this.notice('reconnecting', paired && feed.connection === 'lost', () => this.el('b', 'ocs__status-pill ocs__status-pill--warn ocs__status-pill--waiting', this.words.reconnecting));
-    this.layer.hidden = this.notices.size === 0;
-  }
-
-  destroy() {
-    this.notices.clear();
-    this.layer.replaceChildren();
-  }
-
-  // Adds a notice the first time it is needed and takes it away when it isn't.
-  notice(what, needed, make) {
-    const shown = this.notices.get(what);
-    if (needed && !shown) {
-      const element = make();
-      this.notices.set(what, element);
-      this.layer.appendChild(element);
-    } else if (!needed && shown) {
-      shown.remove();
-      this.notices.delete(what);
-    }
-  }
-
-  el(tag, className, text = null) {
-    const node = document.createElement(tag);
-    node.className = className;
-    if (text !== null) node.textContent = text;
-    return node;
+  static pill(document, text, tone) {
+    const pill = document.createElement('b');
+    pill.className = `ocs__status-pill ${tone}`;
+    pill.textContent = text ?? '';
+    return pill;
   }
 }

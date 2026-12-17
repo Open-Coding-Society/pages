@@ -5,7 +5,10 @@
 // classroom wall is read by anyone, so the board holds event titles and team names only. The now
 // edge marks a live call or an event whose window holds now; a day-long event sits under Today with
 // none. Rows that change flap in one after another; an idle board changes nothing. Without the
-// events file the board is the clock and "Nothing scheduled".
+// events file the board is the clock and "Nothing scheduled". The room's notices (Reconnecting…, the
+// room's camera and mic in the call) sit beside the call's pill, so the board stays up under them.
+import { DisplayHealth } from './display-health.js';
+
 const MAX_ROWS = 6;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
@@ -226,8 +229,10 @@ export class DisplaySignage {
     } else {
       pill = this.pill(this.words.no_call, 'neutral');
     }
+    const pills = this.el('div', 'ocs__links');
+    pills.append(pill, ...DisplayHealth.pills(feed, this.words, document));
     const date = this.el('p', 'ocs__board-more', this.clock.date(now));
-    this.same(this.parts.status, [pill, date]);
+    this.same(this.parts.status, [pills, date]);
   }
 
   drawReadout() {

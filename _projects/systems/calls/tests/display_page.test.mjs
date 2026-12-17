@@ -44,7 +44,6 @@ async function openTv({ search = '', spring = tvSpring(), storage = memoryStorag
     'display-pairing.js': await import('../js/display-pairing.js'),
     'display-signage.js': await import('../js/display-signage.js'),
     'display-shown.js': await import('../js/display-shown.js'),
-    'display-health.js': await import('../js/display-health.js'),
   };
   const page = await DisplayPage.start({
     root, baseurl: '', javaURI: CONFIG.javaURI, fetchOptions: CONFIG.fetchOptions, motion, strings: STRINGS,
@@ -70,7 +69,7 @@ test('with pairing off the page itself says the screen isn\'t paired, and no cod
   const tv = await openTv({ spring: tvSpring({ pairing: false }) });
   assert.equal(tv.status.textContent, 'This screen isn’t paired yet');
   assert.equal(tv.calls.filter((call) => /displays\/codes/.test(call.path)).length, 0);
-  assert.ok(layers(tv.root).every(([name, hidden]) => hidden || name === 'overlay'), 'no layer covers it');
+  assert.ok(layers(tv.root).every(([, hidden]) => hidden), 'no layer covers it');
 });
 
 test('a paired TV shows its idle board under the room\'s name, and loads the stage only under Galène', async () => {
@@ -127,4 +126,30 @@ test('Enter asks for full screen (a TV remote\'s OK button)', async () => {
   tv.page.onKey(event);
   await settle();
   assert.equal(asked, 1);
+});
+
+// Connection lost keeps the last board, with Reconnecting in its status row, never a blank TV: a layer
+// is a whole screen, so nothing is laid over the board to say it.
+test('a lost feed keeps the board up and says Reconnecting in its status row, with nothing over it', async () => {
+  const warnings = [];
+  const warn = console.warn;
+  console.warn = (...args) => warnings.push(args.map(String).join(' '));
+  try {
+    let down = false;
+    const spring = tvSpring({
+      pass: () => answer(200, { waiting: false, media: 'galene', screen: { id: 7, name: 'TV', expiresAt: '2026-12-17T00:00:00Z' }, room: { id: 41, name: 'CSA', live: false, media: 'galene' } }),
+      feed: () => (down ? answer(503, null) : answer(200, tvFeed())),
+    });
+    const tv = await openTv({ spring, storage: memoryStorage({ 'ocs-display-key': 'k' }) });
+    down = true;
+    await tv.timers.advance(6000);
+    const visible = layers(tv.root).filter(([, hidden]) => !hidden).map(([name]) => name);
+    assert.deepEqual(visible, ['signage']);
+    const signage = tv.root.querySelector('[data-layer="signage"]');
+    assert.deepEqual(signage.querySelectorAll('.ocs__status-pill').map((pill) => pill.textContent), ['No call right now', 'Reconnecting…']);
+    assert.equal(signage.querySelector('.ocs__section-title').textContent, 'CSA', 'the board stays');
+    assert.deepEqual(warnings.filter((line) => /didn't load/.test(line)), [], 'every TV module loads');
+  } finally {
+    console.warn = warn;
+  }
 });

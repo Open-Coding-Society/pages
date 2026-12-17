@@ -10,7 +10,7 @@ import { DisplayShown } from '../js/display-shown.js';
 import { allowPlayback, createFakeGalene, mediaError } from './fake-galene.mjs';
 import { recordingMotion, tvFeed } from './room-tv-harness.mjs';
 
-const TEXT = { screen_label: 'Shared screen', screens: 'Shared screens' };
+const TEXT = { screen_label: 'Shared screen', screens: 'Shared screens', reconnecting: 'Reconnecting…', room_device: 'This room’s camera and mic are in the call' };
 const PASS = { url: 'wss://galene.test/ws', group: 'ocs/room-41/screen', token: 'watch-pass' };
 
 function stage({ media = 'galene' } = {}) {
@@ -168,4 +168,20 @@ test('names are text, never markup', async () => {
   tv.handle.update(feed);
   assert.equal(tv.layer.querySelectorAll('img').length, 0);
   assert.equal(tv.layer.querySelector('.ocs__pane-label').textContent, '<img src=x onerror=alert(1)>');
+});
+
+// The room's notices go in the stage's own header beside the room's name, so the panes stay in view.
+test('the room device line and Reconnecting sit in the stage\'s header while the panes stay', async () => {
+  const tv = stage();
+  const feed = live(['ada']);
+  feed.sections['room-device'] = { live: true };
+  const sc = await joined(tv, feed);
+  sc.offer(sc.someoneJoins({ identity: 'ada', camera: false, microphone: false, listed: false }), 'screenshare', ['video']);
+  await settle();
+  tv.handle.update({ ...feed, connection: 'lost' });
+  const header = tv.layer.querySelector('.ocs__card-header');
+  assert.deepEqual(header.querySelectorAll('.ocs__status-pill').map((pill) => pill.textContent), ['This room’s camera and mic are in the call', 'Reconnecting…']);
+  assert.equal(tv.layer.querySelectorAll('.ocs__pane').length, 1);
+  tv.handle.update(live(['ada']));
+  assert.equal(header.querySelectorAll('.ocs__status-pill').length, 0);
 });

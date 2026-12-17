@@ -6,7 +6,9 @@
 // screen into that group after its owner's Allow, and the TV draws only the identities the feed
 // lists as allowed. Panes enter with the grammar's own rise; one that leaves loses its picture in
 // the same frame, then its frame fades (MOTION 5.4, TV half: no view transitions on a TV). Under
-// mesh this module isn't loaded and the TV shows its board.
+// mesh this module isn't loaded and the TV shows its board. The room's notices (Reconnecting…, the
+// room's camera and mic in the call) sit beside the room's name, so the panes stay in view.
+import { DisplayHealth } from './display-health.js';
 import { GaleneScript } from './galene-script.js';
 
 const CALLBACKS = Object.freeze(['onconnected', 'onjoined', 'onuser', 'ondownstream', 'onusermessage', 'onclose']);
@@ -121,6 +123,8 @@ export class DisplayShown {
     this.title = this.el('h2', 'ocs__section-title');
     this.title.id = 'display-stage-title';
     header.appendChild(this.title);
+    this.header = header;
+    this.notices = this.el('div', 'ocs__links');
     this.grid = this.el('div', 'ocs__panes ocs__screen-fill');
     this.grid.setAttribute('role', 'group');
     this.grid.setAttribute('aria-label', this.words.screens ?? '');
@@ -142,7 +146,17 @@ export class DisplayShown {
     if (allowed.length) this.join();
     else if (feed.kind !== 'paired' || feed.room?.live !== true) this.leave();
     this.title.textContent = feed.room?.name ?? '';
+    this.drawNotices(feed);
     this.draw();
+  }
+
+  // The notices join the header only while there are some, and change only when their words do.
+  drawNotices(feed) {
+    const pills = DisplayHealth.pills(feed, this.words, document);
+    const words = (list) => list.map((pill) => pill.textContent).join('\n');
+    if (words(Array.from(this.notices.children)) !== words(pills)) this.notices.replaceChildren(...pills);
+    if (pills.length && this.notices.parentNode !== this.header) this.header.appendChild(this.notices);
+    if (!pills.length) this.notices.remove();
   }
 
   destroy() {
