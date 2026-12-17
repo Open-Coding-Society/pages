@@ -1,0 +1,15 @@
+# The lobby's event line (js/panel-event-window.js): when an event page has saved its window on this
+# room (the Events system's js/event-windows.js, Spring's GET /api/calls/{id}/windows), the lobby says
+# what the room is for and when, such as "This room is for Capstone Demo Day, 1:00 – 3:00 PM". A room
+# with no window today or ahead shows nothing. Works on both transports: it needs no media.
+id: event-window
+slot: lobby
+order: 5
+module: assets/js/projects/calls/panel-event-window.js
+class: EventWindowPanel
+audience: everyone
+media: any
+contexts: [GROUP, COURSE]
+text:
+  for: "This room is for {title}, {time}"
+  for_on: "This room is for {title}, {date}, {time}"

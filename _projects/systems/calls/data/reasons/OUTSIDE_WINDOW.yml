@@ -1,0 +1,7 @@
+# Spring refuses a pass outside the room's saved event windows when calls.events.enforce-windows is on
+# (calls/events/CallEventWindowRule; the room opens calls.events.window-lead-minutes before a window).
+# Teachers and admins are never refused. The lobby's event line says when the room is for.
+code: OUTSIDE_WINDOW
+text: This room opens for its event. Come back when the event starts.
+tone: warn
+retry_in_lobby: true
