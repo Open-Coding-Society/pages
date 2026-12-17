@@ -102,7 +102,10 @@ export class DisplayQuiz {
     const address = url.replace(/^[a-z]+:\/\//i, '');
     const split = CallDom.el('div', 'ocs__screen-fill ocs__split ocs__split--aside-end ocs__enter');
     const words = CallDom.el('div', 'ocs__takeover-card');
-    words.append(CallDom.el('h2', '', { text: this.words.get_ready }), CallDom.el('p', '', { text: CallModel.format(this.words.join, { address }) }));
+    const line = CallDom.el('p');
+    const [before, after = ''] = String(this.words.join ?? '').split('{address}');
+    line.append(document.createTextNode(before), ...DisplayQuiz.breakable(address), document.createTextNode(after));
+    words.append(CallDom.el('h2', '', { text: this.words.get_ready }), line);
     const holder = CallDom.el('div', 'ocs__takeover-card');
     const figure = CallDom.el('figure', 'ocs__qr', { attrs: { 'data-url': url } });
     const tile = CallDom.el('span', 'ocs__qr-code');
@@ -117,6 +120,17 @@ export class DisplayQuiz {
       // No code without the library: the address under it still says where to go.
     });
     return split;
+  }
+
+  // An address as text that may break after each slash: at room size it runs past a line, and the
+  // browser otherwise breaks it wherever the line ends, inside a word.
+  static breakable(address) {
+    const nodes = [];
+    String(address).split(/(?<=\/)/).forEach((part, index) => {
+      if (index > 0) nodes.push(CallDom.el('wbr'));
+      nodes.push(document.createTextNode(part));
+    });
+    return nodes;
   }
 
   question(quiz) {

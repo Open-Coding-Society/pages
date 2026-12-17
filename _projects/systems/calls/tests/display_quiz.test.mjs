@@ -72,6 +72,17 @@ test('before the first question the TV shows the code for phones and where to go
   assert.ok(all(layer).some((element) => element.tagName === 'SVG'), 'the code is drawn');
 });
 
+test('the address in the sentence breaks after a slash, never inside a word', async () => {
+  // A room-size address runs past a line: it broke as ".../calls/pla" + "y/?course=CSA".
+  const { layer, push } = tv();
+  await push(section({ state: 'waiting', index: -1, question: undefined, endsAt: undefined, open: false }));
+  const address = 'pages.example/preview/calls/play/?course=CSA';
+  const line = all(layer).find((element) => element.tagName === 'P' && element.textContent.includes(address));
+  assert.equal(line.textContent, W.join.replace('{address}', address));
+  const parts = [...line.childNodes].map((node) => (node.tagName === 'WBR' ? '|' : node.textContent)).join('');
+  assert.equal(parts, W.join.replace('{address}', 'pages.example/|preview/|calls/|play/|?course=CSA'));
+});
+
 test('a question shows at room scale with its code, a read-only pad and the time on a ring', async () => {
   const { layer, push } = tv();
   await push(section());
