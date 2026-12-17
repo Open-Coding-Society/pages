@@ -92,6 +92,10 @@ text:
   end_text: Everyone leaves the call, and the room closes.
   cancel: Cancel
 
+  # Panels other systems add to the call (CallPanelHost).
+  panel_failed: This tool didn’t load. The call goes on without it.
+  not_in_call: "Not in this call: {tools}. They need the school’s media server."
+
   ended: The call was ended for everyone.
   left: You left the call.
   disconnected: The call disconnected.
