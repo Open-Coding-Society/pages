@@ -1,0 +1,57 @@
+# Handoff: the notes a capstone team leaves for the team that takes its project on (Spring's
+# /api/capstone/handoff routes, which ride on the calls API). The team's students write what works,
+# what's next, the gotchas and the links; saving puts a [[handoff]] line in the team chat. A teacher
+# links it to the next team, which reads it here as "From the last team". Mentors read. With calls off
+# the section steps aside and asks nothing.
+id: handoff
+order: 70
+placement: tab
+look: card
+module: assets/js/projects/capstone/team-handoff.js
+class: TeamHandoff
+audience: everyone
+text:
+  title: "Handoff"
+  tab: "Handoff"
+  record: "Handoff"
+  loading: "Loading the handoff…"
+  from_last: "From the last team: {team}"
+  ours: "Our handoff"
+  saved_by: "Saved {day} at {time} by {name}."
+  today: "today"
+  yesterday: "yesterday"
+  works: "What works"
+  works_hint: "What runs today, and how to start it."
+  next: "What's next"
+  next_hint: "What you would build next with more time."
+  gotchas: "Gotchas"
+  gotchas_hint: "What tripped you up, so the next team doesn't trip."
+  links: "Links"
+  links_hint: "One web address per line, up to 10: the repo, the board, the demo."
+  none: "No handoff yet. Write one before your project passes to the next team."
+  none_read: "No handoff yet."
+  state_none: "Not written yet"
+  state_draft: "Not saved yet"
+  state_saved: "Saved"
+  save: "Save handoff"
+  saving: "Saving…"
+  saved: "Saved"
+  too_long: "Keep each note under 2000 characters."
+  too_many_links: "Up to 10 links."
+  bad_link: "Each link starts with http:// or https://."
+  failed: "Couldn't save the handoff."
+  read_failed: "Couldn't load the handoff."
+  retry: "Try again"
+  read_only: "Only the team's students and teachers write the handoff."
+  linked_to: "Linked to {team}, who reads it as From the last team."
+  pass_to: "Pass it to"
+  pass_hint: "The team you pick reads this handoff in its room."
+  choose_team: "Choose a team"
+  pick_team: "Choose the team taking the project on."
+  teams_failed: "Couldn't load the teams. Try again."
+  link: "Link"
+  linking: "Linking…"
+  linked: "Linked"
+  unlink: "Unlink"
+  unlinking: "Unlinking…"
+  link_failed: "Couldn't link the handoff."
