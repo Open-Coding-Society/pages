@@ -352,6 +352,10 @@ export class MeshRoom {
         if (RoomPeople.isEnvelope(frame.room)) {
           this.lastState = frame.room;
           this.events.emit('state', frame.room);
+          // As after Galène's group data: the page redraws, so its panels see the new state. The people
+          // frame Spring sends first came before it, so a change only in a section (notes) waited for
+          // whatever redrew next.
+          this.changed('people');
         }
         return;
       case 'relay': {
