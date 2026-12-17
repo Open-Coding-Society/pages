@@ -60,8 +60,10 @@ function fakeMotion({ reduced = false } = {}) {
   };
 }
 
-// The takeover in the kit's real host, as the room TV page mounts it.
-async function onTv({ media = 'galene', routes = {}, reduced = false, failures = {} } = {}) {
+// The takeover in the kit's real host, as the room TV page mounts it. With roomTvPage, the context is
+// the one room-tv's DisplayPage builds: no displayApi or report, but its PairedSource (keyed() sends
+// the TV's key, report() reads the status the TV last told) and reportStatus(status, {soundBlocked}).
+async function onTv({ media = 'galene', routes = {}, reduced = false, failures = {}, roomTvPage = false, tvStatus = { status: 'idle', soundBlocked: false } } = {}) {
   const { document } = installFakeDom();
   const root = document.createElement('main');
   const source = fakeSource();
@@ -76,9 +78,13 @@ async function onTv({ media = 'galene', routes = {}, reduced = false, failures =
   const displayApi = new CallsApi({ javaURI: 'http://spring.test', fetchOptions: { credentials: 'omit', headers: { 'X-Origin': 'client' } }, fetch })
     .with({ headers: { Authorization: 'Bearer device-key' } });
   const registry = CallRegistry.from({ display_modules: readRegistry().display_modules.filter((item) => item.id === 'takeover') });
+  let status = { ...tvStatus };
+  const pageParts = roomTvPage
+    ? { source: Object.assign(source, { keyed: () => displayApi, report: () => status }), reportStatus: (said, extra) => { status = { status: said, ...extra }; reports.push([said, extra]); } }
+    : { displayApi, report: (part) => reports.push(part) };
   const host = await CallDisplayHost.mount({
     registry, root, source, motion,
-    context: { baseurl: '', media, settings: { value: (key) => key === 'broadcasts.enabled' }, displayApi, report: (part) => reports.push(part), ServerConnection: kit.ServerConnection },
+    context: { baseurl: '', media, settings: { value: (key) => key === 'broadcasts.enabled' }, ...pageParts, ServerConnection: kit.ServerConnection },
     importModule: async () => ({ DisplayTakeover }),
     warn: (message, error) => { throw error ?? new Error(message); },
   });
@@ -313,4 +319,39 @@ test('a watch pass that fails is asked for again with the next feed', async (t) 
   source.push(feed(6000, [screen]));
   await settle();
   assert.equal(calls.filter((call) => call.path === '/api/calls/broadcasts/watch').length, 2, 'connected: no third pass');
+});
+
+test('on room-tv\'s TV page the watch pass goes through its source, with the TV\'s key', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: T0 });
+  const pass = { url: 'wss://galene.test/ws', group: 'ocs/tv-EEEEEEEEEEEEEEEE', token: 'watch-token', expiresIn: 60, canModerate: false, media: 'galene' };
+  const { source, kit, calls } = await onTv({ roomTvPage: true, routes: { 'POST /api/calls/broadcasts/watch': () => answer(200, pass) } });
+  source.push(feed(1000, [card({ id: 'EEEEEEEEEEEEEEEE', kind: 'CAMERA', title: 'Assembly', card: null, watch: true })]));
+  await settle();
+  const asked = calls.find((call) => call.path === '/api/calls/broadcasts/watch');
+  assert.deepEqual(asked?.body, { id: 'EEEEEEEEEEEEEEEE' });
+  assert.equal(asked.init.headers.Authorization, 'Bearer device-key');
+  assert.equal(kit.galene.connections.length, 1, 'the picture connects');
+});
+
+test('on room-tv\'s TV page blocked sound changes only soundBlocked in the status the TV tells Spring', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: T0 });
+  const pass = { url: 'wss://galene.test/ws', group: 'ocs/tv-FFFFFFFFFFFFFFFF', token: 'watch-token', expiresIn: 60, canModerate: false, media: 'galene' };
+  const { document, source, kit, reports } = await onTv({
+    roomTvPage: true, tvStatus: { status: 'showing', soundBlocked: false }, routes: { 'POST /api/calls/broadcasts/watch': () => answer(200, pass) },
+  });
+  const prototype = Object.getPrototypeOf(document.createElement('video'));
+  prototype.play = function play() { return this.muted ? Promise.resolve() : Promise.reject(mediaError('NotAllowedError')); };
+  source.push(feed(1000, [card({ id: 'FFFFFFFFFFFFFFFF', kind: 'SCREEN', title: 'Slides', card: null, audio: true, watch: true })]));
+  await settle();
+  const sc = kit.galene.connections.at(-1);
+  sc.addUser('teacher-conn', 'broadcaster');
+  sc.offer('teacher-conn', 'screenshare', ['video', 'audio']);
+  await settle();
+  await settle();
+  assert.deepEqual(reports.at(-1), ['showing', { soundBlocked: true }], 'a student\'s screen shown under the takeover stays "showing"');
+  source.push(feed(9000, []));
+  await settle();
+  await settle();
+  assert.deepEqual(reports.at(-1), ['showing', { soundBlocked: false }]);
+  delete prototype.play;
 });

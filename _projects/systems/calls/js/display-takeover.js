@@ -6,9 +6,9 @@
 // pollAgainAt (startsAt − 1 s) decides: a broadcast cancelled before then is no longer listed, so
 // no TV wipes in. The band names a role, never a person (MASTER-PLAN rule 6).
 //
-// From the TV page's context it reads displayApi (a CallsApi that sends the TV's key, for the watch
-// pass), report (told {soundBlocked} so the next feed poll can say so) and, in tests,
-// ServerConnection; Galène's client otherwise loads through GaleneScript.
+// From the TV page's context it reads how to ask Spring as the TV (for the watch pass) and how to
+// tell Spring the TV's sound is held back (sent with the next feed poll); see TvContext below. In
+// tests it also reads ServerConnection; Galène's client otherwise loads through GaleneScript.
 import { BroadcastModel } from './broadcast-model.js';
 import { CallDom } from './call-dom.js';
 import { GaleneScript } from './galene-script.js';
@@ -16,6 +16,31 @@ import { GaleneScript } from './galene-script.js';
 // SyncedBeat's lateMs: a TV that first learns of a broadcast later than this fades in instead of
 // wiping, and never replays the intro (MOTION-DIRECTION 5.3, Late TV).
 const LATE_MS = 1000;
+
+/**
+ * What the takeover needs from the TV page, from either kind of context. A page may pass displayApi (a
+ * CallsApi that sends the TV's key) and report({soundBlocked}). Room-tv's DisplayPage passes its
+ * source instead, whose keyed() sends the TV's key and whose report() reads the status the TV last
+ * told, and reportStatus(status, {soundBlocked}), which sets that whole status: so the status stays
+ * as room-tv's own modules set it and only soundBlocked changes.
+ */
+export class TvContext {
+  static api(context) {
+    if (context.displayApi) return context.displayApi;
+    const source = context.source;
+    if (typeof source?.keyed === 'function') return { request: (method, path, body) => source.keyed().request(method, path, body) };
+    return context.api ?? null;
+  }
+
+  static reporter(context) {
+    if (typeof context.report === 'function') return context.report;
+    if (typeof context.reportStatus !== 'function') return () => {};
+    return ({ soundBlocked }) => {
+      const told = context.source?.report?.() ?? {};
+      context.reportStatus(typeof told.status === 'string' ? told.status : 'idle', { soundBlocked });
+    };
+  }
+}
 
 /** A watch-only connection into one broadcast's Galène room: the picture (and sound) it carries. */
 export class BroadcastReceiver {
@@ -95,8 +120,8 @@ export class DisplayTakeover {
     this.context = context;
     this.words = { text: context.text ?? {} };
     this.motion = context.motion;
-    this.api = context.displayApi ?? context.api ?? null;
-    this.report = typeof context.report === 'function' ? context.report : () => {};
+    this.api = TvContext.api(context);
+    this.report = TvContext.reporter(context);
     this.feed = null;
     this.offset = 0;
     this.shown = null; // the broadcast built into the layer
