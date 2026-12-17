@@ -16,6 +16,9 @@
 //   .ocs__takeover-card           an announcement at room scale: an <h2> and a <p>
 //   .ocs__takeover--live          the band in the live tone, with the on-air dot
 //   .ocs__takeover--card          a takeover that shows a card instead of a picture
+//   .ocs__screen-preview          a figure holding what a TV will show, drawn inside a page
+//   .ocs__screen--preview         that screen at 16:9, its type at the TV's proportions (data-state)
 @import "screen";
 @import "layers";
 @import "takeover";
+@import "preview";

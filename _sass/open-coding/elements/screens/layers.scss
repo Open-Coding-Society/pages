@@ -104,3 +104,19 @@ html[data-motion="lite"] .ocs__screen-layer--takeover {
     animation: none;
   }
 }
+
+// A TV that reached a takeover late (a slow poll, a wake from sleep; the kit sets data-late) fades
+// it in over 200ms instead of wiping, with no sweep and no dot fill (MOTION-DIRECTION 5.3, Late TV).
+.ocs__screen-layer--takeover[data-state="opening"][data-late],
+html[data-motion="lite"] .ocs__screen-layer--takeover[data-state="opening"][data-late] {
+  clip-path: none;
+  animation: ocs-fade-in $transition-base ease both;
+}
+
+.ocs__screen-layer--takeover[data-late] > .ocs__sweep {
+  display: none;
+}
+
+.ocs__screen-layer--takeover[data-state="opening"][data-late] .ocs__takeover--live .ocs__takeover-bar::before {
+  animation: none;
+}

@@ -165,8 +165,8 @@ Elements are built from a few shared pieces, so each one adds only what is its o
   signals, countdowns and the answer pad share with the status pills
 - `status-mark` (`mixins/_panel.scss`): a small shape in a status tone, edged in the text color
   so the shape alone meets 3:1 in every theme
-- `screen-type` and `screen-focus` (`mixins/_screen.scss`): the room scale's six type roles and a
-  focus ring a room can see
+- `screen-type`, `screen-type-preview` and `screen-focus` (`mixins/_screen.scss`): the room scale's
+  six type roles, the same roles measured on a preview's width, and a focus ring a room can see
 - the motion mixins (`mixins/_motion.scss`): `motion-press`, `motion-enter`, `motion-leave`,
   `motion-change`, `motion-land` and the rest, from the motion tokens
 
@@ -185,6 +185,7 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__bar-row`, `ocs__bar-name` | `accent-tint` on a row that opens something; `.ocs__truncate` for the name |
 | `ocs__screen`, `ocs__screen-layer` | `screen-type` for its type and its parts' sizes; `screen-focus`; the motion keyframes for a takeover's wipe and `ocs__sweep` |
 | `ocs__takeover` | `screen-type`; its band is the live banner's look (`$status-tones` live over the page, with the now edge) |
+| `ocs__screen-preview`, `ocs__screen--preview` | `ocs__screen` and the takeover's parts with `screen-type-preview`; `$status-tones` live for the now edge; `motion-reduce` |
 | `ocs__board` | the now row's accent tint and edge like `accent-tint`; `.ocs__truncate` for a what on a screen; `motion-change`, `motion-land` and `motion-leave`; its data is the ticker's (`TickerItems`) |
 | `ocs__readout` | `screen-type`; `motion-change` |
 | `ocs__countdown`, `ocs__clock` | `$radius-pill`; `$status-tones` with `status-mark` for warn and over; `screen-type` |
@@ -978,6 +979,16 @@ takeover over stage over scheduled over signage):
 - `ocs__takeover-media`: a broadcast picture, kept whole.
 - `ocs__takeover--card`, `ocs__takeover-card`: an announcement at room scale on the panel: an
   `<h2>` at `title` size and a `<p>` at `lead` size.
+- `ocs__screen-layer--takeover[data-late]`: a TV that reached a takeover late (a slow poll, a wake
+  from sleep) fades it in over 200ms instead of wiping, with no sweep and no dot fill.
+- `ocs__screen-preview`: a `<figure>` holding what a TV will show, drawn inside a page (the
+  broadcast console's preview), with a `<figcaption>` under it. It is the container the preview's
+  type is measured on.
+- `ocs__screen--preview`, with `ocs__screen`: that screen at 16:9, clipped to its frame, with the
+  TV's overscan inset and each role at the TV's proportions of the preview's width
+  (`screen-type-preview`). Its `data-state`: `counting` and `live` edge it in the accent, and `live`
+  grows the now edge down its leading side, which shrinks away on `ended`; under reduced motion the
+  edge fades instead.
 
 Ask for full screen from a click (`element.requestFullscreen()`): browsers allow it, and sound,
 only after one. In a call (`[data-call]`), on a room display (`[data-screen]`) and in a screen,
