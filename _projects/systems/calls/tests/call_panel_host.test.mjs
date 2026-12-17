@@ -128,3 +128,21 @@ test('a panel for a slot the page doesn\'t have is left out', async () => {
   assert.deepEqual(env.imported, []);
   host.destroy();
 });
+
+test('a host given some slots mounts only their panels, and warns only of a slot the page never has', async () => {
+  const log = [];
+  const warnings = [];
+  const env = setUp({
+    entries: [panel('room-tv', 'brief', { slot: 'lobby' }), panel('notes', 'notes', { slot: 'aside' }), panel('calls', 'odd', { slot: 'ceiling' })],
+    modules: { '/pages/assets/js/projects/room-tv/brief.js': { Panel: recorder(log, 'brief') } },
+  });
+  const host = await CallPanelHost.mount({
+    registry: env.registry, slots: { lobby: env.slots.lobby }, context: env.context, importModule: env.importModule, warn: (message) => warnings.push(message),
+  });
+  assert.deepEqual(env.imported, ['/pages/assets/js/projects/room-tv/brief.js']);
+  assert.deepEqual(log.map(([step, name]) => [step, name]), [['mount', 'brief']]);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /ceiling/);
+  assert.equal(env.slots.aside.querySelector('[data-call="not-in-call"]'), null, 'the lobby host says nothing of the call\'s tools');
+  host.destroy();
+});

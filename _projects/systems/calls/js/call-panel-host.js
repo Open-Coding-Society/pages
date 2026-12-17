@@ -5,8 +5,13 @@
 import { CallDom } from './call-dom.js';
 import { CallModel } from './call-model.js';
 
+// The places a panel can ask for (README.md, "Call panels").
+const SLOTS = Object.freeze(['header', 'lobby', 'stage', 'aside', 'toolbar', 'overlay']);
+
 /** const host = await CallPanelHost.mount({registry, slots, context}); host.update(state); host.destroy(). */
 export class CallPanelHost {
+  static SLOTS = SLOTS;
+
   constructor() {
     this.panels = []; // {entry, element, handle, cleanups}
     this.notes = [];
@@ -20,11 +25,13 @@ export class CallPanelHost {
     const host = new CallPanelHost();
     const who = CallPanelHost.who(context);
     for (const entry of registry.for('call_panels', who)) {
-      const slot = slots[entry.slot];
-      if (!slot) {
+      // The lobby and the call each mount their own slots; a slot no page has is a mistake.
+      if (!SLOTS.includes(entry.slot)) {
         warn(`Calls: ${entry.system}'s panel ${entry.id} wants a slot called ${entry.slot}, which the call page doesn't have`);
         continue;
       }
+      const slot = slots[entry.slot];
+      if (!slot) continue;
       // eslint-disable-next-line no-await-in-loop -- panels mount in their registry order
       await host.mountOne(entry, slot, context, importModule, warn);
     }
