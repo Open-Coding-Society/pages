@@ -81,7 +81,7 @@ export class TeamHandoff {
   #banner = null;
   #parts = null; // the drawn section's lasting nodes
   #passParts = null; // a teacher's Pass it to
-  #failures = new Map(); // control → the restore Feedback.failed gave
+  #failures = new Map(); // field → the function that clears its failure
   #teams = null; // the teams a teacher can pass the handoff to; null until read
   #readingTeams = false;
   #destroyed = false;
@@ -441,7 +441,7 @@ export class TeamHandoff {
     this.#clearFailure(field);
     const { Feedback } = this.#context.motion;
     this.#failures.set(field, Feedback.failed(field, { message, field: control }));
-    if (control) Feedback.nudge?.(field);
+    if (control) Feedback.nudge(field);
   }
 
   #clearFailure(field) {

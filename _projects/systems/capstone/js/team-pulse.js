@@ -374,7 +374,7 @@ export class TeamPulse {
     const color = this.#choice;
     if (!color) {
       this.#clearFailure = Feedback.failed(parts.pickerField, { message: this.#texts.pick_first });
-      Feedback.nudge?.(parts.picker);
+      Feedback.nudge(parts.picker);
       return;
     }
     const reason = PulseLights.needsReason(color) ? (parts.reason.value.trim() || null) : null;

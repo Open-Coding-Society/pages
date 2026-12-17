@@ -322,7 +322,7 @@ export class TeamTrimester {
     this.#clearFailure();
     const { Feedback } = this.#context.motion;
     this.#failure = Feedback.failed(field, { message, field: area });
-    Feedback.nudge?.(field);
+    Feedback.nudge(field);
   }
 
   #clearFailure() {
