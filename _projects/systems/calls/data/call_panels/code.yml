@@ -1,0 +1,30 @@
+# Share code, not pixels (js/call-code.js): paste code, or pick one of your runners on this site, and
+# it goes to the call as text a second after you stop typing; everyone sees it with line numbers and
+# your line marked, and the room TV shows it large. Works on both transports. Nothing runs it.
+id: code
+slot: aside
+order: 64
+module: assets/js/projects/calls/call-code.js
+class: CallCode
+audience: everyone
+media: any
+text:
+  title: Code
+  idle: Nobody is sharing code.
+  share: Share code
+  paste_label: Your code
+  runner_label: Or pick one of your runners on this site
+  runner_none: Paste it instead
+  language_label: Language
+  languages:
+    java: Java
+    python: Python
+    javascript: JavaScript
+    text: Plain text
+  start: Share with the call
+  sharing: Everyone in the call sees this. Edits go out a second after you stop typing.
+  stop: Stop sharing
+  viewing: '{name} is sharing code'
+  someone: Someone
+  too_large: 'This is too long to share. The most is {kb} KB.'
+  not_run: Shared code is text. Nothing runs it.

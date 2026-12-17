@@ -1,0 +1,75 @@
+// The TV's code view (no screen spec yet, so its rules are the lane spec's): about 12 lines at row
+// size centred on the sharer's line, long lines wrapping with a hanging indent (the grammar's
+// ocs__listing), the current line on the now edge, "and N more lines" at meta size, text only and
+// never run, and the sharer as a role, never a name.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
+import { DisplayCode } from '../js/display-code.js';
+
+const TEXT = { title: 'Shared code', shared_by: 'Shared by a {role}', more: 'and {count} more lines', one_more: 'and 1 more line', roles: { teacher: 'teacher', mentor: 'mentor', student: 'student' } };
+const forty = Array.from({ length: 40 }, (_, index) => `line ${index + 1}`);
+
+function mount() {
+  const { document } = installFakeDom();
+  const layer = document.createElement('section');
+  const sibling = document.createElement('div');
+  layer.appendChild(sibling);
+  document.body.appendChild(layer);
+  let heard = null;
+  const handle = DisplayCode.mount(layer, { text: TEXT, document, relay: { on: (channel, fn) => { heard = [channel, fn]; return () => { heard = null; }; } } });
+  return { layer, sibling, handle, heard: () => heard };
+}
+
+const feed = (code) => ({ serverTime: '2026-12-17T18:00:00Z', sections: code ? { code } : {} });
+
+test('the window is twelve lines centred on the sharer’s line, the same way Spring cuts it', () => {
+  assert.deepEqual(DisplayCode.window(forty.join('\n'), 20), { first: 14, line: 20, total: 40, lines: forty.slice(13, 25) });
+  assert.equal(DisplayCode.window(forty.join('\n'), 1).first, 1);
+  assert.equal(DisplayCode.window(forty.join('\n'), 40).first, 29);
+  assert.equal(DisplayCode.window('a\nb', 9).line, 2);
+  assert.equal(DisplayCode.window('x'.repeat(400), 1).lines[0].length, 160);
+});
+
+test('the feed’s lines show numbered from where they start, the sharer’s line on the now edge', () => {
+  const tv = mount();
+  assert.equal(tv.handle.wants(feed(null)), false);
+  const code = { lines: forty.slice(13, 25), first: 14, line: 20, total: 40, language: 'java', title: 'Loops', role: 'student' };
+  assert.equal(tv.handle.wants(feed(code)), true);
+  tv.handle.update(feed(code));
+  const list = tv.layer.querySelector('.ocs__listing');
+  assert.equal(list.getAttribute('start'), '14');
+  assert.equal(list.querySelectorAll('li').length, 12);
+  assert.equal(tv.layer.querySelector('.ocs__listing-line--now').textContent, 'line 20');
+  assert.match(tv.layer.textContent, /and 28 more lines/);
+  assert.match(tv.layer.textContent, /Shared by a student/);
+  assert.equal(tv.layer.querySelector('.ocs__listing-more').tagName, 'P');
+});
+
+test('a short file says nothing about more lines', () => {
+  const tv = mount();
+  tv.handle.update(feed({ lines: ['a', 'b'], first: 1, line: 1, total: 2, language: 'text', title: '', role: 'teacher' }));
+  assert.equal(tv.layer.querySelector('.ocs__listing-more'), null);
+});
+
+test('code and its title stay text, and the sharer is a role however the feed names them', () => {
+  const tv = mount();
+  const evil = '<img src=x onerror=alert(1)>';
+  tv.handle.update(feed({ lines: [evil], first: 1, line: 1, total: 1, language: 'html', title: '<b>Ada Lovelace</b>', role: 'Ada Lovelace' }));
+  assert.equal(tv.layer.querySelectorAll('img').length, 0);
+  assert.equal(tv.layer.querySelector('li').textContent, evil);
+  assert.match(tv.layer.textContent, /Shared by a student/);
+});
+
+test('the relay’s copy shows at once, cut the same way, and Stop takes it away', async () => {
+  const tv = mount();
+  const [channel, fn] = tv.heard();
+  assert.equal(channel, 'code');
+  fn({ channel: 'code', data: { language: 'java', title: '', line: 20, text: forty.join('\n') } });
+  assert.equal(tv.layer.querySelector('.ocs__listing').getAttribute('start'), '14');
+  fn({ channel: 'code', data: { stopped: true } });
+  assert.equal(tv.layer.querySelector('.ocs__listing'), null);
+  assert.deepEqual(Array.from(tv.layer.children), [tv.sibling], 'the shared layer keeps everything else');
+  await settle();
+});
