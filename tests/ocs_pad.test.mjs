@@ -24,6 +24,12 @@ test('keys sit two across, thumb-sized, lettered, on the panel', () => {
   assert.match(rules, /\.ocs__pad-key > b\s*\{[^}]*inline-size: 1\.8em/);
 });
 
+test('keys can sit one under another, and a long word or a line of code breaks inside its key', () => {
+  assert.match(rules, /\.ocs__pad--column\s*\{\s*grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(block(rules, /^\.ocs__pad-key\s*\{/m), /overflow-wrap: anywhere/);
+  assert.match(OcsGrammar.section('Pad'), /`ocs__pad--column`: the keys one under another/);
+});
+
 test('the picked key fills with the accent, the rest step back once locked, and the right one is ringed', () => {
   assert.match(block(rules, /\.ocs__pad-key\[aria-pressed="true"\]\s*\{/), /background-color: var\(--pref-accent-color\)/);
   assert.match(rules, /\.ocs__pad--locked \.ocs__pad-key:not\(\[aria-pressed="true"\]\)\s*\{\s*opacity: 0\.45/);

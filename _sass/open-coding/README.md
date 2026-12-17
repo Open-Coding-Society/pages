@@ -1312,11 +1312,12 @@ See [`elements/listings`](elements/listings).
 ```
 
 - `ocs__pad`: two to four big lettered keys a phone answers with, two across.
-  `ocs__pad--row`: the keys in one row.
+  `ocs__pad--row`: the keys in one row. `ocs__pad--column`: the keys one under another, so a
+  sentence or a line of code fits a phone's key (two across leave a few letters a line).
 - `ocs__pad-key`: one key, at least 4rem tall, its letter in a `<b>`. Write the answer as plain
   text in the button: a preset theme recolors `<span>`s, which would hide it on the accent fill.
-  Picked, it fills with the accent (`aria-pressed="true"`, 150ms). Keys press through
-  `ocs__btn--press`.
+  A long word or a line of code breaks inside the key. Picked, it fills with the accent
+  (`aria-pressed="true"`, 150ms). Keys press through `ocs__btn--press`.
 - `ocs__pad--locked`: answers are in; keys that weren't picked step back.
 - `aria-disabled="true"` on a key: it does nothing right now (it keeps focus and says why), so it
   steps back like a locked pad's other keys and never gives.

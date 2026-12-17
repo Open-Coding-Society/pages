@@ -7,6 +7,7 @@
 // Public grammar:
 //   ul.ocs__pad              the keys, two across
 //   .ocs__pad--row           the keys in one row
+//   .ocs__pad--column        the keys one under another, for long answers on a phone
 //   .ocs__pad--locked        answers are in: keys that weren't picked step back
 //   .ocs__pad--show          the room screen's pad: read-only
 //   .ocs__pad-key            one key; aria-pressed="true" once picked
