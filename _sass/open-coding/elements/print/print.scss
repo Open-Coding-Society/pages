@@ -21,6 +21,12 @@
   aspect-ratio: 1;
 }
 
+// A QR code on a card fits the card: in the screen preview a card can be narrower than the 12rem tile.
+// The percentage leaves the card's own width to the sheet, so the tile shrinks and stays square.
+.ocs__print-card .ocs__qr-code {
+  inline-size: min(12rem, 100%);
+}
+
 .ocs__print-card-number {
   font-size: 3rem;
   font-variant-numeric: tabular-nums;

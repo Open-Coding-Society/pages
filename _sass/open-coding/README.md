@@ -1373,7 +1373,8 @@ See [`elements/ink`](elements/ink).
   ink also wins over a saved theme's text colour, which the theme engine sets on headings, `p`, `li`,
   `span` and `div` with `!important`.
 - `ocs__print-sheet`: a grid of cards, two across on paper.
-- `ocs__print-card`: one card that stays whole on its page, cut along its dashed edge.
+- `ocs__print-card`: one card that stays whole on its page, cut along its dashed edge. A QR code
+  (`ocs__qr-code`) on a card shrinks to fit it, still square.
 - `ocs__print-card--answer`: an answer card: its number (`ocs__print-card-number`) in the middle
   and a letter on each edge (`ocs__print-edge`, with `ocs__print-edge--top`,
   `ocs__print-edge--right`, `ocs__print-edge--bottom` and `ocs__print-edge--left`), each upright

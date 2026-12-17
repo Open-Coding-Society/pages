@@ -36,3 +36,7 @@ test('inside a printed sheet the ink beats a saved theme, which colours text wit
   const print = block(rules, /@media print\s*\{/);
   assert.match(print, /html\.user-theme-active \.ocs__print :is\(h1, h2, h3, h4, h5, h6, p, li, span, div\)\s*\{\s*color: CanvasText !important;/);
 });
+
+test('a QR code on a card shrinks to fit a narrow card', () => {
+  assert.match(rules, /\.ocs__print-card \.ocs__qr-code\s*\{\s*inline-size: min\(12rem, 100%\);/);
+});
