@@ -64,6 +64,7 @@ export function manualTimers() {
 export async function open({
   search = '?group=12', springEnabled = true, failures, holdDevices = false, holdJoins = false, routes = spring(), canShare = true, embed = fakeEmbed(), strings = readStrings(),
   motion = null, windowTarget = null, deviceList = null, userAgent = '', MutationObserver = null, now = null, teamsUrl = null, upcomingUrl = null,
+  registry = readRegistry(), importModule = null,
 } = {}) {
   const { document } = installFakeDom();
   const kit = createFakeGalene({ failures, holdDevices, holdJoins });
@@ -87,7 +88,8 @@ export async function open({
     MediaStream: kit.MediaStream,
     fetch: scripted.fetch,
     timers,
-    registry: readRegistry(),
+    registry,
+    ...(importModule ? { importModule } : {}),
     motion,
     ...(windowTarget ? { windowTarget } : {}),
     ...(MutationObserver ? { MutationObserver } : {}),

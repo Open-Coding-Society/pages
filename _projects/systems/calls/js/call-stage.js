@@ -21,11 +21,14 @@ export class CallStage {
     this.view = view;
     this.now = now;
     this.speaker = speaker;
+    this.root = root;
+    // Shared screens get their row above the tiles only while there is one (an empty row would
+    // add the stack's gap and push the tiles below the aside's top).
     this.screens = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call': 'screens' } });
     // A plain wrapper, so `hidden` holds: it holds one tile.
     this.spotlight = CallDom.el('div', '', { attrs: { 'data-call': 'spotlight', hidden: '' } });
     this.grid = CallDom.el('div', 'ocs__grid ocs__grid--col2', { attrs: { 'data-call': 'cells' } });
-    root.append(this.screens, this.spotlight, this.grid);
+    root.append(this.spotlight, this.grid);
     this.tiles = new Map(); // identity -> a tile's parts
     this.shared = new Map(); // identity -> a shared screen's parts
     this.paneListeners = new Set();
@@ -243,6 +246,7 @@ export class CallStage {
         const video = CallStage.video(label);
         figure.append(video, CallDom.el('figcaption', 'ocs__pane-label', { text: label }));
         this.screens.appendChild(figure);
+        if (this.screens.parentNode !== this.root) this.root.insertBefore(this.screens, this.spotlight);
         parts = { figure, video, stream: null };
         this.shared.set(screen.identity, parts);
       }
@@ -259,5 +263,6 @@ export class CallStage {
     parts.video.srcObject = null;
     parts.figure.remove();
     this.shared.delete(identity);
+    if (!this.screens.children.length) this.screens.remove();
   }
 }

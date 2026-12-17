@@ -78,12 +78,11 @@ export class CallSession {
       enterFirst: this.enterTiles,
       onVisibility: this.call.pauseVideoFrom ? (identity, visible) => this.call.pauseVideoFrom(identity, !visible) : null,
     });
-    // The stage goes above its toolbar; panels for the stage go above both.
+    // The stage goes above its toolbar; panels for the stage go above both, and the overlay's after
+    // the toolbar. Those two slots join the page once a panel is in them (placeSlots).
     this.stageSlot = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call-slot': 'stage' } });
     this.overlaySlot = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call-slot': 'overlay' } });
-    this.view.main.insertBefore(this.stageSlot, this.view.main.firstChild);
     this.view.main.appendChild(this.controls.bar);
-    this.view.main.appendChild(this.overlaySlot);
     this.viewSwitch = new CallTabs({
       label: t.view,
       tabs: [{ id: 'gallery', label: t.gallery, hook: 'view-gallery' }, { id: 'speaker', label: t.speaker_view, hook: 'view-speaker' }],
@@ -223,12 +222,21 @@ export class CallSession {
         return;
       }
       this.panels = panels;
+      this.placeSlots();
       this.people.personHost = persons;
       this.people.shown = null;
       this.redraw();
     } catch (error) {
       console.warn('Calls: the call\'s tools did not load', error);
     }
+  }
+
+  // The stage's and the overlay's slots join the page when a panel is in them, so an empty one
+  // never adds a gap: the stage's above the call, the overlay's after the toolbar.
+  placeSlots() {
+    const main = this.view.main;
+    if (this.stageSlot.children.length && this.stageSlot.parentNode !== main) main.insertBefore(this.stageSlot, main.firstChild);
+    if (this.overlaySlot.children.length && this.overlaySlot.parentNode !== main) main.appendChild(this.overlaySlot);
   }
 
   selfRoles() {

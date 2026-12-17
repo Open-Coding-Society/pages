@@ -759,13 +759,14 @@ test('keyboard focus stays on a teacher\'s Manage when the people list changes',
   assert.ok(document.activeElement === summary(), 'focus moved to Ada\'s new Manage');
 });
 
-test('the lobby\'s status sits right under its heading, above the preview', async () => {
+test('the lobby\'s status sits in its header row beside its heading, above the preview', async () => {
   const env = await open({
     routes: spring({ 'POST /api/calls/7/token': answer(403, { reason: 'WAITING_FOR_SUPERVISOR' }), 'GET /api/calls/7': roomWith(1) }),
   });
   await click(hook(env.root, 'join'));
   const card = hook(env.root, 'lobby');
-  const [heading, status] = card.children;
-  assert.equal(heading.tagName, 'H3', 'under the page\'s h2, the room name');
-  assert.equal(status.textContent, env.t.waiting_supervisor);
+  const [header] = card.children;
+  assert.ok(header.classList.contains('ocs__card-header'), 'first, the header row');
+  assert.equal(header.children[0].tagName, 'H3', 'under the page\'s h2, the room name');
+  assert.equal(header.querySelector('[id="callLobbyStatus"]').textContent, env.t.waiting_supervisor);
 });

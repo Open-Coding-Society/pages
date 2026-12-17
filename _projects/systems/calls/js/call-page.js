@@ -196,7 +196,7 @@ export class CallPage {
 
   // The page: the room's name and actions, notices, then the call (or lobby) beside its chat, people and tools.
   layout() {
-    this.view = new CallView({ root: this.root, strings: this.strings }).build({
+    this.view = new CallView({ root: this.root, strings: this.strings, motion: this.motion }).build({
       room: this.room,
       purpose: CallModel.purposeView(this.room.purpose ?? this.context.purpose, this.strings),
       event: this.context.event,
@@ -208,7 +208,6 @@ export class CallPage {
     };
     this.main = this.view.main;
     this.sink = this.view.sink;
-    this.noticeArea = this.view.notices;
     this.confirm = new CallConfirm({ root: this.root, strings: this.strings });
     this.guard = new CallLinkGuard({ root: this.root, strings: this.strings, windowTarget: this.windowTarget ?? globalThis });
   }
@@ -224,7 +223,7 @@ export class CallPage {
     const card = CallDom.el('div', 'ocs__card ocs__stack', { attrs: { 'data-call': 'chat' } });
     const holder = CallDom.el('div');
     card.append(holder);
-    this.view.panel('chat').appendChild(card);
+    this.view.placeChat(card);
     const options = { config: this.config, richText: this.richText, heading: '' };
     try {
       this.chat = contextType === 'GROUP'
@@ -232,6 +231,7 @@ export class CallPage {
         : await this.embed.mountConversation(holder, { ...options, conversationId: Number(contextKey) });
     } catch (error) {
       console.warn('Calls: the chat beside the call could not open', error);
+      this.view.placeChat(null);
       card.remove();
       return;
     }
@@ -730,10 +730,11 @@ export class CallPage {
 
   // One callout per kind of notice ('audio', 'error'); null takes it away.
   notice(kind, callout) {
-    this.notices.get(kind)?.remove();
+    const old = this.notices.get(kind);
+    if (old) this.view?.dropNotice(old);
     this.notices.delete(kind);
-    if (!callout || !this.noticeArea) return;
+    if (!callout || !this.view) return;
     this.notices.set(kind, callout);
-    this.noticeArea.appendChild(callout);
+    this.view.addNotice(callout);
   }
 }

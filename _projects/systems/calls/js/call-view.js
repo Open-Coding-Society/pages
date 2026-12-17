@@ -6,13 +6,19 @@ import { CallDom } from './call-dom.js';
 import { CallModel } from './call-model.js';
 import { CallTabs } from './call-tabs.js';
 
-/** new CallView({root, strings}); build({room, purpose, event, baseurl, hasChat}); banner(...). */
+/**
+ * new CallView({root, strings, motion}); build({room, purpose, event, baseurl, hasChat}); banner(...);
+ * addNotice(node) and dropNotice(node); placeChat(card); inCall(on).
+ */
 export class CallView {
-  constructor({ root, strings, document: page = globalThis.document }) {
+  constructor({ root, strings, document: page = globalThis.document, motion = null }) {
     this.root = root;
     this.strings = strings;
     this.t = strings.text;
     this.document = page;
+    this.motion = motion;
+    this.chatCard = null;
+    this.calling = false;
     this.banners = new Map(); // kind -> its banner
     this.title = null;
     this.savedTitle = null;
@@ -46,6 +52,7 @@ export class CallView {
     this.actions.append(this.headerSlot, this.switchSlot, this.joinSlot);
     this.pillBefore = eventLink ?? this.headerSlot;
     header.appendChild(this.actions);
+    // The notices line is on the page only while it holds a banner or a callout (addNotice).
     this.notices = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call': 'notices' } });
     this.main = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call': 'main' } });
     // A plain wrapper, so `hidden` holds (a class call's lobby has no aside).
@@ -63,9 +70,10 @@ export class CallView {
     this.showAside(hasChat);
     // Everyone else's sound plays from here; it is a plain wrapper, so `hidden` holds.
     this.sink = CallDom.el('div', '', { attrs: { hidden: '', 'data-call': 'sound' } });
-    const page = CallDom.el('section', 'ocs__stack');
-    page.append(header, this.notices, this.split, this.sink);
-    this.root.replaceChildren(page);
+    // A plain section, not a stack: the header's margin and the split's collapse into one gap.
+    this.page = CallDom.el('section', '');
+    this.page.append(header, this.split, this.sink);
+    this.root.replaceChildren(this.page);
     return this;
   }
 
@@ -74,10 +82,31 @@ export class CallView {
     return this.tabs.panel(id);
   }
 
+  /**
+   * The chat beside the call (null when it couldn't open): at the top of the lobby's aside, level
+   * with the lobby card, and in the Chat tab once in the call.
+   */
+  placeChat(card) {
+    this.chatCard = card;
+    this.homeChat();
+  }
+
+  homeChat() {
+    if (!this.chatCard || !this.tabs) return;
+    const [parent, before] = this.calling ? [this.panel('chat'), null] : [this.aside, this.aside.firstChild];
+    if (this.chatCard.parentNode === parent) return;
+    // The kit keeps Messages' chat as it was (its scroll, a half-written line) where it can.
+    if (this.motion) this.motion.Motion.move(parent, this.chatCard, before);
+    else parent.insertBefore(this.chatCard, before);
+  }
+
   /** In the call the aside becomes tabs, chat first; back in the lobby, the chat alone again. */
   inCall(on) {
     if (!this.tabs) return;
+    this.calling = on;
     this.tabs.element.hidden = !on;
+    this.tabs.panelArea.hidden = !on;
+    this.homeChat();
     // A course call has no chat, so its lobby has no aside at all.
     this.showAside(on || this.hasChat);
     const first = this.tabs.buttons.keys().next().value;
@@ -123,14 +152,27 @@ export class CallView {
     if (old) {
       this.banners.delete(kind);
       old.release();
-      if (motion && options === null) motion.Motion.leave(old).then(() => old.remove(), () => old.remove());
-      else old.remove();
+      if (motion && options === null) motion.Motion.leave(old).then(() => this.dropNotice(old), () => this.dropNotice(old));
+      else this.dropNotice(old);
     }
     if (!options) return null;
     const banner = CallDom.banner(options.text, { tone: options.tone ?? null, action: options.action ?? null, close: options.close ?? null, hook: `banner-${kind}` });
     this.banners.set(kind, banner);
-    this.notices.appendChild(banner);
+    this.addNotice(banner);
     return banner;
+  }
+
+  /** Puts a banner or callout in the notices line, which joins the page under the header. */
+  addNotice(node) {
+    if (!this.notices) return;
+    this.notices.appendChild(node);
+    if (this.notices.parentNode !== this.page) this.page.insertBefore(this.notices, this.split);
+  }
+
+  /** Takes a notice away; the line leaves the page with its last one. */
+  dropNotice(node) {
+    node.remove();
+    if (this.notices && !this.notices.children.length) this.notices.remove();
   }
 
   /** A background tab's title says you are in a call ("● In a call: CSA"); on return it goes back. */

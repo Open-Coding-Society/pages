@@ -53,7 +53,9 @@ export class CallLobby {
     this.cameraOff = CallDom.el('abbr', 'ocs__avatar', { attrs: { title: this.t.camera_off } });
     this.cameraOff.appendChild(CallDom.el('i', `fas ${CAMERA_ICONS[1]}`, { attrs: { 'aria-hidden': 'true' } }));
 
-    this.card = CallDom.el('div', 'ocs__card ocs__stack', { attrs: { 'data-call': 'lobby' } });
+    // A plain card, not a stack: each row's own margin spaces it, so a row with nothing in it
+    // (the status before there is one) takes no room.
+    this.card = CallDom.el('div', 'ocs__card', { attrs: { 'data-call': 'lobby' } });
     // Your camera here becomes your tile in the call: the same name for the view transition.
     this.view = CallDom.el('figure', 'ocs__pane ocs__pane--tile', { attrs: { 'data-call': 'self-view' } });
     this.view.style.setProperty?.('--ocs-pane-name', 'ocs-self');
@@ -66,19 +68,25 @@ export class CallLobby {
     this.join.setAttribute('aria-describedby', 'callLobbyStatus');
     const toggles = CallDom.el('div', 'ocs__links');
     toggles.append(this.mic, this.camera);
+    // Other systems' lobby notes (data/call_panels with slot: lobby): a briefing, the room TV's
+    // state, under the toggles.
+    this.slot = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call-slot': 'lobby' } });
     const self = CallDom.el('div', 'ocs__stack');
-    self.append(this.view, toggles);
+    self.append(this.view, toggles, this.slot);
     // The preview takes the wide column; the pickers join the narrow one once the browser has
     // listed the devices (ocs__enter: they rise in), so the preview never moves.
     this.fields = CallDom.el('div', 'ocs__stack ocs__enter', { attrs: { 'data-call': 'devices' } });
     this.split = CallDom.el('div', 'ocs__split ocs__split--aside-end');
     this.split.append(self);
-    // Other systems' lobby notes (data/call_panels with slot: lobby): a briefing, the room TV's state.
-    this.slot = CallDom.el('div', 'ocs__stack', { attrs: { 'data-call-slot': 'lobby' } });
-    // The status (waiting for a teacher, devices missing) goes above the preview, where it is seen.
-    this.card.append(CallDom.el('h3', 'ocs__section-title', { text: this.t.lobby_title }), this.status, this.help, this.split, this.slot);
+    // The card's header row: its title, then the status line and its one action (and Join, when the
+    // page has no place for it) together on the right, wrapping under the title on a phone.
+    const header = CallDom.el('div', 'ocs__card-header');
+    this.statusRow = CallDom.el('div', 'ocs__links');
+    this.statusRow.append(this.status);
+    header.append(CallDom.el('h3', 'ocs__section-title', { text: this.t.lobby_title }), this.statusRow);
+    this.card.append(header, this.help, this.split);
     if (joinSlot) joinSlot.appendChild(this.join);
-    else this.card.appendChild(CallDom.links(this.join));
+    else this.statusRow.appendChild(this.join);
     root.appendChild(this.card);
 
     this.onMic = () => this.toggle('audio');
@@ -292,7 +300,7 @@ export class CallLobby {
     const button = CallDom.button(action.label, 'ocs__btn small', { hook: action.id });
     button.addEventListener('click', run);
     this.action = [button, run];
-    this.card.insertBefore(button, this.help.nextSibling);
+    this.statusRow.insertBefore(button, this.status.nextSibling);
   }
 
   clearAction() {
