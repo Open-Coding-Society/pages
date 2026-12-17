@@ -527,12 +527,29 @@ export class TeamRoomChat {
   }
 }
 
-/** Mentors: moves the team chat's mentors panel (team-mentors.js) into a section of its own. */
+/**
+ * Mentors: on a phone the team chat's mentors panel (team-mentors.js) gets a tab of its own, so the
+ * Chat tab is the conversation. On a laptop the chat card shows whole, so the panel stays under the
+ * chat, where the team chat put it, and this section hides.
+ */
 export class TeamRoomMentors {
   static mount(slot, context) {
     const mentors = context.chat?.mentors;
-    if (mentors) context.motion.Motion.move(slot, mentors, null);
-    else context.hide(true);
-    return { update() {}, destroy() {} };
+    if (!mentors) {
+      context.hide(true);
+      return { update() {}, destroy() {} };
+    }
+    const home = mentors.parentNode;
+    const after = mentors.nextSibling;
+    return {
+      update(state) {
+        const phone = state.phone === true;
+        const parent = phone ? slot : home;
+        const before = phone || after?.parentNode !== home ? null : after;
+        if (mentors.parentNode !== parent) context.motion.Motion.move(parent, mentors, before);
+        context.hide(!phone);
+      },
+      destroy() {},
+    };
   }
 }

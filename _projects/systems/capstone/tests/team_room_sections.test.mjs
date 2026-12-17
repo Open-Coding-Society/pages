@@ -132,7 +132,8 @@ test("the room's own sections are valid and lay out as the spec says", () => {
   const { warnings, warn } = quiet();
   const sections = TeamRoomSections.from(ownFiles(), { warn });
   assert.deepEqual(warnings, []);
-  assert.deepEqual(sections.entries.map(entry => entry.id), ['now', 'up-next', 'last-call', 'timeline', 'chat', 'mentors']);
+  // The chat closes the room on a laptop; on a phone it is the first tab.
+  assert.deepEqual(sections.entries.map(entry => entry.id), ['now', 'up-next', 'last-call', 'timeline', 'mentors', 'chat']);
   assert.deepEqual(sections.layout({ phone: true }).bands.map(entry => entry.id), ['now', 'up-next', 'last-call']);
   assert.deepEqual(sections.layout({ phone: true }).tabs.map(entry => entry.id), ['chat', 'timeline', 'mentors']);
   sections.entries.forEach(entry => {

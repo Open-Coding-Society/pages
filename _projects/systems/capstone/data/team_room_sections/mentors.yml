@@ -1,4 +1,5 @@
-# Mentors: the team chat's mentors panel (team-mentors.js), in a section of its own.
+# Mentors: the team chat's mentors panel (team-mentors.js) as a tab of its own on a phone. On a laptop
+# the panel stays under the chat in the chat card, where the team chat puts it, and this band hides.
 id: mentors
 order: 60
 placement: tab

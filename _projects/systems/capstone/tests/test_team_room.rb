@@ -129,6 +129,16 @@ class TeamRoomTest < Minitest::Test
     %w[lead tabs].each { |key| assert words[key].to_s.strip != "", "team_room.yml #{key}" }
   end
 
+  # On a laptop the chat card is the room's last band: its own bottom margin is the gap between the
+  # room and the card after it, the rhythm every capstone card keeps.
+  def test_the_chat_closes_the_room_on_a_laptop
+    entries = Dir[File.join(SYSTEM, "data/team_room_sections/*.yml")].map { |path| YAML.load_file(path) }
+    chat = entries.find { |entry| entry["id"] == "chat" }
+    others = entries.reject { |entry| entry["id"] == "chat" || entry["placement"] == "timeline-header" }
+    others.each { |entry| assert_operator entry["order"], :<, chat["order"], "#{entry['id']} comes before the chat" }
+    assert_equal 0, chat["tab_order"], "and on a phone the chat is the first tab"
+  end
+
   private
 
   def room_tag

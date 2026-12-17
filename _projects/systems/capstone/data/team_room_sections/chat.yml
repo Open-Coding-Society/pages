@@ -1,7 +1,9 @@
 # Chat: Mort's team chat (capstone-team-chat.html's team_chat card), moved into the room as it is. The
-# card is its own surface, so the section adds none (plain). First of the tabs on a phone.
+# card is its own surface, so the section adds none (plain). It closes the room on a laptop (keep every
+# other band's order below 90): the card's own bottom margin is then the gap before the next card.
+# First of the tabs on a phone.
 id: chat
-order: 50
+order: 90
 tab_order: 0
 placement: tab
 look: plain

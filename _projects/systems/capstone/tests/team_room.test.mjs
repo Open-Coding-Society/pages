@@ -96,8 +96,8 @@ const LAYOUT = [
   stub('up-next', 20, 'band'),
   stub('last-call', 30, 'band'),
   stub('timeline', 40, 'tab'),
-  own('chat', 50, 'TeamRoomChat', { tab_order: 0 }),
   own('mentors', 60, 'TeamRoomMentors', { look: 'card' }),
+  own('chat', 90, 'TeamRoomChat', { tab_order: 0 }),
 ];
 
 function fakeMedia(matches = false) {
@@ -189,6 +189,8 @@ async function startRoom({
 
 const bandIds = body => body.querySelectorAll('[data-team-room-section]').filter(node => !node.closest('[role="tabpanel"]'))
   .map(node => node.dataset.teamRoomSection);
+const shownBandIds = body => body.querySelectorAll('[data-team-room-section]')
+  .filter(node => !node.closest('[role="tabpanel"]') && !node.hidden).map(node => node.dataset.teamRoomSection);
 const tabs = body => body.querySelectorAll('[role="tab"]');
 const panels = body => body.querySelectorAll('[role="tabpanel"]');
 const lastState = (stubs, id) => stubs.updates.filter(update => update.id === id).at(-1)?.state;
@@ -207,14 +209,15 @@ test('no room unless the person gets the chat: no requests, nothing moved', asyn
   }
 });
 
-test('the chat view shows the room, takes in the chat card and the mentors, and hides the old calendar card', async () => {
-  const { element, view, body, chatCard, mentors, calendarCard } = await startRoom();
+test('the chat view shows the room, takes in the chat card, and hides the old calendar card', async () => {
+  const { element, view, body, chatCard, chatRoot, mentors, calendarCard } = await startRoom();
   assert.equal(view, 'chat');
   assert.equal(element.hidden, false);
   assert.equal(calendarCard.hidden, true, 'Up next stands in for it');
   assert.equal(chatCard.closest('[data-team-room-section]').dataset.teamRoomSection, 'chat');
-  assert.equal(mentors.closest('[data-team-room-section]').dataset.teamRoomSection, 'mentors');
   assert.ok(body.contains(chatCard));
+  assert.ok(mentors.parentNode === chatRoot, 'on a laptop the mentors stay under the chat, where the team chat put them');
+  assert.ok(chatRoot.lastChild === mentors);
 });
 
 test('a link to the room (#team-room, from Messages or a call that ended) lands on it once it shows', async () => {
@@ -226,9 +229,10 @@ test('a link to the room (#team-room, from Messages or a call that ended) lands 
 
 // --- Places ---
 
-test('on a laptop every section is a band, in order, with its title and look', async () => {
+test('on a laptop every section is a band, in order, with its title and look, and the chat closes the room', async () => {
   const { body } = await startRoom();
-  assert.deepEqual(bandIds(body), ['now', 'up-next', 'last-call', 'timeline', 'chat', 'mentors']);
+  assert.deepEqual(bandIds(body), ['now', 'up-next', 'last-call', 'timeline', 'mentors', 'chat']);
+  assert.deepEqual(shownBandIds(body), ['now', 'up-next', 'last-call', 'timeline', 'chat'], 'the mentors are in the chat card');
   assert.equal(tabs(body).length, 0);
   const band = id => body.querySelectorAll('[data-team-room-section]').find(node => node.dataset.teamRoomSection === id);
   assert.ok(band('now').querySelector('.ocs__band').classList.contains('ocs__band--tint'));
@@ -246,7 +250,7 @@ test("each section's parts sit in a stack, so they are spaced without margins", 
 });
 
 test('on a phone Now, Up next and Last call stay bands and the rest are tabs, Chat first', async () => {
-  const { body } = await startRoom({ phone: true });
+  const { body, mentors } = await startRoom({ phone: true });
   assert.deepEqual(bandIds(body), ['now', 'up-next', 'last-call']);
   assert.deepEqual(tabs(body).map(tab => shown(tab)), ['chat tab', 'timeline tab', 'mentors tab']);
   assert.equal(body.querySelector('[role="tablist"]').getAttribute('aria-label'), 'Team room');
@@ -257,6 +261,8 @@ test('on a phone Now, Up next and Last call stay bands and the rest are tabs, Ch
     assert.equal(panels(body)[index].getAttribute('aria-labelledby'), tab.getAttribute('id'));
   });
   assert.ok(panels(body)[0].querySelector('[data-team-chat]'), 'the chat is in the first panel');
+  assert.ok(mentors.closest('[role="tabpanel"]') === panels(body)[2], 'the mentors get a tab of their own');
+  assert.equal(panels(body)[0].contains(mentors), false);
 });
 
 test('a tab opens its panel by click or arrow keys, and the sections hear about it', async () => {
@@ -283,7 +289,7 @@ test('a tab opens its panel by click or arrow keys, and the sections hear about 
 });
 
 test('crossing 768px moves the sections, never mounts them again', async () => {
-  const { body, media, stubs, chatCard } = await startRoom();
+  const { body, media, stubs, chatCard, chatRoot, mentors } = await startRoom();
   const slots = Object.fromEntries(stubs.mounts.map(mount => [mount.id, mount.slot]));
   media.change(true);
   assert.deepEqual(bandIds(body), ['now', 'up-next', 'last-call']);
@@ -292,9 +298,13 @@ test('crossing 768px moves the sections, never mounts them again', async () => {
   stubs.mounts.forEach(mount => assert.ok(body.contains(slots[mount.id])));
   assert.equal(lastState(stubs, 'now').phone, true);
   assert.ok(panels(body)[0].contains(chatCard));
+  assert.ok(panels(body)[2].contains(mentors));
   media.change(false);
-  assert.deepEqual(bandIds(body), ['now', 'up-next', 'last-call', 'timeline', 'chat', 'mentors']);
+  assert.deepEqual(shownBandIds(body), ['now', 'up-next', 'last-call', 'timeline', 'chat']);
+  assert.ok(chatRoot.lastChild === mentors, 'back under the chat');
   assert.equal(lastState(stubs, 'now').phone, false);
+  media.change(true);
+  assert.deepEqual(tabs(body).map(tab => shown(tab)), ['chat tab', 'timeline tab', 'mentors tab']);
 });
 
 test('a section that hides itself leaves its band, and a hidden tab leaves the tab list', async () => {
@@ -332,7 +342,7 @@ test("a section that won't load or mount is left out with a warning; the rest wo
     { system: 'capstone', id: 'broken', entry: { id: 'broken', order: 80, placement: 'tab', module: 'assets/js/projects/capstone/broken.js', class: 'Broken' } },
   ];
   const { body, warnings } = await startRoom({ sections, extraModules: { 'assets/js/projects/capstone/broken.js': broken } });
-  assert.deepEqual(bandIds(body), ['now', 'up-next', 'last-call', 'timeline', 'chat', 'mentors']);
+  assert.deepEqual(shownBandIds(body), ['now', 'up-next', 'last-call', 'timeline', 'chat']);
   assert.ok(warnings.some(line => /missing/.test(line)));
   assert.ok(warnings.some(line => /broken/.test(line)));
 });
