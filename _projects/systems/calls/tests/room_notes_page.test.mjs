@@ -95,3 +95,19 @@ test('the notes markdown reads back as blocks, escapes undone', () => {
   ]);
   assert.deepEqual(RoomNotesPage.blocks('![x](https://evil.test/a.png)\n![Still 1](stills/1x)'), [], 'only its own stills');
 });
+
+// The page itself (pages/notes.md) passes no retentionDays: it reads the school's
+// calls.notes.retention-days from Spring's settings, as every signed-in calls page does.
+test('without retentionDays, the page says how long notes are kept from the school’s settings', async () => {
+  const { document } = installFakeDom();
+  const root = document.createElement('div');
+  document.body.appendChild(root);
+  const record = { id: 17, title: 'Binary Beasts', createdAt: '2026-12-17T18:30:00Z', markdown: MARKDOWN, canDelete: false };
+  await RoomNotesPage.start({
+    root, words: WORDS, search: '?record=17', timeZone: 'America/Los_Angeles', javaURI: 'https://spring.test',
+    api: { settings: async () => ({ media: 'galene', features: { 'notes.enabled': true, 'notes.retention-days': 30 } }), request: async () => record },
+    fetch: async () => ({ ok: true, blob: async () => ({ size: 3 }) }), objectUrl: () => 'blob:still',
+  });
+  await settle();
+  assert.match(root.textContent, /Notes are kept for 30 days, then removed\./);
+});
