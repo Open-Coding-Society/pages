@@ -1,6 +1,8 @@
 // Board in the room (data/call_panels/board.yml, docs/code-together.md). The team's board comes from Capstone's
 // /capstone/teams.json (the entry whose group is this call's group, when it names a board) or from a pasted link,
-// and Kanban's own module draws it (createKanbanSection, mountKanbanBoard; unmounted when the call ends). The page
+// and Kanban's own module draws it (createKanbanSection, mountKanbanBoard; unmounted when the call ends). Kanban
+// reads GitHub from the browser, and a school's network gets 60 requests an hour without a token, so the team's
+// board waits for a click (Open the team's board), like the UI Builder's board block: joining a call asks nothing. The page
 // loads that module from the site (assets/js/kanban-board.js) at run time, since a calls module never imports
 // another folder; its template comes from {% include ocs_kanban_board.html template=true %} on the call page.
 // Everyone in the call reads the board here; the presenter on stage or a moderator puts it on the TV: Show on the
@@ -33,6 +35,7 @@ export class CallBoard {
     this.words = context.text ?? {};
     this.room = context.room ?? {};
     this.board = null; // {url, title}
+    this.team = null; // {url, title}: the capstone page's board, offered until someone opens it
     this.section = null;
     this.handle = null;
     this.onTv = null;
@@ -75,7 +78,7 @@ export class CallBoard {
     return (this.context.importModule ?? ((url) => import(url)))(`${base}/assets/js/kanban-board.js`);
   }
 
-  // The capstone page's board for this call's group, when Capstone is built and names one.
+  // The capstone page's board for this call's group, when Capstone is built and names one: offered, not opened.
   async teamBoard() {
     const address = this.context.links?.teams;
     if (!address || typeof this.context.siteFetch !== 'function') return;
@@ -83,7 +86,9 @@ export class CallBoard {
       const answer = await this.context.siteFetch(address);
       const teams = answer?.ok ? await answer.json() : [];
       const team = (Array.isArray(teams) ? teams : []).find((entry) => entry?.group === this.room.title && typeof entry.board === 'string');
-      if (team && !this.board) await this.open(team.board, team.title);
+      if (!team) return;
+      this.team = { url: team.board, title: team.title };
+      if (!this.board) this.draw();
     } catch (error) {
       console.warn('Calls: the team list could not be read for the board', error);
     }
@@ -139,9 +144,15 @@ export class CallBoard {
     const field = CallDom.el('label', 'ocs__field');
     const box = CallDom.el('input', 'ocs__input', { attrs: { type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', 'data-call': 'board-link' } });
     field.append(document.createTextNode(this.words.link_label ?? ''), box);
-    const open = CallDom.button(this.words.open, 'ocs__btn small accent', { hook: 'board-open', icon: 'fa-table-columns' });
+    const open = CallDom.button(this.words.open, this.team ? 'ocs__btn small' : 'ocs__btn small accent', { hook: 'board-open', icon: 'fa-table-columns' });
     open.addEventListener('click', () => this.open(box.value));
-    return [CallDom.el('p', 'ocs__text', { text: this.words.idle }), field, CallDom.links(open)];
+    const parts = [CallDom.el('p', 'ocs__text', { text: this.words.idle })];
+    if (this.team) {
+      const team = CallDom.button(this.words.open_team, 'ocs__btn small accent', { hook: 'board-team', icon: 'fa-table-columns' });
+      team.addEventListener('click', () => this.open(this.team.url, this.team.title));
+      parts.push(CallDom.links(team));
+    }
+    return [...parts, field, CallDom.links(open)];
   }
 
   shown() {
