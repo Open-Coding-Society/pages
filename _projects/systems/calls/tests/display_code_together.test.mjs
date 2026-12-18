@@ -230,6 +230,73 @@ test('board titles are text', () => {
   assert.equal(tv.layer.querySelectorAll('img').length, 0);
 });
 
+// The board's title and columns go straight on the layer, as the TV's code and walkthrough do, so the screen's header
+// grammar sizes the title like theirs.
+test('the board\'s title and columns go straight on the layer', () => {
+  const tv = mount(DisplayBoard, BOARD_TEXT);
+  tv.handle.update(feed({ board: { title: 'Sprint 4', columns: [{ name: 'To do', count: 1, titles: ['Week view'] }] } }));
+  const parts = Array.from(tv.layer.children);
+  assert.equal(parts.length, 2);
+  assert.ok(parts[0].classList.contains('ocs__card-header'));
+  assert.equal(parts[0].querySelector('.ocs__section-title').textContent, 'Sprint 4');
+  assert.ok(parts[1].classList.contains('ocs__kanban-board'));
+  assert.ok(parts[1].classList.contains('ocs__screen-fill'), 'the board takes the height left over');
+  tv.handle.update(feed({}));
+  assert.equal(tv.layer.children.length, 0, 'gone when the board is taken off the TV');
+});
+
+// A card cut in half at the screen's edge reads as broken: while the columns run off the TV, the column showing the
+// most cards gives its last one to its "and N more" (the first such column on a tie). Measured once per new board or
+// resize, never while anything moves.
+function sizedBoard(board, { height, header, perCard }) {
+  let clientHeight = height;
+  const tallest = () => Math.max(0, ...Array.from(board.children).map((column) => header + column.querySelectorAll('.ocs__kanban-item').length * perCard));
+  Object.defineProperty(board, 'clientHeight', { get: () => clientHeight, configurable: true });
+  Object.defineProperty(board, 'scrollHeight', { get: () => Math.max(clientHeight, tallest()), configurable: true });
+  return { resize: (value) => { clientHeight = value; } };
+}
+
+test('cards that would run off the TV go to "and N more", from the fullest column first', () => {
+  const tv = mount(DisplayBoard, BOARD_TEXT);
+  sizedBoard(tv.handle.board, { height: 100, header: 20, perCard: 20 });
+  tv.handle.update(feed({ board: { title: 'Sprint 4', columns: [
+    { name: 'To do', count: 4, titles: ['A', 'B', 'C', 'D'] },
+    { name: 'Done', count: 9, titles: ['E', 'F', 'G', 'H', 'I', 'J'] },
+  ] } }));
+  const shown = (index) => Array.from(tv.layer.querySelectorAll('.ocs__kanban-column')[index].querySelectorAll('.ocs__kanban-name')).map((name) => name.textContent);
+  assert.deepEqual(shown(0), ['A', 'B', 'C', 'D']);
+  assert.deepEqual(shown(1), ['E', 'F', 'G', 'H']);
+  assert.equal(tv.layer.querySelectorAll('.ocs__kanban-column')[1].querySelector('.ocs__listing-more').textContent, 'and 5 more');
+  assert.equal(tv.layer.querySelectorAll('.ocs__kanban-column')[0].querySelector('.ocs__listing-more'), null, 'a column that fits keeps every card');
+});
+
+test('a board laid out later, or resized, fits then, and a taller TV shows the cards again', () => {
+  const { document } = installFakeDom();
+  const layer = document.createElement('section');
+  document.body.appendChild(layer);
+  const observed = [];
+  class FakeResizeObserver {
+    constructor(fn) { this.fn = fn; observed.push(this); }
+    observe(target) { this.target = target; }
+    disconnect() { this.target = null; }
+  }
+  const handle = DisplayBoard.mount(layer, { text: BOARD_TEXT, document, ResizeObserver: FakeResizeObserver });
+  const size = sizedBoard(handle.board, { height: 0, header: 20, perCard: 20 });
+  handle.update(feed({ board: { title: 'Sprint 4', columns: [{ name: 'Done', count: 6, titles: ['E', 'F', 'G', 'H', 'I', 'J'] }] } }));
+  assert.equal(layer.querySelectorAll('.ocs__kanban-item').length, 6, 'not laid out yet: nothing to measure');
+  size.resize(80);
+  observed[0].fn();
+  assert.equal(layer.querySelectorAll('.ocs__kanban-item').length, 3);
+  assert.match(layer.textContent, /and 3 more/);
+  size.resize(200);
+  observed[0].fn();
+  assert.equal(layer.querySelectorAll('.ocs__kanban-item').length, 6);
+  assert.doesNotMatch(layer.textContent, /more/);
+  handle.destroy();
+  assert.equal(observed[0].target, null, 'stops watching');
+  assert.equal(layer.children.length, 0);
+});
+
 const PAIR_TEXT = { driving: 'Driver · {time} left', paused: 'Paused · {time} left', over: 'Time to switch drivers' };
 
 test('pair mode counts the driver’s turn down by role, and the last ten seconds flap', async () => {

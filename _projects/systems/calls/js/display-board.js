@@ -18,7 +18,18 @@ export class DisplayBoard {
     this.layer = layer;
     this.words = context.text ?? {};
     this.document = context.document ?? globalThis.document;
-    this.root = this.el('div', 'ocs__stack ocs__screen-fill');
+    // The parts go straight on the layer, as the TV's code does: the screen's header grammar sizes a header there.
+    this.header = this.el('div', 'ocs__card-header');
+    this.title = this.el('h3', 'ocs__section-title');
+    this.header.appendChild(this.title);
+    this.board = this.el('ul', 'ocs__kanban-board ocs__screen-fill');
+    this.data = null; // what is shown
+    this.seen = null;
+    this.fitted = null; // the board's height when its cards were last fitted to it
+    // The board is laid out only once the stage layer shows, and the TV may change size: fit then.
+    const Observer = context.ResizeObserver ?? globalThis.ResizeObserver;
+    this.watch = typeof Observer === 'function' ? new Observer(() => this.refit()) : null;
+    this.watch?.observe(this.board);
   }
 
   wants(feed) {
@@ -28,15 +39,45 @@ export class DisplayBoard {
   update(feed) {
     const board = DisplayBoard.boardOf(feed);
     if (!board) {
-      this.root.remove();
+      this.header.remove();
+      this.board.remove();
+      this.data = null;
+      this.seen = null;
+      this.fitted = null;
       return;
     }
-    const header = this.el('div', 'ocs__card-header');
-    header.appendChild(this.el('h3', 'ocs__section-title', typeof board.title === 'string' && board.title ? board.title : this.words.title ?? ''));
-    const columns = this.el('ul', 'ocs__kanban-board');
-    board.columns.forEach((column) => columns.appendChild(this.column(column)));
-    this.root.replaceChildren(header, columns);
-    if (this.root.parentNode !== this.layer) this.layer.appendChild(this.root);
+    // A feed comes every few seconds: the same board leaves the TV as it is.
+    const seen = JSON.stringify(board);
+    if (seen === this.seen && this.board.parentNode === this.layer) return;
+    this.seen = seen;
+    this.data = board;
+    this.title.textContent = typeof board.title === 'string' && board.title ? board.title : this.words.title ?? '';
+    if (this.board.parentNode !== this.layer) this.layer.append(this.header, this.board);
+    this.fit();
+  }
+
+  // Every column's cards, then, while the columns run off the board, the column showing the most cards gives its
+  // last one to its "and N more" (the first such column on a tie). Measured once per new board or resize, never while
+  // anything moves.
+  fit() {
+    const columns = this.data.columns.map((column) => this.column(column));
+    this.board.replaceChildren(...columns.map((column) => column.box));
+    while (this.overflows()) {
+      const fullest = columns.reduce((most, column) => (column.cards.length > (most?.cards.length ?? 0) ? column : most), null);
+      if (!fullest) break;
+      fullest.cards.pop().remove();
+      this.drawMore(fullest);
+    }
+    this.fitted = this.board.clientHeight;
+  }
+
+  refit() {
+    if (this.data && this.board.clientHeight !== this.fitted) this.fit();
+  }
+
+  // A board with no height isn't laid out yet (its layer is hidden), so it has nothing to fit.
+  overflows() {
+    return this.board.clientHeight > 0 && this.board.scrollHeight > this.board.clientHeight + 1;
   }
 
   // Kanban's own column markup (kanban-board.js): a heading of the name and its count, then the cards' titles.
@@ -47,21 +88,35 @@ export class DisplayBoard {
     heading.append(this.el('strong', '', String(column.name ?? '')), this.document.createTextNode(' '), this.el('b', 'ocs__status-pill ocs__status-pill--neutral', String(count)));
     box.appendChild(heading);
     const titles = Array.isArray(column.titles) ? column.titles.filter((title) => typeof title === 'string') : [];
+    const drawn = { box, count, cards: [], more: this.el('p', 'ocs__listing-more') };
     if (!titles.length && !count) {
       box.appendChild(this.el('div', 'ocs__text', this.words.none ?? ''));
-      return box;
+      return drawn;
     }
     titles.forEach((title) => {
       const card = this.el('div', 'ocs__kanban-item');
       card.appendChild(this.el('div', 'ocs__kanban-name', title));
       box.appendChild(card);
+      drawn.cards.push(card);
     });
-    if (count > titles.length) box.appendChild(this.el('p', 'ocs__listing-more', CallModel.format(this.words.more ?? '', { count: count - titles.length })));
-    return box;
+    this.drawMore(drawn);
+    return drawn;
+  }
+
+  drawMore(column) {
+    const hidden = column.count - column.cards.length;
+    if (hidden <= 0) {
+      column.more.remove();
+      return;
+    }
+    column.more.textContent = CallModel.format(this.words.more ?? '', { count: hidden });
+    if (column.more.parentNode !== column.box) column.box.appendChild(column.more);
   }
 
   destroy() {
-    this.root.remove();
+    this.watch?.disconnect();
+    this.header.remove();
+    this.board.remove();
   }
 
   el(tag, className, text = null) {
