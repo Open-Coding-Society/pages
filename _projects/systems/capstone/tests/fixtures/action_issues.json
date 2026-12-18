@@ -1,0 +1,40 @@
+{
+  "//": "The Next steps issues both systems build: capstone js/action-issues.js and calls js/call-agenda-issues.js read this file in their tests, so a line gets the same key, body and link in the agenda and on the team room timeline. Keys are the first 10 hex characters of SHA-256 of <minutes record id>:<line index>:<text>.",
+  "keys": [
+    {
+      "recordId": "41",
+      "index": 3,
+      "text": "Write the socket test",
+      "key": "7e9e71a1f2"
+    },
+    {
+      "recordId": "41",
+      "index": 4,
+      "text": "Ask Rory about RSVPs",
+      "key": "bf4b03479a"
+    },
+    {
+      "recordId": "abc_DEF-9",
+      "index": 0,
+      "text": "Café: test the “quotes” & <tags> ✓",
+      "key": "c23871d3d6"
+    }
+  ],
+  "issue": {
+    "repo": "ocs-demo/comm-and-cap",
+    "groupId": 12,
+    "recordId": "41",
+    "index": 3,
+    "text": "Write the socket test",
+    "key": "7e9e71a1f2",
+    "date": "2026-12-17T20:15:00Z",
+    "timeZone": "America/Los_Angeles",
+    "origin": "https://pages.example",
+    "baseurl": "",
+    "teamUrl": "/capstone/2026/comm/#team-room",
+    "link": "https://pages.example/capstone/2026/comm/#team-record-41",
+    "template": "From the mentor call on {date}: {link}",
+    "body": "From the mentor call on Dec 17: https://pages.example/capstone/2026/comm/#team-record-41\n\n<!-- ocs-action:12:7e9e71a1f2 -->",
+    "url": "https://github.com/ocs-demo/comm-and-cap/issues/new?title=Write+the+socket+test&body=From+the+mentor+call+on+Dec+17%3A+https%3A%2F%2Fpages.example%2Fcapstone%2F2026%2Fcomm%2F%23team-record-41%0A%0A%3C%21--+ocs-action%3A12%3A7e9e71a1f2+--%3E"
+  }
+}
