@@ -1,4 +1,5 @@
-// The pair mode panel: Start (with "Mentor can drive"), the turn's countdown, Pause and Resume, Next driver and End;
+// The pair mode panel: Start (a moderator's asks Who drives?, for "Mentor can drive"), the turn's countdown, Pause and
+// Resume, Next driver and End, one button in the toolbar's row when idle and a line of its own when running;
 // PAIR_NEEDS_TWO in words; and when the turn comes to this person: "Your turn to drive", Show my screen (the page's
 // own Share button) and Pull first with git pull to copy, a sound cue only when sounds are on, and a haptic tap.
 import assert from 'node:assert/strict';
@@ -9,7 +10,8 @@ import { CallPair } from '../js/call-pair.js';
 import { clockTimers, recordingMotion } from './room-tv-harness.mjs';
 
 const TEXT = {
-  title: 'Pair mode', idle: 'Take turns at the keyboard.', start: 'Start pair mode', mentor_can_drive: 'Mentor can drive',
+  title: 'Pair mode', idle: 'Take turns at the keyboard.', start: 'Start pair mode', choose: 'Who drives?',
+  start_students: 'Students', start_with_mentor: 'Students and the mentor', cancel: 'Cancel',
   driving: '{name} drives · {time} left', paused: 'Paused · {time} left', over: 'Time to switch drivers', up_next: 'Up next: {name}',
   pause: 'Pause', resume: 'Resume', next: 'Next driver', end: 'End pair mode', your_turn: 'Your turn to drive', show_screen: 'Show my screen',
   pull_first: 'Pull first, so you have the last driver’s work:', pull_command: 'git pull', copy: 'Copy', copied: 'Copied', someone: 'Someone',
@@ -55,12 +57,38 @@ async function mount({ identity = 'id-niko', canModerate = false, pair = null, f
   return { slot, handle, requests, timers, motion, set, copied, played, shared: () => shared };
 }
 
-test('Start asks Spring to start pair mode, with Mentor can drive when a moderator ticks it', async () => {
-  const panel = await mount({ canModerate: true });
-  panel.slot.querySelector('[data-call="pair-mentor-drives"]').checked = true;
-  panel.slot.querySelector('[data-call="pair-start"]').click();
+test('Start starts pair mode with the students driving; a moderator first picks whether the mentor drives too', async () => {
+  const student = await mount();
+  student.slot.querySelector('[data-call="pair-start"]').click();
   await settle();
-  assert.deepEqual(panel.requests, [{ method: 'PUT', path: '/41/pair', body: { action: 'start', mentorCanDrive: true } }]);
+  assert.deepEqual(student.requests, [{ method: 'PUT', path: '/41/pair', body: { action: 'start', mentorCanDrive: false } }]);
+
+  const teacher = await mount({ canModerate: true });
+  const start = teacher.slot.querySelector('[data-call="pair-start"]');
+  start.click();
+  await settle();
+  assert.deepEqual(teacher.requests, [], 'a moderator’s Start opens the choice');
+  assert.equal(teacher.slot.querySelector('[data-call="pair-start"]').getAttribute('aria-expanded'), 'true');
+  assert.match(teacher.slot.textContent, /Who drives\?/);
+  teacher.slot.querySelector('[data-call="pair-start-mentor"]').click();
+  await settle();
+  assert.deepEqual(teacher.requests, [{ method: 'PUT', path: '/41/pair', body: { action: 'start', mentorCanDrive: true } }]);
+});
+
+test('a moderator’s choice closes with Cancel or Start again, and Students starts without the mentor', async () => {
+  const teacher = await mount({ canModerate: true });
+  const open = () => teacher.slot.querySelector('[data-call="pair-start"]').click();
+  open();
+  teacher.slot.querySelector('[data-call="pair-choice-cancel"]').click();
+  assert.ok(teacher.slot.querySelector('[data-call="pair-start-students"]') === null);
+  assert.equal(teacher.slot.querySelector('[data-call="pair-start"]').getAttribute('aria-expanded'), 'false');
+  open();
+  open();
+  assert.ok(teacher.slot.querySelector('[data-call="pair-start-students"]') === null, 'Start again closes it');
+  open();
+  teacher.slot.querySelector('[data-call="pair-start-students"]').click();
+  await settle();
+  assert.deepEqual(teacher.requests, [{ method: 'PUT', path: '/41/pair', body: { action: 'start', mentorCanDrive: false } }]);
 });
 
 test('fewer than two drivers says so in words', async () => {
@@ -147,4 +175,24 @@ test('a pair button says it’s working until Spring answers, so it isn’t pres
   await settle();
   await settle();
   assert.equal(panel.slot.querySelector('[data-call="pair-start"]').disabled, false);
+});
+
+test('in the toolbar, idle pair mode is one button in the row; running or choosing, it takes a line of its own', async () => {
+  const line = (panel) => panel.slot.classList.contains('ocs__viewer__line');
+  for (const canModerate of [false, true]) {
+    const idle = await mount({ canModerate });
+    assert.ok(idle.slot.querySelector('h3') === null, 'a toolbar row has no section heading');
+    assert.equal(idle.slot.querySelectorAll('button').length, 1);
+    assert.equal(idle.slot.querySelector('[data-call="pair-start"]').getAttribute('title'), TEXT.idle, 'what it does, on the button');
+    assert.equal(idle.slot.children.length, 1, 'nothing under the row until there is a prompt, so the toolbar keeps its height');
+    assert.equal(line(idle), false, 'the one button joins the toolbar’s row');
+  }
+  const choosing = await mount({ canModerate: true });
+  choosing.slot.querySelector('[data-call="pair-start"]').click();
+  assert.equal(line(choosing), true);
+  const running = await mount({ pair: PAIR });
+  assert.equal(line(running), true);
+  assert.equal(running.slot.querySelector('[role="group"]').getAttribute('aria-label'), TEXT.title, 'the row is named for screen readers');
+  await running.set(null);
+  assert.equal(line(running), false, 'ended, it goes back to one button in the row');
 });

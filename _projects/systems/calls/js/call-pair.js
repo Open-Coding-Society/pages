@@ -1,5 +1,8 @@
 // Pair mode (data/call_panels/pair.yml, docs/code-together.md). Start picks the drivers from the team members in
-// the call (PUT /api/calls/{id}/pair {action: start}); the room's pair section says who drives and when the turn
+// the call (PUT /api/calls/{id}/pair {action: start}); a moderator's Start first asks whether the mentor drives too
+// ("Mentor can drive"). Idle, it is one button in the toolbar's row; running (or choosing) it takes a line of its own
+// under the row (the grammar's ocs__viewer__line), so a phone's toolbar keeps its buttons whole. The room's pair
+// section says who drives and when the turn
 // ends, so every laptop and the TV count the same turn. Laptops show the driver's name; the TV shows "Driver" only.
 // When the turn comes to this person: "Your turn to drive", Show my screen (the page's own Share button, with its
 // own browser prompt) and Pull first (git pull to copy), a haptic tap, and the knock cue only when sounds are on.
@@ -29,11 +32,12 @@ export class CallPair {
     this.message = '';
     this.busy = new Set(); // hooks of the buttons whose request is out
     this.copied = false;
+    this.choosing = false; // a moderator's Start is open on Who drives?
     this.tick = null;
+    // A toolbar row, named for screen readers: no heading, the turn prompts under it.
+    this.row = CallDom.el('div', 'ocs__links', { attrs: { role: 'group', 'aria-label': this.words.title ?? '' } });
     this.body = CallDom.el('div', 'ocs__stack');
-    const header = CallDom.el('div', 'ocs__card-header');
-    header.appendChild(CallDom.el('h3', 'ocs__section-title', { text: this.words.title }));
-    slot.replaceChildren(header, this.body);
+    slot.replaceChildren(this.row);
     this.draw();
   }
 
@@ -113,24 +117,50 @@ export class CallPair {
   draw() {
     if (this.tick) this.timers.clearTimeout(this.tick);
     this.tick = null;
-    const parts = this.pair ? this.running() : this.idle();
-    if (this.message) parts.push(CallDom.callout(this.message));
-    this.body.replaceChildren(...parts);
+    if (this.pair) this.choosing = false;
+    const { row, below } = this.pair ? this.running() : this.idle();
+    if (this.message) below.push(CallDom.callout(this.message));
+    this.slot.classList.toggle('ocs__viewer__line', Boolean(this.pair) || this.choosing);
+    this.row.replaceChildren(...row);
+    this.body.replaceChildren(...below);
+    // Under the row only while there's a prompt: an empty box would still take the toolbar's gap.
+    if (below.length && this.body.parentNode !== this.slot) this.slot.appendChild(this.body);
+    else if (!below.length) this.body.remove();
   }
 
   idle() {
-    const start = this.button(this.words.start, 'ocs__btn small accent', 'pair-start', 'fa-people-arrows');
-    const parts = [CallDom.el('p', 'ocs__text', { text: this.words.idle })];
-    let mentors = null;
-    if (this.room.canModerate) {
-      const field = CallDom.el('label', 'ocs__field ocs__field--inline');
-      mentors = CallDom.el('input', '', { attrs: { type: 'checkbox', 'data-call': 'pair-mentor-drives' } });
-      field.append(mentors, document.createTextNode(` ${this.words.mentor_can_drive ?? ''}`));
-      parts.push(field);
+    const start = this.button(this.words.start, 'ocs__btn small', 'pair-start', 'fa-people-arrows');
+    start.setAttribute('title', this.words.idle ?? '');
+    const row = [start];
+    if (!this.room.canModerate) {
+      start.addEventListener('click', () => this.start(false, 'pair-start'));
+      return { row, below: [] };
     }
-    start.addEventListener('click', () => this.send('PUT', { action: 'start', mentorCanDrive: Boolean(mentors?.checked) }, 'pair-start'));
-    parts.push(CallDom.links(start));
-    return parts;
+    start.setAttribute('aria-expanded', String(this.choosing));
+    start.addEventListener('click', () => {
+      this.choosing = !this.choosing;
+      this.draw();
+    });
+    if (this.choosing) row.push(...this.choice());
+    return { row, below: [] };
+  }
+
+  // Who drives? Students, or Students and the mentor ("Mentor can drive"); Cancel closes it.
+  choice() {
+    const students = this.button(this.words.start_students, 'ocs__btn small accent', 'pair-start-students', 'fa-play');
+    students.addEventListener('click', () => this.start(false, 'pair-start-students'));
+    const mentor = this.button(this.words.start_with_mentor, 'ocs__btn small', 'pair-start-mentor', 'fa-play');
+    mentor.addEventListener('click', () => this.start(true, 'pair-start-mentor'));
+    const cancel = this.button(this.words.cancel, 'ocs__btn small', 'pair-choice-cancel', 'fa-xmark');
+    cancel.addEventListener('click', () => {
+      this.choosing = false;
+      this.draw();
+    });
+    return [CallDom.el('small', '', { text: this.words.choose ?? '' }), students, mentor, cancel];
+  }
+
+  start(mentorCanDrive, hook) {
+    return this.send('PUT', { action: 'start', mentorCanDrive }, hook);
   }
 
   running() {
@@ -141,11 +171,12 @@ export class CallPair {
       text: over ? this.words.over : CallModel.format(pair.paused ? this.words.paused ?? '' : this.words.driving ?? '', { name: this.nameOf(pair.driver), time: PairModel.clock(left) }),
       attrs: { role: 'timer', 'data-call': 'pair-line' },
     });
-    const parts = [line];
+    const row = [line];
+    const below = [];
     const next = PairModel.upNext(pair, this.people().map((person) => person.identity));
-    if (next) parts.push(CallDom.el('p', 'ocs__text', { text: CallModel.format(this.words.up_next ?? '', { name: this.nameOf(next) }) }));
-    if (this.yourTurn && pair.driver === this.identity) parts.push(this.turnCard());
-    if (this.turnOver && pair.driver !== this.identity && this.shareButton()?.getAttribute('aria-pressed') === 'true') parts.push(this.turnOverCard());
+    if (next) row.push(CallDom.el('small', '', { text: CallModel.format(this.words.up_next ?? '', { name: this.nameOf(next) }) }));
+    if (this.yourTurn && pair.driver === this.identity) below.push(this.turnCard());
+    if (this.turnOver && pair.driver !== this.identity && this.shareButton()?.getAttribute('aria-pressed') === 'true') below.push(this.turnOverCard());
     const toggle = pair.paused
       ? this.button(this.words.resume, 'ocs__btn small', 'pair-resume', 'fa-play')
       : this.button(this.words.pause, 'ocs__btn small', 'pair-pause', 'fa-pause');
@@ -154,14 +185,14 @@ export class CallPair {
     nextDriver.addEventListener('click', () => this.send('PUT', { action: 'next' }, 'pair-next'));
     const end = this.button(this.words.end, 'ocs__btn small', 'pair-end', 'fa-stop');
     end.addEventListener('click', () => this.send('DELETE', null, 'pair-end'));
-    parts.push(CallDom.links(toggle, nextDriver, end));
+    row.push(toggle, nextDriver, end);
     if (!pair.paused && !over) this.tick = this.timers.setTimeout(() => { this.tick = null; this.draw(); }, ((left % 1000) + 1000) % 1000 || 1000);
-    return parts;
+    return { row, below };
   }
 
   turnCard() {
     const card = CallDom.el('div', 'ocs__callout ocs__stack', { attrs: { role: 'status', 'data-call': 'pair-your-turn' } });
-    card.appendChild(CallDom.el('p', 'ocs__walk-title', { text: this.words.your_turn }));
+    card.appendChild(CallDom.el('strong', '', { text: this.words.your_turn }));
     const share = this.shareButton();
     const links = [];
     if (share) {

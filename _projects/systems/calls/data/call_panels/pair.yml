@@ -1,5 +1,6 @@
 # Pair mode (js/call-pair.js, docs/code-together.md): Start takes turns at the keyboard among the team members in the
-# call, calls.pair.minutes a turn; mentors and teachers navigate unless "Mentor can drive". Pause, Next driver, End.
+# call, calls.pair.minutes a turn; mentors and teachers navigate unless a moderator starts it with "Students and the
+# mentor" (Mentor can drive). Pause, Next driver, End.
 # When the turn comes to you: Your turn to drive, Show my screen and Pull first (git pull). A team's call (GROUP).
 id: pair
 slot: toolbar
@@ -14,7 +15,10 @@ text:
   title: Pair mode
   idle: Take turns at the keyboard. Everyone else navigates.
   start: Start pair mode
-  mentor_can_drive: Mentor can drive
+  choose: Who drives?
+  start_students: Students
+  start_with_mentor: Students and the mentor
+  cancel: Cancel
   driving: '{name} drives · {time} left'
   paused: 'Paused · {time} left'
   over: Time to switch drivers
