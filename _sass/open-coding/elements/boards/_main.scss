@@ -13,6 +13,7 @@
 //   .ocs__board-row--next    the row up next, a step up from the rest
 //   .ocs__board-row--done    a row that is over, stepped back
 //   .ocs__board-more         the line under a board: "3 more today"
+//   .ocs__board--actions     rows that end in actions: folded, the end cell takes its own line
 //   .ocs__board--edge        a TV board whose now edge is its own element, so it can travel
 //   .ocs__board-edge         that edge: an <i> the kit moves into the now row
 @import "board";

@@ -39,6 +39,19 @@ test('the parts: a headline, an action and a close button', () => {
   assert.match(rules, /\.ocs__screen \.ocs__banner\s*\{\s*@include screen-type\(row\)/);
 });
 
+test('a moment that just happened: the edge grows down as the banner drops in and its number flaps once, when motion is welcome', () => {
+  const edge = block(rules, /^\.ocs__banner--edge\s*\{/m);
+  assert.match(edge, /border-inline-start-color: transparent/, 'the edge is a layer over the border, so it can grow');
+  assert.match(edge, /transform-origin: 50% 0/);
+  assert.match(edge, /@include motion-full/);
+  assert.match(edge, /animation: ocs-edge-grow \$transition-base \$ease-out 80ms backwards/);
+  assert.match(edge, /\.ocs__flap-cell\[data-changed\]\s*\{\s*@include motion-flap-cell;\s*animation: ocs-flap-in \$motion-flap \$ease-snap backwards/);
+  const screen = block(rules, /^\.ocs__screen \.ocs__banner--edge\s*\{/m);
+  assert.match(screen, /@include screen-type\(title\)/);
+  assert.match(screen, /min-height: 1\.15lh/, 'it covers the title row it lies over, descenders too');
+  assert.match(screen, /> \*\s*\{\s*@include screen-type\(row\)/, 'its words stay at row size');
+});
+
 test('a banner drops in and fades out; under reduced motion it only fades', () => {
   const banner = block(rules, /^\.ocs__banner\s*\{/m);
   assert.match(banner, /@starting-style\s*\{\s*opacity: 0;\s*translate: 0 calc\(-1 \* var\(--ocs-rise\)\);/);

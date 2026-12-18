@@ -1,0 +1,52 @@
+// A live site on a room screen: a layer that fills the whole screen edge to edge (the stage layer's
+// overscan padding is the site's to use), a slim top line saying whose site it is, and the site in a
+// frame under it. The line Rises in; the frame Lands from its leading edge (MOTION-DIRECTION 2.2).
+//
+// Public grammar:
+//   .ocs__screen-layer--site   the full-bleed layer, over the stage it was put in
+//   .ocs__screen-line          the slim top line, at meta size, kept 5vw in from the TV's edges
+//   .ocs__screen-frame         the <iframe>, filling what is left; data-fresh="landing" lands it once
+.ocs__screen-layer--site {
+  z-index: 1;
+  gap: 0;
+  padding: 0;
+}
+
+.ocs__screen-line {
+  @include screen-type(meta);
+  @include motion-enter;
+  flex: none;
+  margin: 0;
+  padding: 0.35em max(#{$spacing-md}, 5vw);
+  background-color: var(--panel);
+  color: var(--pref-text-color);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+// The frame shows the site the way a browser does on its own: on the canvas colour, not the theme.
+.ocs__screen-frame {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  border: 0;
+  background-color: Canvas;
+
+  &[data-fresh="landing"] {
+    animation: ocs-land $motion-land $ease-out backwards;
+  }
+
+  @include motion-reduce {
+    &[data-fresh="landing"] {
+      animation: ocs-fade-in $transition-base ease backwards;
+    }
+  }
+}
+
+// Watch along: the same frame inside the call page, a 16:9 box of the panel's width.
+.ocs__stack > .ocs__screen-frame {
+  flex: none;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  border-radius: $radius-md;
+}

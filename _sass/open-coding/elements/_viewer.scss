@@ -96,3 +96,60 @@
     }
   }
 }
+
+// A dock's line: a running mode's own line under the dock's actions (pair mode's turn, its words
+// and its buttons), the whole width and after the row's own buttons, so Leave stays on the row and a
+// phone's row keeps its buttons whole. The actions wrap only while a line is there. On a phone the
+// line's buttons stay ordinary buttons (44px to tap), not the row's icon-over-word columns.
+//
+// Public grammar:
+//   .ocs__viewer__line   a child of the dock's actions (or of a toolbar slot inside them)
+.ocs__viewer--dock > .ocs__viewer__actions:has(.ocs__viewer__line) {
+  flex-wrap: wrap;
+}
+
+.ocs__viewer--dock .ocs__viewer__line {
+  flex: 1 1 100%;
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $spacing-xxs;
+  min-width: 0;
+
+  > .ocs__links {
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+
+    > * {
+      margin: 0;
+    }
+  }
+
+  > .ocs__stack {
+    width: min(100%, 40rem);
+  }
+
+  .ocs__callout {
+    margin: 0;
+  }
+}
+
+@media (max-width: $breakpoint-mobile) {
+  .ocs__viewer--dock .ocs__viewer__line .ocs__btn {
+    flex: 0 1 auto;
+    flex-direction: row;
+    gap: 0.4em;
+    height: auto;
+    min-height: 2.75rem;
+    padding: 0.35rem 0.75rem;
+    font-size: $text-sm;
+    white-space: nowrap;
+  }
+
+  .ocs__viewer--dock .ocs__viewer__line > .ocs__links > :not(.ocs__btn) {
+    flex: 1 1 100%;
+    text-align: center;
+  }
+}
