@@ -68,7 +68,7 @@ class TeamRoomTest < Minitest::Test
     assert_equal YAML.load_file(File.join(SYSTEM, "data/team_room.yml")), texts
     sections = JSON.parse(room.at_css("[data-team-room-sections]").text)
     ids = sections.select { |item| item["system"] == "capstone" }.map { |item| item["id"] }.sort
-    assert_equal %w[advice capsule chat handoff last-call mentors now pulse repo stack timeline trimester up-next], ids
+    assert_equal %w[advice capsule chat handoff last-call mentors now pulse ready repo stack timeline trimester up-next], ids
     script = room.at_css('script[type="module"]').text
     assert_includes script, "/assets/js/projects/capstone/team-room.js"
     assert_includes script, "/assets/js/motion/index.js"

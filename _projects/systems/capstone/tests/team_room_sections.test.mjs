@@ -134,9 +134,9 @@ test("the room's own sections are valid and lay out as the spec says", () => {
   assert.deepEqual(warnings, []);
   // The chat closes the room on a laptop; on a phone it is the first tab.
   // The stack chips sit right under the room's title; the Repo tab comes before Advice, which links to it.
-  assert.deepEqual(sections.entries.map(entry => entry.id), ['stack', 'now', 'pulse', 'up-next', 'last-call', 'timeline', 'capsule', 'mentors', 'repo', 'advice', 'handoff', 'trimester', 'chat']);
+  assert.deepEqual(sections.entries.map(entry => entry.id), ['stack', 'now', 'pulse', 'up-next', 'last-call', 'timeline', 'capsule', 'mentors', 'repo', 'advice', 'handoff', 'ready', 'trimester', 'chat']);
   assert.deepEqual(sections.layout({ phone: true }).bands.map(entry => entry.id), ['stack', 'now', 'up-next', 'last-call']);
-  assert.deepEqual(sections.layout({ phone: true }).tabs.map(entry => entry.id), ['chat', 'pulse', 'timeline', 'mentors', 'repo', 'advice', 'handoff', 'trimester']);
+  assert.deepEqual(sections.layout({ phone: true }).tabs.map(entry => entry.id), ['chat', 'pulse', 'timeline', 'mentors', 'repo', 'advice', 'handoff', 'ready', 'trimester']);
   assert.deepEqual(sections.layout({ phone: true }).header.map(entry => entry.id), ['capsule']);
   sections.entries.forEach(entry => {
     const source = readFileSync(new URL(`../js/${entry.module.split('/').pop()}`, import.meta.url), 'utf8');

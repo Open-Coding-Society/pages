@@ -1,0 +1,70 @@
+# Ready for Night at the Museum? (js/team-ready.js; Spring's docs/github-showcase.md): six checks a team
+# fixes on GitHub, read from GitHub's own fields when the section first shows and again on Check again
+# (GET /api/github/ready/{groupId}): a README, a description, a website or GitHub Pages, the default
+# branch's checks passing (or none), a push in the last capstone.ready.stale-days, and no pull request open
+# longer than capstone.ready.pr-days. Each row that isn't ready says exactly what to do. Under it, Built in
+# public: the team's commits week by week since the term began (GET /api/github/timelapse/{groupId}), the
+# chart the classroom TV shows. It has its own tab until a Repo tab hosts it. Staff also read why live
+# ship moments are off when the server has no GitHub token. With calls or GitHub off it steps aside and
+# asks nothing.
+id: ready
+order: 75
+placement: tab
+look: card
+module: assets/js/projects/capstone/team-ready.js
+class: TeamReady
+audience: everyone
+text:
+  tab: "Ready"
+  title: "Ready for Night at the Museum?"
+  score_label: "Ready"
+  score: "{passed} of {total}"
+  progress: "{passed} of {total} ready"
+  loading: "Checking your repo on GitHub…"
+  all_ready: "All six are ready. Your repo is set for Night at the Museum."
+  to_fix_one: "1 thing to fix before Night at the Museum."
+  to_fix_many: "{count} things to fix before Night at the Museum."
+  ok: "Ready"
+  not_ok: "To fix"
+  running: "Running"
+  readme: "README"
+  readme_fix: "Add a README: on GitHub, Add file, then Create new file, and name it README.md."
+  description: "Description"
+  description_fix: "Add a description: on your repo’s GitHub page, the gear beside About, then one line about the project."
+  homepage: "Website"
+  homepage_fix: "Link your site: the gear beside About, then Website. Or turn on GitHub Pages in Settings, then Pages."
+  checks: "Checks"
+  checks_passing: "Passing on {branch}"
+  checks_none: "No checks on {branch}"
+  checks_none_yet: "No checks yet"
+  checks_failing: "Failing on {branch}: {names}. Open the Actions tab, fix the first failing step, then push."
+  checks_failing_unnamed: "Failing on {branch}. Open the Actions tab, fix the first failing step, then push."
+  checks_pending: "Still running on {branch}. Look again in a few minutes."
+  pushed: "Recent push"
+  pushed_today: "Pushed today"
+  pushed_one: "Pushed 1 day ago"
+  pushed_days: "Pushed {days} days ago"
+  pushed_fix: "Nothing pushed for {days} days. Commit what you have and push it."
+  pushed_never: "Nothing pushed yet. Commit your first files and push them."
+  pulls: "Pull requests"
+  pulls_ok: "None waiting too long"
+  pulls_fix: "PR #{number} has been open {days} days. Merge it or close it."
+  pulls_fix_more: "PR #{number} has been open {days} days, and {more} more are waiting too. Merge them or close them."
+  no_repo: "Your team hasn’t added its GitHub repo yet. Save it in Advice, and this checks it."
+  not_found: "OCS can’t find your repo on GitHub. Check its address in Advice."
+  private: "Your repo is private, so OCS can’t read it. Make it public on GitHub to check it."
+  busy: "GitHub is busy right now. Check again in a few minutes."
+  stale: "From {time}: GitHub is busy, so this is the last check."
+  failed: "Couldn’t check your repo."
+  check_again: "Check again"
+  checking: "Checking…"
+  checked: "Checked {time}"
+  checked_done: "Checked"
+  ship_off: "Live ship moments need the server’s GitHub token (GITHUB_API_TOKEN)."
+  timelapse_title: "Built in public"
+  timelapse_empty: "No commits since {date} yet. Your first push starts the chart."
+  timelapse_partial: "Counts your newest commits only."
+  commits: "Commits since {date}"
+  merged: "Pull requests merged"
+  weeks: "Commits per week since {date}"
+  week_bar: "{count} in the week of {date}"
