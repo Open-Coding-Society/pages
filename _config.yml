@@ -67,8 +67,9 @@ calendar_ticker:
   alert_limit_days: 30
 
 # Video calls (/calls/, _projects/systems/calls/): a group's, DM's or course's call, with Messages'
-# Call link. Needs the site's Spring to have calls.enabled=true and a Galène server; a site with
-# spring: false never shows them. See _projects/systems/calls/README.md.
+# Call link. Needs the site's Spring to have calls.enabled=true. Spring's calls.media picks mesh (the
+# browsers send video to each other, no other server) or a Galène server. A site with spring: false
+# never shows them. See _projects/systems/calls/README.md.
 calls:
   enabled: true
 
