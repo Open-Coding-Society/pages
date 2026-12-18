@@ -87,8 +87,10 @@ off until they ask.
 The TV (`js/display-site.js`, stage layer) frames the site full-bleed with
 `sandbox="allow-scripts allow-same-origin allow-forms"`, `referrerpolicy="no-referrer"` and an
 empty `allow` list (no camera, microphone or other features), under the top line "Live site ·
-nova.github.io · shown by the teacher". A frame that hasn't loaded after `calls.sites.load-seconds`
-says SITE_CANT_FRAME's words on the TV for ten seconds and gives the room screen back until Reload.
+nova.github.io · shown by the teacher". A page on the TV's own origin (this site) is framed with
+`allow-scripts allow-forms` only: with its origin, its scripts could read the TV's display key from storage
+and reach into the TV page. A frame that hasn't loaded after `calls.sites.load-seconds` says
+SITE_CANT_FRAME's words on the TV for ten seconds and gives the room screen back until Reload.
 
 ## Board in the room
 

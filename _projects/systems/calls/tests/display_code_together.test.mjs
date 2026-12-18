@@ -14,12 +14,12 @@ const ROLES = { teacher: 'teacher', mentor: 'mentor', student: 'student' };
 const EVIL = '<img src=x onerror=alert(1)>';
 const NOW = Date.parse('2026-12-17T18:00:00Z');
 
-function mount(Module, text, { motion = recordingMotion() } = {}) {
+function mount(Module, text, { motion = recordingMotion(), origin = undefined } = {}) {
   const { document } = installFakeDom();
   const layer = document.createElement('section');
   document.body.appendChild(layer);
   const timers = clockTimers(NOW);
-  const handle = Module.mount(layer, { text, document, timers, clock: { now: () => timers.now() }, motion });
+  const handle = Module.mount(layer, { text, document, timers, clock: { now: () => timers.now() }, motion, origin });
   return { layer, handle, timers, motion };
 }
 const feed = (sections) => ({ serverTime: new Date(NOW).toISOString(), sections });
@@ -180,6 +180,14 @@ test('the team’s site fills the TV in a sandboxed frame under its top line', (
   assert.equal(frame.getAttribute('referrerpolicy'), 'no-referrer');
   assert.equal(frame.getAttribute('allow'), '');
   assert.equal(tv.layer.querySelector('[data-call="site-line"]').textContent, 'Live site · nova.github.io · shown by the teacher');
+});
+
+test('a site on the TV’s own origin is framed without that origin, so its scripts can’t read the TV’s key', () => {
+  const tv = mount(DisplaySite, SITE_TEXT, { origin: 'https://pages.opencodingsociety.com' });
+  tv.handle.update(feed({ site: site({ url: 'https://pages.opencodingsociety.com/capstone/', host: 'pages.opencodingsociety.com' }) }));
+  assert.equal(tv.layer.querySelector('iframe').getAttribute('sandbox'), 'allow-scripts allow-forms');
+  tv.handle.update(feed({ site: site({ seq: 2 }) }));
+  assert.equal(tv.layer.querySelector('iframe').getAttribute('sandbox'), 'allow-scripts allow-same-origin allow-forms', 'another site keeps its own origin');
 });
 
 test('Reload loads the frame again, and a path on the remote moves it', () => {
