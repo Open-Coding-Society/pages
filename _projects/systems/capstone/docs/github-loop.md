@@ -104,9 +104,9 @@ A lobby panel (`order: 14`) in the same lobbies as Previously on.
   and it is kept in this browser only (`localStorage` `ocs-github-login`, shared with the lounge). Next: the
   team's open action items. Blocked: optional, with one press to set the team light to yellow (capstone's andon,
   `PUT /api/andon/{groupId}`, the reason only staff read).
-- Every field can be changed. Post standup sends three record lines to the team chat, one message each:
-  `[[standup]] Did: …`, `[[standup]] Next: …`, `[[standup]] Blocked: …`. The chat's author is the person, so no name
-  goes in the words.
+- Every field can be changed. Did and Next are needed; Blocked is sent only when it says something. Post standup
+  sends each as a record line to the team chat, one message each: `[[standup]] Did: …`, `[[standup]] Next: …` and
+  `[[standup]] Blocked: …`. The chat's author is the person, so no name goes in the words.
 - Mentors and staff get the board instead: the standups posted since the last call, one row per person, blocked
   first, read again every 20 seconds.
 
