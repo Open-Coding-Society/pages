@@ -339,6 +339,33 @@ test('pair mode counts the driver’s turn down by role, and the last ten second
   assert.equal(line().textContent, 'Time to switch drivers');
 });
 
+// The grammar staggers a changed flap cell by its place among all the cells, so a flap of the whole line held the
+// seconds back (blank) for a third of a second every second. Only the seconds turn over; the line keeps its whole
+// sentence as its name, and the parts around the seconds are hidden from a screen reader so it reads that once.
+test('in the last ten seconds only the seconds turn over, and the line is still read as one sentence', async () => {
+  const tv = mount(DisplayPair, PAIR_TEXT);
+  const ends = new Date(NOW + 12000).toISOString();
+  tv.handle.update(feed({ pair: { turnEndsAt: ends, paused: false, remainingMs: null, minutes: 7, seq: 1 } }));
+  const line = () => tv.layer.querySelector('[data-call="pair-line"]');
+  await tv.timers.advance(3000);
+  assert.equal(line().textContent, 'Driver · 0:09 left');
+  const last = tv.motion.flaps.at(-1);
+  assert.equal(last.text, '09', 'the seconds alone flap');
+  assert.equal(last.element.parentNode, line());
+  assert.equal(last.element.tagName.toLowerCase(), 'i', 'an i, which theme presets leave alone');
+  assert.equal(line().getAttribute('aria-label'), 'Driver · 0:09 left');
+  assert.ok([...line().children].every((part) => part.getAttribute('aria-hidden') === 'true'), 'the label is read, not the parts');
+  const seconds = last.element;
+  await tv.timers.advance(1000);
+  assert.equal(tv.motion.flaps.at(-1).element, seconds, 'the same seconds turn over again');
+  assert.equal(tv.motion.flaps.at(-1).text, '08');
+  assert.equal(line().getAttribute('aria-label'), 'Driver · 0:08 left');
+  await tv.timers.advance(9000);
+  assert.equal(line().textContent, 'Time to switch drivers');
+  assert.equal(line().getAttribute('aria-label'), null);
+  assert.equal(line().children.length, 0);
+});
+
 test('a paused turn shows what is left and doesn’t count', async () => {
   const tv = mount(DisplayPair, PAIR_TEXT);
   tv.handle.update(feed({ pair: { turnEndsAt: null, paused: true, remainingMs: 61000, minutes: 7, seq: 2 } }));

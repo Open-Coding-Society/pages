@@ -1,8 +1,9 @@
 // Pair mode on the room TV (data/display_modules/pair.yml): one overlay line, "Driver · 4:12 left", counted from the
-// feed's turnEndsAt against the server's clock (the feed's serverTime), by role and never by name. The last ten
-// seconds flap (the motion kit's Flap, which keeps them still under reduced motion) and take the countdown's warn
-// tone; a paused turn shows what is left without counting.
+// feed's turnEndsAt against the server's clock (the feed's serverTime), by role and never by name. In the last ten
+// seconds the seconds flap (the motion kit's Flap, which keeps them still under reduced motion) and the line takes
+// the countdown's warn tone; a paused turn shows what is left without counting.
 const WARN_MS = 10000;
+const TIME = '{time}';
 
 /** DisplayPair.mount(layer, context) -> {wants(feed), update(feed), destroy()}. */
 export class DisplayPair {
@@ -32,6 +33,7 @@ export class DisplayPair {
     this.line = this.document.createElement('p');
     this.line.setAttribute('data-call', 'pair-line');
     this.line.setAttribute('role', 'timer');
+    this.seconds = null;
     this.pair = null;
     this.offset = 0;
     this.tick = null;
@@ -64,12 +66,47 @@ export class DisplayPair {
     const over = !pair.paused && left <= 0;
     const warn = !pair.paused && !over && left <= WARN_MS;
     this.line.className = `ocs__countdown${warn ? ' ocs__countdown--warn' : ''}${over ? ' ocs__countdown--over' : ''}`;
-    const text = over ? this.words.over ?? '' : (pair.paused ? this.words.paused ?? '' : this.words.driving ?? '').replace('{time}', DisplayPair.clock(left));
-    if (warn && this.flap) this.flap.set(this.line, text, { label: text });
-    else this.line.textContent = text;
+    const template = over ? this.words.over ?? '' : (pair.paused ? this.words.paused ?? '' : this.words.driving ?? '');
+    const clock = DisplayPair.clock(left);
+    if (warn && this.flap) this.flapSeconds(template, clock);
+    else this.write(template.replace(TIME, clock));
     if (pair.paused || over) return;
     const toNextSecond = ((left % 1000) + 1000) % 1000 || 1000;
     this.tick = this.timers.setTimeout(() => { this.tick = null; this.draw(); }, toNextSecond);
+  }
+
+  write(text) {
+    this.seconds = null;
+    this.line.removeAttribute('aria-label');
+    this.line.textContent = text;
+  }
+
+  // Only the seconds turn over: the grammar staggers a changed cell by its place among all the cells, so a flap of
+  // the whole line held the seconds back, blank, for a third of a second every second. The line keeps the whole
+  // sentence as its name and hides its parts, so a screen reader reads it once. The seconds are an i, which the
+  // theme presets leave alone; the words around them are the line's own text colour either way.
+  flapSeconds(template, clock) {
+    const at = template.indexOf(TIME);
+    const before = at < 0 ? template : template.slice(0, at);
+    const after = at < 0 ? '' : template.slice(at + TIME.length);
+    if (!this.seconds) {
+      this.line.textContent = '';
+      this.head = this.part('span');
+      this.seconds = this.part('i');
+      this.tail = this.part('span');
+    }
+    const text = `${before}${clock}${after}`;
+    this.line.setAttribute('aria-label', text);
+    this.head.textContent = `${before}${clock.slice(0, -2)}`;
+    this.tail.textContent = after;
+    this.flap.set(this.seconds, clock.slice(-2), { label: text });
+  }
+
+  part(tag) {
+    const part = this.document.createElement(tag);
+    part.setAttribute('aria-hidden', 'true');
+    this.line.appendChild(part);
+    return part;
   }
 
   stop() {
