@@ -26,8 +26,10 @@ share the same way.
 
 ## Pull request walkthrough
 
-Panel `walkthrough` (stage slot; team and course calls), `js/call-walkthrough.js`. A pull request
-link starts it with `PUT /api/calls/<id>/walk`; whoever starts it presents, and a moderator can
+Panel `walkthrough` (stage slot; team and course calls), `js/call-walkthrough.js`. Idle, it is one
+button over the stage, Walk through a pull request, which opens the link field (no heading until a
+walkthrough runs). A pull request link starts it with `PUT /api/calls/<id>/walk`, from that field or
+from a pull request link opened anywhere in the call; whoever starts it presents, and a moderator can
 take over. The room's `walk` section is the presenter's place (`url`, `file`, `hunk`, `line`,
 `seq`, the presenter's role), so a late joiner lands on the same hunk.
 
@@ -45,10 +47,13 @@ take over. The room's `walk` section is the presenter's place (`url`, `file`, `h
   the presenter and moderators (Reload sends `reload: true`, which reads it again) and tells
   everyone else the presenter can reload it. When the room's `headSha` changes, every page reads
   the pull request again; a move never does.
-- Laptop: the summary (number, title, state, checks with the failing names, who presents), the files
-  as an `ocs__tree` with status and `+a −d`, the diff (`ocs__diff`: hunk header, both line numbers,
-  a sign column so meaning never rests on colour), and the notes column. Phone: a file picker, the
-  diff, and each note under its line (`ocs__diff-line--note`).
+- The parts sit in `ocs__walk` (a size container) inside `ocs__walk-layout`, so the grammar lays
+  them out by the walkthrough's own width, not the window's. Wide: the files, the diff, and a right
+  column with the summary (number, title, state, checks with "Failing: test", who presents) and the
+  notes. Medium: the summary over the files and the diff, the notes below. Narrow (a phone): a file
+  picker, the diff, and each note under its line (`ocs__diff-line--note`). Files show their status
+  and `+a −d`; the diff (`ocs__diff`) has the hunk header, both line numbers in one button that
+  picks the line, and a sign column so meaning never rests on colour.
 
 A note on a line goes to the relay's `review` channel (`{path, line, text}`, a line in the pull
 request's version, `R<n>`). Spring keeps the latest 20 notes in room state `review`, writes the chat
@@ -99,9 +104,12 @@ titles a column and "and 4 more", with no assignees or avatars.
 
 Panel `pair` (toolbar; team calls), `js/call-pair.js`, model `js/pair-model.js`. Start takes turns
 among the team members in the call (`PUT /api/calls/<id>/pair {action: start, mentorCanDrive}`);
-mentors and teachers navigate unless "Mentor can drive". Each turn is `calls.pair.minutes` on an
+mentors and teachers navigate unless "Mentor can drive": a moderator's Start first asks "Who
+drives?" (Students, or Students and the mentor). Each turn is `calls.pair.minutes` on an
 `ocs__countdown`, by the server's clock. Pause, Resume, Next driver and End (`DELETE`); fewer than
-two drivers says `PAIR_NEEDS_TWO`.
+two drivers says `PAIR_NEEDS_TWO`. Idle, pair mode is one button in the toolbar's row; running (or
+while a moderator chooses) it takes a line of its own under the row (`ocs__viewer__line`), so a
+phone's toolbar keeps its buttons whole.
 
 When the turn comes to you: "Your turn to drive" with Show my screen (the page's own Share button,
 with its own browser prompt) and Pull first (`git pull`, with Copy), a haptic tap, and the knock
