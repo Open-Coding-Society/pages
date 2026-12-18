@@ -115,6 +115,9 @@ test('the Repo tab\'s choices: since the last call is Spring\'s default, else da
   assert.equal(GitHubBrief.since(30, { now }), '2026-11-17T20:00:00.000Z');
   assert.equal(GitHubBrief.since('0', { now }), null);
   assert.equal(GitHubBrief.since('soon', { now }), null);
+  // To the hour, so the reads it names stay the same for an hour and Spring's cache answers them.
+  const later = () => new Date('2026-12-17T20:37:12.345Z');
+  assert.equal(GitHubBrief.since('7', { now: later }), '2026-12-10T20:00:00.000Z');
 });
 
 test('a reason\'s sentences: slots filled, and a sentence with nothing to fill it left out', () => {
@@ -123,4 +126,26 @@ test('a reason\'s sentences: slots filled, and a sentence with nothing to fill i
   assert.equal(GitHubBrief.sentence(template, { retryAfter: 600, asOf: '2026-12-17T19:30:00Z' }, options), 'GitHub’s hourly limit for this server is used up. Try again at 8:10 PM. What’s on screen is from 7:30 PM.');
   assert.equal(GitHubBrief.sentence(template, { retryAfter: null, asOf: null }, options), 'GitHub’s hourly limit for this server is used up.');
   assert.equal(GitHubBrief.sentence(template, { retryAfter: 60, asOf: '2026-12-15T19:30:00Z' }, options), 'GitHub’s hourly limit for this server is used up. Try again at 8:01 PM. What’s on screen is from Dec 15, 7:30 PM.');
+});
+
+test('a team\'s capstone entry comes from /capstone/teams.json by its exact group name', async () => {
+  const teams = [{ group: 'OCS Comm and Cap', title: 'OCS Comms', url: '/capstone/2026/comm/#team-room', repo: 'UGRC-CSA/Pages' }, { group: 'Nova', title: 'Nova', url: '/capstone/nova/' }];
+  const asked = [];
+  const fetch = async (url, init) => { asked.push([url, init]); return answer(200, teams); };
+  assert.equal((await GitHubBrief.team({ teamsUrl: '/capstone/teams.json', group: 'OCS Comm and Cap', fetch })).repo, 'UGRC-CSA/Pages');
+  assert.equal(await GitHubBrief.team({ teamsUrl: '/capstone/teams.json', group: 'ocs comm and cap', fetch }), null);
+  assert.equal(await GitHubBrief.team({ teamsUrl: null, group: 'Nova', fetch }), null);
+  assert.equal(await GitHubBrief.team({ teamsUrl: '/capstone/teams.json', group: 'Nova', fetch: async () => { throw new Error('offline'); } }), null);
+  assert.equal(asked[0][1].credentials, 'same-origin');
+});
+
+test('the default brief is read once per team per page, for the timeline and the Repo tab both', async () => {
+  let calls = 0;
+  const connection = { javaURI: 'https://shared-brief.example', fetchOptions: {}, fetch: async () => { calls += 1; return answer(200, brief); } };
+  const [first, second] = await Promise.all([GitHubBrief.shared(connection, 12), GitHubBrief.shared(connection, 12)]);
+  assert.equal(first, second);
+  assert.equal(calls, 1);
+  GitHubBrief.forgetBrief(connection, 12);
+  await GitHubBrief.shared(connection, 12);
+  assert.equal(calls, 2);
 });

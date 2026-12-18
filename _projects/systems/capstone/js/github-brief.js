@@ -11,6 +11,7 @@
 const PATH = /^\/[a-z][a-z0-9-]*(?:\/[A-Za-z0-9_-]+)*$/;
 const SENTENCES = /(?<=[.!?])\s+/;
 const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
 
 /** A refused or failed read: Spring's reason, Retry-After seconds, and the copy it kept (stale), if any. */
 export class GitHubBriefError extends Error {
@@ -28,6 +29,7 @@ export class GitHubBriefError extends Error {
 /** GitHubBrief.read(connection, groupId, { since }), GitHubBrief.repo(...), GitHubBrief.radar(...). */
 export class GitHubBrief {
   static #repos = new Map(); // "javaURI|groupId" -> the repo route's promise, for this page's life
+  static #briefs = new Map(); // "javaURI|groupId" -> the default brief's promise, for this page's life
 
   /**
    * { javaURI, fetchOptions, fetch } from a CallsApi (its send), a TeamGroupApi (its fetch) or the
@@ -110,16 +112,55 @@ export class GitHubBrief {
     GitHubBrief.#repos.delete(`${connection?.javaURI}|${GitHubBrief.id(groupId)}`);
   }
 
+  /**
+   * A team's brief from Spring's default start (its last call's end), asked once per page: the
+   * timeline's Next steps lines and the Repo tab's first view share it. forgetBrief() after a change.
+   */
+  static shared(connection, groupId) {
+    const key = `${connection?.javaURI}|${GitHubBrief.id(groupId)}`;
+    if (!GitHubBrief.#briefs.has(key)) {
+      const asked = GitHubBrief.read(connection, groupId);
+      asked.catch(() => GitHubBrief.#briefs.delete(key));
+      GitHubBrief.#briefs.set(key, asked);
+    }
+    return GitHubBrief.#briefs.get(key);
+  }
+
+  static forgetBrief(connection, groupId) {
+    GitHubBrief.#briefs.delete(`${connection?.javaURI}|${GitHubBrief.id(groupId)}`);
+  }
+
+  /**
+   * A capstone team's entry in /capstone/teams.json ({group, title, url, repo, board}), found by its exact
+   * Messages group name; null without the file (no capstone system), for a group it doesn't list, or on
+   * any failure.
+   */
+  static async team({ teamsUrl, group, fetch = (url, init) => globalThis.fetch(url, init) }) {
+    if (!teamsUrl || typeof group !== 'string' || !group) return null;
+    try {
+      const response = await fetch(teamsUrl, { credentials: 'same-origin' });
+      if (!response.ok) return null;
+      const teams = JSON.parse(await response.text());
+      return (Array.isArray(teams) ? teams : []).find(entry => entry && entry.group === group) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   /** The mentor's review radar; background reads are the lounge's timed refreshes. */
   static radar(connection, { background = false } = {}) {
     return GitHubBrief.ask(connection, '/radar', { background: background ? 'true' : 'false' });
   }
 
-  /** The brief's start for a choice on the Repo tab: 'last' (Spring's default), or a number of days. */
+  /**
+   * The brief's start for a choice on the Repo tab: 'last' (Spring's default), or a number of days, cut
+   * to the hour so the reads it names stay the same for an hour and Spring's cache answers them.
+   */
   static since(choice, { now = () => new Date() } = {}) {
     const days = Number(choice);
     if (choice === 'last' || !Number.isInteger(days) || days < 1) return null;
-    return new Date(now().getTime() - days * DAY_MS).toISOString();
+    const start = now().getTime() - days * DAY_MS;
+    return new Date(start - (start % HOUR_MS)).toISOString();
   }
 
   /**
