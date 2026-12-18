@@ -188,9 +188,10 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__screen-preview`, `ocs__screen--preview` | `ocs__screen` and the takeover's parts with `screen-type-preview`; `$status-tones` live for the now edge; `motion-reduce` |
 | `ocs__board` | the now row's accent tint and edge like `accent-tint`; `.ocs__truncate` for a what on a screen; `motion-change`, `motion-land` and `motion-leave`; its data is the ticker's (`TickerItems`) |
 | `ocs__readout` | `screen-type`; `motion-change`; `--chapters`: `motion-land`, `$status-tones` for the edge, `ocs-edge-grow` and `ocs-flap-in` |
+| `ocs__columns` | `$radius-sm`; the accent for a bar and a text tint for its track; `motion-full` with the `ocs-land` keyframes; `screen-type` |
 | `ocs__countdown`, `ocs__clock` | `$radius-pill`; `$status-tones` with `status-mark` for warn and over; `screen-type` |
 | `ocs__code`, `ocs__qr` | `screen-type`; `$radius-md` for the QR code's tile |
-| `ocs__banner` | the callout's surface (text 5% over the panel) and `$status-tones`; `motion-leave` |
+| `ocs__banner` | the callout's surface (text 5% over the panel) and `$status-tones`; `motion-leave`; for `--edge`, `motion-full` with the `ocs-edge-grow` and `ocs-flap-in` keyframes and `motion-flap-cell` |
 | `ocs__toasts`, `ocs__banner--toast` | `ocs__banner` on `--panel-mid`; the one shadow (`$shadow-sm`), since a toast floats |
 | `ocs__panes`, `ocs__pane` | the panel; `screen-type` for labels; `ocs__avatar` for a waiting pane; `motion-leave` |
 | `ocs__signal` | `$status-tones` with `status-mark`; `screen-type` |
@@ -263,9 +264,12 @@ Common layout classes:
   children alone (use it instead of `--card` or `--col2`) and doesn't snap, so tiles joining in front never scroll
   the row.
 - `cols-2`, `cols-3`, `cols-4`: standard-grid column counts
-- `ocs__grid-cell--header`, `--accent`, `--muted`, `--wide`: cell modifiers
+- `ocs__grid-cell--header`, `--accent`, `--muted`, `--wide`, `--edge`: cell modifiers (`--edge`
+  holds a board's now edge along the cell's start; see Board)
 - `ocs__stack`: a vertical stack with a 1rem gap between its children, so they
-  need no margins; `ocs__stack--wide` uses the 1.5rem gap between cards.
+  need no margins; `ocs__stack--wide` uses the 1.5rem gap between cards. A call's panel slot (a
+  stack with `data-call-slot`) whose panels are all `hidden` takes no room, so an idle panel adds no
+  gap above the call.
   Children stretch to the full width, so put buttons in an `ocs__links` row.
 - `ocs__split`: two equal columns; `ocs__split ocs__split--aside` makes the first
   a narrow list (14 to 18rem) beside a wide pane, and `ocs__split ocs__split--aside-end`
@@ -1068,6 +1072,8 @@ at a glance from across a room. Keep it to 6 rows and put the rest in `ocs__boar
   cell takes a line of its own under time and where, so what keeps the width.
 - `ocs__board--edge`, `ocs__board-edge`: on a TV the now edge is an `<i>` of its own, which the
   kit moves into the next row inside an `ocs-edge` view transition, so the edge travels down.
+- `ocs__grid-cell--edge`: a grid cell that holds that `<i>` along its start, over its border, so the
+  same edge can mark a tile instead of a row, such as the team on a class TV that just shipped.
 
 In a screen rows read at `row` size, the now row's what at `lead`. A cell the kit marks
 `data-changed` rises in on a page and flaps on a TV (`motion-change`), cells 30ms apart; a new
@@ -1119,6 +1125,30 @@ In a screen the term reads at `meta` size and the number at `lead`. A number the
   reduced motion keeps them still.
 - `ocs__readout-note`: a `<dd>` under a figure in body text, never a number: a sentence, or a short
   `<ul>` of what the figure counts. A long title breaks inside its chapter.
+
+### Columns
+
+```html
+<ol class="ocs__columns" aria-label="Commits per week since Sep 2">
+  <li class="ocs__column" style="--ocs-value: 0.25" aria-label="6 in the week of Aug 31"></li>
+  <li class="ocs__column" style="--ocs-value: 1" aria-label="24 in the week of Sep 7"></li>
+  <li class="ocs__column" style="--ocs-value: 0.5" aria-label="12 in the week of Sep 14"></li>
+</ol>
+<p class="ocs__columns-axis"><time datetime="2026-08-31">Aug 31</time><time datetime="2026-09-14">Sep 14</time></p>
+```
+
+A count over time as a row of bars, such as a capstone team's commits week by week.
+
+- `ocs__columns`: an `<ol>` of bars sharing the row's width; give it an `aria-label` that says
+  what it counts, and each bar an `aria-label` with its count.
+- `ocs__column`: one bar on a quiet track, filled from its foot to `--ocs-value` (0 to 1, the
+  share of the tallest bar), which the kit sets. The fill is a scale, so it never lays the row out.
+- `ocs__columns-axis`: the first and last periods under the bars, as `<time>`s.
+
+The kit marks a new chart `data-changed`: the bars land left to right in one move (600ms, a
+clip-path) after `--ocs-delay`, then hold still; nothing loops, and under reduced motion they are
+simply there. In a screen, with `ocs__screen-fill`, the bars take the height the screen leaves and
+the periods read at `meta` size. See [`elements/columns`](elements/columns).
 
 ### Timers
 
@@ -1190,6 +1220,10 @@ One line across the top of a page or a room screen that says what is happening a
 - `ocs__banner-text`: its words; a `<strong>` holds the headline.
 - `ocs__banner-action`, `ocs__banner-close`: an `ocs__btn` that acts, or closes it.
 - `ocs__banner--live`: something is live: the live tone over the page and the now edge.
+- `ocs__banner--edge`: with `--live`, a moment that just happened, such as a pull request merging
+  during a team's call: the now edge grows down from the top as the banner drops in, and a part the
+  kit marks `data-changed` in an `ocs__flap-cell` (the pull request's number) flaps once. In a screen
+  its box is a title line tall, so it lies over the screen's title row; its words stay at `row` size.
 - `ocs__banner--warn`: a warning, such as "Reconnecting…" while a call finds its way back.
 - `ocs__banner--bad`: something failed.
 - `ocs__banner--toast`: a banner floating in the `ocs__toasts` region (see Toasts).
@@ -1293,13 +1327,15 @@ motion a tile only fades.
 <p class="ocs__signal ocs__signal--soon">Almost ready</p>
 <p class="ocs__signal ocs__signal--stop">Stuck</p>
 <p class="ocs__signal ocs__signal--off">Not started</p>
+<p class="ocs__signal ocs__signal--live">SHIPPED · #42</p>
 ```
 
 - `ocs__signal`: a word with a mark, such as a capstone team's state; a `<button>` when it can be
   changed.
 - `ocs__signal--go`: a circle in the go tone. `ocs__signal--soon`: a triangle in the warn tone.
   `ocs__signal--stop`: a square in the bad tone. `ocs__signal--off`: an empty ring on the plain
-  panel, the word muted.
+  panel, the word muted. `ocs__signal--live`: a diamond in the live tone, for a moment that just
+  happened rather than a state someone set, such as SHIPPED on a team's tile for a minute after a merge.
 
 The shape tells the states apart without color, and the mark is edged in the text color
 (`status-mark`), so it meets 3:1 by itself in every theme. A change of state crossfades the colors

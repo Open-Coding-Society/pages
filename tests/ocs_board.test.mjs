@@ -148,3 +148,17 @@ test('the board compiles with Ruby Sass 3.7.4', (t) => {
   assert.match(css, /\.ocs__board \.ocs__board-row \{[^}]*grid-template-columns: subgrid;/);
   assert.match(css, /\.ocs__screen \.ocs__board-what/);
 });
+
+test('a grid cell can hold the now edge along its start, so the edge can mark a tile on a TV', () => {
+  const grids = OcsGrammar.rules(OcsGrammar.read('_sass/open-coding/elements/grids/_main.scss'));
+  assert.match(block(grids, /^\.ocs__grid-cell--edge\s*\{/m), /position: relative/);
+  const edge = block(grids, /^\.ocs__grid-cell--edge > \.ocs__board-edge\s*\{/m);
+  assert.match(edge, /inset-inline-start: -1px/, 'over the cell\'s border');
+  assert.match(edge, /border-radius: \$radius-md 0 0 \$radius-md/);
+  assert.match(section, /`ocs__grid-cell--edge`/);
+});
+
+test('a call\'s panel slot whose panels all hide takes no room', () => {
+  const containers = OcsGrammar.rules(OcsGrammar.read('_sass/open-coding/elements/containers/common.scss'));
+  assert.match(containers, /\.ocs__stack\[data-call-slot\]:not\(:has\(> :not\(\[hidden\]\)\)\)\s*\{\s*display: none;/);
+});

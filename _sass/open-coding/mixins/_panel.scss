@@ -287,6 +287,20 @@ $mono-font: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
       height: $size * 0.7;
       translate: 0 ($size * -0.3);
     }
+  } @else if $shape == diamond {
+    // A square turned on its corner. The fill is the edge's diamond scaled to 64% about its centre, so
+    // all four sides show an even edge.
+    &::before,
+    &::after {
+      clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    }
+
+    &::after {
+      inset-inline-start: $start + $size * 0.18;
+      width: $size * 0.64;
+      height: $size * 0.64;
+      translate: 0 -50%;
+    }
   } @else {
     &::after {
       inset-inline-start: $start + $size * 0.12;

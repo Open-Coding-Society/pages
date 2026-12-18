@@ -2,5 +2,7 @@
 $signal-tones: (
   go: (circle, map-get($status-tones, go)),
   soon: (triangle, map-get($status-tones, warn)),
-  stop: (square, map-get($status-tones, bad))
+  stop: (square, map-get($status-tones, bad)),
+  // A moment that just happened, such as SHIPPED on a team's row: not a state the team sets.
+  live: (diamond, map-get($status-tones, live))
 );

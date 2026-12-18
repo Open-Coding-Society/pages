@@ -64,3 +64,54 @@
   gap: 0.3em 1em;
   padding: 0.3em 0.6em;
 }
+
+// A moment that just happened, such as a team's pull request merging during its call (MOTION-DIRECTION 5.10):
+// with --live, the now edge grows down from the top as the banner rises, and a part the kit marks
+// data-changed in an ocs__flap-cell (the pull request's number) flaps once. The edge is a layer of its own
+// over the border, so it can grow with a transform. Under reduced motion the banner only fades.
+.ocs__banner--edge {
+  position: relative;
+  border-inline-start-color: transparent;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: -0.25em;
+    width: 0.25em;
+    border-radius: $radius-lg 0 0 $radius-lg;
+    background-color: map-get($status-tones, live);
+    transform-origin: 50% 0;
+  }
+
+  @include motion-full {
+    &::before {
+      animation: ocs-edge-grow $transition-base $ease-out 80ms backwards;
+    }
+
+    .ocs__flap-cell[data-changed] {
+      @include motion-flap-cell;
+      animation: ocs-flap-in $motion-flap $ease-snap backwards;
+      animation-delay: var(--ocs-delay, 0ms);
+    }
+  }
+}
+
+// On a room screen the banner lies over the screen's title row for its hold: its box is a title line and the
+// title's descenders tall, so the title under it never shows through, while its words stay at row size.
+.ocs__screen .ocs__banner--edge {
+  @include screen-type(title);
+  min-height: 1.15lh;
+  border-inline-start-width: 0.14em;
+  padding: 0 0.33em;
+  gap: 0.17em 0.55em;
+
+  &::before {
+    inset-inline-start: -0.14em;
+    width: 0.14em;
+  }
+
+  > * {
+    @include screen-type(row);
+  }
+}
