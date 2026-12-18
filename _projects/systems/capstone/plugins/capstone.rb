@@ -64,6 +64,17 @@ module Capstone
     "demo" => "Live demo"
   }.freeze
 
+  # A team's GitHub repository, offered on its team room's Repo tab: exactly
+  # https://github.com/<owner>/<name> (a trailing slash or .git allowed). A deeper
+  # address (a branch, a file) is not offered, so the team picks the repository itself.
+  GITHUB_REPO = %r{\Ahttps://github\.com/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/([A-Za-z0-9._-]{1,100}?)(?:\.git)?/?\z}
+  # A team's board: a github.com page (a project, an issue list), with no query or fragment.
+  GITHUB_BOARD = %r{\Ahttps://github\.com(?:/[A-Za-z0-9._-]+){1,6}/?\z}
+  # The capstone data a page reads ({% assign data = site.data.projects.capstone.<key> %}).
+  DATA_REFERENCE = /site\.data\.projects\.capstone\.([A-Za-z0-9_]+)/
+  # The front matter links that can name the team's repository, the most specific first.
+  REPO_LINKS = %w[repository frontend backend].freeze
+
   # Collects explicitly opted-in posts/pages, validates their metadata, and sorts
   # them by school year (newest first), then title (case-insensitive).
   #
@@ -144,7 +155,7 @@ module Capstone
         "links" => links(project["links"], document),
         "url" => document.url,
         "path" => document.relative_path
-      }
+      }.merge(github(project["links"], document, site))
     end
 
     urls = documents.map { |project| project["url"] }
@@ -202,6 +213,49 @@ module Capstone
       end
       { "label" => label, "url" => url.strip }
     end
+  end
+
+  # A team's repository (owner/name) and board (a github.com URL) for /capstone/teams.json,
+  # from its front matter links (repository, then frontend, then backend) and the capstone data
+  # its page reads (Repo, Repository.url and Board.url). Only GitHub addresses are kept.
+  #
+  # @param value [Hash, nil] capstone_project.links, already checked by Capstone.links
+  # @param document [Jekyll::Document, Jekyll::Page] the project's page, whose source names its data
+  # @param site [Jekyll::Site] the site whose data holds projects.capstone
+  # @return [Hash{String => String}] "repo" and "board" when found; empty when neither is
+  def self.github(value, document, site)
+    data = referenced_data(document, site)
+    links = value.is_a?(Hash) ? value : {}
+    repo_urls = REPO_LINKS.map { |key| links[key] } +
+                data.flat_map { |item| [item["Repo"], item["Repository"].is_a?(Hash) ? item["Repository"]["url"] : nil] }
+    repo = repo_urls.lazy.filter_map { |url| repo_name(url) }.first
+    board = data.lazy.map { |item| item["Board"].is_a?(Hash) ? item["Board"]["url"] : nil }
+                .find { |url| board_url?(url) }
+    { "repo" => repo, "board" => board&.strip }.compact
+  end
+
+  # The capstone data mappings a page's source reads, in the order it names them.
+  def self.referenced_data(document, site)
+    capstone = site.data.is_a?(Hash) && site.data["projects"].is_a?(Hash) ? site.data["projects"]["capstone"] : nil
+    return [] unless capstone.is_a?(Hash)
+
+    document.content.to_s.scan(DATA_REFERENCE).flatten.uniq.filter_map do |key|
+      item = capstone[key]
+      item if item.is_a?(Hash)
+    end
+  end
+
+  # owner/name from a repository address, or nil when it isn't exactly one.
+  def self.repo_name(url)
+    match = GITHUB_REPO.match(url.to_s.strip)
+    return nil unless match && !match[2].match?(/\A\.+\z/)
+
+    "#{match[1]}/#{match[2]}"
+  end
+
+  def self.board_url?(url)
+    text = url.to_s.strip
+    GITHUB_BOARD.match?(text) && text.split("/").none? { |part| part.match?(/\A\.+\z/) }
   end
 
   # Jekyll integration: publishes catalog data and the available year choices.
