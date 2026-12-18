@@ -5,10 +5,15 @@
 // and the call's moderators steer it (POST /api/calls/{id}/agenda/start|next|stop); a guest only
 // reads it. In the asks section the team's open questions show with Answered (CallAgendaAsks), and
 // the notes and "End and post minutes" are CallMinutes'. Messages' RecordMarkers and AgendaNotes
-// come from the page (context.records); without them the timer still runs.
+// come from the page (context.records); without them the timer still runs. Once the minutes are
+// posted their Next steps can become GitHub issues (CallAgendaIssues), and whoever moves the agenda to
+// a section with a GitHub file or pull request in its notes or questions can open it for everyone
+// (CallAgendaTour); both only with GitHub on.
 import { CallAgendaAsks } from './call-agenda-asks.js';
 import { CallAgendaBoard } from './call-agenda-board.js';
+import { CallAgendaIssues } from './call-agenda-issues.js';
 import { CallAgendaPlan } from './call-agenda-plan.js';
+import { CallAgendaTour } from './call-agenda-tour.js';
 import { CallChatReader } from './call-chat-reader.js';
 import { CallDom } from './call-dom.js';
 import { CallMinutes } from './call-minutes.js';
@@ -33,7 +38,10 @@ export class CallAgenda {
     return { update() {}, destroy: () => agenda.destroy(), beforeLeave: () => agenda.minutes?.beforeLeave() ?? null };
   }
 
-  constructor({ api, room, self = null, state = null, entry = {}, text = {}, motion = null, records = null, clock = null, reasonWords = null, warn = (message, error) => console.warn(message, error) }) {
+  constructor(context = {}) {
+    const { api, room, self = null, state = null, entry = {}, text = {}, motion = null, records = null, clock = null, reasonWords = null, warn = (message, error) => console.warn(message, error) } = context;
+    this.context = context; // the panel's context, for CallGitHub (settings, reason, toasts, links)
+    this.entry = entry;
     this.api = api;
     this.room = room ?? {};
     this.self = self;
@@ -89,8 +97,10 @@ export class CallAgenda {
     if (team && readable && typeof this.records?.AgendaNotes?.minutes === 'function') {
       this.minutes = new CallMinutes({
         api: this.api, groupId: this.groupId, roomId: this.room.id, sections: this.sections, words: this.words, AgendaNotes: this.records.AgendaNotes,
-        motion: this.motion, warn: this.warn, beforePost: () => this.endBeforeMinutes(), onPosted: () => this.render(), onWrite: () => this.render(),
+        motion: this.motion, warn: this.warn, beforePost: () => this.endBeforeMinutes(), onPosted: () => this.minutesPosted(), onWrite: () => this.render(),
       });
+      const label = this.sections.find((section) => section.key === this.entry.issues_section)?.label ?? null;
+      this.issues = label ? new CallAgendaIssues({ context: { ...this.context, warn: this.warn }, words: this.words, label }) : null;
     } else {
       this.minutes = null;
       if (team && !this.records) this.warn('Calls: the page handed in no Messages records (context.records), so the agenda has no notes or questions');
@@ -98,6 +108,8 @@ export class CallAgenda {
   }
 
   start() {
+    // Only someone who may steer moves the agenda, so only they are offered its code tour.
+    this.tour = this.canSteer() ? new CallAgendaTour({ context: { ...this.context, warn: this.warn }, words: this.words }) : null;
     if (this.state) this.unsubscribe = this.state.subscribe('agenda', (agenda) => this.apply(agenda));
     this.apply(this.state?.section('agenda') ?? null, { first: true });
     this.readAsks();
@@ -111,6 +123,8 @@ export class CallAgenda {
     this.plan?.destroy();
     this.asks?.destroy();
     this.minutes?.destroy();
+    this.issues?.destroy();
+    this.tour?.destroy();
     this.card.remove();
   }
 
@@ -132,6 +146,7 @@ export class CallAgenda {
     // A section that starts while this page watches rises in; joining, nothing moves.
     const entering = Boolean(before && agenda?.running && (!before.running || before.index !== agenda.index));
     const key = this.currentKey();
+    this.tour?.moved(key);
     this.render({ entering });
     if (entering && key === ASKS) this.readAsks();
   }
@@ -175,8 +190,10 @@ export class CallAgenda {
     const parts = [
       this.planning() ? this.plan.element : this.board.element,
       words ? this.line : null,
+      this.tour && !this.tour.wrap.hidden ? this.tour.wrap : null,
       this.showsAsks(phase) ? this.asks.element : null,
       this.minutes && (phase !== 'none' || this.minutes.hasNotes()) ? this.minutes.element : null,
+      this.issues && !this.issues.element.hidden ? this.issues.element : null,
     ].filter(Boolean);
     parts.forEach((part, at) => {
       const there = this.body.children[at] ?? null;
@@ -220,6 +237,7 @@ export class CallAgenda {
       if (action === 'start') this.editing = false;
       this.apply(answer);
       if (action === 'start' && this.plan) this.render();
+      if ((action === 'start' || action === 'next') && this.agenda?.running) this.offerTour();
     } catch (error) {
       restore();
       this.warn(`Calls: the agenda's ${action} was refused`, error);
@@ -227,6 +245,22 @@ export class CallAgenda {
     } finally {
       this.steering = false;
     }
+  }
+
+  // This page moved the agenda: the section's notes and, in the asks section, the open questions.
+  offerTour() {
+    const key = this.currentKey();
+    if (!this.tour || !key) return;
+    const texts = [this.minutes?.notes?.[key] ?? '', ...(key === ASKS ? (this.openAsks ?? []).map((ask) => ask.text) : [])];
+    this.tour.offer(key, texts);
+    this.arrange();
+  }
+
+  // The minutes went to the chat: the card says so, then their Next steps come back as issues to open.
+  async minutesPosted() {
+    this.render();
+    await this.issues?.posted();
+    if (!this.destroyed) this.arrange();
   }
 
   // "End and post minutes": a running agenda stops first, for whoever may stop it.

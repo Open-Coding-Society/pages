@@ -31,6 +31,8 @@ sections:
     hint: Who does what before next time
     minutes: 5
 max_minutes: 30
+# The section whose minutes lines can become GitHub issues once posted (CallAgendaIssues).
+issues_section: next-steps
 text:
   title: Agenda
   minutes_unit: "{minutes} min"
@@ -74,3 +76,17 @@ text:
   leave_title: Leave without posting the minutes?
   leave_text: Your notes are only on this page. Post them so the team keeps them in its chat.
   leave_confirm: Leave without posting
+  # Next steps on GitHub (CallAgendaIssues), the team room's words (capstone's team_room_sections/repo.yml).
+  issues_title: Next steps on GitHub
+  issues_hint: Open each one on GitHub and submit it there. The team room checks them off as they close.
+  issues_no_repo: Next steps can go to GitHub once the team sets its repo on the team room's Repo tab.
+  issues_failed: The minutes are posted. Open their Next steps as issues from the team room.
+  not_on_github: Not on GitHub yet
+  open_as_issue: Open as issue
+  open_as_issue_label: "Open “{text}” as a GitHub issue"
+  issue_body: "From the mentor call on {date}: {link}"
+  # The agenda as a code tour (CallAgendaTour): offered only to whoever moved the agenda.
+  tour_file: "Open {path} for everyone"
+  tour_pull: "Walk through #{number}"
+  tour_label: "A GitHub link in {label}"
+  tour_dismiss: Not now
