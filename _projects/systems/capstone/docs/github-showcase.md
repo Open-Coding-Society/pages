@@ -52,8 +52,8 @@ with github-loop's Repo tab it sits at the end of that tab, in the place `TeamRe
 it, under its own heading, and its own Ready tab steps aside; a room without a Repo tab (or one whose
 module doesn't load) keeps the Ready tab. It asks for the Repo tab's module only when the room's
 registry lists a Repo tab. It reads `GET /api/github/ready/{groupId}` when it first comes into view,
-again when it comes back into view a minute later, and on Check again. It shows "Ready 4 of 6" with an `ocs__progress` and one row
-per check with what to do on GitHub:
+again when it comes back into view a minute later, and on Check again. It shows "Ready 4 of 6" with
+an `ocs__progress` and one row per check with what to do on GitHub:
 
 | Check | Ready when |
 | --- | --- |
@@ -86,8 +86,7 @@ switch (`/capstone/pulse/?course=CSA`, `PUT /api/github/timelapse/course/{course
 shows the board for `board_seconds` and a team's slide for `slide_seconds`, on the server's clock,
 so every TV in the room turns together. The slide comes in over the board, then the bars land left
 to right in one move under a second, the totals flap once, and the slide holds still: no loop, no
-names, no avatars. A team with no commits
-is skipped. The team room shows the same chart under Ready.
+names, no avatars. A team with no commits is skipped. The team room shows the same chart under Ready.
 
 ## Tests
 
