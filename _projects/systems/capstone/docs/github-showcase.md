@@ -8,8 +8,8 @@ team's site; everything comes from GitHub's own fields.
 | Part | Where it shows | Needs |
 | --- | --- | --- |
 | Ship moments | the team's call (laptops), the room's TV, the class TV's team lights, the minutes | `githubShip` |
-| Ready for Night at the Museum | the team room's Ready tab, the pulse wall's cards | `githubReady` |
-| Built in public | a slide on the class TV, the team room's Ready tab | `githubTimelapse` |
+| Ready for Night at the Museum | the team room's Repo tab (or its own Ready tab), the pulse wall's cards | `githubReady` |
+| Built in public | a slide on the class TV, under the team room's Ready checklist | `githubTimelapse` |
 
 The three switches come from `GET /api/calls/settings` (`features`). `githubShip` is on only when
 the server has a GitHub token (`GITHUB_API_TOKEN`), because it watches GitHub while a call is live;
@@ -47,9 +47,12 @@ on a laptop that turned sounds on, and only if the motion kit has a `ship` cue.
 
 ## Ready for Night at the Museum
 
-`data/team_room_sections/ready.yml` and `js/team-ready.js` (`TeamReady`, a tab, order 75). It reads
-`GET /api/github/ready/{groupId}` when the tab first comes into view, again when it comes back into
-view a minute later, and on Check again. It shows "Ready 4 of 6" with an `ocs__progress` and one row
+`data/team_room_sections/ready.yml` and `js/team-ready.js` (`TeamReady`, a tab, order 75). In a room
+with github-loop's Repo tab it sits at the end of that tab, in the place `TeamRepo.host(groupId)` gives
+it, under its own heading, and its own Ready tab steps aside; a room without a Repo tab (or one whose
+module doesn't load) keeps the Ready tab. It asks for the Repo tab's module only when the room's
+registry lists a Repo tab. It reads `GET /api/github/ready/{groupId}` when it first comes into view,
+again when it comes back into view a minute later, and on Check again. It shows "Ready 4 of 6" with an `ocs__progress` and one row
 per check with what to do on GitHub:
 
 | Check | Ready when |

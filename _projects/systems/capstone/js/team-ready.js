@@ -11,7 +11,8 @@ import { TimelapseModel } from './timelapse-model.js';
 // Under it, built in public: the team's commits week by week (GET /api/github/timelapse/{groupId}), the
 // chart the classroom TV shows. Staff read why live ship moments are off when the server has no GitHub
 // token. With calls off it steps aside and asks nothing; with GitHub off it asks only the settings.
-// Every word GitHub gave (a check's name) is set as text.
+// Every word GitHub gave (a check's name) is set as text. In a room with github-loop's Repo tab it sits at
+// the end of that tab (TeamRepo.host) under its own heading, and its own tab steps aside.
 
 const REFRESH_MS = 60000; // coming back into view reads again after a minute
 const FRESH_MS = 1200; // $motion-fresh: a row that changed keeps its tint this long
@@ -126,20 +127,38 @@ export class TeamReady {
   #destroyed = false;
   #watch = null;
   #parts = {};
+  #importRepo;
+  #hosted = false; // drawn in the Repo tab's place for it rather than in its own tab
 
-  constructor(slot, context) {
+  constructor(slot, context, importRepo) {
     this.#slot = slot;
     this.#context = context;
     this.#words = context.texts ?? {};
     this.#api = context.api;
     this.#motion = context.motion ?? null;
     this.#timers = context.timers ?? globalThis;
+    this.#importRepo = importRepo;
   }
 
-  static mount(slot, context) {
-    const section = new TeamReady(slot, context);
+  /** The room calls mount(slot, context); importRepo stands in for the Repo tab's module in tests. */
+  static mount(slot, context, { importRepo = () => import('./team-repo.js') } = {}) {
+    const section = new TeamReady(slot, context, importRepo);
     section.#start();
     return { update: () => {}, destroy: () => section.#destroy() };
+  }
+
+  // The Repo tab's place for this team's checklist (github-loop's TeamRepo.host), or null to keep its own
+  // tab. The room has a Repo tab only when its registry lists one, so a room without one never asks for a
+  // module it doesn't have. The Repo tab mounts first (order 65), so its place is there by now.
+  static async #repoPlace(context, importRepo) {
+    if (!Object.keys(context.textsFor?.('repo') ?? {}).length) return null;
+    try {
+      const { TeamRepo } = await importRepo();
+      return TeamRepo?.host?.(context.group?.id) ?? null;
+    } catch (error) {
+      console.warn('Team room: the Repo tab could not be loaded, so Ready keeps its own tab', error);
+      return null;
+    }
   }
 
   async #start() {
@@ -147,18 +166,40 @@ export class TeamReady {
       this.#context.hide?.(true);
       return;
     }
+    const place = await TeamReady.#repoPlace(this.#context, this.#importRepo);
+    if (this.#destroyed) return;
+    if (place) this.#moveTo(place);
     this.#build();
     const settings = await ShowcaseApi.settings(this.#api);
     if (this.#destroyed) return;
     this.#features = ShowcaseApi.features(settings);
     if (this.#features.githubReady !== true) {
-      this.#context.hide?.(true);
+      this.#stepAside();
       return;
     }
     if (TeamChatAccess.isStaff(this.#context.viewer) && this.#features.githubShip !== true) {
-      this.#slot.insertBefore(this.#make('div', 'ocs__callout', this.#words.ship_off ?? ''), this.#slot.firstChild);
+      this.#slot.insertBefore(this.#make('div', 'ocs__callout', this.#words.ship_off ?? ''), this.#parts.body);
     }
     this.#watchView();
+  }
+
+  // Into the Repo tab: a stack of its own at the end of that tab, named by a heading (the tab's title was
+  // the band's), and its own tab steps aside.
+  #moveTo(place) {
+    const box = place.ownerDocument.createElement('section');
+    box.className = 'ocs__stack';
+    box.dataset.readyPlace = '';
+    box.setAttribute('aria-labelledby', `team-room-ready-title-${this.#context.group.id}`);
+    place.replaceChildren(box);
+    this.#context.hide?.(true);
+    this.#hosted = true;
+    this.#slot = box;
+  }
+
+  // Nothing to show: its own tab steps aside, or in the Repo tab only its own place there hides.
+  #stepAside() {
+    if (this.#hosted) this.#slot.hidden = true;
+    else this.#context.hide?.(true);
   }
 
   // GitHub is read when the tab comes into view (a phone's tab opening, a laptop scrolling to it), and
@@ -192,7 +233,7 @@ export class TeamReady {
     this.#loading = false;
     if (this.#destroyed) return;
     if (ready.status === 401 || HIDE.has(ready.reason)) {
-      this.#context.hide?.(true);
+      this.#stepAside();
       return;
     }
     const shown = this.#drawReady(ready);
@@ -223,7 +264,14 @@ export class TeamReady {
     this.#parts.button.addEventListener('click', () => this.#load({ asked: true }));
     this.#parts.checked = this.#make('small', 'ocs__text');
     this.#parts.foot = this.#make('div', 'ocs__links');
-    this.#slot.replaceChildren(this.#parts.body);
+    if (!this.#hosted) {
+      this.#slot.replaceChildren(this.#parts.body);
+      return;
+    }
+    const title = this.#make('h4', 'ocs__section-title', words.title);
+    title.dataset.readyTitle = '';
+    title.setAttribute('id', this.#slot.getAttribute('aria-labelledby'));
+    this.#slot.replaceChildren(title, this.#parts.body);
   }
 
   // The checklist, a note (no repo, private, not found, busy with nothing kept) or the failure. True when
@@ -383,6 +431,7 @@ export class TeamReady {
     this.#destroyed = true;
     this.#watch?.disconnect();
     this.#watch = null;
-    this.#slot.replaceChildren();
+    if (this.#hosted) this.#slot.remove();
+    else this.#slot.replaceChildren();
   }
 }

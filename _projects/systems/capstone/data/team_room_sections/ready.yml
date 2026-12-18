@@ -4,9 +4,10 @@
 # branch's checks passing (or none), a push in the last capstone.ready.stale-days, and no pull request open
 # longer than capstone.ready.pr-days. Each row that isn't ready says exactly what to do. Under it, Built in
 # public: the team's commits week by week since the term began (GET /api/github/timelapse/{groupId}), the
-# chart the classroom TV shows. It has its own tab until a Repo tab hosts it. Staff also read why live
-# ship moments are off when the server has no GitHub token. With calls or GitHub off it steps aside and
-# asks nothing.
+# chart the classroom TV shows. In a room with github-loop's Repo tab it sits at the end of that tab
+# (TeamRepo.host) under its own heading and this tab steps aside; without one it keeps this tab. Staff
+# also read why live ship moments are off when the server has no GitHub token. With calls or GitHub off
+# it steps aside and asks nothing.
 id: ready
 order: 75
 placement: tab

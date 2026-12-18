@@ -26,7 +26,27 @@ function spring({ settings = [200, SETTINGS()], ready = [200, READY()], timelaps
   return { ...server, answers };
 }
 
-async function mountReady({ viewer = student, server = spring(), callLink = {}, reduced = false, watch = null } = {}) {
+// github-loop's Repo tab as a room has it: TeamRepo.host(groupId) is the place at the end of that tab for
+// this checklist, or null when the tab has no place for the team.
+function repoModule({ place = true } = {}) {
+  const hosts = new Map();
+  return {
+    host: id => hosts.get(id) ?? null,
+    load: async () => ({
+      TeamRepo: {
+        host(id) {
+          if (!place) return null;
+          if (!hosts.has(id)) hosts.set(id, document.createElement('div'));
+          return hosts.get(id);
+        },
+      },
+    }),
+  };
+}
+
+// A room has a Repo tab when its registry lists one (github-loop's repo.yml); `repo` stands in for that tab's
+// module. Without one, the module is never asked for: `asked` counts any ask.
+async function mountReady({ viewer = student, server = spring(), callLink = {}, reduced = false, watch = null, repo = null } = {}) {
   installFakeDom();
   const slot = document.createElement('div');
   document.body.appendChild(slot);
@@ -35,14 +55,22 @@ async function mountReady({ viewer = student, server = spring(), callLink = {}, 
   const context = sectionContext('ready', {
     texts: ENTRY.text, viewer, api: server.api, callLink, motion, timers,
     IntersectionObserver: watch?.IntersectionObserver ?? null,
+    textsFor: name => (name === 'repo' && repo ? { tab: 'Repo', title: 'Repo' } : {}),
   });
-  const handle = TeamReady.mount(slot, context);
+  const asked = [];
+  const importRepo = repo ? repo.load : async () => {
+    asked.push('team-repo.js');
+    throw new Error('this room has no Repo tab');
+  };
+  const handle = TeamReady.mount(slot, context, { importRepo });
   await settle();
   await settle();
-  return { slot, context, handle, motion, timers, server };
+  await settle();
+  return { slot, context, handle, motion, timers, server, asked };
 }
 
 const rows = slot => slot.querySelectorAll('.ocs__board-row');
+const score = node => node.querySelector('.ocs__readout-item')?.querySelector('dd')?.textContent;
 const row = (slot, id) => rows(slot).find(node => node.dataset.check === id);
 const paths = server => server.calls.map(call => `${call.method} ${call.path}`);
 
@@ -245,6 +273,88 @@ test('staff read why live ship moments are off; students and mentors don\'t, and
   }
   const on = await mountReady({ viewer: teacher });
   assert.equal(on.slot.querySelector('.ocs__callout'), null);
+});
+
+test('in a room with the Repo tab, the checklist sits at the end of that tab under its own heading, and its own tab steps aside', async () => {
+  const repo = repoModule();
+  const { slot, context } = await mountReady({ repo });
+  const host = repo.host(7);
+  assert.ok(host, 'the Repo tab was asked for its place for team 7');
+  assert.equal(context.hidden, true, 'its own tab steps aside');
+  assert.deepEqual(slot.children, [], 'nothing is left in its own tab');
+  // Its own stack in that place, named by its heading, so it's spaced like a section and read as one.
+  assert.equal(host.children.length, 1);
+  const box = host.children[0];
+  assert.equal(box.tagName, 'SECTION');
+  assert.ok(box.matches('.ocs__stack[data-ready-place]'));
+  const title = box.children[0];
+  assert.equal(title.tagName, 'H4');
+  assert.ok(title.matches('.ocs__section-title[data-ready-title]'));
+  assert.equal(title.textContent, ENTRY.text.title);
+  assert.equal(box.getAttribute('aria-labelledby'), title.getAttribute('id'));
+  assert.equal(title.getAttribute('id'), 'team-room-ready-title-7');
+  assert.equal(score(host), '4 of 6');
+  assert.deepEqual(rows(host).map(node => node.dataset.check), ['readme', 'description', 'homepage', 'checks', 'pushed', 'pulls']);
+  assert.ok(host.querySelector('[data-ready-timelapse]'), 'built in public comes along');
+});
+
+test('in a room without the Repo tab it keeps its own tab, with no heading of its own, and never asks for the Repo tab', async () => {
+  const { slot, context, asked } = await mountReady();
+  assert.equal(context.hidden, false);
+  assert.deepEqual(asked, []);
+  assert.equal(slot.querySelector('[data-ready-title]'), null, 'the tab\'s own title says it');
+  assert.equal(score(slot), '4 of 6');
+});
+
+test('a Repo tab with no place for this team, or one that fails to load, leaves the checklist in its own tab', async () => {
+  const none = await mountReady({ repo: repoModule({ place: false }) });
+  assert.equal(none.context.hidden, false);
+  assert.equal(score(none.slot), '4 of 6');
+  const warnings = [];
+  const warn = console.warn;
+  console.warn = (...args) => warnings.push(args.map(String).join(' '));
+  try {
+    const broken = await mountReady({ repo: { load: async () => { throw new TypeError('Failed to fetch dynamically imported module'); } } });
+    assert.equal(broken.context.hidden, false);
+    assert.equal(score(broken.slot), '4 of 6');
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /Repo tab/);
+});
+
+test('in the Repo tab, staff read why live ship moments are off right under the checklist\'s heading', async () => {
+  const repo = repoModule();
+  await mountReady({ viewer: teacher, server: spring({ settings: [200, SETTINGS({ githubShip: false })] }), repo });
+  const box = repo.host(7).children[0];
+  assert.deepEqual(box.children.slice(0, 2).map(node => node.className), ['ocs__section-title', 'ocs__callout']);
+  assert.equal(shown(box.querySelector('.ocs__callout')), ENTRY.text.ship_off);
+});
+
+test('in the Repo tab, GitHub off or someone the route turns away hides the checklist and leaves the tab alone', async () => {
+  const off = repoModule();
+  const quiet = await mountReady({ server: spring({ settings: [200, SETTINGS({ githubReady: false, githubShip: false, githubTimelapse: false })] }), repo: off });
+  assert.equal(off.host(7).children[0].hidden, true);
+  assert.equal(off.host(7).hidden, false, 'the Repo tab\'s own place is the tab\'s');
+  assert.deepEqual(paths(quiet.server), ['GET /api/calls/settings']);
+  const refused = repoModule();
+  await mountReady({ server: spring({ ready: [403, { reason: 'NOT_ON_THE_TEAM' }] }), repo: refused });
+  assert.equal(refused.host(7).children[0].hidden, true);
+});
+
+test('in the Repo tab it reads GitHub when that tab comes into view, and destroy empties its place there', async () => {
+  const watch = fakeIntersections();
+  const server = spring();
+  const repo = repoModule();
+  const { handle } = await mountReady({ server, watch, repo });
+  assert.deepEqual(paths(server), ['GET /api/calls/settings']);
+  watch.show([repo.host(7).children[0]]);
+  await settle();
+  await settle();
+  assert.deepEqual(paths(server), ['GET /api/calls/settings', 'GET /api/github/ready/7', 'GET /api/github/timelapse/7']);
+  handle.destroy();
+  assert.deepEqual(repo.host(7).children, []);
 });
 
 test('built in public: the team\'s commits week by week, landing once, with its totals', async () => {
