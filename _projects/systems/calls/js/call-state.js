@@ -30,9 +30,15 @@ export class CallState {
     return true;
   }
 
-  /** Follows a room class's state events; gives back the way to stop. */
+  /**
+   * Follows a room class's state events, from the envelope it already holds (lastState): a mesh page's join
+   * answer comes before the call's session follows the room, and the last one in hears no room frame until
+   * something changes. Gives back the way to stop.
+   */
   follow(room) {
-    return room.on('state', (envelope) => this.apply(envelope));
+    const stop = room.on('state', (envelope) => this.apply(envelope));
+    if (room.lastState) this.apply(room.lastState);
+    return stop;
   }
 
   /**
