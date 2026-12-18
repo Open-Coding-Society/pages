@@ -1,0 +1,24 @@
+# Board in the room (js/call-board.js, docs/code-together.md): the team's board (from its capstone page, or a pasted
+# link) drawn by Kanban's own module in the call, and Show on the TV for the presenter or a moderator: column
+# names, counts and card titles only. A team's call (GROUP) only. The call page needs Kanban's template include.
+id: board
+slot: aside
+order: 68
+module: assets/js/projects/calls/call-board.js
+class: CallBoard
+audience: everyone
+media: any
+contexts: [GROUP]
+text:
+  title: Board
+  idle: Put the team’s board in the call, and on the TV.
+  link_label: Board link
+  open: Open the board
+  not_board: That isn’t a GitHub project board or a repository’s issues.
+  personal: GitHub only shows a personal board’s cards to people signed in to GitHub. Move the board to an organization to show it here.
+  no_template: This page can’t draw boards here. Open it on GitHub instead.
+  open_github: Open on GitHub
+  show_tv: Show on the TV
+  stop_tv: Take it off the TV
+  on_tv: On the TV
+  change: Use another board
