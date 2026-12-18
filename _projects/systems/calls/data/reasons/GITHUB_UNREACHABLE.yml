@@ -1,0 +1,5 @@
+# GitHub didn't answer, answered with an error, or refused the school's token. {asOf} is how old the copy on
+# screen is; without a copy that sentence is left out.
+code: GITHUB_UNREACHABLE
+text: Couldn’t reach GitHub. What’s on screen is from {asOf}. Try again in a minute.
+tone: warn

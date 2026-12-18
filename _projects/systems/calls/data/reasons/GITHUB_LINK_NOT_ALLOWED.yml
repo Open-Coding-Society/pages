@@ -1,0 +1,5 @@
+# A link that isn't one OCS opens: not https, not github.com, or not a file, pull request, issue, repo or
+# GitHub Pages site (GitHubLinks.parse and Spring's GitHubLinkRules read links the same way).
+code: GITHUB_LINK_NOT_ALLOWED
+text: That isn’t a GitHub link OCS can open here. Paste a link to a file, a pull request or a repo on github.com.
+tone: warn

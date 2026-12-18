@@ -1,0 +1,5 @@
+# The server's hourly GitHub requests are used up. {time} is when to try again (Retry-After); {asOf} is how old
+# the copy on screen is. CallGitHub leaves out a sentence it has nothing to fill with.
+code: GITHUB_BUSY
+text: GitHub’s hourly limit for this server is used up. Try again at {time}. What’s on screen is from {asOf}.
+tone: warn

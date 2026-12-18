@@ -1,0 +1,4 @@
+# calls.github.enabled is false: every GitHub feature is off, and pages hide their GitHub parts.
+code: GITHUB_OFF
+text: GitHub is turned off for this school’s calls. Ask your teacher if your team needs it.
+tone: warn
