@@ -1,0 +1,24 @@
+# A ship moment on the team's own room TV (docs/github-showcase.md, MOTION-DIRECTION 5.10). A TV paired
+# to a team's room (a group room) gets Spring's "ship" feed section ({seq, holdSeconds, banner}) while the
+# team's call is watched, and the overlay shows each new moment once, at room scale with the laptops'
+# beats: the banner rises, its edge grows, the number flaps once, it holds, then it leaves. The overlay
+# is drawn over whatever layer shows, so the moment never takes a layer of its own, and never the alert
+# layer. A TV is read by the whole room: the words, a pull request's number and title, and counts, never a
+# person, and no sound. A classroom (course) TV shows a merge on the pulse board's team row instead
+# (display-pulse.js). Order 30: after room-tv's health (10) and the teacher badge (20).
+id: ship
+layer: overlay
+order: 30
+module: assets/js/projects/capstone/display-ship.js
+class: DisplayShip
+media: any
+setting: githubShip
+text:
+  merged: "Merged"
+  number: "#{number}"
+  merges: "{count} pull requests merged"
+  push_one: "1 commit pushed to {branch}"
+  push_many: "{count} commits pushed to {branch}"
+  checks_passing: "Checks passing again"
+  checks_failing: "Checks failing on {branch}"
+  separator: "·"

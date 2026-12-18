@@ -1,0 +1,31 @@
+# Ship moments in a team's call (docs/github-showcase.md, MOTION-DIRECTION 5.10). While the call is live
+# and the team's repo is public, Spring's GitHubShipWatcher puts what shipped into the room state's "ship"
+# section ({seq, holdSeconds, banner, events}), and every laptop in the call shows each new moment once:
+# an ocs__banner rises at the top of the stage with the moment's words, its accent edge grows and the
+# pull request's number flaps once; it holds for holdSeconds (calls.github.ship-hold-seconds), then
+# leaves. Spring sends at most one banner per 20 seconds per call and folds a burst into one line
+# ("2 pull requests merged"). It has no button. The opt-in sound plays only on a device that turned
+# sounds on.
+#
+# It mounts in the stage slot, above the tiles, because that is where 5.10 puts it: the overlay slot
+# follows the toolbar, which a phone and a 900px-tall laptop show below the fold. Team calls only, and
+# only while githubShip is on (the server's GitHub token, or calls.github.background-without-token).
+id: ship
+slot: stage
+order: 5
+module: assets/js/projects/capstone/call-ship.js
+class: CallShip
+audience: everyone
+media: any
+setting: githubShip
+contexts: [GROUP]
+text:
+  merged: "Merged"
+  number: "#{number}"
+  merges: "{count} pull requests merged"
+  push_one: "1 commit pushed to {branch}"
+  push_many: "{count} commits pushed to {branch}"
+  checks_passing: "Checks passing again"
+  checks_failing: "Checks failing on {branch}"
+  separator: "·"
+  open: "Open on GitHub"
