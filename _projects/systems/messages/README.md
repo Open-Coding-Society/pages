@@ -50,6 +50,7 @@ same way they reach a direct message.
 | `js/chat-socket.js` | The STOMP-over-SockJS connection to Spring's `/ws-chat`, one for `/dm` and one for each embed. A DM also follows its status topic (`follow(topic, onEvent, { statusTopic, onStatus })`). The Help Desk reuses it for `/topic/help-desk`. |
 | `js/typing-indicator.js` | `TypingIndicator` (the "Grace is typing…" line under the composer, `role=status`) and `TypingSignal` (tells Spring you started or stopped typing, at most every 3 s, and stops after 5 s idle, on send, on edit and when you leave the conversation). |
 | `js/messages-model.js` | Pure functions: one message shape for DMs and groups, labels, roles. |
+| `js/call-record.js` | `CallRecord`, static: reads the `[[call:…]]` records Spring writes into a chat when a call starts and ends, and how many minutes a call ran. See [How a conversation works](#how-a-conversation-works). |
 | `js/formation-model.js` | Pure functions: the steps of forming groups. |
 | `sass/` | The `/dm` skin, scoped under `.dm`. File rows, menus and progress bars are the shared grammar (`ocs__file`, `ocs__menu`, `ocs__progress` in `_sass/open-coding/elements/`); `sass/` only places them; `.dm--embed` in `_layout.scss` fits an embed into its host's column. It has no palette or scale of its own: `_tokens.scss` aliases the site's theme tokens and the shared scale in `_sass/open-coding/mixins/_variables.scss`, and no partial holds a literal colour. See [Styling under a user theme](#styling-under-a-user-theme). |
 | `js/guest-store.js`, `js/guest-api.js`, `js/guest-socket.js`, `js/guest-mode.js` | Guest mode: `GuestStore` (the guest's account and every conversation, as one JSON document in localStorage), `GuestApi` (messages-api.js's calls answered from it, in Spring's shapes), `GuestRelay`/`GuestSocket` (chat-socket.js's interface over this tab and, through a BroadcastChannel, the browser's other tabs) and `GuestMode`, which puts them together. See [Guest mode](#guest-mode). |
@@ -125,6 +126,13 @@ import them by name, like the UI Builder's chat block with `mountGroupChat`.
   confirms a live call in that same conversation. A call frame never becomes a message.
   With calls off, none of this is on the page and nothing is asked of Spring. See
   [the calls system](../calls/README.md).
+- **Call records.** Spring also writes a record into the chat when a call starts and when it
+  ends (its `CallRecord`): a body that is only `[[call:started|<room>|<type>|<key>]]` or
+  `[[call:ended|<room>|<type>|<key>|<started>|<ended>|<people>|<more>]]`. `CallRecord.parse`
+  (`js/call-record.js`) reads one; the log reads it strictly, through `RecordMarkers`, and
+  draws it as a line on the chat's timeline with Join while the call is live (`RecordNotes`).
+  On `/dm` Join goes to `CallEntry.linkFor(type, key)` (`callLink`). See
+  [Call records, agenda and minutes](#call-records-agenda-and-minutes).
 - **The bell** counts conversations waiting: each person with unread DMs, plus each
   group with unread messages. Spring counts a group by reading its whole chat file, so
   the bell asks about groups when a page loads, when the tab comes back to the front
@@ -251,7 +259,9 @@ Both work in direct messages and group chats.
 
 A chat keeps a record of each call and of what a team wants from its next mentor call. Each
 record is an ordinary message whose body starts with its marker, so Spring stores it as it is,
-and `RecordMarkers` (`js/record-markers.js`) reads it back:
+and `RecordMarkers` (`js/record-markers.js`) reads it back. A call's record is read by
+`CallRecord.parse(body, { strict: true })` (`js/call-record.js`), so only a record exactly as
+Spring writes it is one; `CallRecord.minutes` counts how long the call ran.
 
 | Marker | Written by | The log shows |
 | --- | --- | --- |
@@ -284,9 +294,11 @@ which Spring doesn't write yet.
   call's start loads, again after the socket reconnects and when the tab comes back, and never
   per line or per call frame. A start that arrives on the socket offers Join at once. Only the
   newest start of a room offers it, and an end for that room turns the start into "Ended"
-  (deleting the end gives it back). Join opens `<baseurl>/calls/?group=<id>`, `?dm=<id>` or
-  `?course=<code>`, with `&purpose=` when the record names one, the way the calls page's
-  `CallModel.contextFromQuery` reads it.
+  (deleting the end gives it back). Join is the icon button `ocs__btn ocs__btn--icon small
+  accent fill` (`data-action="join-call"`). It opens the host's `callLink(call)` when it passes
+  one (`/dm` passes the calls system's `CallEntry.linkFor`; `null` means no Join), or else
+  `<baseurl>/calls/?group=<id>`, `?dm=<id>` or `?course=<code>`, with `&purpose=` when the
+  record names one, the way the calls page's `CallModel.contextFromQuery` reads it.
 - **Notes** are messages: their author can reply, edit (the editor holds the words; the marker
   stays) or delete them, react and pin. Minutes can't be edited, only deleted. A minutes message
   belongs to the latest call that started before it, and that call's end links to it, whichever

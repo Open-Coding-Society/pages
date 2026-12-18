@@ -140,7 +140,7 @@ class GradesHubTest < Minitest::Test
       %w[retrospective submissions].each do |name|
         FileUtils.cp(File.join(SYSTEM, "pages/#{name}.md"), File.join(source, "#{name}.md"))
       end
-      FileUtils.cp(File.join(SYSTEM, "_includes/submissions/creator-dashboard.html"), File.join(source, "_includes/projects/grades/submissions"))
+      FileUtils.cp(Dir[File.join(SYSTEM, "_includes/submissions/*.html")], File.join(source, "_includes/projects/grades/submissions"))
       site = Jekyll::Site.new(Jekyll.configuration(
         "source" => source, "destination" => File.join(source, "_site"),
         "layouts_dir" => File.join(source, "_layouts"), "includes_dir" => File.join(source, "_includes"),

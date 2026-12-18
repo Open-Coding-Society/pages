@@ -352,6 +352,64 @@ test('a pinned message that is deleted drops out, and a read-only log has no Pin
   assert.equal(readOnly.log.isPinned('m1'), true, 'the mark still shows who pinned what');
 });
 
+// ── Calls ────────────────────────────────────────────────────────────────────────────
+// Spring writes [[call:started|…]] and [[call:ended|…]] into the chat (call-record.js reads
+// them, record-notes.js draws them): a line each on the chat's timeline, with Join on a call
+// that is live. record_notes.test.mjs covers the lines' wording and Join's state in full.
+const callStart = '[[call:started|5|DM|12]]';
+const callEnd = '[[call:ended|5|DM|12|2026-12-16T10:00:00Z|2026-12-16T10:12:00Z|Grace%20Hopper:,Ada%20Lovelace:ROLE_TEACHER|0]]';
+const callLink = record => `/calls/?dm=${record.contextKey}`;
+const callLine = (element, key) => element.querySelector(`li[data-key="${key}"]`);
+
+test('a started call is a line with Join to the host\'s callLink while it is live, never the marker', () => {
+  const { element, log } = makeLog({ callLink, joinCalls: true, onReply() {}, onReact: async () => {} });
+  log.append(pinRow('c1', 'Grace Hopper', callStart), false);
+  log.setLiveCalls([5]);
+  const line = callLine(element, 'c1');
+  assert.doesNotMatch(element.textContent, /\[\[call:/);
+  const join = line.querySelector('[data-action="join-call"]');
+  assert.equal(join.tagName.toLowerCase(), 'a');
+  assert.equal(join.getAttribute('href'), '/calls/?dm=12');
+  assert.equal(join.className, 'ocs__btn ocs__btn--icon small accent fill');
+  assert.equal(join.textContent, 'Join');
+  assert.equal(line.querySelector('.chat-msg-actions'), null, 'a call line has no Reply, React, Edit or Delete');
+});
+
+test('the end of a call says how long it ran and who was in it, and takes Join off its start', () => {
+  const { element, log } = makeLog({ callLink, joinCalls: true });
+  log.append(pinRow('c1', 'Grace Hopper', callStart), false);
+  log.setLiveCalls([5]);
+  log.append(pinRow('c2', 'Grace Hopper', callEnd), false);
+  assert.equal(element.querySelector('[data-action="join-call"]'), null);
+  assert.match(callLine(element, 'c1').textContent, /Ended/);
+  // A line's figures are flap cells, whose spaces are no-break.
+  assert.match(callLine(element, 'c2').textContent.replace(/\u00a0/g, ' '), /Call ended · 12 min · 2 people: Grace Hopper and Ada Lovelace/);
+  assert.doesNotMatch(element.textContent, /\[\[call:|ROLE_/);
+});
+
+test('a started call has no Join with calls off, or when callLink has no page for it', () => {
+  const off = makeLog({ callLink });
+  off.log.append(pinRow('c1', 'Grace Hopper', callStart), false);
+  off.log.setLiveCalls([5]);
+  assert.equal(off.element.querySelector('[data-action="join-call"]'), null);
+  const none = makeLog({ callLink: () => null, joinCalls: true });
+  none.log.append(pinRow('c1', 'Grace Hopper', callStart), false);
+  none.log.setLiveCalls([5]);
+  assert.equal(none.element.querySelector('[data-action="join-call"]'), null);
+  assert.throws(() => makeLog({ callLink: '/calls/' }), TypeError);
+});
+
+test('a call line is never the message ↑ edits, and deleting one takes its line away', () => {
+  const { element, log } = makeLog({ callLink, joinCalls: true });
+  log.append(message('m1', 'hello', { senderKey: 'Ada Lovelace', senderName: 'Ada Lovelace' }), true);
+  log.append(pinRow('c1', 'Ada Lovelace', callStart), true);
+  assert.equal(log.lastOwnMessage().key, 'm1');
+  log.updateBody('c1', 'changed');
+  assert.match(callLine(element, 'c1').textContent, /Call started/);
+  log.markDeleted('c1');
+  assert.equal(callLine(element, 'c1'), null);
+});
+
 test('list() gives the messages as loaded, oldest first, pin notes included', () => {
   const { log } = makeLog({ onPin() {} });
   log.append(pinRow('m1', 'Grace', 'hello'), false);

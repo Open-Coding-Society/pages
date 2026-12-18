@@ -7,6 +7,7 @@ Feed sample frontmatter through sync_assignments.py and check what it would send
 To test a new case, add a row to CASES: a description, a file path, the frontmatter
 (without `assignment: true`, which is added for you), and the fields you expect.
 """
+import json
 import os
 import tempfile
 from pathlib import Path
@@ -83,6 +84,36 @@ CASES = [
         "team_teach: yes please",
         {"team_teach": None},
     ),
+    (
+        "unit comes from the title and the primary topic",
+        "navigation/unit-title.md",
+        "title: 2.03 if Statements\ncategories: [Java, If-Statements]",
+        {"unit": "java:2"},
+    ),
+    (
+        "unit reads categories written as text, as Jekyll does",
+        "navigation/unit-text-categories.md",
+        "title: Unit 4 Quiz\ncategories: Java Arrays",
+        {"unit": "java:4"},
+    ),
+    (
+        "a title without a unit gives none",
+        "navigation/unit-none.md",
+        "title: 2016 FRQ 3\ncategories: [Java]",
+        {"unit": None},
+    ),
+    (
+        "a page without a primary topic gives none",
+        "navigation/unit-no-topic.md",
+        "title: 1.01 Variables",
+        {"unit": None},
+    ),
+    (
+        "a `unit:` line is ignored: the title decides",
+        "navigation/unit-ignored.md",
+        "title: 3.01 Abstraction\ncategories: [Java]\nunit: 9",
+        {"unit": "java:3"},
+    ),
 ]
 
 
@@ -120,6 +151,49 @@ for frontmatter, expected in (("team_teach: true", "true"), ("", "false")):
     else:
         failures += 1
         print(f"FAIL  payload teamTeach: expected {expected!r}, got {sent!r}")
+
+# unit is always sent, blank without one, so a lesson renamed out of its unit leaves it in Spring too.
+for frontmatter, expected in (("title: 2.01 Algorithms\ncategories: [Java]", "java:2"), ("", "")):
+    sent = run_case("navigation/payload.md", frontmatter).with_defaults().to_payload()["unit"]
+    if sent == expected:
+        print(f"PASS  payload unit={expected!r}")
+    else:
+        failures += 1
+        print(f"FAIL  payload unit: expected {expected!r}, got {sent!r}")
+
+# Like the name, the unit follows the notebook (the editable source) when its post is out of date.
+notebook = sync_assignments.Assignment(path=Path("a.ipynb"), content_url="x", name="2.01 A", unit="java:2")
+post = sync_assignments.Assignment(path=Path("a.md"), content_url="x", name="1.01 A", unit="java:1")
+merged = post.merge(notebook)
+if merged.unit == "java:2":
+    print("PASS  the notebook's unit wins over its post's")
+else:
+    failures += 1
+    print(f"FAIL  the notebook's unit wins over its post's: got {merged.unit!r}")
+
+# The same unit keys as the Grades dashboard (tests/fixtures/lesson_units.json, also read by
+# _projects/systems/grades/tests/lesson_units.test.mjs), from the real topics_primary.yml.
+fixture = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "lesson_units.json"
+units = sync_assignments.LessonUnits.load(sync_assignments.PRIMARY_TOPICS_FILE)
+for case in json.loads(fixture.read_text(encoding="utf-8"))["cases"]:
+    got = units.key(case["title"], case["categories"])
+    if got == case["unit"]:
+        print(f"PASS  unit key of {case['title']!r} {case['categories']} is {got!r}")
+    else:
+        failures += 1
+        print(f"FAIL  unit key of {case['title']!r} {case['categories']}: expected {case['unit']!r}, got {got!r}")
+
+# A missing topics file stops the run with its path, rather than syncing every lesson without a unit.
+try:
+    sync_assignments.LessonUnits.load(Path("no/such/topics_primary.yml"))
+    failures += 1
+    print("FAIL  a missing primary topics file is refused")
+except RuntimeError as error:
+    if "no/such" in str(error):
+        print("PASS  a missing primary topics file is refused, naming it")
+    else:
+        failures += 1
+        print(f"FAIL  the refusal names the file: {error}")
 
 
 # ---- a production run against a stub Spring: what fails the job, and what the summary page lists

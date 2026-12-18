@@ -6,6 +6,7 @@ import {
   blankCell, insertCell, lessonFileName, lessonLanguage, makeRunner, moveCell, nextRunnerId, removeCell, updateCellSource,
 } from './lesson-editor-model.js';
 import { drawKind, drawPreview, KIND_LABELS } from './lesson-preview.js';
+import { startGitHubPanel } from './lesson-github-panel.js';
 
 const DRAFT_KEY = 'ocs-lesson-editor-draft';
 const SAVE_DELAY_MS = 400;
@@ -26,15 +27,20 @@ function rowsFor(text) {
 /**
  * Starts the editor.
  * @param {HTMLElement} root the page's #lessonEditor
- * @param {{storage: Storage|null, runCode: Function, starterUrl: string, fetchText?: Function}} options
+ * @param {{storage: Storage|null, runCode: Function, starterUrl: string, fetchText?: Function, github?: object|null}} options
+ *   `github` (from lesson-github.js) turns on the GitHub card; leave it out on a site without Spring.
  */
-export function startLessonEditor(root, { storage, runCode, starterUrl, fetchText = defaultFetchText }) {
+export function startLessonEditor(root, { storage, runCode, starterUrl, fetchText = defaultFetchText, github = null }) {
   const cellsHost = root.querySelector('[data-cells]');
   const cellTemplate = document.querySelector('template[data-template="cell"]');
   const message = root.querySelector('[data-message]');
   const languageSelect = root.querySelector('[data-language]');
-  let lesson = loadDraft(storage);
+  const draft = loadDraft(storage);
+  let lesson = draft.lesson;
+  // Where the open lesson lives on GitHub ({owner, repo, branch, path, sha}), or null for a local file.
+  let place = draft.place;
   let saveTimer = null;
+  let githubPanel = null;
 
   function say(text) {
     message.textContent = text;
@@ -45,7 +51,7 @@ export function startLessonEditor(root, { storage, runCode, starterUrl, fetchTex
     saveTimer = setTimeout(() => {
       if (!storage) return;
       try {
-        if (lesson) storage.setItem(DRAFT_KEY, JSON.stringify({ notebook: writeNotebook(lesson) }));
+        if (lesson) storage.setItem(DRAFT_KEY, JSON.stringify({ notebook: writeNotebook(lesson), github: place }));
         else storage.removeItem(DRAFT_KEY);
       } catch {
         say('This browser could not keep your draft. Download the notebook to keep your work.');
@@ -153,11 +159,18 @@ export function startLessonEditor(root, { storage, runCode, starterUrl, fetchTex
     outline.append(tree);
   }
 
+  /** Opens lesson text: from a local file (no place) or from GitHub (its place). */
+  function openText(name, text, nextPlace = null) {
+    const next = readLessonFile(name, text);
+    place = nextPlace;
+    setLesson(next);
+    languageSelect.value = lessonLanguage(next);
+    githubPanel?.lessonReplaced();
+  }
+
   async function openFile(file) {
     try {
-      const next = readLessonFile(file.name, await file.text());
-      setLesson(next);
-      languageSelect.value = lessonLanguage(next);
+      openText(file.name, await file.text());
       say(`Opened ${file.name}.${/\.md/i.test(file.name) ? ' Fenced code with a CODE_RUNNER line became a code runner; other code stays as example code.' : ''}`);
     } catch (error) {
       say(`Could not open ${file.name}: ${error.message}`);
@@ -169,8 +182,10 @@ export function startLessonEditor(root, { storage, runCode, starterUrl, fetchTex
     say('Loading the sections starter...');
     try {
       const next = readNotebook(await fetchText(starterUrl));
+      place = null;
       setLesson(next);
       languageSelect.value = lessonLanguage(next);
+      githubPanel?.lessonReplaced();
       say('Opened the sections starter. Change each ✏️ line, top to bottom.');
     } catch (error) {
       say(`Could not load the sections starter (${error.message}). Download it from the guide and open it here.`);
@@ -255,6 +270,19 @@ export function startLessonEditor(root, { storage, runCode, starterUrl, fetchTex
   });
 
   drawAll();
+  if (github) {
+    githubPanel = startGitHubPanel(root.querySelector('[data-github]'), {
+      github,
+      editor: {
+        lesson: () => lesson,
+        notebookText: () => writeNotebook(lesson),
+        fileName: () => lessonFileName(lesson),
+        place: () => place,
+        setPlace(next) { place = next; save(); githubPanel?.draw(); },
+        openLesson: openText,
+      },
+    });
+  }
   if (lesson) {
     languageSelect.value = lessonLanguage(lesson);
     say('Your draft from last time is open.');
@@ -265,9 +293,10 @@ export function startLessonEditor(root, { storage, runCode, starterUrl, fetchTex
 function loadDraft(storage) {
   try {
     const saved = storage && JSON.parse(storage.getItem(DRAFT_KEY) || 'null');
-    return saved?.notebook ? readNotebook(saved.notebook) : null;
+    if (!saved?.notebook) return { lesson: null, place: null };
+    return { lesson: readNotebook(saved.notebook), place: saved.github ?? null };
   } catch {
-    return null;
+    return { lesson: null, place: null };
   }
 }
 

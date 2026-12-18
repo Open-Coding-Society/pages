@@ -229,9 +229,11 @@ export async function startMessagesPage({ config, richText, push, calls = null, 
     onFileShared: id => files.refreshIfShowing(id),
     onCall: (kind, id, change) => calls?.frame(kind, id, change),
     // A call's start line offers Join while the call is live, only where calls are on (a guest
-    // has none). Join opens the call page under the site's baseurl.
+    // has none). Join opens the page the calls system links for that call (CallEntry.linkFor),
+    // under the site's baseurl.
     joinCalls: Boolean(calls),
     baseurl,
+    callLink: calls ? record => calls.linkFor(record.contextType, record.contextKey) : null,
   });
   const teamRoom = new TeamRoomLink({ link: byId('messagesTeamRoom'), teamsUrl });
   calls?.attach({ link: byId('messagesCall'), notice: byId('messagesCallNotice') });

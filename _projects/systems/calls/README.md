@@ -2,9 +2,11 @@
 
 Video calls for a group, a direct message or a class, at `/calls/?group=<id>`, `?dm=<id>` or
 `?course=<code>`, and a call that is live now at `?call=<id>`. `/calls/` alone is Calls home.
-People get to a call from the Call link in a group's or DM's header in Messages (`/dm`), from Calls
-home, from an event's room and from a capstone team's page. The page is built from the OCS grammar
-only (`_sass/open-coding/`), so this system has no stylesheet.
+People get to a call from the Call link in a group's or DM's header in Messages (`/dm`), from the
+**Join** button on a live call's start line in that chat (Spring writes the line and Messages draws
+it; `CallEntry.linkFor` gives Join this page's link), from Calls home, from an event's room and from
+a capstone team's page. The page is built from the OCS grammar only (`_sass/open-coding/`), so this
+system has no stylesheet.
 
 By default the browsers carry the video themselves, with no media server: each page sends its
 camera, microphone and screen straight to every other page in the call over WebRTC (`MeshRoom`,
@@ -63,7 +65,7 @@ decided; each tool's setting is named in its registry file (`setting:`) and list
 | The stage: a shared screen across the top, then one tile per person (camera or initials, name, roles, hand, speaking or Mic off, weak connection, a reaction) | `figure.ocs__pane ocs__pane--tile` (`--speaking` for the active speaker, `--waiting` with an `ocs__avatar`), `figcaption.ocs__pane-label`, `ocs__status-pill`; Gallery is `ocs__grid ocs__grid--col2` (two a row, up to `large_cells_up_to`), then `ocs__grid--standard` (three a row, up to `three_a_row_up_to`), then `ocs__grid--standard cols-4`; Speaker is one large pane (`ocs__pane--spotlight`: no taller than the screen leaves room for, with the camera shown whole) and `ocs__grid--strip` |
 | Toolbar: how many are in, Mic, Camera, Share screen, Raise hand, React, other systems' buttons, Leave; on a phone it sits at the bottom in thumb reach | `ocs__viewer ocs__viewer--dock` with `role="toolbar"`, `ocs__links` |
 | Beside the call: Chat (first), People and Tools tabs; the Chat tab counts new lines while another is open | `ocs__split ocs__split--aside-end`, `ocs__tabs`, Messages' `mountGroupChat` / `mountConversation` |
-| In that chat, the call's own lines: when it started and ended, how long it ran and who was in it | Spring's call records (`[[call:started\|…]]`, `[[call:ended\|…]]`); records render through Messages' `RecordMarkers` and `RecordNotes`, so the calls system parses none |
+| In that chat, the call's own lines: when it started and ended, how long it ran and who was in it | Spring's call records (`[[call:started\|…]]`, `[[call:ended\|…]]`); Messages' `CallRecord` reads them and `RecordNotes` draws them, so the calls system parses none |
 | People: hands up first in order, roles and badges, Lower all, and each person's Manage menu | `ocs__links`, `<details>`, `ocs__btn alert-red` |
 | Tools: other systems' panels, Turn off incoming video (mesh), Keyboard shortcuts, End call for everyone | `ocs__btn`, a `<dialog class="ocs__modal-card">` with `kbd` keys, an `ocs__modal` to confirm |
 | Lineup (Tools): the run of show, done, on now and next, with the slot's clock; moderators add slots (a team or title, whose screen, minutes), edit, Start, Previous, Next, Blank the TV, +1 min and Clear, and get the phone clicker's QR | `ol.ocs__board`, `ocs__countdown`, `ocs__links`, `ocs__popover`, `ocs__qr`, `ocs__banner` |

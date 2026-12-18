@@ -411,6 +411,7 @@ export function startLoginPage({
             messageEl.textContent = '';
             messageEl.append(loginErrorText(error));
             if (error.springLock) messageEl.append(' ', lockNotice(error.springLock));
+            else if (error.springTries) messageEl.append(' ', triesNotice(error.springTries));
         });
     };
     // The same words config.js's login() uses: a 403 says why (an expired guest, a closed Guest Window,
@@ -474,6 +475,17 @@ export function startLoginPage({
             springLink(`${baseurl}/support?topic=reset`, 'Forgot your password?'),
             ' ',
         );
+        return notice;
+    }
+    // Before the lock: how many wrong passwords are left and how long the lock would last, so a
+    // student who keeps mistyping sees it coming.
+    function triesNotice({ left, lockMinutes }) {
+        const notice = document.createElement('span');
+        const count = document.createElement('strong');
+        count.textContent = `${left} ${left === 1 ? 'try' : 'tries'} left`;
+        const length = lockMinutes ? ` for ${lockMinutes} ${lockMinutes === 1 ? 'minute' : 'minutes'}` : '';
+        notice.append(count, ` before sign-ins to this account lock on this computer${length}. `,
+            springLink(`${baseurl}/support?topic=reset`, 'Forgot your password?'));
         return notice;
     }
     // Counts down the lock on the Login button, and in `time`, then gives the button back.

@@ -4,7 +4,9 @@
 // avatar or actions: Spring writes them and refuses any edit. Consecutive call lines share one
 // timeline. The newest start of a room offers Join while the call is live, which the host checks
 // against GET /api/calls/live (thread.js, joinCalls) and a start that arrives live shows at once;
-// a later end for the room turns the start into "Ended". An end links the call's minutes.
+// a later end for the room turns the start into "Ended". Join goes to the host's callLink(call)
+// (/dm passes the calls system's CallEntry.linkFor) or else to joinHref under baseurl. An end
+// links the call's minutes.
 //
 // A team's notes (agenda items, questions, minutes, answers and other systems' kinds) are
 // messages, so their author can reply, edit or delete them: their body is a pill naming the kind,
@@ -90,6 +92,7 @@ export class RecordNotes {
   #text;
   #baseurl;
   #joinCalls;
+  #callLink;
   #onReveal;
   #entries = new Map(); // key → { key, record, stored, node, seq, state }
   #seq = 0;
@@ -105,13 +108,15 @@ export class RecordNotes {
    * @param {object} options.text the log's wording (LOG_TEXTS, with RecordMarkers.TEXTS and TEXTS)
    * @param {string} options.baseurl the site's baseurl, for Join
    * @param {boolean} options.joinCalls whether starts may offer Join (the host checks live calls)
+   * @param {Function|null} options.callLink callLink(call) is where Join goes, or null for no Join
    * @param {Function} options.onReveal onReveal(key) jumps to a message
    */
-  constructor({ element, text, baseurl = '', joinCalls = false, onReveal = () => {} }) {
+  constructor({ element, text, baseurl = '', joinCalls = false, callLink = null, onReveal = () => {} }) {
     this.#element = element;
     this.#text = text;
     this.#baseurl = baseurl;
     this.#joinCalls = joinCalls === true;
+    this.#callLink = typeof callLink === 'function' ? callLink : null;
     this.#onReveal = onReveal;
   }
 
@@ -136,7 +141,8 @@ export class RecordNotes {
     line.dataset.key = stored.key;
     line.dataset.record = record.kind;
     this.#drawCall(line, stored, record);
-    if (this.#run !== this.#element.lastChild) {
+    // A new timeline unless the last thing in the log is this one (an empty log has none).
+    if (!this.#run || this.#run !== this.#element.lastChild) {
       this.#run = make('ol', 'chat-system ocs__tree ocs__tree--timeline');
       this.#run.dataset.records = '';
       this.#element.appendChild(this.#run);
@@ -305,8 +311,8 @@ export class RecordNotes {
         const room = record.call.roomId;
         const over = entries.some(other => other.record.kind === 'call:ended' && other.record.call.roomId === room && other.seq > entry.seq);
         const newest = starts.filter(start => start.record.call.roomId === room).at(-1) === entry;
-        const join = this.#joinCalls && newest && !over && this.#live.has(room);
-        this.#show(entry, join ? 'join' : over ? 'over' : '', () => this.#startTail(entry, join, over));
+        const href = this.#joinCalls && newest && !over && this.#live.has(room) ? this.#joinTo(record.call) : null;
+        this.#show(entry, href ? `join:${href}` : over ? 'over' : '', () => this.#startTail(href, over));
       } else if (record.kind === 'call:ended') {
         const start = lastStartBefore(entry.seq, record.call.roomId);
         const minutes = start ? minutesOf.get(start.key) : null;
@@ -331,11 +337,28 @@ export class RecordNotes {
     host.append(...entry.tail);
   }
 
-  #startTail(entry, join, over) {
+  // Where Join goes: the host's callLink when it has one (null: no Join), else the call page.
+  #joinTo(call) {
+    if (!this.#callLink) return RecordNotes.joinHref(call, this.#baseurl);
+    try {
+      return this.#callLink(call) || null;
+    } catch (error) {
+      console.warn('Messages: callLink failed, so the call line offers no Join', error);
+      return null;
+    }
+  }
+
+  #startTail(href, over) {
     const t = RecordMarkers.words(this.#text);
-    if (join) {
-      const link = make('a', 'ocs__btn small accent fill', t.callJoin);
-      link.setAttribute('href', RecordNotes.joinHref(entry.record.call, this.#baseurl));
+    if (href) {
+      // The OCS icon button: ocs__btn--icon spaces the glyph (ocs__btn-icon) from the word, which
+      // sits straight in the button because a theme preset recolours any span.
+      const link = make('a', 'ocs__btn ocs__btn--icon small accent fill');
+      link.setAttribute('href', href);
+      link.dataset.action = 'join-call';
+      const glyph = make('i', 'ocs__btn-icon fas fa-phone');
+      glyph.setAttribute('aria-hidden', 'true');
+      link.append(glyph, t.callJoin);
       return [document.createTextNode(' '), link];
     }
     return over ? [document.createTextNode(' '), pill('neutral', t.callOver)] : [];

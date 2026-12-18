@@ -68,4 +68,18 @@ including its loop and input handlers. Pause controls the active GameControl;
 an in-game dialog must close first. Replay resets only the selected challenge's
 unlock, not login cookies or other profile data.
 
+## Journey Check-in
+
+The Journey Check-in challenge submits the onboarding journey as a standard
+AI-graded code submission from inside the viewer. Its level hands the Keeper's
+E press to the panel provided on `game.environment.journeyCheckin`, so the level
+makes no requests. The panel reads progress from Flask (game profile and
+unlocks) and Spring (`/api/cs-pathway/scores`), shows it as a table, and submits
+through Spring's existing assignment endpoints: auto-create with the weighted
+hacks as page content, a GitHub Gist of the record and answers, then
+`/api/submissions/{id}`. Spring queues the AI grade and teachers see the
+submission on `/submissions`; `/onboarding/journey/` sends the lesson link back
+to the game. The record is browser-built evidence; Spring does not yet compare it
+with its stored scores.
+
 Build and test commands are in the [Onboarding README](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/onboarding/README.md).
