@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { GitHubLinks } from '../js/github-links.js';
 
 test('parseGitHubUrl knows issues, pull requests, commits, repos and gists', () => {
@@ -49,4 +50,25 @@ test('a link right before an HTML entity still reads: a space typed after it is 
   assert.deepEqual(urls('look https://github.com/o/r/pull/3&nbsp;'), ['https://github.com/o/r/pull/3']);
   assert.deepEqual(urls('&lt;https://github.com/o/r/issues/4&gt;'), ['https://github.com/o/r/issues/4']);
   assert.deepEqual(urls('https://github.com/o/r/pull/5?w=1&amp;x=2'), ['https://github.com/o/r/pull/5']);
+});
+
+// The links people give calls (a file's lines, a pull request's pages, a team's GitHub Pages site) are read by
+// this parser and by Spring's GitHubLinkRules against one fixture, so both refuse the same things.
+const FIXTURE = JSON.parse(readFileSync(new URL('../../../../tests/fixtures/github-links.json', import.meta.url), 'utf8'));
+
+test('every link in the shared fixture reads exactly as Spring reads it', () => {
+  assert.ok(FIXTURE.cases.length >= 70, `${FIXTURE.cases.length} cases`);
+  for (const { name, link, expect } of FIXTURE.cases) {
+    assert.deepEqual(GitHubLinks.parse(link), expect, name);
+  }
+});
+
+test('a file link in a message draws the repo card, and a site link draws none', () => {
+  const body = 'line 7 https://github.com/o/r/blob/main/src/App.js#L7 and https://o.github.io/r/ and https://github.com/o/r';
+  assert.deepEqual(GitHubLinks.find(body), [{ kind: 'repo', owner: 'o', repo: 'r', url: 'https://github.com/o/r' }]);
+});
+
+test('pull request 0 and a ten-digit number are not pull requests', () => {
+  assert.equal(GitHubLinks.parse('https://github.com/o/r/pull/0'), null);
+  assert.equal(GitHubLinks.parse('https://github.com/o/r/issues/1234567890'), null);
 });
