@@ -336,3 +336,13 @@ test('when the presenter reloads, every page reads the pull request again', asyn
   await panel.set('walk', walkOf({ headSha: 'b'.repeat(40), seq: 3, hunk: 1 }));
   assert.equal(panel.reads.length, 2, 'a move reads nothing');
 });
+
+test('a line’s pick button holds both its numbers, so an added line shows its number to pick', async () => {
+  const panel = await mount({ walk: walkOf() });
+  const added = [...rows(panel)].find((row) => row.className.includes('ocs__diff-line--added'));
+  const pick = added.querySelector('[data-call="walk-line"]');
+  const numbers = [...pick.querySelectorAll('.ocs__diff-number')].map((cell) => cell.textContent);
+  assert.equal(numbers.length, 2);
+  assert.equal(numbers[0], '');
+  assert.match(numbers[1], /^\d+$/);
+});

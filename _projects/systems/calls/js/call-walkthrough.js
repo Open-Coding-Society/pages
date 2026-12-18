@@ -488,10 +488,12 @@ export class CallWalkthrough {
   row(path, line, selected, notes) {
     const item = CallDom.el('li', `ocs__diff-line ocs__diff-line--${line.kind}${line.key === selected ? ' ocs__diff-line--selected' : ''}`, { attrs: { 'data-line': line.key } });
     const label = CallModel.format(line.kind === 'removed' ? this.words.select_removed ?? '' : this.words.select_line ?? '', { line: line.kind === 'removed' ? line.old : line.new });
-    const pick = CallDom.el('button', 'ocs__diff-number', { text: line.old === null ? '' : String(line.old), attrs: { type: 'button', 'data-call': 'walk-line', 'aria-label': label, 'aria-pressed': line.key === selected ? 'true' : 'false' } });
+    // Both numbers are one button, so an added line (no old number) is as easy to pick as any other.
+    const pick = CallDom.el('button', 'ocs__diff-numbers', { attrs: { type: 'button', 'data-call': 'walk-line', 'aria-label': label, 'aria-pressed': line.key === selected ? 'true' : 'false' } });
+    pick.append(CallDom.el('small', 'ocs__diff-number', { text: line.old === null ? '' : String(line.old) }),
+      CallDom.el('small', 'ocs__diff-number', { text: line.new === null ? '' : String(line.new) }));
     pick.addEventListener('click', () => this.select(line.key));
-    item.append(pick, CallDom.el('small', 'ocs__diff-number', { text: line.new === null ? '' : String(line.new) }),
-      CallDom.el('b', 'ocs__diff-sign', { text: line.kind === 'removed' ? '−' : line.sign, attrs: { 'aria-hidden': 'true' } }));
+    item.append(pick, CallDom.el('b', 'ocs__diff-sign', { text: line.kind === 'removed' ? '−' : line.sign, attrs: { 'aria-hidden': 'true' } }));
     const here = WalkthroughModel.notesAt(notes, path, line.key);
     if (here.length) item.appendChild(CallDom.el('small', 'ocs__diff-note', { text: String(here.length), attrs: { title: here.map((note) => note.text).join('\n') } }));
     item.appendChild(CallDom.el('code', 'ocs__diff-code', { text: line.text }));
