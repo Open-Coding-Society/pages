@@ -18,7 +18,7 @@ const TEXT = {
 const NOW = Date.parse('2026-12-17T18:00:00Z');
 const PAIR = { order: ['id-ada', 'id-niko'], minutes: 7, turnStartedAt: '2026-12-17T17:57:00Z', turnEndsAt: '2026-12-17T18:04:12Z', driver: 'id-ada', paused: false, remainingMs: null, mentorCanDrive: false, seq: 1 };
 
-async function mount({ identity = 'id-niko', canModerate = false, pair = null, fail = null, sounds = false, sharing = false } = {}) {
+async function mount({ identity = 'id-niko', canModerate = false, pair = null, fail = null, sounds = false, sharing = false, hold = null } = {}) {
   const { document } = installFakeDom();
   const slot = document.createElement('div');
   const share = document.createElement('button');
@@ -37,6 +37,7 @@ async function mount({ identity = 'id-niko', canModerate = false, pair = null, f
   const api = {
     request: async (method, path, body) => {
       requests.push({ method, path, body });
+      if (hold) await hold;
       if (fail) throw Object.assign(new Error(fail), { reason: fail });
       return null;
     },
@@ -129,4 +130,21 @@ test('when the turn passes on, the last driver stops showing their screen only w
   const quiet = await mount({ pair: { ...PAIR, driver: 'id-niko' }, identity: 'id-niko', sharing: false });
   await quiet.set({ ...PAIR, driver: 'id-ada', turnStartedAt: '2026-12-17T18:04:12Z', seq: 2 });
   assert.ok(quiet.slot.querySelector('[data-call="pair-turn-over"]') === null, 'nothing to stop when not showing a screen');
+});
+
+test('a pair button says it’s working until Spring answers, so it isn’t pressed twice', async () => {
+  let release = null;
+  const panel = await mount({ hold: new Promise((resolve) => { release = resolve; }) });
+  panel.slot.querySelector('[data-call="pair-start"]').click();
+  await settle();
+  const busy = panel.slot.querySelector('[data-call="pair-start"]');
+  assert.equal(busy.disabled, true);
+  assert.equal(busy.getAttribute('aria-busy'), 'true');
+  busy.click();
+  await settle();
+  assert.equal(panel.requests.length, 1);
+  release();
+  await settle();
+  await settle();
+  assert.equal(panel.slot.querySelector('[data-call="pair-start"]').disabled, false);
 });

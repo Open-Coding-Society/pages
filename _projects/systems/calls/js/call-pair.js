@@ -27,6 +27,7 @@ export class CallPair {
     this.yourTurn = false;
     this.turnOver = false;
     this.message = '';
+    this.busy = new Set(); // hooks of the buttons whose request is out
     this.copied = false;
     this.tick = null;
     this.body = CallDom.el('div', 'ocs__stack');
@@ -82,14 +83,31 @@ export class CallPair {
     return this.people().find((person) => person.identity === identity)?.name ?? this.words.someone ?? '';
   }
 
-  async send(method, body = null) {
+  // hook names the button that sent it: it stays disabled (aria-busy) until Spring answers, so it isn't sent twice.
+  async send(method, body = null, hook = null) {
+    if (hook && this.busy.has(hook)) return;
+    this.message = '';
+    if (hook) {
+      this.busy.add(hook);
+      this.draw();
+    }
     try {
-      this.message = '';
       await this.context.api.request(method, `/${this.room.id}/pair`, body ?? undefined);
     } catch (error) {
       this.message = this.context.reasonWords?.(error?.reason) ?? '';
+    } finally {
+      if (hook) this.busy.delete(hook);
     }
     this.draw();
+  }
+
+  button(label, className, hook, icon) {
+    const button = CallDom.button(label, className, { hook, icon });
+    if (this.busy.has(hook)) {
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+    }
+    return button;
   }
 
   draw() {
@@ -101,7 +119,7 @@ export class CallPair {
   }
 
   idle() {
-    const start = CallDom.button(this.words.start, 'ocs__btn small accent', { hook: 'pair-start', icon: 'fa-people-arrows' });
+    const start = this.button(this.words.start, 'ocs__btn small accent', 'pair-start', 'fa-people-arrows');
     const parts = [CallDom.el('p', 'ocs__text', { text: this.words.idle })];
     let mentors = null;
     if (this.room.canModerate) {
@@ -110,7 +128,7 @@ export class CallPair {
       field.append(mentors, document.createTextNode(` ${this.words.mentor_can_drive ?? ''}`));
       parts.push(field);
     }
-    start.addEventListener('click', () => this.send('PUT', { action: 'start', mentorCanDrive: Boolean(mentors?.checked) }));
+    start.addEventListener('click', () => this.send('PUT', { action: 'start', mentorCanDrive: Boolean(mentors?.checked) }, 'pair-start'));
     parts.push(CallDom.links(start));
     return parts;
   }
@@ -129,13 +147,13 @@ export class CallPair {
     if (this.yourTurn && pair.driver === this.identity) parts.push(this.turnCard());
     if (this.turnOver && pair.driver !== this.identity && this.shareButton()?.getAttribute('aria-pressed') === 'true') parts.push(this.turnOverCard());
     const toggle = pair.paused
-      ? CallDom.button(this.words.resume, 'ocs__btn small', { hook: 'pair-resume', icon: 'fa-play' })
-      : CallDom.button(this.words.pause, 'ocs__btn small', { hook: 'pair-pause', icon: 'fa-pause' });
-    toggle.addEventListener('click', () => this.send('PUT', { action: pair.paused ? 'resume' : 'pause' }));
-    const nextDriver = CallDom.button(this.words.next, over ? 'ocs__btn small accent' : 'ocs__btn small', { hook: 'pair-next', icon: 'fa-forward' });
-    nextDriver.addEventListener('click', () => this.send('PUT', { action: 'next' }));
-    const end = CallDom.button(this.words.end, 'ocs__btn small', { hook: 'pair-end', icon: 'fa-stop' });
-    end.addEventListener('click', () => this.send('DELETE'));
+      ? this.button(this.words.resume, 'ocs__btn small', 'pair-resume', 'fa-play')
+      : this.button(this.words.pause, 'ocs__btn small', 'pair-pause', 'fa-pause');
+    toggle.addEventListener('click', () => this.send('PUT', { action: pair.paused ? 'resume' : 'pause' }, pair.paused ? 'pair-resume' : 'pair-pause'));
+    const nextDriver = this.button(this.words.next, over ? 'ocs__btn small accent' : 'ocs__btn small', 'pair-next', 'fa-forward');
+    nextDriver.addEventListener('click', () => this.send('PUT', { action: 'next' }, 'pair-next'));
+    const end = this.button(this.words.end, 'ocs__btn small', 'pair-end', 'fa-stop');
+    end.addEventListener('click', () => this.send('DELETE', null, 'pair-end'));
     parts.push(CallDom.links(toggle, nextDriver, end));
     if (!pair.paused && !over) this.tick = this.timers.setTimeout(() => { this.tick = null; this.draw(); }, ((left % 1000) + 1000) % 1000 || 1000);
     return parts;
