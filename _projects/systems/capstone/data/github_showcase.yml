@@ -1,0 +1,12 @@
+# The GitHub showcase's words for the teachers' pulse wall (pages/pulse.md, js/pulse-wall.js), published as
+# site.data.projects.capstone.github_showcase. The other surfaces keep their words in their own registry
+# files: the call's banner (call_panels/ship.yml), the room TV's banner and slide (display_modules/ship.yml
+# and timelapse.yml) and the team room's Ready tab (team_room_sections/ready.yml). docs/github-showcase.md
+# has the whole feature.
+wall:
+  ready: "Ready {passed}/{total}"
+  ready_label: "Ready for Night at the Museum: {passed} of {total}"
+  ready_stale: "Ready {passed}/{total} · from {time}"
+  slide: "Built in public on the {course} TV"
+  slide_hint: "Each team’s commits week by week, shown between the TV’s board. Team names and counts only."
+  slide_failed: "Couldn’t change the {course} TV. Try again."

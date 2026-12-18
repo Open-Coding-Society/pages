@@ -64,7 +64,7 @@ function fakeSounds(enabled = false) {
   };
 }
 
-async function start({ routes = { 'GET /api/andon': { body: answer() } }, course = null, sounds = fakeSounds(), read = true } = {}) {
+async function start({ routes = { 'GET /api/andon': { body: answer() } }, course = null, sounds = fakeSounds(), read = true, showcase, now } = {}) {
   const { document } = installFakeDom();
   document.title = 'Team pulse';
   const root = document.createElement('div');
@@ -75,7 +75,7 @@ async function start({ routes = { 'GET /api/andon': { body: answer() } }, course
   motion.Motion.flip = (container, mutate) => mutate((node, before) => container.insertBefore(node, before ?? null));
   const wall = PulseWall.start({
     root, api: spring.api, baseurl: '/pages', motion, words: WORDS, lights: LIGHTS, teamPages: PAGES, course,
-    document, timers, ...ZONE,
+    document, timers, ...ZONE, ...(showcase ? { showcase } : {}), ...(now ? { now } : {}),
   });
   if (read) await settle();
   return { root, wall, spring, timers, motion, sounds, document };
@@ -302,4 +302,124 @@ test('destroy stops the reads, the listeners and puts the title back', async () 
   assert.equal(spring.calls.length, 2);
   assert.equal(document.listenerCount('visibilitychange'), 0);
   assert.equal(document.listenerCount('pointerdown'), 0);
+});
+
+// The GitHub showcase on the wall (docs/github-showcase.md): for staff, each team's Ready for Night at
+// the Museum score ("Ready 4/6"), read when the wall opens and every ten minutes after, never on the
+// 15-second light reads; and with ?course=, the switch for the class TV's Built in public slide.
+const SHOWCASE = (() => {
+  const words = {};
+  let inWall = false;
+  readFileSync(new URL('../data/github_showcase.yml', import.meta.url), 'utf8').split('\n').forEach(line => {
+    if (/^\S/.test(line)) inWall = /^wall:\s*$/.test(line);
+    const inner = /^\s+([a-z_]+):\s*(.*)$/.exec(line);
+    if (inWall && inner) words[inner[1]] = inner[2].replace(/^"(.*)"$/, '$1');
+  });
+  return words;
+})();
+const settingsOf = (features = {}) => ({ body: { media: 'mesh', features: { githubReady: true, githubShip: true, githubTimelapse: true, ...features } } });
+const checklist = (passed, extra = {}) => ({
+  groupId: 0, repo: 'ocs-demo/x', passed, total: 6, asOf: '2026-12-16T19:58:00Z', stale: false,
+  items: ['readme', 'description', 'homepage', 'checks', 'pushed', 'pulls'].map((id, index) => ({ id, ok: index < passed, detail: {} })),
+  ...extra,
+});
+const showcaseRoutes = (extra = {}) => ({
+  'GET /api/andon': { body: answer() },
+  'GET /api/calls/settings': settingsOf(),
+  'GET /api/github/ready/13': { body: checklist(6) },
+  'GET /api/github/ready/12': { body: checklist(4) },
+  'GET /api/github/ready/14': { status: 404, body: { reason: 'GITHUB_NO_REPO' } },
+  'GET /api/github/ready/15': { status: 503, body: { reason: 'GITHUB_BUSY', stale: true, asOf: '2026-12-16T18:40:00Z', copy: checklist(3, { stale: true, asOf: '2026-12-16T18:40:00Z' }) } },
+  ...extra,
+});
+const readyPill = node => node.querySelectorAll('.ocs__status-pill').find(pill => pill.dataset.ready !== undefined) ?? null;
+const settleAll = async () => { for (let i = 0; i < 6; i += 1) await settle(); };
+
+test('staff see each team\'s Ready score on its card: 6/6 good, 4/6 to fix, a last check with its time, no repo nothing', async () => {
+  const { root, spring } = await start({ routes: showcaseRoutes(), showcase: SHOWCASE, now: () => 0 });
+  await settleAll();
+  const jarvis = readyPill(card(root, 'Jarvis3000'));
+  assert.equal(jarvis.textContent, 'Ready 6/6');
+  assert.ok(jarvis.classList.contains('ocs__status-pill--good'));
+  assert.equal(jarvis.getAttribute('aria-label'), 'Ready for Night at the Museum: 6 of 6');
+  const comm = readyPill(card(root, 'OCS Comm and Cap'));
+  assert.equal(comm.textContent, 'Ready 4/6');
+  assert.ok(comm.classList.contains('ocs__status-pill--warn'));
+  assert.equal(readyPill(card(root, 'Qikr')).textContent, 'Ready 3/6 · from 10:40 AM');
+  assert.equal(readyPill(card(root, 'OCS Presence')), null);
+  assert.deepEqual(spring.calls.map(call => call.path).filter(path => path.startsWith('/api/github/')),
+    ['/api/github/ready/12', '/api/github/ready/15', '/api/github/ready/14', '/api/github/ready/13'], 'one at a time, in the wall\'s order');
+});
+
+test('the lights\' 15-second reads never read GitHub again; ten minutes later the scores are read again', async () => {
+  let clock = 0;
+  const { spring, timers } = await start({ routes: showcaseRoutes(), showcase: SHOWCASE, now: () => clock });
+  await settleAll();
+  const readyReads = () => spring.calls.filter(call => call.path.startsWith('/api/github/ready/')).length;
+  assert.equal(readyReads(), 4);
+  clock = 15000;
+  timers.tick(17000);
+  await settleAll();
+  assert.equal(readyReads(), 4);
+  clock = 10 * 60 * 1000;
+  timers.tick(17000);
+  await settleAll();
+  assert.equal(readyReads(), 8);
+  assert.equal(spring.calls.filter(call => call.path === '/api/calls/settings').length, 1, 'the settings once');
+});
+
+test('nobody but staff reads the scores, and a wall without the showcase\'s words reads nothing of it', async () => {
+  const student = await start({ routes: showcaseRoutes({ 'GET /api/andon': { body: answer(TEAMS, { canAcknowledge: false }) } }), showcase: SHOWCASE });
+  await settleAll();
+  assert.deepEqual(student.spring.calls.map(call => call.path), ['/api/andon']);
+  const plain = await start({ routes: showcaseRoutes() });
+  await settleAll();
+  assert.deepEqual(plain.spring.calls.map(call => call.path), ['/api/andon']);
+});
+
+test('with GitHub off the wall reads the settings and nothing else', async () => {
+  const routes = showcaseRoutes({
+    'GET /api/andon?course=CSA': { body: answer(TEAMS, { course: 'CSA' }) },
+    'GET /api/calls/settings': settingsOf({ githubReady: false, githubTimelapse: false }),
+  });
+  const { root, spring } = await start({ routes, showcase: SHOWCASE, course: 'CSA' });
+  await settleAll();
+  assert.deepEqual(spring.calls.map(call => call.path), ['/api/andon?course=CSA', '/api/calls/settings']);
+  assert.equal(root.querySelector('[data-showcase-slide]'), null);
+});
+
+test('with ?course= staff get the class TV\'s Built in public switch, saved to Spring', async () => {
+  const routes = showcaseRoutes({
+    'GET /api/andon?course=CSA': { body: answer(TEAMS, { course: 'CSA' }) },
+    'GET /api/github/timelapse/course/CSA': { body: { course: 'CSA', on: false } },
+    'PUT /api/github/timelapse/course/CSA': { body: { course: 'CSA', on: true } },
+  });
+  const { root, spring } = await start({ routes, showcase: SHOWCASE, course: 'CSA' });
+  await settleAll();
+  const toggle = root.querySelector('[data-showcase-slide]');
+  assert.ok(toggle);
+  assert.equal(shown(toggle.closest('label')), 'Built in public on the CSA TV');
+  assert.equal(toggle.checked, false);
+  assert.equal(root.querySelector(`[id="${toggle.getAttribute('aria-describedby')}"]`).textContent, SHOWCASE.slide_hint);
+  toggle.checked = true;
+  toggle.dispatchEvent(fakeEvent('change'));
+  await settleAll();
+  assert.equal(toggle.checked, true);
+  assert.deepEqual(spring.calls.filter(call => call.method === 'PUT').map(call => call.path), ['/api/github/timelapse/course/CSA']);
+});
+
+test('a switch Spring turns down goes back, and says so', async () => {
+  const routes = showcaseRoutes({
+    'GET /api/andon?course=CSA': { body: answer(TEAMS, { course: 'CSA' }) },
+    'GET /api/github/timelapse/course/CSA': { body: { course: 'CSA', on: false } },
+    'PUT /api/github/timelapse/course/CSA': { status: 503, body: { reason: 'GITHUB_BUSY' } },
+  });
+  const { root } = await start({ routes, showcase: SHOWCASE, course: 'CSA' });
+  await settleAll();
+  const toggle = root.querySelector('[data-showcase-slide]');
+  toggle.checked = true;
+  toggle.dispatchEvent(fakeEvent('change'));
+  await settleAll();
+  assert.equal(toggle.checked, false);
+  assert.match(shown(root), /Couldn’t change the CSA TV\. Try again\./);
 });

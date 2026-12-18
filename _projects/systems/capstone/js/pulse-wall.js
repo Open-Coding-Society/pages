@@ -1,4 +1,5 @@
 import { AndonApi, PulseLights } from './team-pulse.js';
+import { ReadyAdvice, ShowcaseApi } from './team-ready.js';
 import { TeamDates } from './team-records.js';
 
 // The teachers' team pulse wall (pages/pulse.md, /capstone/pulse/): every capstone team's light for
@@ -12,10 +13,17 @@ import { TeamDates } from './team-records.js';
 // kit's Poller, also while the tab is hidden: that is when a light turning red puts "● 1 red · " before
 // the title (restored when the tab is back) and, on a device that turned sounds on, knocks once. Every
 // word Spring sends is set as text.
+//
+// With the GitHub showcase's words (options.showcase, data/github_showcase.yml; docs/github-showcase.md)
+// staff also see each team's Ready for Night at the Museum score on its card ("Ready 4/6"), read one team
+// at a time when the wall opens and every ten minutes after, never on the light reads; and, on a course's
+// wall, the switch for that class TV's Built in public slide (GET/PUT /api/github/timelapse/course/{course}).
 
 const REFRESH_MS = 15000;
 const JITTER_MS = 2000;
 const ROOM_HASH = '#team-room';
+const READY_MS = 10 * 60 * 1000;
+const SLIDE_HINT_ID = 'pulse-wall-slide-hint';
 
 const fill = (template, values) => String(template ?? '').replace(/\{(\w+)\}/g, (slot, name) => (Object.hasOwn(values, name) ? String(values[name]) : slot));
 
@@ -42,6 +50,10 @@ export class PulseWall {
   #reds = null; // the red lights of the last read, by groupId|setAt; null before the first
   #cards = new Map(); // groupId -> { card, ... }
   #parts = {};
+  #features = null; // the GitHub showcase's settings, once staff read them
+  #ready = new Map(); // groupId -> {passed, total, stale, asOf}
+  #readyAt = null;
+  #readingReady = false;
   #onVisibility = () => this.#visibilityChanged();
   #onFirstPress = () => this.#wakeSounds();
   #destroyed = false;
@@ -50,7 +62,8 @@ export class PulseWall {
    * @param {object} options root ([data-pulse-wall]), api ({javaURI, fetchOptions, fetch?}), baseurl,
    *   motion (the kit: Motion, Feedback, Poller, SoundCues), words (capstone_extras.yml wall), lights
    *   (the Pulse section's light words), teamPages ([[team, url]], newest page first), course (or
-   *   null); document, timers, locale and timeZone default to the browser's.
+   *   null), showcase (github_showcase.yml wall, or none); document, timers, now, locale and timeZone
+   *   default to the browser's.
    */
   constructor(options) {
     this.#options = options;
@@ -155,6 +168,7 @@ export class PulseWall {
     this.#noticeReds(teams);
     this.#teams = teams;
     this.#draw();
+    if (this.#canAcknowledge && this.#options.showcase) this.#readShowcase();
     const refreshMs = Number(answer.data?.refreshSeconds) * 1000;
     if (Number.isFinite(refreshMs) && refreshMs >= 5000 && refreshMs !== this.#intervalMs) this.#startPolling(refreshMs);
   }
@@ -171,6 +185,71 @@ export class PulseWall {
     }
     const sounds = this.#sounds();
     if (sounds?.enabled) sounds.play('knock');
+  }
+
+  // The settings once; then each team's Ready score, one team at a time, at most every ten minutes.
+  async #readShowcase() {
+    const now = Number(this.#options.now?.() ?? Date.now());
+    if (this.#readingReady || (this.#readyAt !== null && now - this.#readyAt < READY_MS)) return;
+    this.#readingReady = true;
+    this.#readyAt = now;
+    if (!this.#features) {
+      const settings = await ShowcaseApi.settings(this.#options.api);
+      if (this.#destroyed) return;
+      if (!settings.ok) {
+        this.#readingReady = false; // asked again with the scores' next turn
+        return;
+      }
+      this.#features = ShowcaseApi.features(settings);
+      if (this.#features.githubTimelapse === true && this.#options.course) this.#buildSlideSwitch();
+    }
+    if (this.#features.githubReady === true) {
+      for (const team of PulseWall.order(this.#teams ?? [])) {
+        // eslint-disable-next-line no-await-in-loop -- one team at a time, so a wall never floods GitHub
+        const answer = await ShowcaseApi.ready(this.#options.api, team.groupId);
+        if (this.#destroyed) return;
+        const checklist = ReadyAdvice.read(answer.ok ? answer.data : answer.data?.copy);
+        if (checklist) this.#ready.set(team.groupId, checklist);
+        else this.#ready.delete(team.groupId);
+        if (this.#cards.has(team.groupId)) this.#drawCard(this.#cards.get(team.groupId).team);
+      }
+    }
+    this.#readingReady = false;
+  }
+
+  // The class TV's Built in public slide: a switch, as the knock is, and what it shows under it.
+  async #buildSlideSwitch() {
+    const words = this.#options.showcase;
+    const course = this.#options.course;
+    const label = make('label', 'ocs__toggle');
+    const input = make('input', 'ocs__toggle-input');
+    input.setAttribute('type', 'checkbox');
+    input.dataset.showcaseSlide = '';
+    input.disabled = true;
+    input.setAttribute('aria-describedby', SLIDE_HINT_ID);
+    label.append(input, make('span', 'ocs__toggle-track'), make('span', 'ocs__toggle-label', fill(words.slide, { course })));
+    this.#parts.controls.appendChild(label);
+    const hint = make('p', 'ocs__text', words.slide_hint ?? '');
+    hint.id = SLIDE_HINT_ID;
+    const note = make('p', 'ocs__text');
+    note.setAttribute('role', 'status');
+    note.hidden = true;
+    this.#root.insertBefore(hint, this.#parts.empty);
+    this.#root.insertBefore(note, this.#parts.empty);
+    input.addEventListener('change', async () => {
+      const wanted = input.checked;
+      input.disabled = true;
+      const answer = await ShowcaseApi.setSlide(this.#options.api, course, wanted);
+      if (this.#destroyed) return;
+      input.disabled = false;
+      input.checked = answer.ok ? answer.data?.on === true : !wanted;
+      note.textContent = answer.ok ? '' : fill(words.slide_failed, { course });
+      note.hidden = answer.ok;
+    });
+    const answer = await ShowcaseApi.slide(this.#options.api, course);
+    if (this.#destroyed) return;
+    input.checked = answer.ok && answer.data?.on === true;
+    input.disabled = !answer.ok;
   }
 
   #visibilityChanged() {
@@ -300,7 +379,7 @@ export class PulseWall {
       entry = { cell, key: null, note: '' };
       this.#cards.set(team.groupId, entry);
     }
-    const key = JSON.stringify([team.team, team.color, team.setAt, team.reason, team.setBy, team.acknowledged, team.acknowledgedBy, this.#canAcknowledge, entry.note]);
+    const key = JSON.stringify([team.team, team.color, team.setAt, team.reason, team.setBy, team.acknowledged, team.acknowledgedBy, this.#canAcknowledge, entry.note, this.#ready.get(team.groupId) ?? null]);
     if (entry.key === key) return;
     entry.key = key;
     entry.team = team;
@@ -347,10 +426,29 @@ export class PulseWall {
       button.addEventListener('click', () => this.#acknowledge(team.groupId, button));
       links.appendChild(button);
     }
+    const ready = this.#readyPill(team.groupId);
+    if (ready) nodes.push(ready);
     if (links.children.length) nodes.push(links);
     const details = make('div', 'ocs__stack');
     details.append(...nodes);
     return [this.#header(team.team, team.color ?? null), details];
+  }
+
+  // "Ready 4/6" as a status pill: good at six of six, to fix below it; a last check says when it was from.
+  #readyPill(groupId) {
+    const checklist = this.#ready.get(groupId);
+    const words = this.#options.showcase;
+    if (!checklist || !words) return null;
+    const values = { passed: checklist.passed, total: checklist.total };
+    const at = new Date(checklist.asOf);
+    const time = Number.isNaN(at.getTime()) ? '' : TeamDates.time(at, { locale: this.#options.locale, timeZone: this.#options.timeZone });
+    const pill = make('b', `ocs__status-pill ocs__status-pill--${checklist.passed === checklist.total ? 'good' : 'warn'}`,
+      checklist.stale ? fill(words.ready_stale, { ...values, time }) : fill(words.ready, values));
+    pill.dataset.ready = '';
+    pill.setAttribute('aria-label', fill(words.ready_label, values));
+    const line = make('p', 'ocs__text');
+    line.appendChild(pill);
+    return line;
   }
 
   async #acknowledge(groupId, button) {
