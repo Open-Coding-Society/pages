@@ -212,7 +212,9 @@ and `beforeLeave()` when leaving could lose something: it returns `{ title, text
 Leave asks that first (Cancel keeps the call), or `null`. After every redraw (each new envelope
 brings one, on Galène and mesh alike) `update` is handed the room's newest envelope (what
 `context.state.get()` gives); `CallState.sectionOf(state, name)` reads a
-section from that envelope or from the `CallState` alike. Panels mount once the room lists the person
+section from that envelope or from the `CallState` alike. On mesh the first envelope is the join
+answer's (`CallState.follow` starts from the room's `lastState`), so whoever joins last reads every
+section before anything changes. Panels mount once the room lists the person
 who joined: their roles pick the panels for students, mentors and members, and on Galène they come a
 moment after the join. A room that hasn't listed them within five seconds gets its panels with what is
 known. The context:

@@ -73,6 +73,23 @@ test('the store follows a room class through its state events', () => {
   assert.equal(listeners.has('state'), false);
 });
 
+// A mesh page's join answer holds the room's envelope (MeshRoom.lastState) before the call's session follows the
+// room, and the last one in hears no room frame until something changes: without it every section read empty, so
+// the first ship moment looked like one that was already there and never showed.
+test('the store starts from the envelope the room already holds, then follows it', () => {
+  const listeners = new Map();
+  const room = {
+    lastState: envelope(10, { ship: { seq: 0 } }),
+    on: (event, fn) => { listeners.set(event, fn); return () => listeners.delete(event); },
+  };
+  const state = new CallState();
+  state.follow(room);
+  assert.equal(state.get().seq, 10);
+  assert.deepEqual(state.section('ship'), { seq: 0 });
+  listeners.get('state')(envelope(11, { ship: { seq: 1 } }));
+  assert.deepEqual(state.section('ship'), { seq: 1 });
+});
+
 test('sectionOf reads a section from the store or from the envelope a panel\'s update() is handed', () => {
   const state = new CallState();
   state.apply(envelope(1, { lap: { open: true } }));
