@@ -1,0 +1,11 @@
+# The room joins its own call (js/room-device-join.js): a paired TV with a camera and microphone, turned on for the
+# room by its teacher, sends them into the room's call as the room itself while a supervisor is in it. Galène only
+# (the TV has no mesh route to join by). It draws nothing: the room device's notice is the stage layer's own line
+# and every call page's banner (js/room-device.js, js/display-health.js). Only when calls.room-device.enabled is on.
+id: room-device
+layer: overlay
+order: 30
+module: assets/js/projects/calls/room-device-join.js
+class: RoomDeviceJoin
+media: galene
+setting: room-device.enabled

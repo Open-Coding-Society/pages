@@ -51,6 +51,7 @@ same element while it lasts, so it drops in once, and leaves with the motion kit
 | `scheduled` | `DisplayPairing` (`display-pairing.js`) | While unpaired: the code as flap cells, a QR code to `/calls/display/claim/#code=…` (the code stays out of the server's logs), and when the code changes. When the claim lands the code flaps out and the room's name flaps in for 2 s. No view transition on a TV |
 | `signage` | `DisplaySignage` (`display-signage.js`) | The idle board: the clock in the school's time zone, the call's state (on, with how many are in it; ended, with its length), and Coming up: the room's events from `/events/upcoming.json`, matched by the room's group id or course, never by name, and only team names. Without that file, "Nothing scheduled" |
 | `stage` | `DisplayShown` (`display-shown.js`, Galène only) | The shown screens, up to four, each with its person's name only while a teacher is in the call. It joins the room's screen subgroup with a watch-only pass and asks only for screens. A screen taken off loses its picture in the same frame, then its frame fades |
+| `overlay` | `RoomDeviceJoin` (`room-device-join.js`, Galène only, when `room-device.enabled`) | Nothing drawn: while the room is live it asks for the room device's pass (`roomPass` in the TV's `/displays/pass?join=1` answer; Spring gives it only while a teacher turned the room device on for this TV and a supervisor is in the call), joins as the room with the TV's camera and microphone, plays the call's sound, and leaves when the call stops or Spring sends it out. Asks again every 15 seconds while it has no pass. Under mesh the TV has no route to join by yet. |
 
 ### The TV's states
 
@@ -135,3 +136,7 @@ LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/calls/tes
 The module tests run the real modules on Messages' fake DOM (`tests/room-tv-harness.mjs` gives them a
 clock, storage, a fake Spring and a fake feed). Room names, TV names, event titles and team names are
 checked to render as text.
+
+### A TV that reloads
+
+A TV reloaded within a feed interval of its last poll waits out the rest of the interval before its first feed poll (the page remembers when the last one went out in `localStorage`, `ocs-display-last-poll:feed`). If Spring still answers 429, the TV waits out `Retry-After` quietly: the last board stays and no "Reconnecting…" shows.

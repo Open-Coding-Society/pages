@@ -15,6 +15,9 @@ const ENDED_HOLD_MS = 60000;
 const FEED_MS = 5000; // until the feed says how often (sections.tv.pollSeconds)
 const FEED_JITTER_MS = 500;
 const SESSION_MS = 5000;
+const PASS_SHARE_MS = 3000;
+const POLLED_KEY = 'ocs-display-last-poll';
+const POLL_MARGIN_MS = 250; // a request takes a moment to reach Spring after the page notes sending it
 
 /** Feed bookkeeping both sources share: listeners, the last feed and its server time. */
 class FeedChannel {
@@ -66,9 +69,11 @@ export class PairedSource {
     this.channel = new FeedChannel(now);
     this.poller = null; // the one poll running: the pass, the feed or the pairing check
     this.timer = null; // a code's expiry, a retry or the pairing-ended minute
+    this.startTimer = null; // a poll waiting out the rest of Spring's interval since the page before this one
     this.screen = null;
     this.media = null; // Spring's calls.media, from the public settings or the pass
     this.feedMs = FEED_MS;
+    this.passShared = null; // {at, answer}: the pass answer the watch pass and the room's pass share
     this.stopped = false;
   }
 
@@ -100,8 +105,23 @@ export class PairedSource {
 
   /** A watch-only pass into the room's screen group (Galène, a live call): {url, group, token}, or null. */
   async watchPass() {
-    const answer = await this.keyed().request('POST', '/displays/pass?join=1');
-    return answer?.pass ?? null;
+    return (await this.passAnswer())?.pass ?? null;
+  }
+
+  /** The room device's own pass into the room's call (a camera and mic), or null: Spring gives it only while it may. */
+  async roomPass() {
+    return (await this.passAnswer())?.roomPass ?? null;
+  }
+
+  // One answer from /displays/pass?join=1 serves the watch pass and the room's pass asked for within a moment of
+  // each other (Spring lets a TV take a pass every few seconds).
+  passAnswer() {
+    if (this.passShared && this.now() - this.passShared.at < PASS_SHARE_MS) return this.passShared.answer;
+    const answer = this.keyed().request('POST', '/displays/pass?join=1');
+    const shared = { at: this.now(), answer };
+    this.passShared = shared;
+    answer.catch(() => { if (this.passShared === shared) this.passShared = null; });
+    return answer;
   }
 
   stop() {
@@ -205,7 +225,7 @@ export class PairedSource {
   // ---- the paired TV's feed ----
 
   pollFeed() {
-    this.poll(() => this.feedOnce(), { intervalMs: this.feedMs, jitterMs: FEED_JITTER_MS, maxMs: 60000 });
+    this.poll(() => this.feedOnce(), { intervalMs: this.feedMs, jitterMs: FEED_JITTER_MS, maxMs: 60000 }, 'feed');
   }
 
   async feedOnce() {
@@ -245,6 +265,9 @@ export class PairedSource {
       this.timers.setTimeout(() => this.waitForClaim({ codeShown: false }), 0);
       return;
     }
+    // Spring asked the TV to slow down (a reload came within a feed interval of the last poll): the Poller waits
+    // out Retry-After and the last board stays up, with no error shown.
+    if (error?.status === 429) return;
     const last = this.channel.last;
     if (last?.kind === 'paired' && last.connection !== 'lost') {
       this.channel.emit({ ...last, connection: 'lost', serverTime: null, pollAgainAt: null });
@@ -260,15 +283,55 @@ export class PairedSource {
 
   // ---- plumbing ----
 
-  poll(fetchOnce, options) {
+  // kind names a poll Spring limits per screen ('feed'): the page remembers when it last sent one, so a reload
+  // right after another waits out the rest of the interval instead of being refused.
+  poll(fetchOnce, options, kind = null) {
     this.poller?.stop();
-    this.poller = new this.Poller(fetchOnce, { timers: this.timers, document: this.document, random: this.random, ...options });
-    this.poller.start();
+    this.clearStart();
+    const sendOnce = kind ? () => { this.markPolled(kind); return fetchOnce(); } : fetchOnce;
+    const poller = new this.Poller(sendOnce, { timers: this.timers, document: this.document, random: this.random, ...options });
+    this.poller = poller;
+    const wait = kind ? this.untilMayPoll(kind, options.intervalMs) : 0;
+    if (wait <= 0) {
+      poller.start();
+      return;
+    }
+    this.startTimer = this.timers.setTimeout(() => {
+      this.startTimer = null;
+      if (this.poller === poller) poller.start();
+    }, wait);
+  }
+
+  clearStart() {
+    if (this.startTimer !== null) this.timers.clearTimeout(this.startTimer);
+    this.startTimer = null;
+  }
+
+  /** How long until Spring would take a poll of this kind, from the time the last page sent one (0 when none or unknown). */
+  untilMayPoll(kind, intervalMs) {
+    let last;
+    try {
+      last = Number(this.storage.getItem(`${POLLED_KEY}:${kind}`));
+    } catch {
+      return 0;
+    }
+    const since = this.now() - last;
+    if (!Number.isFinite(last) || last <= 0 || since < 0 || since >= intervalMs) return 0;
+    return intervalMs - since + POLL_MARGIN_MS;
+  }
+
+  markPolled(kind) {
+    try {
+      this.storage.setItem(`${POLLED_KEY}:${kind}`, String(this.now()));
+    } catch {
+      // A browser that refuses storage just meets Spring's 429 once after a reload, which feedFailed waits out.
+    }
   }
 
   halt() {
     this.poller?.stop();
     this.poller = null;
+    this.clearStart();
     if (this.timer !== null) this.timers.clearTimeout(this.timer);
     this.timer = null;
   }

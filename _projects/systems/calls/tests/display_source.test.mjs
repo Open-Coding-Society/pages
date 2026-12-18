@@ -277,3 +277,81 @@ test('a signed-out or student laptop is told who may show the room TV', async ()
     assert.equal(laptop.source.refusal(), expected);
   }
 });
+
+// ---- a TV reloaded within a feed interval of its last poll ----
+
+test('a 429 on a feed poll keeps the board with no error shown and waits out Retry-After', async () => {
+  let slow = 0;
+  const tv = await claimedTv(() => {
+    if (slow > 0) { slow -= 1; return answer(429, { reason: 'SLOW_DOWN' }, { 'Retry-After': 7 }); }
+    return answer(200, tvFeed());
+  });
+  await tv.timers.advance(0);
+  assert.equal(tv.feeds.at(-1).connection, 'ok');
+  slow = 1;
+  const before = tv.requests(/displays\/feed/).length;
+  await tv.timers.advance(5600);
+  assert.equal(tv.requests(/displays\/feed/).length, before + 1, 'the refused poll went out');
+  assert.equal(tv.feeds.at(-1).connection, 'ok', 'a refusal to slow down is not a lost connection');
+  assert.equal(tv.feeds.at(-1).room.name, 'CSA', 'the last board stays');
+  await tv.timers.advance(5000);
+  assert.equal(tv.requests(/displays\/feed/).length, before + 1, 'it waits out Retry-After before asking again');
+  await tv.timers.advance(6000);
+  assert.ok(tv.requests(/displays\/feed/).length > before + 1);
+});
+
+test('a TV reloaded two seconds after its last feed poll waits out the rest of the interval before its first', async () => {
+  const sent = [];
+  const spring = tvSpring({
+    pass: () => answer(200, { waiting: false, media: 'galene', screen: { id: 7, name: 'TV', expiresAt: '2026-12-17T00:00:00Z' }, room: { id: 41, name: 'CSA', live: false, media: 'galene' } }),
+    feed: () => { sent.push(1); return answer(200, tvFeed()); },
+  });
+  const storage = memoryStorage({ 'ocs-display-key': 'device-key-1' });
+  const tv = pairedTv({ spring, storage });
+  storage.setItem('ocs-display-last-poll:feed', String(tv.timers.now() - 2000));
+  tv.source.start();
+  await tv.timers.advance(2000);
+  assert.equal(sent.length, 0, 'not yet: Spring would refuse a poll this soon');
+  await tv.timers.advance(1500);
+  assert.equal(sent.length, 1, 'the first poll goes out once the interval since the last page\'s poll is up');
+  assert.equal(tv.feeds.at(-1).connection, 'ok');
+});
+
+test('a TV whose last poll was longer ago than the interval, or never, polls at once', async () => {
+  const tv = await claimedTv(() => answer(200, tvFeed()));
+  assert.equal(tv.requests(/displays\/feed/).length, 1);
+  const old = pairedTv({ storage: memoryStorage({ 'ocs-display-key': 'device-key-1' }) });
+  assert.equal(old.source.untilMayPoll('feed', 5000), 0);
+  old.storage.setItem('ocs-display-last-poll:feed', String(old.timers.now() - 9000));
+  assert.equal(old.source.untilMayPoll('feed', 5000), 0);
+});
+
+test('the watch pass and the room pass asked for together share one request to Spring', async () => {
+  const spring = tvSpring({
+    pass: (path) => answer(200, path.includes('join=1')
+      ? { waiting: false, media: 'galene', screen: { id: 7 }, room: { id: 41, live: true }, pass: { url: 'wss://galene.test/ws', group: 'ocs/room/screen', token: 'watch' }, roomPass: { url: 'wss://galene.test/ws', group: 'ocs/room', token: 'room', media: 'galene' } }
+      : { waiting: false, media: 'galene', screen: { id: 7, name: 'TV', expiresAt: '2026-12-17T00:00:00Z' }, room: { id: 41, name: 'CSA', live: true, media: 'galene' } }),
+  });
+  const tv = pairedTv({ spring, storage: memoryStorage({ 'ocs-display-key': 'device-key-1' }) });
+  tv.source.start();
+  await tv.timers.advance(0);
+  const [watch, room] = await Promise.all([tv.source.watchPass(), tv.source.roomPass()]);
+  assert.equal(watch.token, 'watch');
+  assert.equal(room.token, 'room');
+  assert.equal(tv.requests(/join=1/).length, 1);
+  await tv.timers.advance(4000);
+  await tv.source.roomPass();
+  assert.equal(tv.requests(/join=1/).length, 2, 'a later ask is a fresh one');
+});
+
+test('a TV with no room pass from Spring gets null', async () => {
+  const spring = tvSpring({
+    pass: (path) => answer(200, path.includes('join=1')
+      ? { waiting: false, media: 'galene', screen: { id: 7 }, room: { id: 41, live: true }, pass: { url: 'u', group: 'g', token: 't' } }
+      : { waiting: false, media: 'galene', screen: { id: 7, name: 'TV', expiresAt: '2026-12-17T00:00:00Z' }, room: { id: 41, name: 'CSA', live: true, media: 'galene' } }),
+  });
+  const tv = pairedTv({ spring, storage: memoryStorage({ 'ocs-display-key': 'device-key-1' }) });
+  tv.source.start();
+  await tv.timers.advance(0);
+  assert.equal(await tv.source.roomPass(), null);
+});
