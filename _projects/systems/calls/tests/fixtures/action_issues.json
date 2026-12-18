@@ -1,5 +1,5 @@
 {
-  "//": "The Next steps issues both systems build: capstone js/action-issues.js and calls js/call-agenda-issues.js read this file in their tests, so a line gets the same key, body and link in the agenda and on the team room timeline. Keys are the first 10 hex characters of SHA-256 of <minutes record id>:<line index>:<text>.",
+  "//": "The Next steps issues both systems build: calls js/call-agenda-issues.js (the agenda, after the minutes are posted) and capstone js/action-issues.js (the team room timeline) read this file in their tests, so a line gets the same key, body and link in both. It lives in calls because capstone may read calls' files and calls never reads capstone's. Keys are the first 10 hex characters of SHA-256 of <minutes record id>:<line index>:<text>.",
   "keys": [
     {
       "recordId": "41",

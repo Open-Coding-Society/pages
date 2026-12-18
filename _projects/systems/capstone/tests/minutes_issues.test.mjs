@@ -1,7 +1,7 @@
 // The minutes on the team room timeline: each Next steps line with its GitHub issue (#12 · closed),
 // "Not on GitHub yet · Open as issue" when the brief would have seen one, only "Open as issue" when
 // it can't say, one line pointing at the Repo tab when the team has no repo, and nothing at all when
-// the GitHub loop is off. The link is the agenda's link (tests/fixtures/action_issues.json).
+// the GitHub loop is off. The link is the agenda's link (calls' tests/fixtures/action_issues.json).
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -20,7 +20,7 @@ import { sectionContext, shown } from './team_room_fixtures.mjs';
 const yaml = file => JSON.parse(execFileSync('ruby', ['-ryaml', '-rjson', '-e', 'puts JSON.generate(YAML.load_file(ARGV[0]))',
   fileURLToPath(new URL(file, import.meta.url))], { encoding: 'utf8' }));
 const TEXTS = yaml('../data/team_room_sections/repo.yml').text;
-const SHARED = JSON.parse(readFileSync(new URL('./fixtures/action_issues.json', import.meta.url), 'utf8')).issue;
+const SHARED = JSON.parse(readFileSync(new URL('../../calls/tests/fixtures/action_issues.json', import.meta.url), 'utf8')).issue;
 const BRIEF = JSON.parse(readFileSync(new URL('./fixtures/github_brief.json', import.meta.url), 'utf8'));
 const EVIL = '<img src=x onerror=alert(1)>';
 const GROUP = 12;

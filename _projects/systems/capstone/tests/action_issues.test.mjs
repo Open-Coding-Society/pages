@@ -1,5 +1,5 @@
 // ActionIssues (js/action-issues.js): a minutes' Next steps line as a GitHub issue the team files itself.
-// The key, body and link come from tests/fixtures/action_issues.json, which calls' agenda reads too, so a
+// The key, body and link come from calls' tests/fixtures/action_issues.json, which calls' agenda reads too, so a
 // line is the same issue wherever it shows.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { ActionIssues } from '../js/action-issues.js';
 
 const fixture = name => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
-const shared = fixture('action_issues');
+const shared = JSON.parse(readFileSync(new URL('../../calls/tests/fixtures/action_issues.json', import.meta.url), 'utf8'));
 
 test('a line\'s key is the first 10 hex of SHA-256 of record id, index and text, the same every time', async () => {
   for (const { recordId, index, text, key } of shared.keys) {

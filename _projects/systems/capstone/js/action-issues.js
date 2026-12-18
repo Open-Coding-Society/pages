@@ -6,7 +6,7 @@
 //
 // A line's key is the first 10 hex characters of SHA-256 of "<minutes record id>:<line index>:<text>",
 // computed in the browser, so every view of the line (the agenda, the team room) agrees. Calls' agenda
-// builds the same issues (js/call-agenda-issues.js); tests/fixtures/action_issues.json holds both
+// builds the same issues (js/call-agenda-issues.js); calls' tests/fixtures/action_issues.json holds both
 // to one answer.
 
 const KEY = /^[0-9a-f]{10}$/;
