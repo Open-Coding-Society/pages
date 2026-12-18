@@ -1,3 +1,4 @@
+import { ShipModel } from './ship-model.js';
 import { PulseLights } from './team-pulse.js';
 
 // Team lights on a course room's TV (data/display_modules/pulse.yml, the scheduled layer). Spring's
@@ -12,11 +13,18 @@ import { PulseLights } from './team-pulse.js';
 // the rows keep their places, so nothing else moves, and a red light makes no sound and never asks for
 // another layer: the alert layer is for emergencies.
 //
+// A ship moment (docs/github-showcase.md, MOTION-DIRECTION 5.10): while Spring's "ship" section names a
+// team whose merge showed within calls.github.ship-row-seconds, that team's row flaps to "SHIPPED · #42"
+// (its signal takes the accent's live mark, its tile the accent tint) and the board's one now edge comes
+// to the newest such row, travelling there when it was already on another. When Spring drops the team,
+// the row flaps back to its light. Only those rows change: no title, no person, no layer change, no sound.
+//
 // The scheduled layer is shared: pairing (calls) fills it while the TV has no room. The board is a
 // screen layer of its own inside it (ocs__screen-layer covers its parent), hidden while it doesn't want
 // the screen, so it never touches what another module put there.
 
 const TITLE_ID = 'display-pulse-title';
+const SHIPPED_SIGNAL = 'ocs__signal ocs__signal--live';
 
 function make(tag, className = '', text = null) {
   const element = document.createElement(tag);
@@ -35,7 +43,8 @@ export class DisplayPulse {
   #title;
   #time;
   #grid;
-  #rows = new Map(); // team name -> { tile, word, color }
+  #rows = new Map(); // team name -> { tile, signal, word, color, look }
+  #edge = null; // the board's now edge, in the newest shipped team's tile
   #order = '';
   #stopClock;
 
@@ -70,7 +79,7 @@ export class DisplayPulse {
     const course = feed.sections?.tv?.course ?? feed.room?.name ?? '';
     const title = course ? DisplayPulse.fill(this.#words.title, { course }) : (this.#words.lights ?? '');
     if (this.#title.textContent !== title) this.#title.textContent = title;
-    this.#drawRows(teams);
+    this.#drawRows(teams, ShipModel.shippedTeams(feed));
   }
 
   destroy() {
@@ -78,6 +87,7 @@ export class DisplayPulse {
     this.#stopClock = null;
     this.#root.remove();
     this.#rows.clear();
+    this.#edge = null;
   }
 
   #build() {
@@ -105,8 +115,8 @@ export class DisplayPulse {
   }
 
   // Each team keeps its tile. A new set of teams (a team added to the course) is laid out again, still;
-  // otherwise only a tile whose colour changed is touched, and its word flaps once.
-  #drawRows(teams) {
+  // otherwise only a tile whose colour changed, or that shipped, is touched, and its word flaps once.
+  #drawRows(teams, shipped = new Map()) {
     const order = JSON.stringify(teams.map(team => team.team));
     if (order !== this.#order) {
       this.#order = order;
@@ -118,7 +128,12 @@ export class DisplayPulse {
         return row.tile;
       }));
     }
-    teams.forEach(team => this.#paint(this.#rows.get(team.team), team.color ?? null));
+    teams.forEach(team => this.#paint(this.#rows.get(team.team), team.color ?? null, this.#shippedWord(shipped.get(team.team))));
+    this.#placeEdge([...shipped.keys()].find(name => this.#rows.has(name) && this.#shippedWord(shipped.get(name)) !== null));
+  }
+
+  #shippedWord(row) {
+    return row ? ShipModel.rowWord(row, this.#words) : null;
   }
 
   // A team's name over its signal. The word sits in its own span, so a flap's letters stay one line
@@ -131,17 +146,53 @@ export class DisplayPulse {
     const word = make('span');
     signal.appendChild(word);
     tile.append(make('b', '', name), signal);
-    return { tile, signal, word, color: undefined };
+    return { tile, signal, word, color: undefined, look: undefined };
   }
 
-  #paint(row, color) {
-    if (row.color === color) return;
-    const first = row.color === undefined;
+  // A row shows its light, or SHIPPED while its team's merge is on the feed; a light set meanwhile shows
+  // once the moment is over. Under reduced motion a ship's change is just the new word, with no flap.
+  #paint(row, color, shippedWord = null) {
+    const look = shippedWord === null ? `light:${color}` : `ship:${shippedWord}`;
     row.color = color;
-    row.signal.className = PulseLights.className(color);
-    const word = PulseLights.word(color, this.#words);
-    if (first || !this.#motion?.Flap) row.word.textContent = word;
+    if (row.look === look) return;
+    const first = row.look === undefined;
+    const ship = shippedWord !== null || row.look?.startsWith('ship:');
+    row.look = look;
+    row.signal.className = shippedWord === null ? PulseLights.className(color) : SHIPPED_SIGNAL;
+    row.tile.classList.toggle('ocs__grid-cell--accent', shippedWord !== null);
+    const word = shippedWord ?? PulseLights.word(color, this.#words);
+    if (first || !this.#motion?.Flap || (ship && this.#motion?.Motion?.reduced)) row.word.textContent = word;
     else this.#motion.Flap.set(row.word, word, { unit: 'word', label: word });
+  }
+
+  // The one now edge: grown in the newest shipped row, travelling (the grammar's ocs-edge view
+  // transition) when it moves from another row, and gone with the last moment.
+  #placeEdge(name) {
+    const target = name ? this.#rows.get(name).tile : null;
+    const from = this.#edge?.parentNode ?? null;
+    if (target === from) return;
+    if (!target) {
+      from?.classList.remove('ocs__grid-cell--edge');
+      this.#edge?.remove();
+      this.#edge = null;
+      return;
+    }
+    if (!this.#edge) {
+      this.#edge = make('i', 'ocs__board-edge');
+      this.#edge.setAttribute('aria-hidden', 'true');
+      target.classList.add('ocs__grid-cell--edge');
+      target.insertBefore(this.#edge, target.firstChild);
+      return;
+    }
+    const Motion = this.#motion?.Motion;
+    const move = () => {
+      from?.classList.remove('ocs__grid-cell--edge');
+      target.classList.add('ocs__grid-cell--edge');
+      if (Motion?.move) Motion.move(target, this.#edge, target.firstChild);
+      else target.insertBefore(this.#edge, target.firstChild);
+    };
+    if (Motion?.transition) Motion.transition(move, { types: ['ocs-edge'] });
+    else move();
   }
 
   static fill(template, values) {

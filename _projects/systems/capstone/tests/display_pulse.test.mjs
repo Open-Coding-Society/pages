@@ -203,3 +203,120 @@ test('on the room TV the lights take the scheduled layer over the signage, and a
   assert.deepEqual(showing(), ['scheduled'], 'no layer change');
   assert.equal(root.querySelector('[data-layer="alert"]'), null);
 });
+
+// Ship moments on a classroom TV (docs/github-showcase.md, MOTION 5.10): Spring's feed names the course's
+// teams whose merge showed within calls.github.ship-row-seconds ({rowSeconds, teams: [{team, number,
+// title, at}]}). That team's row flaps to "SHIPPED · #42" and the board's now edge comes to it; when Spring
+// drops the team, the row flaps back to its light. Only that row, no layer change, no title, no sound.
+const SHIP_WORDS = { ...FILE.text, shipped: 'SHIPPED · #{number}' };
+const XSS = '<img src=x onerror="alert(1)">Split the login form';
+const shipped = (...rows) => ({ rowSeconds: 60, teams: rows.map(([name, number]) => ({ team: name, number, title: XSS, at: '2026-12-16T19:59:30Z' })) });
+const withShip = (ship, teams = TEAMS) => {
+  const value = feed(teams);
+  if (ship) value.sections.ship = ship;
+  return value;
+};
+
+function mountShipBoard({ reduced = false, words = SHIP_WORDS } = {}) {
+  const motion = fakeMotion({ reduced });
+  const transitions = [];
+  motion.Motion.transition = (update, { types = [] } = {}) => {
+    transitions.push(types);
+    update();
+    return Promise.resolve();
+  };
+  const { document } = installFakeDom();
+  const layer = document.createElement('section');
+  layer.dataset.layer = 'scheduled';
+  const sounds = [];
+  motion.SoundCues = { play: name => sounds.push(name), enabled: true };
+  const handle = DisplayPulse.mount(layer, { text: words, motion, clock: fakeClock(), entry: FILE });
+  return { layer, handle, motion, sounds, transitions };
+}
+
+const edges = layer => board(layer).querySelectorAll('.ocs__board-edge');
+
+test('a merge flips its team\'s row to SHIPPED with the number, and the now edge comes to it', () => {
+  const { layer, handle, motion, sounds } = mountShipBoard();
+  handle.update(withShip(null));
+  const others = tiles(layer).filter(node => node.dataset.team !== 'OCS Comm and Cap').map(node => [node, node.className, node.innerHTML]);
+  handle.update(withShip(shipped(['OCS Comm and Cap', 7])));
+  const row = tile(layer, 'OCS Comm and Cap');
+  assert.deepEqual(motion.calls.flap, ['SHIPPED · #7']);
+  assert.equal(shown(signal(row)), 'SHIPPED · #7');
+  assert.equal(signal(row).className, 'ocs__signal ocs__signal--live');
+  assert.ok(row.classList.contains('ocs__grid-cell--accent'));
+  assert.ok(row.classList.contains('ocs__grid-cell--edge'));
+  assert.equal(edges(layer).length, 1);
+  assert.equal(row.querySelector('.ocs__board-edge').getAttribute('aria-hidden'), 'true');
+  others.forEach(([node, className, html]) => {
+    assert.equal(node.className, className, 'only that row');
+    assert.equal(node.innerHTML, html);
+  });
+  assert.doesNotMatch(shown(board(layer)), /login form|img/, 'a TV shows the number, never the title');
+  assert.equal(board(layer).querySelector('img'), null);
+  assert.equal(handle.wants(withShip(shipped(['OCS Comm and Cap', 7]))), true, 'no layer change');
+  assert.deepEqual(sounds, []);
+  handle.update(withShip(shipped(['OCS Comm and Cap', 7])));
+  assert.deepEqual(motion.calls.flap, ['SHIPPED · #7'], 'the same feed again flips nothing');
+});
+
+test('when Spring drops the team after rowSeconds, its row flaps back to its light and the edge goes', () => {
+  const { layer, handle, motion } = mountShipBoard();
+  handle.update(withShip(null));
+  handle.update(withShip(shipped(['OCS Comm and Cap', 7])));
+  handle.update(withShip(null));
+  const row = tile(layer, 'OCS Comm and Cap');
+  assert.deepEqual(motion.calls.flap, ['SHIPPED · #7', 'Stuck, can wait']);
+  assert.equal(signal(row).className, 'ocs__signal ocs__signal--soon');
+  assert.equal(row.classList.contains('ocs__grid-cell--accent'), false);
+  assert.equal(row.classList.contains('ocs__grid-cell--edge'), false);
+  assert.equal(edges(layer).length, 0);
+});
+
+test('a light set while the row says SHIPPED shows once the moment is over', () => {
+  const { layer, handle, motion } = mountShipBoard();
+  handle.update(withShip(null));
+  handle.update(withShip(shipped(['OCS Comm and Cap', 7])));
+  const red = [team('Jarvis3000', 'GREEN'), team('OCS Comm and Cap', 'RED'), team('OCS Presence')];
+  handle.update(withShip(shipped(['OCS Comm and Cap', 7]), red));
+  assert.deepEqual(motion.calls.flap, ['SHIPPED · #7'], 'the moment keeps its row');
+  handle.update(withShip(null, red));
+  assert.deepEqual(motion.calls.flap, ['SHIPPED · #7', 'Blocked']);
+  assert.equal(signal(tile(layer, 'OCS Comm and Cap')).className, 'ocs__signal ocs__signal--stop');
+});
+
+test('a second team shipping takes the one now edge, which travels to its row', () => {
+  const { layer, handle, transitions, motion } = mountShipBoard();
+  handle.update(withShip(null));
+  handle.update(withShip(shipped(['OCS Comm and Cap', 7])));
+  assert.deepEqual(transitions, [], 'the edge grows where it first lands: nothing to travel from');
+  handle.update(withShip(shipped(['Jarvis3000', 12], ['OCS Comm and Cap', 7])));
+  assert.deepEqual(transitions, [['ocs-edge']]);
+  assert.equal(edges(layer).length, 1);
+  assert.ok(tile(layer, 'Jarvis3000').querySelector('.ocs__board-edge'), 'on the newest');
+  assert.equal(motion.calls.moved.length, 1, 'moved, so its entrance does not run again');
+  assert.equal(shown(signal(tile(layer, 'OCS Comm and Cap'))), 'SHIPPED · #7', 'both rows still say so');
+  assert.ok(tile(layer, 'OCS Comm and Cap').classList.contains('ocs__grid-cell--accent'));
+  assert.equal(tile(layer, 'OCS Comm and Cap').classList.contains('ocs__grid-cell--edge'), false);
+});
+
+test('reduced motion: the row changes without a flap', () => {
+  const { layer, handle, motion } = mountShipBoard({ reduced: true });
+  handle.update(withShip(null));
+  handle.update(withShip(shipped(['OCS Comm and Cap', 7])));
+  assert.deepEqual(motion.calls.flap, []);
+  assert.equal(shown(signal(tile(layer, 'OCS Comm and Cap'))), 'SHIPPED · #7');
+});
+
+test('a board without the SHIPPED word, a team not on it, or no team lights leave everything as it was', () => {
+  const plain = mountShipBoard({ words: FILE.text.shipped ? { ...FILE.text, shipped: '' } : FILE.text });
+  plain.handle.update(withShip(null));
+  plain.handle.update(withShip(shipped(['OCS Comm and Cap', 7])));
+  assert.equal(shown(signal(tile(plain.layer, 'OCS Comm and Cap'))), 'Stuck, can wait');
+  const { layer, handle, motion } = mountShipBoard();
+  handle.update(withShip(shipped(['Qikr', 3])));
+  assert.deepEqual(motion.calls.flap, []);
+  assert.equal(edges(layer).length, 0);
+  assert.equal(handle.wants(withShip(shipped(['OCS Comm and Cap', 7]), null)), false, 'no lights today: the board stays off');
+});
