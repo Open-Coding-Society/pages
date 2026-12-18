@@ -10,6 +10,7 @@
 import { BriefModel } from './brief-model.js';
 import { BriefView } from './brief-view.js';
 import { GitHubBrief } from './github-brief.js';
+import { LobbyTeam } from './lobby-team.js';
 import { LoopDom } from './loop-dom.js';
 
 const PHONE = '(max-width: 767px)';
@@ -47,7 +48,7 @@ export class CallPreviously {
     this.context = context;
     this.words = context.text ?? {};
     this.room = context.room ?? {};
-    this.groupId = Number(this.room.contextKey);
+    this.groupId = null;
     this.connection = GitHubBrief.connection(context.api);
     this.motion = context.motion ?? null;
     this.now = context.now ?? (() => Date.now());
@@ -59,18 +60,15 @@ export class CallPreviously {
   }
 
   async start() {
-    if (this.room.contextType !== 'GROUP' || !Number.isSafeInteger(this.groupId) || this.groupId <= 0 || !this.connection) {
-      this.slot.remove();
-      return;
-    }
-    this.team = await GitHubBrief.team({ teamsUrl: this.context.links?.teams, group: this.room.title, fetch: this.context.siteFetch ?? undefined });
+    const lobby = this.connection ? await LobbyTeam.find(this.context) : null;
     if (this.destroyed) return;
-    // A board call is a capstone team's by definition; another call is the team's own when its group is listed.
-    if (this.room.purpose !== 'board' && !this.team) {
+    if (!lobby) {
       this.slot.remove();
       return;
     }
-    this.build();
+    this.groupId = lobby.groupId;
+    this.team = lobby.team;
+    this.build(lobby.name);
     const [person] = await Promise.allSettled([this.context.api.me(), this.read()]);
     if (person.status === 'fulfilled') this.person = person.value;
     if (!this.destroyed && this.outcome) this.draw(this.outcome);
@@ -81,8 +79,7 @@ export class CallPreviously {
   }
 
   // The card: its static title, then rows standing in for the chapters while the brief loads.
-  build() {
-    const name = this.team?.title || this.room.title;
+  build(name) {
     this.box = LoopDom.el('div', 'ocs__callout', { attrs: { 'data-loop': 'previously', 'aria-busy': 'true' } });
     this.stack = LoopDom.el('div', 'ocs__stack');
     this.stack.append(LoopDom.el('h4', 'ocs__section-title', { text: name ? LoopDom.fill(this.words.title, { team: name }) : this.words.title_plain }));
