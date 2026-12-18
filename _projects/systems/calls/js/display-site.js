@@ -1,8 +1,9 @@
 // Our site on the TV (data/display_modules/site.yml): the team's site full-bleed in a sandboxed frame (scripts and
-// forms, its own origin, no referrer, no camera, microphone or other features) under one top line, "Live site ·
-// nova.github.io · shown by the teacher", the starter as a role. Spring checked the link (SiteRules); the TV still
-// frames only http(s) addresses made of safe characters. A frame that hasn't loaded after the feed's loadSeconds
-// shows SITE_CANT_FRAME's line for ten seconds and gives the room screen back until Reload (a new seq).
+// forms, its own origin unless that is the TV's, no referrer, no camera, microphone or other features) under one top
+// line, "Live site · nova.github.io · shown by the teacher", the starter as a role. Spring checked the link
+// (SiteRules); the TV still frames only http(s) addresses made of safe characters. A frame that hasn't loaded after
+// the feed's loadSeconds shows SITE_CANT_FRAME's line for ten seconds and gives the room screen back until Reload
+// (a new seq).
 import { CallModel } from './call-model.js';
 
 const ROLES = new Set(['teacher', 'mentor', 'student']);
@@ -12,6 +13,20 @@ const NOTICE_MS = 10000;
 /** DisplaySite.mount(layer, context) -> {wants(feed), update(feed), destroy()}. */
 export class DisplaySite {
   static SANDBOX = 'allow-scripts allow-same-origin allow-forms';
+  // A page on the TV's own origin keeps no origin: with it, its scripts could read the TV's display key from
+  // storage and reach into the TV page (a same-origin frame can lift its own sandbox).
+  static OWN_ORIGIN_SANDBOX = 'allow-scripts allow-forms';
+
+  /** The frame's sandbox for a site, given the TV page's origin. */
+  static sandboxFor(url, origin) {
+    let own = true;
+    try {
+      own = Boolean(origin) && new URL(url).origin === origin;
+    } catch {
+      own = true;
+    }
+    return own ? DisplaySite.OWN_ORIGIN_SANDBOX : DisplaySite.SANDBOX;
+  }
 
   static siteOf(feed) {
     const site = feed?.sections?.site;
@@ -27,6 +42,7 @@ export class DisplaySite {
     this.words = context.text ?? {};
     this.document = context.document ?? globalThis.document;
     this.timers = context.timers ?? globalThis;
+    this.origin = context.origin ?? this.document?.location?.origin ?? null;
     this.root = this.el('div', 'ocs__screen-layer ocs__screen-layer--site');
     this.line = this.el('p', 'ocs__screen-line');
     this.line.setAttribute('data-call', 'site-line');
@@ -64,7 +80,7 @@ export class DisplaySite {
     if (this.wait) this.timers.clearTimeout(this.wait);
     const frame = this.el('iframe', 'ocs__screen-frame');
     frame.setAttribute('src', site.url);
-    frame.setAttribute('sandbox', DisplaySite.SANDBOX);
+    frame.setAttribute('sandbox', DisplaySite.sandboxFor(site.url, this.origin));
     frame.setAttribute('referrerpolicy', 'no-referrer');
     frame.setAttribute('allow', '');
     frame.setAttribute('title', String(site.host ?? ''));
