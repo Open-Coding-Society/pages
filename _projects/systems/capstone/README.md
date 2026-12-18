@@ -358,6 +358,26 @@ light makes no sound and changes no layer. The TV never shows a reason or a pers
 
 Spring's `docs/andon.md` and `docs/team-handoff.md` have the routes, the rules and the tables.
 
+## GitHub showcase
+
+Three GitHub parts for the teams, all read through Spring, which never fetches a team's site
+([docs/github-showcase.md](docs/github-showcase.md); Spring's `docs/github-showcase.md` has the routes):
+
+- Ship moments (`githubShip`, which needs the server's GitHub token): while a team's call runs, a merge, a push
+  or checks that flip show as one banner at the top of the call's stage (`data/call_panels/ship.yml`,
+  `js/call-ship.js`) and on the team's own TV (`data/display_modules/ship.yml`, `js/display-ship.js`); the
+  team's tile on its class TV's pulse board says SHIPPED · #42 for a minute (`js/display-pulse.js`, the `shipped`
+  word in `data/display_modules/pulse.yml`); the mentor hour's minutes end with "Shipped during this call".
+- Ready for Night at the Museum (`githubReady`): six checks from GitHub's own fields, each with what to do, at the
+  end of the team room's Repo tab, or in a Ready tab of its own when the room has no Repo tab
+  (`data/team_room_sections/ready.yml`, `js/team-ready.js`); the pulse wall shows each team's score (Ready 4/6).
+- Built in public (`githubTimelapse`): a team's commits week by week, under the Ready checklist and as a slide
+  between the class TV's boards (`data/display_modules/timelapse.yml`, `js/display-timelapse.js`), off until a
+  teacher turns it on with the pulse wall's switch (`/capstone/pulse/?course=CSA`). Team names and counts only.
+
+The wall's words are in `data/github_showcase.yml`. Without the server's token, live ship moments stay off and the
+Repo tab tells staff why; on a Flask-only site, or with calls off, none of it renders or asks Spring.
+
 ## Match night
 
 `/capstone/match/?event=<slug>` (`pages/match.md`, `js/match-night.js`, `js/match-ranking.js`, `js/match-api.js`,

@@ -68,6 +68,7 @@ the capstone system also builds without it, and then the wall stands alone at fu
 {%- endfor -%}
 ],
     course: PulseWall.course(new URLSearchParams(location.search).get('course')),
+    showcase: {{ site.data.projects.capstone.github_showcase.wall | jsonify }},
   });
 </script>
 {%- else %}

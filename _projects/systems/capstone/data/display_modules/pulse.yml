@@ -3,7 +3,9 @@
 # scheduled layer over the idle signage: every team by name, shape and word. A TV is read by the whole
 # room, so it never shows a reason or a person. A light that changes flips its own row once; a red light
 # never takes the alert layer, changes no layer and makes no sound. Order 20: after pairing (10), which
-# fills the layer while the TV has no room, so this board lays its own screen over it.
+# fills the layer while the TV has no room, so this board lays its own screen over it. shipped is a team's
+# word for calls.github.ship-row-seconds after it merges during its call (docs/github-showcase.md): only
+# that tile flaps to it, with the live diamond and the now edge, then flaps back to its light.
 id: pulse
 layer: scheduled
 order: 20
@@ -16,4 +18,5 @@ text:
   soon: "Stuck, can wait"
   stop: "Blocked"
   unset: "No light set"
+  shipped: "SHIPPED · #{number}"
   lights: "Team lights"
