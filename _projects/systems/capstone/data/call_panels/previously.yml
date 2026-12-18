@@ -1,0 +1,55 @@
+# Previously on (docs/github-loop.md, MOTION-DIRECTION 5.11): under mentor-hour's briefing in a capstone
+# team's lobby, what the team did on GitHub since its last call (GET /api/github/brief/{groupId}): what
+# shipped, what waits for review, last call's action items and the checks. Board calls and the team's
+# own calls (a group /capstone/teams.json lists); members only, never a guest, and never on a TV.
+id: previously
+slot: lobby
+order: 12
+module: assets/js/projects/capstone/call-previously.js
+class: CallPreviously
+audience: members
+media: any
+setting: githubBrief
+contexts: [GROUP]
+text:
+  title: "Previously on {team}"
+  title_plain: "Previously on GitHub"
+  # The brief's words, the same in previously.yml (tests/test_github_loop.rb holds them to one wording).
+  brief:
+    shipped: "Shipped"
+    in_review: "In review"
+    from_last_time: "From last time"
+    checks: "Checks"
+    merged_none: "Nothing merged"
+    commits_one: "1 commit"
+    commits: "{count} commits"
+    waiting_none: "Nothing waiting"
+    actions_none: "No action items yet"
+    actions_of: "{closed} of {total}"
+    actions_closed: "closed"
+    issue_open: "open"
+    issue_closed: "closed"
+    day_one: "1 day"
+    days: "{days} days"
+    today: "Today"
+    checks_passing: "Passing"
+    checks_failing: "Failing"
+    checks_pending: "Running"
+    checks_none: "None"
+    nothing_new: "Nothing new on GitHub since {since}."
+    quiet: "Nothing new on GitHub since {since}. Here’s what’s still open."
+    push_hint: "Push your work before the call so your mentor can see it."
+    people_title: "Who’s been on what"
+    person_one: "1 commit"
+    person: "{count} commits"
+    open_repo_tab: "Open the Repo tab"
+    failed: "Couldn’t load what the team did on GitHub."
+    try_again: "Try again"
+    # The kit's reasons (calls' data/reasons), for pages that have no calls registry to ask.
+    reasons:
+      GITHUB_BUSY: "GitHub’s hourly limit for this server is used up. Try again at {time}. What’s on screen is from {asOf}."
+      GITHUB_UNREACHABLE: "Couldn’t reach GitHub. What’s on screen is from {asOf}. Try again in a minute."
+      GITHUB_NO_REPO: "This team hasn’t added its GitHub repo yet. Anyone on the team can add it on the team room’s Repo tab."
+      GITHUB_REPO_PRIVATE: "This repo is private, so OCS can’t read it. Make it public on GitHub, or ask your teacher."
+      GITHUB_NOT_FOUND: "GitHub doesn’t have that. Check the link, or open it on GitHub."
+      GITHUB_OFF: "GitHub is turned off for this school’s calls. Ask your teacher if your team needs it."
