@@ -1,0 +1,51 @@
+# Your standup (docs/github-loop.md): in a capstone team's lobby, each student's standup drafted from their
+# own commits since the last call (the brief), posted to the team chat as three record lines
+# ([[standup]] Did, Next and Blocked). Mentors and staff see the team's standups as a small board,
+# blocked rows first. Board calls and the team's own calls; members only.
+id: standup
+slot: lobby
+order: 14
+module: assets/js/projects/capstone/call-standup.js
+class: CallStandup
+audience: members
+media: any
+setting: githubBrief
+contexts: [GROUP]
+text:
+  title: "Your standup"
+  drafted: "Drafted from your commits since {since}. Change anything before you post."
+  no_commits: "No commits since {since}. Say what you worked on."
+  no_brief: "Say what you did, what’s next, and anything in your way."
+  pick_title: "Which of these is you on GitHub?"
+  pick_hint: "Kept in this browser only, so your standup starts from your commits."
+  pick_none: "None of these"
+  pick_again: "Pick your GitHub login"
+  login_is: "You on GitHub: {login}"
+  login_change: "Not you?"
+  did_label: "Did"
+  next_label: "Next"
+  blocked_label: "Blocked"
+  did_hint: "What you got done since the last call."
+  next_hint: "What you’ll do before the next one."
+  blocked_hint: "Optional. What’s in your way?"
+  andon: "Set the team light to yellow"
+  andon_pending: "Setting…"
+  andon_done: "The team light is yellow"
+  andon_failed: "The team light didn’t change. Try again."
+  post: "Post standup"
+  posting: "Posting…"
+  posted: "Posted"
+  posted_line: "Your standup is in the team chat ({time}). Edit it there if something changes."
+  post_again: "Post another"
+  post_failed: "Your standup wasn’t posted. Your words are still here."
+  try_again: "Try again"
+  missing_did: "Say what you did."
+  missing_next: "Say what’s next."
+  too_long: "Keep each line under 500 characters."
+  board_title: "Standups"
+  board_empty: "No standups yet. Students post theirs from this lobby before the call."
+  board_did: "Did"
+  board_next: "Next"
+  board_blocked: "Blocked"
+  board_failed: "Couldn’t load the team’s standups."
+  record: "Standup"

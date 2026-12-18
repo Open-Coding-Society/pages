@@ -39,7 +39,7 @@ export class LoopDom {
     return row;
   }
 
-  /** A status pill: tone good, bad, waiting, live or neutral. A <b>, so the theme can't recolour it. */
+  /** A status pill: tone good, warn, bad or neutral. A <b>, so the theme can't recolour it. */
   static pill(text, tone = 'neutral', { hook = null } = {}) {
     return LoopDom.el('b', `ocs__status-pill ocs__status-pill--${tone}`, { text, attrs: { 'data-loop': hook } });
   }
