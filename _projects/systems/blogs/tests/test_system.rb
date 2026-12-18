@@ -47,7 +47,7 @@ class BlogsSystemTest < Minitest::Test
     Dir.mktmpdir("blogs-render-") do |source|
       ProjectPublisher.run("publish", BLOGS, source)
       File.write(File.join(source, "_layouts/opencs.html"), "<main>{{ content }}</main>")
-      %w[reading_time.html].each do |name|
+      %w[reading_time.html submission_school_calendar.html].each do |name|
         FileUtils.cp(File.join(ROOT, "_includes", name), File.join(source, "_includes"))
       end
       File.write(File.join(source, "document.md"), <<~DOC)

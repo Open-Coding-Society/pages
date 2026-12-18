@@ -28,6 +28,7 @@ Dir.mktmpdir("course-landing-") do |source|
     FileUtils.cp(File.join(BLOGS, "_includes", name), File.join(source, "_includes"))
   end
   FileUtils.cp(File.join(ROOT, "_includes/reading_time.html"), File.join(source, "_includes"))
+  FileUtils.cp(File.join(ROOT, "_includes/submission_school_calendar.html"), File.join(source, "_includes"))
   %w[home.html sprint.html week.html blogs.html].each do |name|
     FileUtils.cp(File.join(PROJECT, "_includes/player-pages", name), File.join(source, "_includes/player-pages"))
   end

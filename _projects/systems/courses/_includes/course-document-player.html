@@ -123,10 +123,12 @@ course home, sprint, week and Blogs pages use reader/overview.html instead.
 
 <!-- Modals for lesson player -->
 {% include lesson-modals.html %}
+{% include submission_school_calendar.html %}
 
 <script type="module">
   import { pythonURI, fetchOptions, javaURI } from '{{ site.baseurl }}/assets/js/api/config.js';
   import { exportToGist } from '{{ site.baseurl }}/assets/js/gist.js';
+  import { buildSubmissionAnalytics, withSubmissionAnalytics } from '{{ site.baseurl }}/assets/js/submission-analytics.js';
   import { appendGistSettingsLink } from '{{ site.baseurl }}/assets/js/gist-connection-errors.js';
   import { readRunners, readRunnerKinds, runnerSelectionSummary } from '{{ site.baseurl }}/assets/js/runner-io.js';
   import { mountSubmissionSummary, submissionError } from '{{ site.baseurl }}/assets/js/runner-submission.js';
@@ -676,8 +678,11 @@ course home, sprint, week and Blogs pages use reader/overview.html instead.
     const { uid, personId } = await resolveCurrentUser();
     // kinds tells the grader which files are written reflections rather than code; runners
     // tells it which runners were left out, so it can tell missing hacks from skipped practice.
-    const manifest = { kinds: readRunnerKinds({ selectedOnly: true }), runners: runnerSelectionSummary() };
-    const gistUrl = await exportToGist(files, { type: 'submission', description: description || 'Code submission', manifest });
+    const runnerManifest = { kinds: readRunnerKinds({ selectedOnly: true }), runners: runnerSelectionSummary() };
+    // The last school days of OCS Analytics go first in the gist, for context only (not graded).
+    const analytics = await buildSubmissionAnalytics({ javaURI, fetchOptions, lessonPath: window.location.pathname });
+    const gist = withSubmissionAnalytics(files, runnerManifest, analytics);
+    const gistUrl = await exportToGist(gist.files, { type: 'submission', description: description || 'Code submission', manifest: gist.manifest });
     const content = { type: 'code', url: gistUrl, notes: description };
     const res = await fetch(`${javaURI}/api/submissions/${assignmentId}`, {
       ...fetchOptions,
