@@ -48,7 +48,7 @@ OCS-in-a-Kit Production promises hosting, backup and recovery. This tool adds th
 | **An OCS-in-a-Kit install** (made with `OCS-Kit/install.sh` or `deploy/setup.py`) | Re-run the installer with the new version, or `./backup.py`, `./setup.py --image-tag <version>`, `docker compose pull && docker compose up -d`. The backends restart, so each one is down for up to a minute, and rollback is by hand ([deploy guide](https://github.com/CSA-Admin-OCS/OCS-Kit/blob/main/deploy/DEPLOY.md)) |
 | **OCS-in-a-Kit on cockpit** (`~/ocs-kit-deploy`, `kit-*` hostnames) | Not deployed: no `kit-*` DNS records (checked 2026-12-18) and no kit containers running (checked 2026-12-15); only the kit's Docker images have been pulled |
 
-Bringing this tool into the kit means moving its source into the [OCS-Kit](https://github.com/CSA-Admin-OCS/OCS-Kit) repository and having the installer set up the systemd jobs, the nginx upstreams and the cockpit page for each install, with the kit's folders, ports and container names in place of cockpit's.
+Its source is moving into the `upgrade/` folder of the [OCS-Kit](https://github.com/Open-Coding-Society/OCS-Kit-Vanilla) repository. Bringing it fully into the kit then means having the installer set up the systemd jobs, the nginx upstreams and the cockpit page for each install, with the kit's folders, ports and container names in place of cockpit's.
 
 ## The short version
 
@@ -233,11 +233,11 @@ A rollback uses the same swap with the old image. If the server reboots in the m
 | `~/ocs-upgrade/nginx-backup/<date_time>/` | The site files as they were before the switch to upstreams |
 | `~/.config/systemd/user/` | `ocs-upgrade@.service`, `ocs-upgrade-auto.timer`, `ocs-upgrade-heal.timer` |
 | `~/.local/share/cockpit/ocs-upgrade/` | The App upgrades page |
-| `~/ocs-upgrade-src/` | Source, tests and installer |
+| `~/ocs-upgrade-src/` | Working copy of the source, tests and installer (from OCS-Kit's `upgrade/`) |
 
 ## Install, update and test the tool
 
-The source is in `~/ocs-upgrade-src/` on cockpit: `bin/ocs-upgrade`, `cockpit/` (the page), `systemd/` (the units), `tests/`, `install.sh` and a README. To change it, edit there and reinstall:
+The source is in the `upgrade/` folder of [OCS-Kit](https://github.com/Open-Coding-Society/OCS-Kit-Vanilla) (added in [OCS-Kit-Vanilla#3](https://github.com/Open-Coding-Society/OCS-Kit-Vanilla/pull/3)), with a working copy in `~/ocs-upgrade-src/` on cockpit: `bin/ocs-upgrade`, `cockpit/` (the page), `systemd/` (the units), `tests/`, `install.sh` and a README. To change it, edit there and reinstall:
 
 ```bash
 cd ~/ocs-upgrade-src
