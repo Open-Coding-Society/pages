@@ -79,12 +79,20 @@ opencsplus: true
                             </select>
                         </label>
                     </div>
-                    <div class="ocs__admin-submissions-summary-actions">
+<div class="ocs__admin-submissions-summary-actions">
                         <button type="button" id="admin-clear-filters" class="ocs__btn medium">Clear filters</button>
                         <button type="button" id="summarize-batch-btn" class="ocs__btn medium accent fill">Summarize all with AI</button>
                         <span id="summarize-batch-status" role="status"></span>
                         <button type="button" id="fix-grades-btn" class="ocs__btn medium" title="Re-grade submissions whose grade is above the assignment's points (e.g. 4/1 from the old scale)">Fix out-of-range grades</button>
                         <span id="fix-grades-status" role="status"></span>
+                        <button type="button" id="admin-bulk-ai-regrade" class="ocs__btn medium"
+                            title="Re-run AI grading on all eligible filtered submissions">Re-run AI grading</button>
+                        <button type="button" id="admin-bulk-clear-manual" class="ocs__btn medium"
+                            title="Remove manual instructor grades on filtered submissions so AI grading applies">Use AI grade</button>
+                        <button type="button" id="admin-bulk-stop" class="ocs__btn medium alert-red fill" hidden>Stop</button>
+                        <button type="button" id="admin-bulk-retry" class="ocs__btn medium" hidden>Retry failed</button>
+                        <progress id="admin-bulk-progress" value="0" max="100" hidden></progress>
+                        <span id="admin-bulk-status" role="status"></span>
                     </div>
                 </div>
 
@@ -175,8 +183,9 @@ opencsplus: true
     import { javaURI, pythonURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
     import { createCreatorDashboard } from '{{ site.baseurl }}/assets/js/projects/grades/submissions/creator-dashboard.js';
     import {
-        applyGradingState, canPetition, clearManualGrade, filePetition, gradePills, hasManualOverride, isFinal,
-        parseGradeInput, readGradingResponse, requestAiRegrade, saveManualGrade, showGradingHistory
+        aiRegradeCandidates, applyGradingState, canPetition, clearManualCandidates, clearManualGrade,
+        filePetition, formatBatchSummary, gradePills, hasManualOverride, isFinal, parseGradeInput,
+        readGradingResponse, requestAiRegrade, runBatchGradingAction, saveManualGrade, showGradingHistory
     } from '{{ site.baseurl }}/assets/js/projects/grades/submissions/grading.js';
     import { followSectionHash } from '{{ site.baseurl }}/assets/js/pages/viewer/section-navigation.js';
 
@@ -1182,6 +1191,98 @@ opencsplus: true
             (name) => name !== 'all-submissions' || isAdmin);
     }
 
+     {
+        const filterAssignment = document.getElementById('admin-filter-assignment');
+        const filterStudent = document.getElementById('admin-filter-student');
+        const filterStatus = document.getElementById('admin-filter-status');
+        const filterQuality = document.getElementById('admin-filter-quality');
+        const clearFilters = document.getElementById('admin-clear-filters');
+
+        [filterStudent, filterStatus, filterQuality].forEach(filter => {
+            if (filter) {
+                filter.addEventListener(filter.tagName === 'SELECT' ? 'change' : 'input', applyFilters);
+            }
+        });
+let currentFilteredSubmissions = [];
+    let adminBatchRunning = false;
+    let adminBatchCancelled = false;
+    let adminLastFailedBatch = null;
+
+    function updateAdminBatchCounts() {
+        const aiBtn = document.getElementById('admin-bulk-ai-regrade');
+        const clearBtn = document.getElementById('admin-bulk-clear-manual');
+        if (!aiBtn || !clearBtn || adminBatchRunning) return;
+        aiBtn.textContent = `Re-run AI grading (${aiRegradeCandidates(currentFilteredSubmissions).length})`;
+        clearBtn.textContent = `Use AI grade (${clearManualCandidates(currentFilteredSubmissions).length})`;
+    }
+
+    function setAdminBatchControls({ running, failedCount = 0 }) {
+        adminBatchRunning = running;
+        document.getElementById('admin-bulk-ai-regrade').disabled = running;
+        document.getElementById('admin-bulk-clear-manual').disabled = running;
+        document.getElementById('admin-bulk-stop').hidden = !running;
+        const retryBtn = document.getElementById('admin-bulk-retry');
+        retryBtn.hidden = running || failedCount === 0;
+        retryBtn.textContent = `Retry failed (${failedCount})`;
+        document.getElementById('admin-bulk-progress').hidden = !running;
+    }
+
+    async function runAdminBatch(mode, explicitItems = null) {
+        if (!isAdmin || adminBatchRunning) return;
+        const status = document.getElementById('admin-bulk-status');
+        const progress = document.getElementById('admin-bulk-progress');
+
+        const isAi = mode === 'ai';
+        const candidates = explicitItems
+            || (isAi ? aiRegradeCandidates(currentFilteredSubmissions) : clearManualCandidates(currentFilteredSubmissions));
+
+        if (!candidates.length) {
+            status.textContent = isAi
+                ? 'Nothing to re-grade: every filtered submission is final or has an instructor grade.'
+                : 'No filtered submissions have a manual instructor grade to clear.';
+            return;
+        }
+
+        const noun = `submission${candidates.length === 1 ? '' : 's'}`;
+        const prompt = isAi
+            ? `Re-run AI grading on ${candidates.length} filtered ${noun}? Instructor grades and closed assignments are skipped.`
+            : `Remove manual instructor grades on ${candidates.length} filtered ${noun} so AI grading applies? Closed assignments are skipped.`;
+        if (!window.confirm(prompt)) return;
+
+        adminBatchCancelled = false;
+        adminLastFailedBatch = null;
+        progress.max = candidates.length;
+        progress.value = 0;
+        setAdminBatchControls({ running: true });
+
+        const result = await runBatchGradingAction({
+            items: candidates,
+            isCancelled: () => adminBatchCancelled,
+            onProgress: (step, total) => {
+                progress.value = step;
+                status.textContent = `${isAi ? 'Re-grading' : 'Clearing manual grade'} ${step} of ${total}…`;
+            },
+            runItem: (submission) => (isAi
+                ? requestAiRegrade({ javaURI, fetchOptions, submissionId: submission.id })
+                : clearManualGrade({
+                    javaURI,
+                    fetchOptions,
+                    submissionId: submission.id,
+                    revision: submission.grading?.revision
+                }))
+        });
+
+        if (result.failed.length) {
+            adminLastFailedBatch = { mode, items: result.failed.map(entry => entry.submission) };
+        }
+        setAdminBatchControls({ running: false, failedCount: result.failed.length });
+        applyFilters();
+        status.textContent = formatBatchSummary({
+            verb: isAi ? 'AI re-graded' : 'Cleared manual grade for',
+            ...result
+        });
+    }
+
     function setupFilters() {
         const filterAssignment = document.getElementById('admin-filter-assignment');
         const filterStudent = document.getElementById('admin-filter-student');
@@ -1205,6 +1306,140 @@ opencsplus: true
             filterQuality.value = '';
             applyFilters();
         });
+        document.getElementById('admin-bulk-ai-regrade')?.addEventListener('click', () => runAdminBatch('ai'));
+        document.getElementById('admin-bulk-clear-manual')?.addEventListener('click', () => runAdminBatch('clear'));
+        document.getElementById('admin-bulk-stop')?.addEventListener('click', () => {
+            adminBatchCancelled = true;
+            document.getElementById('admin-bulk-status').textContent = 'Stopping after the current request…';
+        });
+        document.getElementById('admin-bulk-retry')?.addEventListener('click', () => {
+            if (adminLastFailedBatch) runAdminBatch(adminLastFailedBatch.mode, adminLastFailedBatch.items);
+        });
+    }
+
+    function applyFilters() {
+        const assignmentFilter = document.getElementById('admin-filter-assignment').value;
+        const studentFilter = (document.getElementById('admin-filter-student').value || '').toLowerCase();
+        const statusFilter = document.getElementById('admin-filter-status').value;
+        const qualityFilter = document.getElementById('admin-filter-quality').value;
+
+        const filtered = allSubmissions.filter(submission => {
+            const assignmentKey = getAdminAssignmentKey(submission);
+            const assignmentMatch = !assignmentFilter || assignmentKey === assignmentFilter;
+            const studentText = `${submission.submitterName || ''} ${submission.submitterUid || ''}`.toLowerCase();
+            const studentMatch = studentText.includes(studentFilter);
+            const statusMatch = !statusFilter || getFilterStatus(submission) === statusFilter;
+            const qualityMatch = !qualityFilter
+                || (qualityFilter === 'none' ? !submission.qualityScore : submission.qualityScore === Number(qualityFilter));
+
+            return assignmentMatch && studentMatch && statusMatch && qualityMatch;
+        });
+
+        currentFilteredSubmissions = filtered;
+        updateAdminBatchCounts();
+
+        const numberedSubmissions = filtered.map((submission, idx) => ({ submission, idx }));
+        const assignments = new Map();
+        numberedSubmissions.forEach(row => {
+            const key = getAdminAssignmentKey(row.submission);
+            if (!assignments.has(key)) {
+                assignments.set(key, {
+                    key,
+                    name: row.submission.assignmentName || 'Unknown assignment',
+                    rows: []
+                });
+            }
+            assignments.get(key).rows.push(row);
+        });
+
+        const summary = document.getElementById('admin-submissions-summary');
+        summary.textContent = `${assignments.size} assignment${assignments.size === 1 ? '' : 's'} · ${filtered.length} submission${filtered.length === 1 ? '' : 's'}`;
+
+        if (filtered.length === 0) {
+            document.getElementById('all-submissions-container').innerHTML =
+                '<div class="ocs__admin-submissions-empty">No submissions match these filters.</div>';
+            return;
+        }
+
+        const tableHTML = [...assignments.values()]
+            .sort((left, right) => left.name.localeCompare(right.name))
+            .map(assignment => {
+                const statuses = assignment.rows.reduce((counts, { submission }) => {
+                    counts[getFilterStatus(submission)]++;
+                    return counts;
+                }, { pending: 0, late: 0, graded: 0 });
+                const rowsHTML = assignment.rows.map(({ submission, idx }) => {
+                    const final = isFinal(submission);
+                    const pills = gradePills(submission, escapeHtml);
+                    const gradeVal = submission.grade != null ? submission.grade : '';
+                    const assignmentPoints = getAssignmentPoints(submission);
+                    const feedbackVal = submission.feedback != null ? submission.feedback : '';
+                    return `
+                        <tr>
+                            <td><strong>${escapeHtml(submission.submitterName || 'Unknown')}</strong></td>
+                            <td>${renderContent(submission.content)}</td>
+                            <td>${getStatusBadge(submission)}</td>
+                            <td>
+                                <input class="ocs__input ocs__admin-grade-input" type="number" min="0"
+                                    ${assignmentPoints != null ? `max="${assignmentPoints}"` : ''} step="0.01"
+                                    value="${escapeHtml(String(gradeVal))}"
+                                    id="grade-input-${idx}"
+                                    placeholder="${assignmentPoints != null ? `0–${assignmentPoints}` : 'Points'}"
+                                    ${final ? 'readonly' : ''}>
+                                ${pills ? `<div>${pills}</div>` : ''}
+                            </td>
+                            <td>
+                                <textarea class="ocs__input ocs__admin-feedback-input" id="feedback-input-${idx}"
+                                    rows="2" placeholder="Feedback" ${final ? 'readonly' : ''}>${escapeHtml(String(feedbackVal))}</textarea>
+                            </td>
+                            <td><div class="cell-clamp"${cellTitle(submission.comment)}>${submission.comment ? escapeHtml(submission.comment) : '<em style="color:#6b7280">No comment</em>'}</div></td>
+                            <td><div class="cell-clamp"${cellTitle(submission.aiSummary)}>${renderAiSummary(submission)}</div></td>
+                            <td>${renderQualityScore(submission)}</td>
+                            <td>
+                                <div class="submission-actions ocs__admin-submission-actions">
+                                    ${final ? '' : `<button type="button" class="ocs__btn medium accent fill" onclick="saveGrade(${idx}, ${submission.id})">Save grade</button>
+                                    <button type="button" class="ocs__btn small" title="Ask the AI to grade this again" onclick="aiRegrade(${idx}, ${submission.id})">AI re-grade</button>
+                                    ${hasManualOverride(submission) ? `<button type="button" class="ocs__btn small" title="Remove the instructor grade so the AI grade applies" onclick="clearGrade(${idx}, ${submission.id})">Use AI grade</button>` : ''}`}
+                                    <button type="button" class="ocs__btn small" onclick="showSubmissionHistory(${submission.id})">History</button>
+                                    ${final ? '' : `<button type="button" class="ocs__btn small accent fill" onclick="openEditModal(${submission.id})">Edit</button>`}
+                                    <button type="button" class="ocs__btn small alert-red fill ocs__admin-delete-submission"
+                                        onclick="deleteSubmission(${submission.id}, ${idx})">Delete</button>
+                                    <span id="grade-status-${idx}" class="ocs__admin-action-status"></span>
+                                    <span id="delete-status-${idx}" class="ocs__admin-action-status"></span>
+                                </div>
+                            </td>
+                        </tr>`;
+                }).join('');
+
+                return `
+                    <section class="ocs__admin-assignment" aria-labelledby="admin-assignment-${escapeHtml(assignment.key)}">
+                        <header class="ocs__admin-assignment-header">
+                            <div>
+                                <h3 id="admin-assignment-${escapeHtml(assignment.key)}">${escapeHtml(assignment.name)}</h3>
+                                <p>${statuses.pending} pending · ${statuses.late} late · ${statuses.graded} graded</p>
+                            </div>
+                            <span>${assignment.rows.length} submission${assignment.rows.length === 1 ? '' : 's'}</span>
+                        </header>
+                        ${assignment.rows.some(({ submission }) => isFinal(submission)) ? `
+                        <div class="ocs__callout">
+                            Closed: these grades are final and in the gradebook. A re-grade request, similarity check
+                            or petition now goes through a teacher review in the
+                            <a href="${javaURI}/mvc/assignments/tracker" target="_blank" rel="noopener">assignment tracker</a>.
+                        </div>` : ''}
+                        <div class="ocs__admin-assignment-table ocs__table-wrap">
+                            <table class="submissions-table ocs__table">
+                                <thead><tr>
+                                    <th>Student</th><th>Submission</th><th>Status</th><th>Grade</th>
+                                    <th>Feedback</th><th>Comment</th><th>AI summary</th><th>Quality</th><th>Actions</th>
+                                </tr></thead>
+                                <tbody>${rowsHTML}</tbody>
+                            </table>
+                        </div>
+                    </section>`;
+            })
+            .join('');
+
+        document.getElementById('all-submissions-container').innerHTML = tableHTML;
     }
 
     function applyFilters() {
