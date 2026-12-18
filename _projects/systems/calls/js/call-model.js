@@ -35,6 +35,32 @@ export class CallModel {
   static CAMERA = Object.freeze({ width: Object.freeze({ ideal: 960 }), height: Object.freeze({ ideal: 540 }) });
 
   /**
+   * What a shared screen is asked for: up to 30 frames a second (15 is plenty for slides and code),
+   * never this tab or window itself (sharing the call into the call shows it inside itself, over and
+   * over), and the browser may let the person switch what they share without stopping.
+   */
+  static SCREEN = Object.freeze({
+    video: Object.freeze({ frameRate: Object.freeze({ ideal: 15, max: 30 }) }),
+    audio: false,
+    selfBrowserSurface: 'exclude',
+    surfaceSwitching: 'include',
+  });
+
+  /** How long you've been in the call, as 4:05 or 1:02:09. */
+  static elapsed(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = String(total % 60).padStart(2, '0');
+    return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}` : `${minutes}:${seconds}`;
+  }
+
+  /** A reaction's emoji, or null for one this site doesn't offer. */
+  static reaction(key, strings) {
+    return own(strings.reactions, key) ? strings.reactions[key] : null;
+  }
+
+  /**
    * The room a /calls/ link names: ?group=12, ?dm=34 or ?course=csa, with an optional
    * &purpose=standup. A link naming no place, two places or a malformed one gives null.
    * @param {URLSearchParams} params
@@ -107,6 +133,12 @@ export class CallModel {
   static nameOf(person, strings) {
     if (!person.isSelf) return person.name;
     return person.name ? `${person.name} (${strings.text.you})` : strings.text.you;
+  }
+
+  /** People with a raised hand first (in the order they raised it), then the rest by order(). */
+  static handsFirst(people) {
+    const raised = people.filter((person) => person.hand).sort((a, b) => (a.handSince ?? 0) - (b.handSince ?? 0));
+    return [...raised, ...CallModel.order(people.filter((person) => !person.hand))];
   }
 
   /** People in a steady order, so cells don't jump around while people talk: by name, you last. */

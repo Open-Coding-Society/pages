@@ -72,7 +72,7 @@ test('joining follows the page\'s own inbox, waits for hello, and calls everyone
   assert.deepEqual(pcOf(env, 'conn-ada').sending(), [env.microphone, env.camera]);
   assert.equal(signalsTo(env, 'conn-ada')[0].description.type, 'offer');
   // The others learn the camera stream's id and that the microphone is on.
-  assert.deepEqual(lastState(env), { id: 7, connection: 'conn-me', muted: false, camera: env.room.camera.id, screen: null });
+  assert.deepEqual(lastState(env), { id: 7, connection: 'conn-me', muted: false, camera: env.room.camera.id, screen: null, hand: false });
   assert.equal(env.events.at(-1).type, 'people');
 });
 
@@ -367,4 +367,55 @@ test('a failed connection searches the network again', () => {
   peer.close();
   assert.equal(peer.pc.closed, true);
   assert.equal(peer.pc.onconnectionstatechange, null);
+});
+
+test('a raised hand goes to the others, and theirs show in the order they went up', async () => {
+  const env = await joined({ peers: [{ connection: 'conn-ada', identity: 'ada-id', state: { muted: false, camera: null, screen: null } }] });
+  env.clock.now = 5;
+  env.room.setHand(true);
+  assert.equal(lastState(env).hand, true);
+  const me = () => env.room.snapshot().people.find((person) => person.isSelf);
+  assert.equal(me().hand, true);
+  assert.equal(me().handSince, 5);
+
+  env.clock.now = 9;
+  env.sockets.last().emit({ type: 'state', connection: 'conn-ada', state: { muted: false, camera: null, screen: null, hand: true } });
+  const ada = () => env.room.snapshot().people.find((person) => person.identity === 'ada-id');
+  assert.equal(ada().hand, true);
+  assert.equal(ada().handSince, 9);
+  env.sockets.last().emit({ type: 'state', connection: 'conn-ada', state: { muted: false, camera: null, screen: null } });
+  assert.equal(ada().hand, false);
+  assert.equal(ada().handSince, null);
+
+  env.room.setHand(false);
+  assert.equal(lastState(env).hand, false);
+  assert.equal(me().handSince, null);
+});
+
+test('a reaction shows at once for you, goes to Spring, and theirs arrive as events', async () => {
+  const env = await joined({ peers: [{ connection: 'conn-ada', identity: 'ada-id', state: {} }] });
+  await env.room.react('clap');
+  assert.deepEqual(env.events.at(-1), { type: 'reaction', identity: 'me-id', reaction: 'clap' });
+  assert.deepEqual(env.api.sent('react').at(-1).args, { id: 7, connection: 'conn-me', reaction: 'clap' });
+
+  env.sockets.last().emit({ type: 'reaction', connection: 'conn-ada', identity: 'ada-id', reaction: 'heart' });
+  assert.deepEqual(env.events.at(-1), { type: 'reaction', identity: 'ada-id', reaction: 'heart' });
+  const count = env.events.length;
+  env.sockets.last().emit({ type: 'reaction', connection: 'conn-nobody', identity: 'x', reaction: 'heart' });
+  assert.equal(env.events.length, count);
+  assert.equal(env.room.canReact, true);
+});
+
+test('a shared screen is asked for without this tab, at a calm frame rate, and keeps text sharp', async () => {
+  const env = await joined();
+  let asked = null;
+  env.room.devices.getDisplayMedia = async (constraints) => {
+    asked = constraints;
+    return new FakeMediaStream([new FakeTrack('video', 'screen')]);
+  };
+  await env.room.setScreenShare(true);
+  assert.equal(asked.selfBrowserSurface, 'exclude');
+  assert.equal(asked.audio, false);
+  assert.deepEqual(asked.video, { frameRate: { ideal: 15, max: 30 } });
+  assert.equal(env.room.screen.getVideoTracks()[0].contentHint, 'detail');
 });

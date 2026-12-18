@@ -14,9 +14,20 @@ project draws it.
 
 ## Where it shows
 
-- **On a lesson:** a **Help** button next to Microblog opens an `ocs__modal` with four tabs:
-  Ask for help, Open requests (this lesson, this course or all), My requests, and Helper
-  profile. `navigation/help-desk-button.html` draws it in one of two places:
+- **On a lesson:** a **Help** button next to Microblog opens an `ocs__modal` with five tabs:
+  Ask for help, Open requests (this lesson, this course or all), My requests, Helper
+  profile, and Report a problem.
+  - **Ask for help** starts on the part of the lesson on screen (the last `h2`/`h3` that has
+    reached the top; opening Help again further down moves it, unless a request is half
+    written), and says which classmates are available to help with the course.
+  - A matched request has **Open chat** and, where calls are on (`site.calls.enabled`),
+    **Start a call**, which opens the match's private chat as a video call (`/calls/?dm=`).
+  - **Report a problem** is for a bug or an idea, sent to the site's maintainers rather than
+    classmates. It replaced the gray floating "Issue ⁇" button (`feedback: true`, removed).
+    It sends what that button sent to Flask's `POST /api/feedback/` (which opens a
+    `[User Feedback]` GitHub issue), adds the page's address, and keeps Send off until Flask
+    answers so one click opens one issue. A visitor who isn't signed in gets it under the
+    sign-in notice, as "Anonymous". `navigation/help-desk-button.html` draws it in one of two places:
   - the Course Viewer's toolbar (`_projects/systems/courses/reader/start.html`), on every
     lesson the Course Viewer shows;
   - beside the floating Microblog button (`_includes/themes/minima/base.html`), on every
@@ -51,6 +62,7 @@ project draws it.
 | `js/help-desk-notices.js` | `HelpDeskNotices`: what changed in your requests since you last looked. |
 | `js/help-desk-cards.js` | `RequestCard`: one request, with only the actions you may take. Student text is set as text. |
 | `js/help-desk-panel.js` | `HelpDeskPanel`: the tabs, forms and lists. |
+| `js/help-desk-report.js` | `HelpDeskReport`: Report a problem, to Flask's `/api/feedback/`. |
 | `js/help-desk-dialog.js` | `HelpDeskDialog`: the lesson's modal; builds the panel on first open. |
 | `js/help-desk-live.js` | `HelpDeskLive`: follows `/topic/help-desk`, one reload per burst. |
 | `js/help-desk-start.js` | `HelpDeskStart`: the two entry points, `lessonButton` and `page`. |

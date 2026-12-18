@@ -8,6 +8,7 @@ import { HelpDeskLive } from './help-desk-live.js';
 import { HelpDeskModel } from './help-desk-model.js';
 import { HelpDeskNotices } from './help-desk-notices.js';
 import { HelpDeskPanel } from './help-desk-panel.js';
+import { HelpDeskReport } from './help-desk-report.js';
 
 /** The two entry points. */
 export class HelpDeskStart {
@@ -21,6 +22,8 @@ export class HelpDeskStart {
    * @param {Function} [options.createSocket] () => Messages' chat socket, for live updates
    * @param {HTMLElement|null} [options.lessonRoot] where the lesson's headings are
    * @param {HTMLSelectElement|null} [options.courseSelect] the Course Viewer's course picker
+   * @param {string} [options.pythonURI] Flask, for Report a problem (which then works signed out too)
+   * @param {boolean} [options.calls] the site has video calls: a match offers Start a call
    * @param {Function} [options.fetchImpl]
    * @param {Storage|null} [options.storage]
    * @returns {Promise<{dialog: HelpDeskDialog, me: object|null}>} once the sign-in check is back; the button
@@ -28,9 +31,11 @@ export class HelpDeskStart {
    */
   static async lessonButton(button, {
     javaURI, fetchOptions, baseurl = '', createSocket = null, lessonRoot = null, courseSelect = null,
-    fetchImpl = globalThis.fetch, storage = globalThis.localStorage ?? null,
+    pythonURI = '', calls = false, fetchImpl = globalThis.fetch, storage = globalThis.localStorage ?? null,
   }) {
     const api = new HelpDeskApi({ javaURI, fetchOptions, fetchImpl });
+    const report = pythonURI ? { pythonURI, fetchImpl } : null;
+    let panel = null;
     const signedIn = HelpDeskStart.#signedIn(api);
     let notices = null;
     const count = button.querySelector('[data-help-desk-count]');
@@ -47,16 +52,19 @@ export class HelpDeskStart {
       onFirstOpen: async body => {
         body.replaceChildren(HelpDeskStart.loading());
         const me = await signedIn;
+        const lesson = HelpDeskStart.lessonFrom(button.dataset, { lessonRoot, courseSelect });
         if (!me) {
           body.replaceChildren(HelpDeskStart.signInNotice(baseurl));
+          if (report) HelpDeskStart.reportFor(body, report, lesson);
           return;
         }
-        const lesson = HelpDeskStart.lessonFrom(button.dataset, { lessonRoot, courseSelect });
-        const panel = new HelpDeskPanel({ root: body, api, me, lesson, baseurl, notices, onUpdate: showCount });
+        panel = new HelpDeskPanel({ root: body, api, me, lesson, baseurl, notices, onUpdate: showCount, report, calls });
         panel.start();
         live = new HelpDeskLive({ socket: HelpDeskStart.#socket(createSocket), onChange: () => panel.refresh() });
         live.start();
       },
+      // Opened again further down the lesson: the Ask form follows to the part now on screen.
+      onOpen: () => panel?.setCurrentPart(HelpDeskStart.currentPart(lessonRoot, button.dataset.lessonTitle)),
     });
     window.addEventListener('pagehide', () => live?.stop());
     const me = await signedIn;
@@ -75,16 +83,18 @@ export class HelpDeskStart {
    */
   static async page(root, {
     javaURI, fetchOptions, baseurl = '', createSocket = null, fetchImpl = globalThis.fetch,
-    storage = globalThis.localStorage ?? null,
+    storage = globalThis.localStorage ?? null, pythonURI = '', calls = false,
   }) {
     const api = new HelpDeskApi({ javaURI, fetchOptions, fetchImpl });
+    const report = pythonURI ? { pythonURI, fetchImpl } : null;
     const me = await HelpDeskStart.#signedIn(api);
     if (!me) {
       root.replaceChildren(HelpDeskStart.signInNotice(baseurl));
+      if (report) HelpDeskStart.reportFor(root, report, { url: '/help-desk/', title: 'Help Desk' });
       return null;
     }
     const panel = new HelpDeskPanel({
-      root, api, me, baseurl, notices: new HelpDeskNotices({ uid: me.uid, storage }),
+      root, api, me, baseurl, notices: new HelpDeskNotices({ uid: me.uid, storage }), report, calls,
     });
     await panel.start();
     const live = new HelpDeskLive({ socket: HelpDeskStart.#socket(createSocket), onChange: () => panel.refresh() });
@@ -115,7 +125,42 @@ export class HelpDeskStart {
       title,
       course,
       parts: HelpDeskModel.lessonParts(headings, { assignment: data.assignment === 'true' }),
+      current: HelpDeskStart.currentPart(lessonRoot, title),
     };
+  }
+
+  /**
+   * The part of the lesson being read: the last h2 or h3 that has scrolled up to the top of the
+   * screen (or the first one, at the top of the lesson), as lessonParts names it; null without one.
+   * @param {HTMLElement|null} lessonRoot
+   * @param {string} [title] the lesson's title, which isn't a part
+   * @param {number} [line] how far down the screen counts as "reading", in pixels
+   * @returns {string|null}
+   */
+  static currentPart(lessonRoot, title = '', line = 160) {
+    if (!lessonRoot) return null;
+    const sameAsTitle = text => text.replace(/\s+/g, ' ').trim().toLowerCase() === String(title).trim().toLowerCase();
+    const headings = [...lessonRoot.querySelectorAll('h2, h3')].filter(heading => !sameAsTitle(heading.textContent));
+    if (!headings.length) return null;
+    let current = headings[0];
+    headings.forEach(heading => {
+      if ((heading.getBoundingClientRect?.().top ?? Infinity) <= line) current = heading;
+    });
+    return HelpDeskModel.lessonParts([current.textContent])[0] ?? null;
+  }
+
+  /**
+   * Report a problem on its own, under the sign-in notice.
+   * @param {HTMLElement} root
+   * @param {{pythonURI: string, fetchImpl?: Function}} report
+   * @param {{url: string, title: string}} page
+   */
+  static reportFor(root, report, page) {
+    const heading = document.createElement('h3');
+    heading.className = 'help-desk__heading';
+    heading.textContent = 'Report a problem';
+    root.append(heading);
+    return new HelpDeskReport({ root, pythonURI: report.pythonURI, fetchImpl: report.fetchImpl, page });
   }
 
   /**

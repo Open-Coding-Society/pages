@@ -206,6 +206,9 @@ test('Join connects to Galène with Spring\'s pass and sends the lobby\'s camera
   const [audio, video] = env.galene.previews;
   assert.deepEqual(cameraUp(env).stream.getTracks(), [audio, video]);
   assert.equal(hook(env.root, 'lobby'), null, 'the lobby is gone');
+  // Raised hands and reactions travel only in a mesh call.
+  assert.equal(hook(env.root, 'hand'), null);
+  assert.equal(hook(env.root, 'reactions'), null);
 });
 
 test('waitingRetriesUntilAllowed', async () => {

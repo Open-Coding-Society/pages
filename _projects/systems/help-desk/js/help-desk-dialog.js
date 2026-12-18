@@ -9,17 +9,20 @@ export class HelpDeskDialog {
   #opener;
   #returnFocus = null;
   #onFirstOpen;
+  #onOpen;
   #opened = false;
 
   /**
    * @param {object} options
    * @param {HTMLElement} options.opener the Help button
    * @param {Function} options.onFirstOpen (body) => void, mounts the panel into the dialog's body
+   * @param {Function} [options.onOpen] () => void, on every open after the first
    * @param {HTMLElement} [options.host] where the dialog goes; the page's body by default
    */
-  constructor({ opener, onFirstOpen, host = document.body }) {
+  constructor({ opener, onFirstOpen, onOpen = () => {}, host = document.body }) {
     this.#opener = opener;
     this.#onFirstOpen = onFirstOpen;
+    this.#onOpen = onOpen;
     this.#modal = document.createElement('div');
     this.#modal.className = 'ocs__modal help-desk-modal hidden';
     this.#modal.setAttribute('role', 'dialog');
@@ -64,6 +67,8 @@ export class HelpDeskDialog {
     if (!this.#opened) {
       this.#opened = true;
       this.#onFirstOpen(this.#body);
+    } else {
+      this.#onOpen();
     }
     this.#modal.querySelector('[data-close]')?.focus();
   }

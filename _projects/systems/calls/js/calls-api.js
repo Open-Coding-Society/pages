@@ -95,6 +95,11 @@ export class CallsApi {
     return this.request('POST', `/${CallsApi.id(id)}/mesh/state`, state);
   }
 
+  /** A reaction (one of Spring's MeshRelay.REACTIONS) for the others to see on your tile. */
+  meshReact(id, connection, reaction) {
+    return this.request('POST', `/${CallsApi.id(id)}/mesh/react`, { connection, reaction });
+  }
+
   /** Leaves the call; keepalive lets it finish while the tab closes. */
   meshLeave(id, connection, { keepalive = false } = {}) {
     return this.request('POST', `/${CallsApi.id(id)}/mesh/leave`, { connection }, { keepalive });

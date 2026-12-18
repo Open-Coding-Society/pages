@@ -1,9 +1,11 @@
 // The interactive help center: ask for help with a part of a lesson, browse open requests,
 // volunteer and get matched in a private chat, follow your own requests, and keep a helper
 // profile. The lesson dialog (help-desk-dialog.js) and the /help-desk/ page both mount it;
-// in a lesson it knows the lesson and its parts, on the page it browses every lesson.
+// in a lesson it knows the lesson and its parts, on the page it browses every lesson. Report a
+// problem (help-desk-report.js) sends a bug or an idea to the site's maintainers instead.
 import { HelpDeskModel } from './help-desk-model.js';
 import { RequestCard } from './help-desk-cards.js';
+import { HelpDeskReport } from './help-desk-report.js';
 
 /** The Help Desk's tabs inside one root element. */
 export class HelpDeskPanel {
@@ -25,6 +27,8 @@ export class HelpDeskPanel {
   #mine = { requested: [], helping: [] };
   #els = {};
   #onUpdate;
+  #report;
+  #calls;
   #busy = false;
 
   /**
@@ -38,8 +42,13 @@ export class HelpDeskPanel {
    * @param {import('./help-desk-notices.js').HelpDeskNotices|null} [options.notices]
    * @param {Function} [options.onUpdate] (count) after "My requests" loads: how many changes are new
    * @param {Function} [options.now] Date.now, or a stand-in for tests
+   * @param {{pythonURI: string, fetchImpl?: Function}|null} [options.report] Flask, for Report a problem; none hides it
+   * @param {boolean} [options.calls] whether the site has calls, for Start a call on a match
    */
-  constructor({ root, api, me, lesson = null, baseurl = '', notices = null, onUpdate = () => {}, now = () => Date.now() }) {
+  constructor({
+    root, api, me, lesson = null, baseurl = '', notices = null, onUpdate = () => {}, now = () => Date.now(),
+    report = null, calls = false,
+  }) {
     this.#root = root;
     this.#api = api;
     this.#me = me;
@@ -48,14 +57,27 @@ export class HelpDeskPanel {
     this.#notices = notices;
     this.#onUpdate = onUpdate;
     this.#now = now;
+    this.#report = report;
+    this.#calls = calls;
     this.#build();
     this.#root.addEventListener('click', this.#onClick);
   }
 
   /** Loads the profile and "My requests", then shows the first tab. */
   async start() {
-    await Promise.all([this.#loadProfile(), this.#loadMine()]);
+    await Promise.all([this.#loadProfile(), this.#loadMine(), this.#loadAskHelpers()]);
     this.show(this.#lesson ? 'ask' : 'board');
+  }
+
+  /**
+   * Picks the part of the lesson the student is reading in the Ask form, unless they already
+   * picked or typed something there.
+   * @param {string|null} part one of the lesson's parts
+   */
+  setCurrentPart(part) {
+    const select = this.#els.part;
+    if (!select || !part || this.#els.description.value.trim()) return;
+    if ([...select.querySelectorAll('option')].some(option => option.value === part)) select.value = part;
   }
 
   /**
@@ -104,6 +126,7 @@ export class HelpDeskPanel {
       ['board', 'Open requests', this.#buildBoard()],
       ['mine', 'My requests', this.#buildMine()],
       ['profile', 'Helper profile', this.#buildProfile()],
+      ...(this.#report ? [['report', 'Report a problem', this.#buildReport()]] : []),
     ];
     entries.forEach(([name, label, panel]) => {
       const button = this.#make('button', 'ocs__tabs-btn', label);
@@ -139,8 +162,12 @@ export class HelpDeskPanel {
     description.rows = 4;
     description.maxLength = HelpDeskModel.LIMITS.maxDescription;
     description.placeholder = 'What are you trying to do, what did you try, and what happened?';
+    if (this.#lesson.current) part.value = this.#lesson.parts.includes(this.#lesson.current) ? this.#lesson.current : part.value;
     const urgency = this.#select('help-desk-urgency', HelpDeskModel.URGENCIES.map(item => [item.value, item.label]));
     urgency.value = 'normal';
+    // Who could answer: filled in by #loadAskHelpers.
+    this.#els.askHelpers = this.#make('p', 'help-desk__hint help-desk__available');
+    this.#els.askHelpers.hidden = true;
     const submit = this.#make('button', 'ocs__btn accent fill');
     submit.type = 'submit';
     submit.dataset.action = 'ask';
@@ -150,6 +177,7 @@ export class HelpDeskPanel {
     Object.assign(this.#els, { part, description, urgency, askButton: submit });
     panel.append(
       lesson,
+      this.#els.askHelpers,
       this.#field('Which part of the lesson or assignment?', part),
       this.#field('Describe the problem', description,
         'Classmates see this on the Help Desk. Don’t paste passwords or keys.'),
@@ -160,6 +188,18 @@ export class HelpDeskPanel {
     panel.addEventListener('submit', event => {
       event.preventDefault();
       this.#ask();
+    });
+    return panel;
+  }
+
+  #buildReport() {
+    const panel = this.#make('div', 'ocs__stack');
+    new HelpDeskReport({
+      root: panel,
+      pythonURI: this.#report.pythonURI,
+      fetchImpl: this.#report.fetchImpl,
+      uid: this.#me?.uid,
+      page: this.#lesson ? { url: this.#lesson.url, title: this.#lesson.title } : { url: '/help-desk/', title: 'Help Desk' },
     });
     return panel;
   }
@@ -303,6 +343,26 @@ export class HelpDeskPanel {
     this.#tabs.get('board').button.textContent = filters.status === 'open' ? `Open requests (${list.length})` : 'Requests';
   }
 
+  // "3 classmates can help with CSA: Ada, Niko and Grace." over the Ask form, or nothing.
+  async #loadAskHelpers() {
+    if (!this.#lesson || !this.#els.askHelpers) return;
+    let helpers;
+    try {
+      helpers = (await this.#api.helpers(this.#lesson.course || '') || []).filter(helper => helper.uid !== this.#me.uid);
+    } catch {
+      return; // the form works without it
+    }
+    const line = this.#els.askHelpers;
+    line.hidden = !helpers.length;
+    if (!helpers.length) return;
+    const names = helpers.slice(0, 3).map(helper => helper.name);
+    const more = helpers.length > 3 ? ` and ${helpers.length - 3} more` : '';
+    const where = this.#lesson.course ? ` with ${this.#lesson.course.toUpperCase()}` : '';
+    const list = names.length > 1 && !more ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(', ');
+    line.replaceChildren(this.#icon('fa-user-group'),
+      ` ${helpers.length} classmate${helpers.length === 1 ? '' : 's'} can help${where}: ${list}${more}.`);
+  }
+
   async #loadHelpers() {
     let helpers;
     try {
@@ -318,7 +378,7 @@ export class HelpDeskPanel {
   #fill(container, list, emptyText, { showLesson }) {
     const now = this.#now();
     container.replaceChildren(...(list.length
-      ? list.map(request => RequestCard.build(request, { baseurl: this.#baseurl, profile: this.#profile, now, showLesson }))
+      ? list.map(request => RequestCard.build(request, { baseurl: this.#baseurl, profile: this.#profile, now, showLesson, calls: this.#calls }))
       : [RequestCard.empty(emptyText)]));
   }
 
@@ -395,6 +455,12 @@ export class HelpDeskPanel {
       link.href = HelpDeskModel.chatLink(this.#baseurl, request.conversationId);
       link.append(this.#icon('fa-comments'), ' Open chat');
       notice.append(link);
+      if (this.#calls) {
+        const call = this.#make('a', 'ocs__btn small accent');
+        call.href = HelpDeskModel.callLink(this.#baseurl, request.conversationId);
+        call.append(this.#icon('fa-video'), ' Start a call');
+        notice.append(' ', call);
+      }
     }
     notice.hidden = false;
     this.#say('Matched! Your first message is already in the chat.');

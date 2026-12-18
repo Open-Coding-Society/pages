@@ -4,8 +4,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
+import { fakeEvent, installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
 import { CallPage } from '../js/call-page.js';
+import { CallStage } from '../js/call-stage.js';
 import { allowPlayback, createFakeGalene } from './fake-galene.mjs';
 import { FakeRTCPeerConnection, createFakeSocketMaker, flush, manualMeshTimers } from './fake-mesh.mjs';
 import { CONFIG, answer, readStrings, scriptedFetch } from './helpers.mjs';
@@ -57,10 +58,11 @@ async function open(overrides = {}) {
     createSocket: sockets.make,
     RTCPeerConnection: FakeRTCPeerConnection,
     meshTimers: manualMeshTimers(),
+    keyTarget: document,
   });
   await page.begin();
   await settle();
-  return { page, root, calls: scripted.calls, sockets, loads: () => loads, t: strings.text };
+  return { page, root, document, calls: scripted.calls, sockets, loads: () => loads, t: strings.text, strings };
 }
 
 async function join(env) {
@@ -144,3 +146,93 @@ test('leaving the page leaves the call', async () => {
   assert.equal(env.sockets.last().disconnected, true);
 });
 
+
+const pressed = (env, hook) => env.root.querySelector(`[data-call="${hook}"]`).getAttribute('aria-pressed');
+const lastBody = (env, route) => env.calls.filter((call) => call.path === `/api/calls/7/mesh/${route}`).at(-1)?.body;
+
+test('your own shared screen never plays back on your page (no mirror of the call); Stop sharing ends it', async () => {
+  const env = await open();
+  await join(env);
+  env.root.querySelector('[data-call="share"]').click();
+  await flush();
+  await settle();
+
+  const screens = env.root.querySelector('[data-call="screens"]');
+  assert.ok(screens.querySelector('[data-call="own-screen"]').textContent.includes(env.t.you_are_sharing));
+  assert.equal(screens.querySelectorAll('video').length, 0);
+  assert.equal(pressed(env, 'share'), 'true');
+
+  env.root.querySelector('[data-call="stop-share"]').click();
+  await flush();
+  assert.equal(env.root.querySelector('[data-call="own-screen"]'), null);
+  assert.equal(pressed(env, 'share'), 'false');
+  assert.equal(lastBody(env, 'state').screen, null);
+});
+
+test('someone else\'s screen plays with Full screen', () => {
+  const { document } = installFakeDom();
+  const root = document.createElement('div');
+  const strings = readStrings();
+  const stage = new CallStage({ root, strings, timers: { set: () => 0, clear() {} } });
+  const stream = { id: 'screen-1' };
+  stage.render({ people: [], screens: [{ identity: 'ada-id', name: 'Ada', isSelf: false, stream }] });
+  const video = root.querySelector('[data-call="screen"]').querySelector('video');
+  assert.equal(video.srcObject, stream);
+  let full = 0;
+  video.requestFullscreen = async () => { full += 1; };
+  root.querySelector('[data-call="full-screen"]').click();
+  assert.equal(full, 1);
+});
+
+test('Raise hand and React reach the others and show on your own cell and in People', async () => {
+  const env = await open();
+  await join(env);
+  env.root.querySelector('[data-call="hand"]').click();
+  await flush();
+  assert.equal(pressed(env, 'hand'), 'true');
+  assert.equal(lastBody(env, 'state').hand, true);
+  const people = env.root.querySelector('[data-call="people"]');
+  assert.ok(people.textContent.includes(env.t.hand_raised));
+
+  env.root.querySelector('[data-reaction="clap"]').click();
+  await flush();
+  assert.equal(lastBody(env, 'react').reaction, 'clap');
+  const mine = env.root.querySelector('[data-identity="me-id"]');
+  assert.equal(mine.querySelector('[data-call="reaction"]').textContent, env.strings.reactions.clap);
+});
+
+test('a classmate raising their hand is said at the top, and they move first in People', async () => {
+  const env = await open();
+  await join(env);
+  env.sockets.last().emit({ type: 'state', connection: 'conn-ada', state: { muted: false, camera: null, screen: null, hand: true } });
+  await flush();
+  assert.ok(env.root.querySelector('[data-call="notices"]').textContent.includes('Ada Lovelace raised their hand.'));
+  const rows = env.root.querySelector('[data-call="people"]').querySelectorAll('[data-person]');
+  assert.equal(rows[0].dataset.person, 'ada-id');
+});
+
+test('Alt+A, Alt+V and Alt+Y work as in Zoom, but not while typing in the chat', async () => {
+  const env = await open();
+  await join(env);
+  const before = pressed(env, 'mic');
+  env.document.dispatchEvent(fakeEvent('keydown', { altKey: true, code: 'KeyA', target: env.document.body }));
+  await flush();
+  assert.notEqual(pressed(env, 'mic'), before);
+
+  const box = env.document.createElement('textarea');
+  env.document.dispatchEvent(fakeEvent('keydown', { altKey: true, code: 'KeyY', target: box }));
+  await flush();
+  assert.equal(pressed(env, 'hand'), 'false');
+  env.document.dispatchEvent(fakeEvent('keydown', { altKey: true, code: 'KeyY', target: env.document.body }));
+  await flush();
+  assert.equal(pressed(env, 'hand'), 'true');
+
+  env.page.destroy();
+  env.document.dispatchEvent(fakeEvent('keydown', { altKey: true, code: 'KeyY', target: env.document.body }));
+});
+
+test('the toolbar counts how long you have been in the call', async () => {
+  const env = await open();
+  await join(env);
+  assert.ok(env.root.querySelector('[data-call="timer"]').textContent.includes('0:00'));
+});

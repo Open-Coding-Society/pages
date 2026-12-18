@@ -1,6 +1,5 @@
 ---
 layout: post 
-feedback: true
 hide: true
 title: Open Coding Society
 description: An Open Pathway to Computer Science

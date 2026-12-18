@@ -44,9 +44,11 @@ calls:
 |---|---|
 | The room's name, and its purpose when it isn't a meeting | `h1`, `ocs__card-header`, `ocs__status-pill` |
 | Lobby: your camera, Mic and Camera toggles, Join, and why you wait (for a teacher, or a teacher paused you) | `ocs__card`, `ocs__embed ocs__embed--video` on a `<video>`, `ocs__btn` with `aria-pressed` |
-| Toolbar: how many are in, Mic, Camera, Share screen, Leave | `ocs__viewer` (sticks to the top), `ocs__links` |
-| A shared screen, across the top | `ocs__embed ocs__embed--video` and a caption |
-| One cell per person: camera or initials, name, role, Speaking, Muted | `ocs__grid ocs__grid--col2` (two big cells a row, up to `large_cells_up_to` people) or `ocs__grid ocs__grid--card` for a bigger call; `ocs__grid-cell`, `ocs__avatar`, `ocs__status-pill` |
+| Toolbar: how many are in and for how long, Mic, Camera, Share screen, Raise hand, React (a menu of six emoji), Leave | `ocs__viewer` (sticks to the top), `ocs__links`, `<details>` |
+| Someone else's shared screen, across the top, with Full screen (or double-click it) | `ocs__embed ocs__embed--video` and a caption |
+| Your own shared screen: only "You're sharing your screen" and Stop sharing, never a playback | `ocs__callout`, `ocs__btn alert-red` |
+| A classmate raising their hand: "Ada raised their hand." for a few seconds | `ocs__callout` |
+| One cell per person: camera or initials, name, a reaction for a few seconds, Hand raised, role, Speaking, Muted | `ocs__grid ocs__grid--col2` (two big cells a row, up to `large_cells_up_to` people) or `ocs__grid ocs__grid--card` for a bigger call; `ocs__grid-cell`, `ocs__avatar`, `ocs__status-pill` |
 | Beside the call: people (then anyone a teacher paused, with a Paused pill), and the group's or DM's chat | `ocs__split ocs__split--aside-end`, `ocs__card`, Messages' `mountGroupChat` / `mountConversation` |
 | A teacher's tools: Pause or Resume and Remove behind each Manage, End call for everyone | `<details>`, `ocs__btn alert-red`, an `ocs__modal` to confirm |
 | Notices: sound held back, a device that failed, refused | `ocs__callout` |
@@ -70,6 +72,16 @@ One person's cell, as the page builds it:
 - Elements that set `display` beat the `hidden` attribute, so the page adds and removes them
   instead of hiding them.
 - Share screen only shows where the browser can share a screen. iPhone Safari can't.
+- Your own screen is never played back on your page. Sharing the whole screen, or the call's own
+  window, would show the call inside itself again and again (the "same thing shared many times"
+  glitch). The browser's picker also leaves out the call's own tab (`selfBrowserSurface: 'exclude'`),
+  asks for 15 to 30 frames a second, and marks the track `contentHint = 'detail'` so text stays
+  sharp on a slow network.
+- Raise hand and React travel through Spring in a mesh call (`/mesh/state`'s `hand`,
+  `/mesh/react`). A Galène call doesn't offer them (`CallRoom.canReact` is false). The people list
+  puts raised hands first, in the order they went up.
+- Zoom's shortcuts work while the call has focus, but not while typing in the chat: Alt+A mic,
+  Alt+V camera, Alt+S share screen, Alt+Y raise hand. Double-click any video for full screen.
 
 ## Words and purposes
 
