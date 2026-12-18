@@ -368,3 +368,19 @@ test('a failed connection searches the network again', () => {
   assert.equal(peer.pc.closed, true);
   assert.equal(peer.pc.onconnectionstatechange, null);
 });
+
+test('a shared screen asks for sound, sends it with the picture, and stops both', async () => {
+  const env = await joined();
+  const asked = [];
+  const picture = new FakeTrack('video', 'screen');
+  const sound = new FakeTrack('audio', 'tab');
+  env.room.devices.getDisplayMedia = async (constraints) => { asked.push(constraints); return new FakeMediaStream([picture, sound]); };
+  await env.room.setScreenShare(true);
+  assert.deepEqual(asked, [{ video: true, audio: true }]);
+  const sent = env.room.wanted().map((entry) => entry.track);
+  assert.ok(sent.includes(picture) && sent.includes(sound), 'the screen\'s picture and sound are both sent');
+  await env.room.setScreenShare(false);
+  assert.equal(picture.stopped, true);
+  assert.equal(sound.stopped, true);
+  assert.ok(!env.room.wanted().some((entry) => entry.track === sound));
+});

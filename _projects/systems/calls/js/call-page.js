@@ -23,6 +23,7 @@ import { CallsApi, CallsApiError } from './calls-api.js';
 import { CallsHome } from './calls-home.js';
 import { GaleneScript } from './galene-script.js';
 import { MeshRoom } from './mesh-room.js';
+import { CallWakeLock } from './call-wake-lock.js';
 
 // A link that names any of these is a room's link; one that names none opens Calls home.
 const PLACES = Object.freeze(['group', 'dm', 'course', 'call']);
@@ -77,6 +78,7 @@ export class CallPage {
     this.upcomingUrl = upcomingUrl; // /events/upcoming.json, only when the events system is built
     this.AudioContext = AudioContext;
     this.windowTarget = windowTarget;
+    this.wake = new CallWakeLock({ navigator, document: globalThis.document });
     this.MutationObserver = MutationObserver;
     this.now = now;
     this.settings = CallSettings.none();
@@ -191,6 +193,7 @@ export class CallPage {
     this.home?.destroy();
     this.guard?.destroy();
     this.view?.destroy();
+    this.wake.destroy();
     this.listenToNetwork(false);
     this.root.replaceChildren();
   }
@@ -595,6 +598,7 @@ export class CallPage {
   sharingChanged(sharing) {
     if (sharing === this.sharing) return;
     this.sharing = sharing;
+    this.wake.hold(sharing); // the presenter's laptop stays awake
     this.motion?.Toasts.show(sharing ? this.t.sharing_started : this.t.sharing_stopped);
   }
 
@@ -718,6 +722,7 @@ export class CallPage {
     this.view?.setStatus(null);
     this.listenToNetwork(false);
     this.sharing = false;
+    this.wake.hold(false);
     this.setUnread(0);
   }
 

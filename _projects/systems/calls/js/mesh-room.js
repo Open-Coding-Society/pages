@@ -179,7 +179,8 @@ export class MeshRoom {
     if (this.screen || this.busy.has('screen')) return;
     this.busy.add('screen');
     try {
-      const tracks = (await this.devices.getDisplayMedia({ video: true })).getVideoTracks();
+      // Tab or system sound rides along where the browser offers it (Chrome, Edge); elsewhere it is picture only.
+      const tracks = (await this.devices.getDisplayMedia({ video: true, audio: true })).getTracks();
       if (this.ended) {
         tracks.forEach((track) => track.stop());
         return;
@@ -479,7 +480,7 @@ export class MeshRoom {
     const list = [];
     if (this.tracks.audio) list.push({ track: this.tracks.audio, stream: this.camera });
     if (this.tracks.video) list.push({ track: this.tracks.video, stream: this.camera });
-    this.screen?.getVideoTracks().forEach((track) => list.push({ track, stream: this.screen }));
+    this.screen?.getTracks().forEach((track) => list.push({ track, stream: this.screen }));
     return list;
   }
 
