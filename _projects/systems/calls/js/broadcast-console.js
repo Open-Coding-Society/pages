@@ -140,20 +140,26 @@ export class BroadcastConsole {
     }
     this.noticeLine?.remove();
     this.noticeLine = CallDom.callout(line);
-    this.page.insertBefore(this.noticeLine, this.sourcesCard);
+    this.page.insertBefore(this.noticeLine, this.shareCard);
   }
 
   // ---- the page ----
 
-  // One column, in the order a teacher works: the source, what the TVs show beside its preview,
-  // the screens, then Go live (and, once live, each screen's state). Then everything else on air,
-  // the station's segments and what ended lately.
+  // One card, in the order a teacher works and as plain as a screen-sharing box: what to share (a
+  // dropdown), what the TVs show beside its preview, one Start sharing button, then "Sharing to N TVs",
+  // which opens the checklist of TVs with each one's state (Mort's ocs__checklist). Then everything
+  // else on air, the station's segments and what ended lately.
   build() {
     const text = this.text;
     this.page = CallDom.el('section', 'ocs__stack', { attrs: { 'data-broadcast': 'console' } });
 
-    this.sourcesGrid = CallDom.el('div', 'ocs__hub-grid', { attrs: { role: 'group', 'aria-label': text.sources_label, 'data-broadcast': 'sources' } });
-    this.sourcesCard = BroadcastConsole.card(text.source_title, this.sourcesGrid);
+    // What to share: one dropdown; a source this school can't use stays listed, greyed, with why.
+    const sourceField = CallDom.el('div', 'ocs__field');
+    sourceField.appendChild(CallDom.el('label', 'ocs__label', { text: text.sources_label, attrs: { for: 'broadcast-source' } }));
+    this.sourceSelect = CallDom.el('select', 'ocs__input', { attrs: { id: 'broadcast-source', 'data-broadcast': 'sources', 'aria-describedby': 'broadcast-source-about' } });
+    this.sourceSelect.addEventListener('change', () => this.pickSource(this.sourceSelect.value));
+    this.sourceAbout = CallDom.el('small', '', { attrs: { id: 'broadcast-source-about', 'data-broadcast': 'source-about' } });
+    sourceField.append(this.sourceSelect, this.sourceAbout);
 
     this.editor = CallDom.el('div', 'ocs__stack');
     this.preview = CallDom.el('figure', 'ocs__screen-preview', { attrs: { 'data-broadcast': 'preview' } });
@@ -161,10 +167,16 @@ export class BroadcastConsole {
     this.preview.append(this.previewScreen, CallDom.el('figcaption', '', { text: text.preview_title }));
     const content = CallDom.el('div', 'ocs__split');
     content.append(this.editor, this.preview);
-    const contentCard = BroadcastConsole.card(text.content_title, content);
 
-    const screensCard = CallDom.el('section', 'ocs__card ocs__stack', { attrs: { 'data-broadcast': 'screens' } });
-    const screensHeader = CallDom.el('div', 'ocs__card-header');
+    this.actions = CallDom.el('section', 'ocs__stack', { attrs: { 'data-broadcast': 'actions', 'aria-label': text.go_live } });
+    this.whyNot = CallDom.el('small', '', { attrs: { id: 'broadcast-why-not', 'data-broadcast': 'why-not' } });
+    this.row = CallDom.el('p', 'ocs__links');
+    this.encoderSlot = CallDom.el('div', 'ocs__stack', { attrs: { 'data-broadcast': 'encoder' } });
+    this.status = CallDom.el('section', 'ocs__stack', { attrs: { 'data-broadcast': 'status' } });
+
+    // The TVs it goes to: "Sharing to N TVs" opens the checklist, with Select all online and Deselect all.
+    const screens = CallDom.el('details', 'ocs__stack', { attrs: { 'data-broadcast': 'screens' } });
+    this.shareCount = CallDom.el('summary', '', { attrs: { 'data-broadcast': 'share-count' } });
     const manage = CallDom.link(text.manage_screens, `${this.baseurl}/calls/screens/`, 'ocs__btn small', null);
     manage.setAttribute('data-broadcast', 'manage-screens');
     this.screenChoices = CallDom.el('p', 'ocs__links');
@@ -175,15 +187,12 @@ export class BroadcastConsole {
     this.pickers = [allOnline, clear];
     this.manageLink = manage;
     this.screenChoices.append(allOnline, clear, manage);
-    screensHeader.append(CallDom.el('h3', 'ocs__section-title', { text: text.screens_title }), this.screenChoices);
     this.screensBody = CallDom.el('div', 'ocs__stack', { attrs: { role: 'group', 'aria-label': text.screens_label } });
-    screensCard.append(screensHeader, this.screensBody);
+    screens.append(this.shareCount, this.screensBody, this.screenChoices);
+    this.screensBox = screens;
 
-    this.actions = CallDom.el('section', 'ocs__card ocs__stack', { attrs: { 'data-broadcast': 'actions', 'aria-label': text.go_live } });
-    this.whyNot = CallDom.el('small', '', { attrs: { id: 'broadcast-why-not', 'data-broadcast': 'why-not' } });
-    this.row = CallDom.el('p', 'ocs__links');
-    this.encoderSlot = CallDom.el('div', 'ocs__stack', { attrs: { 'data-broadcast': 'encoder' } });
-    this.status = CallDom.el('section', 'ocs__stack', { attrs: { 'data-broadcast': 'status' } });
+    this.shareCard = BroadcastConsole.card(text.source_title, sourceField, 'share');
+    this.shareCard.append(content, this.actions, screens);
 
     this.liveCard = BroadcastConsole.card(text.live_title, CallDom.el('div'), 'live');
     const requestsCard = BroadcastConsole.card(text.requests_title, null, 'requests');
@@ -192,7 +201,7 @@ export class BroadcastConsole {
     // The title's row: "On air" and the time on air join it while a broadcast of yours is on.
     this.headingRow = CallDom.el('div', 'ocs__card-header');
     this.headingRow.appendChild(this.heading());
-    this.page.append(this.headingRow, this.sourcesCard, contentCard, screensCard, this.actions, this.liveCard, requestsCard);
+    this.page.append(this.headingRow, this.shareCard, this.liveCard, requestsCard);
     this.root.replaceChildren(this.page);
 
     this.requests = new BroadcastRequests({ card: requestsCard, api: this.api, words: this.words, baseurl: this.baseurl, motion: this.motion, reasonText: (error) => this.reasonText(error) });
@@ -224,19 +233,28 @@ export class BroadcastConsole {
     const signature = JSON.stringify([this.draft.kind, sources.map((item) => [item.kind, item.available, item.line])]);
     if (signature === this.sourcesDrawn || this.mine) return;
     this.sourcesDrawn = signature;
-    this.sourcesGrid.replaceChildren(...sources.map((item) => {
-      const pressed = item.kind === this.draft.kind;
-      const button = CallDom.el('button', pressed ? 'ocs__hub-card ocs__hub-card--selected' : 'ocs__hub-card', {
-        attrs: { type: 'button', 'data-kind': item.kind, 'aria-pressed': pressed ? 'true' : 'false' },
+    this.sourceSelect.replaceChildren(...sources.map((item) => {
+      const option = CallDom.el('option', '', {
+        text: item.available ? item.title : CallModel.format(this.text.source_unavailable, { title: item.title, why: item.line }),
+        attrs: { value: item.kind, 'data-kind': item.kind },
       });
-      if (!item.available) button.setAttribute('aria-disabled', 'true');
-      button.append(CallDom.el('strong', 'ocs__hub-card-title', { text: item.title }), CallDom.el('small', '', { text: item.line }));
-      button.addEventListener('click', () => {
-        if (!item.available || this.mine) return;
-        this.choose(item.kind);
-      });
-      return button;
+      option.value = item.kind;
+      option.disabled = !item.available;
+      if (!item.available) option.setAttribute('disabled', '');
+      return option;
     }));
+    this.sourceSelect.value = this.draft.kind;
+    this.sourceAbout.textContent = sources.find((item) => item.kind === this.draft.kind)?.line ?? '';
+  }
+
+  // The dropdown changed: a source this school can't use, or any change while yours is on, puts it back.
+  pickSource(kind) {
+    const item = BroadcastModel.sources(this.overview, this.words).find((each) => each.kind === kind);
+    if (!item?.available || this.mine) {
+      this.sourceSelect.value = this.draft.kind;
+      return;
+    }
+    this.choose(kind);
   }
 
   // A new source: a captured screen or camera goes, and the editor and preview follow.
@@ -438,52 +456,66 @@ export class BroadcastConsole {
     const signature = JSON.stringify(screens.map((screen) => [screen.id, screen.name, screen.room, screen.online, screen.offlineSince]));
     if (signature === this.screensDrawn || this.mine) return;
     this.screensDrawn = signature;
-    // All online and Clear only when there is something to pick.
+    // Select all online and Deselect all only when there is something to pick.
     this.screenChoices.replaceChildren(...(screens.length === 0 ? [] : this.pickers), this.manageLink);
     if (screens.length === 0) {
       this.screensBody.replaceChildren(CallDom.callout(this.text.no_screens),
-        CallDom.links(CallDom.link(this.text.pair_screen, `${this.baseurl}/calls/screens/`, 'ocs__btn small accent', null)));
+        CallDom.links(CallDom.link(this.text.pair_screen, `${this.baseurl}/calls/display/claim/`, 'ocs__btn small accent', null)));
       this.screensBody.lastChild.firstChild.setAttribute('data-broadcast', 'pair-screen');
+      this.countChosen();
       return;
     }
-    // One picker, room by room: a school's screens fit on a laptop without scrolling past rooms.
-    const grid = CallDom.el('div', 'ocs__hub-grid');
-    BroadcastModel.byRoom(screens).forEach(({ screens: inRoom }) => grid.append(...inRoom.map((screen) => this.screenButton(screen))));
-    this.screensBody.replaceChildren(grid);
+    // One checklist, room by room: a school's TVs fit on a laptop without scrolling past rooms.
+    const list = CallDom.el('ul', 'ocs__checklist');
+    BroadcastModel.byRoom(screens).forEach(({ screens: inRoom }) => list.append(...inRoom.map((screen) => this.screenRow(screen))));
+    this.screensBody.replaceChildren(list);
+    this.countChosen();
   }
 
-  // All online or Clear: every card follows at once.
+  // "Sharing to 2 TVs" on the checklist's summary; with none chosen the checklist opens to say why.
+  countChosen() {
+    const count = this.chosen?.size ?? 0;
+    this.shareCount.textContent = count === 1 ? this.text.sharing_to_one : CallModel.format(this.text.sharing_to, { count });
+    if (count === 0) this.screensBox.setAttribute('open', '');
+  }
+
+  // Select all online or Deselect all: every box follows at once.
   chooseScreens(picks) {
     if (this.mine) return;
     const screens = Array.isArray(this.overview?.screens) ? this.overview.screens : [];
     this.chosen = new Set(screens.filter(picks).map((screen) => screen.id));
-    this.screensBody.querySelectorAll('[data-screen]').forEach((card) => {
-      const on = this.chosen.has(Number(card.dataset.screen));
-      card.setAttribute('aria-pressed', on ? 'true' : 'false');
-      card.classList.toggle('ocs__hub-card--selected', on);
+    this.screensBody.querySelectorAll('[data-screen]').forEach((box) => {
+      box.checked = this.chosen.has(Number(box.dataset.screen));
     });
+    this.countChosen();
     this.readiness();
   }
 
-  screenButton(screen) {
-    const chosen = this.chosen.has(screen.id);
-    const button = CallDom.el('button', chosen ? 'ocs__hub-card ocs__hub-card--selected' : 'ocs__hub-card', {
-      attrs: { type: 'button', 'data-screen': String(screen.id), 'aria-pressed': chosen ? 'true' : 'false' },
-    });
+  // A TV in the checklist: its box, its room and name, and its state with a TV icon when it's online
+  // or a warning sign when it isn't.
+  screenRow(screen) {
+    const id = `broadcast-screen-${screen.id}`;
+    const row = CallDom.el('li', '');
+    const box = CallDom.el('input', '', { attrs: { type: 'checkbox', id, 'data-screen': String(screen.id) } });
+    box.checked = this.chosen.has(screen.id);
+    const room = String(screen.room ?? '');
+    const label = CallDom.el('label', '', { attrs: { for: id } });
+    label.append(CallDom.el('strong', '', { text: room || String(screen.name ?? '') }), document.createTextNode(room ? ` · ${screen.name}` : ''));
     const state = screen.online ? this.text.online
       : (screen.offlineSince ? CallModel.format(this.text.offline_since, { time: BroadcastConsole.time(screen.offlineSince) }) : this.text.offline);
-    const room = String(screen.room ?? '');
-    button.append(CallDom.el('strong', 'ocs__hub-card-title', { text: room || screen.name }), CallDom.el('small', '', { text: room ? `${screen.name} · ${state}` : state }));
-    button.addEventListener('click', () => {
-      if (this.mine) return;
-      const on = !this.chosen.has(screen.id);
-      if (on) this.chosen.add(screen.id);
+    const pill = CallDom.iconPill(state, screen.online ? 'fa-tv' : 'fa-exclamation-triangle', screen.online ? 'good' : 'bad');
+    row.append(box, label, pill);
+    box.addEventListener('change', () => {
+      if (this.mine) {
+        box.checked = this.chosen.has(screen.id);
+        return;
+      }
+      if (box.checked === true) this.chosen.add(screen.id);
       else this.chosen.delete(screen.id);
-      button.setAttribute('aria-pressed', on ? 'true' : 'false');
-      button.classList.toggle('ocs__hub-card--selected', on);
+      this.countChosen();
       this.readiness();
     });
-    return button;
+    return row;
   }
 
   // "9:02" in this browser's way of writing a time of day.
@@ -805,6 +837,7 @@ export class BroadcastConsole {
     if (this.destroyed || this.mine) return;
     this.previewScreen.removeAttribute('data-state');
     this.pickers.forEach((control) => { control.disabled = false; });
+    this.sourceSelect.disabled = false;
     this.screensDrawn = '';
     this.sourcesDrawn = '';
     this.motion.Motion.transition(() => {
@@ -821,8 +854,8 @@ export class BroadcastConsole {
     this.editor.querySelectorAll('input').forEach((control) => { control.disabled = true; });
     this.editor.querySelectorAll('textarea').forEach((control) => { control.disabled = true; });
     this.editor.querySelectorAll('button').forEach((control) => { control.disabled = true; });
-    this.sourcesGrid.querySelectorAll('button').forEach((card) => card.setAttribute('aria-disabled', 'true'));
-    this.screensBody.querySelectorAll('button').forEach((card) => card.setAttribute('aria-disabled', 'true'));
+    this.sourceSelect.disabled = true;
+    this.screensBody.querySelectorAll('[data-screen]').forEach((box) => { box.disabled = true; });
     this.pickers.forEach((control) => { control.disabled = true; });
   }
 

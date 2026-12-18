@@ -1,6 +1,6 @@
 # The room TV pages' words, published as site.data.projects.calls.display: the TV (/calls/display/),
 # Claim a Screen (/calls/display/claim/), Screens you paired (/calls/screens/) and the lap screen
-# (/calls/lap/). Each TV layer's own words are in its data/display_modules/<id>.yml, each panel's in
+# (/calls/lap/), and the Need help? steps under the claim and screens pages. Each TV layer's own words are in its data/display_modules/<id>.yml, each panel's in
 # its data/call_panels/<id>.yml.
 tv:
   page_title: Room TV
@@ -44,9 +44,9 @@ claim:
   too_many: Too many tries. Wait a minute and try again.
   unreachable: Can’t reach OCS. Check your connection and try again.
 screens:
-  page_title: Your room TVs
-  title: Your room TVs
-  intro: The TVs you paired with a code. Click one to rename, renew or unpair it. Each stays paired until the end of the school day.
+  page_title: Room TVs
+  title: Room TVs
+  intro: The TVs you paired, and whether each one is online. Click a TV’s name to rename, renew or unpair it.
   loading: Loading your screens…
   empty: No TVs paired yet. Open Calls on the TV, then pair it with the code it shows.
   pair_tv: Pair a TV
@@ -78,10 +78,17 @@ screens:
   status:
     showing: Showing
     starting: Starting
-    idle: 'On'
-    offline: Off since {time}
+    idle: Online
+    offline: Offline since {time}
     never: Not connected yet
     sound_blocked: Sound blocked
+help:
+  title: Need help?
+  steps:
+    - On the TV, open {tv_page}. It shows a pairing code.
+    - On your laptop, press Pair a TV and type that code.
+    - Pick the room the TV is in, then press Pair this TV.
+    - To share to your TVs, open Broadcasts, choose what to share, check the TVs and press Start sharing. In a call, press Show on the TV.
 lap:
   page_title: Lap screen
   title: Lap screen
