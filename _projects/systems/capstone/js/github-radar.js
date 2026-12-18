@@ -180,7 +180,8 @@ export class GitHubRadar {
     this.parts.body.removeAttribute('aria-busy');
     const parts = [];
     if (rows.length) {
-      const board = LoopDom.el('ol', 'ocs__board', { attrs: { 'aria-label': this.words.title, 'data-loop': 'radar-rows' } });
+      // Each row ends in a checks pill and Walk, so a folded row gives them their own line (ocs__board--actions).
+      const board = LoopDom.el('ol', 'ocs__board ocs__board--actions', { attrs: { 'aria-label': this.words.title, 'data-loop': 'radar-rows' } });
       board.append(...rows.map(row => GitHubRadar.rowNode(row, { words: this.words, login: this.login, label, baseurl: this.baseurl })));
       parts.push(board);
     } else {

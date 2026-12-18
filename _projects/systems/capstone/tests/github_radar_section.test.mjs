@@ -76,6 +76,13 @@ test('with a login-shaped uid the rows that ask that login or carry the label sh
   assert.equal(walk.getAttribute('href'), `/pages/calls/?group=12&purpose=board&walk=${encodeURIComponent('https://github.com/ocs-demo/comm-and-cap/pull/7')}`);
 });
 
+test('the rows are a board of rows that end in actions, so on a phone the pill and Walk take their own line', async () => {
+  const { container } = await mount();
+  const board = container.querySelector('[data-loop="radar-rows"]');
+  assert.equal(board.tagName.toLowerCase(), 'ol');
+  assert.deepEqual([...board.classList], ['ocs__board', 'ocs__board--actions']);
+});
+
 test('without a login only labelled rows show, and the field keeps a good login in this browser only', async () => {
   const { container, storage, failed } = await mount({ uid: 'not a login' });
   assert.match(shown(container), /Add your GitHub login/);
