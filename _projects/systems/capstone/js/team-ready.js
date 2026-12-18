@@ -323,9 +323,8 @@ export class TeamReady {
   #drawRow(row, item, now, before) {
     const { what, where, tone, status } = ReadyAdvice.row(item, this.#words);
     row.querySelector('.ocs__board-what').textContent = what;
-    const whereText = row.querySelector('.ocs__board-where');
-    whereText.textContent = where;
-    whereText.hidden = !where;
+    // An empty cell stays in its column, so the board's columns hold and every pill lines up at the end.
+    row.querySelector('.ocs__board-where').textContent = where;
     const pill = row.querySelector('.ocs__status-pill');
     pill.className = `ocs__status-pill ocs__status-pill--${tone} ocs__board-end`;
     pill.textContent = status;

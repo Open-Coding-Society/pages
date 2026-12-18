@@ -113,6 +113,10 @@ test('4 of 6: the score and its bar, what is left, and one row per check that sa
   assert.equal(row(slot, 'pulls').classList.contains('ocs__board-row--now'), false, 'one now row');
   assert.equal(row(slot, 'checks').querySelector('.ocs__board-where').textContent, 'Passing on main');
   assert.equal(row(slot, 'pushed').querySelector('.ocs__board-where').textContent, 'Pushed 2 days ago');
+  // Every row keeps its three cells, so the board's columns hold and every pill lines up at the end.
+  rows(slot).forEach(node => assert.deepEqual(node.children.map(cell => cell.className.split(' ').find(name => name.startsWith('ocs__board-'))),
+    ['ocs__board-what', 'ocs__board-where', 'ocs__board-end']));
+  assert.equal(row(slot, 'readme').querySelector('.ocs__board-where').hidden, false, 'empty, but still in its column');
   assert.match(shown(slot), /Checked 11:58 AM/);
 });
 
