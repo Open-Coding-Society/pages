@@ -40,6 +40,11 @@ take over. The room's `walk` section is the presenter's place (`url`, `file`, `h
   keys moved it. Follow is a toggle; looking around shows Back to the presenter; picking a line
   keeps the view there, so a note being written never moves away. Redraws keep the focused control
   and the caret.
+- Spring reads the pull request once per walkthrough and the room's `walk` carries its `headSha`.
+  A page that read newer commits than that says "New commits since you opened this. Reload?" to
+  the presenter and moderators (Reload sends `reload: true`, which reads it again) and tells
+  everyone else the presenter can reload it. When the room's `headSha` changes, every page reads
+  the pull request again; a move never does.
 - Laptop: the summary (number, title, state, checks with the failing names, who presents), the files
   as an `ocs__tree` with status and `+a −d`, the diff (`ocs__diff`: hunk header, both line numbers,
   a sign column so meaning never rests on colour), and the notes column. Phone: a file picker, the

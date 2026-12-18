@@ -35,6 +35,7 @@ export class CallWalkthrough {
     this.timers = context.timers ?? globalThis;
     this.now = context.now ?? (() => Date.now());
     this.walk = null; // the room's walk section
+    this.walkSha = null; // the walk's headSha when this page last read the pull request
     this.roomNotes = null; // the room's review section
     this.heardNotes = new Map(); // notes the relay brought before the next envelope, by id
     this.pull = null;
@@ -90,13 +91,16 @@ export class CallWalkthrough {
     }
     const fresh = !WalkthroughModel.sameWalk(this.walk, walk);
     const before = !fresh && this.view === null && !this.presenting ? this.selectedTop() : null;
+    // A reload moved the walk to newer commits: read the pull request again (a move never changes headSha).
+    const reloaded = !fresh && typeof walk.headSha === 'string' && walk.headSha !== this.walkSha;
     this.walk = walk;
+    this.walkSha = walk.headSha ?? null;
     this.ended = false;
     if (fresh) {
       Object.assign(this, { pull: null, model: null, error: null, view: null, mine: null, composing: false, copyBox: null, copiedText: '' });
       this.heardNotes.clear();
       this.load(walk.url);
-    }
+    } else if (reloaded) this.load(walk.url);
     if (this.mine && !this.shownLine(this.mine)) this.mine = null;
     this.draw();
     if (before !== null) this.settle(before);
@@ -346,10 +350,24 @@ export class CallWalkthrough {
     return [CallDom.callout(this.error.text ?? ''), CallDom.links(retry, ...this.leaveButtons())];
   }
 
+  // The pull request this page read has commits the room's walk doesn't (GitHub moved since it was opened).
+  newCommits() {
+    const [read, walked] = [this.pull?.headSha, this.walk?.headSha];
+    return typeof read === 'string' && typeof walked === 'string' && read !== walked;
+  }
+
+  newCommitsNotice(place) {
+    if (!this.presenting && !this.room.canModerate) return [CallDom.callout(this.words.new_commits_follower ?? '')];
+    const reload = CallDom.button(this.words.reload, 'ocs__btn small accent', { hook: 'walk-reload', icon: 'fa-rotate-right' });
+    reload.addEventListener('click', () => this.present({ url: this.walk.url, file: place.file, hunk: place.hunk, reload: true }));
+    return [CallDom.callout(this.words.new_commits ?? ''), CallDom.links(reload)];
+  }
+
   live() {
     const place = this.place();
     const file = this.model.file(place.file);
-    const parts = [this.controls(place)];
+    const parts = this.newCommits() ? this.newCommitsNotice(place) : [];
+    parts.push(this.controls(place));
     const grid = CallDom.el('div', 'ocs__walk');
     grid.append(this.summary(), this.fileList(place), this.diff(file, place), this.notesColumn(place));
     parts.push(grid);

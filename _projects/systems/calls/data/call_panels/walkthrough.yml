@@ -30,6 +30,9 @@ text:
   ended: The walkthrough ended.
   start_another: Walk through another
   retry: Try again
+  new_commits: New commits since you opened this. Reload?
+  new_commits_follower: New commits since this was opened, so some lines may have moved. The presenter can reload it.
+  reload: Reload
   previous_file: Previous file
   next_file: Next file
   previous_hunk: Previous hunk

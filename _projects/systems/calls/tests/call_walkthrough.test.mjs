@@ -54,7 +54,7 @@ async function mount({ identity = 'id-niko', canModerate = false, walk = null, r
   const api = {
     javaURI: 'http://localhost:8585',
     fetchOptions: { credentials: 'include', headers: { 'X-Origin': 'client' } },
-    send: async (url) => { reads.push(url); return answer(200, pull); },
+    send: async (url) => { reads.push(url); return answer(200, typeof pull === 'function' ? pull() : pull); },
     request: async (method, path, body) => { requests.push({ method, path, body }); return method === 'PUT' ? walkOf({ ...body, presenter: identity }) : null; },
   };
   const relay = {
@@ -309,4 +309,30 @@ test('other room changes leave the walkthrough alone, and a note being typed kee
   assert.ok(panel.slot.querySelector('[data-call="walk-note-text"]') === box, 'nothing redrawn for a raised hand');
   await panel.set('walk', walkOf({ hunk: 1, seq: 2 }));
   assert.equal(panel.document.activeElement?.getAttribute('data-call'), 'walk-note-text', 'focus stays in the note box');
+});
+
+test('new commits since the walkthrough was opened: the presenter reloads it, everyone else is told', async () => {
+  const opened = 'a'.repeat(40);
+  const presenter = await mount({ identity: 'id-ada', walk: walkOf({ headSha: opened }) });
+  assert.match(presenter.slot.textContent, /New commits since you opened this\. Reload\?/);
+  presenter.slot.querySelector('[data-call="walk-reload"]').click();
+  await settle();
+  await settle();
+  assert.deepEqual(presenter.requests.at(-1), { method: 'PUT', path: '/41/walk', body: { url: PULL.url, file: PLANNER, hunk: 0, reload: true } });
+  assert.doesNotMatch(presenter.slot.textContent, /New commits/, 'the room now walks the version this page reads');
+  const follower = await mount({ walk: walkOf({ headSha: opened }) });
+  assert.match(follower.slot.textContent, /New commits since this was opened/);
+  assert.ok(follower.slot.querySelector('[data-call="walk-reload"]') === null);
+});
+
+test('when the presenter reloads, every page reads the pull request again', async () => {
+  let current = PULL;
+  const panel = await mount({ walk: walkOf(), pull: () => current });
+  assert.equal(panel.reads.length, 1);
+  current = { ...PULL, headSha: 'b'.repeat(40) };
+  await panel.set('walk', walkOf({ headSha: 'b'.repeat(40), seq: 2 }));
+  assert.equal(panel.reads.length, 2);
+  assert.doesNotMatch(panel.slot.textContent, /New commits/);
+  await panel.set('walk', walkOf({ headSha: 'b'.repeat(40), seq: 3, hunk: 1 }));
+  assert.equal(panel.reads.length, 2, 'a move reads nothing');
 });
