@@ -134,6 +134,12 @@ export class DisplayWalkthrough {
   }
 
   land(list) {
+    // Still landing from the last hunk (a presenter can step inside the hold): setting the same value starts
+    // nothing, so it comes off and one style pass sees it gone before it goes back on.
+    if (list.getAttribute('data-fresh') !== null) {
+      list.removeAttribute('data-fresh');
+      (this.document.defaultView ?? globalThis).getComputedStyle?.(list)?.getPropertyValue('animation-name');
+    }
     list.setAttribute('data-fresh', 'landing');
     if (this.settling) this.timers.clearTimeout(this.settling);
     this.settling = this.timers.setTimeout(() => {

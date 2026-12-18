@@ -127,6 +127,30 @@ test('a new hunk Lands; the presenter selecting another line in it doesn’t', (
   assert.equal(list().getAttribute('data-fresh'), 'landing');
 });
 
+// A presenter can step every calls.walk.min-interval-ms (300ms), well inside the 900ms hold: a second new hunk must
+// Land too. data-fresh still reads "landing" then, and setting it again starts nothing, so it comes off first and the
+// TV's style is read (one style pass, no layout) before it goes back on.
+test('a second new hunk inside the hold Lands again: data-fresh comes off, the style is read, and it goes back on', () => {
+  const tv = mount(DisplayWalkthrough, WALK_TEXT);
+  tv.handle.update(feed({ walk: walk() }));
+  const list = tv.layer.querySelector('.ocs__diff');
+  assert.equal(list.getAttribute('data-fresh'), 'landing');
+  const seen = [];
+  const remove = list.removeAttribute.bind(list);
+  list.removeAttribute = (name) => { if (name === 'data-fresh') seen.push('off'); remove(name); };
+  const set = list.setAttribute.bind(list);
+  list.setAttribute = (name, value) => { if (name === 'data-fresh') seen.push(`on:${value}`); set(name, value); };
+  const view = tv.layer.ownerDocument.defaultView ?? globalThis;
+  const real = view.getComputedStyle;
+  view.getComputedStyle = (element) => { if (element === list) seen.push('read'); return { getPropertyValue: () => '' }; };
+  try {
+    tv.handle.update(feed({ walk: walk({ seq: 5, hunk: 1 }) }));
+  } finally {
+    view.getComputedStyle = real;
+  }
+  assert.deepEqual(seen, ['off', 'read', 'on:landing']);
+});
+
 test('once a hunk has landed, the TV lets its tint settle away (data-fresh comes off)', async () => {
   const tv = mount(DisplayWalkthrough, WALK_TEXT);
   tv.handle.update(feed({ walk: walk() }));
