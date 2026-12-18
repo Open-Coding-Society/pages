@@ -93,7 +93,7 @@ export class CallWalkthrough {
       return;
     }
     const fresh = !WalkthroughModel.sameWalk(this.walk, walk);
-    const before = !fresh && this.view === null && !this.presenting ? this.selectedTop() : null;
+    const before = !fresh && this.view === null && !this.presenting ? this.selectedBox() : null;
     // A reload moved the walk to newer commits: read the pull request again (a move never changes headSha).
     const reloaded = !fresh && typeof walk.headSha === 'string' && walk.headSha !== this.walkSha;
     this.walk = walk;
@@ -109,21 +109,34 @@ export class CallWalkthrough {
     if (before !== null) this.settle(before);
   }
 
-  // ---- the follower's Settle (MOTION-DIRECTION: 300ms, $ease-settle, translate only) ----
+  // ---- the follower's Settle (MOTION-DIRECTION: 300ms, $ease-settle, translate and scale only) ----
+  // The highlight travels, never the code: a selected line's accent edge and tint are its ::before (diffs grammar),
+  // so only that layer moves, from the last line's place and height to this one's. A browser that can't animate a
+  // ::before shows the new line at once.
 
-  selectedTop() {
+  selectedBox() {
     const row = this.body.querySelector('.ocs__diff-line--selected');
-    return row ? row.getBoundingClientRect().top : null;
+    if (!row) return null;
+    const { top, height } = row.getBoundingClientRect();
+    return { top, height };
+  }
+
+  static canMoveHighlight() {
+    const Effect = globalThis.KeyframeEffect;
+    return typeof Effect === 'function' && 'pseudoElement' in Effect.prototype;
   }
 
   settle(before) {
     const Motion = this.context.motion?.Motion;
-    if (Motion?.reduced || Motion?.tier === 'lite') return;
+    if (Motion?.reduced || Motion?.tier === 'lite' || !CallWalkthrough.canMoveHighlight()) return;
     const row = this.body.querySelector('.ocs__diff-line--selected');
     if (!row || typeof row.animate !== 'function') return;
-    const moved = Math.round(before - row.getBoundingClientRect().top);
+    const now = row.getBoundingClientRect();
+    const moved = Math.round(before.top - now.top);
     if (!moved) return;
-    row.animate([{ translate: `0px ${moved}px` }, { translate: '0px 0px' }], { duration: 300, easing: Motion?.easing?.('settle') ?? 'ease-out' });
+    const scale = before.height > 0 && now.height > 0 ? Math.round((before.height / now.height) * 1000) / 1000 : 1;
+    row.animate([{ translate: `0px ${moved}px`, scale: `1 ${scale}` }, { translate: '0px 0px', scale: '1 1' }],
+      { duration: 300, easing: Motion?.easing?.('settle') ?? 'ease-out', pseudoElement: '::before' });
   }
 
   async load(url) {

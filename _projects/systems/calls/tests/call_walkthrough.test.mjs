@@ -302,16 +302,24 @@ test('each note also shows under its line, for phones, with the role and never a
   assert.equal(rows(panel).filter((row) => !row.classList.contains('ocs__diff-line--note')).length, 10);
 });
 
-test('a follower’s selected line settles to the presenter’s new line; the presenter’s own page doesn’t move', async () => {
+// The highlight travels, never the code: the line's accent edge and tint are its ::before, so the frames run on
+// that layer alone, from the last line's place and height to this one's. A browser that can't animate a ::before
+// shows the new line at once.
+test('a follower’s highlight settles from the last line to the presenter’s new one, and the code stays still', async () => {
   const { document } = installFakeDom();
   const proto = Object.getPrototypeOf(document.createElement('li'));
   const rect = proto.getBoundingClientRect;
   const animate = proto.animate;
+  const effect = globalThis.KeyframeEffect;
+  class FakeKeyframeEffect {}
+  Object.defineProperty(FakeKeyframeEffect.prototype, 'pseudoElement', { get() { return null; } });
+  globalThis.KeyframeEffect = FakeKeyframeEffect;
   const moved = [];
   proto.getBoundingClientRect = function place() {
     const line = /^R(\d+)$/.exec(this.getAttribute?.('data-line') ?? '');
     const top = line ? Number(line[1]) * 20 : 0;
-    return { left: 0, top, right: 0, bottom: top + 20, width: 0, height: 20 };
+    const height = line?.[1] === '13' ? 40 : 20;
+    return { left: 0, top, right: 0, bottom: top + height, width: 0, height };
   };
   proto.animate = function record(frames, options) { moved.push({ line: this.getAttribute('data-line'), frames, options }); return { finished: Promise.resolve() }; };
   try {
@@ -319,16 +327,22 @@ test('a follower’s selected line settles to the presenter’s new line; the pr
     await panel.set('walk', walkOf({ line: 'R13', seq: 2 }));
     assert.equal(moved.length, 1);
     assert.equal(moved[0].line, 'R13');
-    assert.deepEqual(moved[0].frames, [{ translate: '0px -40px' }, { translate: '0px 0px' }]);
+    assert.equal(moved[0].options.pseudoElement, '::before', 'the highlight moves, not the line');
+    assert.deepEqual(moved[0].frames, [{ translate: '0px -40px', scale: '1 0.5' }, { translate: '0px 0px', scale: '1 1' }]);
     assert.equal(moved[0].options.duration, 300);
     moved.length = 0;
     const presenter = await mount({ identity: 'id-ada', walk: walkOf({ line: 'R11' }) });
     key(presenter, 'n');
     await settle();
     assert.equal(moved.length, 0, 'nothing moves on the page whose keys moved it');
+    delete globalThis.KeyframeEffect;
+    const older = await mount({ walk: walkOf({ line: 'R11' }) });
+    await older.set('walk', walkOf({ line: 'R13', seq: 2 }));
+    assert.equal(moved.length, 0, 'no ::before animation, so the new line shows at once');
   } finally {
     proto.getBoundingClientRect = rect;
     proto.animate = animate;
+    if (effect) globalThis.KeyframeEffect = effect; else delete globalThis.KeyframeEffect;
   }
 });
 
