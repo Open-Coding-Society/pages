@@ -129,6 +129,33 @@ for (const [name, theme] of Object.entries(THEMES)) {
   });
 }
 
+// A diff's lines (elements/diffs/): the go and bad tones and the chosen line's accent mixed into the panel,
+// and a note's row under its line. The code keeps the text colour and the numbers the muted one, except on
+// the chosen line, whose numbers take the text colour.
+const DIFF_SASS = readFileSync(new URL('../_sass/open-coding/elements/diffs/_main.scss', import.meta.url), 'utf8');
+const DIFF_TONE = Number((/\$diff-tone: (\d+)%;/.exec(DIFF_SASS) || [])[1]) / 100;
+const DIFF_NOTE = Number((/\.ocs__diff-line--note \{[\s\S]*?background-color: color-mix\(in srgb, var\(--pref-accent-color\) (\d+)%, var\(--panel\)\)/.exec(DIFF_SASS) || [])[1]) / 100;
+
+test('a diff tints its lines at most 12%, and a note row less', () => {
+  assert.ok(DIFF_TONE > 0 && DIFF_TONE <= 0.12, `$diff-tone is ${DIFF_TONE}`);
+  assert.ok(DIFF_NOTE > 0 && DIFF_NOTE < DIFF_TONE, `a note row's tint is ${DIFF_NOTE}`);
+});
+
+for (const [name, theme] of Object.entries(THEMES)) {
+  test(`${name}: a diff's code, numbers and edge read on every line's tint`, () => {
+    const c = applied(theme);
+    const added = mix(c.go, c.panel, DIFF_TONE);
+    const removed = mix(c.bad, c.panel, DIFF_TONE);
+    const chosen = mix(c.accent, c.panel, DIFF_TONE);
+    const note = mix(c.accent, c.panel, DIFF_NOTE);
+    for (const [line, tint] of Object.entries({ added, removed, chosen, note })) atLeast(contrast(c.text, tint), 4.5, `code on a ${line} line`);
+    atLeast(contrast(c.muted, added), 4.5, 'muted numbers on an added line');
+    atLeast(contrast(c.muted, removed), 4.5, 'muted numbers on a removed line');
+    atLeast(contrast(c.muted, note), 4.5, 'a note\'s muted role on its row');
+    for (const [line, tint] of Object.entries({ added, removed, chosen })) atLeast(contrast(c.accent, tint), 3, `the chosen edge on a ${line} line`);
+  });
+}
+
 test('a theme saved with a preset\'s old colors is drawn with the preset\'s current ones', () => {
   const engine = loadEngine();
   engine.api.applyPreferences({ bg: '#ffffff', text: '#FF80AA', accent: '#2563eb' });
