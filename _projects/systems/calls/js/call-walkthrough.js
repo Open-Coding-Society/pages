@@ -52,10 +52,11 @@ export class CallWalkthrough {
     this.pending = null;
     this.timer = null;
     this.lastSent = -Infinity;
+    this.opening = false; // idle: the link field is open under its button
     this.body = CallDom.el('div', 'ocs__stack');
-    const header = CallDom.el('div', 'ocs__card-header');
-    header.appendChild(CallDom.el('h3', 'ocs__section-title', { text: this.words.title }));
-    slot.replaceChildren(header, this.body);
+    this.header = CallDom.el('div', 'ocs__card-header');
+    this.header.appendChild(CallDom.el('h3', 'ocs__section-title', { text: this.words.title }));
+    slot.replaceChildren(this.header, this.body);
     this.onKey = (event) => this.key(event);
     globalThis.window?.addEventListener?.('keydown', this.onKey);
     this.stopRelay = context.relay?.on?.('review', (message) => this.heard(message?.data)) ?? null;
@@ -316,6 +317,12 @@ export class CallWalkthrough {
   }
 
   render() {
+    // Idle, the panel is one button over the stage: a section heading over it would take more room than it does.
+    // Out of the page rather than hidden, since the grammar's display rules beat the hidden attribute.
+    const heading = Boolean(this.walk) || Boolean(this.ended && this.pull);
+    if (!heading) this.header.remove();
+    else if (this.header.parentNode !== this.slot && this.body.parentNode === this.slot) this.slot.insertBefore(this.header, this.body);
+    if (this.walk) this.opening = false;
     if (this.walk && this.error && !this.pull) this.body.replaceChildren(...this.failed());
     else if (this.walk && !this.model) this.body.replaceChildren(CallDom.el('p', 'ocs__text', { text: this.words.loading, attrs: { 'aria-busy': 'true' } }));
     else if (this.walk) this.body.replaceChildren(...this.live());
@@ -323,13 +330,32 @@ export class CallWalkthrough {
     else this.body.replaceChildren(...this.idle());
   }
 
+  // Idle: one button that opens the link field (aria-expanded); a pull request link opened anywhere in the call
+  // starts a walkthrough without it (CallGitHub's opener).
   idle() {
+    const open = CallDom.button(this.words.open, 'ocs__btn small', { hook: 'walk-open', icon: 'fa-code-pull-request' });
+    open.setAttribute('aria-expanded', String(this.opening));
+    open.addEventListener('click', () => {
+      this.opening = !this.opening;
+      this.error = null;
+      this.draw();
+    });
+    if (!this.opening) return [CallDom.links(open)];
+    const help = `walk-link-help-${this.room.id ?? 'call'}`;
     const field = CallDom.el('label', 'ocs__field');
-    const box = CallDom.el('input', '', { attrs: { type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', 'data-call': 'walk-link' } });
-    field.append(document.createTextNode(this.words.link_label ?? ''), box);
-    const start = CallDom.button(this.words.start, 'ocs__btn small accent', { hook: 'walk-start', icon: 'fa-code-pull-request' });
+    const box = CallDom.el('input', 'ocs__input', {
+      attrs: { type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', 'aria-describedby': help, 'data-call': 'walk-link' },
+    });
+    field.append(document.createTextNode(this.words.link_label ?? ''), box, CallDom.el('small', '', { text: this.words.idle, attrs: { id: help } }));
+    const start = CallDom.button(this.words.start, 'ocs__btn small accent', { hook: 'walk-start', icon: 'fa-play' });
     start.addEventListener('click', () => this.start(box.value));
-    const parts = [CallDom.el('p', 'ocs__text', { text: this.words.idle }), field, CallDom.links(start)];
+    const cancel = CallDom.button(this.words.cancel, 'ocs__btn small', { hook: 'walk-cancel', icon: 'fa-xmark' });
+    cancel.addEventListener('click', () => {
+      this.opening = false;
+      this.error = null;
+      this.draw();
+    });
+    const parts = [CallDom.links(open), field, CallDom.links(start, cancel)];
     if (this.error?.text) parts.push(CallDom.callout(this.error.text));
     return parts;
   }
@@ -368,9 +394,12 @@ export class CallWalkthrough {
     const file = this.model.file(place.file);
     const parts = this.newCommits() ? this.newCommitsNotice(place) : [];
     parts.push(this.controls(place));
-    const grid = CallDom.el('div', 'ocs__walk');
+    // The grammar lays the parts out by the walkthrough's own width (a container), not the window's.
+    const box = CallDom.el('div', 'ocs__walk');
+    const grid = CallDom.el('div', 'ocs__walk-layout');
     grid.append(this.summary(), this.fileList(place), this.diff(file, place), this.notesColumn(place));
-    parts.push(grid);
+    box.appendChild(grid);
+    parts.push(box);
     if (this.error?.text) parts.push(CallDom.callout(this.error.text));
     return parts;
   }
@@ -386,7 +415,7 @@ export class CallWalkthrough {
     const pills = CallDom.links(CallDom.pill(this.words.state?.[state] ?? '', STATE_TONES[state] ?? 'neutral'),
       CallDom.pill(checkWords, CHECK_TONES[checks.state] ?? 'neutral'));
     box.appendChild(pills);
-    if (failing.length) box.appendChild(CallDom.el('p', 'ocs__text', { text: failing.join(', ') }));
+    if (failing.length) box.appendChild(CallDom.el('p', 'ocs__text', { text: CallModel.format(this.words.failing ?? '', { names: failing.join(', ') }) }));
     const role = ROLES.has(this.walk.role) ? this.walk.role : 'student';
     box.appendChild(CallDom.el('p', 'ocs__text', {
       text: this.presenting ? this.words.presenting : CallModel.format(this.words.presented_by ?? '', { role: this.words.roles?.[role] ?? '' }),
@@ -444,12 +473,12 @@ export class CallWalkthrough {
 
   fileList(place) {
     const nav = CallDom.el('nav', 'ocs__walk-files', { attrs: { 'aria-label': this.words.file_picker ?? '' } });
-    const picker = CallDom.el('select', 'ocs__walk-picker', { attrs: { 'data-call': 'walk-file-picker', 'aria-label': this.words.file_picker ?? '' } });
-    const tree = CallDom.el('ul', 'ocs__tree');
+    const picker = CallDom.el('select', 'ocs__input ocs__walk-picker', { attrs: { 'data-call': 'walk-file-picker', 'aria-label': this.words.file_picker ?? '' } });
+    const tree = CallDom.el('ul', '');
     this.model.files.forEach((file) => {
       const figures = `+${Number(file.additions) || 0} −${Number(file.deletions) || 0}`;
       picker.appendChild(CallDom.el('option', '', { text: `${file.path} ${figures}`, attrs: { value: file.path } }));
-      const item = CallDom.el('li', 'ocs__tree-item');
+      const item = CallDom.el('li', '');
       const button = CallDom.el('button', 'ocs__walk-file', { attrs: { type: 'button', 'data-call': 'walk-file', ...(file.path === place.file ? { 'aria-current': 'true' } : {}) } });
       button.append(CallDom.el('code', '', { text: file.path }), CallDom.el('small', '', { text: ` ${this.words.status?.[file.status] ?? ''} ${figures}` }));
       button.addEventListener('click', () => this.go({ file: file.path, hunk: 0, line: null }));
@@ -523,7 +552,7 @@ export class CallWalkthrough {
       return parts;
     }
     const field = CallDom.el('label', 'ocs__field');
-    const box = CallDom.el('textarea', '', { attrs: { rows: '3', maxlength: '280', 'data-call': 'walk-note-text' } });
+    const box = CallDom.el('textarea', 'ocs__input', { attrs: { rows: '3', maxlength: '280', 'data-call': 'walk-note-text' } });
     box.value = this.draft;
     box.addEventListener('input', () => { this.draft = box.value; });
     field.append(document.createTextNode(CallModel.format(this.words.note_label ?? '', { line: number })), box);
@@ -538,18 +567,18 @@ export class CallWalkthrough {
   }
 
   notesColumn() {
-    const aside = CallDom.el('aside', 'ocs__walk-notes', { attrs: { 'data-call': 'walk-notes' } });
-    aside.appendChild(CallDom.el('h4', 'ocs__section-title', { text: this.words.notes }));
-    aside.append(...this.notesList(), ...this.copyParts());
-    return aside;
+    const column = CallDom.el('div', 'ocs__walk-notes', { attrs: { 'data-call': 'walk-notes' } });
+    column.appendChild(CallDom.el('h4', 'ocs__section-title', { text: this.words.notes }));
+    column.append(...this.notesList(), ...this.copyParts());
+    return column;
   }
 
   notesList() {
     const notes = this.notes();
     if (!notes.length) return [CallDom.el('p', 'ocs__text', { text: this.words.no_notes })];
-    const list = CallDom.el('ul', 'ocs__tree');
+    const list = CallDom.el('ul', '');
     notes.forEach((note) => {
-      const item = CallDom.el('li', 'ocs__tree-item');
+      const item = CallDom.el('li', '');
       const role = ROLES.has(note.role) ? note.role : 'student';
       const go = CallDom.el('button', 'ocs__walk-file', { attrs: { type: 'button', 'data-call': 'walk-note-line' } });
       go.append(CallDom.el('code', '', { text: CallModel.format(this.words.note_on ?? '', { path: note.path, line: note.line.slice(1) }) }),

@@ -79,8 +79,40 @@ async function mount({ identity = 'id-niko', canModerate = false, walk = null, r
 const rows = (panel) => panel.slot.querySelectorAll('.ocs__diff-line');
 const key = (panel, k, target = null) => panel.window.dispatchEvent(fakeEvent('keydown', { key: k, target: target ?? panel.document.body }));
 
+const openLink = (panel) => panel.slot.querySelector('[data-call="walk-open"]').click();
+
+test('idle, the walkthrough is one button over the stage; it opens the link field, and Cancel closes it', async () => {
+  const panel = await mount();
+  assert.ok(panel.slot.querySelector('h3') === null, 'no section heading over one button (out of the page: grammar display rules beat hidden)');
+  assert.equal(panel.slot.querySelectorAll('button').length, 1);
+  const open = panel.slot.querySelector('[data-call="walk-open"]');
+  assert.equal(open.getAttribute('aria-expanded'), 'false');
+  assert.ok(panel.slot.querySelector('[data-call="walk-link"]') === null);
+  openLink(panel);
+  const field = panel.slot.querySelector('[data-call="walk-link"]');
+  assert.ok(field.className.split(' ').includes('ocs__input'), 'the grammar’s input');
+  const help = panel.slot.querySelector(`[id="${field.getAttribute('aria-describedby')}"]`);
+  assert.match(help.textContent, /Walk through a pull request together/);
+  assert.equal(panel.slot.querySelector('[data-call="walk-open"]').getAttribute('aria-expanded'), 'true');
+  panel.slot.querySelector('[data-call="walk-cancel"]').click();
+  assert.ok(panel.slot.querySelector('[data-call="walk-link"]') === null);
+  assert.equal(panel.slot.querySelector('[data-call="walk-open"]').getAttribute('aria-expanded'), 'false');
+  await panel.set('walk', walkOf());
+  assert.equal(panel.slot.querySelector('h3')?.textContent, TEXT.title, 'a walkthrough has its heading');
+  assert.ok(panel.slot.firstChild === panel.slot.querySelector('.ocs__card-header'), 'above the walkthrough');
+});
+
+test('the note box is the grammar’s input', async () => {
+  const panel = await mount({ walk: walkOf() });
+  [...rows(panel)].find((row) => row.getAttribute('data-line') === 'R11').querySelector('[data-call="walk-line"]').click();
+  await settle();
+  panel.slot.querySelector('[data-call="walk-note"]').click();
+  assert.ok(panel.slot.querySelector('[data-call="walk-note-text"]').className.split(' ').includes('ocs__input'));
+});
+
 test('with no walkthrough, a pull request link starts one and this page presents it', async () => {
   const panel = await mount();
+  openLink(panel);
   assert.match(panel.slot.textContent, /Walk through a pull request together/);
   const field = panel.slot.querySelector('[data-call="walk-link"]');
   field.value = '  https://github.com/ocs-demo/comm-and-cap/pull/7  ';
@@ -91,6 +123,7 @@ test('with no walkthrough, a pull request link starts one and this page presents
 
 test('a link that isn’t a pull request says so and asks nothing', async () => {
   const panel = await mount();
+  openLink(panel);
   panel.slot.querySelector('[data-call="walk-link"]').value = 'https://github.com/ocs-demo/comm-and-cap/blob/main/README.md';
   panel.slot.querySelector('[data-call="walk-start"]').click();
   await settle();
@@ -345,4 +378,21 @@ test('a line’s pick button holds both its numbers, so an added line shows its 
   assert.equal(numbers.length, 2);
   assert.equal(numbers[0], '');
   assert.match(numbers[1], /^\d+$/);
+});
+
+test('the walkthrough’s parts sit in a box the grammar lays out by its own width; its notes column is a div, never an aside', async () => {
+  const panel = await mount({ walk: walkOf() });
+  const layout = panel.slot.querySelector('.ocs__walk-layout');
+  assert.ok(layout, 'the grid of the parts');
+  assert.ok(layout.parentNode.className.split(' ').includes('ocs__walk'), 'inside the size container, which a container query can measure');
+  assert.deepEqual([...layout.children].map((child) => child.className.split(' ')[0]), ['ocs__walk-summary', 'ocs__walk-files', 'ocs__walk-diff', 'ocs__walk-notes']);
+  assert.ok(panel.slot.querySelector('aside') === null, 'sidebars are div: the site styles aside');
+  assert.ok(panel.slot.querySelector('.ocs__tree') === null, 'files and notes are flat lists, not a tree with a guide line');
+  assert.ok(panel.slot.querySelector('[data-call="walk-file-picker"]').className.split(' ').includes('ocs__input'), 'the phone’s picker is the grammar’s select');
+});
+
+test('failing checks are named after their count', async () => {
+  const panel = await mount({ walk: walkOf() });
+  assert.match(panel.slot.textContent, /Checks: 1 failing/);
+  assert.match(panel.slot.textContent, /Failing: test/);
 });

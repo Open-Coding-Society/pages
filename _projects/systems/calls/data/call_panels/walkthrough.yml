@@ -14,8 +14,10 @@ contexts: [GROUP, COURSE]
 text:
   title: Pull request
   idle: Walk through a pull request together. Everyone reads the same lines at their own size.
+  open: Walk through a pull request
   link_label: Pull request link
   start: Walk through it
+  cancel: Cancel
   loading: Reading the pull request…
   presenting: You’re presenting. J and K step files, N and P step hunks.
   presented_by: 'Presented by the {role}'
@@ -60,6 +62,7 @@ text:
     pending: Checks running
     unknown: Checks unknown
     none: No checks
+  failing: 'Failing: {names}'
   no_patch: GitHub sends no diff for this file. Open it on GitHub to see it.
   truncated: This diff is long, so it stops here. Open the pull request on GitHub for the rest.
   select_line: 'Line {line}'
