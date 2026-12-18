@@ -49,7 +49,7 @@ function mount(at, options = {}) {
   const spring = springFetch(options.spring);
   const handle = EventRoom.mount(dom.article, {
     texts: TEXTS, CallLink, baseurl: '/base', eventPath: '/events/capstone-demo-day/', title: 'Capstone Demo Day',
-    javaURI: 'http://spring.test', fetchOptions: { credentials: 'include', headers: {} }, motion, fetch: spring.fetch, timers, now: timers.now,
+    javaURI: 'http://spring.test', fetchOptions: { credentials: 'include', headers: {} }, motion, fetch: spring.fetch, timers, now: timers.now, signedIn: options.signedIn,
   });
   return { ...dom, handle, timers, motion, spring };
 }
@@ -122,6 +122,20 @@ test('a class room joins the course\'s call', async () => {
   const { room, handle } = mount('2026-12-18T21:30:00Z', { page: { group: '', course: 'CSA' } });
   await handle.ready;
   assert.equal(room.querySelector('a.ocs__banner-action').getAttribute('href'), '/base/calls/?course=CSA&event=%2Fevents%2Fcapstone-demo-day%2F');
+});
+
+test('when the site header says nobody is signed in, the banner asks Spring nothing', async () => {
+  const { room, handle, spring } = mount('2026-12-18T21:30:00Z', { signedIn: async () => false });
+  assert.equal(await handle.ready, null);
+  await settle();
+  assert.deepEqual(spring.calls, []);
+  assert.match(banner(room).textContent, /Sign in to join/);
+});
+
+test('when the site header says someone is signed in, the banner asks Spring who', async () => {
+  const { handle, spring } = mount('2026-12-18T21:30:00Z', { signedIn: async () => true });
+  await handle.ready;
+  assert.ok(spring.calls.some(call => call.url.endsWith('/api/person/get')));
 });
 
 test('signed out, the open room says Sign in to join', async () => {

@@ -19,6 +19,7 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
             session.currentUser()
                 .then(data => {
                     window.user = data;
+                    document.dispatchEvent(new CustomEvent('ocs:user', { detail: data })); // pages that wait on the header (events' room banner)
                     if (data) syncThemeOwner(data.uid);
                     if (data) { // Update the login area based on the data
                         loginArea.innerHTML = `

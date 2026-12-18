@@ -40,7 +40,7 @@ export class EventRoom {
     return new EventRoom(article, options);
   }
 
-  constructor(article, { texts, CallLink, baseurl = '', eventPath, javaURI, fetchOptions, motion, fetch = null, timers = globalThis, now = () => Date.now() }) {
+  constructor(article, { texts, CallLink, baseurl = '', eventPath, javaURI, fetchOptions, motion, fetch = null, timers = globalThis, now = () => Date.now(), signedIn = null }) {
     this.article = article;
     this.section = article.querySelector('[data-event-room]');
     this.words = texts ?? {};
@@ -53,6 +53,7 @@ export class EventRoom {
     this.send = fetch ?? ((url, init) => globalThis.fetch(url, init));
     this.timers = timers;
     this.now = now;
+    this.signedIn = signedIn; // () => Promise<boolean> from the site header, or null to ask Spring
     this.timer = null;
     this.shown = null;
     this.person = undefined;
@@ -104,6 +105,8 @@ export class EventRoom {
   }
 
   async whoIsLooking() {
+    // A signed-out visitor makes no Spring request: the header already knows nobody is signed in.
+    if (this.signedIn && !(await this.signedIn())) return null;
     const response = await this.send(`${this.javaURI}/api/person/get`, { ...this.fetchOptions, method: 'GET' });
     if (response.status === 401 || response.status === 403) return null;
     if (!response.ok) throw new Error(`Events: Spring answered ${response.status} for who is signed in`);

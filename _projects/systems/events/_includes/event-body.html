@@ -170,12 +170,14 @@
   import { EventRoom } from '{{ site.baseurl }}/assets/js/projects/events/event-room.js';
   import { EventWindows } from '{{ site.baseurl }}/assets/js/projects/events/event-windows.js';
   import { EventTexts } from '{{ site.baseurl }}/assets/js/projects/events/event-texts.js';
+  import { SiteUser } from '{{ site.baseurl }}/assets/js/projects/events/site-user.js';
 
   // The room's banner (before, open, ended), and for the room's moderators the event's window saved on
   // the room, so the call's lobby and the room TV know it.
   const room = EventRoom.mount(document.querySelector('[data-event-page]'), {
     texts: EventTexts.read(document).room, CallLink, baseurl: '{{ site.baseurl }}', eventPath: {{ event.url | jsonify }},
     title: {{ event.title | jsonify }}, javaURI, fetchOptions, motion,
+    signedIn: () => SiteUser.signedIn(),
   });
   room.ready.then((person) => EventWindows.save(room.place(), person, {
     javaURI, fetchOptions, sourceKey: {{ event.url | jsonify }}, title: {{ event.title | jsonify }}, window: room.window(),

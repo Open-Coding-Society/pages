@@ -34,13 +34,15 @@ function fakePage() {
     querySelector: (selector) => (html.includes('dropdown') ? { '.dropbtn': button, '.dropdown-content': menu }[selector] : null) ?? null,
   };
   const courseLink = { dataset: { defaultCourse: 'csse' }, href: '', textContent: '' };
+  const dispatched = [];
   const document = {
     addEventListener: (type, listener) => { (listeners[type] ||= []).push(listener); },
     querySelector: (selector) => ({ '#loginArea': loginArea, '.trigger': { querySelectorAll: () => [courseLink] } })[selector] ?? null,
     querySelectorAll: () => [courseLink],
     createElement: () => ({ href: '', textContent: '' }),
+    dispatchEvent: (event) => { dispatched.push(event); return true; },
   };
-  return { document, listeners, loginArea, button, menu };
+  return { document, dispatched, listeners, loginArea, button, menu };
 }
 
 // Starts the navbar the way the site header does, loads the page, and waits for it to settle.
@@ -58,7 +60,7 @@ async function startNavbar({ session, spring = null, preferences, saved = {}, cl
   const printed = [];
   const print = (...args) => printed.push(args.map((arg) => (typeof arg === 'string' ? arg : inspect(arg, { depth: null }))).join(' '));
   const context = vm.createContext({
-    document: page.document, window, console: { log: print, info: print, debug: print, warn: print, error: print }, setTimeout,
+    document: page.document, window, CustomEvent, console: { log: print, info: print, debug: print, warn: print, error: print }, setTimeout,
     localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: (key) => storage.delete(key) },
     fetch: async (url, options) => {
       fetched.push({ url, options });
@@ -86,6 +88,13 @@ async function startNavbar({ session, spring = null, preferences, saved = {}, cl
 }
 
 const springBackend = { baseUrl: 'http://spring.test', fetchOptions: { credentials: 'include' } };
+
+test('the navbar tells the page who it found, signed in or not, with ocs:user', async () => {
+  const signedIn = await startNavbar({ session: new FlaskSession({ flask: fakeBackend({ 'GET /api/id': ada }) }) });
+  assert.deepEqual(signedIn.dispatched.map((event) => [event.type, event.detail]), [['ocs:user', ada]]);
+  const signedOut = await startNavbar({ session: new FlaskSession({ flask: fakeBackend({}) }) });
+  assert.deepEqual(signedOut.dispatched.map((event) => [event.type, event.detail]), [['ocs:user', null]]);
+});
 
 test('a Flask-only navbar shows the account menu and never asks Spring', async () => {
   const flask = fakeBackend({ 'GET /api/id': ada });
