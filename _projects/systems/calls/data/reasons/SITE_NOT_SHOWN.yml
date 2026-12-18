@@ -1,0 +1,4 @@
+# Our site on the TV: the remote was used after the site stopped.
+code: SITE_NOT_SHOWN
+text: No site is on the TV now.
+tone: warn

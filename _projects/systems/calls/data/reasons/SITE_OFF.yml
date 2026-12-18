@@ -1,0 +1,4 @@
+# Our site on the TV is turned off (calls.sites.enabled).
+code: SITE_OFF
+text: Showing a site on the TV is turned off for this school.
+tone: warn

@@ -1,0 +1,5 @@
+# Our site on the TV: a link a room TV may not frame (SiteRules: https on a github.io site or this site, or a host
+# the school lists in calls.sites.extra-hosts).
+code: SITE_NOT_ALLOWED
+text: The TV can show the team’s GitHub Pages site or a page on this site. Share your screen for anything else.
+tone: warn
