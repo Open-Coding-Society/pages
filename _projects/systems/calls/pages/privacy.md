@@ -1,7 +1,7 @@
 ---
 layout: opencs
 title: What calls keep
-description: The calls data sheet. What calls, room TVs, events and the capstone tools keep, where, for how long, who can see it and how it is deleted.
+description: The calls data sheet. What calls, room TVs, events and the capstone tools keep, and what they read from a team's GitHub repo, where, for how long, who can see it and how it is deleted.
 permalink: /calls/privacy/
 search_exclude: true
 sidebar: calls_sidebar
