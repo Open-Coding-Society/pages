@@ -44,7 +44,8 @@ test('lists only this room\'s TVs with their health, and Pair a TV opens the cla
   const panel = await mount();
   assert.match(panel.slot.textContent, /Room 210 TV/);
   assert.doesNotMatch(panel.slot.textContent, /Library TV/);
-  assert.equal(panel.slot.querySelector('.ocs__status-pill').textContent, 'Showing');
+  assert.equal(panel.slot.querySelector('.ocs__status-pill').textContent.trim(), 'Showing');
+  assert.ok(panel.slot.querySelector('.ocs__status-pill').querySelector('i').classList.contains('fa-tv'));
   assert.equal(panel.slot.querySelector('a').getAttribute('href'), '/calls/display/claim/');
   assert.doesNotMatch(panel.slot.textContent, /media server/);
 });

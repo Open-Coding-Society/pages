@@ -102,7 +102,7 @@ test('each screen\'s state reads as words, with sound off said only where it mat
 });
 
 test('an ended broadcast says how many screens showed it', () => {
-  assert.equal(BroadcastModel.endedLine({ showing: 14, endedBecause: 'ENDED' }, words), 'Broadcast ended on 14 screens');
+  assert.equal(BroadcastModel.endedLine({ showing: 14, endedBecause: 'ENDED' }, words), 'Stopped sharing to 14 TVs');
   assert.equal(BroadcastModel.endedLine({ showing: 1, endedBecause: 'ENDED' }, words), words.text.ended_on_one);
   assert.equal(BroadcastModel.endedLine({ showing: 0, endedBecause: 'ENDED' }, words), words.text.ended_on_none);
   assert.equal(BroadcastModel.endedLine({ showing: 0, endedBecause: 'CANCELLED' }, words), words.text.cancelled);

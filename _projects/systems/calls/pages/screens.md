@@ -1,7 +1,7 @@
 ---
 layout: opencs
-title: Screens you paired
-description: The room TVs you paired, with Renew, Change and Unpair.
+title: Room TVs
+description: The room TVs you paired, whether each is online, with Renew, Change and Unpair.
 permalink: /calls/screens/
 search_exclude: true
 sidebar: calls_sidebar
@@ -9,9 +9,9 @@ sidebar_project: calls
 comments: false
 ---
 {%- comment -%}
-Screens you paired: the room TVs this teacher paired (every TV, for an admin), when each stops being
-paired, how it is doing and Renew, Change and Unpair (js/call-screens.js). Words: data/display.yml
-screens. Without Spring, or with calls off, the page says calls are off and loads nothing.
+Room TVs: the TVs this teacher paired (every TV, for an admin), when each stops being
+paired, how it is doing and Renew, Change and Unpair (js/call-screens.js), then Need help? (_includes/tv-help.html). Words:
+data/display.yml screens and help. Without Spring, or with calls off, the page says calls are off and loads nothing.
 
 The page uses the plain opencs layout with the Calls sidebar beside it, as the broadcast console does,
 not opencsplus: opencsplus asks Spring who is signed in on every page, and a site without Spring
@@ -29,6 +29,7 @@ not opencsplus: opencsplus asks Spring who is signed in on every page, and a sit
     <div class="ocs__stack" data-screens>
       <p class="ocs__text" role="status">{{ display_strings.screens.loading }}</p>
     </div>
+    {%- include projects/calls/tv-help.html %}
   </section>
 </div>
 <script type="module">

@@ -1,4 +1,4 @@
-// Screens you paired (/calls/screens/): a board of the TVs a teacher paired, each with its room, when it
+// Room TVs (/calls/screens/): a board of the TVs a teacher paired, each with its room, when it
 // stops being paired and how it is doing (from the status the TV sends with each feed poll). A TV's name
 // opens its dialog (the grammar's modal) with Renew, Change (name or room), Room joins the call when the
 // site turned that on, and Unpair, so a row keeps to the board's four cells at every width. Unpairing asks
@@ -26,7 +26,7 @@ export class ScreensBoard {
     return String(template ?? '').replace(/\{(\w+)\}/g, (whole, key) => (key in values ? String(values[key]) : whole));
   }
 
-  /** The TV's health as [words, tone] from its last status, or "Not seen yet". */
+  /** The TV's health as [words, tone] from its last status, or "Not connected yet". */
   static health(lastStatus, now, words, timeZone = undefined) {
     if (!lastStatus?.at) return [words.never, null];
     if (now - Date.parse(lastStatus.at) > ScreensBoard.OFFLINE_MS) {
@@ -41,11 +41,21 @@ export class ScreensBoard {
     return String(screen?.room?.title ?? screen?.room?.contextKey ?? '');
   }
 
+  /** True when the TV polled lately, so it is online. */
+  static online(lastStatus, now) {
+    return Boolean(lastStatus?.at) && now - Date.parse(lastStatus.at) <= ScreensBoard.OFFLINE_MS;
+  }
+
+  /** The TV's health as a pill, like a receiver list: a TV icon when it's online, a warning sign when not. */
+  static statusPill(lastStatus, now, statusWords, timeZone = undefined) {
+    const [health, tone] = ScreensBoard.health(lastStatus, now, statusWords ?? {}, timeZone);
+    return CallDom.iconPill(health, ScreensBoard.online(lastStatus, now) ? 'fa-tv' : 'fa-exclamation-triangle', tone);
+  }
+
   /** How a TV is doing as status pills: its health, then Sound blocked when it can't play sound. */
   static pills(screen, now, words, timeZone = undefined) {
-    const [health, tone] = ScreensBoard.health(screen.lastStatus, now, words.status ?? {}, timeZone);
-    const pills = [CallDom.pill(health, tone)];
-    if (screen.lastStatus?.soundBlocked) pills.push(CallDom.pill(words.status?.sound_blocked, 'warn'));
+    const pills = [ScreensBoard.statusPill(screen.lastStatus, now, words.status, timeZone)];
+    if (screen.lastStatus?.soundBlocked) pills.push(CallDom.iconPill(words.status?.sound_blocked, 'fa-volume-mute', 'warn'));
     return pills;
   }
 }

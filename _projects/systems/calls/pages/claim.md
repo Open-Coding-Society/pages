@@ -20,6 +20,7 @@ calls off, the page says calls are off and loads nothing. See docs/room-display.
     <div class="ocs__stack" data-claim>
       <p class="ocs__text" role="status">{{ display_strings.claim.loading }}</p>
     </div>
+    {%- include projects/calls/tv-help.html %}
   </section>
 </main>
 <script type="module">

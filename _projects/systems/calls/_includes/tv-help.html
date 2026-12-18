@@ -1,0 +1,16 @@
+{%- comment -%}
+"Need help?" under the Room TVs and Pair a room TV pages: how a TV gets paired and how to share to it,
+in a few plain steps. It opens and closes with the browser's own <details>, so it needs no script and
+no style. Words: data/display.yml help; {tv_page} becomes this site's TV address.
+{%- endcomment -%}
+{%- assign help = site.data.projects.calls.display.help -%}
+{%- assign tv_token = '{' | append: 'tv_page' | append: '}' -%}
+{%- capture tv_page %}<code>{{ site.url }}{{ site.baseurl }}/calls/display/</code>{% endcapture -%}
+<details data-tv-help>
+  <summary>{{ help.title }}</summary>
+  <ol>
+{%- for step in help.steps %}
+    <li>{{ step | escape | replace: tv_token, tv_page }}</li>
+{%- endfor %}
+  </ol>
+</details>

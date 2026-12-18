@@ -48,10 +48,8 @@ export class RoomScreenPanel {
 
   drawTvs() {
     const rows = this.screens.map((screen) => {
-      const [health, tone] = ScreensBoard.health(screen.lastStatus, this.now(), this.words.status ?? {});
       const row = CallDom.el('p', 'ocs__links');
-      row.append(CallDom.el('b', '', { text: String(screen.name ?? '') }), CallDom.pill(health, tone));
-      if (screen.lastStatus?.soundBlocked) row.appendChild(CallDom.pill(this.words.status?.sound_blocked, 'warn'));
+      row.append(CallDom.el('b', '', { text: String(screen.name ?? '') }), ...ScreensBoard.pills(screen, this.now(), this.words));
       return row;
     });
     this.tvs.replaceChildren(...(rows.length ? rows : [CallDom.el('p', 'ocs__text', { text: this.words.no_tvs })]));
