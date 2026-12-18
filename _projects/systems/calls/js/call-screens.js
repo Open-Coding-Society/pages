@@ -109,6 +109,7 @@ export class CallScreens {
   }
 
   drawEmpty() {
+    this.board.hidden = this.rows.size === 0; // no empty table, only the sentence saying how to pair one
     if (this.rows.size === 0 && !this.empty) {
       this.empty = CallDom.el('p', 'ocs__text', { text: this.words.empty });
       this.root.insertBefore(this.empty, this.board);

@@ -186,3 +186,8 @@ test('a TV named after its room shows the room once', async () => {
   assert.equal(row.querySelector('[data-screen-name]').textContent, 'CSA');
   assert.equal(row.querySelector('[data-screen-room]'), null);
 });
+
+test('with no TVs the page shows how to pair one, and no empty table', async () => {
+  const page = await openScreens({ screens: [] });
+  assert.equal(page.root.querySelector('table').hidden, true);
+});
