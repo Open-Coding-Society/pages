@@ -129,7 +129,7 @@ export class CallBoard {
 
   idle() {
     const field = CallDom.el('label', 'ocs__field');
-    const box = CallDom.el('input', '', { attrs: { type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', 'data-call': 'board-link' } });
+    const box = CallDom.el('input', 'ocs__input', { attrs: { type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', 'data-call': 'board-link' } });
     field.append(document.createTextNode(this.words.link_label ?? ''), box);
     const open = CallDom.button(this.words.open, 'ocs__btn small accent', { hook: 'board-open', icon: 'fa-table-columns' });
     open.addEventListener('click', () => this.open(box.value));

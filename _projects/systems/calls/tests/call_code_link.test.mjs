@@ -123,6 +123,12 @@ test('while Spring reads the file the button says so, keeps the link and can’t
   assert.equal(panel.sent.length, 1);
 });
 
+test('the GitHub link box is the grammar’s input', async () => {
+  const panel = await mountPanel();
+  panel.slot.querySelector('[data-call="code-share"]').click();
+  assert.ok(panel.slot.querySelector('[data-call="code-link"]').className.split(' ').includes('ocs__input'));
+});
+
 test('a file link opened anywhere in the call shares it the same way', async () => {
   const panel = await mountPanel();
   const result = await CallGitHub.open(LINK, { records: { GitHubLinks } });

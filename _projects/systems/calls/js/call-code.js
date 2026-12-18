@@ -182,7 +182,7 @@ export class CallCode {
   linkSource() {
     if (this.words.link_label === undefined) return [];
     const field = CallDom.el('label', 'ocs__field');
-    const box = CallDom.el('input', '', { attrs: { type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', 'data-call': 'code-link' } });
+    const box = CallDom.el('input', 'ocs__input', { attrs: { type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', 'data-call': 'code-link' } });
     // The link is kept across redraws (while Spring reads it, and when it can't be shared).
     box.value = this.linkDraft ?? '';
     box.addEventListener('input', () => { this.linkDraft = box.value; });

@@ -131,3 +131,8 @@ test('everyone reads the board here; the presenter on stage or a moderator puts 
   const presenter = await mount({ teams, canModerate: false, stage: { lineup: [{ identity: 'id-ada' }], current: 0 } });
   assert.ok(presenter.slot.querySelector('[data-call="board-show"]'));
 });
+
+test('the board link box is the grammar’s input', async () => {
+  const panel = await mount();
+  assert.ok(panel.slot.querySelector('[data-call="board-link"]').className.split(' ').includes('ocs__input'));
+});
