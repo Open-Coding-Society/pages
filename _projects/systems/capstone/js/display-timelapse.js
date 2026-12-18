@@ -4,8 +4,8 @@ import { TimelapseModel } from './timelapse-model.js';
 // a teacher has it on, Spring's feed carries the "timelapse" section; the idle board shows for
 // board_seconds, then one team's slide for slide_seconds, each team in turn. The turns follow the
 // server's clock (the host's beat), so every TV in a room shows the same team at the same moment. A slide
-// is a screen of its own in the scheduled layer, laid in after pairing and under the pulse board, the
-// event schedule and the help line, which cover it while they have something to show.
+// is a screen of its own in the scheduled layer, drawn when its turn comes, so it lies over whatever board
+// the layer shows (the pulse board, the event schedule) for its slot; that board is on top again after.
 //
 // A slide is the course, the team's name and its commits week by week (ocs__columns): the bars land left
 // to right in one move, the totals (an ocs__readout) flap once as the bars finish, and then the slide

@@ -73,9 +73,9 @@ const totals = root => root.querySelectorAll('.ocs__readout-item').map(item => [
 const firstTeam = () => TEAMS[(START / CYCLE_MS) % TEAMS.length];
 const secondTeam = () => TEAMS[(START / CYCLE_MS + 1) % TEAMS.length];
 
-test('the slide is a scheduled screen of its own, under the pulse board, while githubTimelapse is on', () => {
+test('the slide is a scheduled screen of its own, mounted after pairing, while githubTimelapse is on', () => {
   assert.equal(ENTRY.layer, 'scheduled');
-  assert.ok(ENTRY.order > 10 && ENTRY.order < 20, 'after pairing, under the pulse board, the event schedule and the help line');
+  assert.ok(ENTRY.order > 10 && ENTRY.order < 20, 'after pairing, before the pulse board, the event schedule and the help line');
   assert.equal(ENTRY.setting, 'githubTimelapse');
   assert.equal(ENTRY.class, 'DisplayTimelapse');
   assert.equal(ENTRY.board_seconds, 60);
@@ -179,4 +179,20 @@ test('destroy stops the rotation and takes away only its own slide', () => {
   assert.equal(slide(layer), null);
   assert.deepEqual(layer.children, [pairing]);
   assert.equal(beats.waiting, 0);
+});
+
+test('its turn comes between whatever board the layer shows: the slide lies over the pulse board, which stays as it was', () => {
+  const { layer, handle, beats } = mountSlide();
+  // The pulse board mounts after the slide (order 20), so its screen comes later in the layer.
+  const board = layer.ownerDocument.createElement('section');
+  board.dataset.pulseBoard = '';
+  layer.appendChild(board);
+  handle.update(feed());
+  beats.advance(60000);
+  const children = layer.children;
+  assert.equal(children[children.length - 1], slide(layer), 'the slide is the layer\'s top screen for its slot');
+  assert.ok(board.parentNode === layer && !board.hidden, 'the board is untouched underneath');
+  beats.advance(20000);
+  assert.equal(slide(layer), null);
+  assert.equal(layer.children[layer.children.length - 1], board, 'the board is on top again');
 });

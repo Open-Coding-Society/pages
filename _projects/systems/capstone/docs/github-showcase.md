@@ -73,7 +73,8 @@ after, never on the lights' 15-second reads.
 A signage slide per team on a course room's TV: the team's name, its commits week by week since
 `capstone.timelapse.since` (blank means August 1 of the school year), and its totals ("412 commits",
 "38 pull requests merged"). `data/display_modules/timelapse.yml`, `js/display-timelapse.js` and
-`js/timelapse-model.js` (`DisplayTimelapse`, the scheduled layer, order 15, under the pulse board).
+`js/timelapse-model.js` (`DisplayTimelapse`, the scheduled layer, order 15). Its slide lies over
+whatever board the layer shows, the pulse board or the event schedule, for its turn.
 
 It is off until a teacher turns it on for a course: the pulse wall's "Built in public on the CSA TV"
 switch (`/capstone/pulse/?course=CSA`, `PUT /api/github/timelapse/course/{course}`). Then the TV
