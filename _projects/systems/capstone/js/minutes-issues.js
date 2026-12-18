@@ -134,7 +134,7 @@ export class MinutesIssues {
   }
 
   #list(rows) {
-    const list = LoopDom.el('ul', 'ocs__tree ocs__enter', { attrs: { 'data-loop': 'minutes-issues', 'aria-label': this.#texts().next_steps_label } });
+    const list = LoopDom.el('ul', 'ocs__tree ocs__tree--timeline ocs__enter', { attrs: { 'data-loop': 'minutes-issues', 'aria-label': this.#texts().next_steps_label } });
     list.append(...rows);
     return list;
   }

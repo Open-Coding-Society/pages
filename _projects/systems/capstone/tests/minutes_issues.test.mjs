@@ -212,3 +212,9 @@ test('the team room timeline puts the lines under its minutes entry', async () =
 test('the shared fixture\'s keys are what a Next steps line hashes to', async () => {
   assert.equal(await ActionIssues.key(SHARED.recordId, SHARED.index, SHARED.text), SHARED.key);
 });
+
+test('the lines are the grammar\'s timeline list, which draws no bullets beside the entry\'s own', async () => {
+  const { node } = await mount({ repo: repoAnswer(), brief: briefAnswer([]) });
+  const list = node.querySelector('[data-loop="minutes-issues"]');
+  assert.deepEqual(list.className.split(' ').sort(), ['ocs__enter', 'ocs__tree', 'ocs__tree--timeline']);
+});

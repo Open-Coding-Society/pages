@@ -140,7 +140,7 @@ export class CallAgendaIssues {
     const heading = CallDom.el('h4', 'ocs__section-title', { text: this.words.issues_title });
     const parts = [heading];
     if (rows.length) {
-      const list = CallDom.el('ul', 'ocs__tree', { attrs: { 'aria-label': this.label } });
+      const list = CallDom.el('ul', 'ocs__tree ocs__tree--timeline', { attrs: { 'aria-label': this.label } });
       list.append(...rows);
       parts.push(list);
     }

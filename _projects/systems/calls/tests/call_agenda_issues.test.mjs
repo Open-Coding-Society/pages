@@ -132,3 +132,10 @@ test('when the repo can\'t be read the agenda says to open them from the team ro
   issues.destroy();
   await settle();
 });
+
+test('the lines are the grammar\'s timeline list, which draws no bullets', async () => {
+  const { issues } = mount();
+  await issues.posted();
+  const list = issues.element.querySelector('ul');
+  assert.deepEqual(list.className.split(' ').sort(), ['ocs__tree', 'ocs__tree--timeline']);
+});
