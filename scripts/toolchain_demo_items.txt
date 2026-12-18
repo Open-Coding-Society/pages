@@ -1,0 +1,45 @@
+# What scripts/toolchain_demo.sh hides for each Toolchain Trail station, so a
+# station fails the way it does for a brand-new student. Nothing is uninstalled.
+#
+# One item per line:  <station-id> <kind> <value>
+#   folder   a folder under your home that is moved aside (must match the
+#            backend's toolchain.project-folder for Terminal Town Gate)
+#   command  a command that is shadowed by a stub that says "command not found"
+#   git      a global git setting that is saved, then unset
+#   module   a Python module that is shadowed so it looks not installed
+#   setup    a step from the station's briefing that brings the station back,
+#            as it would for a student: a setup script (when it runs any
+#            hidden command), or a hidden command that a person types (the
+#            editor's "code ." and "code --version"; the agent's checks never
+#            count). Folders and git settings need no setup line: the
+#            student's own clone and git config fix those for real.
+#            Every station that hides a command must list the setup steps of
+#            the station that installs it, or that step leaves it hidden.
+#
+# A command listed under two stations stays hidden until both are restored.
+# What a brand-new WSL Ubuntu has, and so is never hidden: python3 (the agent
+# runs on it, so the Python check always passes) and git (Terminal Town Gate
+# needs it to clone). A fresh Ubuntu has no "python" or "pip" command and no
+# pip module; activate_ubuntu.sh installs them, so they are hidden with Ruby.
+# GitHub Gateway Arch is not listed: the pages repo is public, so a fresh clone
+# passes it, as it does for a student. Build Bridge's "bundle check" also fails
+# in a fresh clone on its own until venv.sh runs "bundle install".
+
+terminal-town-gate     folder   opencs/pages
+compiler-canyon-forge  command  python
+compiler-canyon-forge  command  pip
+compiler-canyon-forge  module   pip
+compiler-canyon-forge  command  ruby
+compiler-canyon-forge  command  bundle
+compiler-canyon-forge  command  gem
+compiler-canyon-forge  setup    activate_ubuntu.sh
+editor-isle-tower      command  code
+editor-isle-tower      command  cursor
+editor-isle-tower      setup    code
+editor-isle-tower      setup    cursor
+git-village-hall       git      user.name
+git-village-hall       git      user.email
+git-village-hall       git      credential.helper
+build-bridge           command  bundle
+build-bridge           setup    activate_ubuntu.sh
+build-bridge           setup    venv.sh

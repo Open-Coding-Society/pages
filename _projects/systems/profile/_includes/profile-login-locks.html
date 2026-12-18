@@ -1,0 +1,28 @@
+<section class="ocs__card" id="login-locks" aria-labelledby="login-locks-heading" hidden>
+  <div class="ocs__card-header">
+    <h2 class="ocs__section-title" id="login-locks-heading">Locked accounts</h2>
+    <div class="ocs__links">
+      <span class="ocs__status-pill ocs__status-pill--neutral" data-locks-state role="status" aria-live="polite">Checking…</span>
+      <button type="button" class="ocs__btn small" data-locks-refresh>Refresh</button>
+    </div>
+  </div>
+  <div class="ocs__stack">
+    <p class="ocs__text">Accounts locked after too many wrong passwords. A lock ends by itself after 15 minutes; Unlock
+      lets the student sign in now. Only teachers and admins see this card.</p>
+    <div class="ocs__table-wrap">
+      <table class="ocs__table">
+        <thead>
+          <tr><th scope="col">Account</th><th scope="col">Time left</th><th scope="col" aria-label="Unlock"></th></tr>
+        </thead>
+        <tbody data-locks-list></tbody>
+      </table>
+    </div>
+    <p class="ocs__text" data-locks-message role="status" aria-live="polite"></p>
+  </div>
+</section>
+<script type="module">
+  import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
+  import { Backend } from '{{ site.baseurl }}/assets/js/login/backend.js';
+  import { initLoginLocks } from '{{ site.baseurl }}/assets/js/projects/profile/profile-login-locks.js';
+  initLoginLocks(document.getElementById('login-locks'), { spring: new Backend(javaURI, fetchOptions) });
+</script>
