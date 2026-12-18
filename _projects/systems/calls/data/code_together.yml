@@ -1,0 +1,6 @@
+# Code together's words outside its panels and TV modules (docs/code-together.md).
+# review_line: how Messages draws a review note's chat line, [[review|<link to the line>]] <text>
+# (js/call-review-line.js, registered on the call page and on Messages): the pill's word and the line's place.
+review_line:
+  label: Note
+  on: 'Note on {path} line {line}'

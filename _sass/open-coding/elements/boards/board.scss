@@ -127,6 +127,17 @@ a.ocs__board-what {
   .ocs__board-end {
     grid-area: end;
   }
+
+  // Rows that end in actions (a pill and a button) give them a line of their own, so what keeps
+  // the width.
+  .ocs__board--actions .ocs__board-row {
+    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-areas: "what what" "time where" "end end";
+  }
+
+  .ocs__board--actions .ocs__board-end {
+    justify-self: start;
+  }
 }
 
 // A board in a narrow box (the call page's aside, a card) folds the same way, by the room it
@@ -158,6 +169,15 @@ a.ocs__board-what {
 
   .ocs__board-end {
     grid-area: end;
+  }
+
+  .ocs__board--actions .ocs__board-row {
+    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-areas: "what what" "time where" "end end";
+  }
+
+  .ocs__board--actions .ocs__board-end {
+    justify-self: start;
   }
 }
 

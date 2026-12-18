@@ -5,8 +5,10 @@
 // size. A TV is only so tall: lines that would run off it give way, farthest from the sharer's line
 // first, and the count says so. The sharer shows as a role. Code is text: every line goes in with
 // textContent and nothing runs it. The stage layer is shared, so its nodes go in only while code is
-// shared.
+// shared. Code shared by a GitHub link keeps its file's real line numbers (the text's first line is first) and
+// shows its source chip under the title: the repo without its owner, the path, the lines and a short sha.
 import { CallCode } from './call-code.js';
+import { CallCodeLink } from './call-code-link.js';
 import { CallModel } from './call-model.js';
 
 const ROLES = new Set(['teacher', 'mentor', 'student']);
@@ -16,14 +18,19 @@ export class DisplayCode {
   static LINES = 12;
   static LINE_CHARACTERS = 160;
 
-  /** The TV's window on the code: {first, line, total, lines}, as Spring's CallCodeSnapshots.forTv. */
-  static window(text, line) {
+  /**
+   * The TV's window on the code: {first, line, total, lines}, as Spring's CallCodeSnapshots.forTv. start is the
+   * number of the text's first line (a linked file's window starts where the file's lines do), so line and the
+   * numbers it gives back are the file's own.
+   */
+  static window(text, line, start = 1) {
     const all = String(text).split('\n');
-    const now = Math.min(Math.max(1, Number(line) || 1), all.length);
+    const offset = Math.max(1, Number(start) || 1) - 1;
+    const now = Math.min(Math.max(1, (Number(line) || 1) - offset), all.length);
     const first = Math.max(1, Math.min(now - DisplayCode.LINES / 2, all.length - DisplayCode.LINES + 1));
     const last = Math.min(all.length, first + DisplayCode.LINES - 1);
     const lines = all.slice(first - 1, last).map((each) => each.slice(0, DisplayCode.LINE_CHARACTERS));
-    return { first, line: now, total: all.length, lines };
+    return { first: first + offset, line: now + offset, total: all.length + offset, lines };
   }
 
   /** The feed's code section, or null. */
@@ -41,6 +48,7 @@ export class DisplayCode {
     this.title = this.el('h3', 'ocs__section-title');
     this.by = this.el('b', 'ocs__status-pill');
     this.header.append(this.title, this.by);
+    this.chip = this.el('p', 'ocs__readout');
     this.list = this.el('ol', 'ocs__listing ocs__screen-fill');
     this.more = this.el('p', 'ocs__listing-more');
     this.code = null; // what is shown
@@ -80,14 +88,16 @@ export class DisplayCode {
       return;
     }
     if (typeof data.text !== 'string') return;
-    this.relayed = { ...DisplayCode.window(data.text, data.line), language: data.language, title: data.title, role: data.role, sentAt: data.sentAt };
+    this.relayed = {
+      ...DisplayCode.window(data.text, data.line, data.first), language: data.language, title: data.title, role: data.role, sentAt: data.sentAt, source: data.source ?? null,
+    };
     this.draw(this.relayed);
   }
 
   draw(code) {
     this.code = code;
     if (!code) {
-      [this.header, this.list, this.more].forEach((node) => node.remove());
+      [this.header, this.chip, this.list, this.more].forEach((node) => node.remove());
       this.fitted = null;
       return;
     }
@@ -95,7 +105,21 @@ export class DisplayCode {
     this.by.textContent = CallModel.format(this.words.shared_by ?? '', { role: this.words.roles?.[ROLES.has(code.role) ? code.role : 'student'] ?? '' });
     this.list.setAttribute('aria-label', this.title.textContent);
     if (this.header.parentNode !== this.layer) this.layer.append(this.header, this.list);
+    this.drawChip(code.source);
     this.fit();
+  }
+
+  // Code by link's chip, as text, under the title; nothing for pasted code.
+  drawChip(source) {
+    const words = source && typeof source === 'object' && this.words.chip !== undefined ? CallCodeLink.chip(source, this.words) : '';
+    if (!words) {
+      this.chip.remove();
+      return;
+    }
+    const item = this.el('code', 'ocs__readout-item');
+    item.textContent = words;
+    this.chip.replaceChildren(item);
+    if (this.chip.parentNode !== this.layer) this.layer.insertBefore(this.chip, this.list);
   }
 
   // The whole window, then, while it runs off the listing, the line farthest from the sharer's gives

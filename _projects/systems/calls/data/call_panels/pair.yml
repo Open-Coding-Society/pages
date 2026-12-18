@@ -1,0 +1,38 @@
+# Pair mode (js/call-pair.js, docs/code-together.md): Start takes turns at the keyboard among the team members in the
+# call, calls.pair.minutes a turn; mentors and teachers navigate unless a moderator starts it with "Students and the
+# mentor" (Mentor can drive). Pause, Next driver, End.
+# When the turn comes to you: Your turn to drive, Show my screen and Pull first (git pull). A team's call (GROUP).
+id: pair
+slot: toolbar
+order: 40
+module: assets/js/projects/calls/call-pair.js
+class: CallPair
+audience: everyone
+media: any
+setting: pair
+contexts: [GROUP]
+text:
+  title: Pair mode
+  idle: Take turns at the keyboard. Everyone else navigates.
+  start: Start pair mode
+  choose: Who drives?
+  start_students: Students
+  start_with_mentor: Students and the mentor
+  cancel: Cancel
+  driving: '{name} drives · {time} left'
+  paused: 'Paused · {time} left'
+  over: Time to switch drivers
+  up_next: 'Up next: {name}'
+  someone: Someone
+  pause: Pause
+  resume: Resume
+  next: Next driver
+  end: End pair mode
+  your_turn: Your turn to drive
+  show_screen: Show my screen
+  pull_first: Pull first, so you have the last driver’s work.
+  pull_command: git pull
+  copy: Copy
+  copied: Copied
+  turn_over: Your turn is over. Stop showing your screen when you’re ready.
+  stop_screen: Stop showing my screen

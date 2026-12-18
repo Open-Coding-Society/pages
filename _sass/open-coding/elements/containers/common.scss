@@ -37,3 +37,9 @@
     gap: 1.5rem;
   }
 }
+
+// A call's panel slot (data-call-slot) whose panels all hide themselves takes no room, so an idle panel
+// (the ship panel between moments) adds no gap above the call. The stack's display beats [hidden].
+.ocs__stack[data-call-slot]:not(:has(> :not([hidden]))) {
+  display: none;
+}

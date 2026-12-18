@@ -187,10 +187,11 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__takeover` | `screen-type`; its band is the live banner's look (`$status-tones` live over the page, with the now edge) |
 | `ocs__screen-preview`, `ocs__screen--preview` | `ocs__screen` and the takeover's parts with `screen-type-preview`; `$status-tones` live for the now edge; `motion-reduce` |
 | `ocs__board` | the now row's accent tint and edge like `accent-tint`; `.ocs__truncate` for a what on a screen; `motion-change`, `motion-land` and `motion-leave`; its data is the ticker's (`TickerItems`) |
-| `ocs__readout` | `screen-type`; `motion-change` |
+| `ocs__readout` | `screen-type`; `motion-change`; `--chapters`: `motion-land`, `$status-tones` for the edge, `ocs-edge-grow` and `ocs-flap-in` |
+| `ocs__columns` | `$radius-sm`; the accent for a bar and a text tint for its track; `motion-full` with the `ocs-land` keyframes; `screen-type` |
 | `ocs__countdown`, `ocs__clock` | `$radius-pill`; `$status-tones` with `status-mark` for warn and over; `screen-type` |
 | `ocs__code`, `ocs__qr` | `screen-type`; `$radius-md` for the QR code's tile |
-| `ocs__banner` | the callout's surface (text 5% over the panel) and `$status-tones`; `motion-leave` |
+| `ocs__banner` | the callout's surface (text 5% over the panel) and `$status-tones`; `motion-leave`; for `--edge`, `motion-full` with the `ocs-edge-grow` and `ocs-flap-in` keyframes and `motion-flap-cell` |
 | `ocs__toasts`, `ocs__banner--toast` | `ocs__banner` on `--panel-mid`; the one shadow (`$shadow-sm`), since a toast floats |
 | `ocs__panes`, `ocs__pane` | the panel; `screen-type` for labels; `ocs__avatar` for a waiting pane; `motion-leave` |
 | `ocs__signal` | `$status-tones` with `status-mark`; `screen-type` |
@@ -263,9 +264,12 @@ Common layout classes:
   children alone (use it instead of `--card` or `--col2`) and doesn't snap, so tiles joining in front never scroll
   the row.
 - `cols-2`, `cols-3`, `cols-4`: standard-grid column counts
-- `ocs__grid-cell--header`, `--accent`, `--muted`, `--wide`: cell modifiers
+- `ocs__grid-cell--header`, `--accent`, `--muted`, `--wide`, `--edge`: cell modifiers (`--edge`
+  holds a board's now edge along the cell's start; see Board)
 - `ocs__stack`: a vertical stack with a 1rem gap between its children, so they
-  need no margins; `ocs__stack--wide` uses the 1.5rem gap between cards.
+  need no margins; `ocs__stack--wide` uses the 1.5rem gap between cards. A call's panel slot (a
+  stack with `data-call-slot`) whose panels are all `hidden` takes no room, so an idle panel adds no
+  gap above the call.
   Children stretch to the full width, so put buttons in an `ocs__links` row.
 - `ocs__split`: two equal columns; `ocs__split ocs__split--aside` makes the first
   a narrow list (14 to 18rem) beside a wide pane, and `ocs__split ocs__split--aside-end`
@@ -834,6 +838,10 @@ The names avoid the suffixes `_projects/systems/capstone/sass/infograph.scss` re
 `*-infograph` include. The filter buttons, the toggle for collapsed columns and
 the counts are `ocs__btn`, `ocs__toggle` and `ocs__status-pill`.
 
+In a screen (`ocs__screen`, a room TV) the columns sit side by side across the screen without scrolling,
+each column's name and count at `row` size and its cards' names at `meta` size; a column with no cards
+says so in the muted tone at `meta` size ([`elements/kanban/screen.scss`](elements/kanban/screen.scss)).
+
 See [`elements/kanban`](elements/kanban) and
 [`ocs_kanban_board.html`](../../_includes/ocs_kanban_board.html). The
 Communication Systems capstone shows the UGRC-CSA board this way.
@@ -1004,6 +1012,13 @@ takeover over stage over scheduled over signage):
   (`screen-type-preview`). Its `data-state`: `counting` and `live` edge it in the accent, and `live`
   grows the now edge down its leading side, which shrinks away on `ended`; under reduced motion the
   edge fades instead.
+- `ocs__screen-layer--site`: a live site on the screen, edge to edge (the layer's overscan padding is the
+  site's to use), over the stage it was put in.
+- `ocs__screen-line`: the site's slim top line at `meta` size, kept 5vw in from the TV's edges, saying whose
+  site it is ("Live site · nova.github.io · shown by the teacher"). It Rises in.
+- `ocs__screen-frame`: the site's `<iframe>`, filling what is left, on the browser's `Canvas` colour so a site
+  with no background of its own reads as it does in a browser. `data-fresh="landing"` lands it once; under
+  reduced motion it fades. In a page's `ocs__stack` it is a 16:9 box of the panel's width (Watch along).
 
 Ask for full screen from a click (`element.requestFullscreen()`): browsers allow it, and sound,
 only after one. In a call (`[data-call]`), on a room display (`[data-screen]`) and in a screen,
@@ -1052,8 +1067,13 @@ at a glance from across a room. Keep it to 6 rows and put the rest in `ocs__boar
 - `ocs__board-row--now`: the row happening now: the now edge (a 0.25em accent edge) and a 12%
   accent tint. Mark it `aria-current="true"`. `ocs__board-row--next`: the next row, a step up
   (`--panel-mid`). `ocs__board-row--done`: a row that is over, its parts muted.
+- `ocs__board--actions`: a board whose rows end in actions (a status pill and a button, such as a
+  mentor's pull requests waiting for review). When it folds, on a phone or in a narrow box, the end
+  cell takes a line of its own under time and where, so what keeps the width.
 - `ocs__board--edge`, `ocs__board-edge`: on a TV the now edge is an `<i>` of its own, which the
   kit moves into the next row inside an `ocs-edge` view transition, so the edge travels down.
+- `ocs__grid-cell--edge`: a grid cell that holds that `<i>` along its start, over its border, so the
+  same edge can mark a tile instead of a row, such as the team on a class TV that just shipped.
 
 In a screen rows read at `row` size, the now row's what at `lead`. A cell the kit marks
 `data-changed` rises in on a page and flaps on a TV (`motion-change`), cells 30ms apart; a new
@@ -1084,6 +1104,52 @@ way (`TickerItems`), so a page can show either. See [`elements/boards`](elements
 In a screen the term reads at `meta` size and the number at `lead`. A number the kit marks
 `data-changed` rises in on a page and flaps on a TV. See [`elements/readouts`](elements/readouts).
 
+```html
+<dl class="ocs__readout ocs__readout--chapters">
+  <div class="ocs__readout-item" data-edge data-tone="good"><dt>Shipped</dt><dd>2</dd>
+    <dd class="ocs__readout-note">5 commits<ul><li>#13 Show the standup board in the lobby</li></ul></dd></div>
+  <div class="ocs__readout-item" data-tone="warn"><dt>In review</dt><dd>1</dd>
+    <dd class="ocs__readout-note"><ul><li>#7 Split the login form into two steps · 16 days</li></ul></dd></div>
+  <div class="ocs__readout-item" data-tone="bad"><dt>Checks</dt><dd>Failing</dd>
+    <dd class="ocs__readout-note">test</dd></div>
+</dl>
+```
+
+- `ocs__readout--chapters`: a story's chapters, such as what a team did on GitHub since its last
+  call. Each item has an edge on its start side: quiet at rest, the accent on the chapter with news
+  (`data-edge`) and on good news (`data-tone="good"`), the status tones for `data-tone="warn"` and
+  `data-tone="bad"`. The items fold by the room the readout has (a size container, `ocs-readout`):
+  one across in a narrow box, two from 26rem, four from 52rem. Chapters the kit lands together
+  (`data-fresh="landing"`, numbered with `--ocs-stagger-index`) come 60ms apart, the one with news
+  grows its edge, and a figure set with the kit's `Flap` flaps once on a page too (MOTION 5.11);
+  reduced motion keeps them still.
+- `ocs__readout-note`: a `<dd>` under a figure in body text, never a number: a sentence, or a short
+  `<ul>` of what the figure counts. A long title breaks inside its chapter.
+
+### Columns
+
+```html
+<ol class="ocs__columns" aria-label="Commits per week since Sep 2">
+  <li class="ocs__column" style="--ocs-value: 0.25" aria-label="6 in the week of Aug 31"></li>
+  <li class="ocs__column" style="--ocs-value: 1" aria-label="24 in the week of Sep 7"></li>
+  <li class="ocs__column" style="--ocs-value: 0.5" aria-label="12 in the week of Sep 14"></li>
+</ol>
+<p class="ocs__columns-axis"><time datetime="2026-08-31">Aug 31</time><time datetime="2026-09-14">Sep 14</time></p>
+```
+
+A count over time as a row of bars, such as a capstone team's commits week by week.
+
+- `ocs__columns`: an `<ol>` of bars sharing the row's width; give it an `aria-label` that says
+  what it counts, and each bar an `aria-label` with its count.
+- `ocs__column`: one bar on a quiet track, filled from its foot to `--ocs-value` (0 to 1, the
+  share of the tallest bar), which the kit sets. The fill is a scale, so it never lays the row out.
+- `ocs__columns-axis`: the first and last periods under the bars, as `<time>`s.
+
+The kit marks a new chart `data-changed`: the bars land left to right in one move (600ms, a
+clip-path) after `--ocs-delay`, then hold still; nothing loops, and under reduced motion they are
+simply there. In a screen, with `ocs__screen-fill`, the bars take the height the screen leaves and
+the periods read at `meta` size. See [`elements/columns`](elements/columns).
+
 ### Timers
 
 ```html
@@ -1106,6 +1172,12 @@ In a screen the term reads at `meta` size and the number at `lead`. A number the
   one size whatever it says: words such as "over" go in a `<small>` under the time. In a screen
   it is drawn at `title` size, about 40% of a TV's height; a compact screen's header countdown
   stays at `row` size.
+
+In a screen's overlay layer (`ocs__screen-layer[data-layer="overlay"] > .ocs__countdown`) a countdown sits at
+the screen's bottom end at `row` size, on the panel until it warns, riding on the captions band when
+captions are on (pair mode's "Driver · 4:12 left"). It keeps one height in every state, and like the
+captions band it is a row of its own: while the overlay holds it, every other layer keeps that row free
+at its foot, so a card on the stage ends above it instead of running under it.
 
 The tones change over 300ms. The ring's `conic-gradient` is the grammar's only gradient: it draws
 data (time left), not decoration, and it lives only in `elements/timers/` (the guard test
@@ -1148,6 +1220,10 @@ One line across the top of a page or a room screen that says what is happening a
 - `ocs__banner-text`: its words; a `<strong>` holds the headline.
 - `ocs__banner-action`, `ocs__banner-close`: an `ocs__btn` that acts, or closes it.
 - `ocs__banner--live`: something is live: the live tone over the page and the now edge.
+- `ocs__banner--edge`: with `--live`, a moment that just happened, such as a pull request merging
+  during a team's call: the now edge grows down from the top as the banner drops in, and a part the
+  kit marks `data-changed` in an `ocs__flap-cell` (the pull request's number) flaps once. In a screen
+  its box is a title line tall, so it lies over the screen's title row; its words stay at `row` size.
 - `ocs__banner--warn`: a warning, such as "Reconnecting…" while a call finds its way back.
 - `ocs__banner--bad`: something failed.
 - `ocs__banner--toast`: a banner floating in the `ocs__toasts` region (see Toasts).
@@ -1194,6 +1270,10 @@ A room screen never shows toasts: what it has to say goes in an `ocs__banner`.
   like a call's reactions) takes the whole width. Other systems' buttons in an `ocs__links` inside the actions
   join the row as its own. On a phone it sits in thumb reach above the home indicator, every button on one row,
   each an icon over its word. See [`elements/_viewer.scss`](elements/_viewer.scss).
+- `ocs__viewer__line`: a running mode's own line under the dock's actions (pair mode's turn: its words and its
+  buttons), a child of the actions (or of a toolbar slot inside them). It takes the whole width after the row's
+  own buttons, so Leave stays on the row and a phone's row keeps its buttons whole; the actions wrap only while
+  a line is there. On a phone its buttons stay ordinary buttons, 44px to tap.
 
 ### Panes
 
@@ -1247,13 +1327,15 @@ motion a tile only fades.
 <p class="ocs__signal ocs__signal--soon">Almost ready</p>
 <p class="ocs__signal ocs__signal--stop">Stuck</p>
 <p class="ocs__signal ocs__signal--off">Not started</p>
+<p class="ocs__signal ocs__signal--live">SHIPPED · #42</p>
 ```
 
 - `ocs__signal`: a word with a mark, such as a capstone team's state; a `<button>` when it can be
   changed.
 - `ocs__signal--go`: a circle in the go tone. `ocs__signal--soon`: a triangle in the warn tone.
   `ocs__signal--stop`: a square in the bad tone. `ocs__signal--off`: an empty ring on the plain
-  panel, the word muted.
+  panel, the word muted. `ocs__signal--live`: a diamond in the live tone, for a moment that just
+  happened rather than a state someone set, such as SHIPPED on a team's tile for a minute after a merge.
 
 The shape tells the states apart without color, and the mark is edged in the text color
 (`status-mark`), so it meets 3:1 by itself in every theme. A change of state crossfades the colors
@@ -1300,6 +1382,94 @@ and shows nothing, so the board never jumps.
 - `ocs__listing-more`: "and 14 more lines" under a listing that was cut, at meta size on a screen.
 
 See [`elements/listings`](elements/listings).
+
+### Diff
+
+```html
+<ol class="ocs__diff" aria-label="src/Login.java, lines 40 to 44">
+  <li class="ocs__diff-hunk">@@ -40,4 +40,5 @@ public boolean check(String name)</li>
+  <li class="ocs__diff-line ocs__diff-line--context" style="--ocs-diff-indent: 2">
+    <button class="ocs__diff-numbers" type="button" aria-label="Line 40" aria-pressed="false"><small class="ocs__diff-number">40</small><small class="ocs__diff-number">40</small></button>
+    <b class="ocs__diff-sign" aria-hidden="true"></b>
+    <code class="ocs__diff-code">String typed = name.trim();</code>
+  </li>
+  <li class="ocs__diff-line ocs__diff-line--removed" style="--ocs-diff-indent: 2">
+    <button class="ocs__diff-numbers" type="button" aria-label="Removed line 41" aria-pressed="false"><small class="ocs__diff-number">41</small><small class="ocs__diff-number"></small></button>
+    <b class="ocs__diff-sign">−</b>
+    <code class="ocs__diff-code">return typed.equals(saved);</code>
+  </li>
+  <li class="ocs__diff-line ocs__diff-line--added ocs__diff-line--selected" style="--ocs-diff-indent: 2">
+    <button class="ocs__diff-numbers" type="button" aria-label="Line 41" aria-pressed="true"><small class="ocs__diff-number"></small><small class="ocs__diff-number">41</small></button>
+    <small class="ocs__diff-note" title="Should a blank name fail first?">2</small>
+    <b class="ocs__diff-sign">+</b>
+    <code class="ocs__diff-code">return typed.equalsIgnoreCase(saved);</code>
+  </li>
+  <li class="ocs__diff-line ocs__diff-line--note"><small>Mentor</small> Should a blank name fail first?</li>
+</ol>
+```
+
+- `ocs__diff`: a pull request's changed lines as text, never pixels, one `<li>` a row, in the listing's code
+  face. A new hunk lands (`data-fresh="landing"`, `motion-land`'s Lands) and its tint settles when the page
+  clears `data-fresh`; under reduced motion it fades in instead (`motion-land`'s own branch).
+- `ocs__diff-hunk`: the hunk's header row (`@@ -40,4 +40,5 @@ …`), muted.
+- `ocs__diff-line`: one line: `ocs__diff-numbers`, then `ocs__diff-note` when it has notes, `ocs__diff-sign` and
+  `ocs__diff-code`, kept on one row of four columns; a long line wraps under its own code.
+- `ocs__diff-line--context`, `ocs__diff-line--added`, `ocs__diff-line--removed`: an unchanged line, and lines with
+  the go and bad status tones mixed 12% into the panel. The sign column says `+` or `−` too, so the meaning
+  never rests on colour; the text keeps the text colour, at 4.5:1 in every preset.
+- `ocs__diff-line--selected`: the line being talked about: the 0.25em accent edge (the listing's edge), the
+  12% accent tint on an unchanged line, and its numbers in the text colour. An added or removed line keeps its
+  own tone under the edge. The edge and tint are the line's `::before`, a layer under its code, so a follower's
+  view can Settle the highlight from the last line to this one (animate that layer alone, with `pseudoElement:
+  '::before'`, `translate` and `scale` from its top) while no code moves.
+- `ocs__diff-numbers`, `ocs__diff-number`: both numbers, old then new, each a `<small>` (muted, tabular, right
+  aligned; an empty one where the line has no number on that side). A `<button>` (`aria-pressed`) where a line
+  can be picked: the whole row is its target, with the focus ring inside the row.
+- `ocs__diff-note`: the gutter's marker for the notes on a line, their count on an accent fill.
+- `ocs__diff-code`: the code from its first character, keeping the spaces inside it, with no box of its own. The
+  line's own indent is padding: each line sets `--ocs-diff-indent` (characters, through `style.setProperty`; leave
+  it unset for none), and a wrapped line hangs 2ch under its code, so when a narrow diff wraps, a long first word
+  starts on its line instead of leaving the line empty.
+- `ocs__diff-line--note`: a note's own row under its line, in the text face, with its author's role first in a
+  `<small>`, where no notes column fits.
+- `ocs__diff--room`: a hunk on a room screen: lines at `row` size and numbers at `meta` size, no notes (a TV
+  shows none).
+
+See [`elements/diffs`](elements/diffs).
+
+### Walk
+
+```html
+<section class="ocs__walk" aria-label="Pull request walkthrough">
+  <div class="ocs__walk-layout">
+    <div class="ocs__walk-summary"><p class="ocs__walk-title">#7 Login steps</p><p>Presented by the mentor</p></div>
+    <nav class="ocs__walk-files" aria-label="Files">
+      <select class="ocs__walk-picker ocs__input" aria-label="File"><option>src/Login.java</option></select>
+      <ul><li><button class="ocs__walk-file" type="button" aria-current="true"><code>src/Login.java</code><small>+12 −3</small></button></li></ul>
+    </nav>
+    <div class="ocs__walk-diff"><p class="ocs__walk-path">src/Login.java</p><ol class="ocs__diff">…</ol></div>
+    <div class="ocs__walk-notes"><ul><li><button class="ocs__walk-file" type="button"><code>src/Login.java:41</code></button><p>Should a blank name fail first?</p></li></ul></div>
+  </div>
+</section>
+```
+
+- `ocs__walk`: a pull request walkthrough, laid out by the room it has: a size container (`ocs-walk`), so a
+  call's stage, a tablet and a phone each get their own layout, whatever the window.
+- `ocs__walk-layout`: the grid of its parts. Narrow: the summary, a file picker, the diff with each note under
+  its line, then the notes. From 44rem: the summary over the file list and the diff, the notes below. From
+  64rem: the file list, the diff, and a right column with the summary over the notes.
+- `ocs__walk-summary`, `ocs__walk-title`: the pull request's number and title (at the section title's size),
+  its state and checks, who presents.
+- `ocs__walk-files`, `ocs__walk-picker`: the file list (a `<ul>` of `ocs__walk-file` buttons), and the
+  `<select>` a narrow walkthrough shows instead.
+- `ocs__walk-file`: one file, or one note, as a flat row: its path in `<code>`, its figures in `<small>`;
+  `aria-current="true"` marks the file shown with the accent edge and tint.
+- `ocs__walk-diff`, `ocs__walk-path`: the file's path above its `ocs__diff`, and the note box.
+- `ocs__walk-notes`: the notes column: a `<ul>` of notes, then Copy as GitHub review and Open on GitHub.
+  Under 64rem the notes sit under their lines instead, so the list and its `ocs__section-title` heading
+  stay out of the column; with no notes yet the heading stays over "No notes yet".
+
+See [`elements/walks`](elements/walks).
 
 ### Pad
 

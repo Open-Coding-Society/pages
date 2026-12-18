@@ -1,0 +1,4 @@
+# Our site on the TV: the TV's frame didn't load within calls.sites.load-seconds (many sites refuse to be framed).
+code: SITE_CANT_FRAME
+text: The TV couldn’t show that site. Some sites block being shown inside another page. Share your screen instead.
+tone: warn

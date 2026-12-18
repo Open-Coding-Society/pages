@@ -1,0 +1,13 @@
+# Pair mode on the TV (js/display-pair.js): one overlay line, "Driver · 4:12 left", by role and never by name. The
+# last ten seconds flap. Comes and goes with pair mode. Both transports.
+id: pair
+layer: overlay
+order: 20
+module: assets/js/projects/calls/display-pair.js
+class: DisplayPair
+media: any
+setting: pair
+text:
+  driving: 'Driver · {time} left'
+  paused: 'Paused · {time} left'
+  over: Time to switch drivers

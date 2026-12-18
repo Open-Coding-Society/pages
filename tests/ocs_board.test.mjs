@@ -44,6 +44,16 @@ test('in a narrow box each row folds the same way, by the board\'s own width', (
   assert.match(section, /size container \(`ocs-board`\)/, 'the README says a board folds in a narrow box');
 });
 
+test('a board whose rows end in actions gives them their own line when it folds, so what keeps the width', () => {
+  const folds = [block(rules, /@media \(max-width: \$breakpoint-mobile\)/), block(rules, /@container ocs-board \(max-width: 26rem\)/)];
+  for (const fold of folds) {
+    assert.match(fold, /\.ocs__board--actions \.ocs__board-row\s*\{\s*grid-template-columns: max-content minmax\(0, 1fr\);\s*grid-template-areas: "what what" "time where" "end end";/);
+    assert.match(fold, /\.ocs__board--actions \.ocs__board-end\s*\{\s*justify-self: start;/);
+    assert.ok(fold.indexOf('.ocs__board--actions .ocs__board-row') > fold.indexOf('.ocs__board .ocs__board-row'), 'after the plain fold, which it overrides');
+  }
+  assert.match(section, /`ocs__board--actions`: a board whose rows end in actions/);
+});
+
 test('the now row carries the now edge and a 12% accent tint; next steps up; done rows step back', () => {
   assert.match(rules, /\$board-edge: 0\.25em;/);
   assert.match(block(rules, /\.ocs__board \.ocs__board-row\s*\{/), /border-inline-start: \$board-edge solid transparent/, 'every row keeps the edge\'s room, so the columns don\'t jump');
@@ -137,4 +147,18 @@ test('the board compiles with Ruby Sass 3.7.4', (t) => {
   if (!css) return t.skip('Ruby Sass 3.7.4 is not installed here (bundle install brings it)');
   assert.match(css, /\.ocs__board \.ocs__board-row \{[^}]*grid-template-columns: subgrid;/);
   assert.match(css, /\.ocs__screen \.ocs__board-what/);
+});
+
+test('a grid cell can hold the now edge along its start, so the edge can mark a tile on a TV', () => {
+  const grids = OcsGrammar.rules(OcsGrammar.read('_sass/open-coding/elements/grids/_main.scss'));
+  assert.match(block(grids, /^\.ocs__grid-cell--edge\s*\{/m), /position: relative/);
+  const edge = block(grids, /^\.ocs__grid-cell--edge > \.ocs__board-edge\s*\{/m);
+  assert.match(edge, /inset-inline-start: -1px/, 'over the cell\'s border');
+  assert.match(edge, /border-radius: \$radius-md 0 0 \$radius-md/);
+  assert.match(section, /`ocs__grid-cell--edge`/);
+});
+
+test('a call\'s panel slot whose panels all hide takes no room', () => {
+  const containers = OcsGrammar.rules(OcsGrammar.read('_sass/open-coding/elements/containers/common.scss'));
+  assert.match(containers, /\.ocs__stack\[data-call-slot\]:not\(:has\(> :not\(\[hidden\]\)\)\)\s*\{\s*display: none;/);
 });

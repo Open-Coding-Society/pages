@@ -632,10 +632,13 @@ the open conversation each start with a bar of the same height.
   {%- if calls_text %}
   import { CallEntry } from '{{ site.baseurl }}/assets/js/projects/calls/call-entry.js';
   import { CallNotesLine } from '{{ site.baseurl }}/assets/js/projects/calls/call-notes-line.js';
+  import { CallReviewLine } from '{{ site.baseurl }}/assets/js/projects/calls/call-review-line.js';
   import { RecordMarkers } from '{{ site.baseurl }}/assets/js/projects/messages/record-markers.js';
 
   // A saved notes record's line in a call's chat links to its record (registered before the chats mount).
   CallNotesLine.register(RecordMarkers, { baseurl: {{ site.baseurl | jsonify }}, label: {{ site.data.projects.calls.in_call.notes_line.label | jsonify }} });
+  // A walkthrough's review note links to its line on GitHub.
+  CallReviewLine.register(RecordMarkers, {{ site.data.projects.calls.code_together.review_line | jsonify }});
   {%- endif %}
   {%- if calls_text and standup_text %}
   import { StandupNote } from '{{ site.baseurl }}/assets/js/projects/messages/standup-note.js';

@@ -1,0 +1,4 @@
+# Pair mode: Pause, Next driver or Resume after pair mode ended.
+code: PAIR_NOT_RUNNING
+text: Pair mode isn’t running now.
+tone: warn

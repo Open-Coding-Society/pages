@@ -1,6 +1,6 @@
 // Signal element: go, soon, stop and off (UI-DIRECTION 5.8), such as "Ready for review" on a
 // capstone team's card. Each state is a shape as well as a tone, and the word says it, so colour is
-// never the only cue: go a circle, soon a triangle, stop a square, off an empty ring.
+// never the only cue: go a circle, soon a triangle, stop a square, off an empty ring, live a diamond.
 //
 // Public grammar:
 //   p.ocs__signal          a word with its mark (also a <button> when it can be changed)
@@ -8,5 +8,6 @@
 //   .ocs__signal--soon     soon: a triangle in the warn tone
 //   .ocs__signal--stop     stop: a square in the bad tone
 //   .ocs__signal--off      off: an empty ring on the plain panel, the word muted
+//   .ocs__signal--live     live: a diamond in the live tone, for a moment that just happened (SHIPPED · #42)
 @import "tokens";
 @import "signal";

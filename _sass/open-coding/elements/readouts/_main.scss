@@ -6,6 +6,8 @@
 //   dl.ocs__readout          a row of figures
 //   .ocs__readout-item       one figure: a <div> with its <dt> and <dd>
 //   .ocs__readout--large     larger numbers, for a page's one headline row
+//   .ocs__readout--chapters  a story's chapters: each item with an edge, folding by the room it has
+//   .ocs__readout-note       a <dd> under a figure: a sentence or a short list, in body text
 .ocs__readout {
   display: flex;
   flex-wrap: wrap;
@@ -48,4 +50,110 @@
 // A number that just changed rises in on a page and flaps on a TV.
 .ocs__readout [data-changed] {
   @include motion-change;
+}
+
+// Chapters: a readout whose items are a story's chapters, such as what a team did on GitHub since its
+// last call (what shipped, what waits for review, last call's action items, the checks). Each item has
+// an edge on its start side, its figure, and a note under it. The readout is a size container named
+// ocs-readout, so its items fold by the room it has rather than the window's width: one across in a
+// narrow box, two in a card, four across a wide band.
+.ocs__readout--chapters {
+  gap: $spacing-sm;
+  container-type: inline-size;
+  container-name: ocs-readout;
+}
+
+.ocs__readout--chapters > .ocs__readout-item {
+  position: relative;
+  flex: 1 1 100%;
+  align-content: start;
+  padding-block: $spacing-xxs;
+  padding-inline: $spacing-md $spacing-xxs;
+  border-radius: $radius-xs;
+  @include motion-land;
+}
+
+@container ocs-readout (min-width: 26rem) {
+  .ocs__readout--chapters > .ocs__readout-item {
+    flex-basis: calc(50% - #{$spacing-sm});
+  }
+}
+
+@container ocs-readout (min-width: 52rem) {
+  .ocs__readout--chapters > .ocs__readout-item {
+    flex-basis: calc(25% - #{$spacing-sm});
+  }
+}
+
+// The edge: quiet at rest; the accent on the chapter with news (data-edge) and on good news; the
+// status tones on a chapter that warns or fails (data-tone).
+.ocs__readout--chapters > .ocs__readout-item::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 0.25em;
+  border-radius: $radius-pill;
+  background-color: color-mix(in srgb, var(--pref-accent-color) 40%, var(--panel));
+  transform-origin: 50% 0;
+  pointer-events: none;
+}
+
+.ocs__readout--chapters > .ocs__readout-item[data-edge]::before,
+.ocs__readout--chapters > .ocs__readout-item[data-tone="good"]::before {
+  background-color: map-get($status-tones, live);
+}
+
+.ocs__readout--chapters > .ocs__readout-item[data-tone="warn"]::before {
+  background-color: map-get($status-tones, warn);
+}
+
+.ocs__readout--chapters > .ocs__readout-item[data-tone="bad"]::before {
+  background-color: map-get($status-tones, bad);
+}
+
+// MOTION 5.11: chapters that arrive together land in order, a scene's step (60ms) apart, which the kit
+// numbers with --ocs-stagger-index; the chapter with news grows its edge as it lands.
+.ocs__readout--chapters > .ocs__readout-item[data-fresh="landing"] {
+  animation-delay: calc(var(--ocs-stagger-index, 0) * #{$motion-stagger-scene});
+}
+
+.ocs__readout--chapters > .ocs__readout-item[data-edge][data-fresh="landing"]::before {
+  animation: ocs-edge-grow $motion-reveal $ease-out backwards;
+  animation-delay: calc(var(--ocs-stagger-index, 0) * #{$motion-stagger-scene});
+}
+
+// A chapter's figure flaps once to its value, on a page too (a plain readout's number rises). The kit
+// sets --ocs-delay on the figure so it turns after its chapter lands.
+.ocs__readout--chapters .ocs__flap-cell[data-changed] {
+  @include motion-full {
+    animation: ocs-flap-in $motion-flap $ease-out backwards;
+    animation: ocs-flap-in $motion-flap $ease-snap backwards;
+    @include motion-stagger($motion-stagger-flap, 12, animation-delay, var(--ocs-delay, 0ms));
+  }
+}
+
+@include motion-reduce {
+  .ocs__readout--chapters > .ocs__readout-item[data-edge][data-fresh="landing"]::before {
+    animation: none;
+  }
+}
+
+// A note: what the figure counts, in body text, never a number: a sentence, or a short list of
+// titles. A long title breaks inside its chapter.
+.ocs__readout-item > .ocs__readout-note {
+  margin: 0;
+  font-size: $text-md;
+  font-variant-numeric: normal;
+  font-weight: 400;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.ocs__readout-note > ul {
+  display: grid;
+  gap: 0.2em;
+  margin: 0.2em 0 0;
+  padding: 0;
+  list-style: none;
 }

@@ -1,0 +1,7 @@
+# Code by link: the linked file is bigger than calls.github.file-max-kb (or GitHub sends no text for it).
+code: GITHUB_FILE_TOO_BIG
+text: That file is too big to share as text. Open it on GitHub, or link to a few lines of it.
+action:
+  id: open-on-github
+  label: Open on GitHub
+tone: warn

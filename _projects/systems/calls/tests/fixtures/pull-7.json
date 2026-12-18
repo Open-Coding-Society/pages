@@ -1,0 +1,49 @@
+{
+ "url": "https://github.com/ocs-demo/comm-and-cap/pull/7",
+ "repo": "ocs-demo/comm-and-cap",
+ "number": 7,
+ "title": "Week view for the planner",
+ "state": "open",
+ "draft": false,
+ "merged": false,
+ "base": "main",
+ "head": "week-view",
+ "headSha": "4f1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c",
+ "checks": {
+  "state": "failure",
+  "failing": [
+   "test"
+  ]
+ },
+ "files": [
+  {
+   "path": "src/planner/WeekView.java",
+   "status": "added",
+   "additions": 16,
+   "deletions": 0,
+   "patch": "@@ -0,0 +1,16 @@\n+package planner;\n+\n+import java.util.List;\n+\n+/** One column a day, Monday to Friday. */\n+public class WeekView {\n+    private final List<Task> tasks;\n+\n+    public WeekView(List<Task> tasks) {\n+        this.tasks = tasks;\n+    }\n+\n+    public void draw() {\n+        tasks.forEach(task -> System.out.println(task.day() + \": \" + task.title()));\n+    }\n+}",
+   "truncated": false,
+   "previousPath": null
+  },
+  {
+   "path": "src/planner/Planner.java",
+   "status": "modified",
+   "additions": 4,
+   "deletions": 4,
+   "patch": "@@ -8,7 +8,9 @@ public class Planner {\n     private final List<Task> tasks = new ArrayList<>();\n \n     public void show() {\n-        old();\n+        weekView();\n+        // one column a day\n+        new WeekView(tasks).draw();\n     }\n \n     public void add(Task task) {\n@@ -40,6 +42,4 @@ public class Planner {\n     }\n \n-    private void old() {\n-        System.out.println(tasks);\n-    }\n+    // old() is gone: the week view draws the tasks\n }\n\\ No newline at end of file",
+   "truncated": false,
+   "previousPath": null
+  },
+  {
+   "path": "docs/planner.md",
+   "status": "renamed",
+   "additions": 4,
+   "deletions": 0,
+   "patch": "",
+   "truncated": true,
+   "previousPath": "docs/plan.md"
+  }
+ ],
+ "moreFiles": 0,
+ "permalinkBase": "https://github.com/ocs-demo/comm-and-cap/blob/4f1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c"
+}

@@ -1,0 +1,7 @@
+# Code by link: the linked file isn't text (an image, a jar, a font).
+code: GITHUB_FILE_BINARY
+text: That file isn’t text, so it can’t be shared as code. Open it on GitHub instead.
+action:
+  id: open-on-github
+  label: Open on GitHub
+tone: warn

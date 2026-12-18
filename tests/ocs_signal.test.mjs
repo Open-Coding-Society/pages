@@ -9,7 +9,7 @@ const rules = OcsGrammar.rules(OcsGrammar.folder('signals'));
 const mark = () => block(OcsGrammar.rules(read('_sass/open-coding/mixins/_panel.scss')), /@mixin status-mark\(/);
 
 OcsGrammar.registerBasics(test, {
-  folder: 'signals', heading: 'Signal', shared: ['ocs__signal'], compiled: ['.ocs__signal--soon::after'],
+  folder: 'signals', heading: 'Signal', shared: ['ocs__signal'], compiled: ['.ocs__signal--soon::after', '.ocs__signal--live::after'],
 });
 
 test('a signal is a word on a tinted surface with room at its start for the mark', () => {
@@ -39,5 +39,12 @@ test('the mark is two layers: an edge in the text colour, so the shape meets 3:1
 
 test('the README shows every state with its word', () => {
   const example = OcsGrammar.example(OcsGrammar.section('Signal'));
-  for (const state of ['go', 'soon', 'stop', 'off']) assert.match(example, new RegExp(`ocs__signal--${state}`));
+  for (const state of ['go', 'soon', 'stop', 'off', 'live']) assert.match(example, new RegExp(`ocs__signal--${state}`));
+});
+
+test('a moment that just happened is a diamond in the live tone, edged like the others', () => {
+  assert.match(rules, /live: \(diamond, map-get\(\$status-tones, live\)\)/);
+  const diamond = mark().slice(mark().indexOf('$shape == diamond'));
+  assert.match(diamond, /clip-path: polygon\(50% 0, 100% 50%, 50% 100%, 0 50%\)/);
+  assert.match(diamond, /width: \$size \* 0\.64/, 'the fill is the edge scaled about its centre, so every side shows an edge');
 });

@@ -28,3 +28,12 @@ text:
   someone: Someone
   too_large: 'This is too long to share. The most is {kb} KB.'
   not_run: Shared code is text. Nothing runs it.
+  # Code by link (code-together, js/call-code-link.js): a GitHub file link shares the file at its commit with its
+  # real line numbers and its source chip, "comm-and-cap · src/Login.java · L10–40 · a1b2c3d".
+  link_label: Or share a file from GitHub by its link
+  link_share: Share from GitHub
+  link_reading: Reading it from GitHub…
+  open_github: Open on GitHub
+  chip: '{repo} · {path} · {lines} · {sha}'
+  lines_one: 'L{start}'
+  lines_range: 'L{start}–{end}'

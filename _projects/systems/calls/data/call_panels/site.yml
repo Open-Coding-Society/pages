@@ -1,0 +1,34 @@
+# Our site on the TV (js/call-site.js, docs/code-together.md): a site address goes to Spring, which decides whether a
+# room TV may frame its host (SiteRules and calls.sites.extra-hosts). Moderators, the presenter on stage, and
+# students when calls.sites.students is on may start it; its starter and moderators work the remote (Reload, Back to
+# the start, a page on the same site, Stop). Anyone may watch along here, in a sandboxed frame, off until asked.
+id: site
+slot: aside
+order: 66
+module: assets/js/projects/calls/call-site.js
+class: CallSite
+audience: everyone
+media: any
+setting: sites
+text:
+  title: Our site on the TV
+  idle: Show the team’s site on the room TV, live, for everyone to see at once.
+  link_label: Site address
+  show: Show on the TV
+  starting: Putting it on the TV…
+  live: On the TV
+  showing: '{host} · shown by the {role}'
+  roles:
+    teacher: teacher
+    mentor: mentor
+    student: student
+  reload: Reload
+  home: Back to the start
+  path_label: A page on this site
+  go: Go
+  stop: Stop
+  stopped: The site is off the TV.
+  watch: Watch along here
+  watch_stop: Stop watching here
+  hint: If the TV can’t show it, share your screen instead.
+  who_starts: The teacher or whoever is presenting can put a site on the TV.

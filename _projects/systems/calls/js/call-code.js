@@ -5,6 +5,7 @@
 // numbers and the sharer's line marked; a late joiner reads the latest (GET /api/calls/{id}/code);
 // the sharer or a moderator stops it. The room TV shows it large (js/display-code.js). Code is text:
 // every line goes in with textContent, and nothing ever runs it.
+import { CallCodeLink } from './call-code-link.js';
 import { CallDom } from './call-dom.js';
 import { CallModel } from './call-model.js';
 
@@ -89,6 +90,8 @@ export class CallCode {
     header.appendChild(CallDom.el('h3', 'ocs__section-title', { text: this.words.title }));
     slot.replaceChildren(header, this.body, this.message);
     this.stopRelay = context.relay?.on?.('code', (message) => this.heard(message?.data)) ?? null;
+    this.linkProblem = null; // code by link: {text, url} when a GitHub file couldn't be shared
+    this.unregister = CallCodeLink.register((url) => this.shareLink(url));
     this.draw();
     this.load();
   }
@@ -171,7 +174,65 @@ export class CallCode {
     language.appendChild(select);
     const start = CallDom.button(this.words.start, 'ocs__btn small accent', { hook: 'code-start', icon: 'fa-share' });
     start.addEventListener('click', () => this.start());
-    return [this.editorField(box), ...parts, language, CallDom.links(start)];
+    return [this.editorField(box), ...parts, language, CallDom.links(start), ...this.linkSource()];
+  }
+
+  // ---- code by link (docs/code-together.md) ----
+
+  linkSource() {
+    if (this.words.link_label === undefined) return [];
+    const field = CallDom.el('label', 'ocs__field');
+    const box = CallDom.el('input', 'ocs__input', { attrs: { type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', 'data-call': 'code-link' } });
+    // The link is kept across redraws (while Spring reads it, and when it can't be shared).
+    box.value = this.linkDraft ?? '';
+    box.addEventListener('input', () => { this.linkDraft = box.value; });
+    field.append(document.createTextNode(this.words.link_label), box);
+    const reading = this.linkReading === true;
+    const share = CallDom.button(reading ? this.words.link_reading : this.words.link_share, 'ocs__btn small', { hook: 'code-link-share', icon: 'fa-brands fa-github' });
+    share.disabled = reading;
+    if (reading) share.setAttribute('aria-busy', 'true');
+    share.addEventListener('click', () => this.shareLink(box.value));
+    const parts = [field, CallDom.links(share)];
+    if (this.linkProblem) parts.push(...this.linkProblemParts());
+    return parts;
+  }
+
+  linkProblemParts() {
+    const parts = [CallDom.callout(this.linkProblem.text)];
+    if (this.linkProblem.url) {
+      parts.push(CallDom.links(CallDom.el('a', 'ocs__btn small', { text: this.words.open_github, attrs: { href: this.linkProblem.url, target: '_blank', rel: 'noopener noreferrer', 'data-call': 'code-open-github' } })));
+    }
+    return parts;
+  }
+
+  async shareLink(raw) {
+    if (this.linkReading) return;
+    this.linkDraft = String(raw ?? '');
+    const link = this.context.records?.GitHubLinks?.parse?.(String(raw ?? '').trim()) ?? null;
+    if (!link || link.kind !== 'blob') {
+      this.linkProblem = { text: this.context.reasonWords?.('GITHUB_LINK_NOT_ALLOWED') ?? '', url: null };
+      this.composing = true;
+      this.draw();
+      return;
+    }
+    this.linkProblem = null;
+    this.linkReading = true;
+    this.draw();
+    try {
+      const snapshot = CallCodeLink.snapshot(await CallCodeLink.read(link.url, this.context));
+      await this.context.relay.send('code', snapshot);
+      this.linkReading = false;
+      this.linkDraft = '';
+      this.composing = false;
+      this.sharing = false;
+      this.heard({ ...snapshot, from: this.context.self?.identity });
+    } catch (error) {
+      this.linkReading = false;
+      const open = this.context.reason?.(error?.reason)?.action?.id === 'open-on-github';
+      this.linkProblem = { text: error?.text ?? this.context.reasonWords?.(error?.reason) ?? '', url: open || /^GITHUB_FILE_/.test(error?.reason ?? '') ? link.url : null };
+      this.composing = true;
+      this.draw();
+    }
   }
 
   editor() {
@@ -245,12 +306,27 @@ export class CallCode {
     const names = new Map((this.context.people?.snapshot?.().people ?? []).map((person) => [person.identity, person.name]));
     const name = names.get(snapshot.from) ?? this.words.someone;
     const lines = snapshot.text.split('\n');
+    const first = Math.max(1, Number(snapshot.first) || 1);
     const parts = [
       CallDom.links(CallDom.pill(CallModel.format(this.words.viewing ?? '', { name }), 'good'), ...(snapshot.title ? [CallDom.el('b', '', { text: snapshot.title })] : [])),
-      CallCode.listing(lines, { first: 1, now: Number(snapshot.line) || null, label: snapshot.title || this.words.title || '' }),
+      ...this.sourceParts(snapshot.source),
+      CallCode.listing(lines, { first, now: Number(snapshot.line) || null, label: snapshot.title || this.words.title || '' }),
       CallDom.el('p', 'ocs__text', { text: this.words.not_run }),
     ];
     if (this.room.canModerate || snapshot.from === this.context.self?.identity) parts.push(CallDom.links(this.stopButton()));
+    return parts;
+  }
+
+  // Code by link's chip and Open on GitHub at the commit it was read from.
+  sourceParts(source) {
+    if (!source || this.words.chip === undefined) return [];
+    const chip = CallDom.el('p', 'ocs__readout', { attrs: { 'data-call': 'code-source' } });
+    chip.appendChild(CallDom.el('code', 'ocs__readout-item', { text: CallCodeLink.chip(source, this.words) }));
+    const href = source.permalink ?? CallCodeLink.permalink(source);
+    const parts = [chip];
+    if (href && /^https:\/\/github\.com\//.test(href)) {
+      parts.push(CallDom.links(CallDom.el('a', 'ocs__btn small', { text: this.words.open_github, attrs: { href, target: '_blank', rel: 'noopener noreferrer', 'data-call': 'code-open-github' } })));
+    }
     return parts;
   }
 
@@ -272,6 +348,7 @@ export class CallCode {
   destroy() {
     if (this.timer) this.timers.clearTimeout(this.timer);
     this.stopRelay?.();
+    this.unregister?.();
     this.slot.replaceChildren();
   }
 }

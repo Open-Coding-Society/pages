@@ -1,0 +1,12 @@
+# Board in the room on the TV (js/display-board.js): the team's board as column names with their card counts and up
+# to calls.board.tv-cards card titles ("and 4 more"). No assignees, no avatars. Shown by the presenter or a moderator.
+id: board
+layer: stage
+order: 7
+module: assets/js/projects/calls/display-board.js
+class: DisplayBoard
+media: any
+text:
+  title: Our board
+  more: 'and {count} more'
+  none: No cards

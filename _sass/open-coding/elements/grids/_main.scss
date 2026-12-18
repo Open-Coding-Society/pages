@@ -13,6 +13,7 @@
 //   .ocs__grid-cell--wide    spans 2 columns
 //   .ocs__grid-cell--accent  accent tinted background
 //   .ocs__grid-cell--muted   subtle alternate background
+//   .ocs__grid-cell--edge    holds a board's now edge (ocs__board-edge) along its start, such as a TV's team tile
 
 @import "../../mixins/grid";
 
@@ -328,4 +329,17 @@ $ocs-color-grid-hues: 0, 40, 70, 120, 160, 200, 240, 280, 320;
   .ocs__grid--strip {
     grid-auto-columns: minmax(7rem, 42%);
   }
+}
+
+// A cell that holds a board's now edge, such as the team tile on a class TV that just shipped: the
+// <i class="ocs__board-edge"> lies along the cell's start, over its border, and travels from cell to
+// cell inside the kit's ocs-edge view transition like a board row's.
+.ocs__grid-cell--edge {
+  position: relative;
+}
+
+.ocs__grid-cell--edge > .ocs__board-edge {
+  inset-block: -1px;
+  inset-inline-start: -1px;
+  border-radius: $radius-md 0 0 $radius-md;
 }
