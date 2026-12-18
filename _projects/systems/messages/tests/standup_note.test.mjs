@@ -55,7 +55,11 @@ test('/dm registers the kind before its chats mount, when the capstone standup p
   const page = readFileSync(new URL('../pages/dm.md', import.meta.url), 'utf8');
   assert.match(page, /\{%- assign standup_text = site\.data\.projects\.capstone\.call_panels\.standup\.text -%\}/);
   const calls = page.slice(page.indexOf('{%- if calls_text %}\n  import { CallEntry }'));
-  const block = calls.slice(0, calls.indexOf('startMessagesPage('));
-  assert.match(block, /\{%- if standup_text %\}\s+import \{ StandupNote \} from '\{\{ site\.baseurl \}\}\/assets\/js\/projects\/messages\/standup-note\.js';/);
-  assert.match(block, /StandupNote\.register\(RecordMarkers, \{ label: \{\{ standup_text\.record \| jsonify \}\}, words: \{\{ standup_text \| jsonify \}\} \}\);/);
+  const callsBlock = calls.slice(0, calls.indexOf('{%- endif %}'));
+  // The calls block stays the calls hook's own (tests/calls_hook.test.mjs); the standup's block follows it and
+  // uses the RecordMarkers that block imports, so it needs calls on as well.
+  assert.doesNotMatch(callsBlock, /StandupNote/);
+  const after = calls.slice(callsBlock.length, calls.indexOf('startMessagesPage('));
+  assert.match(after, /^\{%- endif %\}\s+\{%- if calls_text and standup_text %\}\s+import \{ StandupNote \} from '\{\{ site\.baseurl \}\}\/assets\/js\/projects\/messages\/standup-note\.js';/);
+  assert.match(after, /StandupNote\.register\(RecordMarkers, \{ label: \{\{ standup_text\.record \| jsonify \}\}, words: \{\{ standup_text \| jsonify \}\} \}\);\s+\{%- endif %\}\s*$/);
 });

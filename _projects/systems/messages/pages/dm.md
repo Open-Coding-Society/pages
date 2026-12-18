@@ -636,12 +636,12 @@ the open conversation each start with a bar of the same height.
 
   // A saved notes record's line in a call's chat links to its record (registered before the chats mount).
   CallNotesLine.register(RecordMarkers, { baseurl: {{ site.baseurl | jsonify }}, label: {{ site.data.projects.calls.in_call.notes_line.label | jsonify }} });
-  {%- if standup_text %}
+  {%- endif %}
+  {%- if calls_text and standup_text %}
   import { StandupNote } from '{{ site.baseurl }}/assets/js/projects/messages/standup-note.js';
 
-  // A student's standup lines read under one pill, each field in bold.
+  // A student's standup lines read under one pill, each field in bold (RecordMarkers is the calls block's).
   StandupNote.register(RecordMarkers, { label: {{ standup_text.record | jsonify }}, words: {{ standup_text | jsonify }} });
-  {%- endif %}
   {%- endif %}
 
   startMessagesPage({ config: { javaURI, javaWebSocketURI, pythonURI, fetchOptions }, richText, push{% if teams_url %}, teamsUrl: {{ teams_url | jsonify }}{% endif %}{% if calls_text %}, baseurl: {{ site.baseurl | jsonify }}, calls: new CallEntry({ javaURI, fetchOptions, baseurl: {{ site.baseurl | jsonify }}, text: {{ calls_text | jsonify }} }){% endif %} });
