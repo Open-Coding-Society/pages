@@ -15,6 +15,7 @@ text:
   idle: Show the team’s site on the room TV, live, for everyone to see at once.
   link_label: Site address
   show: Show on the TV
+  starting: Putting it on the TV…
   showing: 'Live site · {host} · shown by the {role}'
   roles:
     teacher: teacher
@@ -25,6 +26,7 @@ text:
   path_label: A page on this site
   go: Go
   stop: Stop
+  stopped: The site is off the TV.
   watch: Watch along here
   watch_stop: Stop watching here
   hint: If the TV can’t show it, share your screen instead.

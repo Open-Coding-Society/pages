@@ -12,18 +12,18 @@ const TEXT = {
   title: 'Our site on the TV', idle: 'Show the team’s site on the room TV, live.', link_label: 'Site address', show: 'Show on the TV',
   showing: 'Live site · {host} · shown by the {role}', reload: 'Reload', home: 'Back to the start', path_label: 'A page on this site', go: 'Go',
   stop: 'Stop', watch: 'Watch along here', watch_stop: 'Stop watching here', hint: 'If the TV can’t show it, share your screen instead.',
-  who_starts: 'The teacher or whoever is presenting can put a site on the TV.',
+  who_starts: 'The teacher or whoever is presenting can put a site on the TV.', starting: 'Putting it on the TV…', stopped: 'The site is off the TV.',
   roles: { teacher: 'teacher', mentor: 'mentor', student: 'student' },
 };
 const SITE = { url: 'https://nova.github.io/planner/', host: 'nova.github.io', startedBy: 'teacher', by: 'id-teacher', seq: 1, start: 'https://nova.github.io/planner/', loadSeconds: 8 };
 
-async function mount({ identity = 'id-teacher', canModerate = true, site = null, fail = null, stage = null, students = false } = {}) {
+async function mount({ identity = 'id-teacher', canModerate = true, site = null, fail = null, stage = null, students = false, hold = null } = {}) {
   const { document } = installFakeDom();
   const slot = document.createElement('div');
   document.body.appendChild(slot);
   const requests = [];
   const sections = { site, stage };
-  const api = { request: async (method, path, body) => { requests.push({ method, path, body }); if (fail) throw Object.assign(new Error(fail), { reason: fail }); return null; } };
+  const api = { request: async (method, path, body) => { requests.push({ method, path, body }); if (hold) await hold; if (fail) throw Object.assign(new Error(fail), { reason: fail }); return null; } };
   const state = { section: (name) => sections[name] ?? null, get: () => ({ sections }) };
   const settings = { value: (key) => ({ sites: true, sitesStudents: students })[key] ?? null };
   const handle = CallSite.mount(slot, { text: TEXT, room: { id: 41, canModerate }, api, state, settings, self: { identity, roles: [] }, reasonWords: (code) => `words for ${code}` });
@@ -101,4 +101,29 @@ test('moderators, the presenter on stage, and students when the school allows it
   assert.ok(allowed.slot.querySelector('[data-call="site-show"]'));
   const teacher = await mount();
   assert.ok(teacher.slot.querySelector('[data-call="site-show"]'));
+});
+
+test('Show says it’s putting the site on the TV until Spring answers, and keeps the address', async () => {
+  let release = null;
+  const panel = await mount({ hold: new Promise((resolve) => { release = resolve; }) });
+  panel.slot.querySelector('[data-call="site-link"]').value = 'https://nova.github.io/planner/';
+  panel.slot.querySelector('[data-call="site-show"]').click();
+  await settle();
+  const busy = panel.slot.querySelector('[data-call="site-show"]');
+  assert.equal(busy.disabled, true);
+  assert.equal(busy.getAttribute('aria-busy'), 'true');
+  assert.match(busy.textContent, /Putting it on the TV…/);
+  assert.equal(panel.slot.querySelector('[data-call="site-link"]').value, 'https://nova.github.io/planner/');
+  release();
+  await settle();
+  await settle();
+  assert.equal(panel.slot.querySelector('[data-call="site-show"]').disabled, false);
+});
+
+test('when the site comes off the TV, the panel says so', async () => {
+  const panel = await mount({ site: SITE });
+  await panel.set(null);
+  assert.match(panel.slot.textContent, /The site is off the TV\./);
+  await panel.set(SITE);
+  assert.doesNotMatch(panel.slot.textContent, /off the TV/);
 });

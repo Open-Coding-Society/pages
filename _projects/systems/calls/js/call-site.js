@@ -27,6 +27,8 @@ export class CallSite {
     this.site = null;
     this.presenter = null; // who is on stage now
     this.drafts = { link: '', path: '' }; // what is typed, kept across redraws
+    this.busy = new Set(); // hooks of the buttons whose request is out
+    this.notice = ''; // "The site is off the TV." after a site stops
     this.watching = false;
     this.frame = null;
     this.message = '';
@@ -45,7 +47,10 @@ export class CallSite {
     if (seen === this.seen) return;
     this.seen = seen;
     this.presenter = presenter;
-    this.site = site && typeof site.url === 'string' ? site : null;
+    const shown = site && typeof site.url === 'string' ? site : null;
+    // A site that was showing and isn't now was stopped (here, from another page, or the call's end).
+    this.notice = this.site && !shown ? (this.words.stopped ?? '') : shown ? '' : this.notice;
+    this.site = shown;
     if (!this.site) this.watching = false;
     this.draw();
   }
@@ -67,14 +72,32 @@ export class CallSite {
     return Boolean(this.site && (this.room.canModerate || this.site.by === this.context.self?.identity));
   }
 
-  async send(method, body) {
+  // hook names the button that sent it: it says so (disabled, aria-busy) until Spring answers.
+  async send(method, body, hook = null) {
+    if (hook && this.busy.has(hook)) return;
+    this.message = '';
+    if (hook) {
+      this.busy.add(hook);
+      this.draw();
+    }
     try {
-      this.message = '';
       await this.context.api.request(method, `/${this.room.id}/site`, body);
     } catch (error) {
       this.message = this.context.reasonWords?.(error?.reason) ?? '';
+    } finally {
+      if (hook) this.busy.delete(hook);
     }
     this.draw();
+  }
+
+  button(label, hook, icon, { accent = false, busyLabel = null } = {}) {
+    const busy = this.busy.has(hook);
+    const button = CallDom.button(busy && busyLabel ? busyLabel : label, accent ? 'ocs__btn small accent' : 'ocs__btn small', { hook, icon });
+    if (busy) {
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+    }
+    return button;
   }
 
   refuse() {
@@ -95,13 +118,16 @@ export class CallSite {
     const field = CallDom.el('label', 'ocs__field');
     const box = this.box('link', { type: 'url', inputmode: 'url', 'data-call': 'site-link' });
     field.append(document.createTextNode(this.words.link_label ?? ''), box);
-    const show = CallDom.button(this.words.show, 'ocs__btn small accent', { hook: 'site-show', icon: 'fa-tv' });
+    const show = this.button(this.words.show, 'site-show', 'fa-tv', { accent: true, busyLabel: this.words.starting });
     show.addEventListener('click', () => {
+      this.drafts.link = box.value;
       const site = SiteRules.shape(box.value);
       if (!site) this.refuse();
-      else this.send('PUT', { url: site.url }).then(() => { if (!this.message) this.drafts.link = ''; });
+      else this.send('PUT', { url: site.url }, 'site-show').then(() => { if (!this.message) this.drafts.link = ''; });
     });
-    return [intro, field, CallDom.links(show), CallDom.el('p', 'ocs__text', { text: this.words.hint })];
+    const parts = [intro, field, CallDom.links(show), CallDom.el('p', 'ocs__text', { text: this.words.hint })];
+    if (this.notice) parts.unshift(CallDom.el('p', 'ocs__text', { text: this.notice, attrs: { role: 'status' } }));
+    return parts;
   }
 
   showing() {
@@ -119,21 +145,21 @@ export class CallSite {
   }
 
   remote(site) {
-    const reload = CallDom.button(this.words.reload, 'ocs__btn small', { hook: 'site-reload', icon: 'fa-rotate-right' });
-    reload.addEventListener('click', () => this.send('PUT', { action: 'reload' }));
-    const home = CallDom.button(this.words.home, 'ocs__btn small', { hook: 'site-home', icon: 'fa-house' });
-    home.addEventListener('click', () => this.send('PUT', { action: 'home' }));
-    const stop = CallDom.button(this.words.stop, 'ocs__btn small', { hook: 'site-stop', icon: 'fa-stop' });
-    stop.addEventListener('click', () => this.send('DELETE'));
+    const reload = this.button(this.words.reload, 'site-reload', 'fa-rotate-right');
+    reload.addEventListener('click', () => this.send('PUT', { action: 'reload' }, 'site-reload'));
+    const home = this.button(this.words.home, 'site-home', 'fa-house');
+    home.addEventListener('click', () => this.send('PUT', { action: 'home' }, 'site-home'));
+    const stop = this.button(this.words.stop, 'site-stop', 'fa-stop');
+    stop.addEventListener('click', () => this.send('DELETE', undefined, 'site-stop'));
     const field = CallDom.el('label', 'ocs__field');
     const path = this.box('path', { type: 'text', placeholder: '/', 'data-call': 'site-path' });
     field.append(document.createTextNode(this.words.path_label ?? ''), path);
-    const go = CallDom.button(this.words.go, 'ocs__btn small', { hook: 'site-go', icon: 'fa-arrow-right' });
+    const go = this.button(this.words.go, 'site-go', 'fa-arrow-right');
     go.addEventListener('click', () => {
       const shown = SiteRules.shape(site.url);
       const next = shown && SiteRules.onSite(shown, path.value.trim(), [shown.host]);
       if (!next || path.value.trim().startsWith('//')) this.refuse();
-      else this.send('PUT', { path: next.path });
+      else this.send('PUT', { path: next.path }, 'site-go');
     });
     // The TV says so itself when a site won't load in a frame; this reminds whoever works the remote what to do then.
     return [CallDom.links(reload, home, stop), field, CallDom.links(go), CallDom.el('p', 'ocs__text', { text: this.words.hint })];
