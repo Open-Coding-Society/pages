@@ -1,0 +1,80 @@
+# Pull request walkthrough (js/call-walkthrough.js, docs/code-together.md): a pull request link opens it for the
+# whole call. Everyone reads the presenter's hunk at their own size and can look around (Back to the presenter);
+# the presenter steps with J/K and N/P. A note on a line goes to the call's chat as a review line, and Copy as
+# GitHub review gives the notes as Markdown to paste into one review. OCS posts nothing to GitHub. Both transports.
+id: walkthrough
+slot: stage
+order: 30
+module: assets/js/projects/calls/call-walkthrough.js
+class: CallWalkthrough
+audience: everyone
+media: any
+setting: walkthrough
+contexts: [GROUP, COURSE]
+text:
+  title: Pull request
+  idle: Walk through a pull request together. Everyone reads the same lines at their own size.
+  link_label: Pull request link
+  start: Walk through it
+  loading: Reading the pull request…
+  presenting: You’re presenting. J and K step files, N and P step hunks.
+  presented_by: 'Presented by the {role}'
+  roles:
+    teacher: teacher
+    mentor: mentor
+    student: student
+  back: Back to the presenter
+  follow: Follow
+  take_over: Present from here
+  end: End the walkthrough
+  ended: The walkthrough ended.
+  start_another: Walk through another
+  retry: Try again
+  previous_file: Previous file
+  next_file: Next file
+  previous_hunk: Previous hunk
+  next_hunk: Next hunk
+  hunk_of: 'Hunk {hunk} of {hunks}'
+  file_picker: File
+  more_files: 'and {count} more files on GitHub'
+  renamed_from: 'Renamed from {path}'
+  status:
+    added: Added
+    modified: Changed
+    changed: Changed
+    removed: Deleted
+    renamed: Renamed
+    copied: Copied
+    unchanged: Unchanged
+  state:
+    open: Open
+    closed: Closed
+    merged: Merged
+    draft: Draft
+  checks:
+    success: Checks pass
+    failure: 'Checks: {count} failing'
+    pending: Checks running
+    unknown: Checks unknown
+    none: No checks
+  no_patch: GitHub sends no diff for this file. Open it on GitHub to see it.
+  truncated: This diff is long, so it stops here. Open the pull request on GitHub for the rest.
+  select_line: 'Line {line}'
+  select_removed: 'Removed line {line}'
+  note: Note
+  note_label: 'Your note on line {line}'
+  post: Post note
+  posting: Posting…
+  posted: Your note is in the chat.
+  post_failed: That note didn’t post. Your words are still here.
+  cancel: Cancel
+  removed_no_note: Notes go on lines that are in the pull request’s version.
+  notes: Notes
+  no_notes: No notes yet. Select a line, then Note.
+  note_on: '{path}, line {line}'
+  note_by: 'From the {role}'
+  copy: Copy as GitHub review
+  copied: 'Copied {count} notes'
+  copied_one: Copied 1 note
+  copy_fallback: The browser didn’t let the page copy. Select all of this and copy it.
+  open_pr: Open the pull request on GitHub
