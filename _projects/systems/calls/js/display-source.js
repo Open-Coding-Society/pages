@@ -16,6 +16,7 @@ const FEED_MS = 5000; // until the feed says how often (sections.tv.pollSeconds)
 const FEED_JITTER_MS = 500;
 const SESSION_MS = 5000;
 const PASS_SHARE_MS = 3000;
+const PASS_MS = 2000; // Spring's calls.displays.pass-poll-seconds: a TV may take one pass this often, joining or not
 const POLLED_KEY = 'ocs-display-last-poll';
 const POLL_MARGIN_MS = 250; // a request takes a moment to reach Spring after the page notes sending it
 
@@ -117,11 +118,20 @@ export class PairedSource {
   // each other (Spring lets a TV take a pass every few seconds).
   passAnswer() {
     if (this.passShared && this.now() - this.passShared.at < PASS_SHARE_MS) return this.passShared.answer;
-    const answer = this.keyed().request('POST', '/displays/pass?join=1');
+    const answer = this.restFromPass().then(() => {
+      this.markPolled('pass');
+      return this.keyed().request('POST', '/displays/pass?join=1');
+    });
     const shared = { at: this.now(), answer };
     this.passShared = shared;
     answer.catch(() => { if (this.passShared === shared) this.passShared = null; });
     return answer;
+  }
+
+  /** Resolves once Spring would take a pass again: the pairing check just before may be under two seconds old. */
+  restFromPass() {
+    const wait = this.untilMayPoll('pass', PASS_MS);
+    return wait <= 0 ? Promise.resolve() : new Promise((resolve) => { this.timers.setTimeout(resolve, wait); });
   }
 
   stop() {
@@ -192,6 +202,7 @@ export class PairedSource {
     this.poll(async () => {
       let answer;
       try {
+        this.markPolled('pass');
         answer = await this.keyed().request('POST', '/displays/pass');
       } catch (error) {
         if (error?.status === 401) {
