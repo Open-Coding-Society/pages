@@ -3,6 +3,7 @@ layout: opencs
 title: Passport
 description: Stamps for an event's booths, kept on this phone.
 permalink: /events/passport/
+regenerate: true
 search_exclude: true
 hide: true
 sitemap: false

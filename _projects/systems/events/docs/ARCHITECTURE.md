@@ -61,7 +61,10 @@ flowchart TD
 It writes `site.data["events_catalog"]` (listed events by day, start time, then title),
 `["events_categories"]` (one lowercase key per category), `["events_settings"]` and
 `["events_texts_json"]` (the catalog's words JSON). Both JSON-LD and the words JSON go through one
-escape, `Events.script_json`, so no text can close the script element that holds it.
+escape, `Events.script_json`, so no text can close the script element that holds it. The pages that
+read it (the catalog, the passport and `/events/upcoming.json`) set `regenerate: true`: the site
+builds incrementally, and Jekyll doesn't know they read this data, so without it a page kept its
+first build's events (`upcoming.json` has no layout, so nothing else ever renders it again).
 
 ## The browser
 

@@ -1,6 +1,7 @@
 ---
 layout: null
 permalink: /events/upcoming.json
+regenerate: true
 sitemap: false
 search_exclude: true
 hide: true

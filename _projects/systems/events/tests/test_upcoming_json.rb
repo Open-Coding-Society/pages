@@ -30,21 +30,27 @@ class UpcomingJsonTest < Minitest::Test
 
   # Builds the site from the given events (slug => front matter) and reads the page's JSON.
   def upcoming(events)
-    Dir.mktmpdir("events-upcoming-") do |source|
+    Dir.mktmpdir("events-upcoming-") { |source| build(source, events) }
+  end
+
+  # Adds the events to a site source in source (the page and the registry the first time), builds it and reads the
+  # page's JSON. A second build of the same source is incremental when the first was.
+  def build(source, events, incremental: false)
+    unless File.exist?(File.join(source, "upcoming.json"))
       FileUtils.mkdir_p(File.join(source, "_data/projects/events"))
       FileUtils.cp(File.join(SYSTEM, "data/event_registry.yml"), File.join(source, "_data/projects/events/event_registry.yml"))
       FileUtils.cp(File.join(SYSTEM, "pages/upcoming.json"), File.join(source, "upcoming.json"))
       FileUtils.mkdir_p(File.join(source, "_posts/events"))
-      events.each do |slug, data|
-        File.write(File.join(source, "_posts/events/#{data['date']}-#{slug}.md"), "#{YAML.dump(data)}---\n")
-      end
-      site = Jekyll::Site.new(Jekyll.configuration({
-        "source" => source, "destination" => File.join(source, "_site"), "config" => [], "quiet" => true,
-        "future" => true, "events" => SETTINGS, "plugins_dir" => []
-      }))
-      site.process
-      JSON.parse(File.read(File.join(source, "_site/events/upcoming.json")))
     end
+    events.each do |slug, data|
+      File.write(File.join(source, "_posts/events/#{data['date']}-#{slug}.md"), "#{YAML.dump(data)}---\n")
+    end
+    site = Jekyll::Site.new(Jekyll.configuration({
+      "source" => source, "destination" => File.join(source, "_site"), "config" => [], "quiet" => true,
+      "future" => true, "events" => SETTINGS, "plugins_dir" => [], "incremental" => incremental
+    }))
+    site.process
+    JSON.parse(File.read(File.join(source, "_site/events/upcoming.json")))
   end
 
   def test_each_upcoming_event_has_the_fields_calls_home_reads
@@ -105,5 +111,15 @@ class UpcomingJsonTest < Minitest::Test
 
   def test_no_events_is_an_empty_list
     assert_equal [], upcoming({})
+  end
+
+  # The site builds incrementally (_config.yml), and Jekyll's regenerator doesn't know this page reads the Events
+  # generator's site.data, so the page has to ask for a fresh render or it keeps its first build's list.
+  def test_an_incremental_build_lists_an_event_added_since_the_last_build
+    Dir.mktmpdir("events-upcoming-") do |source|
+      assert_equal %w[demo-day], build(source, { "demo-day" => event("demo-day", 2) }, incremental: true).map { |row| row["slug"] }
+      rows = build(source, { "booth-night" => event("booth-night", 1) }, incremental: true)
+      assert_equal %w[booth-night demo-day], rows.map { |row| row["slug"] }
+    end
   end
 end
