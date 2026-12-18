@@ -2,12 +2,14 @@
 // the tickets those teams have on the help line with Visit, and the mentor's hours this month. Visit
 // opens the team call for the mentor (Spring's HelpLineVisitAccess), who still waits in its lobby
 // until a teacher is in, even before any student is (HelpLineVisitWait, docs/help-line.md). Text always
-// goes in as text.
+// goes in as text. With the GitHub loop handed in by the page (capstone's GitHubRadar and StackChips,
+// capstone docs/github-loop.md), Waiting on you comes first and the team cards carry their repos' top
+// languages; without it (capstone not built) the lounge asks GitHub nothing.
 import { HelpDeskDom } from './help-desk-dom.js';
 import { HelpLine } from './help-line.js';
 import { HelpLineVisit } from './help-line-visit.js';
 
-/** The lounge page: MentorLounge.start({ root, api, words, baseurl, teamsUrl, motion }). */
+/** The lounge page: MentorLounge.start({ root, api, words, baseurl, teamsUrl, motion, github }). */
 export class MentorLounge {
   static POLL_MS = 30_000;
 
@@ -17,7 +19,13 @@ export class MentorLounge {
     return lounge;
   }
 
-  constructor({ root, api, words, baseurl = '', teamsUrl, motion = null, fetchImpl = (url, init) => globalThis.fetch(url, init), locale }) {
+  /**
+   * github, when the page has the GitHub loop: { Radar, StackChips, connection: {javaURI, fetchOptions,
+   * fetch}, words } (capstone's github_loop.yml), or null.
+   */
+  constructor({ root, api, words, baseurl = '', teamsUrl, motion = null, fetchImpl = (url, init) => globalThis.fetch(url, init), locale, github = null }) {
+    this.github = github?.Radar && github?.StackChips && github?.connection ? github : null;
+    this.stacks = new Map(); // groupId -> its chips (or null), read once: the cards redraw every poll
     this.root = root;
     this.api = api;
     this.words = words;
@@ -81,9 +89,36 @@ export class MentorLounge {
     line.append(this.parts.visits, this.parts.line);
     const mine = this.section(this.words.hours_title);
     mine.append(this.hours(hours));
-    this.root.replaceChildren(teams, line, mine);
+    this.root.replaceChildren(...[this.waiting(), teams, line, mine].filter(Boolean));
     this.drawTeams();
     this.drawLine();
+  }
+
+  // Waiting on you: the pull requests that ask this mentor for a review (GitHubRadar draws and reads).
+  // With GitHub or the radar off the section leaves the page.
+  waiting() {
+    if (!this.github) return null;
+    const words = this.github.words ?? {};
+    const section = this.section(words.radar?.title ?? '');
+    const body = HelpDeskDom.el('div', 'ocs__stack');
+    section.append(body);
+    this.parts.radar?.destroy();
+    this.parts.radar = this.github.Radar.mount(body, {
+      connection: this.github.connection, words: words.radar ?? {}, reasons: words.reasons ?? {}, uid: this.me?.uid ?? null,
+      baseurl: this.baseurl, motion: this.motion, locale: this.locale, hide: () => section.remove(),
+    });
+    return section;
+  }
+
+  // A team card's stack chips, after the card is drawn. They are read once per team and move to the
+  // new card when the cards redraw, so a team without a repo isn't asked about again every poll.
+  async stack(card, team) {
+    if (!this.github) return;
+    if (!this.stacks.has(team.groupId)) {
+      this.stacks.set(team.groupId, this.github.StackChips.forTeam(this.github.connection, team.groupId, this.github.words?.stack ?? {}));
+    }
+    const chips = await this.stacks.get(team.groupId);
+    if (chips && card.isConnected !== false) card.insertBefore(chips, card.lastChild);
   }
 
   // A part of the lounge: a card with its title first, then its content (Calls home's bands), so each
@@ -106,6 +141,7 @@ export class MentorLounge {
           : HelpDeskDom.pill(this.words.no_call, 'neutral'),
         HelpDeskDom.el('p', '', { text: this.words.open_room }),
       );
+      this.stack(card, team);
       return card;
     }));
   }
@@ -217,11 +253,12 @@ export class MentorLounge {
       this.drawLine();
     }, { intervalMs: MentorLounge.POLL_MS, jitterMs: 3_000 });
     this.poller.start();
-    globalThis.addEventListener?.('pagehide', () => this.poller?.stop(), { once: true });
+    globalThis.addEventListener?.('pagehide', () => this.stop(), { once: true });
   }
 
   stop() {
     this.poller?.stop();
+    this.parts.radar?.destroy();
   }
 
   notice(text, action = null) {

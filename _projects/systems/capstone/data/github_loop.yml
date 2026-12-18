@@ -1,0 +1,37 @@
+# The GitHub loop's words for the pages that aren't a registered panel or section (docs/github-loop.md):
+# the mentor lounge's Waiting on you and the stack chips on its team cards. The lobby's Previously on and
+# Your standup and the team room's Repo tab keep their words in their own registrations
+# (data/call_panels/previously.yml, standup.yml and data/team_room_sections/repo.yml), as every
+# registered surface does.
+radar:
+  title: "Waiting on you"
+  empty: "Nothing is waiting for you. Teams can ask by adding the {label} label to a pull request."
+  asked_you: "asks you"
+  labeled: "labeled {label}"
+  age_new: "Today"
+  age_one: "1 day"
+  age: "{days} days"
+  checks_passing: "Checks pass"
+  checks_failing: "Checks fail"
+  checks_pending: "Checks running"
+  checks_none: "No checks"
+  walk: "Walk through it in a call"
+  walk_label: "Walk {team} through #{number} in a call"
+  login_is: "Showing pull requests that ask {login} for a review or carry the {label} label."
+  no_login: "Add your GitHub login to see pull requests that ask you for a review. Until then this shows the ones labeled {label}."
+  login_label: "Your GitHub login"
+  login_hint: "Kept in this browser only. OCS never sends it anywhere."
+  login_save: "Save login"
+  login_change: "Change login"
+  bad_login: "A GitHub login is letters, numbers and single dashes, up to 39 characters."
+  refreshed: "Saved"
+  stale: "GitHub is busy, so this list is from {asOf}."
+  unread: "{count} team repos couldn’t be read this time."
+  error: "Couldn’t load the pull requests waiting for you."
+  retry: "Try again"
+stack:
+  label: "Languages in this repo: {languages}"
+reasons:
+  GITHUB_BUSY: "GitHub’s hourly limit for this server is used up. Try again at {time}. What’s on screen is from {asOf}."
+  GITHUB_UNREACHABLE: "Couldn’t reach GitHub. What’s on screen is from {asOf}. Try again in a minute."
+  GITHUB_OFF: "GitHub is turned off for this school’s calls. Ask your teacher if your team needs it."
