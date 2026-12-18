@@ -4,8 +4,9 @@
 // own messages (none in a read-only log). A reply shows a quote of the message it
 // answers, from the [[reply:...]] marker at the start of its body (assets/js/chat/chat-reply.js).
 // Reactions (reactions.js) are chips under a message and a React button that opens a menu.
-// Records (record-markers.js) draw through record-notes.js: a call's start and end as lines on a
-// timeline, a team's notes as messages whose words follow a pill.
+// Records (record-markers.js, which reads a call's through call-record.js) draw through
+// record-notes.js: a call's start and end as lines on a timeline, a team's notes as messages
+// whose words follow a pill.
 import { CodeBlock } from './code-block.js';
 import { CodeBlocks } from './code-model.js';
 import { Conversation } from './conversation-model.js';
@@ -145,16 +146,21 @@ function splitReply(richText, body) {
 // whose @mentions the log marks.
 //
 // Records: joinCalls lets a call's start offer Join while setLiveCalls(roomIds) says the call is
-// live (thread.js checks), and baseurl is the site's, for Join's link. append(message, isSelf,
-// { live: true }) is a message that arrived over the socket, which lands (record-notes.js).
+// live (thread.js checks). Join links to callLink(call) when given (the calls system's
+// CallEntry.linkFor on /dm; null shows no Join), or else to the call page under baseurl.
+// append(message, isSelf, { live: true }) is a message that arrived over the socket, which
+// lands (record-notes.js).
 export function createMessageLog(element, {
   richText, me, onEdit, onDelete, onReply = null, onSchedule = null, readOnly = false, texts = {}, formatBody = null,
   onFile = null, thumbnail = null, linkCards = null, runCode = null, saveGist = null, onPin = null, onReact = null,
   onChange = () => {}, threads = false, onOpenThread = null, onThreadActivity = () => {}, onSave = null, isSaved = null,
-  onCopyLink = null, mentionNames = null, baseurl = '', joinCalls = false,
+  onCopyLink = null, mentionNames = null, baseurl = '', joinCalls = false, callLink = null,
 }) {
   if (formatBody !== null && typeof formatBody !== 'function') {
     throw new TypeError('createMessageLog: formatBody must be a function or null');
+  }
+  if (callLink !== null && typeof callLink !== 'function') {
+    throw new TypeError('createMessageLog: callLink must be a function or null');
   }
   const text = withTexts(LOG_TEXTS, texts);
   const messages = new Map();
@@ -167,7 +173,7 @@ export function createMessageLog(element, {
   const reacting = new Set(); // keys of messages whose reaction is saving
   const repliesByParent = new Map(); // a thread's parent id → the keys of its replies, oldest first
   let lastRow = null; // { senderKey, isSelf, when } of the message drawn last, for grouping
-  const records = new RecordNotes({ element, text, baseurl, joinCalls, onReveal: key => reveal(key) });
+  const records = new RecordNotes({ element, text, baseurl, joinCalls, callLink, onReveal: key => reveal(key) });
 
   const rowFor = key => element.querySelector(`[data-key="${CSS.escape(key)}"]`);
   const isNearBottom = () => element.scrollHeight - element.scrollTop - element.clientHeight < 40;
@@ -519,7 +525,7 @@ export function createMessageLog(element, {
 
   // Draws a message's reactions from Spring's list (Reactions.normalize reads it), after
   // what the message shows and before its action bar. A message that can't take reactions
-  // (no id, deleted, a pin note) draws none; where you can't react, the chips only show.
+  // (no id, deleted, a pin or call note) draws none; where you can't react, the chips only show.
   function setReactions(key, list) {
     const stored = messages.get(key);
     if (!stored?.id || stored.deleted || stored.pinNote || stored.recordLine || stored.recordMark) return;

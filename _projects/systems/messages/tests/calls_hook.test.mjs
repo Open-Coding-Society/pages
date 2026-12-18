@@ -56,3 +56,8 @@ test('a capstone team\'s group links to its Team room, from teams.json passed on
   assert.match(source, /teamRoom\.show\(kind, kind === 'group' \? item\.name : ''\);/);
   assert.match(source, /teamRoom\.hide\(\);/);
 });
+
+test('messages-page.js gives the chat\'s call records a Join call link only when calls are on', () => {
+  const source = read('../js/messages-page.js');
+  assert.match(source, /callLink: calls \? record => calls\.linkFor\(record\.contextType, record\.contextKey\) : null/);
+});

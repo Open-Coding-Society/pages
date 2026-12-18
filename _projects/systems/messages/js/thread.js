@@ -105,8 +105,9 @@ export function createThread({
   // An embed's command menu offers only the commands marked embed (slash-commands.js).
   embedCommands = false,
   // Join on a call's start line (record-notes.js): on only where the host links to calls, never
-  // in a chat beside a call. baseurl is the site's, for Join's link.
-  joinCalls = false, baseurl = '',
+  // in a chat beside a call. Join goes to callLink(call) when given (/dm passes the calls
+  // system's link), else to the call page under baseurl, the site's.
+  joinCalls = false, baseurl = '', callLink = null,
 }) {
   if (emptyState !== null && (typeof emptyState !== 'object' || typeof emptyState.title !== 'string')) {
     throw new TypeError('createThread: emptyState must be null or { title, hint }');
@@ -190,7 +191,7 @@ export function createThread({
   // reply, edit or delete.
   const logOptions = {
     richText, me, onEdit: beginEdit, onDelete: deleteMessage, onReply: canReply ? beginReply : null,
-    onSchedule, readOnly, texts, formatBody, linkCards, runCode,
+    onSchedule, readOnly, texts, formatBody, linkCards, runCode, callLink,
     onPin: readOnly ? null : (message, pinned) => togglePin(message, pinned),
     onReact: reactionsOn ? (message, reaction, on) => react(message, reaction, on) : null,
     onChange: () => noteChange(),

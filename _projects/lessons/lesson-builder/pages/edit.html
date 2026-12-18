@@ -3,6 +3,7 @@ layout: opencs
 title: Lesson Editor
 description: Open a lesson notebook or Markdown file, edit it cell by cell, and see each part as students will, with code runners you can run.
 permalink: /lesson-builder/edit/
+author: Akshaj Gurugubelli
 search_exclude: true
 full_width: true
 ---
@@ -12,8 +13,9 @@ an ocs__card with its text above a live preview of what students see (stacked, s
 output can't squeeze the text box), the file, details and outline are cards in the narrow column
 (ocs__split--aside). Cells come from <template data-template="cell">, which
 js/lesson-editor.js clones. Code runs through the site's own runner executors, passed in below, so a
-runner here runs the way it will on the built page. Nothing is uploaded: the draft is kept in this
-browser and the notebook is a download.
+runner here runs the way it will on the built page. The draft is kept in this browser and the notebook
+is a download. On a site with Spring the GitHub card (js/lesson-github-panel.js) also opens and saves
+lessons in the student's fork through Spring's /api/lesson-files, which holds their GitHub token.
 {%- endcomment -%}
 <div class="ocs__container ocs__container--fill" id="lessonEditor">
 <div class="ocs__stack ocs__stack--wide">
@@ -27,6 +29,7 @@ browser and the notebook is a download.
       </div>
     </div>
     <p class="ocs__description">Open a lesson notebook or Markdown file, or start from the sections starter. Each cell shows what students will see next to its text, and code runners run right here. Download the notebook when you are done.</p>
+    <p class="ocs__text">By {{ page.author }}</p>
     <noscript><p class="ocs__callout">The lesson editor needs JavaScript.</p></noscript>
   </div>
 
@@ -50,6 +53,85 @@ browser and the notebook is a download.
           <p class="ocs__text">Save it as <code data-file-name></code>. Your draft is kept in this browser as you type.</p>
         </div>
       </section>
+
+      <div data-github hidden>
+      <section class="ocs__card ocs__stack" aria-labelledby="le-github-title">
+        <h3 class="ocs__section-title" id="le-github-title">GitHub</h3>
+        <p class="ocs__text">Open a lesson from your fork of pages, save your changes back to it, then open a pull request.</p>
+        <p class="ocs__text" role="status" aria-live="polite" data-gh-message></p>
+        <div data-gh-help hidden>
+          <p class="ocs__text"><a href="{{ site.baseurl }}/login">Sign in</a>, then connect GitHub in <a href="{{ site.baseurl }}/profile#gist-connection-heading">Profile</a>. To save lessons, the token also needs Contents: Read and write on your fork (a classic token: public_repo).</p>
+        </div>
+        <div class="ocs__field">
+          <label class="ocs__label" for="le-gh-repo">Your fork</label>
+          <input class="ocs__input" id="le-gh-repo" data-gh-repo-input autocomplete="off" spellcheck="false" aria-describedby="le-gh-repo-help">
+          <small id="le-gh-repo-help">Its name on GitHub, usually pages. Its owner is the GitHub account you connected in Profile.</small>
+        </div>
+        <div class="ocs__links">
+          <button type="button" class="ocs__btn pill" data-gh-action="load">Load my fork</button>
+        </div>
+        <div data-gh-loaded hidden>
+          <div class="ocs__stack">
+            <div class="ocs__field">
+              <label class="ocs__label" for="le-gh-branch">Branch</label>
+              <select class="ocs__input" id="le-gh-branch" data-gh-branch></select>
+            </div>
+            <div class="ocs__field">
+              <label class="ocs__label" for="le-gh-lesson">Lesson</label>
+              <select class="ocs__input" id="le-gh-lesson" data-gh-lesson></select>
+            </div>
+            <div class="ocs__links">
+              <button type="button" class="ocs__btn pill" data-gh-action="open" data-gh-open-button>Open from GitHub</button>
+            </div>
+          </div>
+        </div>
+        <div data-gh-place hidden>
+          <p class="ocs__text">This lesson is <a data-gh-file-link target="_blank" rel="noopener noreferrer"><code data-gh-path></code></a> <span data-gh-where></span>.</p>
+        </div>
+        <div data-gh-save hidden>
+          <div class="ocs__stack">
+            <div class="ocs__field">
+              <label class="ocs__label" for="le-gh-commit">What you changed</label>
+              <input class="ocs__input" id="le-gh-commit" data-gh-commit maxlength="200" autocomplete="off">
+            </div>
+            <div class="ocs__links">
+              <button type="button" class="ocs__btn pill accent fill" data-gh-action="save">Save to GitHub</button>
+              <button type="button" class="ocs__btn pill" data-gh-action="as-new">Save as a new file</button>
+            </div>
+          </div>
+        </div>
+        <div data-gh-conflict hidden>
+          <div class="ocs__links">
+            <button type="button" class="ocs__btn pill" data-gh-action="reopen">Open GitHub's version</button>
+            <button type="button" class="ocs__btn pill" data-gh-action="as-new">Save mine as a new file</button>
+          </div>
+        </div>
+        <div data-gh-new-needs-fork hidden>
+          <p class="ocs__text">Load your fork to save this lesson to GitHub.</p>
+        </div>
+        <div data-gh-new hidden>
+          <div class="ocs__stack">
+            <div class="ocs__field">
+              <label class="ocs__label" for="le-gh-folder">Folder</label>
+              <select class="ocs__input" id="le-gh-folder" data-gh-folder></select>
+            </div>
+            <div class="ocs__field">
+              <label class="ocs__label" for="le-gh-name">File name</label>
+              <input class="ocs__input" id="le-gh-name" data-gh-name autocomplete="off" spellcheck="false" aria-describedby="le-gh-name-warning">
+              <small id="le-gh-name-warning" aria-live="polite" data-gh-name-warning></small>
+            </div>
+            <div class="ocs__links">
+              <button type="button" class="ocs__btn pill accent fill" data-gh-action="save-new" data-gh-new-button>Save as new file</button>
+            </div>
+          </div>
+        </div>
+        <div data-gh-pr hidden>
+          <div class="ocs__links">
+            <a class="ocs__btn pill" data-gh-pr-link target="_blank" rel="noopener noreferrer">Open a pull request</a>
+          </div>
+        </div>
+      </section>
+      </div>
 
       <section class="ocs__card ocs__stack" aria-labelledby="le-details-title">
         <h3 class="ocs__section-title" id="le-details-title">Details</h3>
@@ -129,6 +211,7 @@ browser and the notebook is a download.
   import { startLessonEditor } from '{{ site.baseurl }}/assets/js/projects/lesson-builder/lesson-editor.js';
   import { CodeExecutor, HtmlExecutor } from '{{ site.baseurl }}/assets/js/pages/runners/index.js';
   import { pythonURI, javaURI, fetchOptions, springEnabled } from '{{ site.baseurl }}/assets/js/api/config.js';
+  import { createLessonGitHub } from '{{ site.baseurl }}/assets/js/projects/lesson-builder/lesson-github.js';
 
   // Storage can throw when site data is blocked; the editor then works without keeping a draft.
   function browserStorage() {
@@ -146,6 +229,8 @@ browser and the notebook is a download.
   startLessonEditor(document.getElementById('lessonEditor'), {
     storage: browserStorage(),
     runCode,
+    // GitHub open and save go through Spring, which holds the student's token; a Flask-only site has none.
+    github: springEnabled ? createLessonGitHub({ javaURI, fetchOptions }) : null,
     starterUrl: 'https://raw.githubusercontent.com/{{ site.github_username | strip }}/{{ site.github_repo }}/main/_projects/lessons/lesson-builder/notebooks/2026-12-11-template-lesson-sections.ipynb',
   });
 </script>

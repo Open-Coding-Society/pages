@@ -11,28 +11,21 @@
 //   [[<kind>(:<sub>)(|<field>)…]] <words>  any other kind, such as [[notes|17]]
 //
 // Only Spring writes a call's record (Spring's CallRecord): it refuses a person's message or edit
-// that holds one, so a call record is the whole message and is read strictly. People are
-// name:roles, first to join first; each name and its comma-separated roles is URL-encoded, so no
-// name can end the marker or add a field. The other kinds are ordinary messages whose body starts
-// with their marker, after a thread's or a reply's marker if it has one.
+// that holds one, so a call record is the whole message, read strictly by call-record.js (anything
+// not exactly as Spring writes it stays a message). The other kinds are ordinary messages whose
+// body starts with their marker, after a thread's or a reply's marker if it has one.
 //
 // Everything a record shows is text: describe() and textOf() return plain strings, and minutes
 // are read as text lines, never as HTML.
+import { CallRecord } from './call-record.js';
 
-const CALL_RECORD = /^\s*\[\[call:([^[\]]*)\]\]\s*$/;
+const CALL_FIELDS = /^\s*\[\[call:([^[\]]*)\]\]/;
 const LEADING = /^\s*\[\[(?:thread|reply):[^\]]*\]\]/;
 const MARKER = /^\s*\[\[([a-z][a-z0-9-]{0,31})(?::([a-z][a-z0-9-]{0,31}))?((?:\|[^[\]|]*)*)\]\]/;
 const KIND = /^[a-z][a-z0-9-]{0,31}(?::[a-z][a-z0-9-]{0,31})?$/;
 const MESSAGE_ID = /^[A-Za-z0-9_-]{1,64}$/;
-const ID = /^[1-9]\d*$/;
-const COUNT = /^(0|[1-9]\d*)$/;
-// A call's purpose as the call page takes it (CallModel.contextFromQuery's &purpose=).
-const PURPOSE = /^[a-z][a-z0-9-]{0,31}$/;
 // The purposes whose calls a record names; any other reads as a call.
 const PURPOSE_WORDS = Object.freeze({ board: ['mentorHourStarted', 'mentorHourEnded'] });
-// A group's or DM's Spring id, or a course's class group name (courses.class-groups), as the
-// call page's links take them (CallModel.contextFromQuery).
-const PLACES = Object.freeze({ GROUP: ID, DM: ID, COURSE: /^[A-Za-z0-9]{1,32}$/ });
 // The chat's other markers, which are never records.
 const NOT_RECORDS = new Set(['reply', 'thread', 'files', 'code', 'pin', 'unpin', 'event', 'lesson']);
 // The kinds this module reads itself; another system can't take their names.
@@ -46,14 +39,6 @@ const registry = new Map();
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 const fill = (template, values) => String(template).replace(/\{(\w+)\}/g, (slot, name) => (own(values, name) ? String(values[name]) : slot));
 
-function decode(value) {
-  try {
-    return decodeURIComponent(value ?? '');
-  } catch {
-    return null;
-  }
-}
-
 // &amp;, &lt;, &#60;, &#x3c; and the rest, as the characters they stand for. The result is only
 // ever put in a text node, so a decoded "<" stays a character.
 function decodeEntities(text) {
@@ -64,57 +49,13 @@ function decodeEntities(text) {
   });
 }
 
-function time(text) {
-  if (!/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(text)) return null;
-  const date = new Date(text);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-function place(roomId, contextType, encodedKey) {
-  if (!ID.test(roomId ?? '') || !Number.isSafeInteger(Number(roomId)) || !own(PLACES, contextType ?? '')) return null;
-  const contextKey = decode(encodedKey);
-  if (contextKey === null || !PLACES[contextType].test(contextKey)) return null;
-  if (contextType !== 'COURSE' && !Number.isSafeInteger(Number(contextKey))) return null;
-  return { roomId: Number(roomId), contextType, contextKey };
-}
-
-// name:roles entries, or null when one is malformed.
-function people(text) {
-  if (text === '') return [];
-  const list = [];
-  for (const entry of text.split(',')) {
-    const colon = entry.indexOf(':');
-    if (colon < 0) return null;
-    const name = decode(entry.slice(0, colon));
-    const roles = decode(entry.slice(colon + 1));
-    if (name === null || roles === null) return null;
-    list.push({ name, roles: roles.split(',').filter(Boolean) });
-  }
-  return list;
-}
-
-// A call's record, read as strictly as Spring writes it, or null. A purpose, when there is one,
-// is one more field after the rest.
+// A call's record as a chat record: its kind, its fields as written (args) and the call itself.
 function callRecord(text) {
-  const match = CALL_RECORD.exec(text);
-  if (!match) return null;
-  const fields = match[1].split('|');
-  const [state, roomId, contextType, encodedKey] = fields;
-  const room = place(roomId, contextType, encodedKey);
-  if (!room) return null;
-  const length = state === 'started' ? 4 : 8;
-  if (fields.length === length + 1) {
-    if (!PURPOSE.test(fields[length])) return null;
-    room.purpose = fields.pop();
-  }
-  const args = fields.slice(1);
-  if (state === 'started' && fields.length === 4) return { kind: 'call:started', args, body: '', call: room };
-  if (state !== 'ended' || fields.length !== 8) return null;
-  const startedAt = time(fields[4]);
-  const endedAt = time(fields[5]);
-  const attended = people(fields[6]);
-  if (!startedAt || !endedAt || !attended || !COUNT.test(fields[7])) return null;
-  return { kind: 'call:ended', args, body: '', call: { ...room, startedAt, endedAt, people: attended, more: Number(fields[7]) } };
+  const read = CallRecord.parse(text, { strict: true });
+  if (!read) return null;
+  const { kind, ...call } = read;
+  const args = CALL_FIELDS.exec(text)[1].split('|').slice(1, call.purpose ? -1 : undefined);
+  return { kind: `call:${kind}`, args, body: '', call };
 }
 
 /**
@@ -333,11 +274,11 @@ export class RecordMarkers {
       });
   }
 
-  /** How long a call ran: "42 min", "1 h 5 min", or "less than a minute". */
+  /** How long a call ran (CallRecord.minutes): "42 min", "1 h 5 min", or "less than a minute". */
   static duration(startedAt, endedAt, texts = {}) {
     const t = RecordMarkers.words(texts);
-    const minutes = Math.floor(Math.max(0, endedAt - startedAt) / 60000);
-    if (!Number.isFinite(minutes) || minutes < 1) return t.durationShort;
+    const minutes = CallRecord.minutes({ startedAt, endedAt });
+    if (minutes === null || minutes < 1) return t.durationShort;
     if (minutes < 60) return fill(t.durationMinutes, { minutes });
     const hours = Math.floor(minutes / 60);
     const rest = minutes % 60;

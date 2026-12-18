@@ -79,3 +79,22 @@ test('the chat a call belongs to, in Messages; a course call has none', () => {
   assert.equal(CallLink.toChat({ contextType: 'COURSE', contextKey: 'CSA' }, ''), null);
   assert.equal(CallLink.toChat({ contextType: 'GROUP', contextKey: 'x1' }, ''), null);
 });
+
+test('a course call links by its code, and opens that class\'s room', () => {
+  assert.equal(CallLink.forCourse('CSA', '/pages'), '/pages/calls/?course=CSA');
+  const course = new URL(CallLink.forCourse('csp'), 'https://pages.example');
+  assert.equal(CallModel.contextFromQuery(course.searchParams).contextKey, 'CSP');
+  for (const code of ['', 'CS A', 'csa&dm=1', 12, null]) {
+    assert.throws(() => CallLink.forCourse(code), TypeError, String(code));
+  }
+});
+
+test('forContext links the call a chat\'s call record names, or gives null for one it can\'t open', () => {
+  assert.equal(CallLink.forContext('GROUP', '12', '/pages'), '/pages/calls/?group=12');
+  assert.equal(CallLink.forContext('DM', '34'), '/calls/?dm=34');
+  assert.equal(CallLink.forContext('COURSE', 'CSA'), '/calls/?course=CSA');
+  assert.equal(CallLink.forContext('DM', 'abc'), null);
+  assert.equal(CallLink.forContext('DM', '0'), null);
+  assert.equal(CallLink.forContext('COURSE', 'C S A'), null);
+  assert.equal(CallLink.forContext('PARTY', '1'), null);
+});

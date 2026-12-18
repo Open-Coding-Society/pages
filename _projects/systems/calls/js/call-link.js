@@ -109,6 +109,21 @@ export class CallLink {
     return typeof value === 'string' && /^[1-9]\d*$/.test(value) ? Number(value) : value;
   }
 
+  /**
+   * The call a record in a chat names (Spring's GROUP, DM or COURSE and its key, the key as text),
+   * or null when it names no call this page can open.
+   */
+  static forContext(contextType, contextKey, baseurl = '') {
+    try {
+      if (contextType === 'GROUP') return CallLink.forGroup(CallLink.number(contextKey), baseurl);
+      if (contextType === 'DM') return CallLink.forDm(CallLink.number(contextKey), baseurl);
+      if (contextType === 'COURSE') return CallLink.forCourse(contextKey, baseurl);
+    } catch {
+      return null; // a key Spring would never write: no link rather than a broken one
+    }
+    return null;
+  }
+
   static base(baseurl) {
     return String(baseurl ?? '').replace(/\/+$/, '');
   }

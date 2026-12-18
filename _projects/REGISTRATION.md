@@ -293,6 +293,19 @@ essential until a draft is ready. Finish the exercise and assessment before
 assigning its week and enabling challenge submissions. Advanced CS113 layers
 remain differentiated; the DS2 ML/AI collection is a separate project pathway.
 
+#### Lesson units
+
+A lesson's unit comes from its title and categories; there is no `unit:` field. The title
+names the unit (`2.03 if Statements` or `Unit 2 Quiz`; a year such as `2016 FRQ 3` is not a
+unit), and the topic is the first `categories` entry that Topics lists as primary
+(`topics_primary.yml`), so `2.03 if Statements` with `categories: [Java, ...]` is unit
+`java:2`. Topics, the Grades Teacher Dashboard's unit filter and the Grades Requirements
+section ("complete any 3 lessons from Java Unit 2") all use this key, and
+`scripts/sync_assignments.py` sends it to Spring on every sync. To put a lesson in a unit,
+number its title; renaming it out of the numbering removes it from the unit. Unit names
+are in `_projects/systems/topics/data/topics_units.yml`. A unit is not tied to a course:
+Java Unit 2 counts every Java `2.xx` lesson, whether or not `courses:` places it in a week.
+
 Files under `_projects/<category>/_includes/` are copied to `_includes/projects/<category>/`. Project pages reference them with `{% raw %}{% include projects/<category>/shared-view.html %}{% endraw %}`. The generated `_includes/projects/` tree is ignored by Git and removed by `make clean`; edit only the local source under `_projects/`.
 
 **Recommended Categories:**
