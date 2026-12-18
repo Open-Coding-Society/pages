@@ -25,7 +25,7 @@ const CHIP = { chip: '{repo} · {path} · {lines} · {sha}', lines_one: 'L{start
 const TEXT = {
   title: 'Code', share: 'Share code', paste_label: 'Your code', language_label: 'Language', languages: { java: 'Java', python: 'Python', javascript: 'JavaScript', text: 'Plain text' },
   start: 'Share with the call', stop: 'Stop sharing', sharing: 'Sharing', viewing: '{name} is sharing code', someone: 'Someone', too_large: 'Too long', not_run: 'Shared code is text. Nothing runs it.',
-  idle: 'Nobody is sharing code.', link_label: 'Or a GitHub link to a file', link_share: 'Share from GitHub', reading: 'Reading it from GitHub…', open_github: 'Open on GitHub', ...CHIP,
+  idle: 'Nobody is sharing code.', link_label: 'Or a GitHub link to a file', link_share: 'Share from GitHub', link_reading: 'Reading it from GitHub…', open_github: 'Open on GitHub', ...CHIP,
 };
 
 test('a file from Spring becomes a snapshot with its real first line and its source', () => {
@@ -98,6 +98,29 @@ test('a file too big or not text says so, with Open on GitHub, and shares nothin
     assert.match(panel.slot.textContent, new RegExp(`words for ${reason}`));
     assert.ok(panel.slot.querySelector('[data-call="code-open-github"]'));
   }
+});
+
+test('while Spring reads the file the button says so, keeps the link and can’t be pressed twice', async () => {
+  let release = null;
+  const panel = await mountPanel({ reply: () => new Promise((resolve) => { release = () => resolve(answer(200, FILE)); }) });
+  panel.slot.querySelector('[data-call="code-share"]').click();
+  const box = panel.slot.querySelector('[data-call="code-link"]');
+  box.value = LINK;
+  box.dispatchEvent(new Event('input'));
+  panel.slot.querySelector('[data-call="code-link-share"]').click();
+  await settle();
+  const busy = panel.slot.querySelector('[data-call="code-link-share"]');
+  assert.equal(busy.disabled, true);
+  assert.equal(busy.getAttribute('aria-busy'), 'true');
+  assert.match(busy.textContent, /Reading it from GitHub…/);
+  assert.equal(panel.slot.querySelector('[data-call="code-link"]').value, LINK, 'the link stays in its box');
+  busy.click();
+  await settle();
+  assert.equal(panel.reads.length, 1);
+  release();
+  await settle();
+  await settle();
+  assert.equal(panel.sent.length, 1);
 });
 
 test('a file link opened anywhere in the call shares it the same way', async () => {

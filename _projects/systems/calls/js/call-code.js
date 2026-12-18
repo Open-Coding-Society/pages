@@ -183,8 +183,14 @@ export class CallCode {
     if (this.words.link_label === undefined) return [];
     const field = CallDom.el('label', 'ocs__field');
     const box = CallDom.el('input', '', { attrs: { type: 'url', inputmode: 'url', autocomplete: 'off', spellcheck: 'false', 'data-call': 'code-link' } });
+    // The link is kept across redraws (while Spring reads it, and when it can't be shared).
+    box.value = this.linkDraft ?? '';
+    box.addEventListener('input', () => { this.linkDraft = box.value; });
     field.append(document.createTextNode(this.words.link_label), box);
-    const share = CallDom.button(this.words.link_share, 'ocs__btn small', { hook: 'code-link-share', icon: 'fa-brands fa-github' });
+    const reading = this.linkReading === true;
+    const share = CallDom.button(reading ? this.words.link_reading : this.words.link_share, 'ocs__btn small', { hook: 'code-link-share', icon: 'fa-brands fa-github' });
+    share.disabled = reading;
+    if (reading) share.setAttribute('aria-busy', 'true');
     share.addEventListener('click', () => this.shareLink(box.value));
     const parts = [field, CallDom.links(share)];
     if (this.linkProblem) parts.push(...this.linkProblemParts());
@@ -200,6 +206,8 @@ export class CallCode {
   }
 
   async shareLink(raw) {
+    if (this.linkReading) return;
+    this.linkDraft = String(raw ?? '');
     const link = this.context.records?.GitHubLinks?.parse?.(String(raw ?? '').trim()) ?? null;
     if (!link || link.kind !== 'blob') {
       this.linkProblem = { text: this.context.reasonWords?.('GITHUB_LINK_NOT_ALLOWED') ?? '', url: null };
@@ -208,13 +216,18 @@ export class CallCode {
       return;
     }
     this.linkProblem = null;
+    this.linkReading = true;
+    this.draw();
     try {
       const snapshot = CallCodeLink.snapshot(await CallCodeLink.read(link.url, this.context));
       await this.context.relay.send('code', snapshot);
+      this.linkReading = false;
+      this.linkDraft = '';
       this.composing = false;
       this.sharing = false;
       this.heard({ ...snapshot, from: this.context.self?.identity });
     } catch (error) {
+      this.linkReading = false;
       const open = this.context.reason?.(error?.reason)?.action?.id === 'open-on-github';
       this.linkProblem = { text: error?.text ?? this.context.reasonWords?.(error?.reason) ?? '', url: open || /^GITHUB_FILE_/.test(error?.reason ?? '') ? link.url : null };
       this.composing = true;
