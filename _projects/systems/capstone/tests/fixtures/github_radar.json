@@ -1,0 +1,13 @@
+{
+  "label": "mentor-review",
+  "refreshMinutes": 10,
+  "live": true,
+  "asOf": "2026-12-17T18:30:00Z",
+  "stale": false,
+  "unread": 0,
+  "rows": [
+    { "groupId": 13, "team": "Jarvis3000", "repo": "ocs-demo/nova", "number": 4, "title": "Voice: wake word", "url": "https://github.com/ocs-demo/nova/pull/4", "createdAt": "2026-12-14T10:00:00Z", "days": 3, "reviewers": ["someone-else"], "labelled": true, "checks": { "state": "passing", "failing": [] } },
+    { "groupId": 12, "team": "OCS Comm and Cap", "repo": "ocs-demo/comm-and-cap", "number": 7, "title": "Socket: reconnect after sleep", "url": "https://github.com/ocs-demo/comm-and-cap/pull/7", "createdAt": "2026-12-01T10:00:00Z", "days": 16, "reviewers": ["CallMentor"], "labelled": false, "checks": { "state": "failing", "failing": ["test"] } },
+    { "groupId": 12, "team": "OCS Comm and Cap", "repo": "ocs-demo/comm-and-cap", "number": 8, "title": "Asks someone else", "url": "https://github.com/ocs-demo/comm-and-cap/pull/8", "createdAt": "2026-12-10T10:00:00Z", "days": 7, "reviewers": ["another-mentor"], "labelled": false, "checks": null }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "repo": "ocs-demo/comm-and-cap",
+  "since": "2026-12-15T21:00:00Z",
+  "asOf": "2026-12-17T18:30:00Z",
+  "stale": false,
+  "commits": {
+    "count": 6,
+    "authors": [
+      { "login": "callstudent1", "count": 4, "recent": ["Split the login form into steps", "Add the RSVP model", "Fix the socket reconnect"] },
+      { "login": "Ada-Codes", "count": 2, "recent": ["Write the README's setup section", "<img src=x onerror=alert(1)> in a message"] }
+    ],
+    "recent": [
+      { "sha7": "a1b2c3d", "message": "Split the login form into steps", "login": "callstudent1", "url": "https://github.com/ocs-demo/comm-and-cap/commit/a1b2c3d4e5f60718293a4b5c6d7e8f9012345678" },
+      { "sha7": "b2c3d4e", "message": "Write the README's setup section", "login": "Ada-Codes", "url": "https://github.com/ocs-demo/comm-and-cap/commit/b2c3d4e5f60718293a4b5c6d7e8f901234567890" },
+      { "sha7": "c3d4e5f", "message": "Add the RSVP model", "login": "callstudent1", "url": "https://github.com/ocs-demo/comm-and-cap/commit/c3d4e5f60718293a4b5c6d7e8f90123456789012" },
+      { "sha7": "d4e5f60", "message": "<img src=x onerror=alert(1)> in a message", "login": "Ada-Codes", "url": "https://github.com/ocs-demo/comm-and-cap/commit/d4e5f60718293a4b5c6d7e8f9012345678901234" },
+      { "sha7": "e5f6071", "message": "Fix the socket reconnect", "login": "callstudent1", "url": "https://github.com/ocs-demo/comm-and-cap/commit/e5f60718293a4b5c6d7e8f901234567890123456" },
+      { "sha7": "f607182", "message": "Tidy the calendar styles", "login": null, "url": "https://github.com/ocs-demo/comm-and-cap/commit/f60718293a4b5c6d7e8f90123456789012345678" }
+    ]
+  },
+  "pulls": {
+    "merged": [
+      { "number": 9, "title": "Login: remember the last course", "url": "https://github.com/ocs-demo/comm-and-cap/pull/9", "mergedAt": "2026-12-16T19:05:00Z" }
+    ],
+    "opened": [
+      { "number": 10, "title": "RSVP: the model and its route", "url": "https://github.com/ocs-demo/comm-and-cap/pull/10", "createdAt": "2026-12-17T16:00:00Z" }
+    ],
+    "waiting": [
+      { "number": 7, "title": "Socket: reconnect after sleep", "url": "https://github.com/ocs-demo/comm-and-cap/pull/7", "days": 16, "checks": null }
+    ]
+  },
+  "issues": { "closed": 1, "opened": 2 },
+  "checks": { "state": "failing", "failing": ["test"] },
+  "actions": [
+    { "key": "a1b2c3d4e5", "issue": { "number": 11, "title": "Write the socket test", "state": "open", "url": "https://github.com/ocs-demo/comm-and-cap/issues/11" } },
+    { "key": "5e6f7a8b9c", "issue": { "number": 12, "title": "Ask Rory about RSVPs", "state": "closed", "url": "https://github.com/ocs-demo/comm-and-cap/issues/12" } }
+  ]
+}
