@@ -15,3 +15,7 @@ text:
     teacher: teacher
     mentor: mentor
     student: student
+  # Code by link's source chip (code-together): the repo without its owner, the path, the lines and a short sha.
+  chip: '{repo} · {path} · {lines} · {sha}'
+  lines_one: 'L{start}'
+  lines_range: 'L{start}–{end}'
