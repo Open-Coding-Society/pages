@@ -16,6 +16,8 @@ class CallsPageTest < Minitest::Test
   DM = "_projects/systems/messages/pages/dm.md".freeze
   STRINGS = SafeYAML.load_file(File.join(PROJECT, "data/calls.yml"))
   IN_CALL = SafeYAML.load_file(File.join(PROJECT, "data/in_call.yml"))
+  CODE_TOGETHER = SafeYAML.load_file(File.join(PROJECT, "data/code_together.yml"))
+  KANBAN = SafeYAML.load_file(File.join(ROOT, "_data/kanban.yml"))
   SCRIPTS = %w[
     /preview/assets/js/api/config.js
     /preview/assets/js/chat/rich-text.js
@@ -42,15 +44,17 @@ class CallsPageTest < Minitest::Test
       }.merge(config)))
       FileUtils.mkdir_p(File.join(source, "_includes/projects/calls"))
       FileUtils.cp(File.join(PROJECT, "_includes/registry.html"), File.join(source, "_includes/projects/calls/registry.html"))
-      site.data = { "projects" => { "calls" => { "calls" => STRINGS, "in_call" => IN_CALL, "reasons" => REASONS } }.merge(extra_systems) }
+      %w[ocs_kanban_board.html ocs_kanban_board_data.html].each { |name| FileUtils.cp(File.join(ROOT, "_includes", name), File.join(source, "_includes", name)) }
+      site.data = { "kanban" => KANBAN, "projects" => { "calls" => { "calls" => STRINGS, "in_call" => IN_CALL, "code_together" => CODE_TOGETHER, "reasons" => REASONS } }.merge(extra_systems) }
       payload = site.site_payload
       payload["page"] = front_matter(text)
       Liquid::Template.parse(body(text), error_mode: :strict).render!(payload, registers: { site: site, page: front_matter(text) })
     end
   end
 
+  # The page's module script (the Board panel's Kanban defaults are a JSON script after it).
   def scripts(html)
-    Nokogiri::HTML.fragment(html).css("script")
+    Nokogiri::HTML.fragment(html).css("script[type=module]")
   end
 
   def test_the_page_keeps_its_address_and_stays_out_of_search
@@ -89,7 +93,7 @@ class CallsPageTest < Minitest::Test
       { "spring" => false },
     ].each do |config|
       html = render(config)
-      assert_empty scripts(html), config.inspect
+      assert_empty Nokogiri::HTML.fragment(html).css("script"), config.inspect
       callouts = Nokogiri::HTML.fragment(html).css("#callPage .ocs__callout").map(&:text)
       assert_equal [STRINGS["text"]["turned_off"]], callouts, config.inspect
     end
@@ -139,6 +143,34 @@ class CallsPageTest < Minitest::Test
     assert_operator register, :<, script.index("CallPage.start(")
   end
 
+  # A walkthrough's review note in the chat beside the call ([[review|<the line on GitHub>]] <note>, which
+  # Spring writes) reads "Note on <file> line <n>": the page registers the kind with code_together.yml's
+  # words before CallPage starts and mounts the chat.
+  def test_the_page_registers_the_review_line_before_the_call_page_starts
+    script = scripts(render("calls" => { "enabled" => true })).first.text
+    assert_includes script, "import { CallReviewLine } from '/preview/assets/js/projects/calls/call-review-line.js';"
+    register = script.index("CallReviewLine.register(RecordMarkers, #{CODE_TOGETHER['review_line'].to_json});")
+    refute_nil register, "the review line is registered with code together's words"
+    assert_operator register, :<, script.index("CallPage.start(")
+  end
+
+  # The Board panel draws a team's board with Kanban's own module (createKanbanSection), from Kanban's
+  # empty board and its defaults on the page. With calls off neither is there.
+  def test_the_board_template_and_defaults_come_only_with_calls
+    fragment = Nokogiri::HTML.fragment(render("calls" => { "enabled" => true }))
+    template = fragment.at_css('template[data-ocs-template="kanban"]')
+    refute_nil template, "Kanban's empty board"
+    assert_includes template.inner_html, "data-ocs-kanban"
+    defaults = fragment.at_css("script#ocs-kanban-defaults")
+    refute_nil defaults, "Kanban's defaults"
+    assert_equal KANBAN, JSON.parse(defaults.text)
+    [{}, { "calls" => { "enabled" => true }, "spring" => false }].each do |config|
+      html = render(config)
+      refute_includes html, "data-ocs-template", config.inspect
+      refute_includes html, "ocs-kanban-defaults", config.inspect
+    end
+  end
+
   def test_team_and_upcoming_urls_come_only_when_capstone_and_events_are_built
     without = scripts(render("calls" => { "enabled" => true })).first.text
     assert_includes without, "teamsUrl: null,"
@@ -181,6 +213,10 @@ class CallsPageTest < Minitest::Test
     register = script.index("CallNotesLine.register(RecordMarkers, { baseurl: \"/preview\", label: #{IN_CALL['notes_line']['label'].to_json} });")
     refute_nil register, "/dm registers the notes line with the in-call words"
     assert_operator register, :<, script.index("startMessagesPage(")
+    assert_includes script, "import { CallReviewLine } from '/preview/assets/js/projects/calls/call-review-line.js';"
+    review = script.index("CallReviewLine.register(RecordMarkers, #{CODE_TOGETHER['review_line'].to_json});")
+    refute_nil review, "/dm registers a walkthrough's review note with code together's words"
+    assert_operator review, :<, script.index("startMessagesPage(")
   end
 end
 

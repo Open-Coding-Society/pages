@@ -44,11 +44,14 @@ so a site without them never asks for either. See README.md in this system.
   import { GitHubLinks } from '{{ site.baseurl }}/assets/js/projects/messages/github-links.js';
   import { CallPage } from '{{ site.baseurl }}/assets/js/projects/calls/call-page.js';
   import { CallNotesLine } from '{{ site.baseurl }}/assets/js/projects/calls/call-notes-line.js';
+  import { CallReviewLine } from '{{ site.baseurl }}/assets/js/projects/calls/call-review-line.js';
   import * as motion from '{{ site.baseurl }}/assets/js/motion/index.js';
 
   // A saved notes record's line in the chat beside the call links to its record: the kind is registered
   // before the call page, and so its chat, starts.
   CallNotesLine.register(RecordMarkers, { baseurl, label: {{ site.data.projects.calls.in_call.notes_line.label | jsonify }} });
+  // A walkthrough's review note reads "Note on <file> line <n>", linking to that line on GitHub.
+  CallReviewLine.register(RecordMarkers, {{ site.data.projects.calls.code_together.review_line | jsonify }});
 
   CallPage.start({
     root: document.getElementById('callPage'),
@@ -70,6 +73,10 @@ so a site without them never asks for either. See README.md in this system.
     upcomingUrl: {% if site.data.projects.events %}'{{ site.baseurl }}/events/upcoming.json'{% else %}null{% endif %},
   });
 </script>
+{%- comment -%} The Board panel draws a team's board with Kanban's own module (createKanbanSection) from this
+empty board and Kanban's defaults; a module script runs after the page is read, so they come after it. {%- endcomment %}
+{% include ocs_kanban_board_data.html %}
+{% include ocs_kanban_board.html template=true %}
 {%- else %}
   <p class="ocs__callout">{{ calls_strings.text.turned_off }}</p>
 </div>

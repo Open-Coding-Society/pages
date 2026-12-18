@@ -134,6 +134,20 @@ its Spring setting is on, and a Flask-only site asks Spring for nothing. See [th
 Spring's switches, all off by default: `calls.captions.enabled`, `calls.notes.enabled`, `calls.video.enabled` and
 `calls.video.students`; `calls.wall.counts-as-supervision` stays `false`.
 
+## Code together
+
+A team's call works on its code together: share a file by its GitHub link (pinned to its commit, with a
+source chip), walk through a pull request with review notes on its lines (Copy as GitHub review; OCS never
+posts to GitHub), put the team's site (`*.github.io` or this site) and the team's board on the room TV, and
+take turns at the keyboard in pair mode with Driver and Navigator badges. Nothing runs anyone's code, and the
+TV shows roles, never names. Panels `walkthrough`, `site`, `board` and `pair`, TV modules of the same names, the
+`pair-role` badge and the `review` chat line; each panel shows only when its Spring setting is on
+(`walkthrough`, `sites`, `pair`), and a Flask-only site asks Spring for nothing. See
+[code together](docs/code-together.md). Spring's settings: `calls.github.person-per-minute` (20),
+`calls.walk.min-interval-ms` (300), `calls.sites.enabled` (true), `calls.sites.students` (false, so only
+moderators and the presenter put a site on the TV), `calls.sites.extra-hosts` (blank),
+`calls.sites.load-seconds` (8), `calls.board.tv-cards` (6) and `calls.pair.minutes` (7).
+
 ## Guests
 
 Two ways an adult from outside the school takes part, each off until Spring turns it on. A teacher invites a guest
@@ -178,7 +192,7 @@ changes. Each kind's folder here has a README with the file's fields:
 |---|---|---|
 | `call_panels` | a panel in a slot: `header`, `lobby`, `stage`, `aside` (Tools), `toolbar` or `overlay` | `CallPanelHost` |
 | `person_actions` | an action in a person's Manage menu (Show on the room TV) | `CallPersonHost` |
-| `person_badges` | a pill beside a person's name (Guest) | `CallPersonHost` |
+| `person_badges` | a pill beside a person's name (Guest, pair mode's Driver and Navigator) | `CallPersonHost` |
 | `display_modules` | a layer on a room TV (`pairing`, `signage`, `shown`, `stage-band`, `feedback-qr`, `takeover`, `quiz`) | `CallDisplayHost`, `layouts/screen.html` |
 | `calls_home` | a card in Calls home's Tools (and the staff sidebar with `tool: true`) | `CallsHome` |
 | `reasons` | the words, tone and one action for a reason code Spring or the browser gives | `CallRegistry.reason` |
