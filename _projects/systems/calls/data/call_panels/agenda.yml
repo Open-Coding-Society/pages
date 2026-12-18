@@ -90,3 +90,13 @@ text:
   tour_pull: "Walk through #{number}"
   tour_label: "A GitHub link in {label}"
   tour_dismiss: Not now
+  # Shipped during this call: the room's latest GitHub moments (capstone's ship panel), oldest first,
+  # after the notes. Its label carries no colon, which the minutes use to end a label.
+  shipped_label: Shipped during this call
+  shipped_merge: "Merged #{number}: {title}"
+  shipped_merge_untitled: "Merged #{number}"
+  shipped_merges: "{count} pull requests merged"
+  shipped_push_one: "1 commit pushed to {branch}"
+  shipped_push_many: "{count} commits pushed to {branch}"
+  shipped_checks_passing: "Checks passing again on {branch}"
+  shipped_checks_failing: "Checks failing on {branch}"

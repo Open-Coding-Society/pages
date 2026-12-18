@@ -31,7 +31,7 @@ class MemoryStorage {
 }
 
 const POSTED_AT = new Date('2026-12-16T23:52:00Z');
-function minutesFor({ storage = new MemoryStorage(), replies = [() => answer(200, { id: 900, message: 'saved' })], beforePost = async () => {} } = {}) {
+function minutesFor({ storage = new MemoryStorage(), replies = [() => answer(200, { id: 900, message: 'saved' })], beforePost = async () => {}, shipped } = {}) {
   const toasts = [];
   const warnings = [];
   let reply = 0;
@@ -50,6 +50,7 @@ function minutesFor({ storage = new MemoryStorage(), replies = [() => answer(200
     beforePost,
     now: () => POSTED_AT,
     warn: (message) => warnings.push(message),
+    ...(shipped ? { shipped } : {}),
   });
   document.body.appendChild(minutes.element);
   return { minutes, calls, toasts, storage, warnings };
@@ -250,4 +251,60 @@ test('posted: every section\'s box starts over, and a line says when the minutes
   assert.equal(posted(calls).length, 1);
   type(minutes, 'One more thing');
   assert.equal(minutes.element.querySelector('[data-call="minutes-posted"]'), null, 'writing again takes the line away');
+});
+
+// Shipped during this call (capstone's GitHub showcase, docs/github-showcase.md): the room state's
+// "ship" section keeps the call's latest moments, newest first; the minutes carry them oldest first
+// under their own label, after the notes, as text.
+const SHIPPED = [
+  { kind: 'checks', count: 1, number: null, title: null, url: null, branch: 'main', state: 'passing', at: '2026-12-16T23:50:00Z' },
+  { kind: 'merge', count: 2, number: null, title: null, url: null, branch: null, state: null, at: '2026-12-16T23:46:00Z' },
+  { kind: 'push', count: 3, number: null, title: null, url: 'https://github.com/ocs-demo/comm-and-cap/commits/main', branch: 'main', state: null, at: '2026-12-16T23:40:00Z' },
+  { kind: 'merge', count: 1, number: 42, title: 'Split the login form', url: 'https://github.com/ocs-demo/comm-and-cap/pull/42', branch: null, state: null, at: '2026-12-16T23:31:00Z' },
+  { kind: 'deploy', count: 1 },
+  null,
+];
+
+test('the minutes end with what shipped during the call, oldest first, under its own label', async () => {
+  const { minutes, calls } = minutesFor({ shipped: () => SHIPPED });
+  minutes.show('wins');
+  type(minutes, 'Demo order set');
+  postButton(minutes).click();
+  await settle();
+  const [body] = posted(calls);
+  assert.equal(body.message, [
+    '[[minutes]]',
+    'Wins: Demo order set',
+    'Shipped during this call: Merged #42: Split the login form',
+    'Shipped during this call: 3 commits pushed to main',
+    'Shipped during this call: 2 pull requests merged',
+    'Shipped during this call: Checks passing again on main',
+  ].join('\n'));
+  assert.deepEqual(RecordMarkers.minutesLines(RecordMarkers.parse(body.message).body).slice(1).map((line) => line.label), Array(4).fill('Shipped during this call'));
+});
+
+test('with nothing typed but something shipped, the minutes still go, with only what shipped', async () => {
+  const { minutes, calls } = minutesFor({ shipped: () => [SHIPPED[3]] });
+  minutes.show('wins');
+  postButton(minutes).click();
+  await settle();
+  assert.equal(posted(calls)[0].message, '[[minutes]]\nShipped during this call: Merged #42: Split the login form');
+  assert.equal(minutes.beforeLeave(), null, 'what shipped is the call\'s, so leaving never asks about it');
+});
+
+test('a title from GitHub is posted as its characters', async () => {
+  const { minutes, calls } = minutesFor({ shipped: () => [{ ...SHIPPED[3], title: XSS }] });
+  minutes.show('wins');
+  postButton(minutes).click();
+  await settle();
+  const { message } = posted(calls)[0];
+  assert.doesNotMatch(message, /<img/);
+  assert.ok(RecordMarkers.minutesLines(RecordMarkers.parse(message).body)[0].text.includes(XSS));
+});
+
+test('the words for what shipped are the agenda\'s', () => {
+  ['shipped_label', 'shipped_merge', 'shipped_merge_untitled', 'shipped_merges', 'shipped_push_one', 'shipped_push_many', 'shipped_checks_passing', 'shipped_checks_failing']
+    .forEach((key) => assert.equal(typeof WORDS[key], 'string', key));
+  const newestFirst = [{ kind: 'merge', count: 1, number: 7, title: null }, { kind: 'checks', state: 'failing', branch: 'dev' }, { kind: 'push', count: 1, branch: 'dev' }];
+  assert.deepEqual(CallMinutes.shippedLines(newestFirst, WORDS).map((line) => line.text), ['1 commit pushed to dev', 'Checks failing on dev', 'Merged #7']);
 });

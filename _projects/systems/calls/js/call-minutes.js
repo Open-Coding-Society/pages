@@ -4,19 +4,22 @@
 // the team chat as one [[minutes]] message of text lines (Messages' AgendaNotes writes it, handed
 // in by the page) as the person who pressed it. A failed post keeps every note and offers Try
 // again; leaving with notes that were never posted asks first (beforeLeave). Notes are text: they
-// are read from the box's value and posted escaped, never put on the page as HTML.
+// are read from the box's value and posted escaped, never put on the page as HTML. The minutes end
+// with what shipped during the call (shipped(): the room state's "ship" events, which capstone's
+// GitHub showcase keeps, newest first), oldest first under their own label, as text too.
 import { CallDom } from './call-dom.js';
 import { CallModel } from './call-model.js';
 import { CallsApi } from './calls-api.js';
 
 // sessionStorage, per room: the tab's notes for the call it is in.
 const STORAGE_PREFIX = 'ocs-call-minutes:';
+const SHIPPED_KINDS = new Set(['merge', 'push', 'checks']);
 
 /** const minutes = new CallMinutes({...}); slot.append(minutes.element); minutes.show('wins'). */
 export class CallMinutes {
   static #made = 0;
 
-  constructor({ api, groupId, roomId, sections = [], words = {}, AgendaNotes, motion = null, storage = CallMinutes.tabStorage(), beforePost = async () => {}, onPosted = () => {}, onWrite = () => {}, now = () => new Date(), warn = (message, error) => console.warn(message, error) }) {
+  constructor({ api, groupId, roomId, sections = [], words = {}, AgendaNotes, motion = null, storage = CallMinutes.tabStorage(), beforePost = async () => {}, onPosted = () => {}, onWrite = () => {}, now = () => new Date(), warn = (message, error) => console.warn(message, error), shipped = () => [] }) {
     this.api = api;
     this.groupId = groupId;
     this.words = words;
@@ -29,6 +32,7 @@ export class CallMinutes {
     this.onWrite = onWrite;
     this.now = now;
     this.warn = warn;
+    this.shipped = shipped;
     this.labels = new Map(sections.map((section) => [section.key, section.label]));
     this.notes = this.load(); // section key -> the box's text
     this.dirty = this.hasNotes(); // notes on the page that no post has carried yet
@@ -103,6 +107,24 @@ export class CallMinutes {
     return this.lines().length > 0;
   }
 
+  /** What shipped during the call as lines ({label, text}), oldest first, from events newest first. */
+  static shippedLines(events, words = {}) {
+    const text = (event) => {
+      const values = { count: event.count, number: event.number, title: event.title, branch: event.branch };
+      const say = (template) => (typeof template === 'string' ? CallModel.format(template, values) : '');
+      if (event.kind === 'merge' && event.count > 1) return say(words.shipped_merges);
+      if (event.kind === 'merge') return say(event.title ? words.shipped_merge : words.shipped_merge_untitled);
+      if (event.kind === 'push') return say(event.count === 1 ? words.shipped_push_one : words.shipped_push_many);
+      return say(event.state === 'passing' ? words.shipped_checks_passing : words.shipped_checks_failing);
+    };
+    return (Array.isArray(events) ? events : [])
+      .filter((event) => event && SHIPPED_KINDS.has(event.kind))
+      .map((event) => ({ ...event, count: Number.isInteger(event.count) && event.count > 0 ? event.count : 1 }))
+      .reverse()
+      .map((event) => ({ label: words.shipped_label ?? '', text: text(event) }))
+      .filter((line) => line.text);
+  }
+
   /** What leaving should ask first (the kit's confirm takes these words), or null to just leave. */
   beforeLeave() {
     if (!this.dirty || !this.hasNotes()) return null;
@@ -111,7 +133,13 @@ export class CallMinutes {
 
   async post() {
     if (this.posting) return;
-    const lines = this.lines();
+    let shipped = [];
+    try {
+      shipped = CallMinutes.shippedLines(this.shipped(), this.words);
+    } catch (error) {
+      this.warn('Calls: what shipped during the call couldn\'t be read for the minutes', error);
+    }
+    const lines = [...this.lines(), ...shipped];
     if (!lines.length) {
       this.clearFailure?.();
       this.clearFailure = this.motion?.Feedback

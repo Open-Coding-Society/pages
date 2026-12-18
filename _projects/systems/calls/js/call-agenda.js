@@ -98,6 +98,7 @@ export class CallAgenda {
       this.minutes = new CallMinutes({
         api: this.api, groupId: this.groupId, roomId: this.room.id, sections: this.sections, words: this.words, AgendaNotes: this.records.AgendaNotes,
         motion: this.motion, warn: this.warn, beforePost: () => this.endBeforeMinutes(), onPosted: () => this.minutesPosted(), onWrite: () => this.render(),
+        shipped: () => this.state?.section('ship')?.events ?? [],
       });
       const label = this.sections.find((section) => section.key === this.entry.issues_section)?.label ?? null;
       this.issues = label ? new CallAgendaIssues({ context: { ...this.context, warn: this.warn }, words: this.words, label }) : null;
