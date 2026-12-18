@@ -1,0 +1,4 @@
+# The team hasn't saved its repo on the team room's Repo tab (advice's repo setting), so there is nothing to read.
+code: GITHUB_NO_REPO
+text: This team hasn’t added its GitHub repo yet. Anyone on the team can add it on the team room’s Repo tab.
+tone: warn

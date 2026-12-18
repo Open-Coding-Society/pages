@@ -1,0 +1,4 @@
+# GitHub says the repo is private. OCS reads public repos only, even when the school's token could read it.
+code: GITHUB_REPO_PRIVATE
+text: This repo is private, so OCS can’t read it. Make it public on GitHub, or ask your teacher.
+tone: warn

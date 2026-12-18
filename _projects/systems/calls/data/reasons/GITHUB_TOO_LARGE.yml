@@ -1,0 +1,7 @@
+# GitHub's answer is bigger than calls.github.max-answer-kb, so OCS didn't read it.
+code: GITHUB_TOO_LARGE
+text: That’s too big to show here. Open it on GitHub to read it.
+action:
+  id: open-on-github
+  label: Open on GitHub
+tone: warn

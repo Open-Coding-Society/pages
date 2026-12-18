@@ -1,0 +1,8 @@
+# A GitHub link in a call that no feature in this call opens (or whose opener failed): CallGitHub.open's toast,
+# whose action opens the link on github.com in a new tab.
+code: GITHUB_NO_OPENER
+text: This call can’t open that link here. Open it on GitHub instead.
+action:
+  id: open-on-github
+  label: Open on GitHub
+tone: warn

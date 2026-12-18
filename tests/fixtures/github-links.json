@@ -1,0 +1,604 @@
+{
+  "about": "Every GitHub link a person gives OCS, read by GitHubLinks.parse (Pages, Messages) and GitHubLinkRules.parse (Spring). Both must give exactly expect for each link; null means refused (GITHUB_LINK_NOT_ALLOWED). Keep this file byte-identical in pages tests/fixtures/github-links.json and spring src/test/resources/github/github-links.json.",
+  "cases": [
+    {
+      "name": "a repo",
+      "link": "https://github.com/ocs-demo/nova",
+      "expect": {
+        "kind": "repo",
+        "owner": "ocs-demo",
+        "repo": "nova",
+        "url": "https://github.com/ocs-demo/nova"
+      }
+    },
+    {
+      "name": "a repo with a trailing slash",
+      "link": "https://github.com/ocs-demo/nova/",
+      "expect": {
+        "kind": "repo",
+        "owner": "ocs-demo",
+        "repo": "nova",
+        "url": "https://github.com/ocs-demo/nova"
+      }
+    },
+    {
+      "name": "www. is the same site",
+      "link": "https://www.github.com/ocs-demo/nova",
+      "expect": {
+        "kind": "repo",
+        "owner": "ocs-demo",
+        "repo": "nova",
+        "url": "https://github.com/ocs-demo/nova"
+      }
+    },
+    {
+      "name": "upper-case owner and name stay as typed",
+      "link": "https://github.com/OCS-Demo/Comm-And-Cap",
+      "expect": {
+        "kind": "repo",
+        "owner": "OCS-Demo",
+        "repo": "Comm-And-Cap",
+        "url": "https://github.com/OCS-Demo/Comm-And-Cap"
+      }
+    },
+    {
+      "name": "the scheme and host in capitals",
+      "link": "HTTPS://GITHUB.COM/ocs-demo/nova",
+      "expect": {
+        "kind": "repo",
+        "owner": "ocs-demo",
+        "repo": "nova",
+        "url": "https://github.com/ocs-demo/nova"
+      }
+    },
+    {
+      "name": "spaces around a pasted link",
+      "link": "  https://github.com/ocs-demo/nova  ",
+      "expect": {
+        "kind": "repo",
+        "owner": "ocs-demo",
+        "repo": "nova",
+        "url": "https://github.com/ocs-demo/nova"
+      }
+    },
+    {
+      "name": "a repo with a query is a page of GitHub, not the repo",
+      "link": "https://github.com/ocs-demo/nova?tab=readme-ov-file",
+      "expect": null
+    },
+    {
+      "name": "a .git clone address",
+      "link": "https://github.com/ocs-demo/nova.git",
+      "expect": null
+    },
+    {
+      "name": "an account page",
+      "link": "https://github.com/settings/profile",
+      "expect": null
+    },
+    {
+      "name": "an organization's project board",
+      "link": "https://github.com/orgs/ocs-demo/projects/1",
+      "expect": null
+    },
+    {
+      "name": "a folder",
+      "link": "https://github.com/ocs-demo/comm-and-cap/tree/main/src",
+      "expect": null
+    },
+    {
+      "name": "an owner alone",
+      "link": "https://github.com/ocs-demo",
+      "expect": null
+    },
+    {
+      "name": "an owner that starts with a dash",
+      "link": "https://github.com/-ocs/nova",
+      "expect": null
+    },
+    {
+      "name": "a repo called ..",
+      "link": "https://github.com/ocs-demo/..",
+      "expect": null
+    },
+    {
+      "name": "a pull request",
+      "link": "https://github.com/ocs-demo/comm-and-cap/pull/7",
+      "expect": {
+        "kind": "pull",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "number": 7,
+        "url": "https://github.com/ocs-demo/comm-and-cap/pull/7"
+      }
+    },
+    {
+      "name": "a pull request's files",
+      "link": "https://github.com/ocs-demo/comm-and-cap/pull/7/files",
+      "expect": {
+        "kind": "pull",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "number": 7,
+        "url": "https://github.com/ocs-demo/comm-and-cap/pull/7"
+      }
+    },
+    {
+      "name": "a pull request's commits",
+      "link": "https://github.com/ocs-demo/comm-and-cap/pull/7/commits",
+      "expect": {
+        "kind": "pull",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "number": 7,
+        "url": "https://github.com/ocs-demo/comm-and-cap/pull/7"
+      }
+    },
+    {
+      "name": "one file of a pull request's diff",
+      "link": "https://github.com/ocs-demo/comm-and-cap/pull/7/files#diff-5f2d7a1c9e",
+      "expect": {
+        "kind": "pull",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "number": 7,
+        "url": "https://github.com/ocs-demo/comm-and-cap/pull/7"
+      }
+    },
+    {
+      "name": "a pull request on www. with a trailing slash",
+      "link": "https://www.github.com/ocs-demo/comm-and-cap/pull/7/",
+      "expect": {
+        "kind": "pull",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "number": 7,
+        "url": "https://github.com/ocs-demo/comm-and-cap/pull/7"
+      }
+    },
+    {
+      "name": "pull request 0",
+      "link": "https://github.com/ocs-demo/comm-and-cap/pull/0",
+      "expect": null
+    },
+    {
+      "name": "a pull request that isn't a number",
+      "link": "https://github.com/ocs-demo/comm-and-cap/pull/seven",
+      "expect": null
+    },
+    {
+      "name": "the pull request list",
+      "link": "https://github.com/ocs-demo/comm-and-cap/pulls/7",
+      "expect": null
+    },
+    {
+      "name": "an issue",
+      "link": "https://github.com/ocs-demo/comm-and-cap/issues/13",
+      "expect": {
+        "kind": "issue",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "number": 13,
+        "url": "https://github.com/ocs-demo/comm-and-cap/issues/13"
+      }
+    },
+    {
+      "name": "a comment on an issue",
+      "link": "https://github.com/ocs-demo/comm-and-cap/issues/13#issuecomment-2041",
+      "expect": {
+        "kind": "issue",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "number": 13,
+        "url": "https://github.com/ocs-demo/comm-and-cap/issues/13"
+      }
+    },
+    {
+      "name": "a commit",
+      "link": "https://github.com/ocs-demo/comm-and-cap/commit/a1b2c3d",
+      "expect": {
+        "kind": "commit",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "sha": "a1b2c3d",
+        "url": "https://github.com/ocs-demo/comm-and-cap/commit/a1b2c3d"
+      }
+    },
+    {
+      "name": "a commit by its full sha",
+      "link": "https://github.com/ocs-demo/comm-and-cap/commit/0123456789abcdef0123456789abcdef01234567",
+      "expect": {
+        "kind": "commit",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "sha": "0123456789abcdef0123456789abcdef01234567",
+        "url": "https://github.com/ocs-demo/comm-and-cap/commit/0123456789abcdef0123456789abcdef01234567"
+      }
+    },
+    {
+      "name": "a commit sha that is too short",
+      "link": "https://github.com/ocs-demo/comm-and-cap/commit/a1b2c3",
+      "expect": null
+    },
+    {
+      "name": "lines of a file",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/src/Login.java#L10-L40",
+      "expect": {
+        "kind": "blob",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "ref": "main",
+        "path": "src/Login.java",
+        "startLine": 10,
+        "endLine": 40,
+        "plain": false,
+        "url": "https://github.com/ocs-demo/comm-and-cap/blob/main/src/Login.java#L10-L40"
+      }
+    },
+    {
+      "name": "one line of a file",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/src/Login.java#L7",
+      "expect": {
+        "kind": "blob",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "ref": "main",
+        "path": "src/Login.java",
+        "startLine": 7,
+        "endLine": 7,
+        "plain": false,
+        "url": "https://github.com/ocs-demo/comm-and-cap/blob/main/src/Login.java#L7"
+      }
+    },
+    {
+      "name": "a whole file",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/src/Login.java",
+      "expect": {
+        "kind": "blob",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "ref": "main",
+        "path": "src/Login.java",
+        "startLine": null,
+        "endLine": null,
+        "plain": false,
+        "url": "https://github.com/ocs-demo/comm-and-cap/blob/main/src/Login.java"
+      }
+    },
+    {
+      "name": "lines picked from the bottom up",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/src/Login.java#L40-L10",
+      "expect": {
+        "kind": "blob",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "ref": "main",
+        "path": "src/Login.java",
+        "startLine": 10,
+        "endLine": 40,
+        "plain": false,
+        "url": "https://github.com/ocs-demo/comm-and-cap/blob/main/src/Login.java#L10-L40"
+      }
+    },
+    {
+      "name": "a Markdown file as plain text",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/README.md?plain=1#L3-L9",
+      "expect": {
+        "kind": "blob",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "ref": "main",
+        "path": "README.md",
+        "startLine": 3,
+        "endLine": 9,
+        "plain": true,
+        "url": "https://github.com/ocs-demo/comm-and-cap/blob/main/README.md?plain=1#L3-L9"
+      }
+    },
+    {
+      "name": "a file at a commit (a permalink)",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/0123456789abcdef0123456789abcdef01234567/src/App.js#L5",
+      "expect": {
+        "kind": "blob",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "ref": "0123456789abcdef0123456789abcdef01234567",
+        "path": "src/App.js",
+        "startLine": 5,
+        "endLine": 5,
+        "plain": false,
+        "url": "https://github.com/ocs-demo/comm-and-cap/blob/0123456789abcdef0123456789abcdef01234567/src/App.js#L5"
+      }
+    },
+    {
+      "name": "a file on www.",
+      "link": "https://www.github.com/ocs-demo/comm-and-cap/blob/main/src/Login.java",
+      "expect": {
+        "kind": "blob",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "ref": "main",
+        "path": "src/Login.java",
+        "startLine": null,
+        "endLine": null,
+        "plain": false,
+        "url": "https://github.com/ocs-demo/comm-and-cap/blob/main/src/Login.java"
+      }
+    },
+    {
+      "name": "a space in a file name",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/docs/Meeting%20Notes.md",
+      "expect": {
+        "kind": "blob",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "ref": "main",
+        "path": "docs/Meeting Notes.md",
+        "startLine": null,
+        "endLine": null,
+        "plain": false,
+        "url": "https://github.com/ocs-demo/comm-and-cap/blob/main/docs/Meeting%20Notes.md"
+      }
+    },
+    {
+      "name": "accents in a file name",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/docs/%C3%A9t%C3%A9.md",
+      "expect": {
+        "kind": "blob",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "ref": "main",
+        "path": "docs/été.md",
+        "startLine": null,
+        "endLine": null,
+        "plain": false,
+        "url": "https://github.com/ocs-demo/comm-and-cap/blob/main/docs/%C3%A9t%C3%A9.md"
+      }
+    },
+    {
+      "name": "brackets and a plus sign in a file name",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/notes/v2+(draft).md",
+      "expect": {
+        "kind": "blob",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "ref": "main",
+        "path": "notes/v2+(draft).md",
+        "startLine": null,
+        "endLine": null,
+        "plain": false,
+        "url": "https://github.com/ocs-demo/comm-and-cap/blob/main/notes/v2%2B(draft).md"
+      }
+    },
+    {
+      "name": "a release tag",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/v1.2.0/build.gradle",
+      "expect": {
+        "kind": "blob",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "ref": "v1.2.0",
+        "path": "build.gradle",
+        "startLine": null,
+        "endLine": null,
+        "plain": false,
+        "url": "https://github.com/ocs-demo/comm-and-cap/blob/v1.2.0/build.gradle"
+      }
+    },
+    {
+      "name": "a parent folder in the path",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/../secrets.txt",
+      "expect": null
+    },
+    {
+      "name": "an encoded parent folder",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/%2e%2e/secrets.txt",
+      "expect": null
+    },
+    {
+      "name": "an encoded slash inside a name",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/src%2FLogin.java",
+      "expect": null
+    },
+    {
+      "name": "an extra slash",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/src//Login.java",
+      "expect": null
+    },
+    {
+      "name": "a file path ending in a slash",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/src/",
+      "expect": null
+    },
+    {
+      "name": "a branch and no file",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main",
+      "expect": null
+    },
+    {
+      "name": "a newline inside the link",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/src/Login\n.java",
+      "expect": null
+    },
+    {
+      "name": "a tab inside the link",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/src/\tLogin.java",
+      "expect": null
+    },
+    {
+      "name": "a NUL",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/src/Login%00.java",
+      "expect": null
+    },
+    {
+      "name": "a broken percent code",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/src/Log%zzin.java",
+      "expect": null
+    },
+    {
+      "name": "an encoded branch name",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/ma%69n/src/Login.java",
+      "expect": null
+    },
+    {
+      "name": "a branch called ..",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/../src/Login.java",
+      "expect": null
+    },
+    {
+      "name": "a query other than plain=1",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/src/Login.java?raw=true",
+      "expect": null
+    },
+    {
+      "name": "line 0",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/src/Login.java#L0",
+      "expect": null
+    },
+    {
+      "name": "a fragment that isn't lines",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/README.md#install",
+      "expect": null
+    },
+    {
+      "name": "a backslash",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/src\\Login.java",
+      "expect": null
+    },
+    {
+      "name": "half of a character in a file name",
+      "link": "https://github.com/ocs-demo/comm-and-cap/blob/main/src/Log\ud800in.java",
+      "expect": null
+    },
+    {
+      "name": "a project's GitHub Pages site",
+      "link": "https://ocs-demo.github.io/comm-and-cap/",
+      "expect": {
+        "kind": "pages",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "path": "/comm-and-cap/",
+        "url": "https://ocs-demo.github.io/comm-and-cap/"
+      }
+    },
+    {
+      "name": "a page of the site",
+      "link": "https://ocs-demo.github.io/comm-and-cap/about.html",
+      "expect": {
+        "kind": "pages",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "path": "/comm-and-cap/about.html",
+        "url": "https://ocs-demo.github.io/comm-and-cap/about.html"
+      }
+    },
+    {
+      "name": "the owner's own site",
+      "link": "https://nova.github.io/",
+      "expect": {
+        "kind": "pages",
+        "owner": "nova",
+        "repo": "nova.github.io",
+        "path": "/",
+        "url": "https://nova.github.io/"
+      }
+    },
+    {
+      "name": "the owner's own site with no slash",
+      "link": "https://nova.github.io",
+      "expect": {
+        "kind": "pages",
+        "owner": "nova",
+        "repo": "nova.github.io",
+        "path": "/",
+        "url": "https://nova.github.io/"
+      }
+    },
+    {
+      "name": "a site host in capitals",
+      "link": "https://OCS-Demo.github.io/comm-and-cap/",
+      "expect": {
+        "kind": "pages",
+        "owner": "ocs-demo",
+        "repo": "comm-and-cap",
+        "path": "/comm-and-cap/",
+        "url": "https://ocs-demo.github.io/comm-and-cap/"
+      }
+    },
+    {
+      "name": "a site over plain http",
+      "link": "http://ocs-demo.github.io/comm-and-cap/",
+      "expect": null
+    },
+    {
+      "name": "a site with a port",
+      "link": "https://ocs-demo.github.io:8443/comm-and-cap/",
+      "expect": null
+    },
+    {
+      "name": "a host under a github.io name",
+      "link": "https://a.b.github.io/",
+      "expect": null
+    },
+    {
+      "name": "a parent folder on a site",
+      "link": "https://ocs-demo.github.io/comm-and-cap/../x",
+      "expect": null
+    },
+    {
+      "name": "a gist",
+      "link": "https://gist.github.com/adalovelace/aa11bb22cc33",
+      "expect": {
+        "kind": "gist",
+        "owner": "adalovelace",
+        "gistId": "aa11bb22cc33",
+        "url": "https://gist.github.com/adalovelace/aa11bb22cc33"
+      }
+    },
+    {
+      "name": "plain http",
+      "link": "http://github.com/ocs-demo/nova",
+      "expect": null
+    },
+    {
+      "name": "a look-alike host",
+      "link": "https://github.com.evil.example/ocs-demo/nova",
+      "expect": null
+    },
+    {
+      "name": "GitHub in the path of another site",
+      "link": "https://evil.example/github.com/ocs-demo/nova",
+      "expect": null
+    },
+    {
+      "name": "a user name before the host",
+      "link": "https://someone@github.com/ocs-demo/nova",
+      "expect": null
+    },
+    {
+      "name": "a port on github.com",
+      "link": "https://github.com:443/ocs-demo/nova",
+      "expect": null
+    },
+    {
+      "name": "no scheme",
+      "link": "//github.com/ocs-demo/nova",
+      "expect": null
+    },
+    {
+      "name": "a script",
+      "link": "javascript:alert(1)",
+      "expect": null
+    },
+    {
+      "name": "raw file host",
+      "link": "https://raw.githubusercontent.com/ocs-demo/comm-and-cap/main/src/Login.java",
+      "expect": null
+    },
+    {
+      "name": "nothing",
+      "link": "",
+      "expect": null
+    }
+  ]
+}

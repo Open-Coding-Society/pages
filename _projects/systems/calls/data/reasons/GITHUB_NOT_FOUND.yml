@@ -1,0 +1,7 @@
+# GitHub has no such repo, file, pull request or ref (a renamed repo's redirect isn't followed).
+code: GITHUB_NOT_FOUND
+text: GitHub doesn’t have that. Check the link, or open it on GitHub.
+action:
+  id: open-on-github
+  label: Open on GitHub
+tone: warn

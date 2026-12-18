@@ -199,6 +199,21 @@ comes from the calls server." The Calls home card `calls_home/privacy.yml` is fo
 sidebar); the claim page and the guest pages link it in their footers as "What we keep". See Spring's
 `docs/calls-privacy.md`.
 
+## GitHub
+
+Calls features never ask api.github.com from the browser: Spring reads GitHub for them, only public repos,
+within one hourly budget (Spring's `docs/github.md`). `js/call-github.js` is how a calls module asks.
+`CallGitHub.get(path, params, context)` asks Spring's `/api/github<path>` with the page's `CallsApi` (`context.api`)
+and gives back the answer, or throws a `CallGitHubError` whose `text` is the reason's line from
+`data/reasons/GITHUB_*.yml`, with `{time}` (from `Retry-After`) and `{asOf}` (the copy Spring kept) filled in, and
+`copy` and `asOf` when Spring sent its last copy. With the settings' `github` switch off it asks nothing
+(`GITHUB_OFF`); `CallGitHub.on(settings)` and `CallGitHub.live(settings)` read the `github` and `githubLive`
+switches. A feature that opens a kind of GitHub link registers an opener: `CallGitHub.register(kind, opener)` for
+`blob`, `pull`, `repo`, `issue` or `pages` gives back its unregister, and the newest opener of a kind is the one
+used. `CallGitHub.open(url, context)` reads the link with `context.records.GitHubLinks` and calls the kind's
+opener; a link OCS doesn't open, a kind nobody opens here or an opener that fails shows one toast, with Open on
+GitHub where there is a link.
+
 ## Registries
 
 Every system adds to calls by dropping files in its own `data/<kind>/`; nothing in this system
@@ -247,7 +262,7 @@ known. The context:
 | `siteFetch` | the page's fetch, for the site's own JSON |
 | `reason(code)` | a reason's file in `data/reasons/` (its text, tone and action), or `null` |
 | `origin` | the site's origin, for an address a phone scans (a QR) |
-| `records` | Messages' `{ RecordMarkers, AgendaNotes }`, which the page script imports and passes to `CallPage.start` (a calls module never imports another system); `null` without them |
+| `records` | Messages' `{ RecordMarkers, AgendaNotes, GitHubLinks }`, which the page script imports and passes to `CallPage.start` (a calls module never imports another system); `null` without them |
 | `reasonWords(code)` | the words for a reason code: its file in `data/reasons/` (any system's), else the glossary's line |
 | `openShareOnly(stream, pass)` | a second connection that only sends a screen |
 
