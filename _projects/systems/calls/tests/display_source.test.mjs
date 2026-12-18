@@ -221,7 +221,9 @@ test('a watch pass is asked for with join=1 and the key in the header', async ()
   const tv = pairedTv({ spring, storage: memoryStorage({ 'ocs-display-key': 'device-key-1' }) });
   tv.source.start();
   await tv.timers.advance(0);
-  const pass = await tv.source.watchPass();
+  const passing = tv.source.watchPass();
+  await tv.timers.advance(2500);
+  const pass = await passing;
   assert.equal(pass.group, 'ocs/room/screen');
   const asked = tv.requests(/join=1/);
   assert.equal(asked.length, 1);
@@ -335,7 +337,9 @@ test('the watch pass and the room pass asked for together share one request to S
   const tv = pairedTv({ spring, storage: memoryStorage({ 'ocs-display-key': 'device-key-1' }) });
   tv.source.start();
   await tv.timers.advance(0);
-  const [watch, room] = await Promise.all([tv.source.watchPass(), tv.source.roomPass()]);
+  const asked = Promise.all([tv.source.watchPass(), tv.source.roomPass()]);
+  await tv.timers.advance(2500);
+  const [watch, room] = await asked;
   assert.equal(watch.token, 'watch');
   assert.equal(room.token, 'room');
   assert.equal(tv.requests(/join=1/).length, 1);
@@ -353,5 +357,26 @@ test('a TV with no room pass from Spring gets null', async () => {
   const tv = pairedTv({ spring, storage: memoryStorage({ 'ocs-display-key': 'device-key-1' }) });
   tv.source.start();
   await tv.timers.advance(0);
-  assert.equal(await tv.source.roomPass(), null);
+  const asked = tv.source.roomPass();
+  await tv.timers.advance(2500);
+  assert.equal(await asked, null);
+});
+
+test('a pass for joining asked right after the pairing check waits out Spring\'s pass interval, so it is not refused', async () => {
+  const spring = tvSpring({
+    pass: (path) => answer(200, path.includes('join=1')
+      ? { waiting: false, media: 'galene', screen: { id: 7 }, room: { id: 41, live: true }, pass: { url: 'u', group: 'g', token: 't' } }
+      : { waiting: false, media: 'galene', screen: { id: 7, name: 'TV', expiresAt: '2026-12-17T00:00:00Z' }, room: { id: 41, name: 'CSA', live: true, media: 'galene' } }),
+  });
+  const tv = pairedTv({ spring, storage: memoryStorage({ 'ocs-display-key': 'device-key-1' }) });
+  tv.source.start();
+  await tv.timers.advance(0);
+  const checkedAt = tv.timers.now();
+  const asked = tv.source.watchPass();
+  await tv.timers.advance(1000);
+  assert.equal(tv.requests(/join=1/).length, 0, 'one second after the pairing check Spring would answer 429');
+  await tv.timers.advance(1500);
+  assert.equal((await asked).token, 't');
+  assert.equal(tv.requests(/join=1/).length, 1);
+  assert.ok(tv.timers.now() - checkedAt >= 2000);
 });
