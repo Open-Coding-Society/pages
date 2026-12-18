@@ -53,6 +53,8 @@ export class CallWalkthrough {
     this.timer = null;
     this.lastSent = -Infinity;
     this.opening = false; // idle: the link field is open under its button
+    this.notice = null; // the new-commits banner, kept over the body so a redraw never drops it in again
+    this.noticeLeads = null; // whether the shown banner has Reload in it
     this.body = CallDom.el('div', 'ocs__stack');
     this.header = CallDom.el('div', 'ocs__card-header');
     this.header.appendChild(CallDom.el('h3', 'ocs__section-title', { text: this.words.title }));
@@ -323,6 +325,7 @@ export class CallWalkthrough {
     if (!heading) this.header.remove();
     else if (this.header.parentNode !== this.slot && this.body.parentNode === this.slot) this.slot.insertBefore(this.header, this.body);
     if (this.walk) this.opening = false;
+    this.showNotice();
     if (this.walk && this.error && !this.pull) this.body.replaceChildren(...this.failed());
     else if (this.walk && !this.model) this.body.replaceChildren(CallDom.el('p', 'ocs__text', { text: this.words.loading, attrs: { 'aria-busy': 'true' } }));
     else if (this.walk) this.body.replaceChildren(...this.live());
@@ -382,18 +385,36 @@ export class CallWalkthrough {
     return typeof read === 'string' && typeof walked === 'string' && read !== walked;
   }
 
-  newCommitsNotice(place) {
-    if (!this.presenting && !this.room.canModerate) return [CallDom.callout(this.words.new_commits_follower ?? '')];
-    const reload = CallDom.button(this.words.reload, 'ocs__btn small accent', { hook: 'walk-reload', icon: 'fa-rotate-right' });
-    reload.addEventListener('click', () => this.present({ url: this.walk.url, file: place.file, hunk: place.hunk, reload: true }));
-    return [CallDom.callout(this.words.new_commits ?? ''), CallDom.links(reload)];
+  // News about now, so one ocs__banner line: Reload in it for whoever leads the walkthrough, words only for everyone
+  // else. It sits over the body, which redraws on every step: a banner put back in would drop in again each time.
+  showNotice() {
+    const shown = Boolean(this.walk && this.model && this.newCommits());
+    const leads = this.presenting || Boolean(this.room.canModerate);
+    if (this.notice && (!shown || leads !== this.noticeLeads)) {
+      this.notice.release?.();
+      this.notice.remove();
+      this.notice = null;
+    }
+    if (!shown) return;
+    if (!this.notice) {
+      this.notice = CallDom.banner(leads ? this.words.new_commits ?? '' : this.words.new_commits_follower ?? '', {
+        action: leads ? { label: this.words.reload, hook: 'walk-reload', run: () => this.reload() } : null,
+      });
+      this.noticeLeads = leads;
+    }
+    if (this.notice.parentNode !== this.slot || this.notice.nextSibling !== this.body) this.slot.insertBefore(this.notice, this.body);
+  }
+
+  // From wherever the room is now.
+  reload() {
+    const place = this.place();
+    this.present({ url: this.walk.url, file: place.file, hunk: place.hunk, reload: true });
   }
 
   live() {
     const place = this.place();
     const file = this.model.file(place.file);
-    const parts = this.newCommits() ? this.newCommitsNotice(place) : [];
-    parts.push(this.controls(place));
+    const parts = [this.controls(place)];
     // The grammar lays the parts out by the walkthrough's own width (a container), not the window's.
     const box = CallDom.el('div', 'ocs__walk');
     const grid = CallDom.el('div', 'ocs__walk-layout');
@@ -638,6 +659,7 @@ export class CallWalkthrough {
     globalThis.window?.removeEventListener?.('keydown', this.onKey);
     this.stopRelay?.();
     this.unregister?.();
+    this.notice?.release?.();
     this.slot.replaceChildren();
   }
 }

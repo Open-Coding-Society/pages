@@ -358,6 +358,34 @@ test('new commits since the walkthrough was opened: the presenter reloads it, ev
   assert.ok(follower.slot.querySelector('[data-call="walk-reload"]') === null);
 });
 
+// New commits are news about now: one ocs__banner line with Reload in it, over the walkthrough rather than in it. The
+// walkthrough redraws on every step, and a banner put back in drops in again each time (@starting-style).
+test('new commits are one banner line over the walkthrough, with Reload in it, that drops in once', async () => {
+  const opened = 'a'.repeat(40);
+  const presenter = await mount({ identity: 'id-ada', walk: walkOf({ headSha: opened }) });
+  const banner = presenter.slot.querySelector('.ocs__banner');
+  assert.ok(banner, 'a banner');
+  assert.equal(banner.getAttribute('role'), 'status');
+  assert.match(banner.querySelector('.ocs__banner-text').textContent, /New commits since you opened this\. Reload\?/);
+  assert.ok(banner.querySelector('.ocs__banner-action[data-call="walk-reload"]'), 'Reload sits in the line');
+  assert.equal(presenter.slot.querySelectorAll('.ocs__callout').length, 0);
+  assert.ok(banner.parentNode === presenter.slot, 'over the walkthrough, out of the part that redraws');
+  const header = presenter.slot.querySelector('.ocs__card-header');
+  assert.ok(header.nextSibling === banner, 'under the walkthrough\'s heading');
+  await presenter.set('walk', walkOf({ headSha: opened, seq: 2, hunk: 1 }));
+  assert.ok(presenter.slot.querySelector('.ocs__banner') === banner, 'a step leaves the same line in place');
+  presenter.slot.querySelector('[data-call="walk-reload"]').click();
+  await settle();
+  await settle();
+  assert.deepEqual(presenter.requests.at(-1), { method: 'PUT', path: '/41/walk', body: { url: PULL.url, file: PLANNER, hunk: 1, reload: true } }, 'from where the room is now');
+  assert.ok(presenter.slot.querySelector('.ocs__banner') === null, 'gone once the room walks this version');
+  const follower = await mount({ walk: walkOf({ headSha: opened }) });
+  assert.match(follower.slot.querySelector('.ocs__banner-text').textContent, /New commits since this was opened/);
+  assert.ok(follower.slot.querySelector('.ocs__banner').querySelector('button') === null, 'words only for everyone else');
+  await follower.set('walk', null);
+  assert.ok(follower.slot.querySelector('.ocs__banner') === null, 'gone when the walkthrough ends');
+});
+
 test('when the presenter reloads, every page reads the pull request again', async () => {
   let current = PULL;
   const panel = await mount({ walk: walkOf(), pull: () => current });
