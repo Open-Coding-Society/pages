@@ -187,7 +187,7 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__takeover` | `screen-type`; its band is the live banner's look (`$status-tones` live over the page, with the now edge) |
 | `ocs__screen-preview`, `ocs__screen--preview` | `ocs__screen` and the takeover's parts with `screen-type-preview`; `$status-tones` live for the now edge; `motion-reduce` |
 | `ocs__board` | the now row's accent tint and edge like `accent-tint`; `.ocs__truncate` for a what on a screen; `motion-change`, `motion-land` and `motion-leave`; its data is the ticker's (`TickerItems`) |
-| `ocs__readout` | `screen-type`; `motion-change` |
+| `ocs__readout` | `screen-type`; `motion-change`; `--chapters`: `motion-land`, `$status-tones` for the edge, `ocs-edge-grow` and `ocs-flap-in` |
 | `ocs__countdown`, `ocs__clock` | `$radius-pill`; `$status-tones` with `status-mark` for warn and over; `screen-type` |
 | `ocs__code`, `ocs__qr` | `screen-type`; `$radius-md` for the QR code's tile |
 | `ocs__banner` | the callout's surface (text 5% over the panel) and `$status-tones`; `motion-leave` |
@@ -1063,6 +1063,9 @@ at a glance from across a room. Keep it to 6 rows and put the rest in `ocs__boar
 - `ocs__board-row--now`: the row happening now: the now edge (a 0.25em accent edge) and a 12%
   accent tint. Mark it `aria-current="true"`. `ocs__board-row--next`: the next row, a step up
   (`--panel-mid`). `ocs__board-row--done`: a row that is over, its parts muted.
+- `ocs__board--actions`: a board whose rows end in actions (a status pill and a button, such as a
+  mentor's pull requests waiting for review). When it folds, on a phone or in a narrow box, the end
+  cell takes a line of its own under time and where, so what keeps the width.
 - `ocs__board--edge`, `ocs__board-edge`: on a TV the now edge is an `<i>` of its own, which the
   kit moves into the next row inside an `ocs-edge` view transition, so the edge travels down.
 
@@ -1094,6 +1097,28 @@ way (`TickerItems`), so a page can show either. See [`elements/boards`](elements
 
 In a screen the term reads at `meta` size and the number at `lead`. A number the kit marks
 `data-changed` rises in on a page and flaps on a TV. See [`elements/readouts`](elements/readouts).
+
+```html
+<dl class="ocs__readout ocs__readout--chapters">
+  <div class="ocs__readout-item" data-edge data-tone="good"><dt>Shipped</dt><dd>2</dd>
+    <dd class="ocs__readout-note">5 commits<ul><li>#13 Show the standup board in the lobby</li></ul></dd></div>
+  <div class="ocs__readout-item" data-tone="warn"><dt>In review</dt><dd>1</dd>
+    <dd class="ocs__readout-note"><ul><li>#7 Split the login form into two steps · 16 days</li></ul></dd></div>
+  <div class="ocs__readout-item" data-tone="bad"><dt>Checks</dt><dd>Failing</dd>
+    <dd class="ocs__readout-note">test</dd></div>
+</dl>
+```
+
+- `ocs__readout--chapters`: a story's chapters, such as what a team did on GitHub since its last
+  call. Each item has an edge on its start side: quiet at rest, the accent on the chapter with news
+  (`data-edge`) and on good news (`data-tone="good"`), the status tones for `data-tone="warn"` and
+  `data-tone="bad"`. The items fold by the room the readout has (a size container, `ocs-readout`):
+  one across in a narrow box, two from 26rem, four from 52rem. Chapters the kit lands together
+  (`data-fresh="landing"`, numbered with `--ocs-stagger-index`) come 60ms apart, the one with news
+  grows its edge, and a figure set with the kit's `Flap` flaps once on a page too (MOTION 5.11);
+  reduced motion keeps them still.
+- `ocs__readout-note`: a `<dd>` under a figure in body text, never a number: a sentence, or a short
+  `<ul>` of what the figure counts. A long title breaks inside its chapter.
 
 ### Timers
 
