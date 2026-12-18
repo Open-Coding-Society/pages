@@ -1,3 +1,4 @@
+import { MinutesIssues } from './minutes-issues.js';
 import { TeamDates } from './team-records.js';
 
 // The Team Room's Timeline: every record in the team chat (calls, minutes, agenda items, questions
@@ -69,11 +70,13 @@ export class TeamTimeline {
   #entryWatch = null;
   #seenTimer = null;
   #timeouts = new Set();
+  #issues; // the minutes' Next steps lines with their GitHub issues
 
   constructor(slot, context) {
     this.#slot = slot;
     this.#context = context;
     this.#timers = context.timers ?? globalThis;
+    this.#issues = new MinutesIssues(context);
   }
 
   static mount(slot, context) {
@@ -118,6 +121,7 @@ export class TeamTimeline {
   }
 
   destroy() {
+    this.#issues.destroy();
     this.#stopWatching();
     this.#timeouts.forEach(id => this.#timers.clearTimeout(id));
     this.#timeouts.clear();
@@ -234,6 +238,7 @@ export class TeamTimeline {
     const rest = words.startsWith(label) ? words.slice(label.length) : ` · ${words}`;
     node.append(' ', icon, ' ', make('strong', '', label), rest);
     if (!isCall(entry.record) && entry.author) node.append(` · ${entry.author}`);
+    this.#issues.attach(node, entry);
     return node;
   }
 

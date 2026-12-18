@@ -43,6 +43,7 @@ text:
   open_as_issue_label: "Open “{text}” as a GitHub issue"
   issue_body: "From the mentor call on {date}: {link}"
   chip: "#{number} · {state}"
+  issues_no_repo: "Next steps can go to GitHub once the team sets its repo."
   record: "Standup"
   error: "The repo couldn’t load. Try again."
   retry: "Try again"
