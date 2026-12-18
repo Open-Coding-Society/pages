@@ -27,7 +27,9 @@ one moment ("2 pull requests merged"); a call gets at most one moment every 20 s
   group calls only). An `ocs__banner` rises at the top of the stage with the event's words
   ("Merged · #42 · Split the login form"), its accent edge grows, the pull request's number flaps
   once, it holds `calls.github.ship-hold-seconds` (pointing at it or focusing it holds it longer)
-  and leaves. A single merge has Open on GitHub. Someone who joins late sees nothing old.
+  and leaves. A single merge has Open on GitHub. Checks that went red are a plain warning banner,
+  with no edge. Someone who joins late sees nothing old, and while nothing is showing the panel takes
+  no room on the stage.
 - The room's TV: `data/display_modules/ship.yml` and `js/display-ship.js` (`DisplayShip`, the overlay
   layer, order 30) play the same banner at room scale when the TV shows that team's call. It never
   takes a layer of its own and has no link and no sound.

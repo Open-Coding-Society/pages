@@ -91,8 +91,11 @@ export class ShipBanner {
     };
     const words = this.#words;
     const line = ShipModel.line(event, words);
-    const banner = make('div', 'ocs__banner ocs__banner--live ocs__banner--edge');
+    // Something shipped is the accent's news, with the growing edge; checks that went red are a warning.
+    const failing = event.kind === 'checks' && event.state === 'failing';
+    const banner = make('div', failing ? 'ocs__banner ocs__banner--warn' : 'ocs__banner ocs__banner--live ocs__banner--edge');
     banner.setAttribute(this.#hook[0], this.#hook[1]);
+    banner.setAttribute('role', 'status'); // said once, politely, as it arrives
     const text = make('p', 'ocs__banner-text');
     text.appendChild(make('strong', '', line.lead));
     const separator = ` ${words.separator ?? '·'} `;
@@ -184,6 +187,7 @@ export class CallShip {
       motion: context.motion ?? null,
       timers: context.timers ?? globalThis,
       hook: ['data-call', 'ship'],
+      onGone: () => { this.#slot.hidden = this.#slot.children.length === 0; },
       ...(typeof context.warn === 'function' ? { warn: context.warn } : {}),
     });
   }
@@ -195,8 +199,10 @@ export class CallShip {
   }
 
   #start() {
-    // One polite live region, so a screen reader hears each moment once, as it arrives.
-    this.#slot.setAttribute('role', 'status');
+    // A plain wrapper, so `hidden` holds (the grammar's stack sets display): an idle panel takes no room
+    // on the stage, and it shows only while a banner is in it.
+    this.#slot.className = '';
+    this.#slot.hidden = true;
     const state = this.#context.state;
     this.#lastSeq = ShipModel.read(state?.section('ship') ?? null)?.seq ?? null;
     this.#unsubscribe = state?.subscribe('ship', section => this.#take(section)) ?? null;
@@ -208,7 +214,9 @@ export class CallShip {
     if (!section) return;
     const banner = this.#lastSeq === null ? null : ShipModel.fresh(this.#lastSeq, section);
     this.#lastSeq = section.seq;
-    if (banner) this.#banner.show(banner, ShipModel.holdMs(section));
+    if (!banner) return;
+    this.#slot.hidden = false;
+    this.#banner.show(banner, ShipModel.holdMs(section));
   }
 
   #destroy() {

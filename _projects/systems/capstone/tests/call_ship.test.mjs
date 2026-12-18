@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { fakeEvent, installFakeDom } from '../../messages/tests/fake-dom.mjs';
+import { fakeEvent, installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
 import { CallRegistry } from '../../calls/js/call-registry.js';
 import { CallShip } from '../js/call-ship.js';
 import { XSS, burst, checks, fakeTimers, merge, push, readData, shipRoomState, shipState, showcaseMotion, shown } from './showcase_fixtures.mjs';
@@ -18,7 +18,9 @@ const AGENDA = { id: 'agenda', slot: 'stage', order: 10, module: 'assets/js/proj
 
 function mountShip({ section = shipState(3, merge(41, 'Earlier work')), reduced = false, sounds = false, warnings = [] } = {}) {
   const { document } = installFakeDom();
+  // The panel host's element for the panel: a grammar stack in the stage's slot.
   const slot = document.createElement('div');
+  slot.className = 'ocs__stack';
   document.body.appendChild(slot);
   const state = shipRoomState(section);
   const motion = showcaseMotion({ reduced, sounds });
@@ -51,8 +53,21 @@ test('the panel sits at the top of the stage, before the agenda, for team calls 
 test('a page that joins late shows nothing old: the first read only sets where it starts', () => {
   const { slot, timers } = mountShip();
   assert.equal(banner(slot), null);
-  assert.equal(slot.getAttribute('role'), 'status', 'one polite live region, so a screen reader hears each moment once');
   assert.equal(timers.pending, 0);
+});
+
+test('an idle panel takes no room on the stage: a plain wrapper, hidden until a moment and again once it leaves', () => {
+  const { slot, state, timers } = mountShip();
+  assert.equal(slot.className, '', 'a plain wrapper, so hidden holds (the grammar\'s stack sets display)');
+  assert.equal(slot.hidden, true);
+  state.set(shipState(4, merge(42, 'Split the login form')));
+  assert.equal(slot.hidden, false);
+  assert.equal(banner(slot).getAttribute('role'), 'status', 'each moment is said once, politely');
+  timers.tick(6000);
+  return settle().then(() => {
+    assert.equal(banner(slot), null);
+    assert.equal(slot.hidden, true, 'hidden again, so the stage closes up');
+  });
 });
 
 test('a merge rises at the top of the stage: its words, its number flapping once, and Open on GitHub', () => {
@@ -120,8 +135,10 @@ test('a burst, a push and checks are one line, with no number to flap and no lin
   assert.equal(banner(slot).querySelector('a'), null, 'a burst has no one pull request to open');
   state.set(shipState(5, checks('passing')));
   assert.equal(shown(banner(slot).querySelector('.ocs__banner-text')), 'Checks passing again');
+  assert.ok(banner(slot).classList.contains('ocs__banner--edge'), 'green again is good news');
   state.set(shipState(6, checks('failing')));
   assert.equal(shown(banner(slot).querySelector('.ocs__banner-text')), 'Checks failing on main');
+  assert.deepEqual(banner(slot).className.split(' '), ['ocs__banner', 'ocs__banner--warn'], 'a red check is a warning, not a celebration: no accent edge');
   assert.deepEqual(motion.calls.flap, []);
 });
 
