@@ -96,11 +96,14 @@ Panel `board` (aside; team calls), `js/call-board.js`. The team's board comes fr
 `/capstone/teams.json` (an entry's `board`, when the call is that team's), or from a pasted link.
 Kanban's own module draws it (`createKanbanSection`, `mountKanbanBoard`; unmounted when the call
 ends), loaded from the site at run time because a calls module never imports another folder; the
-call page needs Kanban's template include. A personal board says why it can't show. The presenter
-on stage or a moderator puts it on the TV: the relay's `board` channel carries column names,
-counts and card titles only. The TV (`js/display-board.js`) shows the titles that fit in each
-column, up to `calls.board.tv-cards`, and counts the rest in "and 4 more", with no assignees or
-avatars.
+call page needs Kanban's template include. Kanban reads GitHub from the browser, and a school's
+network gets 60 requests an hour without a token, so the team's board waits for someone to press
+Open the team's board, like the UI Builder's board block: joining a call asks GitHub nothing, and
+each laptop that opens the board keeps Kanban's own 10-minute copy. A personal board says why it
+can't show. The presenter on stage or a moderator puts it on the TV: the relay's `board` channel
+carries column names, counts and card titles only. The TV (`js/display-board.js`) shows the titles
+that fit in each column, up to `calls.board.tv-cards`, and counts the rest in "and 4 more", with no
+assignees or avatars.
 
 ## Pair mode
 
