@@ -21,9 +21,11 @@ text:
   toasts: Broadcast messages
   dismiss: Dismiss
 
-  # Sources (UI-DIRECTION 6.17): four picker cards, the line under each says whether it works here.
-  source_title: Source
-  sources_label: What to put on the TVs
+  # Sources (UI-DIRECTION 6.17): one dropdown; the line under it says what the chosen one does, and a
+  # source this school can't use stays listed, greyed, with why.
+  source_title: Share
+  sources_label: What to share
+  source_unavailable: '{title} ({why})'
   card: Card
   card_line: A title and one line. Works on every call setup.
   screen: Your screen
@@ -36,7 +38,6 @@ text:
   encoder_off: Needs an encoder group on the media server (ask your admin)
 
   # The card editor and its preview.
-  content_title: What the TVs show
   card_title: Title
   card_body: One line
   preview_title: Preview
@@ -67,14 +68,15 @@ text:
   new_key: New key
   key_expired: This key has run out. Get a new one, then paste it into your encoder.
 
-  # Screens.
-  screens_title: Screens
-  screens_label: Screens to put it on
-  no_screens: No screens are paired yet.
-  pair_screen: Pair a screen
-  manage_screens: Your screens
-  all_online: All online
-  clear_screens: Clear
+  # The TVs it goes to: "Sharing to N TVs" opens their checklist.
+  sharing_to: Sharing to {count} TVs
+  sharing_to_one: Sharing to 1 TV
+  screens_label: TVs to share to
+  no_screens: No TVs are paired yet.
+  pair_screen: Pair a TV
+  manage_screens: Your room TVs
+  all_online: Select all online
+  clear_screens: Deselect all
   online: Online
   offline_since: Offline since {time}
   offline: Offline
@@ -84,36 +86,36 @@ text:
   releases_help: Needed for a screen, a camera or an encoder, the same box as station segments and guest invites.
 
   # Going live (MOTION-DIRECTION 5.2).
-  go_live: Go live
+  go_live: Start sharing
   starting: Starting…
   on_air_in: On air in {seconds}
   cancel: Cancel
   cancelling: Cancelling…
-  end: End broadcast
-  ending: Ending…
+  end: Stop sharing
+  ending: Stopping…
   off_air: Off air
   cancelled: Broadcast cancelled
-  ended_on: Broadcast ended on {count} screens
-  ended_on_one: Broadcast ended on 1 screen
-  ended_on_none: Broadcast ended before any screen showed it
+  ended_on: Stopped sharing to {count} TVs
+  ended_on_one: Stopped sharing to 1 TV
+  ended_on_none: Stopped before any TV showed it
   ended_source: Your source stopped, so the broadcast ended.
   ended_time: The broadcast reached its {minutes}-minute limit and ended.
   on_air_title: "● On air: {title}"
-  ready_line: Ready for {count} screens. You can still cancel before it goes on air.
-  ready_line_one: Ready for 1 screen. You can still cancel before it goes on air.
-  why_not_title: Add a title to go live.
-  why_not_long: Shorten the card to go live.
-  why_not_screens: Pick at least one screen to go live.
-  why_not_unpaired: Pair a screen first, then go live.
-  why_not_releases: Tick the release box to go live.
-  why_not_source: Choose what to share to go live.
+  ready_line: Ready for {count} TVs. You can still cancel before it goes on air.
+  ready_line_one: Ready for 1 TV. You can still cancel before it goes on air.
+  why_not_title: Add a title to start sharing.
+  why_not_long: Shorten the card to start sharing.
+  why_not_screens: Pick at least one TV to start sharing.
+  why_not_unpaired: Pair a TV first, then start sharing.
+  why_not_releases: Tick the release box to start sharing.
+  why_not_source: Choose what to share to start sharing.
   why_not_available: This source doesn’t work on this school’s setup.
   why_not_busy: Another broadcast of yours is on air. End it first.
 
   # The status list (once live).
-  status_title: On the screens
-  status_label: Each screen’s state
-  screens_showing: Screens
+  status_title: On the TVs
+  status_label: Each TV’s state
+  screens_showing: TVs
   showing_count: "{shown} of {count} showing"
   showing: Showing
   starting_state: Starting

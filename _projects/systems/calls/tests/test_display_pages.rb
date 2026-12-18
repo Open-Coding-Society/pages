@@ -43,6 +43,7 @@ class DisplayPagesTest < Minitest::Test
       # The Calls menu include, which this test doesn't render.
       FileUtils.mkdir_p(File.join(dir, "_includes/projects/calls"))
       File.write(File.join(dir, "_includes/projects/calls/calls-menu.html"), '<nav class="ocs__card" data-sidebar-stub></nav>')
+      FileUtils.cp(File.join(PROJECT, "_includes/tv-help.html"), File.join(dir, "_includes/projects/calls/tv-help.html"))
       modules = Dir[File.join(PROJECT, "data/display_modules/*.yml")].to_h { |file| [File.basename(file, ".yml"), SafeYAML.load_file(file)] }
       site.data = { "projects" => { "calls" => { "display" => WORDS, "display_modules" => modules } } }
       payload = site.site_payload
@@ -124,5 +125,17 @@ class DisplayPagesTest < Minitest::Test
     main = Nokogiri::HTML.fragment(render("display", ON.first)).at_css("main")
     assert_equal "ocs__screen ocs__screen--cover", main["class"]
     assert_equal "Open Coding Society", main.at_css("h2").text
+  end
+
+  def test_claim_and_screens_end_with_need_help_steps_only_when_calls_are_on
+    %w[claim screens].each do |name|
+      help = Nokogiri::HTML.fragment(render(name, ON.first)).at_css("details[data-tv-help]")
+      refute_nil help, name
+      assert_equal WORDS["help"]["title"], help.at_css("summary").text
+      assert_equal WORDS["help"]["steps"].size, help.css("ol > li").size
+      assert_equal "/preview/calls/display/", help.at_css("li code").text, "the TV's address, in place of {tv_page}"
+      refute_includes help.text, "{tv_page}"
+      OFF.each { |config| assert_nil Nokogiri::HTML.fragment(render(name, config)).at_css("details[data-tv-help]"), "#{name} #{config.inspect}" }
+    end
   end
 end

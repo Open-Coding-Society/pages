@@ -138,6 +138,20 @@ async function openConsole({ media = 'galene', routes = {}, over = null, request
 const hook = (root, name) => root.querySelector(`[data-broadcast="${name}"]`);
 const source = (root, kind) => root.querySelector(`[data-kind="${kind}"]`);
 const screenCard = (root, id) => hook(root, 'screens').querySelector(`[data-screen="${id}"]`);
+// The source dropdown and a TV's box change the way a browser does: the value first, then "change".
+async function pick(root, kind) {
+  const select = hook(root, 'sources');
+  select.value = kind;
+  select.dispatchEvent(new Event('change'));
+  await settle();
+  await settle();
+}
+async function tick(box) {
+  box.checked = !box.checked;
+  box.dispatchEvent(new Event('change'));
+  await settle();
+  await settle();
+}
 const posts = (calls, path) => calls.filter((call) => call.method === 'POST' && call.path === path);
 function type(field, value) {
   field.value = value;
@@ -169,21 +183,21 @@ test('a signed-out visitor is asked to sign in, a student is told who broadcasts
   assert.ok(hook(off.root, 'go-live') === null);
 });
 
-test('the four sources say whether they work here; on mesh only the card does', async () => {
+test('the source dropdown lists all four and says whether each works here; on mesh only the card does', async () => {
   const galene = await openConsole();
-  assert.equal(hook(galene.root, 'sources').getAttribute('role'), 'group');
-  assert.equal(source(galene.root, 'CARD').getAttribute('aria-pressed'), 'true', 'the card is chosen to start with');
-  assert.equal(source(galene.root, 'SCREEN').getAttribute('aria-disabled'), null);
-  assert.equal(source(galene.root, 'ENCODER').getAttribute('aria-disabled'), 'true');
+  assert.equal(hook(galene.root, 'sources').value, 'CARD', 'the card is chosen to start with');
+  assert.equal(source(galene.root, 'SCREEN').disabled, false);
+  assert.equal(source(galene.root, 'ENCODER').disabled, true);
   assert.ok(source(galene.root, 'ENCODER').textContent.includes(say.encoder_off));
+  assert.equal(hook(galene.root, 'source-about').textContent, say.card_line, 'the line under it says what the chosen source does');
   const mesh = await openConsole({ media: 'mesh' });
   ['SCREEN', 'CAMERA', 'ENCODER'].forEach((kind) => {
-    assert.equal(source(mesh.root, kind).getAttribute('aria-disabled'), 'true', kind);
+    assert.equal(source(mesh.root, kind).disabled, true, kind);
     assert.ok(source(mesh.root, kind).textContent.includes(say.needs_media_server), kind);
   });
-  await click(source(mesh.root, 'SCREEN'));
-  assert.equal(source(mesh.root, 'SCREEN').getAttribute('aria-pressed'), 'false', 'a greyed-out source can\'t be chosen');
-  assert.ok(source(mesh.root, 'CARD').textContent.includes(say.card_line));
+  await pick(mesh.root, 'SCREEN');
+  assert.equal(hook(mesh.root, 'sources').value, 'CARD', 'a greyed-out source can\'t be chosen');
+  assert.equal(hook(mesh.root, 'source-about').textContent, say.card_line);
 });
 
 test('the card counts as you type, and the preview shows the words the TVs will', async () => {
@@ -200,8 +214,9 @@ test('the card counts as you type, and the preview shows the words the TVs will'
   // Ready: the line under Go live says where it goes and that it can still be cancelled.
   assert.equal(hook(root, 'go-live').disabled, false);
   assert.equal(hook(root, 'why-not').textContent, say.ready_line.replace('{count}', '2'));
-  await click(screenCard(root, 6));
+  await tick(screenCard(root, 6));
   assert.equal(hook(root, 'why-not').textContent, say.ready_line_one);
+  assert.equal(hook(root, 'share-count').textContent, say.sharing_to_one);
   // Three rows: a whole 90-character line shows on a phone without scrolling the field.
   assert.equal(hook(root, 'card-body').getAttribute('rows'), '3');
   type(hook(root, 'card-body'), 'x'.repeat(91));
@@ -220,41 +235,50 @@ test('a card\'s words stay text in the preview and in the live list', async () =
   assert.ok(hook(root, 'live').textContent.includes(sneaky));
 });
 
-test('screens are listed room by room with their state, every online one chosen to start with', async () => {
+test('the TVs are a checklist, room by room with their state, every online one chosen to start with', async () => {
   const { root } = await openConsole();
   type(hook(root, 'card-title'), 'Assembly');
-  // One picker for every screen, in room order: the room leads each card, then the TV and its state.
-  const cards = [...hook(root, 'screens').querySelectorAll('[data-screen]')];
-  assert.deepEqual(cards.map((card) => card.dataset.screen), ['7', '5', '6']);
-  assert.deepEqual(cards.map((card) => card.querySelector('.ocs__hub-card-title').textContent), ['Library', 'Room 101', 'Room 104']);
-  assert.equal(screenCard(root, 5).getAttribute('aria-pressed'), 'true');
-  assert.equal(screenCard(root, 7).getAttribute('aria-pressed'), 'false', 'an offline screen waits to be picked');
-  assert.ok(screenCard(root, 5).textContent.includes(`Front TV · ${say.online}`));
-  assert.match(screenCard(root, 7).textContent, /Library TV · Offline since \d{1,2}:02/);
-  await click(screenCard(root, 5));
-  await click(screenCard(root, 6));
+  // "Sharing to 2 TVs" opens the checklist; the room leads each row, then the TV and its state.
+  assert.equal(hook(root, 'share-count').textContent, say.sharing_to.replace('{count}', '2'));
+  assert.equal(hook(root, 'screens').getAttribute('open'), null, 'closed while TVs are chosen');
+  assert.equal(hook(root, 'screens').querySelector('ul').classList.contains('ocs__checklist'), true);
+  const boxes = [...hook(root, 'screens').querySelectorAll('[data-screen]')];
+  assert.deepEqual(boxes.map((box) => box.dataset.screen), ['7', '5', '6']);
+  assert.deepEqual(boxes.map((box) => box.closest('li').querySelector('strong').textContent), ['Library', 'Room 101', 'Room 104']);
+  assert.equal(screenCard(root, 5).checked, true);
+  assert.equal(screenCard(root, 7).checked, false, 'an offline TV waits to be picked');
+  const row = (id) => screenCard(root, id).closest('li');
+  assert.ok(row(5).textContent.includes(`Front TV ${say.online}`) || row(5).textContent.includes(`Front TV`));
+  assert.ok(row(5).querySelector('.ocs__status-pill--good').textContent.includes(say.online));
+  assert.ok(row(5).querySelector('i').classList.contains('fa-tv'), 'an online TV shows a TV');
+  assert.match(row(7).querySelector('.ocs__status-pill--bad').textContent, /Offline since \d{1,2}:02/);
+  assert.ok(row(7).querySelector('i').classList.contains('fa-exclamation-triangle'), 'an offline TV shows a warning sign');
+  await tick(screenCard(root, 5));
+  await tick(screenCard(root, 6));
   assert.equal(hook(root, 'why-not').textContent, say.why_not_screens);
+  assert.equal(hook(root, 'share-count').textContent, say.sharing_to.replace('{count}', '0'));
+  assert.equal(hook(root, 'screens').getAttribute('open'), '', 'with none chosen the checklist opens');
   const manage = hook(root, 'manage-screens');
   assert.equal(manage.getAttribute('href'), '/calls/screens/');
 });
 
-test('All online picks every online screen and Clear picks none', async () => {
+test('Select all online picks every online TV and Deselect all picks none', async () => {
   const { root } = await openConsole();
   type(hook(root, 'card-title'), 'Assembly');
   await click(hook(root, 'clear-screens'));
-  assert.deepEqual(['5', '6', '7'].map((id) => screenCard(root, id).getAttribute('aria-pressed')), ['false', 'false', 'false']);
-  assert.equal(screenCard(root, 5).classList.contains('ocs__hub-card--selected'), false);
+  assert.deepEqual(['5', '6', '7'].map((id) => screenCard(root, id).checked), [false, false, false]);
   assert.equal(hook(root, 'why-not').textContent, say.why_not_screens);
   assert.equal(hook(root, 'go-live').disabled, true);
   await click(hook(root, 'all-online'));
-  assert.deepEqual(['5', '6', '7'].map((id) => screenCard(root, id).getAttribute('aria-pressed')), ['true', 'true', 'false']);
+  assert.deepEqual(['5', '6', '7'].map((id) => screenCard(root, id).checked), [true, true, false]);
+  assert.equal(hook(root, 'share-count').textContent, say.sharing_to.replace('{count}', '2'));
   assert.equal(hook(root, 'go-live').disabled, false);
 });
 
 test('with no paired screens the console says so and how to pair one', async () => {
   const { root } = await openConsole({ over: overview({ screens: [] }) });
   assert.ok(hook(root, 'screens').textContent.includes(say.no_screens));
-  assert.equal(hook(root, 'pair-screen').getAttribute('href'), '/calls/screens/');
+  assert.equal(hook(root, 'pair-screen').getAttribute('href'), '/calls/display/claim/');
   assert.equal(hook(root, 'go-live').disabled, true);
   assert.equal(hook(root, 'why-not').textContent, say.why_not_unpaired, 'not "pick a screen" when there is none to pick');
   assert.ok(hook(root, 'all-online') === null && hook(root, 'clear-screens') === null, 'nothing to pick, so no All online or Clear');
@@ -371,7 +395,7 @@ test('End broadcast says Ending…, flips to Off air, says how many screens show
   assert.equal(hook(root, 'end').textContent, say.ending);
   await settle();
   await settle();
-  assert.equal(log.toasts.at(-1).text, 'Broadcast ended on 14 screens');
+  assert.equal(log.toasts.at(-1).text, 'Stopped sharing to 14 TVs');
   assert.deepEqual(log.cues, ['on-air', 'off-air']);
   assert.equal(document.title, 'Broadcasts');
   assert.ok(hook(root, 'on-air-heading') === null);
@@ -403,7 +427,7 @@ test('a screen needs choosing and the release box before Go live, and then goes 
   const { root, calls, kit, log } = await openConsole({
     routes: { ...started({ kind: 'SCREEN', card: null, title: 'Slides' }), [`POST /api/calls/broadcasts/${ID}/pass`]: () => answer(200, pass) },
   });
-  await click(source(root, 'SCREEN'));
+  await pick(root, 'SCREEN');
   type(hook(root, 'card-title'), 'Slides');
   assert.equal(hook(root, 'why-not').textContent, say.why_not_source);
   await click(hook(root, 'capture'));
@@ -427,7 +451,7 @@ test('a screen needs choosing and the release box before Go live, and then goes 
 
 test('a screen that stops sharing before Go live says so and Go live waits for a new one', async () => {
   const { root, kit } = await openConsole();
-  await click(source(root, 'SCREEN'));
+  await pick(root, 'SCREEN');
   type(hook(root, 'card-title'), 'Slides');
   await click(hook(root, 'capture'));
   kit.galene.screens[0].end();
@@ -439,7 +463,7 @@ test('a screen that stops sharing before Go live says so and Go live waits for a
 
 test('a screen the browser refuses says so and keeps Go live off', async () => {
   const { root } = await openConsole({ failures: { screen: mediaError('NotAllowedError') } });
-  await click(source(root, 'SCREEN'));
+  await pick(root, 'SCREEN');
   await click(hook(root, 'capture'));
   assert.ok(hook(root, 'source-line').textContent.includes(say.source_blocked));
   assert.equal(hook(root, 'go-live').disabled, true);
@@ -455,7 +479,7 @@ test('sharing that stops mid-broadcast ends it, so no TV keeps a frozen picture'
       [`POST /api/calls/broadcasts/${ID}/end`]: () => answer(200, { serverTime: iso(9000), broadcast: broadcast({ state: 'ENDED', endedBecause: 'ENDED', endedAt: iso(9000), showing: 2 }) }),
     },
   });
-  await click(source(root, 'SCREEN'));
+  await pick(root, 'SCREEN');
   type(hook(root, 'card-title'), 'Slides');
   await click(hook(root, 'capture'));
   hook(root, 'releases').checked = true;
@@ -476,7 +500,7 @@ test('an encoder gets its WHIP address and a masked key once it goes live', asyn
     over: encoderOn,
     routes: { ...started({ kind: 'ENCODER', card: null, title: 'Assembly' }), [`POST /api/calls/broadcasts/${ID}/pass`]: () => answer(200, key) },
   });
-  await click(source(root, 'ENCODER'));
+  await pick(root, 'ENCODER');
   type(hook(root, 'card-title'), 'Assembly');
   assert.equal(hook(root, 'why-not').textContent, say.why_not_releases, 'the encoder needs no capture here, only the box');
   hook(root, 'releases').checked = true;
@@ -593,7 +617,7 @@ test('Ended lists what ended lately with how it ended and whose it was, and goes
   const { root } = await openConsole({ over: overview({ ended }) });
   const rows = [...hook(root, 'ended').querySelectorAll('[data-id]')];
   assert.deepEqual(rows.map((row) => row.querySelector('.ocs__board-what').textContent), ['Morning announcements', 'Pajama day']);
-  assert.equal(rows[0].querySelector('.ocs__board-where').textContent, 'Broadcast ended on 14 screens');
+  assert.equal(rows[0].querySelector('.ocs__board-where').textContent, 'Stopped sharing to 14 TVs');
   assert.equal(rows[0].querySelector('.ocs__status-pill').textContent, say.band_teacher);
   assert.equal(rows[1].querySelector('.ocs__board-where').textContent, say.cancelled);
   assert.equal(rows[1].querySelector('.ocs__status-pill').textContent, say.band_student);

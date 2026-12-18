@@ -61,7 +61,8 @@ test('each TV is a table row: its name, its room, how it is doing and until when
   assert.deepEqual(page.root.querySelectorAll('th').map((th) => th.textContent), ['TV', 'Status', 'Paired until']);
   const row = page.root.querySelector('tr[data-screen]');
   assert.deepEqual(cells(row), ['Expires 4:00 PM', 'Room 210 TV', 'Room: CSA']);
-  assert.equal(row.querySelector('.ocs__status-pill').textContent, 'Showing');
+  assert.equal(row.querySelector('.ocs__status-pill').textContent.trim(), 'Showing');
+  assert.ok(row.querySelector('.ocs__status-pill').querySelector('i').classList.contains('fa-tv'), 'an online TV shows a TV icon');
   assert.deepEqual(row.querySelectorAll('button'), []);
   const name = row.querySelector('[data-screen-name]');
   assert.equal(name.tagName.toLowerCase(), 'a');
@@ -75,7 +76,7 @@ test('the name opens the TV\'s dialog: its room and time, Renew, Change, Unpair 
   assert.equal(dialog.getAttribute('aria-modal'), 'true');
   assert.equal(dialog.querySelector('.ocs__modal-title').textContent, 'Room 210 TV');
   assert.match(dialog.textContent, /Shows CSA until 4:00 PM\./);
-  assert.equal(dialog.querySelector('.ocs__status-pill').textContent, 'Showing');
+  assert.equal(dialog.querySelector('.ocs__status-pill').textContent.trim(), 'Showing');
   assert.deepEqual(buttonsOf(dialog).map((button) => button.textContent), ['Renew', 'Change', 'Unpair', 'Close']);
   assert.equal(page.document.activeElement, buttonsOf(dialog)[0]);
   dialog.dispatchEvent({ type: 'keydown', key: 'Escape' });
@@ -96,7 +97,15 @@ test('health reads Starting, On, Sound blocked, Offline since and Not seen yet',
 
 test('a TV that can\'t play sound says so beside its health', async () => {
   const page = await openScreens({ screens: [screen({ lastStatus: { status: 'showing', soundBlocked: true, at: '2026-12-16T20:59:58Z' } })] });
-  assert.deepEqual(page.root.querySelectorAll('.ocs__status-pill').map((pill) => pill.textContent), ['Showing', 'Sound blocked']);
+  assert.deepEqual(page.root.querySelectorAll('.ocs__status-pill').map((pill) => pill.textContent.trim()), ['Showing', 'Sound blocked']);
+});
+
+test('a TV that stopped polling shows a warning sign instead of a TV, like an offline receiver', async () => {
+  const page = await openScreens({ screens: [screen({ lastStatus: { status: 'idle', at: '2026-12-16T17:02:00Z' } })] });
+  const pill = page.root.querySelector('.ocs__status-pill');
+  assert.ok(pill.classList.contains('ocs__status-pill--bad'));
+  assert.ok(pill.querySelector('i').classList.contains('fa-exclamation-triangle'));
+  assert.match(pill.textContent, /Offline since/);
 });
 
 test('Renew keeps it paired until the end of today again, puts the dialog away and says until when', async () => {

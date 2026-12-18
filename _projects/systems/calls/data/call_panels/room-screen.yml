@@ -22,7 +22,7 @@ text:
   status:
     showing: Showing
     starting: Starting
-    idle: 'On'
+    idle: Online
     offline: Offline since {time}
-    never: Not seen yet
+    never: Not connected yet
     sound_blocked: Sound blocked
