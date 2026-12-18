@@ -188,8 +188,12 @@ export class TeamRoom {
         if (typeof mounted?.update !== 'function') throw new TypeError('mount() gave no update(state)');
         return mounted;
       };
-      // A lazy section (below the first screen) asks Spring for its data once it nears the screen.
-      const instance = entry.lazy ? LazySection.mount(slot, mountIt, context.IntersectionObserver) : mountIt();
+      // A lazy section (below the first screen) asks Spring for its data once it nears the screen,
+      // or by itself a few seconds after the first screen, one section after another.
+      const order = this.#sections.filter(section => section.entry.lazy).length;
+      const instance = entry.lazy
+        ? LazySection.mount(slot, mountIt, context.IntersectionObserver, this.#timers, order)
+        : mountIt();
       this.#sections.push({ entry, slot, instance, wrapper: null });
     } catch (error) {
       this.#warn(`Team room: the ${entry.system} section ${entry.id} could not start, so it is left out: ${error}`);

@@ -297,7 +297,8 @@ text:
   tab: "Pulse"       # the tab's label (the title when there is none)
 ```
 
-A `lazy` section mounts, and so asks Spring for its data, when its slot scrolls near the screen
+A `lazy` section mounts, and so asks Spring for its data, when its slot scrolls near the screen, or by
+itself 4 seconds after the page starts, each next one 0.75 seconds later, so no section stays empty
 (`js/lazy-section.js`; without IntersectionObserver it mounts at once). A first load asks Spring for
 the first screen's routes only. The sections share one read per route (`js/shared-reads.js`: the
 same GET within five seconds is one request, and any write forgets it). Test:

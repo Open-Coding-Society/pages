@@ -57,6 +57,7 @@ async function loadRoom({ watching = true } = {}) {
   const chatRoot = el('div', { 'data-team-chat': '' }, mentors);
   document.body.append(element, el('section', { class: 'ocs__card' }, chatRoot));
   const { asked, fetch } = countingFetch();
+  const timers = fakeTimers();
   const api = new TeamGroupApi({ javaURI: 'http://spring.test', fetchOptions: {}, fetch });
   const sections = sectionNames().map(name => ({ system: 'capstone', id: name, entry: readSection(name) }));
   const room = new TeamRoom(element, {
@@ -64,7 +65,7 @@ async function loadRoom({ watching = true } = {}) {
     motion: { ...fakeMotion(), Poller }, callLink: CallLink, calendarUrl: '/calendar', upcomingUrl: null,
     load: async module => (module.endsWith('/team-room.js') ? roomModule : import(`../js/${module.split('/').pop()}`)),
     storage: fakeStorage(), matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
-    MutationObserver: class { observe() {} disconnect() {} }, IntersectionObserver: watching ? FakeObserver : null, timers: fakeTimers(),
+    MutationObserver: class { observe() {} disconnect() {} }, IntersectionObserver: watching ? FakeObserver : null, timers,
     pollDocument: { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} },
     now: () => NOW, ...ZONE, location: { hash: '' }, warn: () => {},
     siteFetch: async () => ({ ok: false, status: 404, json: async () => ({}) }),
@@ -74,7 +75,7 @@ async function loadRoom({ watching = true } = {}) {
     .announce({ view: 'chat', group: team, viewer: student, mentors });
   await started;
   await settle();
-  return { room, asked, reveal };
+  return { room, asked, reveal, timers };
 }
 
 test('the first screen asks Spring for five routes, each once', async () => {
@@ -103,5 +104,18 @@ test('the sections below the first screen ask nothing until they scroll near', a
 test('without an IntersectionObserver every section reads at once, and no route is asked twice', async () => {
   const { asked } = await loadRoom({ watching: false });
   assert.ok(asked.some(line => line.includes('/api/advice')));
+  assert.equal(new Set(asked).size, asked.length, `no route is asked twice: ${asked.join(', ')}`);
+});
+
+test('the sections below the first screen also load by themselves a few seconds later, one by one', async () => {
+  const { asked, timers } = await loadRoom();
+  assert.ok(!asked.some(line => line.includes('/api/advice')), 'nothing lazy before the first screen settles');
+  timers.tick(3999);
+  await settle();
+  assert.ok(!asked.some(line => line.includes('/api/advice')), 'still nothing before 4 seconds');
+  timers.tick(10000);
+  await settle();
+  assert.ok(asked.some(line => line.includes('/api/advice')));
+  assert.ok(asked.some(line => line.includes('/api/capstone/handoff/7')));
   assert.equal(new Set(asked).size, asked.length, `no route is asked twice: ${asked.join(', ')}`);
 });
