@@ -223,6 +223,8 @@ export async function startMessagesPage({ config, richText, push, calls = null }
     onGroupRead: id => markGroupRead(findItem('group', id)),
     onFileShared: id => files.refreshIfShowing(id),
     onCall: (kind, id, change) => calls?.frame(kind, id, change),
+    // A "started a call" record in the chat gets a Join call button to that call's page.
+    callLink: calls ? record => calls.linkFor(record.contextType, record.contextKey) : null,
   });
   calls?.attach({ link: byId('messagesCall'), notice: byId('messagesCallNotice') });
   const page = document.querySelector('.dm');

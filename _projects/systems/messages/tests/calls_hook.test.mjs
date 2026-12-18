@@ -24,3 +24,8 @@ test('messages-page.js attaches calls, opens it with each conversation and passe
   assert.match(source, /calls\?\.open\(kind, id\);/);
   assert.match(source, /onCall: \(kind, id, change\) => calls\?\.frame\(kind, id, change\)/);
 });
+
+test('messages-page.js gives the chat\'s call records a Join call link only when calls are on', () => {
+  const source = read('../js/messages-page.js');
+  assert.match(source, /callLink: calls \? record => calls\.linkFor\(record\.contextType, record\.contextKey\) : null/);
+});

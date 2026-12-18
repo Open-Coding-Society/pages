@@ -112,3 +112,11 @@ test('before attach, every call is safe', () => {
   entry.frame('group', 12, frame());
   entry.close();
 });
+
+test('linkFor gives Messages the page of the call a chat record names, under the site\'s baseurl', () => {
+  const { entry, calls } = setUp();
+  assert.equal(entry.linkFor('DM', '34'), '/pages/calls/?dm=34');
+  assert.equal(entry.linkFor('GROUP', '12'), '/pages/calls/?group=12');
+  assert.equal(entry.linkFor('DM', 'nope'), null);
+  assert.equal(calls.length, 0, 'a link asks nothing of Spring');
+});
