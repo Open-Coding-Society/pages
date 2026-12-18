@@ -16,7 +16,8 @@ text:
   link_label: Site address
   show: Show on the TV
   starting: Putting it on the TV…
-  showing: 'Live site · {host} · shown by the {role}'
+  live: On the TV
+  showing: '{host} · shown by the {role}'
   roles:
     teacher: teacher
     mentor: mentor

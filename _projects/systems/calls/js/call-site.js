@@ -141,7 +141,9 @@ export class CallSite {
   showing() {
     const site = this.site;
     const role = this.words.roles?.[ROLES.has(site.startedBy) ? site.startedBy : 'teacher'] ?? '';
-    const parts = [CallDom.links(CallDom.pill(CallModel.format(this.words.showing ?? '', { host: String(site.host ?? ''), role }), 'live'))];
+    // A short pill and the site's host on its own line: a pill doesn't wrap, and the aside is narrow.
+    const parts = [CallDom.links(CallDom.pill(this.words.live ?? '', 'live')),
+      CallDom.el('p', 'ocs__text', { text: CallModel.format(this.words.showing ?? '', { host: String(site.host ?? ''), role }) })];
     if (this.mayWorkRemote) parts.push(...this.remote(site));
     const watch = CallDom.button(this.watching ? this.words.watch_stop : this.words.watch, 'ocs__btn small', { hook: 'site-watch', icon: 'fa-eye' });
     CallDom.setToggle(watch, this.watching);

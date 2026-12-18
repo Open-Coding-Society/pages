@@ -10,7 +10,7 @@ import { CallSite } from '../js/call-site.js';
 
 const TEXT = {
   title: 'Our site on the TV', idle: 'Show the team’s site on the room TV, live.', link_label: 'Site address', show: 'Show on the TV',
-  showing: 'Live site · {host} · shown by the {role}', reload: 'Reload', home: 'Back to the start', path_label: 'A page on this site', go: 'Go',
+  live: 'On the TV', showing: '{host} · shown by the {role}', reload: 'Reload', home: 'Back to the start', path_label: 'A page on this site', go: 'Go',
   stop: 'Stop', watch: 'Watch along here', watch_stop: 'Stop watching here', hint: 'If the TV can’t show it, share your screen instead.',
   who_starts: 'The teacher or whoever is presenting can put a site on the TV.', starting: 'Putting it on the TV…', stopped: 'The site is off the TV.',
   roles: { teacher: 'teacher', mentor: 'mentor', student: 'student' },
@@ -60,7 +60,8 @@ test('Spring’s refusal shows in words', async () => {
 
 test('the starter works the remote: Reload, Back to the start, a page on this site, Stop', async () => {
   const panel = await mount({ site: SITE, canModerate: false });
-  assert.match(panel.slot.textContent, /Live site · nova.github.io · shown by the teacher/);
+  assert.equal(panel.slot.querySelector('.ocs__status-pill').textContent.trim(), 'On the TV', 'a short pill: a long one can’t wrap in the aside');
+  assert.match(panel.slot.textContent, /nova.github.io · shown by the teacher/);
   panel.slot.querySelector('[data-call="site-reload"]').click();
   panel.slot.querySelector('[data-call="site-home"]').click();
   panel.slot.querySelector('[data-call="site-path"]').value = '/planner/week/';
