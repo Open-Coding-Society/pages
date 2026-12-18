@@ -118,6 +118,25 @@ opencsplus: true
                     </div>
                 </div>
 
+                <!-- Every Open-Coding-Society repository, with your commits in each (js/analytics/org-repos.js) -->
+                <div class="ocs__card ocs__analytics-card-spaced">
+                    <p class="ocs__analytics-eyebrow">Open-Coding-Society Repositories</p>
+                    <p id="org-repos-status" class="ocs__text ocs__analytics-fineprint" role="status">Loading the Open-Coding-Society repositories...</p>
+                    <div class="ocs__table-wrap ocs__analytics-repo-list">
+                        <table class="ocs__table ocs__table--list">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Repository</th>
+                                    <th scope="col" class="ocs__analytics-num">Your commits</th>
+                                    <th scope="col" class="ocs__analytics-num">Lines</th>
+                                    <th scope="col">Last push</th>
+                                </tr>
+                            </thead>
+                            <tbody id="org-repos-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <!-- Commit Cards Container -->
                 <div id="commitCardsContainer" class="ocs__analytics-commit-cards ocs__analytics-card-spaced"></div>
             </div>
@@ -372,6 +391,7 @@ score += gists * 0.5
     import { initOCSAnalyticsDashboard } from '{{ site.baseurl }}/assets/js/projects/grades/ocs-analytics-dashboard.js';
     import { recordForecast } from '{{ site.baseurl }}/assets/js/projects/grades/analytics/forecast-retrospective.js';
     import { initGradeCalculator } from '{{ site.baseurl }}/assets/js/projects/grades/analytics/grade-calculator.js';
+    import { OCS_ORG, loadOrgRepos, repoActivity, repoStatusText, repoRowsHtml } from '{{ site.baseurl }}/assets/js/projects/grades/analytics/org-repos.js';
     import { followSectionHash } from '{{ site.baseurl }}/assets/js/pages/viewer/section-navigation.js';
 
     // Under the predictor: the student's own Grade Calculator (scores copied from their gradebook, plus
@@ -652,6 +672,8 @@ score += gists * 0.5
     const commitsUrl = `${pythonURI}/api/analytics/github/user/commits`;
     const prsUrl = `${pythonURI}/api/analytics/github/user/prs`;
     const issuesUrl = `${pythonURI}/api/analytics/github/user/issues`;
+    // Flask's token-backed proxy, used only when GitHub's signed-out limit stops the browser's own list.
+    const orgReposUrl = `${pythonURI}/api/analytics/github/org/${OCS_ORG}/repos`;
 
     let springUserId = null;
     let hasExistingStudentEval = false;
@@ -834,12 +856,36 @@ score += gists * 0.5
             console.error("Error fetching GitHub data:", e);
             return null;
         });
+        const commitsLoaded = load(commitsUrl);
         await Promise.all([
             load(userProfileUrl).then(renderProfile),
             load(issuesUrl).then(renderIssues),
             load(prsUrl).then(renderPrs),
-            load(commitsUrl).then(renderCommits),
+            commitsLoaded.then(renderCommits),
+            loadOrgRepoTable(commitsLoaded),
         ]);
+    }
+
+    // The repository table shows as soon as the list arrives, and fills in the commit counts
+    // when the (slower) commits read returns. It never stays blank: a failure is said in the status line.
+    async function loadOrgRepoTable(commitsLoaded) {
+        let loaded;
+        try {
+            loaded = await loadOrgRepos({ org: OCS_ORG, fallback: () => getJson(orgReposUrl) });
+        } catch (e) {
+            console.error("Error listing the organization's repositories:", e);
+            loaded = { repos: null, source: "none", problem: "failed" };
+        }
+        let commitsData;
+        const show = () => {
+            const commits = commitsData ? (commitsData.details_of_commits || []) : null;
+            const activity = loaded.repos ? repoActivity(loaded.repos, commits, OCS_ORG) : null;
+            document.getElementById("org-repos-status").textContent = repoStatusText(loaded, activity, commitsData, OCS_ORG);
+            document.getElementById("org-repos-body").innerHTML = activity ? repoRowsHtml(activity.rows) : "";
+        };
+        show();
+        commitsData = await commitsLoaded;
+        show();
     }
 
     function renderProfile(userProfile) {

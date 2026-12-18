@@ -38,6 +38,21 @@ section the hash names and marks its link using the shared
 `assets/js/pages/viewer/section-navigation.js`. All Submissions and Requirements
 are marked for teachers; anyone else who opens them stays on My Submissions.
 
+## GitHub repositories
+
+The Analytics Dashboard's GitHub section lists every Open-Coding-Society repository, forks,
+archived and empty ones included (each with a badge), with the student's commits and lines in
+each (`js/analytics/org-repos.js`). The list comes from GitHub's public API in the browser
+(`/orgs/Open-Coding-Society/repos`, 100 a page, following the Link header), so new repositories
+appear without a code change. Signed-out GitHub requests are limited to 60 an hour per network,
+so the list is kept an hour in localStorage (`ocs-grades:org-repos:`) and the limit is shared
+with Messages' GitHub cards (`ocs-github:limited-until`). While the limit is used up the card
+shows an older copy, or else Flask's proxy (`/api/analytics/github/org/<org>/repos`), and says
+so; with neither it says why instead of staying blank. Commit counts come from Flask's
+`/api/analytics/github/user/commits`, which reads only the repositories GitHub lists as ones
+the student contributed to (the first 50, forks not included), so a commit made only in an
+organization fork is not counted until Flask reads every organization repository.
+
 ## Lesson requirements
 
 The Requirements section of `/submissions` lets a teacher require "any N lessons of a unit"
@@ -96,6 +111,9 @@ Analytics retains its responsive chart layout and modal sizing.
   the top nav lists the hub.
 - `node --test _projects/systems/grades/tests/page_sections.test.mjs`: which section
   a hash opens, and which sidebar link is marked.
+- `node --test _projects/systems/grades/tests/org_repos.test.mjs`: the GitHub section's
+  repository list (paging, the hour's copy, the shared rate limit, the fallbacks and their
+  messages) and the commits counted in each repository.
 - `node --test tests/test_submission_grading.mjs tests/test_creator_dashboard.mjs`:
   the grading calls and the creator dashboard, including the similarity check
   (`tests/similarity.test.mjs`).
