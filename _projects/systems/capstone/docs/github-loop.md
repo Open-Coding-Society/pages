@@ -138,7 +138,8 @@ The mentor lounge's first section, for mentors and staff.
   carry the label, oldest first. The login is the uid when it looks like one, or one the mentor saves on the
   lounge (`ocs-github-login`, this browser only). It is never sent to Spring.
 - Each row: age, the pull request (on GitHub), the team, why it's here, its checks, and Walk through it in a call,
-  which opens the team's board call with `?walk=<pull request>`.
+  which opens the team's board call with `?walk=<pull request>`. The rows are an `ocs__board ocs__board--actions`,
+  so on a phone or in a narrow box the checks and Walk take a line of their own and the title keeps the width.
 - It reads once when the lounge opens, then in the background every `calls.github.radar-minutes` while Spring's
   answer says background reads may run. With GitHub off for calls, or for someone Spring doesn't count as a mentor,
   the section isn't there.
@@ -157,6 +158,14 @@ A team repo's top three languages, in GitHub's order, as neutral pills: right un
 section, `order: 5`) and on the mentor lounge's team cards, so a mentor sees which teams use their stack. A repo the viewer
 can't read, or no repo, shows nothing. Match night's team cards don't have them yet: a candidate there has no group
 id, and the kit's repo route doesn't let in mentors a team hasn't approved.
+
+## Grammar
+
+Everything is drawn with the `ocs__` grammar (`_sass/open-coding/`); nothing here has a stylesheet of its own. Three pieces are new in
+the grammar for this work (`_sass/open-coding/elements/readouts/` and `boards/`, with their README rows and tests):
+`ocs__readout--chapters` (a readout of a story's chapters, each with its edge, folding by the room it has, and
+MOTION 5.11), `ocs__readout-note` (the words under a chapter's figure) and `ocs__board--actions` (a board whose rows
+end in actions).
 
 ## Settings
 
