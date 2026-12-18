@@ -7,7 +7,8 @@ const html = await readFile(new URL('../_projects/systems/microblog/navigation/m
 
 test('Microblog is registered for development builds', async () => {
     const registry = await readFile(new URL('../_projects/.makeprojects', import.meta.url), 'utf8');
-    assert.match(registry, /^systems\/microblog:dev$/m);
+    // Format: <path>[:<tag>,<tag>,...]; dev may sit anywhere among the tags.
+    assert.match(registry, /^systems\/microblog:(?:[\w-]+,)*dev(?:,[\w-]+)*$/m);
 });
 
 test('reader Microblog button toggles the panel and keeps its expanded state in sync', () => {

@@ -34,6 +34,8 @@ opencsplus: true
 
             {% include projects/grades/submissions/creator-dashboard.html %}
 
+            {% include projects/grades/submissions/requirements.html %}
+
             <!-- All Submissions tab content (Admin only) -->
             <section id="tab-content-all-submissions" data-section="all-submissions" class="tab-content ocs__admin-submissions hidden">
                 <header class="ocs__admin-submissions-header">
@@ -186,6 +188,8 @@ opencsplus: true
     const managedSubmissionsUrl = `${javaURI}/api/assignment-submission-view/managed`;
     const summarizeUrl = `${pythonURI}/api/gemini/summarize-submissions`;
     const MAX_SUMMARY_BATCH_ITEMS = 10;
+    // Sections only teachers and admins may open (setupSections).
+    const TEACHER_SECTIONS = ['all-submissions', 'requirements'];
 
     let allSubmissions = [];
     let assignmentPointsById = new Map();
@@ -227,6 +231,7 @@ opencsplus: true
         try {
             await checkAdminStatus();
             setupSections();
+            mountRequirementsSection();
             await Promise.all([loadSubmissions(), creatorDashboard.load(currentUsername, { isTeacher: isAdmin })]);
             setupFilters();
             setupEditModal();
@@ -1163,8 +1168,8 @@ opencsplus: true
 
     // One section shows at a time. The URL hash picks it: the sidebar's Submissions
     // links and the Grades hub open one. Without a hash teachers and admins land on the
-    // Teacher Dashboard and everyone else on My Submissions. All Submissions is for
-    // admins, so a link to it leaves anyone else on their default section.
+    // Teacher Dashboard and everyone else on My Submissions. All Submissions and Requirements
+    // are for teachers and admins, so a link to them leaves anyone else on their default section.
     // Every section starts hidden, so nothing shows until the viewer's role is known.
     function setupSections() {
         const sections = [...document.querySelectorAll('.tab-content')];
@@ -1179,7 +1184,25 @@ opencsplus: true
             document.getElementById('submissions-page-loading')?.remove();
         };
         followSectionHash([first, ...names.filter((name) => name !== first)], show,
-            (name) => name !== 'all-submissions' || isAdmin);
+            (name) => !TEACHER_SECTIONS.includes(name) || isAdmin);
+    }
+
+    // Loaded only for teachers and admins (user-info's isAdmin includes ROLE_TEACHER); Spring
+    // refuses everyone else too. Not awaited, so a slow list never holds up the rest of the page.
+    function mountRequirementsSection() {
+        if (!isAdmin) return;
+        Promise.all([
+            import('{{ site.baseurl }}/assets/js/projects/grades/requirements/requirements-api.js'),
+            import('{{ site.baseurl }}/assets/js/projects/grades/requirements/requirements-view.js'),
+        ]).then(([{ RequirementsApi }, { mountRequirements }]) => mountRequirements({
+            root: document.getElementById('tab-content-requirements'),
+            api: new RequirementsApi({ javaURI, fetchOptions }),
+            escapeHtml,
+            baseUrl: '{{ site.baseurl }}',
+            // Unit names, the same Topics data the Teacher Dashboard's unit filter uses.
+            primaryTopics: {{ site.data.projects.topics.topics_primary | jsonify }} || [],
+            unitNames: {{ site.data.projects.topics.topics_units | jsonify }} || {},
+        })).catch((error) => console.error('Requirements section failed to load:', error));
     }
 
     function setupFilters() {

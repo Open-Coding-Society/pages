@@ -18,7 +18,7 @@ flow and priorities for moving to local AI with durable background grading.
 | View Grades | `/student/view-grades` | View Grades |
 | Analytics Dashboard: OCS Analytics, GitHub Analytics, Grade Predictor, Skill Passport | `/analytics-dashboard` | Analytics Dashboard |
 | Retrospective: Sprint Reflection, Growth Over Time, Forecast Retrospective | `/retrospective` | Retrospective |
-| Submissions: My Submissions, Teacher Dashboard, All Submissions | `/submissions` | Submissions |
+| Submissions: My Submissions, Teacher Dashboard, All Submissions, Requirements | `/submissions` | Submissions |
 
 ## Sidebars
 
@@ -35,8 +35,20 @@ Analytics Dashboard, Retrospective and Submissions have no tab bar. The sidebar
 lists each one's sections inside its expandable group (`children` in
 `data/grades_sidebar.yml`), and each links to `page#section`. The page shows the
 section the hash names and marks its link using the shared
-`assets/js/pages/viewer/section-navigation.js`. All Submissions
-is marked for teachers; anyone else who opens it stays on My Submissions.
+`assets/js/pages/viewer/section-navigation.js`. All Submissions and Requirements
+are marked for teachers; anyone else who opens them stays on My Submissions.
+
+## Lesson requirements
+
+The Requirements section of `/submissions` lets a teacher require "any N lessons of a unit"
+(such as Java Unit 2 · Selection and Iteration) for chosen students (searched by name, or
+added a whole class period or group at a time) and shows who has met it: "x of N", a Met /
+Not met pill, late lessons, and the lessons that counted. A lesson counts once the student,
+or a group they belong to, has submitted it. A lesson's unit comes from its title and primary
+topic ("2.03 if Statements" in Java is `java:2`), the same units as the Teacher Dashboard's
+filter; `scripts/sync_assignments.py` sends it to Spring. Data comes from Spring's
+`/api/lesson-requirements` (teachers and admins only). See
+[the architecture](docs/ARCHITECTURE.md#lesson-requirements).
 
 ## Phones
 
@@ -51,8 +63,8 @@ get it too.
 | `index.md` | `navigation/projects/grades/index.md` | the `/grades/` hub |
 | `data/` | `_data/projects/grades/` | hub links and sidebar, accessed as `site.data.projects.grades` |
 | `pages/` | `navigation/projects/grades/` | all Grades pages, with unchanged permalinks |
-| `_includes/` | `_includes/projects/grades/` | the Teacher Dashboard section |
-| `js/` | `assets/js/projects/grades/` | analytics, grading and shared-section modules |
+| `_includes/` | `_includes/projects/grades/` | the Teacher Dashboard and Requirements sections |
+| `js/` | `assets/js/projects/grades/` | analytics, grading, requirements and shared-section modules |
 | `sass/` | `_sass/projects/grades/` | page styles, imported in `_sass/open-coding/_main.scss` |
 | `compatibility/` | `assets/js/` | re-exports for cached pages using old module URLs |
 
@@ -87,6 +99,8 @@ Analytics retains its responsive chart layout and modal sizing.
 - `node --test tests/test_submission_grading.mjs tests/test_creator_dashboard.mjs`:
   the grading calls and the creator dashboard, including the similarity check
   (`tests/similarity.test.mjs`).
+- `node --test tests/test_lesson_requirements.mjs`: the requirements request class,
+  progress formatting and the escaping of names, titles and links.
 - `node --test tests/v2_pages.test.mjs`: the main pages, remaining `/v2` redirects,
   and that the Grades and remaining `-v2` stylesheets are imported.
 - `bundle exec ruby scripts/test_system_project_distribution.rb`: publication and

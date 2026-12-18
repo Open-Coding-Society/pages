@@ -2,7 +2,8 @@
 
 Video calls for a group, a direct message or a class, at `/calls/?group=<id>`, `?dm=<id>` or
 `?course=<code>`. People get there from the Call link in a group's or DM's header in Messages
-(`/dm`). The page is built from the OCS grammar only (`_sass/open-coding/elements/`), so this
+(`/dm`), or from the **Join call** button on the "started a call" line Spring writes into the
+chat (Messages draws it; `CallEntry.linkFor` gives it this page's link). The page is built from the OCS grammar only (`_sass/open-coding/elements/`), so this
 system has no stylesheet.
 
 By default the browsers carry the video themselves, with no media server: each page sends its
