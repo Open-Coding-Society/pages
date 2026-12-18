@@ -92,10 +92,12 @@ export class GitHubRadar {
    * @param {HTMLElement} container the lounge's section body
    * @param {object} options connection ({javaURI, fetchOptions, fetch}), words (github_loop.yml radar),
    *   reasons (github_loop.yml reasons), uid (the mentor's), baseurl, motion, storage (localStorage),
-   *   timers, now, locale, timeZone
+   *   timers, now, locale, timeZone, hide (takes the section away when GitHub or the radar is off; by
+   *   default the container's section leaves the page, since a grammar section's display beats hidden)
    */
-  constructor(container, { connection, words = {}, reasons = {}, uid = null, baseurl = '', motion = null, storage = GitHubRadar.storage(), timers = globalThis, now = () => Date.now(), locale, timeZone, warn = (message, error) => console.warn(message, error) }) {
+  constructor(container, { connection, words = {}, reasons = {}, uid = null, baseurl = '', motion = null, storage = GitHubRadar.storage(), timers = globalThis, now = () => Date.now(), locale, timeZone, hide = null, warn = (message, error) => console.warn(message, error) }) {
     Object.assign(this, { container, connection, words, reasons, uid, baseurl, motion, storage, timers, now, locale, timeZone, warn });
+    this.hide = typeof hide === 'function' ? hide : () => this.container.closest?.('section')?.remove();
     this.answer = null;
     this.timer = null;
     this.changing = false;
@@ -150,7 +152,8 @@ export class GitHubRadar {
   failed(error, background) {
     this.parts.body.removeAttribute('aria-busy');
     if (error?.reason === 'GITHUB_OFF' || error?.reason === 'NOT_A_MENTOR') {
-      this.container.closest?.('section')?.setAttribute('hidden', '');
+      this.destroy();
+      this.hide();
       return;
     }
     // A background read that fails keeps what is on screen; the next one tries again.
