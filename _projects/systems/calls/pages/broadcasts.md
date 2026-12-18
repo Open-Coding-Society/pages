@@ -23,12 +23,7 @@ nothing. Without Spring, or with calls off, the page says so and loads no script
 {%- endcomment -%}
 {%- assign broadcast_words = site.data.projects.calls.broadcasts -%}
 <div class="ocs__split ocs__split--aside">
-  <nav class="ocs__card" aria-label="{{ broadcast_words.text.menu }}">
-    <details open>
-      <summary>{{ broadcast_words.text.menu }}</summary>
-      {%- include aesthetihawk/sidebar.html -%}
-    </details>
-  </nav>
+  {%- include projects/calls/calls-menu.html -%}
   <div class="ocs__container ocs__container--fill" id="broadcastConsole" data-broadcast="page">
     <h2 class="ocs__section-title ocs__section-title--page">{{ broadcast_words.text.page_title }}</h2>
 {%- if site.spring != false and site.calls.enabled == true %}

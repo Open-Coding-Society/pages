@@ -53,7 +53,7 @@ test('a TV\'s dialog on Screens you paired has the toggle only when the site tur
       words: { screens: { status: {} }, screens_room_device: { label: 'Room joins the call' } } });
     await settle();
     await settle();
-    root.querySelector('.ocs__board-what').click();
+    root.querySelector('[data-screen-name]').click();
     await settle();
     const buttons = root.querySelector('[role="dialog"]').querySelectorAll('button');
     const toggle = buttons.find((button) => button.textContent === 'Room joins the call');

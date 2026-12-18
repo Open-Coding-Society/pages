@@ -5,7 +5,6 @@
 notes_page:
   title: Room notes
   intro: Stills of a presenter’s shared screen and the teacher’s headings, kept from a call.
-  menu: Calls
   loading: Loading the notes…
   none: Open notes from their line in your call’s chat.
   kept: 'Notes are kept for {days} days, then removed.'
@@ -38,7 +37,6 @@ share:
 wall:
   title: Supervision wall
   intro: Watch your class’s live calls at once, hear one of them, and join any of them.
-  menu: Calls
   loading: Looking for live calls…
   none: No calls are live right now.
   failed: The live calls didn’t load. Try again in a minute.

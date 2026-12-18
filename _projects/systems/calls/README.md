@@ -96,6 +96,9 @@ Sounds and vibration card. Each empty band says what to do next. Teachers get th
 `tool: true` in the Calls sidebar too (`plugins/calls_sidebar.rb`). When the Events system is built, Tools has its
 Events card (`_projects/systems/events/data/calls_home/events.yml`).
 
+Pages on the plain `opencs` layout (Room TVs, Broadcasts, the wall, notes, quiz sets, answer cards) show the same list as
+text links through `_includes/calls-menu.html`: the site sidebar's icons are sized only by the `opencsplus` layout.
+
 The Sounds and vibration card (`SoundAndVibration`) is this browser's own choice for the kit's
 sound cues and, on a phone, vibration. Another page shows it with
 `{% include projects/calls/sound-and-vibration.html %}` inside `{%- if site.data.projects.calls %}`, as

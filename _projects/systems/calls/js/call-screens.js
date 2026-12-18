@@ -66,7 +66,13 @@ export class CallScreens {
     this.rows = new Map(); // screen id -> row
     this.rooms = [];
     this.note = CallDom.el('p', 'ocs__text', { attrs: { role: 'status' } });
-    this.board = CallDom.el('ol', 'ocs__board', { attrs: { 'aria-label': this.words.title ?? '' } });
+    // A plain table (the site's themed table, like a list of receivers): TV, its status, how long it stays paired.
+    this.board = CallDom.el('table', '', { attrs: { 'aria-label': this.words.title ?? '' } });
+    const head = CallDom.el('tr', '');
+    [this.words.column_tv, this.words.column_status, this.words.column_until]
+      .forEach((label) => head.appendChild(CallDom.el('th', '', { text: String(label ?? ''), attrs: { scope: 'col' } })));
+    this.board.appendChild(CallDom.el('thead', '')).appendChild(head);
+    this.body = this.board.appendChild(CallDom.el('tbody', ''));
     this.dialog = null; // the TV dialog on screen: {element, body, note, screen, opener}
   }
 
@@ -96,8 +102,9 @@ export class CallScreens {
     } catch {
       this.roomDevice = false;
     }
-    this.root.replaceChildren(this.note, this.board, CallDom.links(CallDom.link(this.words.pair_tv, `${this.baseurl}/calls/display/claim/`, 'ocs__btn accent fill')));
-    screens.forEach((screen) => this.board.appendChild(this.row(screen)));
+    // Pair a TV comes first, as the page's one main action; the TVs follow.
+    this.root.replaceChildren(CallDom.links(CallDom.link(this.words.pair_tv, `${this.baseurl}/calls/display/claim/`, 'ocs__btn accent fill')), this.note, this.board);
+    screens.forEach((screen) => this.body.appendChild(this.row(screen)));
     this.drawEmpty();
   }
 
@@ -114,30 +121,38 @@ export class CallScreens {
   // ---- a row ----
 
   row(screen) {
-    const row = CallDom.el('li', 'ocs__board-row', { attrs: { 'data-screen': String(screen.id) } });
+    const row = CallDom.el('tr', '', { attrs: { 'data-screen': String(screen.id) } });
     this.fillRow(row, screen);
     this.rows.set(screen.id, row);
     return row;
   }
 
   fillRow(row, screen) {
-    const expires = CallDom.el('time', 'ocs__board-time', {
+    const expires = CallDom.el('time', '', {
       text: ScreensBoard.fill(this.words.expires, { time: ScreensBoard.time(screen.expiresAt, this.timeZone) }),
-      attrs: { datetime: String(screen.expiresAt ?? '') },
+      attrs: { datetime: String(screen.expiresAt ?? ''), 'data-screen-until': '' },
     });
-    // The name is a link to the TV's dialog: the board's own form for a row that opens something.
-    const what = CallDom.el('a', 'ocs__board-what', {
+    // The name opens the TV's dialog (Renew, Change, Unpair).
+    const what = CallDom.el('a', '', {
       text: String(screen.name ?? ''),
-      attrs: { href: `#screen-${encodeURIComponent(String(screen.id))}`, 'aria-haspopup': 'dialog' },
+      attrs: { href: `#screen-${encodeURIComponent(String(screen.id))}`, 'aria-haspopup': 'dialog', 'data-screen-name': '' },
     });
     what.addEventListener('click', (event) => {
       event.preventDefault?.();
       this.manage(screen, what);
     });
-    const where = CallDom.el('em', 'ocs__board-where', { text: ScreensBoard.roomTitle(screen) });
-    const end = CallDom.el('p', 'ocs__links ocs__board-end');
-    end.append(...ScreensBoard.pills(screen, this.now(), this.words, this.timeZone));
-    row.replaceChildren(expires, what, where, end);
+    // A TV is named after its room unless someone renamed it, so the room only shows when it differs.
+    const room = ScreensBoard.roomTitle(screen);
+    const tv = CallDom.el('td', '');
+    tv.appendChild(what);
+    if (room && room !== String(screen.name ?? '')) {
+      tv.appendChild(CallDom.el('p', 'ocs__text', { text: ScreensBoard.fill(this.words.in_room, { room }), attrs: { 'data-screen-room': '' } }));
+    }
+    const status = CallDom.el('td', '');
+    status.appendChild(CallDom.el('p', 'ocs__links')).append(...ScreensBoard.pills(screen, this.now(), this.words, this.timeZone));
+    const until = CallDom.el('td', '');
+    until.appendChild(expires);
+    row.replaceChildren(tv, status, until);
   }
 
   // "Room joins the call" for this TV, only when the site turned calls.room-device.enabled on. It lands

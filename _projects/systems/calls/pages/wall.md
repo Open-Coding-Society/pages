@@ -19,12 +19,7 @@ signed in on every page.
 {%- endcomment -%}
 {%- assign words = site.data.projects.calls.in_call.wall -%}
 <div class="ocs__split ocs__split--aside">
-  <nav class="ocs__card" aria-label="{{ words.menu }}">
-    <details open>
-      <summary>{{ words.menu }}</summary>
-      {%- include aesthetihawk/sidebar.html -%}
-    </details>
-  </nav>
+  {%- include projects/calls/calls-menu.html -%}
   <section class="ocs__card ocs__stack" aria-labelledby="wall-title">
     <div class="ocs__card-header">
       <h2 class="ocs__section-title" id="wall-title">{{ words.title }}</h2>

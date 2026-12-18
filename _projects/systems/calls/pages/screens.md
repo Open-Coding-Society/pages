@@ -19,12 +19,7 @@ not opencsplus: opencsplus asks Spring who is signed in on every page, and a sit
 {%- endcomment -%}
 {%- assign display_strings = site.data.projects.calls.display -%}
 <div class="ocs__split ocs__split--aside">
-  <nav class="ocs__card" aria-label="{{ display_strings.screens.menu }}">
-    <details open>
-      <summary>{{ display_strings.screens.menu }}</summary>
-      {%- include aesthetihawk/sidebar.html -%}
-    </details>
-  </nav>
+  {%- include projects/calls/calls-menu.html -%}
   <section class="ocs__card ocs__stack" aria-labelledby="screens-title">
     <div class="ocs__card-header">
       <h2 class="ocs__section-title" id="screens-title">{{ display_strings.screens.title }}</h2>
