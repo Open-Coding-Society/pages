@@ -1,0 +1,185 @@
+// Pair mode (data/call_panels/pair.yml, docs/code-together.md). Start picks the drivers from the team members in
+// the call (PUT /api/calls/{id}/pair {action: start}); the room's pair section says who drives and when the turn
+// ends, so every laptop and the TV count the same turn. Laptops show the driver's name; the TV shows "Driver" only.
+// When the turn comes to this person: "Your turn to drive", Show my screen (the page's own Share button, with its
+// own browser prompt) and Pull first (git pull to copy), a haptic tap, and the knock cue only when sounds are on.
+// When it passes on, the last driver's screen keeps showing until they stop it themselves.
+import { CallDom } from './call-dom.js';
+import { CallModel } from './call-model.js';
+import { CallState } from './call-state.js';
+import { PairModel } from './pair-model.js';
+
+/** CallPair.mount(slot, context) -> {update(state), destroy()}. */
+export class CallPair {
+  static mount(slot, context) {
+    return new CallPair(slot, context);
+  }
+
+  constructor(slot, context) {
+    this.slot = slot;
+    this.context = context;
+    this.words = context.text ?? {};
+    this.room = context.room ?? {};
+    this.timers = context.timers ?? globalThis;
+    this.now = context.now ?? (() => Date.now());
+    this.motion = context.motion ?? null;
+    this.pair = null;
+    this.yourTurn = false;
+    this.turnOver = false;
+    this.message = '';
+    this.copied = false;
+    this.tick = null;
+    this.body = CallDom.el('div', 'ocs__stack');
+    const header = CallDom.el('div', 'ocs__card-header');
+    header.appendChild(CallDom.el('h3', 'ocs__section-title', { text: this.words.title }));
+    slot.replaceChildren(header, this.body);
+    this.draw();
+  }
+
+  get identity() {
+    return this.context.self?.identity ?? null;
+  }
+
+  update(state) {
+    const pair = CallState.sectionOf(state, 'pair');
+    // Every room change reaches every panel: only pair mode or the people's names redraw this one.
+    const seen = JSON.stringify([pair, this.people().map((person) => [person.identity, person.name])]);
+    if (seen === this.seen) return;
+    this.seen = seen;
+    const fresh = PairModel.newTurn(this.pair, pair);
+    const wasDriving = this.pair?.driver === this.identity;
+    if (!pair) {
+      this.yourTurn = false;
+      this.turnOver = false;
+    } else if (fresh && pair.driver === this.identity) {
+      // A turn that comes to you taps and knocks; seeing pair mode first while you drive (a start, a reload) doesn't.
+      if (this.pair !== null) this.turnCame();
+      else this.yourTurn = true;
+    } else if (fresh) {
+      this.yourTurn = false;
+      this.turnOver = wasDriving;
+    }
+    this.pair = pair ?? null;
+    this.draw();
+  }
+
+  shareButton() {
+    return this.slot.ownerDocument?.documentElement?.querySelector?.('[data-call="share"]') ?? null;
+  }
+
+  turnCame() {
+    this.yourTurn = true;
+    this.copied = false;
+    this.motion?.Haptics?.tap?.();
+    if (this.motion?.SoundCues?.enabled) this.motion.SoundCues.play('knock');
+  }
+
+  people() {
+    return this.context.people?.snapshot?.().people ?? [];
+  }
+
+  nameOf(identity) {
+    return this.people().find((person) => person.identity === identity)?.name ?? this.words.someone ?? '';
+  }
+
+  async send(method, body = null) {
+    try {
+      this.message = '';
+      await this.context.api.request(method, `/${this.room.id}/pair`, body ?? undefined);
+    } catch (error) {
+      this.message = this.context.reasonWords?.(error?.reason) ?? '';
+    }
+    this.draw();
+  }
+
+  draw() {
+    if (this.tick) this.timers.clearTimeout(this.tick);
+    this.tick = null;
+    const parts = this.pair ? this.running() : this.idle();
+    if (this.message) parts.push(CallDom.callout(this.message));
+    this.body.replaceChildren(...parts);
+  }
+
+  idle() {
+    const start = CallDom.button(this.words.start, 'ocs__btn small accent', { hook: 'pair-start', icon: 'fa-people-arrows' });
+    const parts = [CallDom.el('p', 'ocs__text', { text: this.words.idle })];
+    let mentors = null;
+    if (this.room.canModerate) {
+      const field = CallDom.el('label', 'ocs__field ocs__field--inline');
+      mentors = CallDom.el('input', '', { attrs: { type: 'checkbox', 'data-call': 'pair-mentor-drives' } });
+      field.append(mentors, document.createTextNode(` ${this.words.mentor_can_drive ?? ''}`));
+      parts.push(field);
+    }
+    start.addEventListener('click', () => this.send('PUT', { action: 'start', mentorCanDrive: Boolean(mentors?.checked) }));
+    parts.push(CallDom.links(start));
+    return parts;
+  }
+
+  running() {
+    const pair = this.pair;
+    const left = PairModel.left(pair, this.now());
+    const over = !pair.paused && left <= 0;
+    const line = CallDom.el('p', `ocs__countdown${over ? ' ocs__countdown--over' : left <= 10000 && !pair.paused ? ' ocs__countdown--warn' : ''}`, {
+      text: over ? this.words.over : CallModel.format(pair.paused ? this.words.paused ?? '' : this.words.driving ?? '', { name: this.nameOf(pair.driver), time: PairModel.clock(left) }),
+      attrs: { role: 'timer', 'data-call': 'pair-line' },
+    });
+    const parts = [line];
+    const next = PairModel.upNext(pair, this.people().map((person) => person.identity));
+    if (next) parts.push(CallDom.el('p', 'ocs__text', { text: CallModel.format(this.words.up_next ?? '', { name: this.nameOf(next) }) }));
+    if (this.yourTurn && pair.driver === this.identity) parts.push(this.turnCard());
+    if (this.turnOver && pair.driver !== this.identity && this.shareButton()?.getAttribute('aria-pressed') === 'true') parts.push(this.turnOverCard());
+    const toggle = pair.paused
+      ? CallDom.button(this.words.resume, 'ocs__btn small', { hook: 'pair-resume', icon: 'fa-play' })
+      : CallDom.button(this.words.pause, 'ocs__btn small', { hook: 'pair-pause', icon: 'fa-pause' });
+    toggle.addEventListener('click', () => this.send('PUT', { action: pair.paused ? 'resume' : 'pause' }));
+    const nextDriver = CallDom.button(this.words.next, over ? 'ocs__btn small accent' : 'ocs__btn small', { hook: 'pair-next', icon: 'fa-forward' });
+    nextDriver.addEventListener('click', () => this.send('PUT', { action: 'next' }));
+    const end = CallDom.button(this.words.end, 'ocs__btn small', { hook: 'pair-end', icon: 'fa-stop' });
+    end.addEventListener('click', () => this.send('DELETE'));
+    parts.push(CallDom.links(toggle, nextDriver, end));
+    if (!pair.paused && !over) this.tick = this.timers.setTimeout(() => { this.tick = null; this.draw(); }, ((left % 1000) + 1000) % 1000 || 1000);
+    return parts;
+  }
+
+  turnCard() {
+    const card = CallDom.el('div', 'ocs__callout ocs__stack', { attrs: { role: 'status', 'data-call': 'pair-your-turn' } });
+    card.appendChild(CallDom.el('p', 'ocs__walk-title', { text: this.words.your_turn }));
+    const share = this.shareButton();
+    const links = [];
+    if (share) {
+      const show = CallDom.button(this.words.show_screen, 'ocs__btn small accent', { hook: 'pair-show-screen', icon: 'fa-display' });
+      show.addEventListener('click', () => share.click());
+      links.push(show);
+    }
+    card.appendChild(CallDom.el('p', 'ocs__text', { text: this.words.pull_first }));
+    const copy = CallDom.button(this.copied ? this.words.copied : this.words.copy, 'ocs__btn small', { hook: 'pair-pull-copy', icon: 'fa-copy' });
+    copy.addEventListener('click', async () => {
+      try {
+        await (this.context.clipboard ?? globalThis.navigator?.clipboard).writeText(this.words.pull_command);
+        this.copied = true;
+      } catch (error) {
+        this.copied = false;
+      }
+      this.draw();
+    });
+    card.append(CallDom.links(CallDom.el('code', '', { text: this.words.pull_command, attrs: { 'data-call': 'pair-pull' } }), copy, ...links));
+    return card;
+  }
+
+  turnOverCard() {
+    const card = CallDom.el('div', 'ocs__callout ocs__stack', { attrs: { role: 'status', 'data-call': 'pair-turn-over' } });
+    const stop = CallDom.button(this.words.stop_screen, 'ocs__btn small', { hook: 'pair-stop-screen', icon: 'fa-display' });
+    stop.addEventListener('click', () => {
+      this.turnOver = false;
+      this.shareButton()?.click();
+      this.draw();
+    });
+    card.append(CallDom.el('p', 'ocs__text', { text: this.words.turn_over }), CallDom.links(stop));
+    return card;
+  }
+
+  destroy() {
+    if (this.tick) this.timers.clearTimeout(this.tick);
+    this.slot.replaceChildren();
+  }
+}

@@ -1,0 +1,12 @@
+# Pair mode's badge in People (js/person-badge-pair-role.js): Driver beside whoever drives now, Navigator beside
+# everyone else in the call while pair mode runs. Nothing for a guest or a device. Laptops only: a TV shows roles.
+id: pair-role
+order: 20
+module: assets/js/projects/calls/person-badge-pair-role.js
+class: PairRoleBadge
+audience: everyone
+media: any
+setting: pair
+text:
+  driver: Driver
+  navigator: Navigator

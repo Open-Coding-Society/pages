@@ -1,0 +1,4 @@
+# Pair mode: fewer than two people in the call may drive (team members, and mentors with Mentor can drive).
+code: PAIR_NEEDS_TWO
+text: Pair mode needs two people at the keyboard. Wait for a teammate to join.
+tone: warn
