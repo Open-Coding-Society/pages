@@ -11,8 +11,9 @@ const TEXTS = {
   title: 'Advice', loading: 'Loading advice…', empty: 'No advice yet.', cite_hint: 'Cite advice like “advice #{id}”.',
   item: '{text} → {count} commits', item_one: '{text} → 1 commit', item_none: '{text} · no commits yet', meta: 'advice #{id} · {mentor} · {date}',
   opt_in: 'Turn on advice receipts', opt_in_hint: 'hint', opt_out: 'Turn off advice receipts', advice_label: 'Advice for the team', advice_hint: 'h',
-  log: 'Log advice', logging: 'Logging…', logged: 'Logged', repo_label: 'Your team’s GitHub repo', repo_hint: 'h', repo_save: 'Save repo',
-  repo_saved: 'Saved', repo_is: 'Commits come from {repo}.', refresh: 'Check commits', refreshing: 'Checking…', refreshed: '{count} new',
+  log: 'Log advice', logging: 'Logging…', logged: 'Logged',
+  repo_is: 'Commits come from {repo}.', refresh: 'Check commits', refreshing: 'Checking…', refreshed: '{count} new',
+  repo_none: 'Your team’s GitHub repo isn’t set yet.', repo_set: 'Set it on the Repo tab', repo_change: 'Change it on the Repo tab',
   link_label: 'Link a commit by hand', link_advice: 'Advice it answers', link_url: 'Commit link', link_hint: 'h', link: 'Link commit',
   linking: 'Linking…', linked: 'Linked', rate_limited: 'Limit used up. Try again in {minutes} min.', unreachable: 'GitHub can’t be reached right now.',
   error: 'Advice couldn’t load.', retry: 'Try again', reasons: { BAD_COMMIT_URL: 'Paste a github.com commit link.' },
@@ -178,11 +179,58 @@ test('advice, names and commit messages are set as text, and only github.com lin
       receipts: [{ sha: 'abc1234', url: 'javascript:alert(1)', message: EVIL }] })] },
   });
   assert.equal(slot.querySelectorAll('img').length, 0);
-  assert.equal(slot.querySelectorAll('a').filter(link => !String(link.getAttribute('href')).startsWith('https://github.com/')).length, 0);
+  // Every link made from the team's data is a github.com one; the room's own link to its Repo tab is not data.
+  const fromData = slot.querySelectorAll('a').filter(link => link.dataset.action !== 'repo-tab');
+  assert.equal(fromData.filter(link => !String(link.getAttribute('href')).startsWith('https://github.com/')).length, 0);
 });
 
 test('the client reads Retry-After from a refusal', async () => {
   const { fetch } = fakeFetch({ 'POST /api/advice/refresh': { status: 503, reason: 'GITHUB_LIMIT', retryAfter: '120' } });
   const api = new AdviceApi({ javaURI: 'http://spring', fetchOptions: {}, fetch });
   await assert.rejects(api.refresh(12), error => error.status === 503 && error.reason === 'GITHUB_LIMIT' && error.retryAfter === 120);
+});
+
+// The repo has one home, the Repo tab (js/team-repo.js): Advice says where commits come from and links there.
+test('the repo is set on the Repo tab: Advice has no field of its own and links there', async () => {
+  const { slot, sent } = await mount(STUDENT, { 'GET /api/advice': { groupId: 12, repo: null, advice: [] } });
+  assert.equal(slot.querySelector('[data-field="repo"]'), null, 'no second place to set the repo');
+  assert.match(slot.textContent, /Your team’s GitHub repo isn’t set yet\./);
+  const link = slot.querySelector('[data-action="repo-tab"]');
+  assert.equal(link.textContent, 'Set it on the Repo tab');
+  assert.equal(link.getAttribute('href'), '#team-room-repo-title');
+  const title = document.createElement('h3');
+  title.setAttribute('id', 'team-room-repo-title');
+  document.body.append(title);
+  const event = fakeEvent('click', { target: link });
+  link.dispatchEvent(event);
+  assert.equal(event.defaultPrevented, true);
+  assert.ok(title.scrolledIntoView, 'the Repo tab comes into view');
+  assert.equal(document.activeElement, title, 'and takes the focus, so a keyboard lands there too');
+  assert.equal(sent.filter(call => call[0] === 'PUT').length, 0);
+});
+
+test('with a repo set, the team can change it on the Repo tab; a mentor just reads where commits come from', async () => {
+  const student = await mount(STUDENT, { 'GET /api/advice': { groupId: 12, repo: 'team/app', advice: [] } });
+  assert.match(student.slot.textContent, /Commits come from team\/app\./);
+  assert.equal(student.slot.querySelector('[data-action="repo-tab"]').textContent, 'Change it on the Repo tab');
+  const mentor = await mount(MENTOR, { 'GET /api/advice': { groupId: 12, repo: 'team/app', advice: [], optedIn: true } });
+  assert.match(mentor.slot.textContent, /Commits come from team\/app\./);
+  assert.equal(mentor.slot.querySelector('[data-action="repo-tab"]'), null);
+});
+
+test('Advice reads the team again when the Repo tab saves its repo, and stops listening when it goes', async () => {
+  let repo = null;
+  const { slot, sent, instance } = await mount(STUDENT, { 'GET /api/advice': () => ({ groupId: 12, repo, advice: [] }) });
+  assert.equal(window.listenerCount('team-room:repo'), 1);
+  repo = 'team/app';
+  window.dispatchEvent(fakeEvent('team-room:repo', { detail: { groupId: 13, repo: 'other/team' } }));
+  await settle();
+  assert.equal(sent.filter(call => call[1].startsWith('/api/advice?')).length, 1, 'another team\'s repo is not this one');
+  window.dispatchEvent(fakeEvent('team-room:repo', { detail: { groupId: 12, repo } }));
+  await settle();
+  await settle();
+  assert.equal(sent.filter(call => call[1].startsWith('/api/advice?')).length, 2);
+  assert.match(slot.textContent, /Commits come from team\/app\./);
+  instance.destroy();
+  assert.equal(window.listenerCount('team-room:repo'), 0);
 });

@@ -1,10 +1,12 @@
 // The team room's Advice section: what the team's mentor advised, each with the commits that answer it
-// ("Split the login form → 3 commits"). A mentor who opted in logs advice; the team's students save the
-// team's public repo, check commits (a commit citing "advice #12" links itself, within GitHub's hourly
-// limit, docs/advice-receipts.md in Spring) and link a github.com commit by hand. Text goes in as text,
-// and only https://github.com/ links are ever made.
+// ("Split the login form → 3 commits"). A mentor who opted in logs advice; the team's students check
+// commits (a commit citing "advice #12" links itself, within GitHub's hourly limit, docs/advice-receipts.md
+// in Spring) and link a github.com commit by hand. The team's repo is set in one place, the Repo tab
+// (js/team-repo.js): Advice says where commits come from and links there, and reads the team again when
+// the Repo tab saves a repo. Text goes in as text, and only https://github.com/ links are ever made.
 import { AdviceApi } from './advice-api.js';
 import { TeamChatAccess } from './team-chat-access.js';
+import { TeamRepo } from './team-repo.js';
 
 const GITHUB = 'https://github.com/';
 
@@ -46,11 +48,17 @@ export class TeamRoomAdvice {
     this.staff = TeamChatAccess.isStaff(this.viewer);
     this.data = null;
     this.parts = {};
+    // The Repo tab saved a repo for this team: commits now come from it.
+    this.onRepo = event => {
+      if (Number(event?.detail?.groupId) === Number(this.group.id)) this.load();
+    };
+    globalThis.window?.addEventListener?.(TeamRepo.EVENT, this.onRepo);
   }
 
   update() {}
 
   destroy() {
+    globalThis.window?.removeEventListener?.(TeamRepo.EVENT, this.onRepo);
     this.slot.replaceChildren();
   }
 
@@ -144,20 +152,26 @@ export class TeamRoomAdvice {
     return tools;
   }
 
+  // Where commits come from, and a link to the Repo tab, the one place the team sets its repo.
   repoTools() {
     const tools = make('div', 'ocs__stack');
+    const actions = [];
     if (this.data?.repo) {
       const refresh = this.button(this.texts.refresh, 'ocs__btn small', 'fa-rotate', 'refresh');
       refresh.addEventListener('click', () => this.refresh(refresh));
-      tools.append(make('p', 'ocs__text', TeamRoomAdvice.fill(this.texts.repo_is, { repo: this.data.repo })), this.links(refresh));
+      tools.append(make('p', 'ocs__text', TeamRoomAdvice.fill(this.texts.repo_is, { repo: this.data.repo })));
+      actions.push(refresh);
+    } else {
+      tools.append(make('p', 'ocs__text', this.texts.repo_none));
     }
-    if (!this.mentor && (!this.data?.repo || this.staff)) {
-      const repo = make('input', 'ocs__input', null, { id: 'team-advice-repo', type: 'text', maxlength: '140', autocomplete: 'off', spellcheck: 'false', 'data-field': 'repo', 'aria-describedby': 'team-advice-repo-hint' });
-      repo.value = this.data?.repo ?? '';
-      const save = this.button(this.texts.repo_save, 'ocs__btn small accent', 'fa-floppy-disk', 'repo');
-      save.addEventListener('click', () => this.saveRepo(repo, save));
-      tools.append(this.field(this.texts.repo_label, repo, 'team-advice-repo-hint', this.texts.repo_hint), this.links(save));
+    if (!this.mentor) {
+      const label = this.data?.repo ? this.texts.repo_change : this.texts.repo_set;
+      const link = make('a', 'ocs__btn small ocs__btn--icon', null, { href: `#${TeamRepo.TITLE_ID}`, 'data-action': 'repo-tab' });
+      link.append(make('i', 'fas fa-code-branch', null, { 'aria-hidden': 'true' }), document.createTextNode(label));
+      link.addEventListener('click', event => TeamRepo.open(event));
+      actions.push(link);
     }
+    if (actions.length) tools.append(this.links(...actions));
     return tools;
   }
 
@@ -202,14 +216,6 @@ export class TeamRoomAdvice {
       const saved = await this.api.add(this.group.id, text);
       box.value = '';
       this.data = { ...this.data, advice: [saved, ...(this.data?.advice ?? [])] };
-      this.draw();
-    });
-  }
-
-  async saveRepo(input, button) {
-    await this.run(button, null, async () => {
-      const saved = await this.api.setRepo(this.group.id, input.value.trim());
-      this.data = { ...this.data, repo: saved?.repo ?? input.value.trim() };
       this.draw();
     });
   }

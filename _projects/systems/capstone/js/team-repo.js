@@ -32,14 +32,15 @@ export class TeamRepo {
 
   /** Opens the Repo tab: a phone's tab, or the laptop's band, scrolled to and focused. */
   static open(event = null) {
-    const tab = globalThis.document?.getElementById(TeamRepo.TAB_ID);
+    const find = id => globalThis.document?.body?.querySelector?.(`[id="${id}"]`) ?? null;
+    const tab = find(TeamRepo.TAB_ID);
     if (tab && !tab.closest('[hidden]')) {
       event?.preventDefault?.();
       tab.click();
       tab.focus?.();
       return true;
     }
-    const title = globalThis.document?.getElementById(TeamRepo.TITLE_ID);
+    const title = find(TeamRepo.TITLE_ID);
     if (!title) return false;
     event?.preventDefault?.();
     title.setAttribute('tabindex', '-1');

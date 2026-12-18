@@ -1,6 +1,7 @@
 # Advice: what the team's mentor advised, and the team's commits that answer it (js/team-advice.js;
 # Spring's /api/advice, docs/advice-receipts.md). A commit whose message cites "advice #12" links itself
-# when the team checks its commits; a student can also link a github.com commit by hand.
+# when the team checks its commits; a student can also link a github.com commit by hand. The team sets
+# its repo on the Repo tab (repo.yml), which Advice links to.
 id: advice
 order: 70
 placement: tab
@@ -26,11 +27,10 @@ text:
   log: "Log advice"
   logging: "Logging…"
   logged: "Logged"
-  repo_label: "Your team’s GitHub repo"
-  repo_hint: "owner/name, like Open-Coding-Society/pages. Only public commits are read."
-  repo_save: "Save repo"
-  repo_saved: "Saved"
   repo_is: "Commits come from {repo}."
+  repo_none: "Your team’s GitHub repo isn’t set yet."
+  repo_set: "Set it on the Repo tab"
+  repo_change: "Change it on the Repo tab"
   refresh: "Check commits"
   refreshing: "Checking…"
   refreshed: "{count} new"
