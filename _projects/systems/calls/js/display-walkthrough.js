@@ -6,10 +6,10 @@
 // so a long first word starts on its own line; then, while the hunk runs off the list, the line farthest from the
 // selected one gives way (the end first on a tie), as the TV's code listing does (display-code.js).
 import { CallModel } from './call-model.js';
+import { WalkthroughDiff } from './walkthrough-diff.js';
 
 const ROLES = new Set(['teacher', 'mentor', 'student']);
 const KINDS = new Set(['added', 'removed', 'context']);
-const TAB = '    ';
 
 /** DisplayWalkthrough.mount(layer, context) -> {wants(feed), update(feed), destroy()}. */
 export class DisplayWalkthrough {
@@ -22,17 +22,9 @@ export class DisplayWalkthrough {
   // 12% accent tint settle away (motion-land).
   static LAND_HOLD_MS = 900;
 
-  // At most this many characters of a line's own indent are drawn, so a deep line keeps room for its code.
-  static MAX_INDENT = 12;
-
-  /** How far a line's code is indented, in characters (a tab counts four, as the grammar's tab-size). */
-  static indentOf(text) {
-    return /^[ \t]*/.exec(String(text ?? ''))[0].replace(/\t/g, TAB).length;
-  }
-
   /** The indent every line with code shares (a blank line shares none). */
   static sharedIndent(lines) {
-    const widths = lines.filter((line) => String(line.text ?? '').trim()).map((line) => DisplayWalkthrough.indentOf(line.text));
+    const widths = lines.filter((line) => String(line.text ?? '').trim()).map((line) => WalkthroughDiff.split(line.text).indent);
     return widths.length ? Math.min(...widths) : 0;
   }
 
@@ -152,9 +144,8 @@ export class DisplayWalkthrough {
 
   row(line, shared = 0) {
     const kind = KINDS.has(line.kind) ? line.kind : 'context';
-    const text = String(line.text ?? '');
-    const lead = /^[ \t]*/.exec(text)[0];
-    const own = Math.min(DisplayWalkthrough.indentOf(text) - (text.trim() ? shared : DisplayWalkthrough.indentOf(text)), DisplayWalkthrough.MAX_INDENT);
+    const { indent, code } = WalkthroughDiff.split(line.text);
+    const own = Math.min(Math.max(0, indent - shared), WalkthroughDiff.MAX_INDENT);
     const item = this.el('li', `ocs__diff-line ocs__diff-line--${kind}${line.selected ? ' ocs__diff-line--selected' : ''}`);
     if (line.selected) item.setAttribute('aria-current', 'true');
     const numbers = this.el('small', 'ocs__diff-numbers');
@@ -162,7 +153,7 @@ export class DisplayWalkthrough {
       this.el('small', 'ocs__diff-number', line.new === null || line.new === undefined ? '' : String(line.new)));
     if (own > 0) item.style.setProperty('--ocs-diff-indent', String(own));
     item.append(numbers, this.el('b', 'ocs__diff-sign', { added: '+', removed: '−', context: ' ' }[kind]),
-      this.el('code', 'ocs__diff-code', text.slice(lead.length)));
+      this.el('code', 'ocs__diff-code', code));
     return item;
   }
 

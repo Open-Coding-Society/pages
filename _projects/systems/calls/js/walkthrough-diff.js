@@ -6,9 +6,22 @@
 const HEADER = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@.*$/;
 const NOTABLE = /^R[1-9][0-9]{0,6}$/;
 const SIGNS = { added: '+', removed: '-', context: ' ' };
+const TAB = '    ';
 
-/** WalkthroughDiff.hunks(patch) -> [{header, lines: [{kind, old, new, sign, key, text}]}]; locate; notable; why. */
+/** WalkthroughDiff.hunks(patch) -> [{header, lines: [{kind, old, new, sign, key, text}]}]; locate; notable; why; split. */
 export class WalkthroughDiff {
+  // At most this many characters of a line's own indent are drawn, so a deep line keeps room for its code.
+  static MAX_INDENT = 12;
+
+  /** A line's indent in characters (a tab counts four, as the grammar's tab-size) and its code from its first
+   * character; a blank line has no indent. Whoever draws the line draws the indent as padding and caps it. */
+  static split(text) {
+    const whole = String(text ?? '');
+    if (!whole.trim()) return { indent: 0, code: '' };
+    const lead = /^[ \t]*/.exec(whole)[0];
+    return { indent: lead.replace(/\t/g, TAB).length, code: whole.slice(lead.length) };
+  }
+
   static hunks(patch) {
     if (typeof patch !== 'string' || !patch) return [];
     const hunks = [];

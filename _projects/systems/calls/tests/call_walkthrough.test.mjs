@@ -143,7 +143,8 @@ test('the room’s walk opens the pull request at the presenter’s hunk, with i
   assert.equal(panel.slot.querySelectorAll('[data-call="walk-file"]').length, 3);
   const selected = panel.slot.querySelector('.ocs__diff-line--selected');
   assert.equal(selected.getAttribute('data-line'), 'R11');
-  assert.equal(selected.querySelector('code').textContent, '        weekView();');
+  assert.equal(selected.querySelector('code').textContent, 'weekView();');
+  assert.equal(selected.style.getPropertyValue('--ocs-diff-indent'), '8');
   assert.equal(rows(panel).length, 10, 'the presenter’s hunk: 3 unchanged, 1 removed, 3 added, 3 unchanged');
 });
 
@@ -396,6 +397,24 @@ test('when the presenter reloads, every page reads the pull request again', asyn
   assert.doesNotMatch(panel.slot.textContent, /New commits/);
   await panel.set('walk', walkOf({ headSha: 'b'.repeat(40), seq: 3, hunk: 1 }));
   assert.equal(panel.reads.length, 2, 'a move reads nothing');
+});
+
+// A narrow walkthrough wraps long lines. Each line's own indent is padding (--ocs-diff-indent, in characters, at most
+// 12, as the shared code listing draws it) and its code starts at its first character, so a long first word starts
+// on its line instead of leaving the line empty, and a wrapped line hangs under its code.
+test('a line’s indent is padding and its code starts at its first character', async () => {
+  const deep = `${' '.repeat(20)}return Result.failed("Enter your uid first.");`;
+  const pull = { ...PULL, files: PULL.files.map((file) => (file.path === PLANNER ? { ...file, patch: file.patch.replace('        old();', deep) } : file)) };
+  const panel = await mount({ walk: walkOf(), pull });
+  const line = (key) => [...rows(panel)].find((row) => row.getAttribute('data-line') === key);
+  assert.equal(line('R11').querySelector('code').textContent, 'weekView();');
+  assert.equal(line('R11').style.getPropertyValue('--ocs-diff-indent'), '8');
+  assert.equal(line('R10').querySelector('code').textContent, 'public void show() {');
+  assert.equal(line('R10').style.getPropertyValue('--ocs-diff-indent'), '4');
+  assert.equal(line('R9').querySelector('code').textContent, '');
+  assert.equal(line('R9').style.getPropertyValue('--ocs-diff-indent'), '', 'a blank line has no indent');
+  assert.equal(line('L11').querySelector('code').textContent, 'return Result.failed("Enter your uid first.");');
+  assert.equal(line('L11').style.getPropertyValue('--ocs-diff-indent'), '12', 'a deep line keeps room for its code');
 });
 
 test('a line’s pick button holds both its numbers, so an added line shows its number to pick', async () => {

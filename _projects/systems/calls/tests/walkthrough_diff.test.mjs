@@ -57,3 +57,15 @@ test('lines before the first header are ignored, as Spring ignores them', () => 
   assert.equal(hunks.length, 1);
   assert.deepEqual(hunks[0].lines.map((line) => line.key), ['L1', 'R1']);
 });
+
+// A line's indent, in characters (a tab counts four, as the grammar's tab-size), and its code from its first
+// character: whoever draws the line draws the indent as padding, so a long first word starts on its own line.
+test('a line splits into its indent and its code, and a blank line has no indent', () => {
+  assert.deepEqual(WalkthroughDiff.split('\t\treturn x;'), { indent: 8, code: 'return x;' });
+  assert.deepEqual(WalkthroughDiff.split('    public void show() {'), { indent: 4, code: 'public void show() {' });
+  assert.deepEqual(WalkthroughDiff.split('x = 1;'), { indent: 0, code: 'x = 1;' });
+  assert.deepEqual(WalkthroughDiff.split('  \t  '), { indent: 0, code: '' });
+  assert.deepEqual(WalkthroughDiff.split(null), { indent: 0, code: '' });
+  assert.equal(WalkthroughDiff.split(' '.repeat(40) + 'deep();').indent, 40, 'the whole indent: whoever draws it caps it');
+  assert.equal(WalkthroughDiff.MAX_INDENT, 12);
+});

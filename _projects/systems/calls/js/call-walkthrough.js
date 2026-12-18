@@ -546,7 +546,10 @@ export class CallWalkthrough {
     item.append(pick, CallDom.el('b', 'ocs__diff-sign', { text: line.kind === 'removed' ? '−' : line.sign, attrs: { 'aria-hidden': 'true' } }));
     const here = WalkthroughModel.notesAt(notes, path, line.key);
     if (here.length) item.appendChild(CallDom.el('small', 'ocs__diff-note', { text: String(here.length), attrs: { title: here.map((note) => note.text).join('\n') } }));
-    item.appendChild(CallDom.el('code', 'ocs__diff-code', { text: line.text }));
+    // The indent is padding, so a long first word starts on its line when a narrow walkthrough wraps it.
+    const { indent, code } = WalkthroughDiff.split(line.text);
+    if (indent > 0) item.style.setProperty('--ocs-diff-indent', String(Math.min(indent, WalkthroughDiff.MAX_INDENT)));
+    item.appendChild(CallDom.el('code', 'ocs__diff-code', { text: code }));
     return item;
   }
 
