@@ -223,7 +223,8 @@ export class TeamRepo {
           offer.addEventListener('click', () => this.save(offered, offer));
           actions.push(offer);
         }
-        actions.push(this.changeButton());
+        // No repo to change yet: the field adds one, beside the offer or on its own.
+        actions.push(this.changeButton(offered ? this.texts.add_other : this.texts.add));
         parts.push(LoopDom.links(...actions));
         if (offered) parts.push(LoopDom.el('p', 'ocs__text', { text: this.texts.offer_hint, attrs: { id: 'team-repo-offer-hint' } }));
       }
@@ -241,8 +242,8 @@ export class TeamRepo {
     return typeof repo === 'string' && /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9._-]{1,100}$/.test(repo) ? repo : null;
   }
 
-  changeButton() {
-    const change = LoopDom.button(this.texts.change, 'ocs__btn small', { icon: 'fa-pen', hook: 'repo-change' });
+  changeButton(label = this.texts.change) {
+    const change = LoopDom.button(label, 'ocs__btn small', { icon: 'fa-pen', hook: 'repo-change' });
     change.addEventListener('click', () => {
       this.changing = true;
       this.drawRepo();

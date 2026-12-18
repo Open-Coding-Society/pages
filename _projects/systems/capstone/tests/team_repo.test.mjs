@@ -103,6 +103,19 @@ test('no repo yet: the team gets one press for the repo its capstone page lists,
   assert.equal(slot.querySelector('[data-loop="repo-link"]').textContent, 'github.com/UGRC-CSA/Pages');
 });
 
+test('with no repo the field is for adding one: Use another repo beside the offer, Add your repo without one', async () => {
+  const missing = {
+    'GET /api/github/repo/7': [404, { reason: 'GITHUB_NO_REPO' }],
+    'GET /api/github/brief/7': [404, { reason: 'GITHUB_NO_REPO' }],
+  };
+  const offered = await mount(student, missing);
+  assert.equal(offered.slot.querySelector('[data-loop="repo-change"]').textContent, TEXTS.add_other);
+  const bare = await mount(student, missing, { teams: [] });
+  assert.equal(bare.slot.querySelector('[data-loop="repo-change"]').textContent, TEXTS.add);
+  assert.equal(TEXTS.add, 'Add your repo');
+  assert.equal(TEXTS.add_other, 'Use another repo');
+});
+
 test('a mentor sees that the repo is missing, with no offer and no field', async () => {
   const { slot } = await mount(mentor, {
     'GET /api/github/repo/7': [404, { reason: 'GITHUB_NO_REPO' }],

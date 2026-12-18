@@ -25,6 +25,8 @@ text:
   offer: "Use github.com/{repo}"
   offer_hint: "Your capstone page lists this repo."
   change: "Change repo"
+  add: "Add your repo"
+  add_other: "Use another repo"
   cancel: "Cancel"
   repo_label: "Your team’s GitHub repo"
   repo_hint: "owner/name, like Open-Coding-Society/pages. Only public repos are read."
