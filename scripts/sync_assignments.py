@@ -16,7 +16,7 @@ Usage:
     python scripts/sync_assignments.py 2>&1 | grep WARNING       # run and filter only warnings
 
 Reading order of this file:
-  1. Assignment         one page's assignment data, cleaned and ready to send
+  1. Assignment         one page's assignment data, cleaned and ready to send (LessonUnits: its unit)
   2. AssignmentCatalog  every assignment in the repo, one per page URL
   3. SpringClient       sends assignments to Spring
   4. main()             ties them together
@@ -57,6 +57,7 @@ The data, as it moves through the three systems:
       "creatorUids": ["psai-github"],
       "courseCodes": [],                # empty: not sent, Spring keeps its stored courses
       "teamTeach": "false",             # always sent; "true" for `team_teach: true`
+      "unit": "",                       # always sent; "java:2" for "2.03 ..." in Java, blank clears it
   }
 """
 
@@ -83,10 +84,53 @@ DEFAULT_SUBMISSION_TYPE = None
 DEFAULT_CREATOR_UIDS = ("toby",)  # system test user; trailing comma keeps it a tuple
 DEFAULT_COURSE_CODES = ()
 
+# Topics' primary topics, in order. Read from this script's own checkout, which is the repo it syncs.
+PRIMARY_TOPICS_FILE = Path(__file__).resolve().parent.parent / "_projects/systems/topics/data/topics_primary.yml"
+
 # ================================================================ 1. Assignment
 
 class SkipAssignment(Exception):
     """Raised when a page cannot become an assignment; the catalog skips it and moves on."""
+
+
+class LessonUnits:
+    """A lesson's unit key, such as "java:2": its first primary topic, lowercased, and the unit
+    number in its title. The same rule as Topics' unitOf(title) and the Grades dashboard's
+    describeLessons, so Spring's units are the dashboard's `?unit=` keys. Both sides are checked
+    against tests/fixtures/lesson_units.json."""
+
+    # "1.01 Variables" (the number before the dot) or "Unit 2 Quiz". A bare number is not a unit:
+    # "2016 FRQ 3" is a year. ASCII digits and word edges, as JavaScript reads them.
+    _NUMBERED_TITLE = re.compile(r"(\d+)\.\d+\s", re.ASCII)
+    _UNIT_WORD = re.compile(r"\bunit\s+(\d+)\b", re.ASCII | re.IGNORECASE)
+
+    def __init__(self, primary_topics):
+        self._primary = [str(topic).strip().lower() for topic in primary_topics if str(topic).strip()]
+
+    @classmethod
+    def load(cls, path: Path) -> "LessonUnits":
+        try:
+            topics = yaml.safe_load(path.read_text(encoding="utf-8"))
+        except (OSError, yaml.YAMLError) as error:
+            raise RuntimeError(f"Could not read the primary topics in {path}: {error}") from error
+        if not isinstance(topics, list):
+            raise RuntimeError(f"{path} must be a list of topic names, got {topics!r}")
+        return cls(topics)
+
+    @classmethod
+    def unit_of(cls, title) -> int | None:
+        text = str(title or "")
+        match = cls._NUMBERED_TITLE.match(text) or cls._UNIT_WORD.search(text)
+        return int(match.group(1)) if match else None
+
+    def key(self, title, categories) -> str | None:
+        """The unit key ("java:2"), or None when the page has no primary topic or its title names no unit."""
+        unit = self.unit_of(title)
+        if unit is None:
+            return None
+        topics = {topic.lower() for topic in topic_names(categories)}
+        topic = next((primary for primary in self._primary if primary in topics), None)
+        return f"{topic}:{unit}" if topic else None
 
 
 @dataclass(frozen=True)
@@ -104,6 +148,9 @@ class Assignment:
     course_codes: tuple | None = None
     # `team_teach: true`: the homework waits for lesson feedback (Spring mvc/lessonfeedback).
     team_teach: bool | None = None
+    # The unit key from the title and primary topic ("java:2"; see LessonUnits). Teachers require
+    # "any N lessons of a unit" (Spring mvc/lessonrequirements). Like the name, the preferred copy's wins.
+    unit: str | None = None
 
     # Fields that must agree when the same page appears twice (notebook + converted post).
     SYNC_FIELDS = ("submission_type", "creator_uids", "course_codes", "team_teach")
@@ -116,14 +163,15 @@ class Assignment:
     }
 
     @classmethod
-    def from_frontmatter(cls, root: Path, path: Path, fm: dict):
+    def from_frontmatter(cls, root: Path, path: Path, fm: dict, units: LessonUnits):
         content_url = content_url_for(root, path, fm)
         if not content_url:
             raise SkipAssignment("could not determine contentUrl")
+        name = cls._clean_text(fm.get("title") or fm.get("name"), "title", path) or path.stem
         return cls(
             path=path,
             content_url=content_url,
-            name=cls._clean_text(fm.get("title") or fm.get("name"), "title", path) or path.stem,
+            name=name,
             description=cls._clean_text(fm.get("description"), "description", path) or DEFAULT_DESCRIPTION,
             points=cls._clean_points(fm.get("points"), path),
             due_date=cls._clean_text(fm.get("dueDate") or fm.get("due_date") or fm.get("due"), "dueDate", path)
@@ -133,6 +181,7 @@ class Assignment:
             creator_uids=cls._clean_creator_uids(fm.get("assignment_creator_uids"), path),
             course_codes=cls._clean_course_codes(fm.get("courses"), path),
             team_teach=cls._clean_flag(fm.get("team_teach"), "team_teach", path),
+            unit=units.key(name, fm.get("categories")),
         )
 
     def merge(self, other: "Assignment") -> "Assignment":
@@ -170,6 +219,8 @@ class Assignment:
             "courseCodes": list(self.course_codes or ()),
             # Always sent, so removing `team_teach` from a page also clears it in Spring.
             "teamTeach": "true" if self.team_teach else "false",
+            # Always sent, blank for no unit, so a lesson renamed out of its unit leaves it in Spring too.
+            "unit": self.unit or "",
         }
         if self.due_date:
             payload["dueDate"] = self.due_date
@@ -184,7 +235,8 @@ class Assignment:
             f"assignmentType={self.submission_type or 'unchanged/default'} "
             f"creatorUids={','.join(self.creator_uids or ())} "
             f"courseCodes={','.join(self.course_codes or ()) or 'none'} "
-            f"teamTeach={bool(self.team_teach)}"
+            f"teamTeach={bool(self.team_teach)} "
+            f"unit={self.unit or 'none'}"
         )
 
     # ---- cleaning raw frontmatter values; bad input warns and returns a fallback
@@ -245,8 +297,9 @@ class Assignment:
 class AssignmentCatalog:
     """All assignments in the repo, one per contentUrl."""
 
-    def __init__(self, report: "SyncReport"):
+    def __init__(self, report: "SyncReport", units: LessonUnits | None = None):
         self.report = report
+        self.units = units or LessonUnits.load(PRIMARY_TOPICS_FILE)
         self._by_url = {}  # Maps content URLs to Assignment objects
         self._conflicted = set()  # Set of content URLs that have conflicts and should be ignored
 
@@ -256,7 +309,7 @@ class AssignmentCatalog:
             if not fm or fm.get("assignment") is not True:
                 continue
             try:
-                self.add(Assignment.from_frontmatter(root, path, fm))
+                self.add(Assignment.from_frontmatter(root, path, fm, self.units))
             except SkipAssignment as reason:
                 self.report.skip(str(reason), path)
         # Checked after merging, so a field declared in either copy of a page counts.
@@ -620,6 +673,15 @@ def content_url_for(root: Path, path: Path, fm: dict):
 
     relative = re.sub(r"(^|/)index\.(md|markdown|html|htm)$", r"\1", relative, flags=re.I)
     return canonicalize_content_url(PAGE_SUFFIX_RE.sub(".html", relative))
+
+
+def topic_names(categories):
+    """A page's `categories` as a list of names: a YAML list, or text split as Jekyll splits it."""
+    if isinstance(categories, str):
+        return categories.replace(",", " ").split()
+    if isinstance(categories, list):
+        return [str(c).strip() for c in categories if str(c).strip()]
+    return []
 
 
 def jekyll_categories(relative_path: str, fm: dict):
