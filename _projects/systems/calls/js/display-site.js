@@ -88,8 +88,12 @@ export class DisplaySite {
     this.shown = { url: site.url, seq: site.seq };
   }
 
+  // Only when what shows changes: the TV gets a feed every few seconds, and a frame taken out and put back
+  // loads its site again.
   show(parts) {
-    this.root.replaceChildren(...parts);
+    const children = [...this.root.childNodes];
+    const same = children.length === parts.length && parts.every((part, index) => children[index] === part);
+    if (!same) this.root.replaceChildren(...parts);
     if (this.root.parentNode !== this.layer) this.layer.appendChild(this.root);
   }
 

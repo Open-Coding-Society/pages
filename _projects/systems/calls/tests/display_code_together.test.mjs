@@ -135,6 +135,19 @@ test('a loaded site stays, and a link that isn’t a web address is never framed
   });
 });
 
+test('a feed that changes nothing leaves the site’s frame in place, since taking a frame out reloads its site', () => {
+  const tv = mount(DisplaySite, SITE_TEXT);
+  tv.handle.update(feed({ site: site() }));
+  const frame = tv.layer.querySelector('iframe');
+  let removed = 0;
+  const remove = frame.remove.bind(frame);
+  frame.remove = () => { removed += 1; remove(); };
+  tv.handle.update(feed({ site: site() }));
+  tv.handle.update(feed({ site: site() }));
+  assert.equal(removed, 0, 'the TV polls every few seconds; each time out and back in would load the site again');
+  assert.ok(tv.layer.querySelector('iframe') === frame);
+});
+
 const BOARD_TEXT = { title: 'Our board', more: 'and {count} more', none: 'No cards' };
 
 test('the board shows column names, counts and titles, with "and N more", and nothing about people', () => {
