@@ -33,6 +33,8 @@ test('a brief reads as four chapters in order, each with its figure and its link
   assert.equal(checks.figure, 'Failing');
   assert.equal(checks.tone, 'bad');
   assert.deepEqual(checks.items.map(item => item.text), ['test']);
+  const running = BriefModel.chapters({ ...fixture('github_brief_quiet'), checks: { state: 'pending', failing: [] } }, WORDS)[3];
+  assert.deepEqual([running.figure, running.tone], ['Running', 'warn'], 'the grammar has no waiting tone of its own: warn is the waiting one');
 });
 
 test('the first chapter with something new is the one whose edge grows', () => {

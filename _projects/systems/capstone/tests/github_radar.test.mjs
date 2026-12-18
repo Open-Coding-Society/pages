@@ -57,4 +57,6 @@ test('titles, team names and checks go in as text', () => {
   assert.equal(row.querySelectorAll('img').length, 0);
   assert.equal(row.querySelectorAll('b').filter?.(node => node.textContent === 'team')?.length ?? 0, 0);
   assert.ok(row.textContent.includes('<img src=x onerror=alert(1)>'));
+  const running = GitHubRadar.rowNode({ ...radar.rows[1], checks: { state: 'pending', failing: [] } }, { words, login: 'callmentor', label: 'mentor-review', baseurl: '' });
+  assert.equal(running.querySelector('[data-loop="radar-checks"]').className, 'ocs__status-pill ocs__status-pill--warn');
 });

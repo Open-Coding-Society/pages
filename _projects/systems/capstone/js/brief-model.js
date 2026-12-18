@@ -5,7 +5,7 @@
 
 const DAY_MS = 86_400_000;
 const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
-const CHECK_TONES = Object.freeze({ passing: 'good', failing: 'bad', pending: 'waiting', none: 'neutral' });
+const CHECK_TONES = Object.freeze({ passing: 'good', failing: 'bad', pending: 'warn', none: 'neutral' });
 // The refusals a view says in its own way; anything else is a read that failed.
 const STATES = Object.freeze({
   GITHUB_NO_REPO: 'no-repo',
