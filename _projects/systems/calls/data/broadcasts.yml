@@ -9,7 +9,6 @@
 
 text:
   page_title: Broadcasts
-  menu: Menu
   turned_off: Calls aren’t turned on for this site.
   loading: Getting the console ready…
   broadcasts_off: Broadcasts are off for this school. An admin turns them on with calls.broadcasts.enabled.

@@ -1,0 +1,17 @@
+{%- comment -%}
+The Calls pages' menu (Screens, Broadcasts, the wall and the rest), as plain text links. These pages use the
+opencs layout, and the site sidebar's icons are sized only by the opencsplus layout, so its include drew them
+huge here. The links come from the same list the sidebar uses (plugins/calls_sidebar.rb).
+{%- endcomment -%}
+{%- assign calls_menu = site.data.projects.calls.calls_sidebar -%}
+<nav class="ocs__card ocs__stack" aria-label="{{ calls_menu.first.section | default: 'Calls' }}">
+{%- for section in calls_menu %}
+  <p class="ocs__section-title">{{ section.section }}</p>
+  <div class="ocs__links">
+  {%- for item in section.items %}
+    {%- assign here = false -%}{%- if item.url == page.url -%}{%- assign here = true -%}{%- endif %}
+    <a class="ocs__btn small{% if here %} accent fill{% endif %}" href="{{ site.baseurl }}{{ item.url }}"{% if here %} aria-current="page"{% endif %}>{{ item.title }}</a>
+  {%- endfor %}
+  </div>
+{%- endfor %}
+</nav>

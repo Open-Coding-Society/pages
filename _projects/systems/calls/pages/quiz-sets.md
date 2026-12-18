@@ -18,12 +18,7 @@ signed in on every page, and a site without Spring must send nothing. See docs/q
 {%- assign calls_strings = site.data.projects.calls.calls -%}
 {%- assign quiz_strings = site.data.projects.calls.quiz -%}
 <div class="ocs__split ocs__split--aside">
-  <nav class="ocs__card" aria-label="{{ calls_strings.text.home_title }}">
-    <details open>
-      <summary>{{ calls_strings.text.home_title }}</summary>
-      {%- include aesthetihawk/sidebar.html -%}
-    </details>
-  </nav>
+  {%- include projects/calls/calls-menu.html -%}
   <section class="ocs__card ocs__stack" aria-labelledby="quiz-sets-title">
     <div class="ocs__card-header">
       <h2 class="ocs__section-title" id="quiz-sets-title">{{ quiz_strings.sets.page_title }}</h2>

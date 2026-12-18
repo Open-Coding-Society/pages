@@ -40,9 +40,9 @@ class DisplayPagesTest < Minitest::Test
       }.merge(config)))
       FileUtils.mkdir_p(File.join(dir, "_includes/projects/calls"))
       FileUtils.cp(File.join(PROJECT, "_includes/registry.html"), File.join(dir, "_includes/projects/calls/registry.html"))
-      # The site's sidebar include, which this test doesn't render.
-      FileUtils.mkdir_p(File.join(dir, "_includes/aesthetihawk"))
-      File.write(File.join(dir, "_includes/aesthetihawk/sidebar.html"), "<ul data-sidebar-stub></ul>")
+      # The Calls menu include, which this test doesn't render.
+      FileUtils.mkdir_p(File.join(dir, "_includes/projects/calls"))
+      File.write(File.join(dir, "_includes/projects/calls/calls-menu.html"), '<nav class="ocs__card" data-sidebar-stub></nav>')
       modules = Dir[File.join(PROJECT, "data/display_modules/*.yml")].to_h { |file| [File.basename(file, ".yml"), SafeYAML.load_file(file)] }
       site.data = { "projects" => { "calls" => { "display" => WORDS, "display_modules" => modules } } }
       payload = site.site_payload
@@ -70,7 +70,7 @@ class DisplayPagesTest < Minitest::Test
     assert_nil matter["opencsplus"]
     (ON + OFF).each do |config|
       fragment = Nokogiri::HTML.fragment(render("screens", config))
-      assert fragment.at_css(".ocs__split.ocs__split--aside > nav.ocs__card [data-sidebar-stub]"), "#{config.inspect}: the sidebar sits beside the card"
+      assert fragment.at_css(".ocs__split.ocs__split--aside > nav.ocs__card[data-sidebar-stub]"), "#{config.inspect}: the sidebar sits beside the card"
       assert fragment.at_css(".ocs__split.ocs__split--aside > section.ocs__card h2#screens-title"), config.inspect
     end
   end

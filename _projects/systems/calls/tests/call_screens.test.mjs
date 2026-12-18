@@ -12,7 +12,7 @@ import { recordingMotion } from './room-tv-harness.mjs';
 const WORDS = {
   screens: {
     title: 'Screens you paired', loading: 'Loading your screens…', empty: 'No screens paired today.', pair_tv: 'Pair a TV',
-    expires: 'Expires {time}', renew: 'Renew', change: 'Change', unpair: 'Unpair', unpair_title: 'Unpair {name}?',
+    expires: 'Expires {time}', column_tv: 'TV', column_status: 'Status', column_until: 'Paired until', in_room: 'Room: {room}', renew: 'Renew', change: 'Change', unpair: 'Unpair', unpair_title: 'Unpair {name}?',
     manage_text: 'Shows {room} until {time}.', close: 'Close',
     unpair_text: 'The TV goes back to its code at once.', cancel: 'Cancel', unpaired: 'Unpaired. That TV is back to its code.',
     renewed: 'Renewed until {time}.', saved: 'Saved.', name: 'Name', room: 'Room', save: 'Save', failed: 'That didn’t work. Try again.',
@@ -43,26 +43,27 @@ async function openScreens({ screens = [screen()], route = null } = {}) {
   return { page, root, calls: scripted.calls, motion, document };
 }
 
-const cells = (row) => [row.querySelector('.ocs__board-time').textContent, row.querySelector('.ocs__board-what').textContent, row.querySelector('.ocs__board-where').textContent];
+const cells = (row) => [row.querySelector('[data-screen-until]').textContent, row.querySelector('[data-screen-name]').textContent, row.querySelector('[data-screen-room]').textContent];
 const dialogOf = (page) => page.root.querySelector('[role="dialog"]');
 const buttonsOf = (dialog) => dialog.querySelectorAll('button');
 
 // The TV's name opens its dialog, the way a board row that opens something does.
 async function openDialog(page) {
-  page.root.querySelector('.ocs__board-what').click();
+  page.root.querySelector('[data-screen-name]').click();
   await settle();
   return dialogOf(page);
 }
 
 // A board row keeps to its four cells at every width: its end cell holds how the TV is doing, never a
 // row of buttons that would squeeze the name.
-test('each TV is a row: when it stops being paired, its name, its room and how it is doing, and no buttons', async () => {
+test('each TV is a table row: its name, its room, how it is doing and until when, and no buttons', async () => {
   const page = await openScreens();
-  const row = page.root.querySelector('.ocs__board-row');
-  assert.deepEqual(cells(row), ['Expires 4:00 PM', 'Room 210 TV', 'CSA']);
+  assert.deepEqual(page.root.querySelectorAll('th').map((th) => th.textContent), ['TV', 'Status', 'Paired until']);
+  const row = page.root.querySelector('tr[data-screen]');
+  assert.deepEqual(cells(row), ['Expires 4:00 PM', 'Room 210 TV', 'Room: CSA']);
   assert.equal(row.querySelector('.ocs__status-pill').textContent, 'Showing');
   assert.deepEqual(row.querySelectorAll('button'), []);
-  const name = row.querySelector('.ocs__board-what');
+  const name = row.querySelector('[data-screen-name]');
   assert.equal(name.tagName.toLowerCase(), 'a');
   assert.equal(name.getAttribute('href'), '#screen-7');
   assert.equal(name.getAttribute('aria-haspopup'), 'dialog');
@@ -79,7 +80,7 @@ test('the name opens the TV\'s dialog: its room and time, Renew, Change, Unpair 
   assert.equal(page.document.activeElement, buttonsOf(dialog)[0]);
   dialog.dispatchEvent({ type: 'keydown', key: 'Escape' });
   assert.equal(dialogOf(page), null);
-  assert.equal(page.document.activeElement, page.root.querySelector('.ocs__board-what'));
+  assert.equal(page.document.activeElement, page.root.querySelector('[data-screen-name]'));
   const again = await openDialog(page);
   buttonsOf(again).at(-1).click();
   assert.equal(dialogOf(page), null);
@@ -106,8 +107,8 @@ test('Renew keeps it paired until the end of today again, puts the dialog away a
   assert.deepEqual(page.calls.at(-1).body, { renew: true });
   assert.equal(page.calls.at(-1).path, '/api/calls/displays/7');
   assert.equal(dialogOf(page), null);
-  assert.equal(page.root.querySelector('.ocs__board-time').textContent, 'Expires 5:00 PM');
-  assert.equal(page.root.querySelector('.ocs__board-row').querySelector('[role="status"]'), null);
+  assert.equal(page.root.querySelector('[data-screen-until]').textContent, 'Expires 5:00 PM');
+  assert.equal(page.root.querySelector('tr[data-screen]').querySelector('[role="status"]'), null);
   assert.equal(page.root.querySelector('[role="status"]').textContent, 'Renewed until 5:00 PM.');
 });
 
@@ -137,7 +138,7 @@ test('Change asks for a name and a room in the dialog; Cancel goes back, Save mo
   await settle();
   await settle();
   assert.deepEqual(page.calls.at(-1).body, { name: 'Library TV', contextType: 'GROUP', contextKey: '12' });
-  assert.deepEqual(cells(page.root.querySelector('.ocs__board-row')).slice(1), ['Library TV', 'OCS Comm and Cap']);
+  assert.deepEqual(cells(page.root.querySelector('tr[data-screen]')).slice(1), ['Library TV', 'Room: OCS Comm and Cap']);
   assert.equal(dialogOf(page), null);
   assert.equal(page.root.querySelector('[role="status"]').textContent, 'Saved.');
 });
@@ -174,7 +175,14 @@ test('signed out shows a sign-in link', async () => {
 
 test('screen names and room names are text, never markup', async () => {
   const evil = '<img src=x onerror=alert(1)>';
-  const page = await openScreens({ screens: [screen({ name: evil, room: { ...CSA, title: evil } })] });
+  const page = await openScreens({ screens: [screen({ name: evil, room: { ...CSA, title: `${evil}!` } })] });
   assert.equal(page.root.querySelectorAll('img').length, 0);
-  assert.deepEqual(cells(page.root.querySelector('.ocs__board-row')).slice(1), [evil, evil]);
+  assert.deepEqual(cells(page.root.querySelector('tr[data-screen]')).slice(1), [evil, `Room: ${evil}!`]);
+});
+
+test('a TV named after its room shows the room once', async () => {
+  const page = await openScreens({ screens: [screen({ name: 'CSA', room: { ...CSA, title: 'CSA' } })] });
+  const row = page.root.querySelector('tr[data-screen]');
+  assert.equal(row.querySelector('[data-screen-name]').textContent, 'CSA');
+  assert.equal(row.querySelector('[data-screen-room]'), null);
 });

@@ -31,7 +31,7 @@ claim:
   pairing: Pairing…
   paired: Paired
   success: The TV in front of you now shows {room} until {time}.
-  screens_link: Screens you paired
+  screens_link: Your room TVs
   call_link: Go to the call
   bad_code: That code didn’t work. Check the TV and try again.
   pick_room: Pick the room this TV is in.
@@ -44,14 +44,17 @@ claim:
   too_many: Too many tries. Wait a minute and try again.
   unreachable: Can’t reach OCS. Check your connection and try again.
 screens:
-  menu: Menu
-  page_title: Screens you paired
-  title: Screens you paired
-  intro: The room TVs you paired. Each one stops at the end of the school day unless you renew it.
+  page_title: Your room TVs
+  title: Your room TVs
+  intro: The TVs you paired with a code. Click one to rename, renew or unpair it. Each stays paired until the end of the school day.
   loading: Loading your screens…
-  empty: No screens paired today.
+  empty: No TVs paired yet. Open Calls on the TV, then pair it with the code it shows.
   pair_tv: Pair a TV
-  expires: Expires {time}
+  expires: '{time}'
+  column_tv: TV
+  column_status: Status
+  column_until: Paired until
+  in_room: 'Room: {room}'
   manage_text: Shows {room} until {time}.
   close: Close
   renew: Renew
@@ -65,7 +68,7 @@ screens:
   unpair: Unpair
   unpair_title: Unpair {name}?
   unpair_text: The TV goes back to its code at once.
-  unpaired: Unpaired. That TV is back to its code.
+  unpaired: Unpaired. That TV shows a new code now.
   failed: That didn’t work. Try again.
   bad_name: That name can’t be used. Try something like Room 210 TV.
   signed_out: Sign in to see the TVs you paired.
@@ -76,8 +79,8 @@ screens:
     showing: Showing
     starting: Starting
     idle: 'On'
-    offline: Offline since {time}
-    never: Not seen yet
+    offline: Off since {time}
+    never: Not connected yet
     sound_blocked: Sound blocked
 lap:
   page_title: Lap screen

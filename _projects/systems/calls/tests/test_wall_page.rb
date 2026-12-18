@@ -29,8 +29,8 @@ class WallPageTest < Minitest::Test
         "source" => source, "destination" => File.join(source, "_site"), "config" => [], "plugins_dir" => [],
         "quiet" => true, "baseurl" => "/preview", "liquid" => { "error_mode" => "strict" }
       }.merge(config)))
-      FileUtils.mkdir_p(File.join(source, "_includes/aesthetihawk"))
-      File.write(File.join(source, "_includes/aesthetihawk/sidebar.html"), "<ul data-sidebar-stub></ul>")
+      FileUtils.mkdir_p(File.join(source, "_includes/projects/calls"))
+      File.write(File.join(source, "_includes/projects/calls/calls-menu.html"), '<nav class="ocs__card" data-sidebar-stub></nav>')
       site.data = { "projects" => { "calls" => { "in_call" => WORDS } } }
       payload = site.site_payload
       payload["page"] = front_matter
@@ -49,7 +49,7 @@ class WallPageTest < Minitest::Test
     assert_equal "calls", front_matter["sidebar_project"]
     assert_equal "calls-wall", front_matter["active_tab"]
     assert_equal "opencs", front_matter["layout"], "opencsplus asks Spring who is signed in on every page"
-    assert Nokogiri::HTML.fragment(render({})).at_css(".ocs__split.ocs__split--aside > nav.ocs__card [data-sidebar-stub]")
+    assert Nokogiri::HTML.fragment(render({})).at_css(".ocs__split.ocs__split--aside > nav.ocs__card[data-sidebar-stub]")
   end
 
   def test_calls_on_with_spring_loads_the_page_once_with_its_words

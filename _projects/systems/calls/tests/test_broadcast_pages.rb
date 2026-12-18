@@ -36,10 +36,10 @@ class BroadcastPagesTest < Minitest::Test
         "quiet" => true, "baseurl" => "/preview", "liquid" => { "error_mode" => "strict" }
       }.merge(config)))
       FileUtils.mkdir_p(File.join(source, "_includes/projects/calls"))
-      FileUtils.mkdir_p(File.join(source, "_includes/aesthetihawk"))
+      FileUtils.mkdir_p(File.join(source, "_includes/projects/calls"))
       FileUtils.cp(File.join(PROJECT, "_includes/registry.html"), File.join(source, "_includes/projects/calls/registry.html"))
-      # The site's sidebar include, which this test doesn't render.
-      File.write(File.join(source, "_includes/aesthetihawk/sidebar.html"), "<ul data-sidebar-stub></ul>")
+      # The Calls menu include, which this test doesn't render.
+      File.write(File.join(source, "_includes/projects/calls/calls-menu.html"), '<nav class="ocs__card" data-sidebar-stub></nav>')
       site.data = { "projects" => { "calls" => { "broadcasts" => WORDS, "reasons" => REASONS } } }
       payload = site.site_payload
       payload["page"] = front_matter
@@ -60,7 +60,7 @@ class BroadcastPagesTest < Minitest::Test
     # opencsplus asks Spring who is signed in on every page; a Flask-only site must send nothing.
     assert_equal "opencs", front_matter["layout"]
     fragment = Nokogiri::HTML.fragment(render({}))
-    assert fragment.at_css(".ocs__split.ocs__split--aside > nav.ocs__card [data-sidebar-stub]"), "the sidebar sits beside the console"
+    assert fragment.at_css(".ocs__split.ocs__split--aside > nav.ocs__card[data-sidebar-stub]"), "the sidebar sits beside the console"
   end
 
   def test_calls_on_with_spring_loads_the_console_once_with_its_words_and_the_reasons

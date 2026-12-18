@@ -64,8 +64,8 @@ class GuestPagesTest < Minitest::Test
       FileUtils.mkdir_p(File.join(dir, "_includes/projects/calls"))
       FileUtils.cp(File.join(PROJECT, "_includes/registry.html"), File.join(dir, "_includes/projects/calls/registry.html"))
       # The site's sidebar include, which the Calls pages with the opencs layout show beside them.
-      FileUtils.mkdir_p(File.join(dir, "_includes/aesthetihawk"))
-      File.write(File.join(dir, "_includes/aesthetihawk/sidebar.html"), "<ul></ul>")
+      FileUtils.mkdir_p(File.join(dir, "_includes/projects/calls"))
+      File.write(File.join(dir, "_includes/projects/calls/calls-menu.html"), "<ul></ul>")
       reasons = Dir[File.join(PROJECT, "data/reasons/*.yml")].to_h { |file| [File.basename(file, ".yml"), SafeYAML.load_file(file)] }
       site.data = { "projects" => { "calls" => { "calls" => CALLS, "guests" => GUESTS, "quiz" => QUIZ, "reasons" => reasons } } }
       payload = site.site_payload

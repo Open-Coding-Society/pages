@@ -19,12 +19,7 @@ nothing. Like Quiz sets, it uses the plain opencs layout with the Calls sidebar.
 {%- assign calls_strings = site.data.projects.calls.calls -%}
 {%- assign quiz_strings = site.data.projects.calls.quiz -%}
 <div class="ocs__split ocs__split--aside">
-  <nav class="ocs__card" aria-label="{{ calls_strings.text.home_title }}">
-    <details open>
-      <summary>{{ calls_strings.text.home_title }}</summary>
-      {%- include aesthetihawk/sidebar.html -%}
-    </details>
-  </nav>
+  {%- include projects/calls/calls-menu.html -%}
   <section class="ocs__card ocs__stack" aria-labelledby="cards-title">
     <div class="ocs__card-header">
       <h2 class="ocs__section-title" id="cards-title">{{ quiz_strings.cards.page_title }}</h2>
