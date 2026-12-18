@@ -23,6 +23,8 @@ teacher is connected, even before any student joins.
 | `data/call_panels/agenda.yml` (stage, board calls in a group) | `call-agenda.js` with `call-agenda-plan.js`, `call-agenda-board.js`, `call-agenda-asks.js` | `CallAgenda`, `CallAgendaPlan`, `CallAgendaBoard`, `CallAgendaAsks` | Before Start, each section's minutes to change. Then a board of the sections (done, now with its countdown, up next) and a time bar, Next, Stop and Start over, the open questions with Answered during the asks section, and the notes. |
 | (the agenda's) | `call-minutes.js` | `CallMinutes` | A notes box that follows the section, kept in this tab's storage during the call, and "End and post minutes". |
 | (all of them) | `call-chat-reader.js` | `CallChatReader` | Reads the team chat once (`GET /api/groups/chat/{id}/messages`) for the newest minutes, the open questions and the last call. |
+| (the agenda's, once the minutes are posted) | `call-agenda-issues.js` | `CallAgendaIssues` | Next steps on GitHub: each Next steps line of the posted minutes with Open as issue (GitHub's new-issue page filled in with a link back to the minutes and a marker, no names; the student submits it) or the issue it became, from Spring's brief (`GET /api/github/brief/{groupId}`). The key, title, body and link are built the same way as Capstone's `ActionIssues`, held to one answer by `tests/fixtures/action_issues.json`. |
+| (the agenda's, for whoever moves it) | `call-agenda-tour.js` | `CallAgendaTour` | The agenda as a code tour: landing on a section whose notes or open questions hold a GitHub file or pull request link offers one button ("Open src/Login.java for everyone", "Walk through #7") that opens it through `CallGitHub.open`, and Not now puts it away for that section. A lounge link's `?walk=` is offered the same way, once. Nothing opens by itself. |
 
 The sections and their default minutes (Wins 5, Blockers 10, Asks 10, Next steps 5) and every word
 are in `agenda.yml`; the other entries keep their own words. Reasons Spring gives have files in
@@ -88,7 +90,10 @@ _projects/systems/calls/tests/call_briefing.test.mjs
 _projects/systems/calls/tests/panel_teacher_badge.test.mjs
 _projects/systems/calls/tests/display_teacher_badge.test.mjs
 _projects/systems/calls/tests/call_agenda.test.mjs
-_projects/systems/calls/tests/call_minutes.test.mjs`. The badge and the agenda run on both fake room
+_projects/systems/calls/tests/call_minutes.test.mjs
+_projects/systems/calls/tests/call_agenda_issues.test.mjs
+_projects/systems/calls/tests/call_agenda_tour.test.mjs
+_projects/systems/calls/tests/call_agenda_github.test.mjs`. The badge and the agenda run on both fake room
 classes (`mentor_hour_fixtures.mjs`, `joinedRoom`); the chat fixture is a sequence of saved
 messages with every record kind, a kind Messages doesn't know, another group's call and markup that
 must stay text.

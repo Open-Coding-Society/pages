@@ -228,6 +228,9 @@ Anyone the chat's rules turn away gets no room, and the room asks Spring nothing
   (MOTION 5.8; with reduced motion the fresh entries are only tinted). The last visit is kept in
   `localStorage` under `ocs-seen:group:<id>`, written once the timeline has been in view for two
   seconds and when the person presses Got it.
+- Stack (`stack.yml`, `js/stack-chips.js`; a band, `order: 5`, right under the team's name): the team repo's top
+  three languages, in GitHub's order, as neutral pills, from the GitHub kit's `GET /api/github/repo/{groupId}`. With
+  no repo, or one the viewer can't read, the band takes no room ([docs/github-loop.md](docs/github-loop.md)).
 - Pulse (`pulse.yml`, `js/team-pulse.js`; a tab, `order: 15`): the team's light for today. A student on the team,
   or a teacher, picks On track, Stuck, can wait or Blocked and sets it; the last two ask why, and only teachers
   read the reason. The status line says "Blocked since 10:17 AM." and, once a teacher presses On my way on the
@@ -239,12 +242,20 @@ Anyone the chat's rules turn away gets no room, and the room asks Spring nothing
   minutes from a call, 2 agenda items, 1 reflection, and the light went yellow"), each linking to its first
   record in Messages. The light comes from one `GET /api/andon?group=` per visit. It hides on a first visit
   and when nothing is new, and the timeline's Got it clears it with the same `ocs-seen:group:<id>` key.
+- Repo (`repo.yml`, `js/team-repo.js`; a tab, `order: 65`, for the team, its mentors and staff): the team's
+  GitHub repo (`GET /api/github/repo/{groupId}`) with Open the board and Open the site when the team has them, and
+  what the team did on GitHub since its last call, or in the last 7 or 30 days (Spring's brief,
+  `GET /api/github/brief/{groupId}`). It is the one place to set the repo: with none yet, the team's students and
+  staff save one through advice's `PUT /api/advice/repo`, or press "Use github.com/owner/name" when
+  `/capstone/teams.json` lists one for the team; a mentor reads that the team hasn't added it. In the timeline,
+  each Next steps line of a call's minutes shows its GitHub issue ("#13 · open", then closed) or offers Open as
+  issue (`js/minutes-issues.js`). See [docs/github-loop.md](docs/github-loop.md).
 - Advice (`advice.yml`, `js/team-advice.js` with `js/advice-api.js`; a tab, `order: 70`, the team only): what
   the team's mentor advised, each with the commits that answer it ("Split the login form → 3 commits"). A mentor
-  turns on advice receipts and logs advice; the team's students save its public repo, press Check commits (a
-  commit whose message says "advice #12" links itself) or link a github.com commit by hand. GitHub's hourly limit
-  is shared by the whole server, so a refresh can say "Try again in 15 min" and keep what's linked. Spring's
-  `docs/advice-receipts.md`.
+  turns on advice receipts and logs advice; the team's students press Check commits (a commit whose message says
+  "advice #12" links itself) or link a github.com commit by hand. The repo the commits come from is set on the
+  Repo tab, which Advice links to. GitHub's hourly limit is shared by the whole server, so a refresh can say "Try
+  again in 15 min" and keep what's linked. Spring's `docs/advice-receipts.md`.
 - Handoff (`handoff.yml`, `js/team-handoff.js`; a tab, `order: 70`): what works, what's next, gotchas and links,
   saved with Save handoff (`PUT /api/capstone/handoff/{id}`); a pill says Not written yet, Not saved yet or
   Saved. A teacher picks the team taking the project on and presses Link; that team's room shows the notes as
@@ -303,6 +314,32 @@ calls). Draw with the `ocs__` grammar and
 `textContent`, never HTML from a string. A section with nothing to show calls `hide(true)` rather
 than leaving an empty band.
 
+## The GitHub loop
+
+A team's mentor call starts from what the team did on GitHub and ends in it. Everything is read through Spring (the
+browser never asks api.github.com) and shown only to the team, its approved mentors and staff, never on a TV
+([docs/github-loop.md](docs/github-loop.md); Spring's `docs/github-loop.md` has the routes):
+
+- Previously on (`data/call_panels/previously.yml`, `js/call-previously.js`): a lobby panel in the team's board
+  and group calls, with what shipped, what waits for review, last call's action items ("1 of 2 closed") and the
+  checks, as four chapters (MOTION 5.11, once per person per call). Mentors and staff on a laptop also see who has
+  been on what.
+- Your standup (`data/call_panels/standup.yml`, `js/call-standup.js`): a student's standup drafted from their own
+  commits and the team's open action items, posted to the team chat as `[[standup]]` lines; mentors and staff get
+  the board of them instead.
+- Action items: once the minutes are posted, each Next steps line can become a GitHub issue. Open as issue opens
+  GitHub's new-issue page filled in (a link back to the minutes and a marker, no names) and the student submits
+  it there; the line then reads "#13 · open", later closed, in the agenda, the team room's timeline and the next
+  call's Previously on.
+- Waiting on you: the mentor lounge's first section (`js/github-radar.js`), the pull requests in the mentor's
+  teams that ask the mentor's GitHub login (kept in that browser only) for a review or carry the review label
+  (`mentor-review` unless Spring's `calls.github.review-label` says otherwise).
+- `/capstone/teams.json` gives each team's `repo` (`owner/name`, from the page's links) and `board` (its
+  `Board.url`) when the page has them; the Repo tab offers that repo while the team hasn't set one.
+
+The words are in `data/github_loop.yml` and each panel's or section's file. On a Flask-only site, or with calls
+off, none of it renders or asks Spring.
+
 ## Team pulse
 
 `/capstone/pulse/` (`pages/pulse.md`, `js/pulse-wall.js`, words in `data/capstone_extras.yml`) is the teachers'
@@ -341,4 +378,6 @@ node --test tests/capstone.test.mjs tests/capstone_title_hover.test.mjs
 node --test _projects/systems/capstone/tests/*.test.mjs
 bundle exec ruby _projects/systems/capstone/tests/test_team_room.rb
 bundle exec ruby _projects/systems/capstone/tests/test_pulse_page.rb
+LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/capstone/tests/test_github_loop.rb
+LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 bundle exec ruby _projects/systems/capstone/tests/test_teams_json.rb
 ```

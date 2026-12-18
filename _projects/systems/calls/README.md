@@ -182,8 +182,11 @@ its chat; a header badge says whether a teacher is in the call, and which one, w
 says only "Teacher here" or "Waiting for a teacher"; the team runs one shared agenda timer that every page and
 the TV read; and "End and post minutes" posts the notes to the team chat. A mentor waits in the lobby until a
 teacher is in, even alone. It is all registered modules (`call_panels/briefing`, `agenda` and `teacher-badge`,
-`display_modules/teacher-badge` and four reasons), so the call page itself doesn't change. See
-[Mentor hour](docs/mentor-hour.md) and Spring's `docs/calls-mentor-hour.md`.
+`display_modules/teacher-badge` and four reasons), so the call page itself doesn't change. Once the minutes are
+posted, the agenda lists their Next steps lines with Open as issue (a filled-in GitHub new-issue page the student
+submits) or the issue each became; and whoever moves the agenda to a section whose notes or questions hold a GitHub
+file or pull request link is offered one button to open it for everyone. Nothing opens by itself. See
+[Mentor hour](docs/mentor-hour.md), Capstone's `docs/github-loop.md` and Spring's `docs/calls-mentor-hour.md`.
 
 ## Mentor hours
 
@@ -299,8 +302,9 @@ when that system is built:
   `[{slug, title, url, date, start_time, end_time, timezone, room, teams, schedule, categories}]`, with a `room`
   only when the event names a valid one and team names only; `schedule` is the run of show as `[{time, title}]`
   (no detail), and `categories` the event's own.
-- `/capstone/teams.json` (Capstone's `pages/teams.json`): `[{group, title, url}]` for each capstone
-  project with a `team_group`, so a team's call ends with a link to its page.
+- `/capstone/teams.json` (Capstone's `pages/teams.json`): `[{group, title, url, repo, board}]` for each capstone
+  project with a `team_group`, so a team's call ends with a link to its page; `repo` (`owner/name`) and `board` (a
+  github.com page) only when the project's page lists them (Capstone's `docs/github-loop.md`).
 
 ## Words and purposes
 

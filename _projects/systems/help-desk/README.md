@@ -49,7 +49,12 @@ stays the student's own and the panel says so with **Retry**. The teams come fro
   still wait in its lobby until a teacher is in, even before any student is (Spring's
   `HelpLineVisitWait`, see `docs/help-line.md` in spring). The visited ticket leaves the line,
   and focus moves to the notice's **Open team room**, read with the sentence about waiting for
-  a teacher. The lounge is a card on Calls home for mentors.
+  a teacher. The lounge is a card on Calls home for mentors. With the Capstone system built, the lounge
+  opens with Waiting on you, the pull requests in their teams' repos that ask the mentor's GitHub login for a
+  review or carry the review label, each with Walk through it in a call; and each team card shows its repo's top
+  three languages. Both come from Capstone (`github-radar.js`, `stack-chips.js`, `data/github_loop.yml`), which
+  the page hands to `MentorLounge.start` as `github`, so the lounge imports nothing outside Help Desk
+  (Capstone's `docs/github-loop.md`).
 - **On a classroom TV:** the `help-line` display module (scheduled layer, a course room's TV)
   shows how many teams are in line, the team up next, the longest wait and the first five
   tickets: numbers and team names only, never a student's name or question. It takes the
@@ -82,7 +87,7 @@ stays the student's own and the panel says so with **Retry**. The teams come fro
 | `js/help-line.js` | `HelpLine`: roles, a student's capstone teams, the queue summary and refusal words. No DOM. |
 | `js/help-line-visit.js` | `HelpLineVisit`: the Visit button, Spring's visit and the notice of what happens next. |
 | `js/help-line-wall.js` | `HelpLineWall`: the TV's help line (display module `data/display_modules/help-line.yml`). |
-| `js/mentor-lounge.js` | `MentorLounge`: the lounge page, refreshed every 30 seconds. |
+| `js/mentor-lounge.js` | `MentorLounge`: the lounge page, refreshed every 30 seconds; it mounts Capstone's Waiting on you and stack chips when the page hands them in (`github`). |
 | `pages/mentor-lounge.md` | `/help-desk/lounge/`, words in `data/lounge.yml`. |
 | `data/calls_home/lounge.yml` | The lounge's card on Calls home (mentors). |
 | `navigation/help-desk-button.html` | The Help button and the script that starts it, published to `_includes/projects/help-desk/`. |

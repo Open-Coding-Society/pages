@@ -62,6 +62,7 @@ same way they reach a direct message.
 | `js/record-markers.js` | `RecordMarkers`, static: reads the records a chat keeps (a call's start and end, agenda items, questions and their answers, minutes, and kinds other systems register) and says each as one line of text. See [Call records, agenda and minutes](#call-records-agenda-and-minutes). |
 | `js/record-notes.js` | `RecordNotes`: draws those records in the log, keeps Join, Ended, Answered and the Minutes link true, and runs a live line's landing. |
 | `js/agenda-notes.js` | `AgendaNotes`, static: writes `/agenda` and `/ask` notes, the minutes Mentor Hour posts and the mark that answers a question. |
+| `js/standup-note.js` | `StandupNote`: registers the `standup` kind with `RecordMarkers`, so a capstone student's `[[standup]] Did: …`, `Next: …` and `Blocked: …` lines read under one Standup pill with the field in bold. `dm.md` registers it when the calls block and Capstone's standup panel are built. |
 | `js/team-room-link.js` | `TeamRoomLink`: the Team room link with a capstone team's group actions, from `/capstone/teams.json`. |
 | `tests/*.test.mjs` | Node tests: the models, the sidebar, the message log, the pane, the embed, the Shared panel and pins, sharing files, GitHub links and cards, the commands and code blocks, the Members dialog, the shared composer's `enterKey` and `destroy()`, `page_wiring.test.mjs` (every id the page script looks up is in `dm.md`), and `module_classes.test.mjs`, which fails if a newer module exports anything but classes. |
 | `tests/fake-dom.mjs` | A small stand-in for the browser DOM that the pane, log, embed and composer tests run on. |
@@ -261,6 +262,7 @@ and `RecordMarkers` (`js/record-markers.js`) reads it back:
 | `[[ask]] <words>` | `/ask` | The message, its words after a "Question for our mentor" pill, and "Answered" once it is |
 | `[[ask:answered\|<message id>]]` | Mentor Hour, when a question is answered | Nothing of its own: it marks its question answered. With words after it, an "Answer" line, and the question links to it |
 | `[[minutes]]` then one `Label: text` line per section | Mentor Hour, at "End and post minutes" | The message, a "Minutes" pill over the sections as a timeline |
+| `[[standup]] Did: <words>`, `Next: <words>`, `Blocked: <words>` (one message each) | Capstone's Your standup, in a team call's lobby | Its words after a "Standup" pill, the field in bold (`StandupNote`) |
 | `[[<kind>]] <words>` (any other kind) | Another system | Its words after a pill naming the kind, or what that system registered |
 
 A call's people are `name:roles` pairs with both parts URL-encoded, and `<more>` counts the
@@ -319,7 +321,8 @@ which Spring doesn't write yet.
 The sidebar's **Calls** entry opens `/calls/` on a site where calls are on (not for a guest), and
 a group a capstone team chats in shows a **Team room** link first among the group's actions (on a
 phone they take a line of their own, so the group's name keeps its room), from
-`/capstone/teams.json` (`[{ group, title, url }]`, made by the capstone system): `dm.md` passes the
+`/capstone/teams.json` (`[{ group, title, url }]`, made by the capstone system, which also gives a team's `repo`
+and `board` when its page lists them): `dm.md` passes the
 file's address only when the capstone system is built, the page reads it once, matches the group
 by its exact name and offers only links on the site.
 
