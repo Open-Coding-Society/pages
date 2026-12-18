@@ -1,0 +1,17 @@
+# Our site on the TV (js/display-site.js): the team's own site, full-bleed in a sandboxed frame, under one top line
+# ("Live site · nova.github.io · shown by the teacher"). The frame Lands and the line Rises. A site that hasn't
+# loaded after calls.sites.load-seconds leaves the room screen with a line saying so. Both transports.
+id: site
+layer: stage
+order: 3
+module: assets/js/projects/calls/display-site.js
+class: DisplaySite
+media: any
+setting: sites
+text:
+  top_line: 'Live site · {host} · shown by the {role}'
+  roles:
+    teacher: teacher
+    mentor: mentor
+    student: student
+  cant_frame: The TV couldn’t show that site. Some sites block being shown inside another page. Share your screen instead.

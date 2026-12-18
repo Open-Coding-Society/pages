@@ -1,0 +1,176 @@
+// Code together on the room TV: the walkthrough's hunk, the team's site, the board and pair mode's countdown. A TV
+// shows roles and never a name, a login or an avatar, and everything it draws from a feed is text, never HTML.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { installFakeDom } from '../../messages/tests/fake-dom.mjs';
+import { DisplayBoard } from '../js/display-board.js';
+import { DisplayPair } from '../js/display-pair.js';
+import { DisplaySite } from '../js/display-site.js';
+import { DisplayWalkthrough } from '../js/display-walkthrough.js';
+import { clockTimers, recordingMotion } from './room-tv-harness.mjs';
+
+const ROLES = { teacher: 'teacher', mentor: 'mentor', student: 'student' };
+const EVIL = '<img src=x onerror=alert(1)>';
+const NOW = Date.parse('2026-12-17T18:00:00Z');
+
+function mount(Module, text, { motion = recordingMotion() } = {}) {
+  const { document } = installFakeDom();
+  const layer = document.createElement('section');
+  document.body.appendChild(layer);
+  const timers = clockTimers(NOW);
+  const handle = Module.mount(layer, { text, document, timers, clock: { now: () => timers.now() }, motion });
+  return { layer, handle, timers, motion };
+}
+const feed = (sections) => ({ serverTime: new Date(NOW).toISOString(), sections });
+
+const WALK_TEXT = { title: '#{number} {title}', presented_by: 'Presented by the {role}', roles: ROLES, hunk_of: 'Hunk {hunk} of {hunks}', more: 'and {count} more lines', one_more: 'and 1 more line' };
+const walk = (changes = {}) => ({
+  number: 7, title: 'Week view for the planner', role: 'mentor', seq: 3, path: 'src/planner/Planner.java', status: 'modified', additions: 4, deletions: 4,
+  header: '@@ -8,7 +8,9 @@', hunk: 0, hunks: 2, more: 2,
+  lines: [
+    { kind: 'context', old: 10, new: 10, text: '    public void show() {', selected: false },
+    { kind: 'removed', old: 11, new: null, text: '        old();', selected: false },
+    { kind: 'added', old: null, new: 11, text: '        weekView();', selected: true },
+  ],
+  ...changes,
+});
+
+test('the walkthrough’s hunk: number and title, path and figures, both numbers, the selected line, the presenter as a role', () => {
+  const tv = mount(DisplayWalkthrough, WALK_TEXT);
+  assert.equal(tv.handle.wants(feed({})), false);
+  assert.equal(tv.handle.wants(feed({ walk: walk() })), true);
+  tv.handle.update(feed({ walk: walk() }));
+  const text = tv.layer.textContent;
+  assert.match(text, /#7 Week view for the planner/);
+  assert.match(text, /src\/planner\/Planner\.java/);
+  assert.match(text, /\+4 −4/);
+  assert.match(text, /Hunk 1 of 2/);
+  assert.match(text, /Presented by the mentor/);
+  assert.match(text, /and 2 more lines/);
+  const rows = tv.layer.querySelectorAll('.ocs__diff-line');
+  assert.equal(rows.length, 3);
+  assert.ok(rows[1].className.includes('ocs__diff-line--removed'));
+  assert.equal(tv.layer.querySelector('.ocs__diff-line--selected').getAttribute('aria-current'), 'true');
+  assert.equal(tv.layer.querySelector('.ocs__diff-line--selected').querySelector('code').textContent, '        weekView();');
+});
+
+test('a new hunk Lands; the presenter selecting another line in it doesn’t', () => {
+  const tv = mount(DisplayWalkthrough, WALK_TEXT);
+  tv.handle.update(feed({ walk: walk() }));
+  const list = () => tv.layer.querySelector('.ocs__diff');
+  assert.equal(list().getAttribute('data-fresh'), 'landing');
+  list().removeAttribute('data-fresh');
+  tv.handle.update(feed({ walk: walk({ seq: 4 }) }));
+  assert.equal(list().getAttribute('data-fresh'), null);
+  tv.handle.update(feed({ walk: walk({ seq: 5, hunk: 1 }) }));
+  assert.equal(list().getAttribute('data-fresh'), 'landing');
+});
+
+test('the walkthrough’s title, path and lines are text', () => {
+  const tv = mount(DisplayWalkthrough, WALK_TEXT);
+  tv.handle.update(feed({ walk: walk({ title: EVIL, path: EVIL, lines: [{ kind: 'added', old: null, new: 1, text: EVIL, selected: true }] }) }));
+  assert.equal(tv.layer.querySelectorAll('img').length, 0);
+  assert.match(tv.layer.textContent, /<img src=x/);
+});
+
+const SITE_TEXT = { top_line: 'Live site · {host} · shown by the {role}', roles: ROLES, cant_frame: 'The TV couldn’t show that site.' };
+const site = (changes = {}) => ({ url: 'https://nova.github.io/planner/', host: 'nova.github.io', startedBy: 'teacher', seq: 1, loadSeconds: 8, ...changes });
+
+test('the team’s site fills the TV in a sandboxed frame under its top line', () => {
+  const tv = mount(DisplaySite, SITE_TEXT);
+  assert.equal(tv.handle.wants(feed({})), false);
+  tv.handle.update(feed({ site: site() }));
+  const frame = tv.layer.querySelector('iframe');
+  assert.equal(frame.getAttribute('src'), 'https://nova.github.io/planner/');
+  assert.equal(frame.getAttribute('sandbox'), 'allow-scripts allow-same-origin allow-forms');
+  assert.equal(frame.getAttribute('referrerpolicy'), 'no-referrer');
+  assert.equal(frame.getAttribute('allow'), '');
+  assert.equal(tv.layer.querySelector('[data-call="site-line"]').textContent, 'Live site · nova.github.io · shown by the teacher');
+});
+
+test('Reload loads the frame again, and a path on the remote moves it', () => {
+  const tv = mount(DisplaySite, SITE_TEXT);
+  tv.handle.update(feed({ site: site() }));
+  const first = tv.layer.querySelector('iframe');
+  tv.handle.update(feed({ site: site() }));
+  assert.equal(tv.layer.querySelector('iframe'), first, 'the same feed keeps the same frame');
+  tv.handle.update(feed({ site: site({ seq: 2 }) }));
+  assert.notEqual(tv.layer.querySelector('iframe'), first, 'Reload gives a fresh frame');
+  tv.handle.update(feed({ site: site({ seq: 3, url: 'https://nova.github.io/planner/week/' }) }));
+  assert.equal(tv.layer.querySelector('iframe').getAttribute('src'), 'https://nova.github.io/planner/week/');
+});
+
+test('a site that doesn’t load in time says so and gives the room screen back', async () => {
+  const tv = mount(DisplaySite, SITE_TEXT);
+  tv.handle.update(feed({ site: site({ loadSeconds: 2 }) }));
+  await tv.timers.advance(2100);
+  assert.equal(tv.layer.querySelector('iframe'), null);
+  assert.match(tv.layer.textContent, /couldn’t show that site/);
+  await tv.timers.advance(10000);
+  assert.equal(tv.handle.wants(feed({ site: site({ loadSeconds: 2 }) })), false, 'the room screen comes back');
+  tv.handle.update(feed({ site: site({ loadSeconds: 2, seq: 2 }) }));
+  assert.equal(tv.handle.wants(feed({ site: site({ loadSeconds: 2, seq: 2 }) })), true, 'Reload tries again');
+});
+
+test('a loaded site stays, and a link that isn’t a web address is never framed', async () => {
+  const tv = mount(DisplaySite, SITE_TEXT);
+  tv.handle.update(feed({ site: site({ loadSeconds: 2 }) }));
+  tv.layer.querySelector('iframe').dispatchEvent({ type: 'load' });
+  await tv.timers.advance(5000);
+  assert.ok(tv.layer.querySelector('iframe'));
+  const other = mount(DisplaySite, SITE_TEXT);
+  ['javascript:alert(1)', 'data:text/html,hi', `https://nova.github.io/${EVIL}`].forEach((url) => {
+    other.handle.update(feed({ site: site({ url }) }));
+    assert.equal(other.layer.querySelector('iframe'), null, url);
+  });
+});
+
+const BOARD_TEXT = { title: 'Our board', more: 'and {count} more', none: 'No cards' };
+
+test('the board shows column names, counts and titles, with "and N more", and nothing about people', () => {
+  const tv = mount(DisplayBoard, BOARD_TEXT);
+  assert.equal(tv.handle.wants(feed({})), false);
+  tv.handle.update(feed({ board: { title: 'Sprint 4', columns: [{ name: 'To do', count: 9, titles: ['Week view', 'Login page'] }, { name: 'Done', count: 0, titles: [] }] } }));
+  const text = tv.layer.textContent;
+  assert.match(text, /Sprint 4/);
+  assert.match(text, /To do/);
+  assert.match(text, /9/);
+  assert.match(text, /Week view/);
+  assert.match(text, /and 7 more/);
+  assert.match(text, /No cards/);
+  assert.equal(tv.layer.querySelectorAll('.ocs__avatar, img').length, 0);
+});
+
+test('board titles are text', () => {
+  const tv = mount(DisplayBoard, BOARD_TEXT);
+  tv.handle.update(feed({ board: { title: EVIL, columns: [{ name: EVIL, count: 1, titles: [EVIL] }] } }));
+  assert.equal(tv.layer.querySelectorAll('img').length, 0);
+});
+
+const PAIR_TEXT = { driving: 'Driver · {time} left', paused: 'Paused · {time} left', over: 'Time to switch drivers' };
+
+test('pair mode counts the driver’s turn down by role, and the last ten seconds flap', async () => {
+  const tv = mount(DisplayPair, PAIR_TEXT);
+  assert.equal(tv.handle.wants(feed({})), false);
+  const ends = new Date(NOW + 252000).toISOString();
+  tv.handle.update(feed({ pair: { turnEndsAt: ends, paused: false, remainingMs: null, minutes: 7, seq: 1 } }));
+  const line = () => tv.layer.querySelector('[data-call="pair-line"]');
+  assert.equal(line().textContent, 'Driver · 4:12 left');
+  assert.equal(tv.motion.flaps.length, 0, 'no flap far from the end');
+  await tv.timers.advance(243000);
+  assert.equal(line().textContent, 'Driver · 0:09 left');
+  assert.ok(tv.motion.flaps.length > 0, 'the last ten seconds flap');
+  assert.ok(line().className.includes('ocs__countdown--warn'));
+  await tv.timers.advance(10000);
+  assert.equal(line().textContent, 'Time to switch drivers');
+});
+
+test('a paused turn shows what is left and doesn’t count', async () => {
+  const tv = mount(DisplayPair, PAIR_TEXT);
+  tv.handle.update(feed({ pair: { turnEndsAt: null, paused: true, remainingMs: 61000, minutes: 7, seq: 2 } }));
+  await tv.timers.advance(5000);
+  assert.equal(tv.layer.querySelector('[data-call="pair-line"]').textContent, 'Paused · 1:01 left');
+  tv.handle.update(feed({}));
+  assert.equal(tv.layer.querySelector('[data-call="pair-line"]'), null);
+});
