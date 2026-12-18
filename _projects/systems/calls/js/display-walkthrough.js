@@ -14,6 +14,10 @@ export class DisplayWalkthrough {
     return walk && Array.isArray(walk.lines) ? walk : null;
   }
 
+  // How long a new hunk keeps data-fresh: its 320ms Land and a beat to read it; the grammar then lets the
+  // 12% accent tint settle away (motion-land).
+  static LAND_HOLD_MS = 900;
+
   static mount(layer, context) {
     return new DisplayWalkthrough(layer, context);
   }
@@ -22,6 +26,8 @@ export class DisplayWalkthrough {
     this.layer = layer;
     this.words = context.text ?? {};
     this.document = context.document ?? globalThis.document;
+    this.timers = context.timers ?? globalThis;
+    this.settling = null;
     this.root = this.el('div', 'ocs__stack ocs__screen-fill');
     this.shown = null; // the path and hunk on screen, so only a new hunk Lands
   }
@@ -48,7 +54,7 @@ export class DisplayWalkthrough {
     list.setAttribute('aria-label', String(walk.path ?? ''));
     walk.lines.forEach((line) => list.appendChild(this.row(line)));
     const place = `${walk.path}\n${walk.hunk}`;
-    if (place !== this.shown) list.setAttribute('data-fresh', 'landing');
+    if (place !== this.shown) this.land(list);
     this.shown = place;
     const parts = [header, readout, list];
     const more = Number(walk.more) || 0;
@@ -57,18 +63,30 @@ export class DisplayWalkthrough {
     if (this.root.parentNode !== this.layer) this.layer.appendChild(this.root);
   }
 
+  land(list) {
+    list.setAttribute('data-fresh', 'landing');
+    if (this.settling) this.timers.clearTimeout(this.settling);
+    this.settling = this.timers.setTimeout(() => {
+      this.settling = null;
+      list.removeAttribute('data-fresh');
+    }, DisplayWalkthrough.LAND_HOLD_MS);
+  }
+
   row(line) {
     const kind = KINDS.has(line.kind) ? line.kind : 'context';
     const item = this.el('li', `ocs__diff-line ocs__diff-line--${kind}${line.selected ? ' ocs__diff-line--selected' : ''}`);
     if (line.selected) item.setAttribute('aria-current', 'true');
-    item.append(this.el('small', 'ocs__diff-number', line.old === null || line.old === undefined ? '' : String(line.old)),
-      this.el('small', 'ocs__diff-number', line.new === null || line.new === undefined ? '' : String(line.new)),
-      this.el('b', 'ocs__diff-sign', { added: '+', removed: '−', context: ' ' }[kind]),
+    const numbers = this.el('small', 'ocs__diff-numbers');
+    numbers.append(this.el('small', 'ocs__diff-number', line.old === null || line.old === undefined ? '' : String(line.old)),
+      this.el('small', 'ocs__diff-number', line.new === null || line.new === undefined ? '' : String(line.new)));
+    item.append(numbers, this.el('b', 'ocs__diff-sign', { added: '+', removed: '−', context: ' ' }[kind]),
       this.el('code', 'ocs__diff-code', String(line.text ?? '')));
     return item;
   }
 
   destroy() {
+    if (this.settling) this.timers.clearTimeout(this.settling);
+    this.settling = null;
     this.root.remove();
   }
 

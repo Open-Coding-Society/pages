@@ -67,6 +67,15 @@ test('a new hunk Lands; the presenter selecting another line in it doesn’t', (
   assert.equal(list().getAttribute('data-fresh'), 'landing');
 });
 
+test('once a hunk has landed, the TV lets its tint settle away (data-fresh comes off)', async () => {
+  const tv = mount(DisplayWalkthrough, WALK_TEXT);
+  tv.handle.update(feed({ walk: walk() }));
+  const list = () => tv.layer.querySelector('.ocs__diff');
+  assert.equal(list().getAttribute('data-fresh'), 'landing');
+  await tv.timers.advance(DisplayWalkthrough.LAND_HOLD_MS);
+  assert.equal(list().getAttribute('data-fresh'), null);
+});
+
 test('the walkthrough’s title, path and lines are text', () => {
   const tv = mount(DisplayWalkthrough, WALK_TEXT);
   tv.handle.update(feed({ walk: walk({ title: EVIL, path: EVIL, lines: [{ kind: 'added', old: null, new: 1, text: EVIL, selected: true }] }) }));
