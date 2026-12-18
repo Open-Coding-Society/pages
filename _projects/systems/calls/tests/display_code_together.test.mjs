@@ -52,7 +52,67 @@ test('the walkthrough’s hunk: number and title, path and figures, both numbers
   assert.equal(rows.length, 3);
   assert.ok(rows[1].className.includes('ocs__diff-line--removed'));
   assert.equal(tv.layer.querySelector('.ocs__diff-line--selected').getAttribute('aria-current'), 'true');
-  assert.equal(tv.layer.querySelector('.ocs__diff-line--selected').querySelector('code').textContent, '        weekView();');
+  assert.equal(tv.layer.querySelector('.ocs__diff-line--selected').querySelector('code').textContent, 'weekView();');
+  assert.ok(tv.layer.querySelector('.ocs__card-header').parentNode === tv.layer, 'the screen’s header grammar sizes a header in its layer, as the TV’s code does');
+  assert.ok(tv.handle.list.parentNode === tv.layer);
+  tv.handle.update(feed({}));
+  assert.equal(tv.layer.children.length, 0, 'no walk, nothing left on the layer');
+});
+
+// A TV's line is only so wide: the lines drop the indent they all share, and each line's own indent is
+// padding (--ocs-diff-indent, in characters), so a long first word starts on its line instead of leaving it empty.
+test('the TV drops the indent every shown line shares and draws the rest as --ocs-diff-indent', () => {
+  const tv = mount(DisplayWalkthrough, WALK_TEXT);
+  tv.handle.update(feed({ walk: walk({ lines: [...walk().lines, { kind: 'context', old: 12, new: 12, text: '', selected: false }, { kind: 'context', old: 13, new: 13, text: '\t\treturn;', selected: false }] }) }));
+  const rows = Array.from(tv.layer.querySelectorAll('.ocs__diff-line'));
+  assert.deepEqual(rows.map((row) => row.querySelector('code').textContent), ['public void show() {', 'old();', 'weekView();', '', 'return;']);
+  assert.deepEqual(rows.map((row) => row.style.getPropertyValue('--ocs-diff-indent')), ['', '4', '4', '', '4'], 'a tab counts four; a blank line shares no indent');
+});
+
+// While the hunk runs off the TV, the line farthest from the selected one gives way (the end first on a tie), the
+// selected line stays, and "and N more lines" counts Spring's more and every line given way. A list the TV hasn't
+// laid out yet fits once it shows or changes size.
+function sized(list, { height, perLine }) {
+  let clientHeight = height;
+  Object.defineProperty(list, 'clientHeight', { get: () => clientHeight, configurable: true });
+  Object.defineProperty(list, 'scrollHeight', { get: () => Math.max(clientHeight, list.children.length * perLine), configurable: true });
+  return { resize: (value) => { clientHeight = value; } };
+}
+const twelve = Array.from({ length: 12 }, (_, index) => ({ kind: 'context', old: 20 + index, new: 20 + index, text: `line ${20 + index}`, selected: index === 3 }));
+
+test('a hunk that would run off the TV gives way farthest from the selected line first', () => {
+  const tv = mount(DisplayWalkthrough, WALK_TEXT);
+  sized(tv.handle.list, { height: 60, perLine: 10 });
+  tv.handle.update(feed({ walk: walk({ lines: twelve, more: 2 }) }));
+  assert.deepEqual(Array.from(tv.layer.querySelectorAll('.ocs__diff-code')).map((code) => code.textContent), ['line 20', 'line 21', 'line 22', 'line 23', 'line 24', 'line 25']);
+  assert.equal(tv.layer.querySelector('.ocs__diff-line--selected').querySelector('code').textContent, 'line 23');
+  assert.match(tv.layer.textContent, /and 8 more lines/);
+});
+
+test('a hunk laid out later, or resized, fits then', () => {
+  const { document } = installFakeDom();
+  const layer = document.createElement('section');
+  document.body.appendChild(layer);
+  const observed = [];
+  class FakeResizeObserver {
+    constructor(fn) { this.fn = fn; observed.push(this); }
+    observe(target) { this.target = target; }
+    disconnect() { this.target = null; }
+  }
+  const handle = DisplayWalkthrough.mount(layer, { text: WALK_TEXT, document, timers: clockTimers(NOW), ResizeObserver: FakeResizeObserver });
+  const size = sized(handle.list, { height: 0, perLine: 10 });
+  handle.update(feed({ walk: walk({ lines: twelve, more: 0 }) }));
+  assert.equal(layer.querySelectorAll('.ocs__diff-line').length, 12, 'not laid out yet: nothing to measure');
+  size.resize(100);
+  observed[0].fn();
+  assert.equal(layer.querySelectorAll('.ocs__diff-line').length, 10);
+  assert.match(layer.textContent, /and 2 more lines/);
+  size.resize(200);
+  observed[0].fn();
+  assert.equal(layer.querySelectorAll('.ocs__diff-line').length, 12, 'a taller TV shows them all again');
+  assert.doesNotMatch(layer.textContent, /more line/);
+  handle.destroy();
+  assert.equal(observed[0].target, null, 'stops watching');
 });
 
 test('a new hunk Lands; the presenter selecting another line in it doesn’t', () => {
