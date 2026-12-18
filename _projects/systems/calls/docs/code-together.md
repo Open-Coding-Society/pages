@@ -37,9 +37,10 @@ take over. The room's `walk` section is the presenter's place (`url`, `file`, `h
   box, a select or an editable area, or with Ctrl, Alt or Command held.
 - The presenter's place goes to Spring at most once per `calls.walk.min-interval-ms`, the latest one
   only.
-- Everyone else follows. A follower's selected line Settles to the presenter's next one (300ms,
-  translate only, none under reduced motion or on a lite TV). Nothing animates on the page whose
-  keys moved it. Follow is a toggle; looking around shows Back to the presenter; picking a line
+- Everyone else follows. A follower's highlight Settles from the line it was on to the presenter's
+  next one (300ms): the line's highlight layer (its `::before`) travels and stretches while no code
+  moves, and nothing moves under reduced motion, on the motion kit's lite tier, or in a browser that
+  can't animate a pseudo-element. Nothing animates on the page whose keys moved it. Follow is a toggle; looking around shows Back to the presenter; picking a line
   keeps the view there, so a note being written never moves away. Redraws keep the focused control
   and the caret.
 - Spring reads the pull request once per walkthrough and the room's `walk` carries its `headSha`.
@@ -97,8 +98,9 @@ Kanban's own module draws it (`createKanbanSection`, `mountKanbanBoard`; unmount
 ends), loaded from the site at run time because a calls module never imports another folder; the
 call page needs Kanban's template include. A personal board says why it can't show. The presenter
 on stage or a moderator puts it on the TV: the relay's `board` channel carries column names,
-counts and card titles only. The TV (`js/display-board.js`) shows up to `calls.board.tv-cards`
-titles a column and "and 4 more", with no assignees or avatars.
+counts and card titles only. The TV (`js/display-board.js`) shows the titles that fit in each
+column, up to `calls.board.tv-cards`, and counts the rest in "and 4 more", with no assignees or
+avatars.
 
 ## Pair mode
 
@@ -115,8 +117,8 @@ When the turn comes to you: "Your turn to drive" with Show my screen (the page's
 with its own browser prompt) and Pull first (`git pull`, with Copy), a haptic tap, and the knock
 cue only when sound cues are on. When the turn passes on, your screen keeps showing until you stop
 it. People show a Driver or Navigator badge (`js/person-badge-pair-role.js`). The TV
-(`js/display-pair.js`, overlay) says "Driver · 4:12 left" by role, with the last ten seconds
-flapping, then "Time to switch drivers".
+(`js/display-pair.js`, overlay) says "Driver · 4:12 left" by role; in the last ten seconds only the
+seconds flap over (the line is still read as one sentence), then "Time to switch drivers".
 
 ## Settings
 
