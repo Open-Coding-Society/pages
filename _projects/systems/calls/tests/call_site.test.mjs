@@ -127,3 +127,25 @@ test('when the site comes off the TV, the panel says so', async () => {
   await panel.set(SITE);
   assert.doesNotMatch(panel.slot.textContent, /off the TV/);
 });
+
+test('watching along keeps its frame while the remote works; only the room’s Reload (a new seq) loads it again', async () => {
+  let release;
+  const hold = new Promise((resolve) => { release = resolve; });
+  const panel = await mount({ site: SITE, hold });
+  panel.slot.querySelector('[data-call="site-watch"]').click();
+  await settle();
+  const frame = panel.slot.querySelector('iframe');
+  let removed = 0;
+  const remove = frame.remove.bind(frame);
+  frame.remove = () => { removed += 1; remove(); };
+  panel.slot.querySelector('[data-call="site-reload"]').click();
+  await settle();
+  assert.equal(panel.slot.querySelector('[data-call="site-reload"]').getAttribute('aria-busy'), 'true');
+  release();
+  await settle();
+  await settle();
+  assert.equal(removed, 0, 'a frame taken out and put back loads its site again');
+  assert.ok(panel.slot.querySelector('iframe') === frame);
+  await panel.set({ ...SITE, seq: 2 });
+  assert.ok(panel.slot.querySelector('iframe') !== frame, 'Spring’s new seq is the reload');
+});

@@ -108,7 +108,15 @@ export class CallSite {
   draw() {
     const parts = this.site ? this.showing() : this.idle();
     if (this.message) parts.push(CallDom.callout(this.message));
-    this.body.replaceChildren(...parts);
+    const at = this.frame ? parts.indexOf(this.frame) : -1;
+    if (at < 0 || this.frame.parentNode !== this.body) {
+      this.body.replaceChildren(...parts);
+      return;
+    }
+    // A frame taken out and put back loads its site again: the watch frame stays, and the rest goes around it.
+    [...this.body.childNodes].forEach((child) => { if (child !== this.frame) child.remove(); });
+    parts.slice(0, at).forEach((part) => this.body.insertBefore(part, this.frame));
+    parts.slice(at + 1).forEach((part) => this.body.appendChild(part));
   }
 
   idle() {
