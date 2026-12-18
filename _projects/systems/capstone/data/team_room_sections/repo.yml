@@ -1,0 +1,91 @@
+# The team room's Repo tab (docs/github-loop.md): the team's GitHub repo from the kit's repo route
+# (GET /api/github/repo/{groupId}), the one place to set it (advice's PUT /api/advice/repo, which the
+# Advice tab links to), and what the team did on GitHub since its last call, 7 or 30 days (the brief,
+# GET /api/github/brief/{groupId}). github-showcase's demo-ready checklist sits in this tab too
+# (TeamRepo.host). The timeline's Next steps lines read open_as_issue and the chips from here.
+id: repo
+order: 65
+placement: tab
+look: card
+module: assets/js/projects/capstone/team-repo.js
+class: TeamRepo
+audience: everyone
+text:
+  tab: "Repo"
+  title: "Repo"
+  loading: "Loading the team’s repo…"
+  repo_link: "github.com/{repo}"
+  open_board: "Open the board"
+  open_site: "Open the site"
+  pushed: "Last push {when}"
+  branch: "Default branch: {branch}"
+  stale: "GitHub is busy, so this is from {asOf}."
+  none: "This team hasn’t added its GitHub repo yet."
+  none_team: "Add your team’s repo so your mentor can see your work before each call."
+  offer: "Use github.com/{repo}"
+  offer_hint: "Your capstone page lists this repo."
+  change: "Change repo"
+  cancel: "Cancel"
+  repo_label: "Your team’s GitHub repo"
+  repo_hint: "owner/name, like Open-Coding-Society/pages. Only public repos are read."
+  save: "Save repo"
+  saving: "Saving…"
+  saved: "Saved"
+  since_label: "Show what happened"
+  since_last: "Since the last call"
+  since_7: "7 days"
+  since_30: "30 days"
+  brief_title: "What happened on GitHub"
+  # The minutes' Next steps label: the same words as calls' agenda.yml next-steps section.
+  next_steps_label: "Next steps"
+  not_on_github: "Not on GitHub yet"
+  open_as_issue: "Open as issue"
+  open_as_issue_label: "Open “{text}” as a GitHub issue"
+  issue_body: "From the mentor call on {date}: {link}"
+  chip: "#{number} · {state}"
+  record: "Standup"
+  error: "The repo couldn’t load. Try again."
+  retry: "Try again"
+  reasons:
+    BAD_REPO: "Write the repo as owner/name."
+    REPO_NOT_FOUND: "GitHub can’t find that repo. Check it’s public and spelled right."
+    NOT_ON_THE_TEAM: "Only this team’s students and staff can change the repo."
+  # The brief's words, the same in previously.yml (tests/test_github_loop.rb holds them to one wording).
+  brief:
+    shipped: "Shipped"
+    in_review: "In review"
+    from_last_time: "From last time"
+    checks: "Checks"
+    merged_none: "Nothing merged"
+    commits_one: "1 commit"
+    commits: "{count} commits"
+    waiting_none: "Nothing waiting"
+    actions_none: "No action items yet"
+    actions_of: "{closed} of {total}"
+    actions_closed: "closed"
+    issue_open: "open"
+    issue_closed: "closed"
+    day_one: "1 day"
+    days: "{days} days"
+    today: "Today"
+    checks_passing: "Passing"
+    checks_failing: "Failing"
+    checks_pending: "Running"
+    checks_none: "None"
+    nothing_new: "Nothing new on GitHub since {since}."
+    quiet: "Nothing new on GitHub since {since}. Here’s what’s still open."
+    push_hint: "Push your work before the call so your mentor can see it."
+    people_title: "Who’s been on what"
+    person_one: "1 commit"
+    person: "{count} commits"
+    open_repo_tab: "Open the Repo tab"
+    failed: "Couldn’t load what the team did on GitHub."
+    try_again: "Try again"
+    # The kit's reasons (calls' data/reasons), for pages that have no calls registry to ask.
+    reasons:
+      GITHUB_BUSY: "GitHub’s hourly limit for this server is used up. Try again at {time}. What’s on screen is from {asOf}."
+      GITHUB_UNREACHABLE: "Couldn’t reach GitHub. What’s on screen is from {asOf}. Try again in a minute."
+      GITHUB_NO_REPO: "This team hasn’t added its GitHub repo yet. Anyone on the team can add it on the team room’s Repo tab."
+      GITHUB_REPO_PRIVATE: "This repo is private, so OCS can’t read it. Make it public on GitHub, or ask your teacher."
+      GITHUB_NOT_FOUND: "GitHub doesn’t have that. Check the link, or open it on GitHub."
+      GITHUB_OFF: "GitHub is turned off for this school’s calls. Ask your teacher if your team needs it."

@@ -1,0 +1,12 @@
+# Stack chips (docs/github-loop.md): the team repo's top three languages, from the kit's repo route,
+# right under the team room's title, so a mentor sees which teams use their stack. The band takes no
+# room until there is a language to show; a repo the viewer can't read shows nothing.
+id: stack
+order: 5
+placement: band
+look: plain
+module: assets/js/projects/capstone/stack-chips.js
+class: StackChips
+audience: everyone
+text:
+  label: "Languages in this repo: {languages}"
