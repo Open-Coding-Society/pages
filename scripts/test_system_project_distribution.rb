@@ -538,7 +538,8 @@ class SystemProjectDistributionTest < Minitest::Test
       }
     }
     registry = File.readlines(File.join(ROOT, "_projects/.makeprojects"), chomp: true)
-    assert_includes registry, "systems/class_manage:dev"
+    tags = registry.find { |line| line.split(":", 2).first == "systems/class_manage" }.to_s.split(":", 2).last.to_s.split(",")
+    assert_includes tags, "dev"
 
     in_workspace do |workspace|
       expected.each do |name, pages|

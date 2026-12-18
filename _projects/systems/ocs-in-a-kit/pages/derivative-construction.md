@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "OCS Derivative Construction and SEO Guide"
-description: "How Website and Business derivatives are constructed from Pages, with proposed Education and SEO work."
+description: "How Website, Business and Education derivatives are constructed from Pages, with proposed SEO work."
 date: 2026-12-04
 permalink: /capstone/ocs-in-a-kit/construction/
 hide: true
@@ -19,10 +19,10 @@ The [business guide]({{ '/capstone/ocs-in-a-kit/business-path/' | relative_url }
 provides the client overview and student process details instead. The
 [student OCS-in-a-Kit design]({{ '/capstone/ocs-in-a-kit/' | relative_url }})
 presents the Capstone project.
-**Website** and **Business** have local previews, source staging, and separate
-manual transfer workflows. **Education** remains a proposal. Website and
-Business are trials: shared content, service configuration, and the journeys
-they support still need review before use by an organization.
+**Website**, **Business** and **Education** have local previews, source
+staging, and separate manual transfer workflows. All three are trials: shared
+content, service configuration, and the journeys they support still need
+review before use by an organization.
 
 ## Purpose and boundaries
 
@@ -34,7 +34,7 @@ maintainable derivative repositories for people and organizations:
 |---|---|---|---|
 | Website | Website platform for a student, individual, nonprofit, or client | Flask; Spring disabled | Courses, Messages, and CS Pathway |
 | Business | Organizational application platform for a company or nonprofit | Flask and Spring | Courses and CS Pathway |
-| Education | Proposed instructional platform for a school or learning community | To be decided; Pages uses Flask and Spring | Selection and removal of school-specific material remain to be designed |
+| Education | Instructional platform for a computer science classroom or learning community | Flask and Spring | CS Pathway, Onboarding, Calls, and school-specific course outlines |
 
 Website: [repository](https://github.com/Open-Coding-Society/website) ·
 [published trial](https://open-coding-society.github.io/website/) ·
@@ -42,12 +42,15 @@ Website: [repository](https://github.com/Open-Coding-Society/website) ·
 Business: [repository](https://github.com/Open-Coding-Society/business) ·
 [published trial](https://open-coding-society.github.io/business/) ·
 [transfer workflow](https://github.com/Open-Coding-Society/pages/actions/workflows/business-transfer.yml).
+Education: [repository](https://github.com/Open-Coding-Society/education) ·
+[transfer workflow](https://github.com/Open-Coding-Society/pages/actions/workflows/education-transfer.yml).
 
 Website's UI Builder saves locally or exports rather than publishing through
 Spring. Business enables Profile and Messages, and includes Calendar and Events;
 Calls remain disabled until the site, Spring, and a Galene server are configured.
-Neither selection guarantees that every shared file or integration is suitable
-for a public site. A feature must not be advertised merely because its link or
+Education enables Courses, Profile, and Messages, and includes Grades, Lesson
+Feedback, Help Desk, Classroom Management, Calendar, and Events. No selection
+guarantees that every shared file or integration is suitable for a public site. A feature must not be advertised merely because its link or
 editor is present.
 
 Website is the platform name, not the name visitors see. A template can be
@@ -60,7 +63,7 @@ the addresses of the published sites.
 ## Source-to-site map
 
 Construction selects and prepares **source files**, not just Jekyll's rendered
-site. The implemented Website and Business paths use:
+site. The implemented Website, Business and Education paths use:
 
 ```text
 Pages repository
@@ -70,10 +73,10 @@ Pages repository
 
   Projects:
     _projects/ and _projects/.makeprojects
-    → select projects with the website or business tag
+    → select projects with the website, business or education tag
 
   Variant-specific files:
-    _projects/systems/ocs-in-a-kit/{website,business}/
+    _projects/systems/ocs-in-a-kit/{website,business,education}/
     → supply home, README, configuration and navigation defaults
 
   Shared staging and sync scripts:
@@ -89,21 +92,22 @@ list or hiding navigation alone does not remove every unrelated asset.
 
 The tools under
 [`_projects/systems/ocs-in-a-kit`](https://github.com/Open-Coding-Society/pages/tree/main/_projects/systems/ocs-in-a-kit)
-include `derivative_stage.rb` and `derivative_sync.rb`, shared by both products.
+include `derivative_stage.rb` and `derivative_sync.rb`, shared by all three products.
 Separate manual workflows check target access, build the selected sources, and
-push review branches. They do not create pull requests or update either `main`
+push review branches. They do not create pull requests or update any `main`
 branch. Each derivative's managed-file manifest permits removal only of
 previously managed paths no longer supplied; unlisted target files remain.
 Website's deployment workflow is supplied by Pages; Business's existing
-deployment workflow is maintained in Business. The
+deployment workflow is maintained in Business, and Education's is maintained in
+Education. The
 [README](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/ocs-in-a-kit/README.md)
 documents setup and execution.
 
-Website and Business are shared repositories in the Open Coding Society
+Website, Business and Education are shared repositories in the Open Coding Society
 organization, distinct from sites an organization later creates and manages.
 Pages uses an organization-owned GitHub App installed on each target; Website
-requires Contents and Workflows write permissions, while Business requires
-Contents write. Each workflow requests a target-scoped token and checks its
+requires Contents and Workflows write permissions, while Business and Education
+require Contents write. Each workflow requests a target-scoped token and checks its
 target's `main` before checkout. The run summary records both revisions;
 passing access checks does not guarantee that a later push will succeed.
 
@@ -121,7 +125,7 @@ owner files are outside the Pages construction workflow.
 
 Jekyll produces a **deployable site**, not automatically a maintainable source
 repository: its `_site/` output alone does not include the source, Makefile, or
-README needed to develop the next version. When Pages is stable, either
+README needed to develop the next version. When Pages is stable, any
 transfer workflow can be run manually to prepare a review branch. Each
 organization separately manages whether and how to bring updates into its own
 repository. Publishing Pages does not trigger a derivative transfer.
@@ -133,8 +137,8 @@ repository. Publishing Pages does not trigger a derivative transfer.
   Its comma-separated `website` tags select the extra projects in the local
   Website preview and the Website trial source set; `dev` alone does not include
   a project in the transfer.
-  `business` tags also select the local Business preview and source staging;
-  Education project assignments remain undecided.
+  `business` tags also select the local Business preview and source staging,
+  and `education` tags select the local Education preview and source staging.
   Its [Makefile](https://github.com/Open-Coding-Society/pages/blob/main/Makefile)
   distributes registered projects, converts content, and generates Sass imports
   before the Jekyll build. The
@@ -161,13 +165,13 @@ repository. Publishing Pages does not trigger a derivative transfer.
 
 | Capability | Website | Business | Education | Remaining work |
 |---|---|---|---|---|
-| OCS Sass grammar, themes, static assets | Shared | Shared | To be selected | Review shared assets and preserve licenses. |
-| GameEngine and browser games | Gamify and GameBuilder selected | Gamify and GameBuilder selected | To be selected | Verify game modules, images, and runner dependencies in each artifact. |
-| UI Builder | Local storage and export; Spring publishing unavailable | Spring-backed features when configured | To be selected | Test selected blocks and service dependencies. |
-| Pages, navigation, contact links | Website home and About example | Business home and navigation | To be designed | Review content; a working contact form needs a service. |
-| Login and microblog | Selected; Flask services apply | Selected with Flask and Spring | To be selected | Verify accounts, APIs, storage, and roles. |
-| Profile, Messages, Calendar, Events, Calls | Not selected | Selected; Calls disabled until configured | To be selected | Configure and test Spring-dependent features and Galene for Calls. |
-| Courses, assignments, grading, classroom workflows | Not selected | Not selected | To be designed | Review shared content and dependencies as well as navigation. |
+| OCS Sass grammar, themes, static assets | Shared | Shared | Shared | Review shared assets and preserve licenses. |
+| GameEngine and browser games | Gamify and GameBuilder selected | Gamify and GameBuilder selected | Gamify and GameBuilder selected; CS Pathway excluded | Verify game modules, images, and runner dependencies in each artifact. |
+| UI Builder | Local storage and export; Spring publishing unavailable | Spring-backed features when configured | Spring-backed features, including course blocks, when configured | Test selected blocks and service dependencies. |
+| Pages, navigation, contact links | Website home and About example | Business home and navigation | Education home and navigation | Review content; a working contact form needs a service. |
+| Login and microblog | Selected; Flask services apply | Selected with Flask and Spring | Selected with Flask and Spring | Verify accounts, APIs, storage, and roles. |
+| Profile, Messages, Calendar, Events, Calls | Not selected | Selected; Calls disabled until configured | Selected except Calls | Configure and test Spring-dependent features and Galene for Calls. |
+| Courses, assignments, grading, classroom workflows | Not selected | Not selected | Courses, Blogs, Python, Java and JavaScript lessons, Lesson Builder, Grades, Lesson Feedback, Help Desk, and Classroom Management selected; school-specific outlines excluded | Review shared content and dependencies as well as navigation. |
 
 For each retained feature, inventory its source, published paths, includes,
 layouts, assets, project dependencies, external services, configuration,
@@ -219,13 +223,14 @@ entire derivative is ready for an organization.
    published paths and links, and test the core user journeys and assets.
    Website should be checked with Spring disabled, including intended Flask
    calls and local-only UI Builder behavior. Business should exercise its
-   selected Flask and Spring journeys with configured services. Education will
-   need verification of its selected classroom and communication flows.
+   selected Flask and Spring journeys with configured services. Education
+   should exercise its courses, submissions, grading, help desk, and
+   communication flows with configured services.
 
-`make website` and `make business` provide Pages-based local previews, not
-isolated derivative builds. Use `derivative_stage.rb website|business NEW_DIRECTORY`
-for an isolated source trial; the README gives the commands and transfer steps.
-There is no Education target or staging rule yet.
+`make website`, `make business` and `make education` provide Pages-based local
+previews, not isolated derivative builds. Use
+`derivative_stage.rb website|business|education NEW_DIRECTORY` for an isolated
+source trial; the README gives the commands and transfer steps.
 
 ### Organization setup and SEO
 
@@ -261,7 +266,7 @@ implemented:
    optional purchased custom domain. Entering a domain alone does not configure
    or verify it.
 
-Website uses Flask and does not use Spring; Business uses both. Setup for
+Website uses Flask and does not use Spring; Business and Education use both. Setup for
 organization-owned sites and services remains to be designed. Credentials must
 never be written to public Jekyll files or committed to repositories.
 
@@ -282,19 +287,19 @@ with the template, so simply adding a remote does not guarantee a normal merge
 or pull; document and validate a compatible update strategy rather than
 assuming one.
 
-### Manual Website and Business updates
+### Manual Website, Business and Education updates
 
-When Pages is stable, run **Prepare Website transfer** or **Prepare Business
-transfer** manually from Pages Actions. Each checks its own target access,
-builds the selected source snapshot and, if it changed, pushes a review branch.
-Open and review a pull request before merging. Neither copies Pages commit
+When Pages is stable, run **Prepare Website transfer**, **Prepare Business
+transfer** or **Prepare Education transfer** manually from Pages Actions. Each
+checks its own target access, builds the selected source snapshot and, if it changed, pushes a review branch.
+Open and review a pull request before merging. None copies Pages commit
 history, runs on every Pages publication, or modifies organization repositories. The
 [system README](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/ocs-in-a-kit/README.md)
 has the complete procedure and managed-file deletion policy.
 
 Each target has its own deployment workflow, separate from the transfer.
-Education still needs construction and update procedures. Backend repositories
-also need their own versioning strategy; neither transfer synchronizes Flask
+Backend repositories
+also need their own versioning strategy; no transfer synchronizes Flask
 or Spring.
 
 ## Business SEO and launch criteria
@@ -409,8 +414,9 @@ the existing Portfolio home or an assertion that those pages already exist.
    preserve existing customizations and plan for links and rollback.
 4. Define the organization setup and SEO work above, including both custom
    domains and GitHub Pages subpaths.
-5. Return to Education later: define its selection and scrub policy, then
-   validate its classroom and communication flows.
+5. Review Education's school-content scrub, including shared Pages content and
+   which course outlines to supply, then validate its classroom and
+   communication flows.
 
 Open questions include how independently created customer repositories adopt
 updates, how backend versions are coordinated, and who owns customer

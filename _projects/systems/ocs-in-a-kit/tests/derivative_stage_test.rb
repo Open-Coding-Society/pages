@@ -142,14 +142,86 @@ class DerivativeStageTest < Minitest::Test
     end
   end
 
+  def test_stages_education_with_classroom_projects_courses_and_spring
+    Dir.mktmpdir do |dir|
+      destination = File.join(dir, "education")
+      _, error, status = Open3.capture3("ruby", SCRIPT, "education", destination)
+      assert status.success?, error
+
+      config = YAML.safe_load_file(File.join(destination, "_config.yml"))
+      assert_equal "education", config.fetch("github_repo")
+      assert_equal "/education", config.fetch("baseurl")
+      assert_equal true, config.fetch("spring")
+      assert_equal true, config.fetch("courses_enabled")
+      assert_equal true, config.fetch("messages_enabled")
+      assert_equal true, config.fetch("profile_enabled")
+      assert_equal %w[index.md navigation/projects/courses/course.md navigation/projects/topics/topics.md
+                      navigation/projects/grades/index.md navigation/projects/calendar/index.md],
+                   config.fetch("minima").fetch("nav_pages")
+      assert_equal File.read(File.join(ROOT, "_projects/systems/ocs-in-a-kit/education/index.md")),
+                   File.read(File.join(destination, "index.md"))
+      assert_equal File.read(File.join(ROOT, "_projects/systems/ocs-in-a-kit/education/README.md")),
+                   File.read(File.join(destination, "README.md"))
+      %w[courses blogs grades class_manage help-desk lesson-feedback calendar events messages microblog
+         profile login topics gamebuilder ui-builder].each do |project|
+        assert Dir.exist?(File.join(destination, "_projects/systems", project)), project
+      end
+      %w[python java javascript lesson-builder].each do |lesson|
+        assert Dir.exist?(File.join(destination, "_projects/lessons", lesson)), lesson
+      end
+      assert Dir.exist?(File.join(destination, "_projects/games/gamify"))
+      %w[onboarding calls scraper capstone ocs-in-a-kit].each do |project|
+        refute Dir.exist?(File.join(destination, "_projects/systems", project)), project
+      end
+      %w[newbies csa1 csa2 cs112 cs113].each do |lesson|
+        refute Dir.exist?(File.join(destination, "_projects/lessons", lesson)), lesson
+      end
+      refute Dir.exist?(File.join(destination, "_projects/games/cs-pathway"))
+      sass = File.read(File.join(destination, "_sass/open-coding/_main.scss"))
+      %w[announcement-calendar timeline projects/grades/submissions projects/profile/profile-gist-connection].each do |import|
+        assert_includes sass, %(@import "#{import}";)
+      end
+      projects = File.readlines(File.join(destination, "_projects/.makeprojects"), chomp: true)
+      assert_equal "# Education trial projects", projects.first
+      assert projects.drop(1).all? { |line| line.split(":", 2).last.split(",").include?("education") }
+      managed = JSON.parse(File.read(File.join(destination, ".education-managed-files.json")))
+      %w[README.md index.md _config.yml _projects/.makeprojects .education-managed-files.json].each do |path|
+        assert_includes managed, path
+      end
+      refute File.exist?(File.join(destination, ".business-managed-files.json"))
+      refute File.exist?(File.join(destination, ".website-managed-files.json"))
+      refute File.exist?(File.join(destination, ".github/workflows/jekyll-gh-pages.yml"))
+      refute File.exist?(File.join(destination, "navigation/about.md"))
+    end
+  end
+
+  def test_rejects_an_unknown_derivative
+    Dir.mktmpdir do |dir|
+      destination = File.join(dir, "unknown")
+      _, error, status = Open3.capture3("ruby", SCRIPT, "vanilla", destination)
+
+      refute status.success?
+      assert_includes error, "website|business|education"
+      refute File.exist?(destination)
+    end
+  end
+
   def test_business_transfer_stages_actual_sources_and_preserves_business_workflow
-    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/business-transfer.yml"))
+    assert_transfer_preserves_target_workflow("business", "_projects/systems/profile/index.md")
+  end
+
+  def test_education_transfer_stages_actual_sources_and_preserves_education_workflow
+    assert_transfer_preserves_target_workflow("education", "_projects/systems/courses/pages/course.md")
+  end
+
+  def assert_transfer_preserves_target_workflow(kit, sample)
+    workflow = YAML.safe_load_file(File.join(ROOT, ".github/workflows/#{kit}-transfer.yml"))
     assert workflow.fetch(true).key?("workflow_dispatch")
     steps = workflow.fetch("jobs").fetch("prepare").fetch("steps")
-    assert_equal "business", steps.find { |step| step["id"] == "app-token" }.dig("with", "repositories")
+    assert_equal kit, steps.find { |step| step["id"] == "app-token" }.dig("with", "repositories")
     stage = steps.find { |step| step["name"] == "Stage and transfer sources" }
-    bundle = steps.index { |step| step.dig("with", "working-directory") == "business-checkout" && step.dig("with", "bundler-cache") == true }
-    build = steps.index { |step| step["name"] == "Build and verify Business" }
+    bundle = steps.index { |step| step.dig("with", "working-directory") == "#{kit}-checkout" && step.dig("with", "bundler-cache") == true }
+    build = steps.index { |step| step["name"] == "Build and verify #{kit.capitalize}" }
     push = steps.index { |step| step["name"] == "Push review branch" }
     assert_operator steps.index(stage), :<, bundle
     assert_operator bundle, :<, build
@@ -164,7 +236,7 @@ class DerivativeStageTest < Minitest::Test
       FileUtils.mkdir_p(File.dirname(workflow_path))
       File.write(workflow_path, "keep deployment")
       File.write(File.join(target, "old.md"), "old")
-      manifest = ".business-managed-files.json"
+      manifest = ".#{kit}-managed-files.json"
       File.write(File.join(target, manifest), JSON.generate([manifest, "old.md"]))
       _, error, status = Open3.capture3("git", "-C", target, "add", ".")
       assert status.success?, error
@@ -176,7 +248,7 @@ class DerivativeStageTest < Minitest::Test
       assert status.success?, error
       assert_equal "keep deployment", File.read(workflow_path)
       refute File.exist?(File.join(target, "old.md"))
-      assert File.file?(File.join(target, "_projects/systems/profile/index.md"))
+      assert File.file?(File.join(target, sample))
       assert_includes File.binread(env.fetch("PATHSPEC")).split("\0"), "old.md"
       assert_includes File.binread(env.fetch("INCOMING")).split("\0"), manifest
     end

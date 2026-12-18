@@ -20,6 +20,7 @@ class DerivativePreviewTest < Minitest::Test
         index.md
         _projects/systems/ocs-in-a-kit/website/index.md
         _projects/systems/ocs-in-a-kit/business/index.md
+        _projects/systems/ocs-in-a-kit/education/index.md
         _projects/lessons/newbies/examples/about.md
         _projects/lessons/newbies/_includes/about-example.html
       ].each do |path|
@@ -56,17 +57,18 @@ class DerivativePreviewTest < Minitest::Test
     end
   end
 
-  def build(source, preview, business: false)
+  def build(source, preview, business: false, education: false)
     minima = YAML.safe_load_file(File.join(ROOT, "_config.yml")).fetch("minima")
     settings = {}
-    if preview || business
-      kit = business ? "business" : "website"
+    if preview || business || education
+      kit = if business then "business" elsif education then "education" else "website" end
       settings = YAML.safe_load_file(File.join(ROOT, "_projects/systems/ocs-in-a-kit/#{kit}/_config.preview.yml"))
       minima = minima.merge(settings.fetch("minima"))
     end
     config = Jekyll.configuration(
       "config" => [], "source" => source, "destination" => File.join(source, "_site"),
       "plugins" => [], "incremental" => true, "quiet" => true, "website_preview" => preview, "business_preview" => business,
+      "education_preview" => education,
       "minima" => minima, "baseurl" => "/preview", "spring" => settings["spring"],
       "courses_enabled" => settings["courses_enabled"], "messages_enabled" => settings["messages_enabled"],
       "profile_enabled" => settings["profile_enabled"]
@@ -89,6 +91,44 @@ class DerivativePreviewTest < Minitest::Test
       config = YAML.safe_load_file(File.join(ROOT, "_projects/systems/ocs-in-a-kit/business/_config.preview.yml"))
       assert_equal true, config.fetch("spring")
     end
+  end
+
+  def test_education_preview_has_its_own_hub_with_courses_and_spring
+    with_site do |source|
+      build(source, false, education: true)
+      home = File.read(File.join(source, "_site/index.html"))
+      page = Nokogiri::HTML(home)
+      assert_empty page.css("main h1, main .reading-time")
+      assert_equal ["Index", "CSSE", "Topics", "Grades", "Calendar", "Login"],
+                   page.css(".trigger > a").map { |link| link.text.strip }
+      assert_equal ["Courses", "Grades", "Calendar", "Messages", "Help Desk", "Topics", "GameBuilder", "UI Builder"],
+                   page.css(".ocs__nav-card-title").map { |card| card.text.strip }
+      assert_equal "/preview/navigation/courses/", page.css("main .ocs__nav-card").first["href"]
+      assert_includes home, "/assets/js/course-entry.js"
+      assert_includes home, "/assets/js/api/dm-notifications.js"
+      assert_includes home, "profileEnabled: true"
+      config = YAML.safe_load_file(File.join(ROOT, "_projects/systems/ocs-in-a-kit/education/_config.preview.yml"))
+      assert_equal true, config.fetch("spring")
+      assert_equal true, config.fetch("courses_enabled")
+    end
+  end
+
+  def test_rejects_two_enabled_previews
+    with_site do |source|
+      error = assert_raises(RuntimeError) { build(source, false, business: true, education: true) }
+      assert_includes error.message, "Only one derivative preview"
+    end
+  end
+
+  def test_education_command_selects_education_tags
+    output, status = Open3.capture2e("make", "-s", "education", "MAKE=echo", chdir: ROOT)
+    assert status.success?, output
+    %w[systems/courses systems/blogs systems/grades systems/class_manage systems/help-desk systems/lesson-feedback
+       systems/calendar systems/messages lessons/java lessons/python lessons/lesson-builder systems/ocs-in-a-kit].each do |project|
+      assert_includes output, project
+    end
+    %w[games/cs-pathway systems/onboarding systems/calls systems/scraper].each { |project| refute_includes output, project }
+    assert_includes output, "_config.yml,_projects/systems/ocs-in-a-kit/education/_config.preview.yml"
   end
 
   def test_business_command_selects_business_tags

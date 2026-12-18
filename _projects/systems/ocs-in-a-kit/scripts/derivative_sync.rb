@@ -6,7 +6,8 @@ require "json"
 module DerivativeSync
   MANIFESTS = {
     "website" => ".website-managed-files.json",
-    "business" => ".business-managed-files.json"
+    "business" => ".business-managed-files.json",
+    "education" => ".education-managed-files.json"
   }.freeze
 
   def self.paths(root, manifest:, required:)
@@ -70,7 +71,7 @@ module DerivativeSync
 end
 
 if $PROGRAM_NAME == __FILE__
-  abort "Usage: ruby #{__FILE__} website|business STAGED_DIRECTORY TARGET_CHECKOUT" unless ARGV.length == 3
+  abort "Usage: ruby #{__FILE__} #{DerivativeSync::MANIFESTS.keys.join('|')} STAGED_DIRECTORY TARGET_CHECKOUT" unless ARGV.length == 3
   kit, source, target = ARGV
   DerivativeSync.run(source, target, kit: kit)
 end
