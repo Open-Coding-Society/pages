@@ -25,7 +25,7 @@ export class CallControls {
     const actions = CallDom.el('div', 'ocs__viewer__actions ocs__links');
     this.mic = CallDom.button(this.t.mic, 'ocs__btn small', { hook: 'mic', icon: ICONS.mic[0] });
     this.camera = CallDom.button(this.t.camera, 'ocs__btn small', { hook: 'camera', icon: ICONS.camera[0] });
-    this.share = canShare ? CallDom.button(this.t.share, 'ocs__btn small', { hook: 'share', icon: ICONS.share[0] }) : null;
+    this.share = canShare ? CallDom.button(this.t.share, 'ocs__btn small', { hook: 'share', icon: ICONS.share[0], attrs: { title: this.t.share_hint } }) : null;
     this.hand = onHand ? CallDom.button(this.t.hand, 'ocs__btn small', { hook: 'hand', icon: ICONS.hand[0], attrs: { 'aria-pressed': 'false' } }) : null;
     this.react = onReact && reactions.length
       ? CallDom.button(this.t.react, 'ocs__btn small', { hook: 'react', icon: 'fa-face-smile', attrs: { 'aria-expanded': 'false' } })

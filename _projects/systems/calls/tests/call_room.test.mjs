@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
 import { CallRoom } from '../js/call-room.js';
-import { allowPlayback, createFakeGalene, mediaError } from './fake-galene.mjs';
+import { FakeMediaStream, FakeTrack, allowPlayback, createFakeGalene, mediaError } from './fake-galene.mjs';
 
 const TEACHER = ['ROLE_TEACHER'];
 
@@ -395,4 +395,26 @@ test('a camera that can\'t be sent is reported, and the call goes on to listen',
   assert.equal(camera(sc), undefined);
   assert.equal(tracks.video.stopped, true, 'the devices are let go');
   assert.equal(self(room).cameraOn, false);
+});
+
+test('a shared screen asks for sound and sends it with the picture, and stops both', async () => {
+  const { sc, room } = await joined();
+  const asked = [];
+  const picture = new FakeTrack('video', 'screen');
+  const sound = new FakeTrack('audio', 'tab');
+  room.devices.getDisplayMedia = async (constraints) => { asked.push(constraints); return new FakeMediaStream([picture, sound]); };
+  await room.setScreenShare(true);
+  assert.deepEqual(asked, [{ video: true, audio: true }]);
+  const share = Object.values(sc.up).find((c) => c.label === 'screenshare');
+  assert.deepEqual(share.stream.getTracks(), [picture, sound]);
+  await room.setScreenShare(false);
+  assert.equal(picture.stopped, true);
+  assert.equal(sound.stopped, true);
+});
+
+test('a browser that shares only the picture still shares it', async () => {
+  const { sc, room, galene } = await joined();
+  await room.setScreenShare(true);
+  const share = Object.values(sc.up).find((c) => c.label === 'screenshare');
+  assert.deepEqual(share.stream.getTracks(), [galene.screens[0]]);
 });

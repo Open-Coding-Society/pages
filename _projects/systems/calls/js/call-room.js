@@ -203,7 +203,8 @@ export class CallRoom {
     if (this.screen || this.busy.has('screen')) return;
     this.busy.add('screen');
     try {
-      const tracks = (await this.devices.getDisplayMedia({ video: true })).getVideoTracks();
+      // Tab or system sound rides along where the browser offers it (Chrome, Edge); elsewhere it is picture only.
+      const tracks = CallRoom.captureTracks(await this.devices.getDisplayMedia({ video: true, audio: true }));
       if (this.ended) {
         tracks.forEach((track) => track.stop());
         return;
@@ -327,7 +328,7 @@ export class CallRoom {
   start(audio, video) {
     if (this.share) {
       this.sc.request({});
-      this.screen = this.publish('screenshare', this.share.getVideoTracks());
+      this.screen = this.publish('screenshare', CallRoom.captureTracks(this.share));
       return;
     }
     this.sc.request({ '': ['audio', 'video'] });
@@ -400,6 +401,11 @@ export class CallRoom {
     screen.close();
   }
 
+  /** A capture's picture and, when the browser gave it, its sound. */
+  static captureTracks(stream) {
+    return stream.getTracks().filter((track) => track.kind === 'video' || track.kind === 'audio');
+  }
+
   static stopTracks(tracks) {
     tracks.forEach((track) => {
       track.onended = null;
@@ -451,7 +457,7 @@ export class CallRoom {
 
   // Their sound plays from an <audio> in the sink; every <video> on the page is muted.
   play(c) {
-    if (c.label !== 'camera' || this.audioElements.has(c) || !c.stream?.getAudioTracks().length) return;
+    if (!['camera', 'screenshare'].includes(c.label) || this.audioElements.has(c) || !c.stream?.getAudioTracks().length) return;
     const element = CallDom.el('audio', '', { attrs: { autoplay: '' } });
     element.srcObject = c.stream;
     this.audioSink.appendChild(element);

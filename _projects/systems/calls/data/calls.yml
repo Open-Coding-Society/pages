@@ -77,6 +77,7 @@ text:
   camera: Camera
   camera_off: Camera off
   share: Share screen
+  share_hint: Chrome and Edge can share a tab’s sound with the picture. Safari and Firefox share the picture only.
   hand: Raise hand
   lower_hand: Lower hand
   lower_all: Lower all
