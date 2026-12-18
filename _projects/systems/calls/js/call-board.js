@@ -57,6 +57,14 @@ export class CallBoard {
     this.draw();
   }
 
+  // The TV's header already names the team, so a board named like the call goes without its name (the TV then says
+  // its own words for a board).
+  tvTitle() {
+    const title = this.board?.title || this.words.title || '';
+    const same = (text) => String(text ?? '').trim().toLowerCase();
+    return same(title) && same(title) === same(this.room.title) ? '' : title;
+  }
+
   get mayShow() {
     return Boolean(this.room.canModerate || (this.presenter && this.presenter === this.context.self?.identity));
   }
@@ -145,7 +153,7 @@ export class CallBoard {
         ? CallDom.button(this.words.stop_tv, 'ocs__btn small', { hook: 'board-stop', icon: 'fa-stop' })
         : CallDom.button(this.words.show_tv, 'ocs__btn small accent', { hook: 'board-show', icon: 'fa-tv' });
       toggle.addEventListener('click', () => (this.onTv ? this.send({ stopped: true })
-        : this.send({ title: this.board.title || this.words.title || '', columns: CallBoard.summaryOf(this.section) })));
+        : this.send({ title: this.tvTitle(), columns: CallBoard.summaryOf(this.section) })));
       links.push(toggle);
     }
     const change = CallDom.button(this.words.change, 'ocs__btn small', { hook: 'board-change' });

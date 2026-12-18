@@ -110,6 +110,15 @@ test('Show on the TV sends names, counts and titles only; Stop takes it off', as
   assert.deepEqual(panel.relayed.at(-1), { channel: 'board', payload: { stopped: true } });
 });
 
+// The TV's header already names the team: a board named like the call goes without its name, and the TV says its
+// own words for a board instead of the team's name twice.
+test('a board named like the call goes to the TV without its name', async () => {
+  const panel = await mount({ teams: [{ group: 'OCS Comm and Cap', title: ' ocs comm and CAP ', url: '/c', board: TEAM_BOARD }] });
+  panel.slot.querySelector('[data-call="board-show"]').click();
+  await settle();
+  assert.equal(panel.relayed[0].payload.title, '');
+});
+
 test('a refused post says so in words', async () => {
   const panel = await mount({ teams: [{ group: 'OCS Comm and Cap', title: 'Comm and Cap', url: '/c', board: TEAM_BOARD }], sends: 'NOT_ALLOWED' });
   panel.slot.querySelector('[data-call="board-show"]').click();
