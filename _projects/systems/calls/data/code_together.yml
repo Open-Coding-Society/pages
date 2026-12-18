@@ -3,4 +3,4 @@
 # (js/call-review-line.js, registered on the call page and on Messages): the pill's word and the line's place.
 review_line:
   label: Note
-  on: 'Note on {path} line {line}'
+  'on': 'Note on {path} line {line}'

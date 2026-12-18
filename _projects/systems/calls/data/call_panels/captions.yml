@@ -14,7 +14,7 @@ text:
   title: Captions
   hint: Everyone in the call sees a banner while captions are on.
   turn_on: Turn captions on
-  on: Captions are on
+  'on': Captions are on
   tv: Show captions on the TV
   language: Language
   languages:

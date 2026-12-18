@@ -154,6 +154,24 @@ class CallsPageTest < Minitest::Test
     assert_operator register, :<, script.index("CallPage.start(")
   end
 
+  # Jekyll reads data as YAML 1.1, where a bare on, off, yes or no key is a boolean: a module that looks up its
+  # "on" words would get nothing, and CallReviewLine.register throws, so the call page never starts. Such a key
+  # is quoted ('on':).
+  def test_every_key_in_the_calls_data_reads_as_a_word
+    Dir[File.join(PROJECT, "data/**/*.yml")].sort.each do |file|
+      keys = []
+      walk = lambda do |node|
+        case node
+        when Hash then node.each { |key, value| keys << key if [true, false, nil].include?(key); walk.call(value) }
+        when Array then node.each { |value| walk.call(value) }
+        end
+      end
+      walk.call(SafeYAML.load_file(file))
+      assert_empty keys, "#{file.delete_prefix("#{ROOT}/")} has keys Jekyll reads as true, false or nil"
+    end
+    assert_equal "Note on {path} line {line}", CODE_TOGETHER.dig("review_line", "on")
+  end
+
   # The Board panel draws a team's board with Kanban's own module (createKanbanSection), from Kanban's
   # empty board and its defaults on the page. With calls off neither is there.
   def test_the_board_template_and_defaults_come_only_with_calls
