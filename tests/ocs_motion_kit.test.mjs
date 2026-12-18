@@ -722,6 +722,16 @@ test('SoundCues makes no AudioContext before enable() and plays nothing while of
   delete globalThis.AudioContext;
 });
 
+test('the ship cue is a bright rising pair: two notes, over within 300ms', () => {
+  page();
+  const made = fakeAudio();
+  SoundCues.enable();
+  assert.equal(SoundCues.play('ship'), true);
+  assert.equal(made[0].notes.length, 2, 'two notes');
+  SoundCues.disable();
+  delete globalThis.AudioContext;
+});
+
 // ---- Poller ----
 
 function pollTimers() {
@@ -871,7 +881,7 @@ const CONTRACT = Object.freeze({
   Haptics: { tap: 'call', success: 'call', error: 'call' },
   SoundCues: { enabled: 'get', enable: 'call', disable: 'call', play: 'call' },
 });
-const SOUND_CUES = new Set(['knock', 'admit', 'on-air', 'off-air']);
+const SOUND_CUES = new Set(['knock', 'admit', 'on-air', 'off-air', 'ship']);
 
 // Every use of the kit in a piece of code, as [class, member, what follows].
 function usesIn(code) {

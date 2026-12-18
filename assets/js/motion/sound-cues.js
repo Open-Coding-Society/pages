@@ -1,6 +1,6 @@
 // Opt-in sound cues, made with Web Audio (one oscillator and a gain envelope per note), so there
-// are no audio files: a knock when someone asks for you, a rising pair when you're let in, and
-// on-air/off-air for a teacher's broadcast. Each is 300ms or less, at most two notes, peaking near
+// are no audio files: a knock when someone asks for you, a rising pair when you're let in,
+// on-air/off-air for a teacher's broadcast, and a bright rising pair when your team ships in a call. Each is 300ms or less, at most two notes, peaking near
 // -18 dBFS. Off until this device turns them on (localStorage ocs-sound-cues = "on"). Browsers
 // only let a page start audio inside a click, so enable() runs inside one: the toggle that turns
 // cues on, or a page's Join click when cues are already on. Room screens call disable().
@@ -13,6 +13,7 @@ const CUES = Object.freeze({
   admit: [{ hz: 523.25, at: 0, for: 0.12, wave: 'sine' }, { hz: 659.25, at: 0.13, for: 0.16, wave: 'sine' }],
   'on-air': [{ hz: 440, at: 0, for: 0.1, wave: 'sine' }, { hz: 880, at: 0.12, for: 0.16, wave: 'sine' }],
   'off-air': [{ hz: 659.25, at: 0, for: 0.1, wave: 'sine' }, { hz: 523.25, at: 0.12, for: 0.16, wave: 'sine' }],
+  ship: [{ hz: 783.99, at: 0, for: 0.09, wave: 'sine' }, { hz: 1046.5, at: 0.11, for: 0.16, wave: 'sine' }],
 });
 
 export class SoundCues {
