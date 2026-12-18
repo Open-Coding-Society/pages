@@ -7,6 +7,7 @@
 id: trimester
 order: 80
 placement: tab
+lazy: true
 look: card
 module: assets/js/projects/capstone/team-trimester.js
 class: TeamTrimester

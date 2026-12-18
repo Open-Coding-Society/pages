@@ -11,6 +11,7 @@
 id: ready
 order: 75
 placement: tab
+lazy: true
 look: card
 module: assets/js/projects/capstone/team-ready.js
 class: TeamReady

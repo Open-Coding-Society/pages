@@ -291,10 +291,17 @@ look: card           # card, tint or outline (the ocs__band looks), or plain for
 module: assets/js/projects/<system>/team-pulse.js   # in the system's own published folder
 class: TeamPulse     # the class that module exports
 audience: team       # everyone, team, mentors, staff or students
+lazy: true           # optional: mount when the section nears the screen (below the first screen)
 text:
   title: "Pulse"     # the band's heading
   tab: "Pulse"       # the tab's label (the title when there is none)
 ```
+
+A `lazy` section mounts, and so asks Spring for its data, when its slot scrolls near the screen
+(`js/lazy-section.js`; without IntersectionObserver it mounts at once). A first load asks Spring for
+the first screen's routes only. The sections share one read per route (`js/shared-reads.js`: the
+same GET within five seconds is one request, and any write forgets it). Test:
+`node --test _projects/systems/capstone/tests/team_room_requests.test.mjs`.
 
 A `timeline-header` section sits in the timeline's header line, which shows while it or the
 timeline has something to say. The class has `static mount(slot, context)` and gives back

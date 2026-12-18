@@ -47,7 +47,7 @@ export function readSection(name) {
     const top = /^([a-z_]+):\s*(.*)$/.exec(line);
     if (top) {
       nested = top[2] === '' ? top[1] : null;
-      entry[top[1]] = nested ? {} : (/^-?\d+$/.test(top[2]) ? Number(top[2]) : top[2].replace(/^"(.*)"$/, '$1'));
+      entry[top[1]] = nested ? {} : (/^-?\d+$/.test(top[2]) ? Number(top[2]) : /^(true|false)$/.test(top[2]) ? top[2] === 'true' : top[2].replace(/^"(.*)"$/, '$1'));
       return;
     }
     const inner = /^\s+([a-z_]+):\s*(.*)$/.exec(line);

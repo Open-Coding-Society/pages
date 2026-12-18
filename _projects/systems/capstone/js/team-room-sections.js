@@ -92,6 +92,7 @@ export class TeamRoomSections {
       class: entry.class,
       audience: entry.audience ?? 'everyone',
       look: entry.look ?? 'card',
+      lazy: entry.lazy === true,
       text: Object.freeze(isObject(entry.text) ? { ...entry.text } : {}),
     });
   }
@@ -104,6 +105,8 @@ export class TeamRoomSections {
     if (typeof entry.class !== 'string' || !CLASS.test(entry.class)) return 'names no class';
     if (!PLACEMENTS.includes(entry.placement)) return `has no placement (${PLACEMENTS.join(', ')})`;
     if (entry.audience !== undefined && !AUDIENCES.includes(entry.audience)) return `has an unknown audience (${AUDIENCES.join(', ')})`;
+    if (entry.lazy !== undefined && typeof entry.lazy !== 'boolean') return 'has a lazy that is not true or false';
+    if (entry.lazy && entry.placement === 'timeline-header') return 'is a header section, which can\'t be lazy';
     if (entry.look !== undefined && !LOOKS.includes(entry.look)) return `has an unknown look (${LOOKS.join(', ')})`;
     return '';
   }

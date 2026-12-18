@@ -6,6 +6,7 @@
 id: handoff
 order: 70
 placement: tab
+lazy: true
 look: card
 module: assets/js/projects/capstone/team-handoff.js
 class: TeamHandoff

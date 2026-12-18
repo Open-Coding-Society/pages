@@ -6,6 +6,7 @@
 id: repo
 order: 65
 placement: tab
+lazy: true
 look: card
 module: assets/js/projects/capstone/team-repo.js
 class: TeamRepo

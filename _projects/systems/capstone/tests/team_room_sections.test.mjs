@@ -118,7 +118,7 @@ function ownFiles() {
       const top = /^([a-z_]+):\s*(.*)$/.exec(line);
       if (top) {
         nested = top[2] === '' ? top[1] : null;
-        entry[top[1]] = nested ? {} : (/^-?\d+$/.test(top[2]) ? Number(top[2]) : top[2].replace(/^"(.*)"$/, '$1'));
+        entry[top[1]] = nested ? {} : (/^-?\d+$/.test(top[2]) ? Number(top[2]) : /^(true|false)$/.test(top[2]) ? top[2] === 'true' : top[2].replace(/^"(.*)"$/, '$1'));
         return;
       }
       const inner = /^\s+([a-z_]+):\s*(.*)$/.exec(line);
@@ -138,8 +138,17 @@ test("the room's own sections are valid and lay out as the spec says", () => {
   assert.deepEqual(sections.layout({ phone: true }).bands.map(entry => entry.id), ['stack', 'now', 'up-next', 'last-call']);
   assert.deepEqual(sections.layout({ phone: true }).tabs.map(entry => entry.id), ['chat', 'pulse', 'timeline', 'mentors', 'repo', 'advice', 'handoff', 'ready', 'trimester']);
   assert.deepEqual(sections.layout({ phone: true }).header.map(entry => entry.id), ['capsule']);
+  assert.deepEqual(sections.entries.filter(entry => entry.lazy).map(entry => entry.id), ['repo', 'advice', 'handoff', 'ready', 'trimester']);
   sections.entries.forEach(entry => {
     const source = readFileSync(new URL(`../js/${entry.module.split('/').pop()}`, import.meta.url), 'utf8');
     assert.match(source, new RegExp(`export class ${entry.class}\\b`), `${entry.module} exports ${entry.class}`);
   });
+});
+
+test('lazy is true or false, and a header section is never lazy', () => {
+  const { warnings, warn } = quiet();
+  const file = extra => ({ system: 'capstone', id: 'x', entry: { id: 'x', placement: 'band', module: 'assets/js/projects/capstone/x.js', class: 'X', ...extra } });
+  const sections = TeamRoomSections.from([file({ lazy: true }), file({ id: 'y', lazy: 'yes' }), file({ id: 'z', placement: 'timeline-header', lazy: true })], { warn });
+  assert.deepEqual(sections.entries.map(entry => [entry.id, entry.lazy]), [['x', true]]);
+  assert.equal(warnings.length, 2);
 });

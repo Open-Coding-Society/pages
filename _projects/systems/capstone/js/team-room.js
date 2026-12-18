@@ -1,3 +1,5 @@
+import { LazySection } from './lazy-section.js';
+import { SharedReads } from './shared-reads.js';
 import { CapstoneTeamChat } from './team-chat.js';
 import { TeamRecords } from './team-records.js';
 import { TeamRoomSections } from './team-room-sections.js';
@@ -65,6 +67,7 @@ export class TeamRoom {
   #notOurs = new Set(); // live calls found to be another place's
   #refreshTimer = null;
   #reading = null;
+  #sharedApi = null;
   #destroyed = false;
 
   /**
@@ -179,8 +182,14 @@ export class TeamRoom {
     slot.dataset.teamRoomSlot = entry.id;
     if (header) this.#headerSlots.push(slot);
     try {
-      const instance = Section.mount(slot, this.#contextFor(entry));
-      if (typeof instance?.update !== 'function') throw new TypeError('mount() gave no update(state)');
+      const context = this.#contextFor(entry);
+      const mountIt = () => {
+        const mounted = Section.mount(slot, context);
+        if (typeof mounted?.update !== 'function') throw new TypeError('mount() gave no update(state)');
+        return mounted;
+      };
+      // A lazy section (below the first screen) asks Spring for its data once it nears the screen.
+      const instance = entry.lazy ? LazySection.mount(slot, mountIt, context.IntersectionObserver) : mountIt();
       this.#sections.push({ entry, slot, instance, wrapper: null });
     } catch (error) {
       this.#warn(`Team room: the ${entry.system} section ${entry.id} could not start, so it is left out: ${error}`);
@@ -199,7 +208,7 @@ export class TeamRoom {
       viewer: this.#viewer,
       groupName: this.#group.name,
       baseurl: options.config?.baseurl ?? '',
-      api: options.api,
+      api: this.#shared(),
       RecordMarkers: options.RecordMarkers,
       callLink: options.callLink ?? null,
       calendarUrl: options.calendarUrl,
@@ -510,6 +519,12 @@ export class TeamRoom {
       people: Array.isArray(view?.people) ? view.people : null,
       purpose: view?.purpose ?? started?.purpose ?? null,
     };
+  }
+
+  // One read per route for the sections; the room's own polling and records use the api as it is.
+  #shared() {
+    this.#sharedApi ??= SharedReads.wrap(this.#options.api, { now: () => this.#now().getTime() });
+    return this.#sharedApi;
   }
 
   #storage() {
