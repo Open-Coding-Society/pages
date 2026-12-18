@@ -10,7 +10,9 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_WEEKS = 60; // GitHubTimelapseWeeks.MAX_WEEKS in Spring
 const TEAM_MAX = 120;
 // [start, length] in ms: the bars land in one move ($motion-reveal), then the totals flap ($motion-flap).
-const BEATS = Object.freeze({ land: Object.freeze([0, 600]), flap: Object.freeze([600, 280]) });
+// [start, length] in ms from the chart's start: the bars land in one move, the totals flap as they finish.
+// enter: a TV slide comes in with the grammar's ocs__enter ($transition-base) before its chart starts.
+const BEATS = Object.freeze({ enter: 200, land: Object.freeze([0, 600]), flap: Object.freeze([600, 280]) });
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const count = value => (Number.isInteger(value) && value >= 0 ? value : null);

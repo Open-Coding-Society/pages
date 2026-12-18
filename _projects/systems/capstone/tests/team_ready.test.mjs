@@ -255,7 +255,9 @@ test('built in public: the team\'s commits week by week, landing once, with its 
   assert.equal(columns.querySelectorAll('.ocs__column').length, 4);
   assert.equal(columns.querySelectorAll('.ocs__column')[2].style.getPropertyValue('--ocs-value'), '1');
   assert.ok(columns.hasAttribute('data-changed'));
+  assert.equal(columns.style.getPropertyValue('--ocs-delay'), '', 'in the team room the bars land at once: nothing comes in first');
   assert.ok(motion.calls.flap.some(call => call.text === '28'));
+  motion.calls.flap.forEach(call => assert.equal(call.element.style.getPropertyValue('--ocs-delay'), '600ms', 'the totals turn over as the bars finish'));
   assert.equal(block.querySelector('.ocs__columns-axis').querySelectorAll('time').map(time => time.textContent).join(' '), 'Aug 31 Sep 21');
 });
 

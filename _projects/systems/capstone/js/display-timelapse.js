@@ -7,23 +7,24 @@ import { TimelapseModel } from './timelapse-model.js';
 // is a screen of its own in the scheduled layer, drawn when its turn comes, so it lies over whatever board
 // the layer shows (the pulse board, the event schedule) for its slot; that board is on top again after.
 //
-// A slide is the course, the team's name and its commits week by week (ocs__columns): the bars land left
-// to right in one move, the totals (an ocs__readout) flap once as the bars finish, and then the slide
-// holds still: newer counts wait for the team's next turn. Team names and counts only, never a person.
+// A slide is the course, the team's name and its commits week by week (ocs__columns): it comes in over the
+// board, then the bars land left to right in one move, the totals (an ocs__readout) flap once as the bars
+// finish, and the slide holds still: newer counts wait for the team's next turn. Team names and counts
+// only, never a person.
 // TimelapseChart draws the same chart in the team room's Ready tab (team-ready.js).
 
 const TITLE_ID = 'display-timelapse-title';
 const BOARD = Object.freeze({ least: 10, most: 600, fallback: 60 });
 const SLIDE = Object.freeze({ least: 5, most: 120, fallback: 20 });
-const FLAP_DELAY = `${TimelapseModel.BEATS.flap[0]}ms`;
 
 /** The chart's parts for one team: TimelapseChart.parts(document, team, words, options). */
 export class TimelapseChart {
   /**
    * {columns, axis, totals}: the weeks as an ocs__columns list, the first and last weeks under it, and
-   * the totals as an ocs__readout. With land, the bars land once and the totals flap as they finish.
+   * the totals as an ocs__readout. With land, the bars land once and the totals flap as they finish;
+   * after (ms) holds both back, for a slide that comes in first.
    */
-  static parts(document, team, words, { locale, motion = null, land = true } = {}) {
+  static parts(document, team, words, { locale, motion = null, land = true, after = 0 } = {}) {
     const make = (tag, className = '', text = null) => {
       const element = document.createElement(tag);
       if (className) element.className = className;
@@ -41,6 +42,7 @@ export class TimelapseChart {
       columns.appendChild(bar);
     });
     if (beats.land) columns.setAttribute('data-changed', '');
+    if (beats.land && after + TimelapseModel.BEATS.land[0] > 0) columns.style.setProperty('--ocs-delay', `${after + TimelapseModel.BEATS.land[0]}ms`);
     const axis = make('p', 'ocs__columns-axis');
     [[team.weeks[0], named.first], [team.weeks[team.weeks.length - 1], named.last]].forEach(([week, label]) => {
       if (!week) return;
@@ -54,7 +56,7 @@ export class TimelapseChart {
       const value = make('dd');
       item.append(make('dt', '', label), value);
       if (beats.flap && motion?.Flap) {
-        value.style.setProperty('--ocs-delay', FLAP_DELAY);
+        value.style.setProperty('--ocs-delay', `${after + TimelapseModel.BEATS.flap[0]}ms`);
         motion.Flap.set(value, String(figure), { unit: 'word', label: String(figure) });
       } else {
         value.textContent = String(figure);
@@ -184,9 +186,11 @@ export class DisplayTimelapse {
     title.id = TITLE_ID;
     this.#clockText = make('time', 'ocs__clock');
     header.append(title, this.#clockText);
+    // The slide comes in over the board (ocs__enter); its bars land once it is in, not through it.
     const { columns, axis, totals } = TimelapseChart.parts(document, team, this.#words, {
       locale: this.#context.locale,
       motion: this.#context.motion ?? null,
+      after: TimelapseModel.BEATS.enter,
     });
     columns.classList.add('ocs__screen-fill');
     root.append(header, make('h3', '', team.team), columns, axis, totals);

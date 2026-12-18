@@ -83,11 +83,13 @@ test('a slide shows the teams that have commits, in the order Spring sent them',
   assert.deepEqual(TimelapseModel.slideTeams({ kind: 'idle' }), []);
 });
 
-test('the bars land in one move and then the totals flap once: under a second, and nothing loops', () => {
-  const { land, flap } = TimelapseModel.BEATS;
+test('the bars land in one move under a second, then the totals flap once, and nothing loops', () => {
+  const { enter, land, flap } = TimelapseModel.BEATS;
   assert.equal(land[0], 0);
+  assert.ok(land[1] < 1000, `the bars land for ${land[1]}ms`);
   assert.equal(flap[0], land[0] + land[1], 'the totals turn over as the bars finish');
-  assert.ok(flap[0] + flap[1] < 1000, `the slide moves for ${flap[0] + flap[1]}ms`);
+  assert.equal(enter, 200, 'a TV slide comes in with the grammar\'s ocs__enter ($transition-base) before its chart starts');
+  assert.ok(enter + flap[0] + flap[1] < 1200, `a slide moves for ${enter + flap[0] + flap[1]}ms, then holds still`);
   assert.deepEqual(TimelapseModel.beats({ reduced: false }), { land: true, flap: true });
   assert.deepEqual(TimelapseModel.beats({ reduced: true }), { land: false, flap: false });
 });

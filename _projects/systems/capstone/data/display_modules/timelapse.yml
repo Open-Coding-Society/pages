@@ -3,8 +3,8 @@
 # "timelapse" section ({teams: [{team, since, from, weeks, commits, merged}]}, read from what Spring keeps,
 # never from GitHub while the TV waits). The idle board shows for board_seconds, then one team's slide for
 # slide_seconds, each team in turn, on the server's clock so every TV in a room shows the same team. Each
-# slide is the team's name and its commits week by week since the term began: the bars land left to
-# right in one move under a second, the totals (commits, pull requests merged) flap once to their
+# slide is the team's name and its commits week by week since the term began: once the slide is in, the
+# bars land left to right in one move under a second, the totals (commits, pull requests merged) flap once to their
 # values, and then it holds still for the rest of its slot. No loop, no names, no avatars, and a team
 # with no commits yet isn't put on the classroom's screen. Off (no section) until a teacher turns it on.
 #

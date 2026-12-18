@@ -116,8 +116,10 @@ test('the idle board shows first; then a team\'s slide: the course, its name, it
   });
   assert.equal(bars[3].getAttribute('aria-label'), `${team.weeks[3]} in the week of Sep 21`);
   assert.ok(columns.hasAttribute('data-changed'), 'the bars land once');
+  assert.ok(shownSlide.classList.contains('ocs__enter'), 'the slide comes in over the board');
+  assert.equal(columns.style.getPropertyValue('--ocs-delay'), '200ms', 'the bars land once the slide is in, not through it');
   assert.deepEqual(motion.calls.flap.map(call => call.text), [String(team.commits), String(team.merged)]);
-  motion.calls.flap.forEach(call => assert.equal(call.element.style.getPropertyValue('--ocs-delay'), '600ms', 'the totals turn over as the bars finish'));
+  motion.calls.flap.forEach(call => assert.equal(call.element.style.getPropertyValue('--ocs-delay'), '800ms', 'the totals turn over as the bars finish'));
   assert.deepEqual(totals(shownSlide), [['Commits since Sep 2', String(team.commits)], ['Pull requests merged', String(team.merged)]]);
   assert.deepEqual(shownSlide.querySelector('.ocs__columns-axis').querySelectorAll('time').map(time => [time.textContent, time.getAttribute('datetime')]),
     [['Aug 31', '2026-08-31'], ['Sep 21', '2026-09-21']]);

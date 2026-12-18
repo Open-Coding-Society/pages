@@ -81,8 +81,9 @@ whatever board the layer shows, the pulse board or the event schedule, for its t
 It is off until a teacher turns it on for a course: the pulse wall's "Built in public on the CSA TV"
 switch (`/capstone/pulse/?course=CSA`, `PUT /api/github/timelapse/course/{course}`). Then the TV
 shows the board for `board_seconds` and a team's slide for `slide_seconds`, on the server's clock,
-so every TV in the room turns together. The bars land left to right in one move under a second, the
-totals flap once, and the slide holds still: no loop, no names, no avatars. A team with no commits
+so every TV in the room turns together. The slide comes in over the board, then the bars land left
+to right in one move under a second, the totals flap once, and the slide holds still: no loop, no
+names, no avatars. A team with no commits
 is skipped. The team room shows the same chart under Ready.
 
 ## Tests
