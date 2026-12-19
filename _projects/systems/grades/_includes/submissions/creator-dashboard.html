@@ -169,10 +169,17 @@
               <option value="quality">Quality, highest first</option>
             </select>
             <button id="creator-bulk-ai-regrade" class="ocs__btn medium" type="button"
-              title="Ask the AI to grade every filtered submission again">Re-run AI grading</button>
-          </div>
-        </div>
+            title="Ask the AI to grade every eligible filtered submission again">Re-run AI grading</button>
+          <button id="creator-bulk-clear-manual" class="ocs__btn medium" type="button"
+            title="Remove manual instructor grades on filtered submissions so AI grading applies">Use AI grade</button>
+          <button id="creator-bulk-stop" class="ocs__btn medium alert-red fill" type="button" hidden>Stop</button>
+          <button id="creator-bulk-retry" class="ocs__btn medium" type="button" hidden>Retry failed</button>
+       </div>
+      </div>
+      <div class="ocs__links">
+        <progress id="creator-bulk-progress" value="0" max="100" hidden></progress>
         <small id="creator-bulk-ai-status" role="status"></small>
+      </div>
         <div id="creator-submissions-container" class="ocs__table-wrap"></div>
         <nav id="creator-pagination" class="ocs__links" aria-label="Submission pages"></nav>
       </div>

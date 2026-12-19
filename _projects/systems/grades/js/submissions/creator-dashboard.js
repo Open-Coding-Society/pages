@@ -5,7 +5,10 @@
 // dashboard-filter-panel.js (the bar, with dashboard-creator-picker.js), dashboard-incoming.js,
 // dashboard-lessons.js, dashboard-analytics.js (tab bodies), submission-detail.js (View modal) and
 // similarity.js (teachers' Check similarity modal).
-import { applyGradingState, hasManualOverride, isFinal, requestAiRegrade } from "./grading.js";
+import {
+  aiRegradeCandidates, applyGradingState, clearManualCandidates, clearManualGrade,
+  formatBatchSummary, hasManualOverride, isFinal, requestAiRegrade, runBatchGradingAction,
+} from "./grading.js";
 import {
   CLASS_ORDER, UNASSIGNED_COURSE, VIEWS, classesInOrder, clearedFilters, describeLessons, filterLessons, filterSubmissions, filtersForView,
   matchesActivity, readFilterState, sortSubmissions, unitTree, weekKeys, writeFilterState,
@@ -77,10 +80,7 @@ export function assignmentsWithTopic(assignments, topic) {
   return topic ? assignments.filter((assignment) => (assignment.topics || []).includes(topic)) : assignments;
 }
 
-/** Submissions the AI may re-grade: not closed, and not held by an instructor grade. */
-export function aiRegradeCandidates(submissions) {
-  return submissions.filter((submission) => !isFinal(submission) && !hasManualOverride(submission));
-}
+export { aiRegradeCandidates };
 
 export function filterCreatorSubmissions(submissions, filters, getFilterStatus) {
   const { course = "", assignmentId = "", student = "", status = "", topicAssignmentIds = null } = filters;
@@ -279,7 +279,13 @@ export function createCreatorDashboard(options) {
     const pending = shown.incoming.filter((submission) => getFilterStatus(submission) === "pending").length;
     element("creator-results-summary").textContent =
       `${shown.incoming.length} submission${shown.incoming.length === 1 ? "" : "s"} · ${pending} pending · ${late} late`;
-    element("creator-sort").value = state.sort;
+      const aiBtn = element("creator-bulk-ai-regrade");
+      const clearBtn = element("creator-bulk-clear-manual");
+      const aiCount = aiRegradeCandidates(shown.incoming).length;
+      const clearCount = clearManualCandidates(shown.incoming).length;
+      if (aiBtn && !batchRunning) aiBtn.textContent = `Re-run AI grading (${aiCount})`;
+      if (clearBtn && !batchRunning) clearBtn.textContent = `Use AI grade (${clearCount})`;
+      element("creator-sort").value = state.sort;
     element("creator-submissions-container").innerHTML = renderIncomingTable(pageRows.rows, {
       escapeHtml, lessonLink: submissionLessonLink, pointsFor, getStatusBadge,
     });
@@ -337,40 +343,75 @@ export function createCreatorDashboard(options) {
     writeUrl();
   }
 
-  // One request at a time: the AI grader is metered and rate limited per minute.
-  async function rerunAiGrading(button) {
+  let batchRunning = false;
+  let batchCancelled = false;
+  let lastFailedBatch = null; // { mode: "ai" | "clear", items: Submission[] }
+
+  function setBatchControls({ running, failedCount = 0 }) {
+    batchRunning = running;
+    element("creator-bulk-ai-regrade").disabled = running;
+    element("creator-bulk-clear-manual").disabled = running;
+    element("creator-bulk-stop").hidden = !running;
+    const retryBtn = element("creator-bulk-retry");
+    retryBtn.hidden = running || failedCount === 0;
+    retryBtn.textContent = `Retry failed (${failedCount})`;
+    element("creator-bulk-progress").hidden = !running;
+  }
+
+  async function runCreatorBatch(mode, explicitItems = null) {
+    if (batchRunning) return;
     const status = element("creator-bulk-ai-status");
-    const candidates = aiRegradeCandidates(shown.incoming);
+    const progress = element("creator-bulk-progress");
+
+    const isAi = mode === "ai";
+    const candidates = explicitItems
+      || (isAi ? aiRegradeCandidates(shown.incoming) : clearManualCandidates(shown.incoming));
+
     if (!candidates.length) {
-      status.textContent = "Nothing to re-grade: every filtered submission is final or has an instructor grade.";
+      status.textContent = isAi
+        ? "Nothing to re-grade: every filtered submission is final or has an instructor grade."
+        : "No filtered submissions have a manual instructor grade to clear.";
       return;
     }
-    const noun = `submission${candidates.length === 1 ? "" : "s"}`;
-    if (!window.confirm(`Re-run AI grading on ${candidates.length} filtered ${noun}? `
-      + "Instructor grades and closed assignments are skipped.")) return;
 
-    button.disabled = true;
-    let graded = 0;
-    const failures = [];
-    for (const [index, submission] of candidates.entries()) {
-      status.textContent = `Re-grading ${index + 1} of ${candidates.length}…`;
-      try {
-        const result = await requestAiRegrade({ javaURI, fetchOptions, submissionId: submission.id });
-        if (result.ok) {
-          applyGradingState(submission, result.grading);
-          graded += 1;
-        } else {
-          failures.push(`${submission.submitterName || submission.id}: ${result.message}`);
-        }
-      } catch (regradeError) {
-        failures.push(`${submission.submitterName || submission.id}: ${regradeError.message}`);
-      }
+    const noun = `submission${candidates.length === 1 ? "" : "s"}`;
+    const prompt = isAi
+      ? `Re-run AI grading on ${candidates.length} filtered ${noun}? Instructor grades and closed assignments are skipped.`
+      : `Remove manual instructor grades on ${candidates.length} filtered ${noun} so AI grading applies? Closed assignments are skipped.`;
+    if (!window.confirm(prompt)) return;
+
+    batchCancelled = false;
+    lastFailedBatch = null;
+    progress.max = candidates.length;
+    progress.value = 0;
+    setBatchControls({ running: true });
+
+    const verb = isAi ? "AI re-graded" : "Cleared manual grade for";
+    const activeLabel = isAi ? "Re-grading" : "Clearing manual grade";
+
+    const result = await runBatchGradingAction({
+      items: candidates,
+      isCancelled: () => batchCancelled,
+      onProgress: (step, total) => {
+        progress.value = step;
+        status.textContent = `${activeLabel} ${step} of ${total}…`;
+      },
+      runItem: (submission) => (isAi
+        ? requestAiRegrade({ javaURI, fetchOptions, submissionId: submission.id })
+        : clearManualGrade({
+          javaURI,
+          fetchOptions,
+          submissionId: submission.id,
+          revision: submission.grading?.revision,
+        })),
+    });
+
+    if (result.failed.length) {
+      lastFailedBatch = { mode, items: result.failed.map((entry) => entry.submission) };
     }
+    setBatchControls({ running: false, failedCount: result.failed.length });
     render();
-    status.textContent = `AI re-graded ${graded} of ${candidates.length} ${noun}.`
-      + (failures.length ? ` ${failures.length} failed: ${failures.slice(0, 3).join("; ")}`
-        + (failures.length > 3 ? "…" : "") : "");
-    button.disabled = false;
+    status.textContent = formatBatchSummary({ verb, ...result });
   }
 
   // Shortcuts in the Lessons and Analytics tabs: a lesson's count opens its submissions, a
@@ -426,8 +467,16 @@ export function createCreatorDashboard(options) {
       event.preventDefault();
       selectTab(VIEWS[(VIEWS.indexOf(state.view) + step + VIEWS.length) % VIEWS.length]);
     });
-    element("creator-sort").addEventListener("change", (event) => setState({ ...state, sort: event.target.value }));
-    element("creator-bulk-ai-regrade").addEventListener("click", (event) => rerunAiGrading(event.currentTarget));
+    element("creator-bulk-ai-regrade").addEventListener("click", () => runCreatorBatch("ai"));
+    element("creator-bulk-clear-manual").addEventListener("click", () => runCreatorBatch("clear"));
+    element("creator-bulk-stop").addEventListener("click", () => {
+      batchCancelled = true;
+      element("creator-bulk-ai-status").textContent = "Stopping after the current request…";
+    });
+    element("creator-bulk-retry").addEventListener("click", () => {
+      if (lastFailedBatch) runCreatorBatch(lastFailedBatch.mode, lastFailedBatch.items);
+    });
+    
     element("creator-submissions-container").addEventListener("click", (event) => {
       const view = event.target.closest("[data-view-submission]");
       if (view) detail.open(view.dataset.viewSubmission, shown.incoming.map((submission) => String(submission.id)));
