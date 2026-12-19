@@ -1,0 +1,138 @@
+name: Prepare Education transfer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out Pages
+        uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.1'
+      - name: Create Education token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.DERIVATIVE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DERIVATIVE_APP_PRIVATE_KEY }}
+          owner: Open-Coding-Society
+          repositories: education
+          permission-contents: write
+      - name: Explain Education token failure
+        if: failure() && steps.app-token.outcome == 'failure'
+        run: echo "::error::Could not create the Education app token. Check the Pages app credentials, Education installation, and Contents write permission."
+      - name: Check Education access
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PAGES_REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          repo=Open-Coding-Society/education
+          if ! default_branch=$(gh api "repos/$repo" --jq .default_branch); then
+            echo "::error::Cannot access $repo. Check the app installation and repository permissions."
+            exit 1
+          fi
+          if [ "$default_branch" != main ]; then
+            echo "::error::$repo default branch is not main."
+            exit 1
+          fi
+          if ! target_head=$(gh api "repos/$repo/git/ref/heads/main" --jq .object.sha); then
+            echo "::error::Cannot read $repo main. Check the app's Contents permission."
+            exit 1
+          fi
+          {
+            echo "## Education transfer access"
+            echo "- Pages revision: \`$PAGES_REVISION\`"
+            echo "- Target: \`$repo\` at \`$target_head\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Check out Education main
+        uses: actions/checkout@v5
+        with:
+          repository: Open-Coding-Society/education
+          ref: main
+          path: education-checkout
+          token: ${{ steps.app-token.outputs.token }}
+      - name: Stage and transfer sources
+        env:
+          STAGED: ${{ runner.temp }}/education-source
+          TARGET: ${{ github.workspace }}/education-checkout
+          PATHSPEC: ${{ runner.temp }}/education-paths
+          INCOMING: ${{ runner.temp }}/education-incoming
+        run: |
+          set -euo pipefail
+          ruby _projects/systems/ocs-in-a-kit/scripts/derivative_stage.rb education "$STAGED"
+          ruby -rjson -ropen3 -e '
+            staged, target, all, incoming = ARGV
+            name = ".education-managed-files.json"
+            new_paths = JSON.parse(File.read(File.join(staged, name)))
+            old_file = File.join(target, name)
+            old_paths = File.exist?(old_file) ? JSON.parse(File.read(old_file)) : []
+            tracked, error, status = Open3.capture3("git", "-C", target, "ls-files", "-z")
+            abort "Cannot list Education files: #{error}" unless status.success?
+            old_paths &= tracked.split("\0")
+            File.binwrite(all, (new_paths + old_paths).uniq.join("\0") + "\0")
+            File.binwrite(incoming, new_paths.join("\0") + "\0")
+          ' "$STAGED" "$TARGET" "$PATHSPEC" "$INCOMING"
+          ruby _projects/systems/ocs-in-a-kit/scripts/derivative_sync.rb education "$STAGED" "$TARGET"
+          git -C "$TARGET" add -f -N --pathspec-from-file="$INCOMING" --pathspec-file-nul
+      - name: Install Education Ruby dependencies
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.1'
+          working-directory: education-checkout
+          bundler-cache: true
+      - name: Install Python dependencies
+        working-directory: education-checkout
+        run: |
+          python -m venv venv
+          venv/bin/pip install -r requirements.txt
+      - name: Build and verify Education
+        working-directory: education-checkout
+        run: |
+          set -euo pipefail
+          make generate-makefiles
+          make build-registered-projects
+          bundle exec jekyll build
+          test -f _site/index.html
+          test -f _site/profile.html
+          test -f _site/navigation/courses/index.html
+          test -f _site/grades/index.html
+          test -f _site/help-desk/index.html
+          test -f _site/assets/js/projects/profile/profile-page.js
+          test -f _site/assets/js/course-entry.js
+          test -f _site/assets/js/projects/messages/messages-page.js
+          test -f _site/ui-builder/index.html
+          test -f _site/gamebuilder/v2/index.html
+          ! grep -Eq '^(games/cs-pathway|systems/(onboarding|calls))(:|$)' _projects/.makeprojects
+          ruby -ryaml -e 'c = YAML.safe_load_file("_config.yml"); abort "Wrong Education features" unless c["spring"] == true && c["courses_enabled"] == true && c["messages_enabled"] == true && c["profile_enabled"] == true'
+      - name: Push review branch
+        working-directory: education-checkout
+        env:
+          PATHSPEC: ${{ runner.temp }}/education-paths
+          BRANCH: pages-sync/run-${{ github.run_id }}-${{ github.run_attempt }}
+          PAGES_REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git switch -c "$BRANCH"
+          git add -f -A --pathspec-from-file="$PATHSPEC" --pathspec-file-nul
+          if git diff --cached --quiet; then
+            echo "Education already matches Pages $PAGES_REVISION." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update Education from Pages $PAGES_REVISION"
+          git push origin "HEAD:refs/heads/$BRANCH"
+          {
+            echo "## Education transfer ready for review"
+            echo
+            echo "- Pages revision: \`$PAGES_REVISION\`"
+            echo "- Review branch: https://github.com/Open-Coding-Society/education/tree/$BRANCH"
+            echo "- Open a pull request against Education main; this workflow does not modify main."
+          } >> "$GITHUB_STEP_SUMMARY"

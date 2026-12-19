@@ -1,8 +1,8 @@
 # OCS-in-a-Kit transfer runbook
 
 Use this runbook for the **technical workflow** of transferring content from
-Pages to the Website or Business derivative, then reviewing and processing the
-PR in that repository. Education is deferred.
+Pages to the Website, Business or Education derivative, then reviewing and
+processing the PR in that repository.
 
 ## Documentation map
 
@@ -24,6 +24,7 @@ are also published on the site.
 | --- | --- | --- | --- |
 | Website | [Source](https://github.com/Open-Coding-Society/website) | [Website](https://open-coding-society.github.io/website/) | [Prepare Website transfer](https://github.com/Open-Coding-Society/pages/actions/workflows/website-transfer.yml) |
 | Business | [Source](https://github.com/Open-Coding-Society/business) | [Business](https://open-coding-society.github.io/business/) | [Prepare Business transfer](https://github.com/Open-Coding-Society/pages/actions/workflows/business-transfer.yml) |
+| Education | [Source](https://github.com/Open-Coding-Society/education) | [Education](https://open-coding-society.github.io/education/) (after its first deployment) | [Prepare Education transfer](https://github.com/Open-Coding-Society/pages/actions/workflows/education-transfer.yml) |
 
 ## Before a transfer
 
@@ -34,19 +35,21 @@ are also published on the site.
    The workflow also needs to be present in the selected branch.
 3. Confirm the GitHub App is installed on the intended target and its Pages
    variable and secret are configured as described in the architecture.
-   Website needs Contents and Workflows write permissions; Business needs
-   Contents write. Each target must have `main` as its default branch.
+   Website needs Contents and Workflows write permissions; Business and
+   Education need Contents write. Each target must have `main` as its default
+   branch.
 4. Review the intended derivative selection in
    [`_projects/.makeprojects`](../../.makeprojects), shared files, and
    derivative defaults. Website uses Flask without Spring; Business uses
-   Flask and Spring, with Courses disabled. Shared content and integrations
-   still need review.
+   Flask and Spring, with Courses disabled; Education uses Flask and Spring,
+   with Courses enabled. Shared content and integrations still need review.
 
 ## Run a transfer in Pages
 
 1. Open the appropriate manual workflow:
    - [Prepare Website transfer](https://github.com/Open-Coding-Society/pages/actions/workflows/website-transfer.yml)
    - [Prepare Business transfer](https://github.com/Open-Coding-Society/pages/actions/workflows/business-transfer.yml)
+   - [Prepare Education transfer](https://github.com/Open-Coding-Society/pages/actions/workflows/education-transfer.yml)
 2. Select **Run workflow**, choose the stable Pages branch, then select
    **Run workflow** again.
 3. Open the run and its summary. The workflow checks access to that target,
@@ -63,8 +66,9 @@ They do not create a PR or update the target's `main`.
 
 ## Review and process the derivative PR
 
-1. In [Website](https://github.com/Open-Coding-Society/website) or
-   [Business](https://github.com/Open-Coding-Society/business), open the
+1. In [Website](https://github.com/Open-Coding-Society/website),
+   [Business](https://github.com/Open-Coding-Society/business) or
+   [Education](https://github.com/Open-Coding-Society/education), open the
    `pages-sync/` branch from the run summary and choose **Compare & pull
    request** against that repository's `main`.
 2. Review the PR's additions, modifications, and deletions. Incoming managed
@@ -79,19 +83,23 @@ They do not create a PR or update the target's `main`.
    could replace.
 4. Merge the PR under the derivative repository's review and branch-protection
    rules. Then check that repository's **Actions** and deployment status and
-   verify the resulting [Website](https://open-coding-society.github.io/website/)
-   or [Business](https://open-coding-society.github.io/business/) site. If
+   verify the resulting [Website](https://open-coding-society.github.io/website/),
+   [Business](https://open-coding-society.github.io/business/) or
+   [Education](https://open-coding-society.github.io/education/) site. If
    deployment did not run, inspect its workflow triggers and repository
    Actions and Pages settings; run it manually only if that workflow supports
    manual dispatch.
 
 Website's deployment workflow is supplied by Pages; Business's existing
-deployment workflow is maintained in Business and is not transferred. Merging
+deployment workflow is maintained in Business and is not transferred.
+Education follows Business: its deployment workflow is added and maintained in
+the Education repository, not transferred. Until it exists, merging an
+Education PR does not deploy a site. Merging
 a PR and deploying a site are separate from the Pages transfer.
 
 ## Local preview and staging
 
-From the Pages root, `make website` or `make business` starts a Pages-based
+From the Pages root, `make website`, `make business` or `make education` starts a Pages-based
 preview with the corresponding tagged projects. It also includes normal dev
 projects, so it is not an isolated derivative and does not update GitHub.
 `make stop` stops the server.
@@ -102,13 +110,16 @@ directory outside the Pages checkout whose parent already exists:
 ```sh
 ruby _projects/systems/ocs-in-a-kit/scripts/derivative_stage.rb website /tmp/ocs-website-sources
 ruby _projects/systems/ocs-in-a-kit/scripts/derivative_stage.rb business /tmp/ocs-business-sources
+ruby _projects/systems/ocs-in-a-kit/scripts/derivative_stage.rb education /tmp/ocs-education-sources
 ```
 
 The script refuses an existing destination. Build and review staged content,
 including Website's example About text and photos, before publication. For
 details of source selection and managed-file behavior, see the architecture.
-Website stages the Newbies lessons and shared About example. Business does not
-select Newbies.
+Website stages the Newbies lessons and shared About example. Business and
+Education do not select Newbies. Education stages Courses with the Python, Java
+and JavaScript lessons and Lesson Builder, but not the school-specific CSA,
+CS112 and CS113 outlines.
 
 ## Publishing the guides
 

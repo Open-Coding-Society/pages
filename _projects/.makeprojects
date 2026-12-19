@@ -14,7 +14,7 @@ games/astronaut-platformer-game
 games/castle-game
 games/cs-pathway:dev
 games/escape-the-tower
-games/gamify:website,business
+games/gamify:website,business,education
 games/heist-exe
 games/kirby-minigames
 games/mansionGame
@@ -32,15 +32,15 @@ games/racing-game:dev
 lessons/ap-frq-simulator
 lessons/cpt-concepts
 lessons/game-lessons
-lessons/lesson-builder
+lessons/lesson-builder:education
 lessons/parallelAndComputinglesson
 lessons/robot-logic-game
 lessons/newbies:website
 lessons/sass
-lessons/javascript
-lessons/python
+lessons/javascript:education
+lessons/python:education
 lessons/flask
-lessons/java
+lessons/java:education
 lessons/csa1
 lessons/csa2
 lessons/cs112
@@ -49,28 +49,28 @@ lessons/ds2
 
 # Systems
 systems/ai-ab-engine
-systems/calendar:business
-systems/class_manage:dev
+systems/calendar:business,education
+systems/class_manage:dev,education
 systems/onboarding:dev
-systems/profile:dev,business
-systems/login:dev,website,business
-systems/microblog:dev,website,business
-systems/grades:dev
-systems/blogs:dev
-systems/topics:dev,website,business
+systems/profile:dev,business,education
+systems/login:dev,website,business,education
+systems/microblog:dev,website,business,education
+systems/grades:dev,education
+systems/blogs:dev,education
+systems/topics:dev,website,business,education
 systems/capstone
-systems/events:dev,business
-systems/courses:dev
-systems/gamebuilder:dev,website,business
+systems/events:dev,business,education
+systems/courses:dev,education
+systems/gamebuilder:dev,website,business,education
 systems/ocs-in-a-kit
 systems/auto-generator
 systems/auto-generator-ui
 systems/scraper:business
-systems/messages:dev,business
+systems/messages:dev,business,education
 systems/calls:dev,business
-systems/ui-builder:website,business
-systems/lesson-feedback:dev
-systems/help-desk:dev
+systems/ui-builder:website,business,education
+systems/lesson-feedback:dev,education
+systems/help-desk:dev,education
 systems/test-project
 
 # === FLAT STRUCTURE (legacy/uncategorized) ===

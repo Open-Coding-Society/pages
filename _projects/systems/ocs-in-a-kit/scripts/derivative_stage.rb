@@ -9,6 +9,7 @@ require "yaml"
 ROOT = File.expand_path("../../../..", __dir__)
 REGISTRY = "_projects/.makeprojects"
 KIT = "_projects/systems/ocs-in-a-kit"
+KITS = %w[website business education].freeze
 COMMON = %w[
   .gitignore .hintrc 404.html Gemfile Gemfile_Patch.rb LICENSE Makefile
   requirements.txt _data _includes _layouts _sass _themes assets images scripts
@@ -26,7 +27,7 @@ def fail_with(message)
   exit 1
 end
 
-fail_with("usage: ruby #{__FILE__} website|business NEW_DIRECTORY") unless ARGV.length == 2 && %w[website business].include?(ARGV.first)
+fail_with("usage: ruby #{__FILE__} #{KITS.join('|')} NEW_DIRECTORY") unless ARGV.length == 2 && KITS.include?(ARGV.first)
 kit, directory = ARGV
 manifest = ".#{kit}-managed-files.json"
 destination = File.expand_path(directory)

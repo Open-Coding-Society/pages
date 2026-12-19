@@ -30,9 +30,9 @@ systems/student-management
 - Must have corresponding Makefile at path
 - Optional comma-separated tags after `:`; use no spaces in the tag list.
   Tags match exactly and their order does not matter.
-- `dev` selects the default `make dev` projects. `website` selects additional
-  projects for `make website`. `business` and `education` are reserved for
-  future kit selection, with assignments still to be decided.
+- `dev` selects the default `make dev` projects. `website`, `business` and
+  `education` select additional projects for `make website`, `make business`
+  and `make education`, and the projects staged for each OCS-in-a-Kit derivative.
 - A project without tags remains registered for full builds.
 
 **Supported Structure:**

@@ -7,7 +7,7 @@ require "yaml"
 
 class DerivativeAccessCheckTest < Minitest::Test
   ROOT = File.expand_path("../../../..", __dir__)
-  TARGETS = %w[website business].freeze
+  TARGETS = %w[website business education].freeze
 
   def steps_for(target)
     YAML.load_file(File.join(ROOT, ".github/workflows/#{target}-transfer.yml"))

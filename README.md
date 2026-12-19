@@ -369,6 +369,10 @@ For a Business-themed preview, use `make business`. It adds the `business`-tagge
 projects to the normal dev set and enables Spring, Messages and the Business hub.
 Like `make website`, it is a Pages preview rather than an isolated derivative.
 
+For an Education-themed preview, use `make education`. It adds the `education`-tagged
+projects to the normal dev set and enables Spring, Courses, Messages, Profile and
+the Education hub. It is also a Pages preview rather than an isolated derivative.
+
 For easier build failure logging, run:
 
 ```bash
