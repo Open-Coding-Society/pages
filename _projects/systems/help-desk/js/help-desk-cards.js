@@ -7,13 +7,14 @@ export class RequestCard {
   /**
    * The actions the viewer has on a request, in the order they show.
    * @param {object} request a request from Spring, with its `mine` and `helping` flags
-   * @returns {string[]} of volunteer, chat, resolve, release, withdraw
+   * @param {{calls?: boolean}} [site] calls: the site has video calls, so a match's chat has one
+   * @returns {string[]} of volunteer, chat, call, resolve, release, withdraw
    */
-  static actionsFor(request) {
+  static actionsFor(request, { calls = false } = {}) {
     const involved = request.mine || request.helping;
     if (request.status === 'open') return request.mine ? ['resolve', 'withdraw'] : ['volunteer'];
     if (request.status === 'matched' && involved) {
-      return [...(request.conversationId ? ['chat'] : []), 'resolve', 'release'];
+      return [...(request.conversationId ? ['chat', ...(calls ? ['call'] : [])] : []), 'resolve', 'release'];
     }
     return [];
   }
@@ -25,9 +26,10 @@ export class RequestCard {
    * @param {object|null} [options.profile] the viewer's helper profile, to mark a match
    * @param {number} [options.now]
    * @param {boolean} [options.showLesson] name the lesson (off inside that lesson's own list)
+   * @param {boolean} [options.calls] the site has video calls: a match gets Start a call
    * @returns {HTMLElement}
    */
-  static build(request, { baseurl, profile = null, now = Date.now(), showLesson = true }) {
+  static build(request, { baseurl, profile = null, now = Date.now(), showLesson = true, calls = false }) {
     const card = RequestCard.#make('article', 'ocs__card help-desk__request');
     card.dataset.requestId = request.id;
 
@@ -58,7 +60,7 @@ export class RequestCard {
     if (request.helper) people.push(`helper: ${request.helping ? 'you' : request.helper.name}`);
     card.append(RequestCard.#make('small', 'help-desk__people', people.join(' · ')));
 
-    const actions = RequestCard.actionsFor(request);
+    const actions = RequestCard.actionsFor(request, { calls });
     if (actions.length) {
       const row = RequestCard.#make('div', 'ocs__links help-desk__actions');
       actions.forEach(action => row.append(RequestCard.#control(action, request, baseurl)));
@@ -91,6 +93,12 @@ export class RequestCard {
       const link = RequestCard.#make('a', 'ocs__btn small accent fill');
       link.href = HelpDeskModel.chatLink(baseurl, request.conversationId);
       link.append(RequestCard.#icon('fa-comments'), ' Open chat');
+      return link;
+    }
+    if (action === 'call') {
+      const link = RequestCard.#make('a', 'ocs__btn small accent');
+      link.href = HelpDeskModel.callLink(baseurl, request.conversationId);
+      link.append(RequestCard.#icon('fa-video'), ' Start a call');
       return link;
     }
     const labels = {

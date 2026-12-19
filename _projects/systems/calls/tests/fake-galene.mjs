@@ -17,6 +17,7 @@ export class FakeTrack {
     this.label = label;
     this.enabled = true;
     this.readyState = 'live';
+    this.contentHint = '';
     this.stopped = false;
     this.onended = null;
   }

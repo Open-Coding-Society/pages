@@ -22,6 +22,11 @@ import { MeshRoom } from './mesh-room.js';
 // Refused joins the page can try again from the lobby, rather than refusing the whole page.
 const RETRY_IN_LOBBY = new Set(['ROOM_FULL', 'PASS_REJECTED', 'MEDIA_UNAVAILABLE', 'NETWORK']);
 
+// Zoom's shortcuts, by the key's place on the keyboard (Alt changes the letter it types on a Mac).
+const SHORTCUTS = Object.freeze({ KeyA: 'microphone', KeyV: 'camera', KeyS: 'screen', KeyY: 'hand' });
+// How long "Ada raised their hand." stays up.
+const HAND_NOTICE_MS = 6000;
+
 // How each way a call ends reads, and whether Rejoin makes sense after it.
 const ENDINGS = Object.freeze({
   left: { key: 'left', rejoin: true },
@@ -47,6 +52,7 @@ export class CallPage {
     navigator = globalThis.navigator, loadGalene = null, MediaStream = globalThis.MediaStream, fetch = null,
     timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) },
     createSocket = null, RTCPeerConnection = globalThis.RTCPeerConnection, meshTimers = undefined,
+    now = () => Date.now(), keyTarget = globalThis.document ?? null,
   }) {
     this.root = root;
     this.strings = strings;
@@ -65,6 +71,12 @@ export class CallPage {
     this.createSocket = createSocket; // Messages' createChatSocket, for a mesh call's messages from Spring
     this.RTCPeerConnection = RTCPeerConnection;
     this.meshTimers = meshTimers;
+    this.now = now;
+    this.keyTarget = keyTarget;
+    this.onKey = (event) => this.shortcut(event);
+    this.ticking = null; // the call timer's next tick
+    this.hands = new Set(); // whose hands were up at the last redraw, to say who just raised one
+    this.handNotice = null;
     this.state = 'loading';
     this.notices = new Map(); // kind -> its callout
     this.retry = null;
@@ -291,12 +303,15 @@ export class CallPage {
       root: this.main,
       strings: this.strings,
       canShare: this.canShare,
+      canReact: Boolean(call.canReact),
       onMic: () => this.toggle('microphone'),
       onCamera: () => this.toggle('camera'),
       onShare: () => this.toggle('screen'),
+      onHand: () => this.toggle('hand'),
+      onReact: (reaction) => this.react(reaction),
       onLeave: () => this.call?.disconnect(),
     });
-    this.stage = new CallStage({ root: this.main, strings: this.strings });
+    this.stage = new CallStage({ root: this.main, strings: this.strings, timers: this.timers, onStopShare: () => this.toggle('screen') });
     this.people = new CallPeople({
       root: this.aside,
       strings: this.strings,
@@ -306,6 +321,9 @@ export class CallPage {
     });
     this.aside.insertBefore(this.people.card, this.aside.firstChild);
     this.state = 'ready';
+    this.hands = new Set();
+    this.startTimer();
+    this.keyTarget?.addEventListener?.('keydown', this.onKey);
     // Spring may have sent you out while the page was still putting the call up.
     if (call.ended) {
       this.callEnded(call.ending);
@@ -342,6 +360,10 @@ export class CallPage {
       if (call === this.call) this.callEnded(event);
       return;
     }
+    if (event.type === 'reaction') {
+      this.stage?.react(event.identity, event.reaction);
+      return;
+    }
     if (event.type === 'device') this.notice('error', CallDom.callout(this.t.device_failed));
     this.redraw();
   }
@@ -373,7 +395,10 @@ export class CallPage {
     const snapshot = this.call.snapshot();
     const self = snapshot.people.find((person) => person.isSelf);
     if (!self) return;
-    this.controls.render({ count: snapshot.people.length, micOn: self.micOn, cameraOn: self.cameraOn, sharing: Boolean(self.screen) });
+    this.controls.render({
+      count: snapshot.people.length, micOn: self.micOn, cameraOn: self.cameraOn, sharing: Boolean(self.screen), hand: Boolean(self.hand),
+    });
+    this.sayRaisedHands(snapshot.people);
     this.stage.render(snapshot);
     this.people.render(snapshot);
     if (snapshot.audioBlocked && !this.notices.has('audio')) this.notice('audio', this.soundNotice());
@@ -393,9 +418,16 @@ export class CallPage {
   }
 
   async toggle(device) {
+    if (!this.call || !this.stage) return;
     const snapshot = this.call.snapshot();
     const self = snapshot.people.find((person) => person.isSelf);
+    if (!self) return;
     this.notice('error', null);
+    if (device === 'hand') {
+      if (this.call.canReact) this.call.setHand(!self.hand);
+      this.redraw();
+      return;
+    }
     try {
       if (device === 'microphone') await this.call.setMicrophone(!self.micOn);
       if (device === 'camera') await this.call.setCamera(!self.cameraOn);
@@ -405,6 +437,53 @@ export class CallPage {
       this.notice('error', CallDom.callout(device === 'screen' ? this.t.share_failed : this.t.device_failed));
     }
     this.redraw();
+  }
+
+  // A reaction shows on your own cell at once (the call's reaction event), and goes to the others.
+  async react(reaction) {
+    try {
+      await this.call?.react(reaction);
+    } catch (error) {
+      console.warn('Calls: the reaction was not sent', error);
+    }
+  }
+
+  // "Ada raised their hand." for a few seconds, for each hand that went up since the last redraw (not yours).
+  sayRaisedHands(people) {
+    const up = new Set(people.filter((person) => person.hand).map((person) => person.identity));
+    const raised = people.filter((person) => person.hand && !person.isSelf && !this.hands.has(person.identity));
+    this.hands = up;
+    if (!raised.length) return;
+    const text = raised.map((person) => CallModel.format(this.t.raised_hand, { name: person.name })).join(' ');
+    this.notice('hand', CallDom.callout(`✋ ${text}`));
+    if (this.handNotice !== null) this.timers.clear(this.handNotice);
+    this.handNotice = this.timers.set(() => {
+      this.handNotice = null;
+      this.notice('hand', null);
+    }, HAND_NOTICE_MS);
+  }
+
+  // How long you've been in this call, on the toolbar, every second.
+  startTimer() {
+    const since = this.now();
+    const tick = () => {
+      if (!this.controls) return;
+      this.controls.tick(this.now() - since);
+      this.ticking = this.timers.set(tick, 1000);
+    };
+    tick();
+  }
+
+  // Alt+A, Alt+V, Alt+S and Alt+Y, as in Zoom; never while typing (the chat beside the call).
+  shortcut(event) {
+    if (!event?.altKey || event.ctrlKey || event.metaKey || !Object.hasOwn(SHORTCUTS, event.code ?? '')) return;
+    const target = event.target;
+    if (target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName)) return;
+    const device = SHORTCUTS[event.code];
+    if (device === 'screen' && !this.canShare) return;
+    if (device === 'hand' && !this.call?.canReact) return;
+    event.preventDefault?.();
+    this.toggle(device);
   }
 
   async moderate(action, person) {
@@ -448,6 +527,12 @@ export class CallPage {
   }
 
   teardownCall() {
+    this.keyTarget?.removeEventListener?.('keydown', this.onKey);
+    if (this.ticking !== null) this.timers.clear(this.ticking);
+    this.ticking = null;
+    if (this.handNotice !== null) this.timers.clear(this.handNotice);
+    this.handNotice = null;
+    this.notice('hand', null);
     this.confirm?.close(false);
     this.controls?.destroy();
     this.stage?.destroy();

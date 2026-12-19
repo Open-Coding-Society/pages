@@ -141,6 +141,7 @@ export function createFakeMeshApi(socketMaker, { peers = [], people = {}, joinEr
     },
     async meshSignal(id, connection, to, signal) { record('signal', { id, connection, to, signal }); },
     async meshState(id, state) { record('state', { id, ...state }); },
+    async meshReact(id, connection, reaction) { record('react', { id, connection, reaction }); },
     async meshLeave(id, connection, options = {}) { record('leave', { id, connection, ...options }); },
   };
   return api;

@@ -23,13 +23,18 @@ const MISSED_BEATS = 2;
 const own = (object, key) => object !== null && typeof object === 'object' && Object.hasOwn(object, key);
 
 /**
- * A mesh call. onChange({type}) fires with 'people', 'audio' and 'device' as CallRoom's does, and
- * last of all {type: 'disconnected', reason, why}, reason being 'left', 'lost', 'removed', 'ended'
+ * A mesh call. onChange({type}) fires with 'people', 'audio' and 'device' as CallRoom's does,
+ * {type: 'reaction', identity, reaction} when someone (you too) reacts, and last of all {type: 'disconnected', reason, why}, reason being 'left', 'lost', 'removed', 'ended'
  * or 'waiting'.
  */
 export class MeshRoom {
   // A remote microphone counts as talking above this level (0 to 1), and stops 700 ms after it drops.
   static SPEAKING = Object.freeze({ every: 200, level: 0.04, holdMs: 700 });
+
+  /** A mesh call carries raised hands and reactions (through Spring); CallRoom on Galène doesn't. */
+  get canReact() {
+    return true;
+  }
 
   constructor({
     api, callId, createSocket, socketURI, RTCPeerConnection, iceServers = [], devices, MediaStream, audioSink,
@@ -59,6 +64,8 @@ export class MeshRoom {
     this.tracks = { audio: null, video: null };
     this.camera = null; // the stream your camera and microphone go in
     this.screen = null; // your shared screen's stream
+    this.hand = false; // whether your hand is raised
+    this.handSince = new Map(); // a connection (yours too) -> when this page saw its hand go up
     this.busy = new Set();
     this.audioElements = new Map(); // a stream from someone -> its <audio> in the sink
     this.audioBlocked = false;
@@ -160,13 +167,17 @@ export class MeshRoom {
     if (this.screen || this.busy.has('screen')) return;
     this.busy.add('screen');
     try {
-      const tracks = (await this.devices.getDisplayMedia({ video: true })).getVideoTracks();
+      const tracks = (await this.devices.getDisplayMedia(CallModel.SCREEN)).getVideoTracks();
       if (this.ended) {
         tracks.forEach((track) => track.stop());
         return;
       }
-      // The browser's own Stop sharing bar ends the track.
-      tracks.forEach((track) => { track.onended = () => this.stopScreen(); });
+      // The browser's own Stop sharing bar ends the track. 'detail' keeps text sharp: the browser
+      // lowers the frame rate before the resolution when the network is slow.
+      tracks.forEach((track) => {
+        track.onended = () => this.stopScreen();
+        if ('contentHint' in track) track.contentHint = 'detail';
+      });
       this.screen = new this.MediaStream(tracks);
       this.sendTracks();
       this.tellState();
@@ -174,6 +185,22 @@ export class MeshRoom {
     } finally {
       this.busy.delete('screen');
     }
+  }
+
+  /** Raises or lowers your hand. */
+  setHand(on) {
+    if (this.ended || this.hand === Boolean(on)) return;
+    this.hand = Boolean(on);
+    this.noteHand(this.connection, this.hand);
+    this.tellState();
+    this.changed('people');
+  }
+
+  /** Sends a reaction (a key of data/calls.yml's reactions) for everyone to see on your tile. */
+  async react(reaction) {
+    if (this.ended || !this.connection) return;
+    this.changed('reaction', { identity: this.identity, reaction });
+    await this.api.meshReact(this.callId, this.connection, reaction);
   }
 
   /** Plays the call's sound after the browser held it back; call it from a click. */
@@ -245,7 +272,9 @@ export class MeshRoom {
     this.camera = new this.MediaStream([audio, video].filter(Boolean));
     (joined.peers ?? []).forEach((peer) => {
       if (typeof peer?.connection !== 'string' || typeof peer.identity !== 'string') return;
-      this.pages.set(peer.connection, { identity: peer.identity, state: MeshRoom.stateOf(peer.state) });
+      const state = MeshRoom.stateOf(peer.state);
+      this.pages.set(peer.connection, { identity: peer.identity, state });
+      this.noteHand(peer.connection, state.hand);
       this.peerFor(peer.connection, peer.identity).call(this.wanted());
     });
     this.tellState();
@@ -268,15 +297,26 @@ export class MeshRoom {
         break;
       case 'peer-joined':
         if (typeof frame.connection === 'string' && typeof frame.identity === 'string') {
-          this.pages.set(frame.connection, { identity: frame.identity, state: MeshRoom.stateOf(frame.state) });
+          const state = MeshRoom.stateOf(frame.state);
+          this.pages.set(frame.connection, { identity: frame.identity, state });
+          this.noteHand(frame.connection, state.hand);
         }
         break;
       case 'peer-left':
         this.forget(frame.connection);
         break;
       case 'state':
-        if (this.pages.has(frame.connection)) this.pages.get(frame.connection).state = MeshRoom.stateOf(frame.state);
+        if (this.pages.has(frame.connection)) {
+          const state = MeshRoom.stateOf(frame.state);
+          this.pages.get(frame.connection).state = state;
+          this.noteHand(frame.connection, state.hand);
+        }
         break;
+      case 'reaction':
+        if (this.pages.has(frame.connection) && typeof frame.reaction === 'string') {
+          this.changed('reaction', { identity: this.pages.get(frame.connection).identity, reaction: frame.reaction });
+        }
+        return;
       case 'signal':
         this.signalled(frame);
         return;
@@ -338,6 +378,7 @@ export class MeshRoom {
     this.peers.delete(connection);
     this.pages.delete(connection);
     this.speakers.delete(connection);
+    this.handSince.delete(connection);
   }
 
   // ---- What this page sends ----
@@ -363,6 +404,7 @@ export class MeshRoom {
       muted: !this.tracks.audio?.enabled,
       camera: this.tracks.video ? this.camera.id : null,
       screen: this.screen?.id ?? null,
+      hand: this.hand,
     }).catch((error) => console.warn('Calls: the call could not be told what you are sending', error));
   }
 
@@ -374,6 +416,12 @@ export class MeshRoom {
     this.sendTracks();
     this.tellState();
     this.changed('people');
+  }
+
+  // When each hand went up, so the people list can show raised hands in the order they were raised.
+  noteHand(connection, up) {
+    if (!up) this.handSince.delete(connection);
+    else if (!this.handSince.has(connection)) this.handSince.set(connection, this.now());
   }
 
   static stopTracks(tracks) {
@@ -495,6 +543,8 @@ export class MeshRoom {
       cameraOn,
       camera: cameraOn ? this.camera : null,
       screen: this.screen,
+      hand: this.hand,
+      handSince: this.handSince.get(this.connection) ?? null,
       paused: false,
     };
   }
@@ -531,6 +581,8 @@ export class MeshRoom {
       cameraOn: Boolean(camera),
       camera,
       screen: withVideo(page.state.screen),
+      hand: page.state.hand,
+      handSince: this.handSince.get(connection) ?? null,
       paused: false,
     };
   }
@@ -545,7 +597,7 @@ export class MeshRoom {
 
   static stateOf(state) {
     const id = (value) => (typeof value === 'string' && value ? value : null);
-    return { muted: state?.muted === true, camera: id(state?.camera), screen: id(state?.screen) };
+    return { muted: state?.muted === true, camera: id(state?.camera), screen: id(state?.screen), hand: state?.hand === true };
   }
 
   // ---- The end ----
@@ -575,7 +627,7 @@ export class MeshRoom {
     this.onChange({ type: 'disconnected', ...ending });
   }
 
-  changed(type) {
-    if (!this.ended) this.onChange({ type });
+  changed(type, details = {}) {
+    if (!this.ended) this.onChange({ type, ...details });
   }
 }
