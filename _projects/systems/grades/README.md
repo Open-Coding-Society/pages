@@ -111,6 +111,9 @@ Analytics retains its responsive chart layout and modal sizing.
   the top nav lists the hub.
 - `node --test _projects/systems/grades/tests/page_sections.test.mjs`: which section
   a hash opens, and which sidebar link is marked.
+- `node --test _projects/systems/grades/tests/page_scripts.test.mjs`: every page's inline
+  module script parses. One syntax error (such as a function declared twice) stops the
+  whole script, so the page's loading spinners never clear.
 - `node --test _projects/systems/grades/tests/org_repos.test.mjs`: the GitHub section's
   repository list (paging, the hour's copy, the shared rate limit, the fallbacks and their
   messages) and the commits counted in each repository.

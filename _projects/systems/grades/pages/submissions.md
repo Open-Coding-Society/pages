@@ -1214,19 +1214,7 @@ opencsplus: true
         })).catch((error) => console.error('Requirements section failed to load:', error));
     }
 
-     {
-        const filterAssignment = document.getElementById('admin-filter-assignment');
-        const filterStudent = document.getElementById('admin-filter-student');
-        const filterStatus = document.getElementById('admin-filter-status');
-        const filterQuality = document.getElementById('admin-filter-quality');
-        const clearFilters = document.getElementById('admin-clear-filters');
-
-        [filterStudent, filterStatus, filterQuality].forEach(filter => {
-            if (filter) {
-                filter.addEventListener(filter.tagName === 'SELECT' ? 'change' : 'input', applyFilters);
-            }
-        });
-let currentFilteredSubmissions = [];
+    let currentFilteredSubmissions = [];
     let adminBatchRunning = false;
     let adminBatchCancelled = false;
     let adminLastFailedBatch = null;
@@ -1360,128 +1348,6 @@ let currentFilteredSubmissions = [];
 
         currentFilteredSubmissions = filtered;
         updateAdminBatchCounts();
-
-        const numberedSubmissions = filtered.map((submission, idx) => ({ submission, idx }));
-        const assignments = new Map();
-        numberedSubmissions.forEach(row => {
-            const key = getAdminAssignmentKey(row.submission);
-            if (!assignments.has(key)) {
-                assignments.set(key, {
-                    key,
-                    name: row.submission.assignmentName || 'Unknown assignment',
-                    rows: []
-                });
-            }
-            assignments.get(key).rows.push(row);
-        });
-
-        const summary = document.getElementById('admin-submissions-summary');
-        summary.textContent = `${assignments.size} assignment${assignments.size === 1 ? '' : 's'} · ${filtered.length} submission${filtered.length === 1 ? '' : 's'}`;
-
-        if (filtered.length === 0) {
-            document.getElementById('all-submissions-container').innerHTML =
-                '<div class="ocs__admin-submissions-empty">No submissions match these filters.</div>';
-            return;
-        }
-
-        const tableHTML = [...assignments.values()]
-            .sort((left, right) => left.name.localeCompare(right.name))
-            .map(assignment => {
-                const statuses = assignment.rows.reduce((counts, { submission }) => {
-                    counts[getFilterStatus(submission)]++;
-                    return counts;
-                }, { pending: 0, late: 0, graded: 0 });
-                const rowsHTML = assignment.rows.map(({ submission, idx }) => {
-                    const final = isFinal(submission);
-                    const pills = gradePills(submission, escapeHtml);
-                    const gradeVal = submission.grade != null ? submission.grade : '';
-                    const assignmentPoints = getAssignmentPoints(submission);
-                    const feedbackVal = submission.feedback != null ? submission.feedback : '';
-                    return `
-                        <tr>
-                            <td><strong>${escapeHtml(submission.submitterName || 'Unknown')}</strong></td>
-                            <td>${renderContent(submission.content)}</td>
-                            <td>${getStatusBadge(submission)}</td>
-                            <td>
-                                <input class="ocs__input ocs__admin-grade-input" type="number" min="0"
-                                    ${assignmentPoints != null ? `max="${assignmentPoints}"` : ''} step="0.01"
-                                    value="${escapeHtml(String(gradeVal))}"
-                                    id="grade-input-${idx}"
-                                    placeholder="${assignmentPoints != null ? `0–${assignmentPoints}` : 'Points'}"
-                                    ${final ? 'readonly' : ''}>
-                                ${pills ? `<div>${pills}</div>` : ''}
-                            </td>
-                            <td>
-                                <textarea class="ocs__input ocs__admin-feedback-input" id="feedback-input-${idx}"
-                                    rows="2" placeholder="Feedback" ${final ? 'readonly' : ''}>${escapeHtml(String(feedbackVal))}</textarea>
-                            </td>
-                            <td><div class="cell-clamp"${cellTitle(submission.comment)}>${submission.comment ? escapeHtml(submission.comment) : '<em style="color:#6b7280">No comment</em>'}</div></td>
-                            <td><div class="cell-clamp"${cellTitle(submission.aiSummary)}>${renderAiSummary(submission)}</div></td>
-                            <td>${renderQualityScore(submission)}</td>
-                            <td>
-                                <div class="submission-actions ocs__admin-submission-actions">
-                                    ${final ? '' : `<button type="button" class="ocs__btn medium accent fill" onclick="saveGrade(${idx}, ${submission.id})">Save grade</button>
-                                    <button type="button" class="ocs__btn small" title="Ask the AI to grade this again" onclick="aiRegrade(${idx}, ${submission.id})">AI re-grade</button>
-                                    ${hasManualOverride(submission) ? `<button type="button" class="ocs__btn small" title="Remove the instructor grade so the AI grade applies" onclick="clearGrade(${idx}, ${submission.id})">Use AI grade</button>` : ''}`}
-                                    <button type="button" class="ocs__btn small" onclick="showSubmissionHistory(${submission.id})">History</button>
-                                    ${final ? '' : `<button type="button" class="ocs__btn small accent fill" onclick="openEditModal(${submission.id})">Edit</button>`}
-                                    <button type="button" class="ocs__btn small alert-red fill ocs__admin-delete-submission"
-                                        onclick="deleteSubmission(${submission.id}, ${idx})">Delete</button>
-                                    <span id="grade-status-${idx}" class="ocs__admin-action-status"></span>
-                                    <span id="delete-status-${idx}" class="ocs__admin-action-status"></span>
-                                </div>
-                            </td>
-                        </tr>`;
-                }).join('');
-
-                return `
-                    <section class="ocs__admin-assignment" aria-labelledby="admin-assignment-${escapeHtml(assignment.key)}">
-                        <header class="ocs__admin-assignment-header">
-                            <div>
-                                <h3 id="admin-assignment-${escapeHtml(assignment.key)}">${escapeHtml(assignment.name)}</h3>
-                                <p>${statuses.pending} pending · ${statuses.late} late · ${statuses.graded} graded</p>
-                            </div>
-                            <span>${assignment.rows.length} submission${assignment.rows.length === 1 ? '' : 's'}</span>
-                        </header>
-                        ${assignment.rows.some(({ submission }) => isFinal(submission)) ? `
-                        <div class="ocs__callout">
-                            Closed: these grades are final and in the gradebook. A re-grade request, similarity check
-                            or petition now goes through a teacher review in the
-                            <a href="${javaURI}/mvc/assignments/tracker" target="_blank" rel="noopener">assignment tracker</a>.
-                        </div>` : ''}
-                        <div class="ocs__admin-assignment-table ocs__table-wrap">
-                            <table class="submissions-table ocs__table">
-                                <thead><tr>
-                                    <th>Student</th><th>Submission</th><th>Status</th><th>Grade</th>
-                                    <th>Feedback</th><th>Comment</th><th>AI summary</th><th>Quality</th><th>Actions</th>
-                                </tr></thead>
-                                <tbody>${rowsHTML}</tbody>
-                            </table>
-                        </div>
-                    </section>`;
-            })
-            .join('');
-
-        document.getElementById('all-submissions-container').innerHTML = tableHTML;
-    }
-
-    function applyFilters() {
-        const assignmentFilter = document.getElementById('admin-filter-assignment').value;
-        const studentFilter = (document.getElementById('admin-filter-student').value || '').toLowerCase();
-        const statusFilter = document.getElementById('admin-filter-status').value;
-        const qualityFilter = document.getElementById('admin-filter-quality').value;
-
-        const filtered = allSubmissions.filter(submission => {
-            const assignmentKey = getAdminAssignmentKey(submission);
-            const assignmentMatch = !assignmentFilter || assignmentKey === assignmentFilter;
-            const studentText = `${submission.submitterName || ''} ${submission.submitterUid || ''}`.toLowerCase();
-            const studentMatch = studentText.includes(studentFilter);
-            const statusMatch = !statusFilter || getFilterStatus(submission) === statusFilter;
-            const qualityMatch = !qualityFilter
-                || (qualityFilter === 'none' ? !submission.qualityScore : submission.qualityScore === Number(qualityFilter));
-
-            return assignmentMatch && studentMatch && statusMatch && qualityMatch;
-        });
 
         const numberedSubmissions = filtered.map((submission, idx) => ({ submission, idx }));
         const assignments = new Map();
