@@ -1,3 +1,5 @@
+// Its own imports, so it compiles outside the grammar too: the dock sizes itself from the scale.
+@import "open-coding/mixins/variables";
 @import "open-coding/mixins/viewer";
 
 .ocs__hub-viewer-title {
@@ -29,5 +31,125 @@
 
   @media (max-width: 600px) {
     &__status:not(:empty) { order: 2; width: 100%; }
+  }
+}
+
+// A dock: the viewer bar at the foot of what it controls, like a call's toolbar. It stays in view
+// at the bottom while its column scrolls, with its actions in the middle; a row that opens under
+// the actions (role="group", like a call's reactions) takes the whole width. On a phone it sits in
+// thumb reach above the home indicator, every button on one row, each an icon over its word.
+.ocs__viewer--dock {
+  top: auto;
+  bottom: 0;
+  justify-content: center;
+  margin-top: $spacing-xs;
+  border: 1px solid var(--ui-border);
+  border-radius: $radius-lg;
+  box-shadow: 0 -3px 8px color-mix(in srgb, var(--pref-text-color) 12%, transparent);
+
+  > .ocs__viewer__actions {
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-inline: auto;
+  }
+
+  // Other systems' buttons join the row as if they were its own.
+  > .ocs__viewer__actions > .ocs__links {
+    display: contents;
+  }
+
+  > [role="group"] {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  @media (max-width: $breakpoint-mobile) {
+    gap: $spacing-xxxs;
+    padding: $spacing-xxxs $spacing-xxs calc(#{$spacing-xxxs} + env(safe-area-inset-bottom, 0px));
+    border-radius: $radius-md;
+
+    > .ocs__viewer__status {
+      flex: 1 1 100%;
+      text-align: center;
+    }
+
+    > .ocs__viewer__actions {
+      flex: 1 1 100%;
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      gap: $spacing-xxxs;
+      margin: 0;
+    }
+
+    > .ocs__viewer__actions .ocs__btn {
+      flex: 1 1 0;
+      flex-direction: column;
+      gap: 0.15rem;
+      min-width: 0;
+      height: auto;
+      min-height: 3.25rem;
+      padding: 0.35rem 0.15rem;
+      font-size: $text-xs;
+      line-height: 1.15;
+      white-space: normal;
+      text-align: center;
+    }
+  }
+}
+
+// A dock's line: a running mode's own line under the dock's actions (pair mode's turn, its words
+// and its buttons), the whole width and after the row's own buttons, so Leave stays on the row and a
+// phone's row keeps its buttons whole. The actions wrap only while a line is there. On a phone the
+// line's buttons stay ordinary buttons (44px to tap), not the row's icon-over-word columns.
+//
+// Public grammar:
+//   .ocs__viewer__line   a child of the dock's actions (or of a toolbar slot inside them)
+.ocs__viewer--dock > .ocs__viewer__actions:has(.ocs__viewer__line) {
+  flex-wrap: wrap;
+}
+
+.ocs__viewer--dock .ocs__viewer__line {
+  flex: 1 1 100%;
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $spacing-xxs;
+  min-width: 0;
+
+  > .ocs__links {
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+
+    > * {
+      margin: 0;
+    }
+  }
+
+  > .ocs__stack {
+    width: min(100%, 40rem);
+  }
+
+  .ocs__callout {
+    margin: 0;
+  }
+}
+
+@media (max-width: $breakpoint-mobile) {
+  .ocs__viewer--dock .ocs__viewer__line .ocs__btn {
+    flex: 0 1 auto;
+    flex-direction: row;
+    gap: 0.4em;
+    height: auto;
+    min-height: 2.75rem;
+    padding: 0.35rem 0.75rem;
+    font-size: $text-sm;
+    white-space: nowrap;
+  }
+
+  .ocs__viewer--dock .ocs__viewer__line > .ocs__links > :not(.ocs__btn) {
+    flex: 1 1 100%;
+    text-align: center;
   }
 }

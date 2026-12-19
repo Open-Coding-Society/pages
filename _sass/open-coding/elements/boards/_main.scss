@@ -1,0 +1,19 @@
+// Board element: a departure board, one row per thing in fixed columns, read at a glance from
+// across a room: the room's day on a TV, the next sessions on a page (UI-DIRECTION 5.2,
+// MOTION-DIRECTION 6). Data comes from the course calendar the way the ticker's does (TickerItems).
+//
+// Public grammar:
+//   ol.ocs__board            the board: an <ol>, no surface of its own
+//   .ocs__board-row          one row (<li>): time, what, where, then an end cell
+//   .ocs__board-time         when, a <time> in tabular figures
+//   .ocs__board-what         what it is, a <b>, or an <a> when it opens something
+//   .ocs__board-where        where, an <em> in the muted colour
+//   .ocs__board-end          the end cell: a status pill or a countdown
+//   .ocs__board-row--now     the row happening now: the now edge and the accent tint
+//   .ocs__board-row--next    the row up next, a step up from the rest
+//   .ocs__board-row--done    a row that is over, stepped back
+//   .ocs__board-more         the line under a board: "3 more today"
+//   .ocs__board--actions     rows that end in actions: folded, the end cell takes its own line
+//   .ocs__board--edge        a TV board whose now edge is its own element, so it can travel
+//   .ocs__board-edge         that edge: an <i> the kit moves into the now row
+@import "board";

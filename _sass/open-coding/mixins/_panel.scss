@@ -234,3 +234,84 @@ $mono-font: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
   letter-spacing: $tracking;
   text-transform: uppercase;
 }
+
+// Status Mark
+// A small shape in a status tone that leads a word: a signal, a countdown that warns or runs over.
+// The shape tells the states apart without colour, and its edge is the text colour, so the mark
+// meets 3:1 against any surface by itself (WCAG 1.4.11), in every theme. Two layers, since a
+// clip-path would cut an outline: ::before is the edge, ::after the tone inside it. The element
+// keeps room at its start for the mark (its padding-inline-start).
+//
+// @param {String} $shape - circle, triangle or square
+// @param {Color} $tone - The fill, usually from $status-tones
+// @param {Length} $size - The mark's width and height (default: 0.9em)
+// @param {Length} $start - Its distance from the element's start edge (default: 0.75em)
+// @param {Color} $edge - The edge (default: the text colour)
+//
+// @example
+//   .ocs__signal--soon { @include status-mark(triangle, map-get($status-tones, warn)); }
+@mixin status-mark($shape, $tone, $size: 0.9em, $start: 0.75em, $edge: var(--pref-text-color)) {
+  position: relative;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+  }
+
+  &::before {
+    inset-inline-start: $start;
+    width: $size;
+    height: $size;
+    translate: 0 -50%;
+    background-color: $edge;
+  }
+
+  &::after {
+    background-color: $tone;
+    transition: background-color $transition-base ease;
+  }
+
+  @if $shape == triangle {
+    // The fill is the edge's triangle scaled to 70% about its centroid, so all three sides show
+    // an even edge.
+    &::before,
+    &::after {
+      clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    }
+
+    &::after {
+      inset-inline-start: $start + $size * 0.15;
+      width: $size * 0.7;
+      height: $size * 0.7;
+      translate: 0 ($size * -0.3);
+    }
+  } @else if $shape == diamond {
+    // A square turned on its corner. The fill is the edge's diamond scaled to 64% about its centre, so
+    // all four sides show an even edge.
+    &::before,
+    &::after {
+      clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    }
+
+    &::after {
+      inset-inline-start: $start + $size * 0.18;
+      width: $size * 0.64;
+      height: $size * 0.64;
+      translate: 0 -50%;
+    }
+  } @else {
+    &::after {
+      inset-inline-start: $start + $size * 0.12;
+      width: $size * 0.76;
+      height: $size * 0.76;
+      translate: 0 -50%;
+    }
+
+    &::before,
+    &::after {
+      border-radius: if($shape == circle, 50%, $size * 0.12);
+    }
+  }
+}

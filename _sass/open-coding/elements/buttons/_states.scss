@@ -20,8 +20,10 @@
     @include disabled;
 }
 
-// Native disabled buttons should keep the same visual state as disabled button classes.
-.ocs__btn:disabled {
+// Native disabled buttons should keep the same visual state as disabled button classes, and so
+// should a button that keeps focus but does nothing right now (aria-disabled="true").
+.ocs__btn:disabled,
+.ocs__btn[aria-disabled="true"] {
     opacity: 0.5;
     cursor: not-allowed;
     transform: none;

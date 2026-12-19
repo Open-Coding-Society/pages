@@ -1,0 +1,16 @@
+// Print: cards and sheets a teacher prints, such as quiz answer cards, booth QR cards or a mentor
+// log (UI-DIRECTION 6.17). On screen they preview in the theme; in print the theme becomes paper
+// and ink (the system colours Canvas and CanvasText), so a dark theme prints dark ink on white.
+//
+// Public grammar:
+//   .ocs__print                 a printable sheet or page part
+//   .ocs__print-sheet           a grid of cards, two across on paper
+//   .ocs__print-card            one card that stays whole on its page, cut along its dashed edge
+//   .ocs__print-card--answer    an answer card: its number in the middle, a letter on each edge
+//   .ocs__print-card-number     the card's number
+//   .ocs__print-edge            a letter on an edge, an <i>, read when that edge is held up
+//   .ocs__print-edge--top       A
+//   .ocs__print-edge--right     B
+//   .ocs__print-edge--bottom    C
+//   .ocs__print-edge--left      D
+@import "print";

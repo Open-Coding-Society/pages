@@ -1,0 +1,75 @@
+// Screen Mixins
+// Room-scale type for ocs__screen pages a room reads from across the room, such as the calls room
+// display on a classroom TV (UI-DIRECTION 4). Only line comments here: a block comment would
+// be written into the CSS once per import.
+
+// The room scale. Each role: (floor on a phone, size on a 1080p TV, weight, line height, tracking).
+// TV sizes come from reading distance: a 1080p TV's 32px meta line is about 12mm tall on a 55-inch
+// screen, the smallest text the back row of a classroom reads.
+$screen-type: (
+  figure: ($text-xxl * 3, 192px, 700, 0.9, -0.03em),
+  title: ($text-xxl * 1.5, 88px, 700, 1, -0.02em),
+  lead: ($text-xxl, 64px, 600, 1.1, -0.01em),
+  caption: ($text-xl, 56px, 600, 1.25, 0),
+  row: ($text-lg, 48px, 500, 1.2, 0),
+  meta: ($text-md, 32px, 500, 1.3, 0.01em)
+);
+
+// The window the TV sizes are drawn for: a 16:9 screen at 1600 by 900 CSS pixels, which is a 1080p
+// TV at the browser's usual 1.2 zoom, or a 4K TV at 2.4.
+$screen-reference-width: 1600px;
+$screen-reference-height: 900px;
+
+// Screen Type
+// Sets a role's size, weight, line height and tracking. The size grows with the window, held by
+// whichever of its height or width is smaller (a wide TV and a tall phone both fit), between the
+// phone floor and the TV size. Both ends follow the text size picked in preferences.
+//
+// @param {String} $role - figure, title, lead, caption, row or meta
+//
+// @example
+//   .ocs__screen .ocs__readout-item > dd { @include screen-type(lead); }
+@mixin screen-type($role) {
+  $type: map-get($screen-type, $role);
+  @if not $type {
+    @error "screen-type: unknown role `#{$role}`; use one of #{map-keys($screen-type)}.";
+  }
+  $floor: nth($type, 1);
+  $tv: nth($type, 2);
+  // Inside clamp() Ruby Sass would run min() itself, so the window term is written as a string.
+  $window: "min(#{$tv / $screen-reference-height * 100}vh, #{$tv / $screen-reference-width * 100}vw)";
+  font-size: clamp(calc(#{$floor / $text-md} * var(--pref-font-size, #{$text-md})), #{$window}, calc(#{$tv / $text-md} * var(--pref-font-size, #{$text-md})));
+  font-weight: nth($type, 3);
+  line-height: nth($type, 4);
+  letter-spacing: nth($type, 5);
+}
+
+// Screen Focus
+// A focus ring a room can see: as thick as the text is large, never under 2px.
+//
+// @example
+//   .ocs__screen .ocs__btn:focus-visible { @include screen-focus; }
+@mixin screen-focus {
+  outline: max(2px, 0.12em) solid var(--pref-accent-color);
+  outline-offset: 0.12em;
+}
+
+// Screen Type Preview
+// A role's TV size as a share of a preview's width, so a 16:9 preview inside a page, such as the
+// broadcast console's, reads as the TV will at any size. The preview's figure is the inline-size
+// container (cqw). There is no phone floor: the preview is a picture of the TV.
+//
+// @param {String} $role - figure, title, lead, caption, row or meta
+//
+// @example
+//   .ocs__screen--preview .ocs__takeover-bar { @include screen-type-preview(row); }
+@mixin screen-type-preview($role) {
+  $type: map-get($screen-type, $role);
+  @if not $type {
+    @error "screen-type-preview: unknown role `#{$role}`; use one of #{map-keys($screen-type)}.";
+  }
+  font-size: #{nth($type, 2) / $screen-reference-width * 100}cqw;
+  font-weight: nth($type, 3);
+  line-height: nth($type, 4);
+  letter-spacing: nth($type, 5);
+}

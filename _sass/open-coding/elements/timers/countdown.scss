@@ -1,0 +1,146 @@
+$countdown-track: color-mix(in srgb, var(--pref-text-color) 15%, var(--pref-bg-color));
+$countdown-mark: 0.7em;
+
+.ocs__countdown,
+.ocs__clock {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.ocs__countdown {
+  display: inline-block;
+  box-sizing: border-box;
+  border: 0 solid transparent;
+  border-radius: $radius-pill;
+  transition: background-color $transition-slow ease, border-color $transition-slow ease;
+}
+
+// The ring: the kit sets --ocs-countdown-left from 1 (all the time left) down to 0. The arc is
+// the tone, the rest a quiet track, and the ring is edged in the text colour, so its shape meets
+// 3:1 by itself in every theme. It keeps one size whatever it says, so a ring that runs over
+// doesn't grow; words such as "over" go in a <small> under the time.
+.ocs__countdown--ring {
+  --ocs-countdown-tone: var(--pref-accent-color);
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-content: center;
+  justify-items: center;
+  inline-size: 4.5em;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  font-size: $text-xl;
+  line-height: 1;
+
+  > small {
+    font-size: max(#{$text-sm}, 0.36em);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    border-radius: 50%;
+    background: conic-gradient(var(--ocs-countdown-tone) calc(var(--ocs-countdown-left, 1) * 1turn), $countdown-track 0);
+    outline: 0.04em solid var(--pref-text-color);
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0.16em;
+    z-index: -1;
+    border-radius: 50%;
+    background-color: var(--pref-bg-color);
+    transition: background-color $transition-slow ease;
+  }
+}
+
+.ocs__countdown--warn {
+  --ocs-countdown-tone: #{map-get($status-tones, warn)};
+
+  &:not(.ocs__countdown--ring) {
+    $tone: map-get($status-tones, warn);
+    padding: 0 0.35em 0 calc(0.35em + #{$countdown-mark} + 0.3em);
+    border-width: 0.08em;
+    border-color: $tone;
+    background-color: color-mix(in srgb, $tone 12%, var(--panel));
+    @include status-mark(triangle, $tone, $countdown-mark, 0.35em);
+  }
+}
+
+.ocs__countdown--over {
+  --ocs-countdown-tone: #{map-get($status-tones, bad)};
+
+  &:not(.ocs__countdown--ring) {
+    $tone: map-get($status-tones, bad);
+    padding: 0 0.35em 0 calc(0.35em + #{$countdown-mark} + 0.3em);
+    border-width: 0.08em;
+    border-color: $tone;
+    background-color: color-mix(in srgb, $tone 12%, var(--panel));
+    @include status-mark(square, $tone, $countdown-mark, 0.35em);
+  }
+}
+
+// A ring that warns or runs over tints its middle; once over, the whole ring takes the tone.
+.ocs__countdown--ring.ocs__countdown--warn::after,
+.ocs__countdown--ring.ocs__countdown--over::after {
+  background-color: color-mix(in srgb, var(--ocs-countdown-tone) 12%, var(--pref-bg-color));
+}
+
+.ocs__countdown--ring.ocs__countdown--over::before {
+  background: var(--ocs-countdown-tone);
+}
+
+.ocs__screen > .ocs__card-header:has(> .ocs__section-title) .ocs__countdown {
+  @include screen-type(title);
+}
+
+.ocs__screen--compact > .ocs__card-header:has(> .ocs__section-title) .ocs__countdown {
+  @include screen-type(row);
+}
+
+.ocs__screen .ocs__countdown--ring {
+  @include screen-type(title);
+}
+
+// A countdown a screen's overlay holds (pair mode's "Driver · 4:12 left"): at the screen's bottom end,
+// riding on the captions band when captions are on. It keeps one height in every state (an edge that
+// stays clear until it warns), so the row every other layer keeps free for it always fits it; a
+// warning keeps its own mark's room and tint, and the calm line sits on a panel.
+.ocs__screen-layer[data-layer="overlay"] > .ocs__countdown {
+  @include screen-type(row);
+  order: -1;
+  align-self: flex-end;
+  margin-top: auto;
+  padding-block: 0.15em;
+  border-width: 0.08em;
+}
+
+.ocs__screen-layer[data-layer="overlay"] > .ocs__countdown:not(.ocs__countdown--warn):not(.ocs__countdown--over) {
+  padding-inline: 0.6em;
+  background-color: var(--panel);
+}
+
+.ocs__screen-layer[data-layer="overlay"]:has(> .ocs__countdown) > .ocs__captions {
+  margin-top: 0;
+}
+
+// Like the captions band (elements/captions), the line is a row of its own, never over a card: while
+// the overlay holds one, every other layer keeps its room at its foot, after its own rows and the
+// band's. One line at the row size, its padding and its edge.
+$overlay-countdown-row: nth(map-get($screen-type, row), 4) + 2 * 0.15 + 2 * 0.08;
+
+.ocs__screen:has(> .ocs__screen-layer[data-layer="overlay"] > .ocs__countdown) > .ocs__screen-layer:not([data-layer="overlay"])::before {
+  @include screen-type(row);
+  content: "";
+  order: 1;
+  flex: none;
+  height: #{$overlay-countdown-row}em;
+}

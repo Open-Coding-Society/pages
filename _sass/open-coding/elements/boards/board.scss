@@ -1,0 +1,223 @@
+$board-columns: minmax(3em, max-content) minmax(0, 1fr) fit-content(25%) max-content;
+$board-row-padding: 0.45em 0.6em;
+$board-row-gap: 0.2em;
+$board-edge: 0.25em;
+$board-tint: color-mix(in srgb, var(--pref-accent-color) 12%, var(--panel));
+$board-hover: color-mix(in srgb, var(--pref-text-color) 6%, transparent);
+
+.ocs__board {
+  display: grid;
+  grid-template-columns: $board-columns;
+  gap: $board-row-gap 1em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Every row keeps the edge's room, so the columns never jump when the now row moves. Rows share
+// the board's columns (subgrid); a browser without subgrid lays each row out alone.
+.ocs__board .ocs__board-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: $board-columns;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  column-gap: 1em;
+  padding: $board-row-padding;
+  border-inline-start: $board-edge solid transparent;
+  border-radius: $radius-md;
+  @include motion-land($layer: true);
+  @include motion-leave;
+}
+
+// The now row changes at once on a page; on a screen its tint crosses over 200ms while the edge
+// travels (MOTION-DIRECTION 2).
+.ocs__screen .ocs__board-row {
+  transition: background-color $transition-base ease, border-color $transition-base ease;
+}
+
+.ocs__board .ocs__board-row--now {
+  border-inline-start-color: var(--pref-accent-color);
+  background-color: $board-tint;
+}
+
+.ocs__board .ocs__board-row--next {
+  background-color: var(--panel-mid);
+}
+
+// A preset theme recolours every <li>, so a done row mutes its parts.
+.ocs__board-row--done :is(.ocs__board-time, .ocs__board-what, .ocs__board-where) {
+  color: var(--text-muted);
+}
+
+.ocs__board-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ocs__board-what {
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+// Accent text on the now row's tint falls under 4.5:1 in most presets, so a link keeps the row's
+// colour and shows it is a link with an accent underline.
+a.ocs__board-what {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--pref-accent-color);
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.15em;
+
+  &:focus-visible {
+    outline: 2px solid var(--pref-accent-color);
+    outline-offset: 2px;
+  }
+}
+
+.ocs__board-where {
+  min-width: 0;
+  font-style: normal;
+  color: var(--text-muted);
+}
+
+.ocs__board-end {
+  justify-self: end;
+}
+
+.ocs__board-more {
+  margin: 0.4em 0 0;
+  color: var(--text-muted);
+  font-size: $text-sm;
+}
+
+// Rows that open something answer a mouse with a faint tint; the now row keeps its own.
+@media (hover: hover) and (pointer: fine) {
+  .ocs__board-row:not(.ocs__board-row--now):has(> a.ocs__board-what):hover {
+    background-color: $board-hover;
+  }
+}
+
+// On a phone a row folds into two lines: what and its end cell, then time and where.
+@media (max-width: $breakpoint-mobile) {
+  .ocs__board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ocs__board .ocs__board-row {
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    grid-template-areas: "what what end" "time where where";
+    row-gap: 0.15em;
+  }
+
+  .ocs__board-time {
+    grid-area: time;
+  }
+
+  .ocs__board-what {
+    grid-area: what;
+  }
+
+  .ocs__board-where {
+    grid-area: where;
+  }
+
+  .ocs__board-end {
+    grid-area: end;
+  }
+
+  // Rows that end in actions (a pill and a button) give them a line of their own, so what keeps
+  // the width.
+  .ocs__board--actions .ocs__board-row {
+    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-areas: "what what" "time where" "end end";
+  }
+
+  .ocs__board--actions .ocs__board-end {
+    justify-self: start;
+  }
+}
+
+// A board in a narrow box (the call page's aside, a card) folds the same way, by the room it
+// has rather than the window's width: the board is a size container named ocs-board. Its width
+// comes from the box around it (a block, or a grid track sized in fr or fixed), never its rows.
+.ocs__board {
+  container-type: inline-size;
+  container-name: ocs-board;
+}
+
+@container ocs-board (max-width: 26rem) {
+  .ocs__board .ocs__board-row {
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    grid-template-areas: "what what end" "time where where";
+    row-gap: 0.15em;
+  }
+
+  .ocs__board-time {
+    grid-area: time;
+  }
+
+  .ocs__board-what {
+    grid-area: what;
+  }
+
+  .ocs__board-where {
+    grid-area: where;
+  }
+
+  .ocs__board-end {
+    grid-area: end;
+  }
+
+  .ocs__board--actions .ocs__board-row {
+    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-areas: "what what" "time where" "end end";
+  }
+
+  .ocs__board--actions .ocs__board-end {
+    justify-self: start;
+  }
+}
+
+// In a screen: rows at row size, the now row's what at lead size, times and places a step smaller,
+// and a what keeps to one line.
+.ocs__screen .ocs__board-row--now .ocs__board-what {
+  @include screen-type(lead);
+}
+
+.ocs__screen .ocs__board-time,
+.ocs__screen .ocs__board-where {
+  font-size: 0.875em;
+}
+
+.ocs__screen .ocs__board-what {
+  @extend .ocs__truncate;
+}
+
+.ocs__screen .ocs__board-more {
+  @include screen-type(meta);
+}
+
+// A value that just changed rises in on a page and flaps on a TV, one cell after another.
+.ocs__board [data-changed] {
+  @include motion-change;
+}
+
+// A TV board's now edge is an element of its own, so the ocs-edge view transition can carry it
+// down to the next row. The kit moves the <i class="ocs__board-edge"> into the now row (every row
+// is positioned, for its fresh tint).
+.ocs__board--edge .ocs__board-row--now {
+  border-inline-start-color: transparent;
+}
+
+.ocs__board-edge {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -$board-edge;
+  width: $board-edge;
+  border-radius: $board-edge 0 0 $board-edge;
+  background-color: var(--pref-accent-color);
+  view-transition-name: ocs-now-edge;
+}

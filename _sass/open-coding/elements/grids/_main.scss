@@ -13,6 +13,7 @@
 //   .ocs__grid-cell--wide    spans 2 columns
 //   .ocs__grid-cell--accent  accent tinted background
 //   .ocs__grid-cell--muted   subtle alternate background
+//   .ocs__grid-cell--edge    holds a board's now edge (ocs__board-edge) along its start, such as a TV's team tile
 
 @import "../../mixins/grid";
 
@@ -308,4 +309,37 @@ $ocs-color-grid-hues: 0, 40, 70, 120, 160, 200, 240, 280, 320;
       aspect-ratio: 2 / 1;
     }
   }
+}
+
+// A strip: one row of tiles that scrolls sideways, as under a speaker's large tile. It lays out its
+// children alone: use it instead of --card or --col2, not with them. It doesn't snap: a snapping
+// row scrolls itself to keep the tile it last stopped on in place, so tiles joining in front of
+// yours would push the start of the row out of view.
+.ocs__grid--strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(9rem, 13rem);
+  gap: $spacing-xs;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: $spacing-xxxs;
+}
+
+@media (max-width: $breakpoint-mobile) {
+  .ocs__grid--strip {
+    grid-auto-columns: minmax(7rem, 42%);
+  }
+}
+
+// A cell that holds a board's now edge, such as the team tile on a class TV that just shipped: the
+// <i class="ocs__board-edge"> lies along the cell's start, over its border, and travels from cell to
+// cell inside the kit's ocs-edge view transition like a board row's.
+.ocs__grid-cell--edge {
+  position: relative;
+}
+
+.ocs__grid-cell--edge > .ocs__board-edge {
+  inset-block: -1px;
+  inset-inline-start: -1px;
+  border-radius: $radius-md 0 0 $radius-md;
 }

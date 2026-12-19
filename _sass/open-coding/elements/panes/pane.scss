@@ -1,0 +1,97 @@
+.ocs__panes {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 0.5em;
+  min-height: 0;
+}
+
+.ocs__panes--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ocs__panes--4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+// A phone stacks the panes.
+@media (max-width: $breakpoint-mobile) {
+  .ocs__panes--2,
+  .ocs__panes--4 {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+}
+
+.ocs__pane {
+  // A pane is the box for what lies over its picture (ocs__ink).
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: $radius-lg;
+  background-color: var(--panel);
+  view-transition-class: ocs-pane;
+  // Named after the person it shows; the kit sets the name with style.setProperty, the one style
+  // write a guarded system may make.
+  view-transition-name: var(--ocs-pane-name, none);
+  // A pane that appears grows into its place; the ocs-pane view transition moves the others.
+  transition: opacity $transition-base $ease-out, scale $transition-base $ease-out;
+
+  @starting-style {
+    opacity: 0;
+    scale: var(--ocs-enter-scale);
+  }
+
+  @include motion-leave;
+}
+
+.ocs__pane-media {
+  transition: opacity 0.25s $ease-out;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+
+  // A picture fades up when its stream arrives.
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.ocs__pane-label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.4em;
+  align-items: baseline;
+  padding: 0.3em 0.6em;
+  color: var(--text-muted);
+  font-size: $text-sm;
+  overflow-wrap: anywhere;
+}
+
+.ocs__pane-label > b {
+  color: var(--pref-text-color);
+}
+
+.ocs__pane--waiting > .ocs__avatar {
+  place-self: center;
+  width: 2.5em;
+  height: 2.5em;
+}
+
+.ocs__screen .ocs__pane-label {
+  @include screen-type(meta);
+}
+
+// An element of a page shared by itself into a call (Share this box on a lesson runner): Element
+// Capture sends an element's pixels alone only while it is its own stacking context, and no frames
+// otherwise. Nothing about the element looks different.
+.ocs__capture {
+  isolation: isolate;
+}

@@ -1,0 +1,29 @@
+// The motion tokens as custom properties, for the call kit's Web Animations and for anything that
+// reads a curve or a duration at run time. Interpolated, so Ruby Sass writes the value and not the
+// variable's name. Under reduced motion nothing rises, gives or grows.
+:root {
+  --ocs-ease-out: #{$ease-out};
+  --ocs-ease-in-out: #{$ease-in-out};
+  --ocs-ease-drawer: #{$ease-drawer};
+  --ocs-ease-settle: #{$ease-settle};
+  --ocs-ease-snap: #{$ease-snap};
+  --ocs-duration-press: #{$transition-press};
+  --ocs-duration-fast: #{$transition-fast};
+  --ocs-duration-base: #{$transition-base};
+  --ocs-duration-slow: #{$transition-slow};
+  --ocs-duration-flap: #{$motion-flap};
+  --ocs-duration-travel: #{$motion-travel};
+  --ocs-duration-settle: #{$motion-settle};
+  --ocs-duration-scene: #{$motion-scene};
+  --ocs-duration-scene-out: #{$motion-scene-out};
+  --ocs-stagger: #{$motion-stagger};
+  --ocs-rise: #{$motion-rise};
+  --ocs-press-scale: #{$motion-press-scale};
+  --ocs-enter-scale: #{$motion-enter-scale};
+
+  @media (prefers-reduced-motion: reduce) {
+    --ocs-rise: 0;
+    --ocs-press-scale: 1;
+    --ocs-enter-scale: 1;
+  }
+}

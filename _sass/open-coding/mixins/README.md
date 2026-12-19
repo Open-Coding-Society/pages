@@ -216,6 +216,25 @@ Small capitals over a title or a group: 700 weight, uppercase, `$tracking` lette
 
 ---
 
+### `@mixin status-mark($shape, $tone, $size, $start, $edge)`
+
+A small shape in a status tone that leads a word, such as a signal or a countdown that warns. The
+shape (`circle`, `triangle` or `square`) tells the states apart without color, and its edge is
+the text color, so the mark meets 3:1 against any surface by itself. Two layers, since a
+`clip-path` would cut an outline: `::before` is the edge, `::after` the tone inside it. The
+element keeps room at its start for the mark.
+
+```scss
+.ocs__signal--soon {
+  padding-inline-start: 2.15em;
+  @include status-mark(triangle, map-get($status-tones, warn));
+}
+```
+
+- `$size`: the mark's width and height (default `0.9em`); `$start`: its distance from the start
+  edge (default `0.75em`); `$edge`: the edge color (default `var(--pref-text-color)`; an off
+  signal passes `var(--field-border)` and the panel as its tone, for an empty ring).
+
 ## Modal Mixins (`_modals.scss`)
 
 ### `@mixin modal-overlay`
@@ -552,6 +571,128 @@ Icon button with hover tooltip support.
 **Usage:** Add `data-tooltip="Text"` attribute
 
 ---
+
+## Screen Mixins (`_screen.scss`)
+
+### `@mixin screen-type($role)`
+
+The room scale for `ocs__screen` pages a room reads from across the room: one of six roles,
+`figure`, `title`, `lead`, `caption`, `row` or `meta` (192, 88, 64, 56, 48 and 32px on a 1080p
+TV). Sets the size, weight, line height and tracking. The size grows with whichever of the
+window's height or width is smaller, between a phone floor and the TV size, and both ends follow
+the text size picked in preferences.
+
+```scss
+.ocs__screen .ocs__readout-item > dd {
+  @include screen-type(lead);
+}
+```
+
+An unknown role stops the build with the list of roles.
+
+### `@mixin screen-type-preview($role)`
+
+The same six roles at the TV's proportions of a preview's width, for a 16:9 picture of a TV drawn
+inside a page (`ocs__screen--preview`, the broadcast console's preview). The size is the role's
+1080p size over the reference width in `cqw`, so the preview's figure must be an inline-size
+container; there is no phone floor, since the preview is a picture of the TV.
+
+```scss
+.ocs__screen--preview .ocs__takeover-bar {
+  @include screen-type-preview(row);
+}
+```
+
+An unknown role stops the build with the list of roles.
+
+### `@mixin screen-focus`
+
+A focus ring a room can see: as thick as the text is large (0.12em), never under 2px, in the
+accent.
+
+## Motion Mixins (`_motion.scss`)
+
+The motion grammar's building blocks, from the tokens in `_variables.scss`. See the Motion
+section of the [grammar README](../README.md).
+
+### `@mixin motion-reduce`
+
+The rules for people who asked their system for less motion: fades and color changes stay,
+travel goes.
+
+### `@mixin motion-hover`
+
+A hover look for a mouse or trackpad only (`(hover: hover) and (pointer: fine)`): a phone taps,
+and a tap would leave the hover stuck. The content applies to `&:hover`.
+
+### `@mixin motion-full`
+
+Motion only full-motion devices get: not lite (`html[data-motion="lite"]`, which the kit sets on
+TV sticks and old Chromebooks) and not when reduced motion is asked for.
+
+### `@mixin motion-press($scale)`
+
+A pressed control gives a little: `scale` 0.97 over 120ms (`$ease-out`), with its colors easing
+over 150ms. Under reduced motion it dims instead. Only `elements/buttons/press.scss` includes it,
+for buttons in calls and screens and `ocs__btn--press`.
+
+- `$scale`: how far a press gives (default `var(--ocs-press-scale)`, 1 under reduced motion)
+
+### `@mixin motion-enter($rise, $duration)`
+
+An element rises into place and fades up when it first appears (`@starting-style`).
+
+- `$rise`: how far it rises (default `var(--ocs-rise)`, 0 under reduced motion, so it only fades)
+- `$duration`: how long (default `$transition-base`)
+
+### `@mixin motion-leave($duration)`
+
+An element the kit is about to remove (`data-leaving`) fades and settles back to 0.98, and takes
+no clicks on its way out; under reduced motion it only fades.
+
+- `$duration`: how long (default `$transition-fast`)
+
+### `@mixin motion-change($max)`
+
+A value that just changed (`data-changed`, for one beat): on a page it rises in; in an
+`ocs__screen` it flips down like a departure board's flap, siblings one step apart. A lite TV
+flips too (one flip, never a shuffle); under reduced motion it only fades. The move fills
+backwards only, so once it is done nothing is left animating, even before the kit clears
+`data-changed`. `--ocs-delay` on the value or an ancestor (default `0ms`) holds every step back
+that long, for a value that turns over a beat after something else moves.
+
+- `$max`: siblings that get their own step before the rest start together (default 4)
+
+### `@mixin motion-stagger($step, $max, $property, $offset)`
+
+Siblings start one step after another: `sibling-index()` where the browser has it, `nth-child`
+rules up to `$max` elsewhere.
+
+- `$step`: the step (default `$motion-stagger`, 40ms)
+- `$max`: siblings that get their own step (default 12)
+- `$property`: `transition-delay` or `animation-delay` (default `transition-delay`)
+- `$offset`: a wait before the first step that every step adds to, such as
+  `var(--ocs-delay, 0ms)` (default none)
+
+### `@mixin motion-flap-cell`
+
+A cell that turns over like a departure board's flap: it hinges on its top edge and hides its
+back, so `ocs-flap-in` and `ocs-flap-out` look like a card turning.
+
+### `@mixin motion-land($duration, $settle, $layer)`
+
+A new row lands: with `data-fresh="landing"` it wipes in from its start edge; while `data-fresh`
+is set it keeps a 12% accent tint, which settles back when the kit removes it. The wipe fills
+backwards only, so a landed row keeps no clip (a focus ring stays whole). Rows that land together
+start `$motion-stagger` apart in the order the kit numbers them with `--ocs-stagger-index` (0, 1,
+2...); a row with no index lands at once, wherever it sits.
+
+- `$duration`: the wipe (default `$motion-land`, 320ms)
+- `$settle`: the tint fading back (default `$motion-fresh`, 1.2s)
+- `$layer`: `true` draws the tint on the row's `::after` (the row becomes `position: relative`)
+  and fades it out, for a row whose own colour changes on another beat, such as a board's now row:
+  a transition takes the timing of the state the row arrives in, and both end on the plain row
+  (default `false`, the row's own background)
 
 ## Variable Reference
 

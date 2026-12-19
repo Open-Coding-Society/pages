@@ -1,0 +1,155 @@
+.ocs__screen {
+  @include screen-type(row);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: $spacing-md;
+  // A browser paints a full-screen element black unless it has a background of its own; the font
+  // is set here because a display page sits outside .ocs__container.
+  background: var(--pref-bg-color);
+  color: var(--pref-text-color);
+  font-family: var(--pref-font-family);
+
+  // TVs may crop the edge of the picture (overscan): keep everything 5% in from it.
+  @media (min-width: $breakpoint-tablet) {
+    padding: max(#{$spacing-md}, 5vh) max(#{$spacing-md}, 5vw);
+  }
+}
+
+.ocs__screen:fullscreen {
+  height: 100vh;
+  overflow: auto;
+}
+
+// A screen over the site's own page (the header and footer stay in the page, out of sight).
+.ocs__screen--cover {
+  position: fixed;
+  inset: 0;
+  z-index: $z-modal-backdrop - 1;
+  overflow: auto;
+}
+
+.ocs__screen > .ocs__card-header {
+  flex-wrap: wrap;
+  gap: 0.25em 1em;
+  margin: 0;
+}
+
+// The room's name, as typed, however long. Three classes: the capstone primitives that make a
+// section title a small kicker load after the elements.
+.ocs__screen > .ocs__card-header > .ocs__section-title {
+  @include screen-type(title);
+  margin: 0;
+  color: var(--pref-text-color);
+  text-transform: none;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+// The header row is the card header that holds the room's name; a footer row keeps the row size.
+.ocs__screen > .ocs__card-header:has(> .ocs__section-title) .ocs__clock {
+  @include screen-type(title);
+}
+
+.ocs__screen--compact > .ocs__card-header > .ocs__section-title {
+  @include screen-type(row);
+  font-weight: 700;
+}
+
+.ocs__screen--compact > .ocs__card-header:has(> .ocs__section-title) .ocs__clock {
+  @include screen-type(row);
+}
+
+// A heading inside the screen, such as "Pair this screen", one step under the title.
+.ocs__screen h3 {
+  @include screen-type(lead);
+  margin: 0;
+}
+
+.ocs__screen-fill {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+// A corner for a small, lasting notice the room reads: the bottom end of the screen, inside the
+// overscan strip, clear of the header's name and clock.
+.ocs__screen-corner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25em;
+  margin-top: auto;
+  align-self: flex-end;
+}
+
+// Inside a screen the grammar's small parts take room sizes, and focus shows a ring a couch can see.
+.ocs__screen {
+  .ocs__status-pill {
+    @include screen-type(meta);
+    padding: 0.15em 0.6em;
+  }
+
+  .ocs__btn {
+    @include screen-type(meta);
+    height: auto;
+    min-height: 0;
+    padding: 0.3em 0.8em;
+  }
+
+  .ocs__avatar {
+    width: 2.5em;
+    height: 2.5em;
+    font-size: 0.75em;
+  }
+
+  .ocs__progress {
+    height: 0.25em;
+  }
+
+  .ocs__callout {
+    margin-top: 0;
+    padding: 0.5em 0.75em;
+    font-size: inherit;
+    line-height: 1.3;
+  }
+
+  .ocs__ticker-label,
+  .ocs__ticker .ocs__links {
+    @include screen-type(row);
+  }
+
+  .ocs__split {
+    gap: 1em;
+    margin-top: 0;
+  }
+
+  // The narrow end column (the pairing screen's QR) is as wide as the QR, its caption wrapping
+  // under it, so the code beside it keeps to one line; rem widths don't grow with a room's type.
+  // A phone still stacks.
+  @media (min-width: $breakpoint-mobile + 1) {
+    .ocs__split--aside-end {
+      grid-template-columns: minmax(0, 1fr) min-content;
+    }
+  }
+
+  :focus-visible {
+    @include screen-focus;
+  }
+}
+
+// Card titles in calls and on screens are names people typed: let a long one break anywhere.
+// documentation.scss makes every h2 a flex box, which otherwise lets a long word run off the card.
+[data-call],
+[data-screen],
+.ocs__screen {
+  .ocs__card-header > .ocs__section-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

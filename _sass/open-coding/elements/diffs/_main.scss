@@ -1,0 +1,228 @@
+// Diff element: a pull request's changed lines as text, never pixels (a walkthrough in a call, on a
+// room TV). One <li> a row: a hunk's header, then lines with both numbers, a sign column (+, −) so the
+// meaning never rests on colour alone, and the code in the listing's face. Added and removed lines
+// take the go and bad status tones mixed 12% into the panel and keep the text colour (UI-DIRECTION 3:
+// tints at most 12%); the line being talked about is the chosen state, the listing's 0.25em accent
+// edge (MOTION-DIRECTION 2.2 Edge), the 12% accent tint on an unchanged line (an added or removed
+// line keeps its own tone: an accent tint over it took text under 4.5:1 in some presets) and its
+// numbers in the text colour.
+//
+// Public grammar:
+//   ol.ocs__diff                 a hunk; a new hunk lands (data-fresh="landing", motion-land) and its
+//                                tint settles when the kit (or the module) clears data-fresh
+//   .ocs__diff-hunk              the hunk's header row (@@ -12,7 +12,9 @@ ...), muted
+//   .ocs__diff-line              a line: .ocs__diff-numbers, .ocs__diff-sign, .ocs__diff-note, .ocs__diff-code
+//   .ocs__diff-line--context     an unchanged line
+//   .ocs__diff-line--added       an added line: the go tone in the panel
+//   .ocs__diff-line--removed     a removed line: the bad tone in the panel
+//   .ocs__diff-line--selected    the line being talked about: the accent edge and tint as its ::before (a
+//                                follower's view moves that layer alone), its numbers in the text colour
+//   .ocs__diff-line--note        a note's own row under its line (where the notes column doesn't fit)
+//   .ocs__diff-numbers           both line numbers, old then new; a <button> where a line can be picked
+//   .ocs__diff-number            one number, muted, right-aligned
+//   .ocs__diff-sign              + or −, bold
+//   .ocs__diff-note              the gutter's note marker: how many notes the line has
+//   .ocs__diff-code              the line's code from its first character, keeping the spaces inside it;
+//                                the line's own indent is padding (the line sets --ocs-diff-indent, in
+//                                characters) and a wrapped line hangs under its code
+//   .ocs__diff--room             a hunk on a room screen, at row size, numbers at meta size
+$diff-tone: 12%;
+$diff-numbers: 8ch;
+
+.ocs__diff {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.35em 0;
+  border-radius: $radius-md;
+  background-color: var(--panel);
+  color: var(--pref-text-color);
+  font-family: $listing-face;
+  font-size: $text-sm;
+  line-height: 1.55;
+  list-style: none;
+  tab-size: 4;
+  // A chosen line sits over its neighbours (below), and only inside the diff: pointer and ink drawn over
+  // the diff stay on top of it.
+  isolation: isolate;
+  @include motion-land;
+}
+
+.ocs__diff-hunk {
+  padding: 0.15em 0.75em 0.35em calc(#{$diff-numbers} + 4.5ch);
+  color: var(--text-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+// Each part keeps the line's one row: a part named to an earlier column would otherwise wrap to a
+// row of its own.
+.ocs__diff-line {
+  display: grid;
+  grid-template-columns: [numbers] $diff-numbers [note] 2.5ch [sign] 2ch [code] minmax(0, 1fr);
+  align-items: baseline;
+  border-inline-start: $listing-edge solid transparent;
+  color: var(--pref-text-color);
+
+  > * {
+    grid-row: 1;
+  }
+}
+
+// The chosen line's accent edge and 12% tint are a layer of their own under its code (::before), so a
+// follower's view Settles the highlight from the last line to this one while no code moves; the line
+// sits over its neighbours while the layer travels over them. The tint is see-through, so over the
+// diff's panel it is the same 12% mix.
+.ocs__diff-line--selected {
+  position: relative;
+  z-index: 1;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc(-1 * #{$listing-edge}) 0;
+    z-index: -1;
+    border-inline-start: $listing-edge solid var(--pref-accent-color);
+    background-color: color-mix(in srgb, var(--pref-accent-color) $diff-tone, transparent);
+    transform-origin: top;
+    pointer-events: none;
+  }
+
+  .ocs__diff-number {
+    color: var(--pref-text-color);
+  }
+}
+
+.ocs__diff-line--added {
+  background-color: color-mix(in srgb, #{map-get($status-tones, go)} #{$diff-tone}, var(--panel));
+}
+
+.ocs__diff-line--removed {
+  background-color: color-mix(in srgb, #{map-get($status-tones, bad)} #{$diff-tone}, var(--panel));
+}
+
+// An added or removed line keeps its own tone: only the edge marks it as chosen (an accent tint over a
+// tone took text under 4.5:1 in some presets).
+.ocs__diff-line--added.ocs__diff-line--selected::before,
+.ocs__diff-line--removed.ocs__diff-line--selected::before {
+  background-color: transparent;
+}
+
+.ocs__diff-numbers {
+  grid-column: numbers;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-self: stretch;
+  align-items: baseline;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: end;
+}
+
+// As heavy as a theme preset's rule for plain buttons (an accent box on a panel fill), and after it:
+// a line's numbers are a quiet gutter, the whole row its target.
+button.ocs__diff-numbers {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--pref-accent-color);
+    outline-offset: -2px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.ocs__diff-numbers:hover > .ocs__diff-number {
+    color: var(--pref-text-color);
+  }
+}
+
+.ocs__diff-number {
+  padding-inline-end: 1ch;
+  color: var(--text-muted);
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.ocs__diff-sign {
+  grid-column: sign;
+  font-weight: 800;
+  text-align: center;
+}
+
+// At the top of its line, with the numbers and the sign, when a long line wraps.
+.ocs__diff-note {
+  grid-column: note;
+  justify-self: center;
+  align-self: start;
+  margin-top: 0.25em;
+  min-width: 1.5em;
+  border-radius: $radius-pill;
+  background-color: var(--pref-accent-color);
+  color: var(--pref-bg-color);
+  font-family: var(--pref-font-family);
+  font-size: 0.72em;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+
+// The site's code has a panel of its own; a diff's lines are code already, so their code has no box.
+// A line's own indent is padding (the line sets --ocs-diff-indent, in characters, and its code starts at
+// its first character) and a wrapped line hangs 2ch under its code: so when a narrow diff wraps, a long
+// first word starts on its line instead of leaving the line empty.
+.ocs__diff-code {
+  grid-column: code;
+  padding: 0 0.75em 0 0;
+  padding-inline-start: calc((var(--ocs-diff-indent, 0) + 2) * 1ch);
+  border-radius: 0;
+  background-color: transparent !important;
+  font: inherit;
+  text-indent: -2ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+// A note's own row, under its line, in the text face: indented to the code, the role first.
+.ocs__diff-line--note {
+  display: block;
+  padding: 0.3em 0.75em 0.4em calc(#{$diff-numbers} + 4.5ch);
+  border-inline-start-color: var(--pref-accent-color);
+  background-color: color-mix(in srgb, var(--pref-accent-color) 8%, var(--panel));
+  font-family: var(--pref-font-family);
+  line-height: 1.45;
+  white-space: normal;
+
+  > small {
+    margin-inline-end: 0.5em;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+}
+
+// On a room screen: lines at row size, numbers at meta size, no notes (a TV shows no notes).
+.ocs__screen .ocs__diff--room {
+  @include screen-type(row);
+  font-family: $listing-face;
+  overflow: hidden;
+
+  .ocs__diff-hunk {
+    @include screen-type(meta);
+    padding-inline-start: calc(5.5em + #{$listing-edge});
+    font-family: $listing-face;
+  }
+
+  .ocs__diff-line {
+    grid-template-columns: [numbers] 5.5em [sign] 1.4em [code] minmax(0, 1fr);
+    align-items: baseline;
+  }
+
+  .ocs__diff-numbers {
+    @include screen-type(meta);
+    font-family: $listing-face;
+  }
+}
