@@ -150,14 +150,19 @@ export function schoolWeekDays(week) {
   }));
 }
 
+// True when `iso` is an open school day: in a school week, a weekday, not a holiday or break.
+export function isSchoolDay(weeks, iso) {
+  const week = weeks.find((w) => w.monday === mondayOf(iso));
+  if (!week) return false;
+  const day = schoolWeekDays(week).find((d) => d.date === iso);
+  return Boolean(day && !day.closed);
+}
+
 // First open school day on or after `iso` (skips weekends, closed days and breaks).
 export function nextSchoolDay(weeks, iso) {
   for (let step = 0; step < 21; step += 1) {
     const candidate = addDays(iso, step);
-    const week = weeks.find((w) => w.monday === mondayOf(candidate));
-    if (!week) continue;
-    const day = schoolWeekDays(week).find((d) => d.date === candidate);
-    if (day && !day.closed) return candidate;
+    if (isSchoolDay(weeks, candidate)) return candidate;
   }
   return iso;
 }
