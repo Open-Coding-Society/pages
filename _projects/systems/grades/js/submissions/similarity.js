@@ -1,7 +1,7 @@
 // "Check similarity" on the Teacher Dashboard's Lessons tab (teachers and admins only). Spring
 // compares the latest submission of every student to one assignment, asks the AI about the closest
-// pairs through the same path as grading (the house model, such as OCS Intelligence, then personal
-// and school keys), and keeps the pairs it judged similar. Teachers need no key of their own.
+// pairs using school providers before the teacher's personal keys, and keeps the pairs it judged
+// similar. Teachers need no key of their own.
 // Spring: POST /api/assignments/{id}/similarity/scan, GET /api/assignments/{id}/similarity,
 // GET /api/assignments/{id}/similarity/pairs/{flagId}.
 // SimilarityRequests talks to Spring, SimilarityPoller repeats a read until the scan ends,

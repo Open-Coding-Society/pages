@@ -137,6 +137,14 @@ filtering the dashboard. "Created by" is an `ocs__combobox` (`dashboard-creator-
 creators as the teacher types, each with what picking them would show on the open tab:
 submissions on Incoming, lessons on Lessons, counted with the other filters applied.
 
+### Batch AI grading
+
+Both **Re-run AI grading** buttons and their retries send one
+`POST /api/submissions/ai-grade/batch/{id}` per eligible item, even for a single result.
+Spring tries House, system Gemini and system Groq before the requester's personal Gemini
+and Groq. Individual **AI Regrade** still posts to `/api/submissions/ai-grade/{id}` and
+tries personal keys first. Deploy Spring's batch route before publishing these clients.
+
 ### Similarity
 
 Teachers and admins (the dashboard's `teacherView`, the same `isAdmin` check as the rest of the
@@ -144,8 +152,8 @@ page) get a Check similarity button on every Lessons row; creators and graders w
 teachers never see it, and Spring answers them 403. A click posts
 `/api/assignments/{id}/similarity/scan`: Spring compares every student's latest submission (code
 from the runners they selected, and text answers), asks the AI about the closest pairs through the
-same path as grading (Spring's `AiGradingRouter`: the house model, such as OCS Intelligence, then
-personal and school keys), and keeps the pairs it judged similar. Teachers need no key of their own. `similarity.js` keeps the parts
+same school-first order as batch grading, and keeps the pairs it judged similar.
+Teachers need no key of their own. `similarity.js` keeps the parts
 apart: `SimilarityRequests` turns each answer into a typed result (`started`, `running`,
 `forbidden`, `noScan`, …), `SimilarityPoller` reads `GET /similarity` every 3 seconds until
 the scan is DONE or FAILED and stops when the modal closes, `SimilarityView` draws the results,

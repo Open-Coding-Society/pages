@@ -1274,7 +1274,7 @@ opencsplus: true
                 status.textContent = `${isAi ? 'Re-grading' : 'Clearing manual grade'} ${step} of ${total}…`;
             },
             runItem: (submission) => (isAi
-                ? requestAiRegrade({ javaURI, fetchOptions, submissionId: submission.id })
+                ? requestAiRegrade({ javaURI, fetchOptions, submissionId: submission.id, batch: true })
                 : clearManualGrade({
                     javaURI,
                     fetchOptions,

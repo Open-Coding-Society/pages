@@ -91,8 +91,8 @@ Git ignores the published copies: edit the sources here.
 ## Similarity
 
 Teachers and admins check an assignment for copied work from the Teacher Dashboard's Lessons
-tab (Check similarity, `js/submissions/similarity.js`). Spring asks the AI through the same path as
-grading (the house model, such as OCS Intelligence, then personal and school keys), so teachers
+tab (Check similarity, `js/submissions/similarity.js`). As with **Re-run AI grading**, Spring
+tries House and both system providers before the requester's personal keys, so teachers
 need no key of their own; see
 [the architecture](docs/ARCHITECTURE.md#similarity).
 

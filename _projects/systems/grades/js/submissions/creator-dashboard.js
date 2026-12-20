@@ -397,7 +397,7 @@ export function createCreatorDashboard(options) {
         status.textContent = `${activeLabel} ${step} of ${total}…`;
       },
       runItem: (submission) => (isAi
-        ? requestAiRegrade({ javaURI, fetchOptions, submissionId: submission.id })
+        ? requestAiRegrade({ javaURI, fetchOptions, submissionId: submission.id, batch: true })
         : clearManualGrade({
           javaURI,
           fetchOptions,

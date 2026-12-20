@@ -154,9 +154,10 @@ export async function clearManualGrade({ javaURI, fetchOptions, submissionId, re
   return readGradingResponse(response);
 }
 
-/** Asks the AI to re-grade (before close). */
-export async function requestAiRegrade({ javaURI, fetchOptions, submissionId }) {
-  const response = await fetch(`${javaURI}/api/submissions/ai-grade/${encodeURIComponent(submissionId)}`, {
+/** Batch items use school providers before the requester's personal keys, even on retry. */
+export async function requestAiRegrade({ javaURI, fetchOptions, submissionId, batch = false }) {
+  const path = batch ? "ai-grade/batch" : "ai-grade";
+  const response = await fetch(`${javaURI}/api/submissions/${path}/${encodeURIComponent(submissionId)}`, {
     ...fetchOptions,
     method: "POST",
   });

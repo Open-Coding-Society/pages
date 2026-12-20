@@ -184,6 +184,7 @@ export async function loadDashboard({ isTeacher, assignments, submissions = [], 
     return json(String(url).includes("assignments") ? assignments : submissions);
   };
   const dashboard = createCreatorDashboard({
+    javaURI: "https://spring.test",
     managedAssignmentsUrl: "assignments", managedSubmissionsUrl: "submissions", courseManifestUrl: "manifest",
     escapeHtml: (value) => String(value), openLessonSummary,
     getFilterStatus: (submission) => (submission.grade != null ? "graded" : submission.isLate ? "late" : "pending"),
@@ -255,6 +256,25 @@ test("the teaching team's dashboard has no Lesson Summary", async () => {
   openTab(elements, "lessons");
 
   assert.doesNotMatch(elements.get("created-assignments-container").innerHTML, /Lesson feedback|data-lesson-summary/);
+});
+
+test("Re-run AI grading uses the school-first endpoint for all three items and a single retry", async () => {
+  const elements = await loadDashboard({
+    isTeacher: true,
+    assignments: [{ id: 7, name: "Loops", points: 4 }],
+    submissions: [1, 2, 3].map((id) => ({ id, assignmentId: 7, assignmentName: "Loops", submitterName: `Student ${id}` })),
+  });
+  const requests = [];
+  globalThis.fetch = async (url, options) => {
+    requests.push(`${options.method} ${new URL(url).pathname}`);
+    if (requests.length === 2) return { ok: false, status: 502, json: async () => ({ outcome: "AI_FAILED" }) };
+    return { ok: true, status: 200, json: async () => ({ outcome: "AI_GRADE_APPLIED", grading: { source: "AI" } }) };
+  };
+  await elements.get("creator-bulk-ai-regrade").listeners.click();
+  elements.get("creator-bulk-retry").listeners.click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(requests.slice(0, 3).sort(), [1, 2, 3].map((id) => `POST /api/submissions/ai-grade/batch/${id}`));
+  assert.deepEqual(requests.slice(3), [requests[1]]);
 });
 
 test("teachers get Check similarity on every lesson, and a click opens the similarity modal", async () => {
