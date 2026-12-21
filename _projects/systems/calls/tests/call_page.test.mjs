@@ -551,6 +551,12 @@ test('a group call has the group\'s chat beside it', async () => {
   assert.equal(chat.options.tall, true, 'the messages get most of the column, as a chat beside a call should');
 });
 
+test('in a call the chat is first in the side column and the people list is under it', async () => {
+  const env = await joinCall();
+  const order = [...hook(env.root, 'aside').children].map((card) => card.getAttribute('data-call'));
+  assert.deepEqual(order, ['chat', 'people'], 'the message box is on a laptop screen; the people follow it');
+});
+
 test('a DM call has the conversation beside it', async () => {
   const env = await open({
     search: '?dm=34',

@@ -49,7 +49,7 @@ calls:
 | Your own shared screen: only "You're sharing your screen" and Stop sharing, never a playback | `ocs__callout`, `ocs__btn alert-red` |
 | A classmate raising their hand: "Ada raised their hand." for a few seconds | `ocs__callout` |
 | One cell per person: camera or initials, name, a reaction for a few seconds, Hand raised, role, Speaking, Muted | `ocs__grid ocs__grid--col2` (two big cells a row, up to `large_cells_up_to` people) or `ocs__grid ocs__grid--card` for a bigger call; `ocs__grid-cell`, `ocs__avatar`, `ocs__status-pill` |
-| Beside the call: people (then anyone a teacher paused, with a Paused pill), and the group's or DM's chat, mounted with `tall: true` so its messages get most of the column | `ocs__split ocs__split--aside-end`, `ocs__card`, Messages' `mountGroupChat` / `mountConversation` |
+| Beside the call: the group's or DM's chat first, mounted with `tall: true` so its messages fill the window's height down to the message box, then the people (and anyone a teacher paused, with a Paused pill) | `ocs__split ocs__split--aside-end`, `ocs__card`, Messages' `mountGroupChat` / `mountConversation` |
 | A teacher's tools: Pause or Resume and Remove behind each Manage, End call for everyone | `<details>`, `ocs__btn alert-red`, an `ocs__modal` to confirm |
 | Notices: sound held back, a device that failed, refused | `ocs__callout` |
 

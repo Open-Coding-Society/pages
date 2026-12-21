@@ -336,7 +336,7 @@ The build copies it with the other modules, so a page imports it from
 - `readOnly` leaves out the composer, and edit and delete on your own messages.
 - `heading` is shown above the log and names the chat for screen readers. Leave it empty
   when the host shows the title, as a UI Builder card does in its header.
-- `tall` gives the messages more of the column (the chat beside a call uses it). An embed's composer starts as one line and shows its formatting bar only while you write in it.
+- `tall` gives the messages the window's height, less the page above them and a composer with its formatting bar open (the chat beside a call uses it). An embed's composer starts as one line and shows its formatting bar only while you write in it.
 - `formatBody(body, message)` returns what a message shows. The result still goes through
   the sanitizer, Edit still loads the body as sent, and if it throws the message shows
   as sent.

@@ -166,7 +166,7 @@ export class CallPage {
     const holder = CallDom.el('div');
     card.append(CallDom.el('h2', 'ocs__section-title', { text: this.t.chat }), holder);
     this.aside.appendChild(card);
-    // tall: the messages get most of the column's height, beside the call.
+    // tall: the messages get the window's height beside the call, down to the message box.
     const options = { config: this.config, richText: this.richText, heading: '', tall: true };
     try {
       this.chat = contextType === 'GROUP'
@@ -320,7 +320,8 @@ export class CallPage {
       onAction: (action, person) => this.moderate(action, person),
       onEnd: () => this.endForAll(),
     });
-    this.aside.insertBefore(this.people.card, this.aside.firstChild);
+    // The card lands after the chat, which is already in the column: the chat comes first, so its
+    // message box is on a laptop screen, and people below it.
     this.state = 'ready';
     this.hands = new Set();
     this.startTimer();

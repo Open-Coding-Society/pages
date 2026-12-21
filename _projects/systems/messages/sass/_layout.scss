@@ -202,9 +202,11 @@
   height: var(--dm-embed-log-height);
 }
 
-// A tall embed, such as the chat beside a call, gives the messages most of its column.
+// A tall embed, such as the chat beside a call, gives the messages the window's height, less
+// the page above it and a composer with its formatting bar open, so the whole message box is on
+// a laptop screen. It is never shorter than a few messages.
 .dm.dm--embed.dm--tall {
-  --dm-embed-log-height: clamp(18rem, 50dvh, 40rem);
+  --dm-embed-log-height: clamp(14rem, calc(100dvh - 28rem), 40rem);
 }
 
 // An embed's composer starts as one line, and its formatting bar shows while you write in it,
