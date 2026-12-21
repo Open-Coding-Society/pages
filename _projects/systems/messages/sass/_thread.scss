@@ -535,6 +535,12 @@
   margin-top: var(--dm-space-xs);
 }
 
+// Your own chips wear the grammar's accent tint, not a solid fill, so a row of reactions stays
+// quieter than the message it sits under. aria-pressed says which are yours.
+.dm .chat-reactions .ocs__btn[aria-pressed="true"] {
+  @include accent-tint(16%);
+}
+
 // The React button's menu (the grammar's ocs__menu) is one row of the six emoji, small
 // enough to open beside any message on a phone. It opens under the action bar, anchored to
 // its right edge so it stays on the screen, and over the messages below it.

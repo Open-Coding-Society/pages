@@ -202,6 +202,41 @@
   height: var(--dm-embed-log-height);
 }
 
+// A tall embed, such as the chat beside a call, gives the messages most of its column.
+.dm.dm--embed.dm--tall {
+  --dm-embed-log-height: clamp(18rem, 50dvh, 40rem);
+}
+
+// An embed's composer starts as one line, and its formatting bar shows while you write in it,
+// so a narrow column holds messages rather than three rows of buttons.
+.dm.dm--embed .rt-editor {
+  min-height: 0;
+  padding-block: var(--dm-space-xs);
+}
+
+.dm.dm--embed .rt-toolbar {
+  display: none;
+}
+
+.dm.dm--embed .dm__composer:focus-within .rt-toolbar {
+  display: flex;
+}
+
+// Smaller controls and no dividers, so the bar takes two rows rather than three in a narrow column.
+.dm.dm--embed .rt-btn {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.dm.dm--embed .rt-select {
+  max-width: 5rem;
+  padding-inline: 0.15rem;
+}
+
+.dm.dm--embed .rt-sep {
+  display: none;
+}
+
 // The one line an embed shows instead of a conversation is not a banner across a page.
 .dm--embed .dm__notice {
   padding-inline: 0;

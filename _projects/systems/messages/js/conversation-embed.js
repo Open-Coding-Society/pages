@@ -7,6 +7,9 @@
 //
 //   const chat = await mountGroupChat(element, { groupId, config, richText });
 //   chat.destroy(); // before the element goes
+//
+// tall: true gives the messages most of the column's height, for a chat that has a column to
+// itself beside other content, as a call's does.
 import { createChatSocket } from './chat-socket.js';
 import { FileViewer } from './file-viewer.js';
 import { GitHubCards } from './github-cards.js';
@@ -68,16 +71,16 @@ export function signInHref(baseurl = '') {
 // your own messages. formatBody(body, message) changes what each message shows; its
 // result is still sanitized.
 export async function mountGroupChat(root, {
-  groupId, config, richText, readOnly = false, heading = '', texts = {}, formatBody = null,
+  groupId, config, richText, readOnly = false, heading = '', texts = {}, formatBody = null, tall = false,
 } = {}) {
-  return mount('group', root, { id: groupId, config, richText, readOnly, heading, texts, formatBody });
+  return mount('group', root, { id: groupId, config, richText, readOnly, heading, texts, formatBody, tall });
 }
 
 // A direct message. Opening it marks it read, as /dm does, which updates the navbar bell.
 export async function mountConversation(root, {
-  conversationId, config, richText, heading = '', texts = {},
+  conversationId, config, richText, heading = '', texts = {}, tall = false,
 } = {}) {
-  return mount('dm', root, { id: conversationId, config, richText, readOnly: false, heading, texts, formatBody: null });
+  return mount('dm', root, { id: conversationId, config, richText, readOnly: false, heading, texts, formatBody: null, tall });
 }
 
 function describe(value) {
@@ -85,7 +88,7 @@ function describe(value) {
 }
 
 // A wrong call fails here, saying what is wrong, rather than as a chat that half works.
-function checkOptions(kind, root, { id, config, richText, readOnly, heading, texts, formatBody }) {
+function checkOptions(kind, root, { id, config, richText, readOnly, heading, texts, formatBody, tall }) {
   const name = MOUNTERS[kind];
   if (typeof root?.replaceChildren !== 'function') throw new TypeError(`${name}: root must be an element`);
   if (readId(id) === null) {
@@ -96,6 +99,7 @@ function checkOptions(kind, root, { id, config, richText, readOnly, heading, tex
     throw new TypeError(`${name}: config needs javaURI, javaWebSocketURI and fetchOptions from assets/js/api/config.js`);
   }
   if (typeof readOnly !== 'boolean') throw new TypeError(`${name}: readOnly must be true or false`);
+  if (typeof tall !== 'boolean') throw new TypeError(`${name}: tall must be true or false`);
   if (typeof richText?.renderRichMessage !== 'function'
     || (!readOnly && typeof richText.createRichComposer !== 'function')) {
     throw new TypeError(`${name}: richText must be assets/js/chat/rich-text.js`);
@@ -194,7 +198,7 @@ async function whoIsSignedIn(api) {
 
 async function mount(kind, root, options) {
   checkOptions(kind, root, options);
-  const { config, richText, readOnly, heading, formatBody } = options;
+  const { config, richText, readOnly, heading, formatBody, tall } = options;
   const id = readId(options.id);
   const t = embedTexts(kind, options.texts);
   // A second embed in the same element would leave the first one's socket open.
@@ -220,7 +224,7 @@ async function mount(kind, root, options) {
   }
   const mounted = state => ({ state, destroy });
 
-  const frame = make('div', 'dm dm--embed');
+  const frame = make('div', tall ? 'dm dm--embed dm--tall' : 'dm dm--embed');
   try {
     // A Flask-only site (spring: false in _config.yml) never calls Spring.
     if (config.springEnabled === false) {

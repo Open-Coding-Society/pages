@@ -166,7 +166,8 @@ export class CallPage {
     const holder = CallDom.el('div');
     card.append(CallDom.el('h2', 'ocs__section-title', { text: this.t.chat }), holder);
     this.aside.appendChild(card);
-    const options = { config: this.config, richText: this.richText, heading: '' };
+    // tall: the messages get most of the column's height, beside the call.
+    const options = { config: this.config, richText: this.richText, heading: '', tall: true };
     try {
       this.chat = contextType === 'GROUP'
         ? await this.embed.mountGroupChat(holder, { ...options, groupId: Number(contextKey) })

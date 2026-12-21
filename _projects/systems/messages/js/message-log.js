@@ -14,6 +14,7 @@ import { Mentions } from './mentions.js';
 import { dayKey, dayLabel, initialsFor, pfpSrc, tintFor } from './messages-model.js';
 import { PopupMenu } from './popup-menu.js';
 import { ReactionChips, Reactions } from './reactions.js';
+import { StayAtBottom } from './stay-at-bottom.js';
 import { ThreadMarker, ThreadSummary } from './thread-replies.js';
 
 // Messages from one person this close together read as one block, the way Slack groups them.
@@ -179,6 +180,8 @@ export function createMessageLog(element, {
 
   const rowFor = key => element.querySelector(`[data-key="${CSS.escape(key)}"]`);
   const isNearBottom = () => element.scrollHeight - element.scrollTop - element.clientHeight < 40;
+  // Chips and cards that come after a message, and images, grow a row once it is drawn.
+  const stay = new StayAtBottom(element);
 
   function destroyPickers() {
     pickers.forEach(picker => picker.destroy());
@@ -189,6 +192,7 @@ export function createMessageLog(element, {
 
   function clear() {
     destroyPickers();
+    stay.reset();
     element.replaceChildren();
     messages.clear();
     keyById.clear();
@@ -277,6 +281,7 @@ export function createMessageLog(element, {
   // destroy(), so an embed that is torn down while an image is open leaves nothing behind.
   function destroy() {
     destroyPickers();
+    stay.destroy();
     closeViewer();
     viewer?.remove();
     viewer = null;
@@ -941,6 +946,7 @@ export function createMessageLog(element, {
 
     row.append(avatarFor(message, isSelf), main);
     element.appendChild(row);
+    stay.watch(row);
     if (message.id !== undefined && message.id !== null && pinnedIds.has(String(message.id))) showPinned(String(message.id));
     if (message.id !== undefined && message.id !== null && repliesByParent.has(String(message.id))) refreshThreadSummary(String(message.id));
     if (stored.threadOf) {

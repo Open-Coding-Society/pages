@@ -216,6 +216,8 @@ test('a wrong call is refused with a TypeError that names the problem, and mount
     [mountGroupChat, root, { groupId: 7, config, richText, formatBody: 'upper' }, /formatBody/],
     [mountGroupChat, root, { groupId: 7, config, richText, texts: null }, /texts/],
     [mountGroupChat, root, { groupId: 7, config, richText, readOnly: 'yes' }, /readOnly/],
+    [mountGroupChat, root, { groupId: 7, config, richText, tall: 'yes' }, /tall/],
+    [mountConversation, root, { conversationId: 3, config, richText, tall: 1 }, /tall/],
     [mountConversation, root, { config, richText }, /conversationId/],
   ];
   for (const [mount, target, options, problem] of cases) {
@@ -226,6 +228,17 @@ test('a wrong call is refused with a TypeError that names the problem, and mount
 });
 
 // ── Mounting ───────────────────────────────────────────────────────────────────
+
+test('a tall embed asks for the tall frame, and a plain one does not', async () => {
+  fakeSpring();
+  fakeStomp();
+  for (const [tall, expected] of [[undefined, false], [false, false], [true, true]]) {
+    const root = newRoot();
+    const chat = await mountGroupChat(root, { groupId: 7, config, richText: stubRichText(), ...(tall === undefined ? {} : { tall }) });
+    assert.equal(root.firstChild.classList.contains('dm--tall'), expected, `tall: ${tall}`);
+    chat.destroy();
+  }
+});
 
 test('a member sees the group\'s chat with /dm\'s classes, and new messages as they arrive', async () => {
   fakeSpring({ 'GET /api/groups/chat/7/messages': { body: [saved('m1', 'Grace Hopper', 'hello team')] } });

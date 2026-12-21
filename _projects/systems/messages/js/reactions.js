@@ -75,8 +75,8 @@ export class Reactions {
 
 /**
  * The row of chips under one message: an emoji and a count for each reaction it has. Your chips
- * are pressed (filled, as Topics' OR/AND buttons are), and clicking a chip adds or takes back
- * yours.
+ * are pressed (aria-pressed, tinted with the accent in sass/_thread.scss, so a row of chips is
+ * quieter than the messages above it), and clicking a chip adds or takes back yours.
  */
 export class ReactionChips {
   #text;
@@ -136,7 +136,7 @@ export class ReactionChips {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.dataset.reaction = entry.reaction;
-    chip.className = mine ? 'ocs__btn small pill accent fill' : 'ocs__btn small pill';
+    chip.className = 'ocs__btn small pill';
     chip.setAttribute('aria-pressed', String(mine));
     chip.title = fill(this.#text.reactionPeople, { reaction, names });
     chip.setAttribute('aria-label', fill(this.#text.reactionCount, { reaction, count: entry.people.length, names }));

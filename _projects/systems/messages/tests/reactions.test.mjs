@@ -72,10 +72,10 @@ test("a chip's emoji and count are the button's own text", () => {
   assert.equal(buttons[0].type, 'button');
 });
 
-test('your chips are pressed and filled, others are not', () => {
+test('your chips are pressed, others are not, and none is a filled accent button', () => {
   const { buttons } = drawChips([like(person('ada', 'Ada')), { reaction: 'wow', people: [person('ben', 'Ben')] }]);
 
-  assert.equal(buttons[0].className, 'ocs__btn small pill accent fill');
+  assert.equal(buttons[0].className, 'ocs__btn small pill', 'the sass tints a pressed chip; a filled one outshouts the message');
   assert.equal(buttons[0].getAttribute('aria-pressed'), 'true');
   assert.equal(buttons[1].className, 'ocs__btn small pill');
   assert.equal(buttons[1].getAttribute('aria-pressed'), 'false');
