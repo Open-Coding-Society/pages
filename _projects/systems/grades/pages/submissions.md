@@ -379,7 +379,11 @@ opencsplus: true
                 : '';
             return `<div><strong>${escapeHtml(fileName)}</strong>${extra}${notes}${downloadLink}</div>`;
         }
-        if (content.type === 'link' || content.url) return `<a href="${escapeHtml(content.url)}" target="_blank" rel="noopener" style="color:#60a5fa;text-decoration:underline;">${escapeHtml(content.url)}</a>`;
+        if (content.type === 'link' || content.url) {
+            const href = webUrl(content.url);
+            if (!href) return escapeHtml(content.url);
+            return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener" style="color:#60a5fa;text-decoration:underline;">${escapeHtml(content.url)}</a>`;
+        }
         if (content.text) return escapeHtml(content.text);
         return escapeHtml(JSON.stringify(content));
     }
@@ -1471,11 +1475,21 @@ opencsplus: true
         if (allLoading) allLoading.style.display = 'none';
     }
 
+    // Quotes too: the result also goes inside attribute values (title, href, value).
     function escapeHtml(text) {
         if (!text) return '';
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+        return String(text).replace(/[&<>"']/g, ch => (
+            { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    // Link submissions accept any text, so only http(s) addresses become clickable.
+    function webUrl(value) {
+        try {
+            const url = new URL(String(value));
+            return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+        } catch {
+            return '';
+        }
     }
 
     function setupEditModal() {

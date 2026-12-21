@@ -68,6 +68,18 @@ comments: false
 
   document.addEventListener('DOMContentLoaded', fetchAssignments);
 
+  // Names, comments and submissions are typed by students: escape them before they join the markup.
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  function formatContent(content) {
+    if (!content) return 'No content';
+    if (typeof content === 'string') return escapeHtml(content);
+    return escapeHtml(content.url || content.text || content.filename || JSON.stringify(content));
+  }
+
   function fetchAssignments() {
     document.getElementById('assignmentSpinner').classList.remove('hidden');
     fetch(`${javaURI}/api/assignments/assigned`, fetchOptions)
@@ -82,15 +94,16 @@ comments: false
             const row = document.createElement('tr');
             row.classList.add("hover:bg-gray-600");
             row.innerHTML = `
-              <td class="p-3">${assignment.name}</td>
-              <td class="p-3">${assignment.type}</td>
-              <td class="p-3">${assignment.description}</td>
-              <td class="p-3">${assignment.points}</td>
-              <td class="p-3">${assignment.dueDate}</td>
+              <td class="p-3">${escapeHtml(assignment.name)}</td>
+              <td class="p-3">${escapeHtml(assignment.type)}</td>
+              <td class="p-3">${escapeHtml(assignment.description)}</td>
+              <td class="p-3">${escapeHtml(assignment.points)}</td>
+              <td class="p-3">${escapeHtml(assignment.dueDate)}</td>
               <td class="p-3">
-                <button class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded" onclick="viewSubmissions(${assignment.id}, '${assignment.name}')">View Submissions</button>
+                <button class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded">View Submissions</button>
               </td>
             `;
+            row.querySelector('button').addEventListener('click', () => viewSubmissions(assignment.id, assignment.name));
             assignmentList.appendChild(row);
           });
         }
@@ -119,15 +132,17 @@ comments: false
             var name = submission.submitter.name;
             const row = document.createElement('tr');
             row.innerHTML = `
-              <td class="p-3">${name}</td>
-              <td class="p-3">${submission.content || 'No content'}</td>
-              <td class="p-3">${submission.comment || 'No comments'}</td>
+              <td class="p-3">${escapeHtml(name)}</td>
+              <td class="p-3">${formatContent(submission.content)}</td>
+              <td class="p-3">${escapeHtml(submission.comment || 'No comments')}</td>
               <td class="p-3">${formatSelfAssessment(submission)}</td>
-              <td class="p-3">${submission.grade || 'Not graded'}</td>
+              <td class="p-3">${escapeHtml(submission.grade || 'Not graded')}</td>
               <td class="p-3">
-                <button class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded" onclick="gradeAssignment(${submission.assignment.id}, ${submission.submitter.id}, ${submission.isGroup})">Grade</button>
+                <button class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded">Grade</button>
               </td>
             `;
+            row.querySelector('button').addEventListener('click', () =>
+              gradeAssignment(submission.assignment.id, submission.submitter.id, submission.isGroup));
             submissionsList.appendChild(row);
           });
         }
@@ -151,9 +166,9 @@ comments: false
     ];
     const hasAny = ratings.some(([, v]) => v != null) || submission.selfAssessmentReflection;
     if (!hasAny) return 'N/A (pre-dates self-assessment)';
-    const ratingsLine = ratings.map(([label, v]) => `${label} ${v != null ? v : '—'}/5`).join(' &middot; ');
+    const ratingsLine = ratings.map(([label, v]) => `${label} ${v != null ? escapeHtml(v) : '—'}/5`).join(' &middot; ');
     const reflectionLine = submission.selfAssessmentReflection
-      ? `<div class="italic text-gray-400 text-sm mt-1">"${submission.selfAssessmentReflection}"</div>`
+      ? `<div class="italic text-gray-400 text-sm mt-1">"${escapeHtml(submission.selfAssessmentReflection)}"</div>`
       : '';
     return `<div>${ratingsLine}</div>${reflectionLine}`;
   }
