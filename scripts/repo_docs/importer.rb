@@ -41,6 +41,7 @@ module RepoDocs
       loose = read_loose
       documents = groups.flat_map(&:documents) + loose
       permalinks = check_permalinks(documents)
+      check_names(documents)
       files = documents.to_h { |document| [document.staged_path, render(document, permalinks)] }
       raise Error, problems unless @errors.empty?
 
@@ -173,6 +174,21 @@ module RepoDocs
         end
       end
       documents.to_h { |document| [document.path, document.header.permalink] }
+    end
+
+    # The repository refers to a document by its file name alone, so a name must find exactly one document
+    # (a group's README.md is not a document). Letter case is ignored, as `find -iname` and macOS do.
+    def check_names(documents)
+      seen = {}
+      documents.each do |document|
+        key = File.basename(document.path).downcase
+        if (other = seen[key])
+          @errors << "#{document.relative}:1: the file name #{File.basename(document.path)} is already used by #{other.relative}; " \
+                     "documents are referred to by file name alone, so give each a unique name"
+        else
+          seen[key] = document
+        end
+      end
     end
 
     def render(document, permalinks)

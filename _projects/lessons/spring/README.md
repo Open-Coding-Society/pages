@@ -16,7 +16,8 @@ folder is the Topics group, so a document needs no front matter for it:
 
 ```
 docs/ai/README.md                       # "# AI" names the group
-docs/ai/ai-house-model-design.md        # a document in the AI group
+docs/ai/house-model-design.md           # a document in the AI group
+docs/communication/group-chat-architecture.md   # no README: the group is "Communication"
 docs/email-templates/docs-ignore        # resources, not readings: not published
 docs/grading-architecture.md            # no folder, so no group: "More lessons"
 ```
@@ -24,11 +25,18 @@ docs/grading-architecture.md            # no folder, so no group: "More lessons"
 - Every first-level folder of `docs/` is a group. Its name is the `topic_group` of every
   document in it and the title of its Topics card. The name is the `# Name` that starts
   the folder's `README.md` (`# AI`); without a README it is the folder name with its
-  words capitalized (`calls` is "Calls", `email-templates` is "Email Templates"), so a
-  folder named for an acronym needs its README or its card reads "Ai". The README is
-  not published as a document, and one that does not start with `# Name` only warns.
-  Two folders cannot have the same group name. Folder names use lowercase letters,
-  digits, `-` and `_`.
+  words capitalized (`communication` is "Communication", `email-templates` is "Email
+  Templates"), so a folder named for an acronym needs its README or its card reads "Ai".
+  The README is not published as a document, and one that does not start with `# Name`
+  only warns. Two folders cannot have the same group name. Folder names use lowercase
+  letters, digits, `-` and `_`.
+- The group comes from the folder alone, so moving a document to another folder moves it
+  to that group's card with no change here or in the document. The repository refers to a
+  document by its file name, never its path ("open `house-model-design.md` for more
+  information"), so a move leaves every comment, setting and `.http` file correct. That
+  needs every document file name to be unique across `docs/`, ignoring letter case; a
+  group's `README.md` is not a document and is exempt. The import fails with
+  `the file name <name> is already used by <path>` when two documents share a name.
 - A folder that holds a file named `docs-ignore` is not published. It is for resources
   that are not readings, such as SQL migrations and email templates; the file's content
   is ignored. The import lists each folder it skipped and why.
@@ -75,14 +83,24 @@ the next import.
 | Start a group | Create `docs/<new-group>/` with its first document. Add a `README.md` starting with `# Group name` when the capitalized folder name is not the card title you want. |
 | Rename a group's card | Change the first line of the folder's `README.md`. Permalinks do not change. |
 | Keep a folder out | Add a file named `docs-ignore` to it. |
-| Move or rename a document | `git mv` it and keep its `permalink`, so the published address does not change. Fix the relative links to and from it, and search the repository for its old path outside `docs/`. |
+| Move a document to another group | `git mv` it into the other folder (a new folder starts a new group). Keep its `permalink`, so the published address does not change. Nothing outside `docs/` names its folder, so nothing else needs editing; only its relative Markdown links do (below). |
+| Rename a document | `git mv` it, keep its `permalink`, and search for the old file name: it appears in the relative links of other documents and in any "open `<name>` for more information" note. Keep the name unique. |
 | Check | Run `make import-repo-docs IMPORT_PROJECTS="lessons/spring"` here, with Spring checked out beside Pages. |
 
-The import checks that a link inside `docs/` points at a file that exists. It cannot tell
-that a link to a different existing file is the wrong one (`../README.md` from a group
-folder is `docs/README.md`), and it never reads the source comments, `.http` files or
-settings that name a moved document. Read the links of a document you move, and search
-for its old path.
+The one thing a move cannot avoid is the relative Markdown links between documents.
+GitHub follows only relative paths, so a link carries the folder depth. A document that
+moves between folders of the same depth keeps its `../` links, but its links to its old
+neighbours, and theirs to it, break. The import lists every broken one before it stops,
+for example:
+
+```
+docs/ai/house-model-design.md:79: `../grading-architecture.md` resolves to `docs/grading-architecture.md`, which is not in the repository (check the spelling, the letter case and the number of `../`)
+```
+
+Fix each reported link and run the import again. The import only checks that a link
+inside `docs/` points at a file that exists, so it cannot tell that a link to a
+different existing file is the wrong one (`../README.md` from a group folder is
+`docs/README.md`). Read the links of a document you move.
 
 ## Configuration
 

@@ -108,7 +108,7 @@ class RepoDocsImportTest < Minitest::Test
 
   def test_a_folder_without_a_readme_is_a_group_named_after_its_folder
     write_files(@repo, "docs/email-templates/welcome.md" => document("Welcome", "/spring/email-templates/welcome/"),
-                       "docs/profile_data/keys.md" => document("Keys", "/spring/profile/keys/"))
+                       "docs/profile_data/settings.md" => document("Settings", "/spring/profile/settings/"))
     result = import
 
     assert_equal ["AI", "Email Templates", "Profile Data"], result.groups.map(&:label), "a README's title wins over the folder's name"

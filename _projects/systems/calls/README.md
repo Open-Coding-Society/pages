@@ -31,7 +31,7 @@ Mesh calls need nothing else: Spring's default `calls.media=mesh` uses public ST
 browsers can find each other. A network that blocks direct connections (some school networks) needs
 a TURN server added to Spring's `calls.mesh.ice-urls`, with `calls.mesh.turn-username` and
 `calls.mesh.turn-credential`. Galène instead is `calls.media=galene` with `GALENE_URL` and
-`GALENE_KEY` (Spring's `docs/calls-deployment.md`). The Pages switch:
+`GALENE_KEY` (Spring's `calls-deployment.md` guide). The Pages switch:
 
 ```yaml
 calls:

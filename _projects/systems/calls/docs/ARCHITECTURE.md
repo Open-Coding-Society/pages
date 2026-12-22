@@ -1,7 +1,7 @@
 # Calls architecture
 
 How `/calls/` fits together: which module does what, the states the page goes through, and what
-each test covers. The Spring side is `mvc/calls` in the Spring repo (its `docs/calls-architecture.md`).
+each test covers. The Spring side is `mvc/calls` in the Spring repo (its `calls-architecture.md` guide).
 
 ## Modules
 

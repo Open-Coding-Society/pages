@@ -56,6 +56,22 @@ class RepoDocsImportErrorsTest < Minitest::Test
     assert_equal ["  docs/ai/x.md:1: permalink /other/x/ must start with /spring/ (doc_imports.spring.permalink_prefix)"], problems.drop(1)
   end
 
+  # Other files refer to a document by its file name alone, so a name must find exactly one document.
+  def test_two_documents_with_the_same_file_name_are_an_error_whatever_their_folders_or_letter_case
+    write_files(@repo, {
+      "docs/ai/guide.md" => document("AI guide", "/spring/ai/guide/"),
+      "docs/profile/Guide.md" => document("Profile guide", "/spring/profile/guide/"),
+      "docs/guide.md" => document("Loose guide", "/spring/guide/"),
+      "docs/profile/README.md" => "# Profile\nReadings.\n"
+    })
+    reason = "documents are referred to by file name alone, so give each a unique name"
+
+    assert_equal [
+      "  docs/profile/Guide.md:1: the file name Guide.md is already used by docs/ai/guide.md; #{reason}",
+      "  docs/guide.md:1: the file name guide.md is already used by docs/ai/guide.md; #{reason}"
+    ], problems.drop(1)
+  end
+
   def test_the_docs_folder_must_exist
     FileUtils.rm_rf(File.join(@repo, "docs"))
 
