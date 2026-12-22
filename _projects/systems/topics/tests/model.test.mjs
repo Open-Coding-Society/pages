@@ -229,3 +229,22 @@ test('lessons with a plan week come last, in week order', () => {
   ];
   assert.deepEqual(unitGroups(lessons)[0].documents.map((doc) => doc.title), ['Alpha', 'Zebra', 'Session Cookies', 'Chat CRUD']);
 });
+
+test('a document group makes a named card after the units and before the unnumbered lessons', () => {
+  const documents = [
+    { title: 'Arrays' },
+    { title: 'Personal AI keys', group: 'AI' },
+    { title: '2.01 Loops' },
+    { title: 'Request flow', group: 'Architecture' },
+    { title: 'House AI design', group: 'ai' },
+    // An explicit group beats a unit in the title, and a reading is never split off as practice.
+    { title: '1.01 Grading practice quiz', group: 'AI' },
+  ];
+  const cards = unitGroups(documents);
+  assert.deepEqual(cards.map((card) => [card.unit, card.group]),
+    [[2, null], [null, 'AI'], [null, 'Architecture'], [null, null]]);
+  const [, ai] = cards;
+  assert.deepEqual(ai.documents.map((doc) => doc.title), ['1.01 Grading practice quiz', 'House AI design', 'Personal AI keys']);
+  assert.deepEqual([ai.lessons.length, ai.practice.length], [3, 0]);
+  assert.deepEqual(unitGroups([{ title: 'Lonely', group: 'AI' }]).map((card) => card.group), ['AI']);
+});

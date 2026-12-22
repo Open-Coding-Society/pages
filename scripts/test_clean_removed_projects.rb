@@ -307,9 +307,11 @@ class RemovedProjectCleanupTest < Minitest::Test
   def test_make_build_and_clean_remove_a_deleted_projects_post
     FileUtils.cp(File.join(ROOT, "Makefile"), @workspace)
     FileUtils.mkdir_p(File.join(@workspace, "scripts"))
-    %w[clean_removed_projects.rb publish_project.rb generate_sass_imports.py].each do |script|
+    %w[clean_removed_projects.rb publish_project.rb generate_sass_imports.py import_repo_docs.rb repo_docs.rb].each do |script|
       FileUtils.cp(File.join(ROOT, "scripts", script), File.join(@workspace, "scripts"))
     end
+    FileUtils.cp_r(File.join(ROOT, "scripts", "repo_docs"), File.join(@workspace, "scripts"))
+    write("_config.yml", "title: Workspace\n")
     write("_projects/.makeprojects", "# No registered projects\n")
     # clean depends on stop, which kills Jekyll servers and watchers machine-wide; -o skips it.
     %w[build-registered-projects build-dev-projects clean].each do |target|

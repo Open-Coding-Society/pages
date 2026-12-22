@@ -61,6 +61,10 @@ _data/projects/
 _plugins/projects/
 _layouts/projects/
 
+# Documentation imported from other repositories (scripts/import_repo_docs.rb)
+.repo-docs-cache/
+_projects/*/*/imported-docs/
+
 # Course kit distributions (authoritative sources in _projects/systems/courses)
 /_includes/course-nav.html
 /_includes/course-title.html

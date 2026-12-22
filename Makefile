@@ -50,7 +50,7 @@ KNOWN_TARGETS := \
 	build-minima build-cayman build-yat build-so-simple \
 	convert convert-docx convert-docx-config convert-single convert-registered-notebooks \
 	watch-notebooks watch-projects watch-files bundle-install jekyll-serve \
-	generate-makefiles build-project-includes build-registered-projects build-registered-docs build-system-docs build-dev-projects \
+	generate-makefiles build-project-includes build-registered-projects build-registered-docs build-system-docs build-dev-projects import-repo-docs \
 	watch-registered-projects clean-registered-projects clean-removed-projects watch-dev-projects \
 	list-projects split-courses clean-courses clean-generated-makefiles use-minima use-cayman use-yat \
 	use-so-simple use-hydejack watch-rebuild
@@ -236,9 +236,17 @@ generate-makefiles:
 
 # Build all registered projects (game assets, not docs)
 build-registered-projects: clean-removed-projects build-project-includes
+	@$(MAKE) import-repo-docs IMPORT_PROJECTS="$(ALL_PROJECTS)"
 	$(call run_projects,$(ALL_PROJECTS),Building,build)
 	@echo "Generating dynamic SASS imports..."
 	@$(PYTHON) scripts/generate_sass_imports.py
+
+# Stage documentation that lives in other repositories (doc_imports in _config.yml) in the
+# projects that publish it. The project builds run this first; run it by hand to refresh the
+# documents while a watcher is running. IMPORT_PROJECTS limits it to those projects.
+IMPORT_PROJECTS ?= $(ALL_PROJECTS)
+import-repo-docs:
+	@ruby scripts/import_repo_docs.rb --projects "$(IMPORT_PROJECTS)"
 
 # Publish includes shared by every project in a category.
 build-project-includes:
@@ -251,6 +259,7 @@ build-project-includes:
 
 build-dev-projects: clean-removed-projects build-project-includes
 	@echo "Active DEV Projects: $(ACTIVE_DEV_PROJECTS)"
+	@$(MAKE) import-repo-docs IMPORT_PROJECTS="$(ACTIVE_DEV_PROJECTS)"
 	$(call run_projects,$(ACTIVE_DEV_PROJECTS),Building,build)
 	@$(MAKE) build-system-docs
 	@echo "Generating dynamic SASS imports..."
@@ -656,6 +665,7 @@ help:
 	@echo "  make refresh      - Stop, clean, and restart server"
 	@echo ""
 	@echo "Conversion Commands:"
+	@echo "  make import-repo-docs - Stage documentation imported from other repositories (doc_imports in _config.yml)"
 	@echo "  make convert        - Convert notebooks and DOCX files"
 	@echo "  make convert-docx   - Convert DOCX files only"
 	@echo "  make split-courses  - Split multi-course files automatically"
@@ -714,7 +724,7 @@ list-projects:
 		fi; \
 	done || echo "  None found"
 
-.PHONY: website business education generate-makefiles build-project-includes list-projects build-registered-projects convert-registered-notebooks build-registered-docs build-system-docs watch-registered-projects clean-registered-projects clean-removed-projects clean-generated-makefiles
+.PHONY: website business education generate-makefiles build-project-includes list-projects build-registered-projects import-repo-docs convert-registered-notebooks build-registered-docs build-system-docs watch-registered-projects clean-registered-projects clean-removed-projects clean-generated-makefiles
 
 ###########################################
 # Allow unknown targets (project selectors)

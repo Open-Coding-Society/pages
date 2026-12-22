@@ -164,6 +164,47 @@ For an uncached legacy post, an individual file mapping can declare `"legacy":
 is untracked and identical to the mapped source; otherwise it stops for review.
 This is for migrating old generated pages, not for tracked or authored posts.
 
+### Documents imported from another repository
+
+A project can publish documents that are maintained in another repository.
+`lessons/spring` is the first: it has no authored sources, and Spring's `docs/` is the
+source of truth. `scripts/import_repo_docs.rb` turns each document's header into front
+matter and stages Jekyll posts in `<project>/imported-docs/` (git-ignored); the project's
+`distribution.json` publishes that folder to `_posts/projects/<name>/imported-docs/`. Edit
+the documents in the other repository, never the staged or published copies.
+
+An entry in `_config.yml` names the repository and where its documents are:
+
+```yaml
+doc_imports:
+  spring:
+    repo: Open-Coding-Society/spring
+    path: docs
+    ref: master          # a branch or tag is followed; a full 40-character SHA pins it
+    project: lessons/spring
+    categories: [Spring]
+    permalink_prefix: /spring/
+```
+
+- `make import-repo-docs` runs the import. `build-registered-projects` runs it for every
+  registered project and `build-dev-projects` for the selected ones, before the projects
+  are built. The stage folder is always created, because the publisher requires a source
+  folder, so a repository with no documents yet still builds.
+- The documents come from `SPRING_DOCS_DIR` (the entry's name in capitals plus
+  `_DOCS_DIR`; it points at the docs folder), then a sibling checkout (`../spring`), then
+  a sparse fetch of `ref` into `.repo-docs-cache/` (git-ignored). CI uses the fetch.
+- An invalid header, a link to a missing file or a relative image fails the build with
+  `file:line` messages, so a rename in the other repository cannot publish a dead link.
+- Register the project in `.makeprojects` with no tag. The default `make dev` then stays
+  small (`make dev lessons/spring` imports it), and the Website, Business and Education
+  kits, which select by tag, skip it. Another repository, such as Flask, is a new
+  `doc_imports` entry and a new registered project, not a new importer. A push to the other
+  repository does not rebuild Pages; the next Pages build picks it up.
+
+The document standard (header, groups, links) is in
+[lessons/spring/README.md](lessons/spring/README.md). Validate with
+`bundle exec ruby -e 'Dir["scripts/test_repo_docs_*.rb"].sort.each { |f| require File.expand_path(f) }'`.
+
 ### CSA Curriculum Source Ownership
 
 CSA sources are registered lesson projects under `lessons/cs112`, `lessons/cs113`,

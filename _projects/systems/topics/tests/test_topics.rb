@@ -189,6 +189,31 @@ class TopicsTest < Minitest::Test
     end
   end
 
+  def test_topic_group_is_a_trimmed_name_or_absent
+    document = Struct.new(:data, :path)
+    assert_nil Topics.group(document.new({}, "plain.md"))
+    assert_nil Topics.group(document.new({ "topic_group" => nil }, "plain.md"))
+    assert_equal "AI", Topics.group(document.new({ "topic_group" => " AI " }, "ai.md"))
+    ["", "  ", 5, %w[AI]].each do |value|
+      error = assert_raises(Jekyll::Errors::FatalException) { Topics.group(document.new({ "topic_group" => value }, "bad.md")) }
+      assert_equal "bad.md: topic_group must be a non-empty name", error.message
+    end
+  end
+
+  def test_catalog_entries_carry_the_topic_group
+    Dir.mktmpdir("topics-group-") do |source|
+      FileUtils.mkdir_p(File.join(source, "_data/projects/topics"))
+      File.write(File.join(source, "_data/projects/topics/topics_primary.yml"), "- Spring\n")
+      File.write(File.join(source, "grouped.md"), "---\ntitle: Grouped\ncategories: [Spring]\ntopic_group: AI\n---\nBody\n")
+      File.write(File.join(source, "plain.md"), "---\ntitle: Plain\ncategories: [Spring]\n---\nBody\n")
+      site = Jekyll::Site.new(Jekyll.configuration("source" => source, "config" => [], "quiet" => true))
+      site.read
+      Topics::Generator.new.generate(site)
+      groups = site.data["topics_catalog"].to_h { |entry| [entry["title"], entry["group"]] }
+      assert_equal({ "Grouped" => "AI", "Plain" => nil }, groups)
+    end
+  end
+
   def test_registered_system_architectures_are_published_and_indexed
     names = %w[blogs calendar capstone courses events grades login ocs-in-a-kit profile topics ui-builder]
     Dir.mktmpdir("system-topics-") do |source|
