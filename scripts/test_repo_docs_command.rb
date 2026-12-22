@@ -21,7 +21,7 @@ class RepoDocsCommandTest < Minitest::Test
       "docs/ai/README.md" => "# AI\nReadings.\n",
       "docs/ai/keys.md" => document("Keys", "/spring/ai/keys/"),
       "docs/ai/routing.md" => document("Routing", "/spring/ai/routing/"),
-      "docs/email-templates/welcome.md" => "# Welcome\n"
+      "docs/email-templates/preview.html" => "<p>A preview, not a reading.</p>"
     })
   end
 
@@ -53,9 +53,26 @@ class RepoDocsCommandTest < Minitest::Test
     assert_equal [
       "import_repo_docs: spring ← #{REPO} (docs/, from the environment #{@repo}, not a git checkout, so repository links use the configured ref)",
       "  ai: 2 documents in the group \"AI\"",
-      "  skipped email-templates/: no README.md to name the group",
+      "  skipped email-templates/: no Markdown documents",
       "  staged 2 documents in _projects/lessons/spring/imported-docs (2 written, 0 removed)"
     ], out
+  end
+
+  def test_documents_outside_a_group_folder_and_ignored_folders_are_reported
+    write_files(@repo, {
+      "docs/loose.md" => document("Loose", "/spring/loose/"), "docs/other.md" => document("Other", "/spring/other/"),
+      "docs/migrations/docs-ignore" => "SQL files, not readings.\n"
+    })
+    status, out, _err = run_command
+
+    assert_equal 0, status
+    assert_equal [
+      "  ai: 2 documents in the group \"AI\"",
+      "  docs/: 2 documents outside a group folder",
+      "  skipped email-templates/: no Markdown documents",
+      "  skipped migrations/: it has a docs-ignore file",
+      "  staged 4 documents in _projects/lessons/spring/imported-docs (4 written, 0 removed)"
+    ], out.drop(1)
   end
 
   def test_a_second_run_writes_nothing_and_one_document_is_singular
@@ -67,12 +84,12 @@ class RepoDocsCommandTest < Minitest::Test
     assert_equal "  staged 1 document in _projects/lessons/spring/imported-docs (0 written, 1 removed)", out.last
   end
 
-  def test_docs_without_a_group_folder_publish_nothing_and_say_so
+  def test_docs_without_any_document_publish_nothing_and_say_so
     FileUtils.rm_rf(File.join(@repo, "docs", "ai"))
     status, out, _err = run_command
 
     assert_equal 0, status
-    assert_includes out, "  warning: #{REPO}/docs has no group folder (a folder with a README.md that starts with `# Group name`), so nothing is published"
+    assert_includes out, "  warning: #{REPO}/docs has no documents, so nothing is published"
     assert_equal "  staged 0 documents in _projects/lessons/spring/imported-docs (0 written, 0 removed)", out.last
     assert File.directory?(File.join(@pages, "_projects", "lessons", "spring", "imported-docs")), "the project's source folder must exist, or its build fails"
   end

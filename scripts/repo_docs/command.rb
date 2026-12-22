@@ -48,9 +48,12 @@ module RepoDocs
       result.groups.each do |group|
         say "  #{group.folder}: #{group.documents.length} #{plural(group.documents.length, "document")} in the group \"#{group.label}\"", indent: true
       end
+      unless result.loose.empty?
+        say "  #{config.path}/: #{result.loose.length} #{plural(result.loose.length, "document")} outside a group folder", indent: true
+      end
       result.skipped.each { |folder, reason| say "  skipped #{folder}/: #{reason}", indent: true }
       result.warnings.each { |warning| say "  warning: #{warning}", indent: true }
-      total = result.groups.sum { |group| group.documents.length }
+      total = result.groups.sum { |group| group.documents.length } + result.loose.length
       say "  staged #{total} #{plural(total, "document")} in _projects/#{config.project}/imported-docs (#{result.written} written, #{result.removed} removed)", indent: true
     end
 

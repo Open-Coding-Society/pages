@@ -10,21 +10,34 @@ staged or published copies.
 
 ## The standard for Spring's `docs/`
 
-The first-level folder is the Topics group, so the group needs no front matter:
+Spring states the same standard in its own `docs/README.md` and in the "Documentation"
+section of its `AGENTS.md`; this page says what the import does with it. The first-level
+folder is the Topics group, so a document needs no front matter for it:
 
 ```
 docs/ai/README.md                       # "# AI" names the group
-docs/ai/ai-house-model-design.md
+docs/ai/ai-house-model-design.md        # a document in the AI group
+docs/email-templates/docs-ignore        # resources, not readings: not published
+docs/grading-architecture.md            # no folder, so no group: "More lessons"
 ```
 
-- A folder is a group when its `README.md` starts with `# Group name` (`# AI`). That
-  name is the `topic_group` of every document in it, and the title of its Topics card.
-  Folder names use lowercase letters, digits, `-` and `_`. Folders without such a
-  README (and loose files directly in `docs/`) are not published; the import lists
-  what it skipped.
-- Every other `.md` file directly in the group folder is a document. It starts with a
-  header that reads as a title, a paragraph and a list on GitHub, and ends at the first
-  blank line:
+- Every first-level folder of `docs/` is a group. Its name is the `topic_group` of every
+  document in it and the title of its Topics card. The name is the `# Name` that starts
+  the folder's `README.md` (`# AI`); without a README it is the folder name with its
+  words capitalized (`calls` is "Calls", `email-templates` is "Email Templates"), so a
+  folder named for an acronym needs its README or its card reads "Ai". The README is
+  not published as a document, and one that does not start with `# Name` only warns.
+  Two folders cannot have the same group name. Folder names use lowercase letters,
+  digits, `-` and `_`.
+- A folder that holds a file named `docs-ignore` is not published. It is for resources
+  that are not readings, such as SQL migrations and email templates; the file's content
+  is ignored. The import lists each folder it skipped and why.
+- Every `.md` file directly in a group folder is a document; Markdown in a folder
+  inside a group is an error. A `.md` file directly in `docs/` is a document with no
+  group, which Topics lists under "More lessons"; moving it into a folder gives it a
+  card.
+- A document starts with a header that reads as a title, a paragraph and a list on
+  GitHub, and ends at the first blank line:
 
   ```markdown
   # House AI design: grading first, conversation next
@@ -47,8 +60,29 @@ docs/ai/ai-house-model-design.md
   rename in Spring cannot publish a dead link.
 
 Imported documents get `layout: post`, `categories: [Spring]` and
-`topic_group: <group name>`. In Topics, a group becomes a named card after the numbered
-units and before "More lessons".
+`topic_group: <group name>` (none for a document directly in `docs/`). In Topics, a group
+becomes a named card after the numbered units and before "More lessons".
+
+## Add to and manage the folders
+
+Everything happens in Spring. Pages needs no change, because the import reads the folders
+that exist, and a document or folder removed in Spring is removed from the staged copy at
+the next import.
+
+| To | Do this in Spring |
+| --- | --- |
+| Add a reading to a group | Put the `.md` file, with its header, directly in `docs/<group>/`. |
+| Start a group | Create `docs/<new-group>/` with its first document. Add a `README.md` starting with `# Group name` when the capitalized folder name is not the card title you want. |
+| Rename a group's card | Change the first line of the folder's `README.md`. Permalinks do not change. |
+| Keep a folder out | Add a file named `docs-ignore` to it. |
+| Move or rename a document | `git mv` it and keep its `permalink`, so the published address does not change. Fix the relative links to and from it, and search the repository for its old path outside `docs/`. |
+| Check | Run `make import-repo-docs IMPORT_PROJECTS="lessons/spring"` here, with Spring checked out beside Pages. |
+
+The import checks that a link inside `docs/` points at a file that exists. It cannot tell
+that a link to a different existing file is the wrong one (`../README.md` from a group
+folder is `docs/README.md`), and it never reads the source comments, `.http` files or
+settings that name a moved document. Read the links of a document you move, and search
+for its old path.
 
 ## Configuration
 

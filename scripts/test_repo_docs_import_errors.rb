@@ -82,4 +82,39 @@ class RepoDocsImportErrorsTest < Minitest::Test
       "docs/liq/README.md:1: the group name must not contain {{ or {%"
     ], lines.drop(1).map(&:strip).sort
   end
+
+  def test_a_folder_name_that_is_not_lowercase_is_an_error_even_without_a_readme
+    write_files(@repo, "docs/Odd Folder/one.md" => document("One", "/spring/odd/one/"))
+
+    assert_equal ["  docs/Odd Folder: rename the folder to lowercase letters, digits, - and _"], problems.drop(1)
+  end
+
+  def test_folders_whose_names_give_the_same_group_name_are_an_error
+    write_files(@repo, "docs/email-templates/a.md" => document("A", "/spring/e1/a/"), "docs/email_templates/b.md" => document("B", "/spring/e2/b/"))
+
+    assert_equal ["  email-templates and email_templates have the same group name `Email Templates`; give each folder its own"], problems.drop(1)
+  end
+
+  def test_a_readme_that_is_not_valid_utf8_is_an_error
+    write_files(@repo, "docs/bytes/README.md" => "# B\xFFd\n", "docs/bytes/one.md" => document("One", "/spring/bytes/one/"))
+
+    assert_equal ["  docs/bytes/README.md is not valid UTF-8"], problems.drop(1)
+  end
+
+  def test_a_document_directly_in_the_docs_folder_gets_the_same_checks_as_a_grouped_one
+    write_files(@repo, {
+      "docs/ai/one.md" => document("One", "/spring/same/"),
+      "docs/loose.md" => document("Loose", "/spring/same/", "See [gone](gone.md)."),
+      "docs/no-description.md" => "# Title\n\n- permalink: /spring/nd/\n",
+      "docs/bad name.md" => "x"
+    })
+
+    assert_equal [
+      "docs/bad name.md: rename the file to use only letters, digits, . - and _",
+      "docs/loose.md:1: permalink /spring/same/ is already used by docs/ai/one.md",
+      "docs/loose.md:5: `gone.md` resolves to `docs/gone.md`, which is not in the repository " \
+      "(check the spelling, the letter case and the number of `../`)",
+      "docs/no-description.md:2: add a one-line description under the title"
+    ], problems.drop(1).map(&:strip).sort
+  end
 end

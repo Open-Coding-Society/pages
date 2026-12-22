@@ -74,10 +74,11 @@ calls:
 
 # Documentation that lives in another repository, published here (scripts/import_repo_docs.rb,
 # _projects/lessons/spring/README.md). Each entry names the repository and the folder that holds
-# the docs; every first-level folder of it that has a README.md starting with `# Group name`
-# becomes a Topics group. ref is a branch or tag to follow, or a full 40-character commit SHA to
-# pin. project is the registered project the imported posts belong to, and permalink_prefix is
-# what every imported document's permalink must start with. Set <NAME>_DOCS_DIR (for example
+# the docs; every first-level folder of it becomes a Topics group, named by the `# Group name`
+# that starts its README.md (otherwise by the folder), unless it holds a file named docs-ignore.
+# ref is a branch or tag to follow, or a full 40-character commit SHA to pin. project is the
+# registered project the imported posts belong to, and permalink_prefix is what every imported
+# document's permalink must start with. Set <NAME>_DOCS_DIR (for example
 # SPRING_DOCS_DIR=../spring/docs) to read a local folder instead of fetching.
 doc_imports:
   spring:

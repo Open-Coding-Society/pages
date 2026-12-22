@@ -94,17 +94,55 @@ class RepoDocsImportTest < Minitest::Test
                  result.warnings
   end
 
-  def test_folders_that_do_not_name_a_group_are_skipped_and_say_why
+  def test_folders_that_hold_no_readings_are_skipped_and_say_why
     write_files(@repo, {
-      "docs/migrations/001.md" => "no readme", "docs/notes/README.md" => "Notes without a heading\n", "docs/.hidden/README.md" => "# Hidden\n",
-      "docs/flat.md" => "# A flat document\nD.\n- permalink: /spring/flat/\n", "docs/Odd Folder/001.md" => "no readme"
+      "docs/migrations/docs-ignore" => "Resources, not readings.\n", "docs/migrations/001.md" => "not a reading",
+      "docs/images/chart.png" => "png", "docs/.hidden/README.md" => "# Hidden\n", "docs/.hidden/one.md" => "not a reading"
     })
     result = import
 
-    assert_equal [["Odd Folder", "no README.md to name the group"], ["migrations", "no README.md to name the group"],
-                  ["notes", "README.md does not start with `# Group name`"]], result.skipped.sort
+    assert_equal [["images", "no Markdown documents"], ["migrations", "it has a docs-ignore file"]], result.skipped.sort
     assert_equal ["ai"], result.groups.map(&:folder)
-    refute File.exist?(staged_path(@pages, "2026-04-15-flat.md")), "documents outside a group folder are ignored"
+    assert_empty result.warnings
+  end
+
+  def test_a_folder_without_a_readme_is_a_group_named_after_its_folder
+    write_files(@repo, "docs/email-templates/welcome.md" => document("Welcome", "/spring/email-templates/welcome/"),
+                       "docs/profile_data/keys.md" => document("Keys", "/spring/profile/keys/"))
+    result = import
+
+    assert_equal ["AI", "Email Templates", "Profile Data"], result.groups.map(&:label), "a README's title wins over the folder's name"
+    assert_equal "Email Templates", front_matter(File.read(staged_path(@pages, "email-templates/2026-04-15-welcome.md")))["topic_group"]
+    assert_empty result.warnings
+  end
+
+  def test_a_readme_that_does_not_start_with_a_title_warns_and_the_folder_names_the_group
+    write_files(@repo, "docs/notes/README.md" => "Notes without a heading\n", "docs/notes/one.md" => document("One", "/spring/notes/one/"))
+    result = import
+
+    assert_equal "Notes", result.groups.find { |group| group.folder == "notes" }.label
+    assert_equal ["docs/notes/README.md:1: start the README with `# Group name` to name the group; it is called \"Notes\" after its folder"],
+                 result.warnings
+  end
+
+  def test_markdown_directly_in_the_docs_folder_is_published_without_a_group
+    write_files(@repo, "docs/README.md" => "# About these docs\nNot a reading.\n", "docs/loose.md" => document("Loose", "/spring/loose/"),
+                       "docs/diagram.png" => "png", "docs/notes.txt" => "text")
+    result = import
+
+    assert_equal ["docs/loose.md"], result.loose.map(&:relative)
+    data = front_matter(File.read(staged_path(@pages, "2026-04-15-loose.md")))
+    assert_equal %w[layout title description permalink categories], data.keys, "no topic_group, so Topics lists it under More lessons"
+    assert_equal ["2026-04-15-loose.md", "ai"], Dir.children(stage_dir).sort, "the docs README and other files are not published"
+  end
+
+  def test_a_document_that_leaves_the_docs_folder_root_is_removed_from_the_stage
+    write_files(@repo, "docs/loose.md" => document("Loose", "/spring/loose/"))
+    import
+    FileUtils.rm(File.join(@repo, "docs/loose.md"))
+
+    assert_equal 1, import.removed
+    refute File.exist?(staged_path(@pages, "2026-04-15-loose.md"))
   end
 
   def test_a_group_may_have_several_folders_and_each_names_its_own_topic_card
@@ -148,12 +186,12 @@ class RepoDocsImportTest < Minitest::Test
     result = import
 
     assert File.directory?(stage_dir), "the project publishes this folder, so it must always exist"
-    assert_equal ["#{REPO}/docs has no group folder (a folder with a README.md that starts with `# Group name`), so nothing is published"],
-                 result.warnings
+    assert_equal ["#{REPO}/docs has no documents, so nothing is published"], result.warnings
   end
 
   def test_a_group_without_documents_is_a_warning
     FileUtils.rm(Dir[File.join(@repo, "docs/ai/{keys,routing}.md")])
+    write_files(@repo, "docs/loose.md" => document("Loose", "/spring/loose/"))
 
     assert_equal ["ai/ has a README.md but no documents"], import.warnings
   end

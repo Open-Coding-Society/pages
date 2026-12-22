@@ -4,22 +4,26 @@ require_relative "links"
 require_relative "stage"
 
 module RepoDocs
+  # folder and label are nil for a document that sits directly in the docs folder.
   Document = Struct.new(:path, :relative, :folder, :label, :name, :header, :lines, keyword_init: true) do
     def staged_path
-      "#{folder}/#{Importer::DATE}-#{name}.md"
+      [folder, "#{Importer::DATE}-#{name}.md"].compact.join("/")
     end
   end
   Group = Struct.new(:folder, :label, :documents, keyword_init: true)
-  Result = Struct.new(:groups, :skipped, :written, :removed, :warnings, keyword_init: true)
+  Result = Struct.new(:groups, :loose, :skipped, :written, :removed, :warnings, keyword_init: true)
 
   # Reads the documents of one configured repository and stages them as Jekyll posts.
   #
-  # Each first-level folder of the docs folder that has a README.md starting with `# Label` is a
-  # group (the label names the Topics card); the Markdown files in it are the documents. Every
+  # Every first-level folder of the docs folder is a group: the Markdown files in it are its
+  # documents, and its name (the `# Name` that starts its README.md, otherwise the folder's name)
+  # titles the Topics card. Markdown files directly in the docs folder belong to no group. A folder
+  # that holds a file named docs-ignore is left out, for resources such as SQL or templates. Every
   # problem found is collected and reported together, so one build shows everything to fix.
   class Importer
     # A fixed date keeps the build output identical from run to run; permalinks carry the real address.
     DATE = "2026-04-15".freeze
+    IGNORE_MARKER = "docs-ignore".freeze
     FOLDER = /\A[a-z0-9][a-z0-9_-]*\z/
     FILENAME = /\A[A-Za-z0-9._-]+\.md\z/
 
@@ -34,14 +38,15 @@ module RepoDocs
 
     def run
       groups = read_groups
-      documents = groups.flat_map(&:documents)
+      loose = read_loose
+      documents = groups.flat_map(&:documents) + loose
       permalinks = check_permalinks(documents)
       files = documents.to_h { |document| [document.staged_path, render(document, permalinks)] }
       raise Error, problems unless @errors.empty?
 
-      warn_about(groups)
+      warn_about(groups, documents)
       written, removed = Stage.new(@config.staging_dir(@pages_root)).sync(files)
-      Result.new(groups: groups, skipped: @skipped, written: written, removed: removed, warnings: @warnings)
+      Result.new(groups: groups, loose: loose, skipped: @skipped, written: written, removed: removed, warnings: @warnings)
     end
 
     private
@@ -58,26 +63,39 @@ module RepoDocs
     end
 
     def read_group(folder)
+      return skip(folder, "it has a #{IGNORE_MARKER} file") if File.file?(File.join(folder_path(folder), IGNORE_MARKER))
+
       label = group_label(folder)
-      return unless label
+      documents = read_documents(folder, label)
+      has_readme = File.file?(File.join(folder_path(folder), "README.md"))
+      return skip(folder, "no Markdown documents") if documents.empty? && !has_readme
 
       @errors << "#{relative(folder_path(folder))}: rename the folder to lowercase letters, digits, - and _" unless folder.match?(FOLDER)
-      Group.new(folder: folder, label: label, documents: read_documents(folder, label))
+      Group.new(folder: folder, label: label, documents: documents)
     end
 
+    # The `# Name` that starts the folder's README.md; without one, the folder's name.
     def group_label(folder)
       readme = File.join(folder_path(folder), "README.md")
-      return skip(folder, "no README.md to name the group") unless Dir.children(folder_path(folder)).include?("README.md")
+      return folder_name(folder) unless File.file?(readme)
 
       first = read_lines(readme).first.to_s
-      return skip(folder, "README.md does not start with `# Group name`") unless first.match?(/\A# \S/)
+      unless first.match?(/\A# \S/)
+        @warnings << "#{relative(readme)}:1: start the README with `# Group name` to name the group; it is called \"#{folder_name(folder)}\" after its folder"
+        return folder_name(folder)
+      end
 
       label = Header.plain_text(first.delete_prefix("# "))
       @errors << "#{relative(readme)}:1: the group name must not contain {{ or {%" if label.match?(/\{\{|\{%/)
       label
     rescue Error => e
       @errors << e.message
-      nil
+      folder_name(folder)
+    end
+
+    # email-templates becomes "Email Templates".
+    def folder_name(folder)
+      folder.split(/[-_]/).reject(&:empty?).map(&:capitalize).join(" ")
     end
 
     def skip(folder, reason)
@@ -107,6 +125,16 @@ module RepoDocs
         end
       end
       documents
+    end
+
+    # The Markdown files directly in the docs folder; folders are groups and are read above.
+    def read_loose
+      Dir.children(@checkout.docs_dir).sort.filter_map do |entry|
+        full = File.join(@checkout.docs_dir, entry)
+        next if entry.start_with?(".") || entry == "README.md" || !entry.end_with?(".md") || !File.file?(full)
+
+        read_document(nil, nil, full, entry)
+      end
     end
 
     def reject_nested(folder)
@@ -159,17 +187,16 @@ module RepoDocs
       header = document.header
       data = {
         "layout" => "post", "title" => header.title, "description" => header.description, "permalink" => header.permalink,
-        "categories" => @config.categories, "topic_group" => document.label
+        "categories" => @config.categories
       }
+      data["topic_group"] = document.label if document.label
       data["courses"] = header.courses if header.courses
       note = "# Imported from #{@config.repo}/#{document.relative}; regenerated by scripts/import_repo_docs.rb, so edit it there."
       "---\n#{note}\n#{data.to_yaml(line_width: -1).delete_prefix("---\n")}---\n"
     end
 
-    def warn_about(groups)
-      if groups.empty?
-        @warnings << "#{@config.repo}/#{@config.path} has no group folder (a folder with a README.md that starts with `# Group name`), so nothing is published"
-      end
+    def warn_about(groups, documents)
+      @warnings << "#{@config.repo}/#{@config.path} has no documents, so nothing is published" if documents.empty?
       groups.select { |group| group.documents.empty? }.each { |group| @warnings << "#{group.folder}/ has a README.md but no documents" }
       return unless @checkout.dirty
 
