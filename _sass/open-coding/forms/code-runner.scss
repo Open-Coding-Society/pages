@@ -5,22 +5,24 @@
 
 @import "runner-base";
 
-.code-runner-container {
+.code-runner-container,
+.api-runner-container {
   @include runner-base;
+}
 
+.code-runner-container .output-content,
+.api-runner-container .api-data {
+  @include output-panel;
+}
+
+.code-runner-container {
   // Select controls specific to code runner
   .languageSelect,
   .fontSizeSelect {
     @include select-control();
   }
 
-  // Code output box styling
-  .output-content {
-    @include output-panel;
-  }
-
-  // "Add to submission" toggle in the challenge box. Every runner kind shares
-  // .code-runner-container, so this one rule covers code, HTML, reflection and MCQ runners.
+  // Only runners in .code-runner-container participate in submissions.
   .runner-submit-toggle {
     margin-top: 8px;
 

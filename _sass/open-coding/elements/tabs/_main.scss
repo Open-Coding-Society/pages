@@ -96,3 +96,27 @@
     display: block;
   }
 }
+
+// A theme preset's rule for plain buttons (`.user-theme-active button:where(:not(.ocs__btn))`, an
+// accent border on a panel fill) would box every tab and hide which one is selected, and the preset
+// forces a button's text colour, so the selected tab can't show in colour. A tab in a call, and any
+// tab made of a button, keeps the grammar's look: no box, and the selected one's accent underline,
+// which the theme leaves alone. `button.ocs__tabs-btn` matches the preset's weight and comes after
+// it, so a page's own tab rules (card tabs, a selected tab's tint) still win.
+[data-call] .ocs__tabs-btn,
+button.ocs__tabs-btn {
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-call] .ocs__tabs-btn:hover,
+button.ocs__tabs-btn:hover {
+  border-bottom-color: color-mix(in srgb, var(--pref-text-color) 24%, transparent);
+}
+
+[data-call] .ocs__tabs-btn[aria-selected="true"],
+button.ocs__tabs-btn[aria-selected="true"] {
+  border-bottom-color: var(--pref-accent-color);
+}

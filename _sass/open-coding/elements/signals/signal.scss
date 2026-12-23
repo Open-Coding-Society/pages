@@ -1,0 +1,44 @@
+.ocs__signal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.5em 0.75em;
+  // Room for the mark (status-mark: 0.9em wide, 0.75em in from the start edge).
+  padding-inline-start: 2.15em;
+  border: 1px solid var(--ui-border);
+  border-radius: $radius-lg;
+  background-color: var(--panel);
+  color: var(--pref-text-color);
+  font: inherit;
+  font-weight: 700;
+  // A state change crossfades its colours; the shape changes at once.
+  transition: background-color $transition-base ease, border-color $transition-base ease;
+}
+
+@each $state, $tone in $signal-tones {
+  .ocs__signal--#{$state} {
+    border-color: nth($tone, 2);
+    background-color: color-mix(in srgb, nth($tone, 2) 12%, var(--panel));
+    @include status-mark(nth($tone, 1), nth($tone, 2));
+  }
+}
+
+.ocs__signal--off {
+  color: var(--text-muted);
+  @include status-mark(circle, var(--panel), $edge: var(--field-border));
+}
+
+button.ocs__signal {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--pref-accent-color);
+    outline-offset: 2px;
+  }
+}
+
+.ocs__screen .ocs__signal {
+  @include screen-type(row);
+}

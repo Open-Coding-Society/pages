@@ -116,8 +116,8 @@ python main.py</code></pre>
 
 <section id="jokes-api">
   <h2 class="ocs__section-title">Jokes: HTTP Handler and File-Backed Data</h2>
-  <p class="ocs__text">The blueprint in <code>hacks/joke.py</code> uses the prefix <code>/api/jokes</code>. It calls functions in <code>hacks/jokes.py</code>, which store JSON under the configured data folder. Start with read-only <code>GET /api/jokes/count</code> and <code>GET /api/jokes</code> requests in REST Client, then trace the calls to <code>countJokes()</code> and <code>getJokes()</code>.</p>
-  <p class="ocs__text">This is a data layer without SQLAlchemy. Like and jeer requests change stored votes; the create handler is unfinished. Do not assume every registered operation has a complete implementation.</p>
+  <p class="ocs__text">The blueprint in <code>hacks/joke.py</code> uses the prefix <code>/api/jokes</code>. It calls functions in <code>hacks/jokes.py</code>, which store JSON under the configured data folder. Try <code>GET /api/jokes/count</code> and <code>GET /api/jokes</code> in the <a href="{{ site.baseurl }}/flask/hacks/jokes-api/">API Runner</a> or REST Client, then trace the calls to <code>countJokes()</code> and <code>getJokes()</code>.</p>
+  <p class="ocs__text">This is a data layer without SQLAlchemy. Reads are public. Like and jeer requests require sign-in and change stored votes; the create handler is unfinished. Do not assume every registered operation has a complete implementation.</p>
 </section>
 
 <section id="microblog-api">

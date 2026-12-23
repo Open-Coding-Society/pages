@@ -1,0 +1,69 @@
+// Columns element: a count over time as a row of bars, such as a capstone team's commits week by week
+// (under the team room's Ready checklist and on the class TV's Built in public slide). One bar per period, each the
+// share of the tallest (--ocs-value, 0 to 1, which the kit sets), on a quiet track so a quiet week still
+// shows; the first and last periods sit under it. The kit marks a new chart data-changed: the bars land
+// left to right in one move (ocs-land, a clip-path) and then hold still. Under reduced motion they are
+// simply there.
+//
+// Public grammar:
+//   ol.ocs__columns         the bars: one <li> per period, with an aria-label saying its count
+//   .ocs__column            one bar: its track, and the bar filled to --ocs-value from the foot
+//   .ocs__columns-axis      the periods under the bars: a <p> with the first and the last <time>
+.ocs__columns {
+  display: flex;
+  align-items: stretch;
+  gap: 0.2em;
+  box-sizing: border-box;
+  height: 8em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ocs__column {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  border-radius: $radius-sm $radius-sm 0 0;
+  background-color: color-mix(in srgb, var(--pref-text-color) 6%, transparent);
+
+  // The bar grows from the foot to its share: a scale, so it never lays the row out again.
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: var(--pref-accent-color);
+    transform-origin: 50% 100%;
+    scale: 1 var(--ocs-value, 0);
+  }
+}
+
+.ocs__columns[data-changed] {
+  @include motion-full {
+    animation: ocs-land $motion-reveal $ease-out backwards;
+    animation-delay: var(--ocs-delay, 0ms);
+  }
+}
+
+.ocs__columns-axis {
+  display: flex;
+  justify-content: space-between;
+  gap: $spacing-md;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: $text-sm;
+  font-variant-numeric: tabular-nums;
+}
+
+// On a room screen the bars take the height the screen leaves them (with ocs__screen-fill).
+.ocs__screen .ocs__columns {
+  height: auto;
+  min-height: 12em;
+  gap: 0.3em;
+}
+
+.ocs__screen .ocs__columns-axis {
+  @include screen-type(meta);
+}

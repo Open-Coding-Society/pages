@@ -1,0 +1,13 @@
+// Design tokens for interfaces drawn inside a real terminal (scripts/terminal_ui).
+// A terminal cannot load a stylesheet, so scripts/terminal_ui/theme.py reads this file and
+// turns each $terminal-* color into a terminal color code. Change a look here, not in Python.
+//
+// Keep each value a hex color or a variable from theme/legacy/root-color-map.scss: Python looks
+// those up but does not run Sass functions. Text sits on the student's own terminal background.
+
+$terminal-accent: $accent;
+$terminal-border: $accent-700;
+$terminal-muted: $text-muted;
+$terminal-success: $green;
+$terminal-warning: $warn;
+$terminal-error: $red;

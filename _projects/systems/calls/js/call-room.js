@@ -31,6 +31,11 @@ const own = (object, key) => object !== null && typeof object === 'object' && Ob
  * and why is the reason Spring sent this page out with (PAUSED, WAITING_FOR_SUPERVISOR...) or null.
  */
 export class CallRoom {
+  /** Raised hands and reactions travel only in a mesh call (MeshRoom), so the page doesn't offer them here. */
+  get canReact() {
+    return false;
+  }
+
   // Galène's own client marks a speaker this way (galene.js's activity detection): it reads each
   // stream's audio energy every 200 ms, counts above 0.2 squared as talking, and stops 700 ms later.
   static SPEAKING = Object.freeze({ every: 200, energy: 0.04, holdMs: 700 });
@@ -176,13 +181,16 @@ export class CallRoom {
     if (this.screen || this.busy.has('screen')) return;
     this.busy.add('screen');
     try {
-      const tracks = (await this.devices.getDisplayMedia({ video: true })).getVideoTracks();
+      const tracks = (await this.devices.getDisplayMedia(CallModel.SCREEN)).getVideoTracks();
       if (this.ended) {
         tracks.forEach((track) => track.stop());
         return;
       }
-      // The browser's own Stop sharing bar ends the track.
-      tracks.forEach((track) => { track.onended = () => this.stopScreen(); });
+      // The browser's own Stop sharing bar ends the track; 'detail' keeps text sharp.
+      tracks.forEach((track) => {
+        track.onended = () => this.stopScreen();
+        if ('contentHint' in track) track.contentHint = 'detail';
+      });
       try {
         this.screen = this.publish('screenshare', tracks);
       } catch (error) {

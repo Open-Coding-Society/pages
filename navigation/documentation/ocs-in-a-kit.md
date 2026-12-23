@@ -36,6 +36,7 @@ OCS-in-a-Kit gives schools and organizations a place to build an application and
 - Managed databases with Amazon RDS
 - File and object storage with Amazon S3
 - Backup and recovery
+- Upgrades with no downtime: rehearsed on a copy of the data first, rolled back automatically if a check fails; running on the Open Coding Society production server ([how it works](/documentation/ocs-in-a-kit/upgrades))
 - Email delivery with Amazon SES
 - Migration of domain and DNS services
 
@@ -207,6 +208,22 @@ Development continues in the Open Coding Society repositories, and features move
 The scrub check blocks school-specific text, keys and tokens, student data files and oversized files, so nothing reaches the kit unreviewed.
 
 To add a new feature by hand, add one entry to the catalog with its category, labels, kit membership and setup guide, then map it to its code in each repository. Each repository has a check that fails if its catalog drifts from the shared one.
+
+## Upgrading a production server
+
+Moving a running server to new code is its own step, after the import. On the Open Coding Society's production server, an **App upgrades** button in the cockpit web console does it for both backends:
+
+1. Back up both databases.
+2. Build the new code and run its tests.
+3. Rehearse it on a copy of the data with no internet access.
+4. Swap each backend in behind nginx with no downtime.
+5. Watch it for 45 seconds, and roll back, database included, if any check fails.
+
+The first live run, on 2026-12-15, moved Spring 48 commits and Flask 12 commits forward with every check passing and no downtime.
+
+The tool is not yet part of the installer. A kit install upgrades by re-running the installer, or with `backup.py` and a new `--image-tag` in its `deploy` folder, which restarts each backend.
+
+[OCS-in-a-Kit Upgrades](/documentation/ocs-in-a-kit/upgrades) covers how to run the tool, what each result means, how to roll back, and how it is built.
 
 </div>
 

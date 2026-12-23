@@ -15,7 +15,10 @@ capstone_project:
   image: "/images/capstone/sph.png"
   description: "An updated version of the Safe Passage Heals project focused on media management tools and an interactive recovery simulation that builds on the original project."
   team: "Yiming Yin, Noor Saif Bijapur, Luke Sanders"
+  team_group: "Safe Passage Heals"
 ---
+
+{% include projects/capstone/capstone-team-chat.html calendar_first=true show_empty_roles=true %}
 
 <link rel="stylesheet" href="{{ '/assets/css/safe-passage-board.css' | relative_url }}">
 
@@ -252,6 +255,10 @@ capstone_project:
         <strong>Yiming Yin</strong>
         <p>Technologist / Developer</p>
     </div>
+    <div class="ocs__grid-cell">
+        <strong>Hsu-Cheng Lin</strong>
+        <p>Technologist / Developer</p>
+    </div>
     <div class="ocs__grid-cell ocs__grid-cell--accent">
         <strong>Noor Saif Bijapur</strong>
         <p>Technologist / Developer</p>
@@ -267,7 +274,7 @@ capstone_project:
 ## Project goal
 
 <div class="ocs__grid ocs__grid--standard cols-2">
-    <div class="ocs__grid-cell ocs__grid-cell--header">Building a more connected experience</div>
+    <div class="ocs__grid-cell ocs__grid-cell--header">Building a more connected experience.</div>
     <div class="ocs__grid-cell ocs__grid-cell--accent">
         <strong>V2.0 direction</strong>
         <p>Build a clearer system for managing Safe Passage Heals media and community information while making the recovery simulation easier to explore and connect with the rest of the project.</p>

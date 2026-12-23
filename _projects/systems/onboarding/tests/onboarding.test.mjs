@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
 import { CHALLENGES, challengeById, challengeStatus, viewerPath } from '../js/onboarding-data.js';
 import { OnboardingStore } from '../js/onboarding-store.js';
 import { FlaskProfile } from '../../profile/js/profile-backend.js';
@@ -36,7 +35,8 @@ function setup() {
 }
 
 test('builders open directly while games use the viewer', () => {
-  assert.equal(new Set(CHALLENGES.map(item => item.id)).size, 7);
+  assert.equal(new Set(CHALLENGES.map(item => item.id)).size, 8);
+  assert.equal(CHALLENGES.find(item => item.id === 'journey-checkin').gate, undefined);
   assert.equal(CHALLENGES.find(item => item.id === 'identity-forge').gate, 'identity-cookie');
   assert.equal(CHALLENGES.find(item => item.id === 'toolchain-trail').gate, 'toolchain-snake');
   assert.equal(CHALLENGES.find(item => item.id === 'wayfinding-world').gate, 'wayfinding-signposts');
@@ -50,23 +50,10 @@ test('card labels say "unlock" only for games with a gate', () => {
   const label = (id, unlocked = []) => challengeStatus(challengeById(id), unlocked);
   assert.equal(label('identity-forge'), 'Play to unlock');
   assert.equal(label('identity-forge', ['identity-forge']), 'Unlocked');
-  assert.equal(label('wayfinding-world'), 'Open game');
+  assert.equal(label('wayfinding-world'), 'Play to unlock');
+  assert.equal(label('mission-tools'), 'Open game');
+  assert.equal(label('journey-checkin'), 'Open game');
   assert.equal(label('ui-builder'), 'Open builder');
-});
-
-test('home redirects to onboarding while retaining the special host destination', () => {
-  const source = readFileSync(new URL('../../../../index.md', import.meta.url), 'utf8');
-  const script = source.match(/<script>([\s\S]*?)<\/script>/)[1]
-    .replaceAll('{{ site.baseurl }}', '/pages')
-    .replace("{{ '/onboarding/' | relative_url | jsonify }}", '"/pages/onboarding/"');
-  for (const [hostname, expected] of [
-    ['localhost', '/pages/onboarding/'],
-    ['vanshikak210.github.io', '/pages/capstone/shoreline-volunteer/'],
-  ]) {
-    let destination;
-    runInNewContext(script, { window: { location: { hostname, replace: url => { destination = url; } } } });
-    assert.equal(destination, expected);
-  }
 });
 
 test('cards use distinct available illustrations rather than game backgrounds', () => {

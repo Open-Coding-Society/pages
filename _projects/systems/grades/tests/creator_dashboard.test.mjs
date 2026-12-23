@@ -184,6 +184,7 @@ export async function loadDashboard({ isTeacher, assignments, submissions = [], 
     return json(String(url).includes("assignments") ? assignments : submissions);
   };
   const dashboard = createCreatorDashboard({
+    javaURI: "https://spring.test",
     managedAssignmentsUrl: "assignments", managedSubmissionsUrl: "submissions", courseManifestUrl: "manifest",
     escapeHtml: (value) => String(value), openLessonSummary,
     getFilterStatus: (submission) => (submission.grade != null ? "graded" : submission.isLate ? "late" : "pending"),
@@ -257,6 +258,63 @@ test("the teaching team's dashboard has no Lesson Summary", async () => {
   assert.doesNotMatch(elements.get("created-assignments-container").innerHTML, /Lesson feedback|data-lesson-summary/);
 });
 
+test("Re-run AI grading uses the school-first endpoint for all three items and a single retry", async () => {
+  const elements = await loadDashboard({
+    isTeacher: true,
+    assignments: [{ id: 7, name: "Loops", points: 4 }],
+    submissions: [1, 2, 3].map((id) => ({ id, assignmentId: 7, assignmentName: "Loops", submitterName: `Student ${id}` })),
+  });
+  const requests = [];
+  globalThis.fetch = async (url, options) => {
+    requests.push(`${options.method} ${new URL(url).pathname}`);
+    if (requests.length === 2) return { ok: false, status: 502, json: async () => ({ outcome: "AI_FAILED" }) };
+    return { ok: true, status: 200, json: async () => ({ outcome: "AI_GRADE_APPLIED", grading: { source: "AI" } }) };
+  };
+  await elements.get("creator-bulk-ai-regrade").listeners.click();
+  elements.get("creator-bulk-retry").listeners.click();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(requests.slice(0, 3).sort(), [1, 2, 3].map((id) => `POST /api/submissions/ai-grade/batch/${id}`));
+  assert.deepEqual(requests.slice(3), [requests[1]]);
+});
+
+test("teachers get Check similarity on every lesson, and a click opens the similarity modal", async () => {
+  const elements = await loadDashboard({
+    isTeacher: true,
+    assignments: [{ id: 7, name: "Loops" }, { id: 8, name: "Arrays" }],
+  });
+  openTab(elements, "lessons");
+  const container = elements.get("created-assignments-container");
+  assert.match(container.innerHTML, /<th>Similarity<\/th>/);
+  assert.match(container.innerHTML, /data-check-similarity="7"[\s\S]*>Check similarity</);
+  assert.match(container.innerHTML, /data-check-similarity="8"/);
+
+  const posted = [];
+  globalThis.fetch = async (url, options) => {
+    posted.push({ url, method: options?.method });
+    return { status: 403, ok: false, json: async () => ({ code: "NOT_PERMITTED", error: "Only teachers and admins can check similarity." }) };
+  };
+  const button = { dataset: { checkSimilarity: "7" } };
+  container.listeners.click({ target: { closest: (selector) => (selector === "[data-check-similarity]" ? button : null) } });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(posted.length, 1);
+  assert.match(posted[0].url, /\/api\/assignments\/7\/similarity\/scan$/);
+  assert.equal(posted[0].method, "POST");
+  assert.equal(elements.get("creator-similarity").classList.contains("hidden"), false);
+  assert.equal(elements.get("creator-similarity-title").textContent, "Loops");
+  assert.match(elements.get("creator-similarity-body").innerHTML, /ocs__callout">Only teachers and admins can check similarity\.</);
+});
+
+test("creators and graders who aren't teachers never see Check similarity", async () => {
+  const elements = await loadDashboard({
+    isTeacher: false,
+    assignments: [{ id: 7, name: "Loops", creatorUids: ["mort"] }],
+  });
+  openTab(elements, "lessons");
+  const container = elements.get("created-assignments-container");
+  assert.match(container.innerHTML, /Loops/);
+  assert.doesNotMatch(container.innerHTML, /Similarity|data-check-similarity/);
+});
+
 test("a creator's name in the Lessons tab shows the lessons that person made", async () => {
   const elements = await loadDashboard({
     isTeacher: true,
@@ -289,7 +347,7 @@ test("frontmatter titles give lessons their Topics unit", async () => {
 
 test("every element id the dashboard scripts look up is in the dashboard markup", () => {
   const markup = readFileSync(new URL("../_includes/submissions/creator-dashboard.html", import.meta.url), "utf8");
-  const scripts = ["creator-dashboard.js", "dashboard-filter-panel.js", "submission-detail.js"]
+  const scripts = ["creator-dashboard.js", "dashboard-filter-panel.js", "submission-detail.js", "similarity.js"]
     .map((name) => readFileSync(new URL(`../js/submissions/${name}`, import.meta.url), "utf8")).join("\n");
   const ids = new Set([...scripts.matchAll(/(?:element|getElementById)\("([\w-]+)"\)/g)].map((match) => match[1]));
   ["incoming", "lessons", "analytics"].forEach((view) => ids.add(`creator-tab-${view}`).add(`creator-panel-${view}`));

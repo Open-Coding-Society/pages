@@ -70,6 +70,8 @@ function applied(theme) {
     bg: t('--pref-bg-color'), text: t('--pref-text-color'), accent: t('--pref-accent-color'),
     panel: t('--panel'), panelMid: t('--panel-mid'), uiBg: t('--ui-bg'), muted: t('--text-muted'),
     fieldBorder: t('--field-border'), sheet: engine.sheet(),
+    // The status tones ($status-tones in mixins/_variables.scss): live is the accent.
+    warn: t('--priority-p2'), bad: t('--priority-p0'), go: t('--priority-p3'),
   };
 }
 
@@ -127,6 +129,33 @@ for (const [name, theme] of Object.entries(THEMES)) {
   });
 }
 
+// A diff's lines (elements/diffs/): the go and bad tones and the chosen line's accent mixed into the panel,
+// and a note's row under its line. The code keeps the text colour and the numbers the muted one, except on
+// the chosen line, whose numbers take the text colour.
+const DIFF_SASS = readFileSync(new URL('../_sass/open-coding/elements/diffs/_main.scss', import.meta.url), 'utf8');
+const DIFF_TONE = Number((/\$diff-tone: (\d+)%;/.exec(DIFF_SASS) || [])[1]) / 100;
+const DIFF_NOTE = Number((/\.ocs__diff-line--note \{[\s\S]*?background-color: color-mix\(in srgb, var\(--pref-accent-color\) (\d+)%, var\(--panel\)\)/.exec(DIFF_SASS) || [])[1]) / 100;
+
+test('a diff tints its lines at most 12%, and a note row less', () => {
+  assert.ok(DIFF_TONE > 0 && DIFF_TONE <= 0.12, `$diff-tone is ${DIFF_TONE}`);
+  assert.ok(DIFF_NOTE > 0 && DIFF_NOTE < DIFF_TONE, `a note row's tint is ${DIFF_NOTE}`);
+});
+
+for (const [name, theme] of Object.entries(THEMES)) {
+  test(`${name}: a diff's code, numbers and edge read on every line's tint`, () => {
+    const c = applied(theme);
+    const added = mix(c.go, c.panel, DIFF_TONE);
+    const removed = mix(c.bad, c.panel, DIFF_TONE);
+    const chosen = mix(c.accent, c.panel, DIFF_TONE);
+    const note = mix(c.accent, c.panel, DIFF_NOTE);
+    for (const [line, tint] of Object.entries({ added, removed, chosen, note })) atLeast(contrast(c.text, tint), 4.5, `code on a ${line} line`);
+    atLeast(contrast(c.muted, added), 4.5, 'muted numbers on an added line');
+    atLeast(contrast(c.muted, removed), 4.5, 'muted numbers on a removed line');
+    atLeast(contrast(c.muted, note), 4.5, 'a note\'s muted role on its row');
+    for (const [line, tint] of Object.entries({ added, removed, chosen })) atLeast(contrast(c.accent, tint), 3, `the chosen edge on a ${line} line`);
+  });
+}
+
 test('a theme saved with a preset\'s old colors is drawn with the preset\'s current ones', () => {
   const engine = loadEngine();
   engine.api.applyPreferences({ bg: '#ffffff', text: '#FF80AA', accent: '#2563eb' });
@@ -167,3 +196,52 @@ test('theme overrides leave the selected lesson background visible', () => {
   const sass = readFileSync(new URL('../_sass/open-coding/theme/user-preferences.scss', import.meta.url), 'utf8');
   assert.doesNotMatch(sass, /,\s*\.lesson-item\s*\{/);
 });
+
+// The room and TV grammar (UI-DIRECTION 5): words stay in the text colour on every status tint at
+// 4.5:1, and each mark is edged in the text colour, so its shape meets 3:1 by itself (WCAG 1.4.11)
+// whatever its tone does against the surface.
+for (const [name, theme] of Object.entries(THEMES)) {
+  test(`${name}: banners, toasts and the takeover band read at 4.5:1`, () => {
+    const c = applied(theme);
+    atLeast(contrast(c.text, mix(c.text, c.panel, 0.05)), 4.5, 'text on a plain banner (the callout surface)');
+    for (const tone of ['accent', 'warn', 'bad']) {
+      atLeast(contrast(c.text, mix(c[tone], c.bg, 0.12)), 4.5, `text on a ${tone} banner (12% over the page)`);
+    }
+    atLeast(contrast(c.accent, mix(c.accent, c.bg, 0.12)), 3, 'the live banner and takeover band\'s now edge');
+    atLeast(contrast(c.text, c.panelMid), 4.5, 'text on a toast (--panel-mid)');
+    atLeast(contrast(c.text, mix(c.accent, c.bg, 0.12)), 3, 'the on-air dot\'s text-colour edge on the band');
+  });
+
+  test(`${name}: board rows read at 4.5:1 and the now edge shows at 3:1`, () => {
+    const c = applied(theme);
+    const now = mix(c.accent, c.panel, 0.12);
+    atLeast(contrast(c.text, now), 4.5, 'text and links on the now row');
+    atLeast(contrast(c.accent, now), 3, 'the now edge and a link\'s underline on the now row');
+    atLeast(contrast(c.text, c.panelMid), 4.5, 'text on the next row');
+    atLeast(contrast(c.muted, c.bg), 4.5, 'a done row\'s muted parts on the page');
+  });
+
+  test(`${name}: countdowns, signals and live and waiting pills: words 4.5:1, marks 3:1 by themselves`, () => {
+    const c = applied(theme);
+    for (const tone of ['accent', 'warn', 'bad', 'go']) {
+      const tint = mix(c[tone], c.panel, 0.12);
+      atLeast(contrast(c.text, tint), 4.5, `words on a ${tone} tint (countdown, signal, pill)`);
+      atLeast(contrast(c.text, tint), 3, `a mark's text-colour edge on a ${tone} tint`);
+      atLeast(contrast(c.text, mix(c[tone], c.bg, 0.12)), 4.5, `a ring's digits on its ${tone} middle`);
+    }
+    atLeast(contrast(c.fieldBorder, c.panel), 3, 'an off signal\'s empty ring on the panel');
+    const track = mix(c.text, c.bg, 0.15);
+    atLeast(contrast(c.accent, track), 3, 'a ring\'s arc against its track');
+    atLeast(contrast(c.warn, track), 3, 'a warning ring\'s arc against its track');
+    atLeast(contrast(c.text, c.bg), 3, 'a ring\'s text-colour edge on the page');
+  });
+
+  test(`${name}: answer pad keys read at 4.5:1 picked, unpicked and right`, () => {
+    const c = applied(theme);
+    atLeast(contrast(c.text, mix(c.accent, c.panel, 0.14)), 4.5, 'a key\'s letter on its tinted box');
+    atLeast(contrast(c.accent, c.bg), 4.5, 'a picked key\'s letter (the accent) on its page-coloured box');
+    atLeast(contrast(c.bg, c.accent), 3, 'a picked key\'s box against the accent fill');
+    atLeast(contrast(c.text, mix(c.go, c.panel, 0.14)), 4.5, 'text on the right answer\'s tint');
+    atLeast(contrast(c.go, c.bg), 3, 'the right answer\'s ring on the page');
+  });
+}

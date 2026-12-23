@@ -9,7 +9,7 @@ import test from 'node:test';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('dm.md loads CallEntry only when calls are on, and passes it as calls', () => {
-  const page = read('../navigation/dm.md');
+  const page = read('../pages/dm.md');
   assert.match(page, /\{%- if site\.spring != false and site\.calls\.enabled == true -%\}\{%- assign calls_text = site\.data\.projects\.calls\.calls\.text -%\}\{%- endif -%\}/);
   assert.match(page, /\{%- if calls_text %\}\s*import \{ CallEntry \} from '\{\{ site\.baseurl \}\}\/assets\/js\/projects\/calls\/call-entry\.js';\s*\{%- endif %\}/);
   assert.match(page, /\{% if calls_text %\}, calls: new CallEntry\(\{ javaURI, fetchOptions, baseurl: \{\{ site\.baseurl \| jsonify \}\}, text: \{\{ calls_text \| jsonify \}\} \}\)\{% endif %\}/);
@@ -23,4 +23,9 @@ test('messages-page.js attaches calls, opens it with each conversation and passe
   assert.match(source, /calls\?\.attach\(\{ link: byId\('messagesCall'\), notice: byId\('messagesCallNotice'\) \}\);/);
   assert.match(source, /calls\?\.open\(kind, id\);/);
   assert.match(source, /onCall: \(kind, id, change\) => calls\?\.frame\(kind, id, change\)/);
+});
+
+test('messages-page.js gives the chat\'s call records a Join call link only when calls are on', () => {
+  const source = read('../js/messages-page.js');
+  assert.match(source, /callLink: calls \? record => calls\.linkFor\(record\.contextType, record\.contextKey\) : null/);
 });

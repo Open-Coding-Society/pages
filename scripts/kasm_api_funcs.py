@@ -6,9 +6,9 @@ import requests
 # KASM server contains setup in Settings -> Developer for API Key and Secret setup
 # Editing the KASM developer API key allows adding different permissions for specific API calls
 # This script requires .env file file containing the following environment variables:
-KASM_SERVER=https://kasm.nighthawkcodingsociety.com  # Set to Production or Test server
-KASM_API_KEY=mELdQ44qnXoq   # API Key from KASM Developer settings key creation step
-KASM_API_KEY_SECRET=itsASecretToEveryone # API Key Secret from KASM Developer settings key creation step
+KASM_SERVER=https://your-kasm-server.example.com  # Set to Production or Test server
+KASM_API_KEY=your-api-key   # API Key from KASM Developer settings key creation step
+KASM_API_KEY_SECRET=your-api-key-secret # API Key Secret from KASM Developer settings key creation step
 '''
 class KasmConfigurationError(Exception):
     """Custom exception for KASM configuration errors."""

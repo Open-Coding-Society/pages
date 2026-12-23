@@ -1,0 +1,197 @@
+// Walk element: a pull request walkthrough, laid out by the room it has (a size container named
+// ocs-walk, so the call page's stage, a tablet and a phone each get their own, whatever the window).
+// Narrow: the summary, a file picker, the diff with each note under its line, then Copy and Open.
+// From 44rem: the summary over the file list and the diff, the notes below. From 64rem: the file list,
+// the diff and a right column with the summary and the notes.
+//
+// Public grammar:
+//   .ocs__walk             the walkthrough: the size container
+//   .ocs__walk-layout      the grid of its parts
+//   .ocs__walk-summary     the pull request's number and title, state and checks, who presents
+//   .ocs__walk-title       the number and title, at the section title's size
+//   .ocs__walk-files       the file list (a <ul> of .ocs__walk-file buttons) and the picker
+//   .ocs__walk-picker      the <select> a narrow walkthrough shows instead of the list
+//   .ocs__walk-file        one file, or one note, as a button: its path in <code>, its figures in <small>;
+//                          aria-current marks the file shown
+//   .ocs__walk-diff        the file's path, then its ocs__diff and the note box
+//   .ocs__walk-path        the path above the diff
+//   .ocs__walk-notes       the notes column: a <ul> of notes, Copy as GitHub review, Open on GitHub
+.ocs__walk {
+  container-type: inline-size;
+  container-name: ocs-walk;
+}
+
+.ocs__walk-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "summary" "files" "diff" "notes";
+  gap: $spacing-sm $spacing-md;
+  align-items: start;
+}
+
+.ocs__walk-summary {
+  grid-area: summary;
+  display: grid;
+  gap: $spacing-xxs;
+  align-content: start;
+
+  > * {
+    margin: 0;
+  }
+}
+
+.ocs__walk-files {
+  grid-area: files;
+  min-width: 0;
+}
+
+.ocs__walk-diff {
+  grid-area: diff;
+  display: grid;
+  gap: $spacing-xs;
+  min-width: 0;
+}
+
+.ocs__walk-notes {
+  grid-area: notes;
+  display: grid;
+  gap: $spacing-xs;
+  align-content: start;
+  min-width: 0;
+}
+
+.ocs__walk-title {
+  margin: 0;
+  font-size: $text-lg;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.ocs__walk-path {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: $listing-face;
+  font-size: $text-sm;
+  overflow-wrap: anywhere;
+}
+
+// Flat lists: one file, or one note, a row.
+.ocs__walk-files > ul,
+.ocs__walk-notes > ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ocs__walk-notes > ul > li {
+  display: grid;
+  gap: 0.15em;
+  padding-block-end: $spacing-xxxs;
+
+  > p {
+    margin: 0;
+    padding-inline-start: calc(0.5em + #{$listing-edge});
+  }
+}
+
+.ocs__walk-file {
+  display: grid;
+  gap: 0.05em;
+  width: 100%;
+  margin: 0;
+  padding: 0.3em 0.5em;
+  color: var(--pref-text-color);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  > code {
+    padding: 0;
+    background-color: transparent !important;
+    font-size: $text-sm;
+    overflow-wrap: anywhere;
+  }
+
+  > small {
+    color: var(--text-muted);
+    font-size: $text-xs;
+  }
+}
+
+// As heavy as a theme preset's rule for plain buttons, and after it: a row, not a boxed button.
+button.ocs__walk-file {
+  border: 0;
+  border-inline-start: $listing-edge solid transparent;
+  border-radius: 0;
+  background: transparent;
+
+  &:focus-visible {
+    outline: 2px solid var(--pref-accent-color);
+    outline-offset: -2px;
+  }
+
+  &[aria-current="true"] {
+    border-inline-start-color: var(--pref-accent-color);
+    background-color: color-mix(in srgb, var(--pref-accent-color) 12%, var(--panel));
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.ocs__walk-file:hover {
+    background-color: color-mix(in srgb, var(--pref-text-color) 6%, var(--panel));
+  }
+}
+
+.ocs__walk-picker {
+  width: 100%;
+}
+
+.ocs__walk-files > ul,
+.ocs__walk-notes > ul {
+  display: none;
+}
+
+// Narrow, the notes sit under their lines and the column holds only Copy and Open, so it drops its
+// heading too; with no notes yet it keeps the heading over "No notes yet".
+.ocs__walk-notes:has(> ul) > .ocs__section-title {
+  display: none;
+}
+
+@container ocs-walk (min-width: 44rem) {
+  .ocs__walk-layout {
+    grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
+    grid-template-areas: "summary summary" "files diff" "notes notes";
+  }
+
+  .ocs__walk-picker {
+    display: none;
+  }
+
+  .ocs__walk-files > ul {
+    display: grid;
+  }
+}
+
+@container ocs-walk (min-width: 64rem) {
+  .ocs__walk-layout {
+    grid-template-columns: minmax(10rem, 13rem) minmax(0, 1fr) minmax(14rem, 17rem);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "files diff summary" "files diff notes";
+  }
+
+  .ocs__walk-notes > ul {
+    display: grid;
+  }
+
+  .ocs__walk-notes:has(> ul) > .ocs__section-title {
+    display: block;
+  }
+
+  .ocs__walk .ocs__diff-line--note {
+    display: none;
+  }
+}

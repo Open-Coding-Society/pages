@@ -50,6 +50,12 @@ description: Sign up for team teach topics
 <script type="module">
 import { javaURI, fetchOptions } from '{{site.baseurl}}/assets/js/api/config.js';
 
+// Topic and grader names come from other users: escape them before they join the markup.
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
 let loggedInStudent = null;
 let userId = -1;
 let StuName = "";
@@ -110,15 +116,15 @@ async function fetchAssignTopics(topic) {
 
     let row = document.createElement("tr");
     row.innerHTML = `
-      <td class="border border-white px-4 py-2 tooltip-target" data-description="${topic.description.replace(/"/g, '&quot;')}">${topic.name}</td>
-      <td class="border border-white px-4 py-2">${topic.dueDate}</td>
-      <td class="border border-white px-4 py-2">${studentsText}</td>
+      <td class="border border-white px-4 py-2 tooltip-target" data-description="${escapeHtml(topic.description)}">${escapeHtml(topic.name)}</td>
+      <td class="border border-white px-4 py-2">${escapeHtml(topic.dueDate)}</td>
+      <td class="border border-white px-4 py-2">${escapeHtml(studentsText)}</td>
       <td class="border border-white px-4 py-2">
         <button
           class="px-3 py-1 rounded text-sm transition focus:outline-none focus:ring-2 focus:ring-indigo-400
                 ${alreadySignedUp ? 'bg-indigo-300 text-white opacity-50 cursor-not-allowed' : 'bg-indigo-500 text-white hover:bg-indigo-600'}"
           ${alreadySignedUp ? 'disabled' : ''}
-          data-topic-id="${topic.id}">
+          data-topic-id="${escapeHtml(topic.id)}">
           ${alreadySignedUp ? 'Signed Up' : 'Sign Up'}
         </button>
       </td>`;

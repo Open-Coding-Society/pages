@@ -26,8 +26,8 @@ Hidden, draft and search-excluded documents are omitted.
 A lesson may add an integer `plan_week` to front matter: it then sorts after the lessons without one, in
 plan-week order (the Trimester 2 plan uses this). It never affects membership.
 
-[Primary topics YAML](data/topics_primary.yml) orders SASS, Python, Java,
-JavaScript, Flask, Spring, Systems, CS111, CS112 and CS113. The Systems filter
+[Primary topics YAML](data/topics_primary.yml) orders SASS, Python, Spring, Java,
+JavaScript, Flask, Systems, CS111, CS112 and CS113. The Systems filter
 includes the architecture documents in registered systems' `docs/` directories,
 including this system's own architecture.
 
@@ -41,7 +41,10 @@ and lays out with `ocs__split ocs__split--aside`, one column on phones:
 - **Landing and filtered browsing:** topic sections containing an
   `ocs__grid--col2` of unit cards with scrollable lesson lists. A lesson's
   unit comes from its title ("1.01 …", "Unit 2 Quiz"); lessons without one go to
-  More lessons. [Unit names](data/topics_units.yml) are optional per topic. Each
+  More lessons. A document with a `topic_group` goes to the card of that name
+  instead, whatever its title says: named cards follow the numbered units and come
+  before More lessons, in alphabetical order, and their lessons are not split into
+  units or a Practice row. [Unit names](data/topics_units.yml) are optional per topic. Each
   lesson is a `<details>` dropdown: number and title, then the full description
   and an Open lesson link. Quizzes, MCQs and FRQ practice become buttons in the
   unit's Practice row. Several topics get one heading each,
@@ -71,7 +74,10 @@ JavaScript, Python, Java, SASS, Flask, Spring, CS111, CS112 and CS113 are ordina
 categories when declared by content. CS112 and CS113 include their existing
 `/csa/cs112/` and `/csa/cs113/` outline pages. Category membership is explicit:
 Topics does not infer a language or college course from `lesson_language`,
-`lesson_topic`, `lesson_group`, filenames, or weeks.
+`lesson_topic`, `lesson_group`, filenames, or weeks. `topic_group` is a separate,
+explicit field: it names the card a document appears in within its topic and never
+decides the topic. Documents imported from another repository's `docs/` folder get
+it from their group folder (see [Spring Docs](../../lessons/spring/README.md)).
 
 ## Viewing and search
 

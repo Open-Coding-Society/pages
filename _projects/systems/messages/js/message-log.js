@@ -4,6 +4,7 @@
 // own messages (none in a read-only log). A reply shows a quote of the message it
 // answers, from the [[reply:...]] marker at the start of its body (assets/js/chat/chat-reply.js).
 // Reactions (reactions.js) are chips under a message and a React button that opens a menu.
+import { CallRecord } from './call-record.js';
 import { CodeBlock } from './code-block.js';
 import { CodeBlocks } from './code-model.js';
 import { Conversation } from './conversation-model.js';
@@ -74,6 +75,16 @@ export const LOG_TEXTS = Object.freeze({
   lastReply: 'Last reply {time}',
   viewThread: 'View thread',
   inThread: 'replied to a thread:',
+  callStarted: '{name} started a call',
+  joinCall: 'Join call',
+  callEnded: 'Call ended',
+  callUnderMinute: 'under a minute',
+  callMinutes: '{minutes} min',
+  callHours: '{hours} hr',
+  callHoursMinutes: '{hours} hr {minutes} min',
+  callWith: 'with {names}',
+  callTwoNames: '{first} and {last}',
+  callMoreNames: '{names} and {count} more',
 });
 
 // Fills a text's {slot}s, the way the UI Builder's registry text marks them. A slot with
@@ -136,11 +147,16 @@ function splitReply(richText, body) {
 // onSave(message) saves a message for later and answers whether it is saved now; isSaved(message)
 // says whether it is. onCopyLink(message) copies a link to it. mentionNames() lists the people
 // whose @mentions the log marks.
+//
+// Calls ([[call:…]], call-record.js): Spring writes a record into the chat when a call starts
+// and when it ends, and the log draws each as a one-line note. callLink(record), when given,
+// is the URL of a started call's page (null for none), shown as a Join call button until the
+// record of that call's end arrives.
 export function createMessageLog(element, {
   richText, me, onEdit, onDelete, onReply = null, onSchedule = null, readOnly = false, texts = {}, formatBody = null,
   onFile = null, thumbnail = null, linkCards = null, runCode = null, saveGist = null, onPin = null, onReact = null,
   onChange = () => {}, threads = false, onOpenThread = null, onThreadActivity = () => {}, onSave = null, isSaved = null,
-  onCopyLink = null, mentionNames = null,
+  onCopyLink = null, mentionNames = null, callLink = null,
 }) {
   if (formatBody !== null && typeof formatBody !== 'function') {
     throw new TypeError('createMessageLog: formatBody must be a function or null');
@@ -155,7 +171,11 @@ export function createMessageLog(element, {
   const chipRows = new Map(); // a message's key → its ReactionChips
   const reacting = new Set(); // keys of messages whose reaction is saving
   const repliesByParent = new Map(); // a thread's parent id → the keys of its replies, oldest first
+  const openCalls = new Map(); // a call room's id → the key of the note that says its call started
   let lastRow = null; // { senderKey, isSelf, when } of the message drawn last, for grouping
+
+  // A pin or call note: a line of the log's own, with no actions, that editing doesn't change.
+  const isNote = stored => Boolean(stored?.pinNote || stored?.callNote);
 
   const rowFor = key => element.querySelector(`[data-key="${CSS.escape(key)}"]`);
   const isNearBottom = () => element.scrollHeight - element.scrollTop - element.clientHeight < 40;
@@ -176,6 +196,7 @@ export function createMessageLog(element, {
     lastDay = null;
     lastRow = null;
     repliesByParent.clear();
+    openCalls.clear();
   }
 
   // Clicking a sent image opens it over the conversation instead of in a new tab. The
@@ -392,7 +413,7 @@ export function createMessageLog(element, {
 
   // ── Reactions ──────────────────────────────────────────────────────────────────────────
   // A message can take reactions once it is saved (it has an id), until it is deleted.
-  const canReact = stored => Boolean(onReact) && !readOnly && Boolean(stored?.id) && !stored.deleted && !stored.pinNote;
+  const canReact = stored => Boolean(onReact) && !readOnly && Boolean(stored?.id) && !stored.deleted && !isNote(stored);
   const isMine = (key, reaction) => Reactions.isMine(
     messages.get(key)?.reactions?.find(entry => entry.reaction === reaction), me?.uid,
   );
@@ -478,10 +499,10 @@ export function createMessageLog(element, {
 
   // Draws a message's reactions from Spring's list (Reactions.normalize reads it), after
   // what the message shows and before its action bar. A message that can't take reactions
-  // (no id, deleted, a pin note) draws none; where you can't react, the chips only show.
+  // (no id, deleted, a pin or call note) draws none; where you can't react, the chips only show.
   function setReactions(key, list) {
     const stored = messages.get(key);
-    if (!stored?.id || stored.deleted || stored.pinNote) return;
+    if (!stored?.id || stored.deleted || isNote(stored)) return;
     stored.reactions = Reactions.normalize(list);
     if (threads) onThreadActivity(stored.threadOf || String(stored.id));
     const main = rowFor(key)?.querySelector('.chat-msg-main');
@@ -575,6 +596,76 @@ export function createMessageLog(element, {
     element.appendChild(row);
   }
 
+  // ── Calls ([[call:…]], call-record.js) ─────────────────────────────────────────────────
+  // "3 min", "1 hr 5 min" or "under a minute"; null when Spring's times can't be read.
+  function callLength(record) {
+    const minutes = CallRecord.minutes(record);
+    if (minutes === null) return null;
+    if (minutes < 1) return text.callUnderMinute;
+    if (minutes < 60) return fillText(text.callMinutes, { minutes });
+    const hours = Math.floor(minutes / 60);
+    return minutes % 60 ? fillText(text.callHoursMinutes, { hours, minutes: minutes % 60 }) : fillText(text.callHours, { hours });
+  }
+
+  // "Ada", "Ada and Grace", "Ada, Grace and Alan", or "Ada, Grace and 3 more" past what Spring listed.
+  function callPeople(record) {
+    const names = record.people.map(person => person.name);
+    if (record.more) return fillText(text.callMoreNames, { names: names.join(', '), count: record.more });
+    if (names.length < 2) return names.join('');
+    return fillText(text.callTwoNames, { first: names.slice(0, -1).join(', '), last: names.at(-1) });
+  }
+
+  // A call's start or end as a one-line note: who started it and a Join call button, or how
+  // long it ran and who was in it. The end of a call takes the Join button off its start.
+  function appendCallNote(message, record, isSelf, when) {
+    lastRow = null;
+    messages.set(message.key, { ...messages.get(message.key), isSelf, callNote: record });
+    const row = document.createElement('div');
+    row.className = 'chat-call-note';
+    row.dataset.key = message.key;
+    const line = document.createElement('p');
+    line.className = 'chat-system';
+    const glyph = document.createElement('i');
+    glyph.className = record.kind === 'started' ? 'fas fa-video' : 'fas fa-phone-slash';
+    glyph.setAttribute('aria-hidden', 'true');
+    const words = record.kind === 'started'
+      ? fillText(text.callStarted, { name: isSelf ? text.you : message.senderName })
+      : [text.callEnded, callLength(record), record.people.length ? fillText(text.callWith, { names: callPeople(record) }) : null]
+        .filter(Boolean).join(' · ');
+    line.append(glyph, ` ${words}`);
+    if (when) {
+      const time = document.createElement('time');
+      time.className = 'chat-msg-time';
+      time.dateTime = when.toISOString();
+      time.textContent = when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+      line.append(' ', time);
+    }
+    row.appendChild(line);
+
+    if (record.kind === 'started') {
+      const href = callLink ? callLink(record) : null;
+      if (href) {
+        const join = document.createElement('a');
+        // The OCS icon button: ocs__btn--icon spaces the glyph (ocs__btn-icon) from the words.
+        join.className = 'ocs__btn ocs__btn--icon small accent fill';
+        join.setAttribute('href', href);
+        join.dataset.action = 'join-call';
+        const icon = document.createElement('i');
+        icon.className = 'ocs__btn-icon fas fa-phone';
+        icon.setAttribute('aria-hidden', 'true');
+        // The icon and words sit straight in the button: a theme preset recolors any span.
+        join.append(icon, text.joinCall);
+        row.appendChild(join);
+        openCalls.set(record.roomId, message.key);
+      }
+    } else {
+      const startKey = openCalls.get(record.roomId);
+      if (startKey !== undefined) rowFor(startKey)?.querySelector('[data-action="join-call"]')?.remove();
+      openCalls.delete(record.roomId);
+    }
+    element.appendChild(row);
+  }
+
   // ── Threads ────────────────────────────────────────────────────────────────────────
   const repliesFor = parentId => [...(repliesByParent.get(String(parentId)) || [])].map(key => messages.get(key)).filter(Boolean);
 
@@ -652,10 +743,10 @@ export function createMessageLog(element, {
     return line;
   }
 
-  // Your last message the composer's ↑ can edit: not deleted, not a pin, not in a thread.
+  // Your last message the composer's ↑ can edit: not deleted, not a note, not in a thread.
   function lastOwnMessage() {
     return [...messages.values()].reverse()
-      .find(stored => stored.isSelf && stored.id && !stored.deleted && !stored.pinNote && !stored.threadOf) || null;
+      .find(stored => stored.isSelf && stored.id && !stored.deleted && !isNote(stored) && !stored.threadOf) || null;
   }
 
   // Save for later's label follows whether the message is saved.
@@ -695,6 +786,15 @@ export function createMessageLog(element, {
       divider.setAttribute('role', 'separator');
       divider.textContent = dayText(when);
       element.appendChild(divider);
+    }
+
+    // Only Spring writes a call record, and it can't be edited, so a whole marker is one.
+    const call = message.deleted ? null : CallRecord.parse(stored.body);
+    if (call) {
+      appendCallNote(message, call, isSelf, when);
+      if (stickToBottom) element.scrollTop = element.scrollHeight;
+      onChange();
+      return;
     }
 
     // An edited message is never a pin (Conversation.currentPins), so it draws as text.
@@ -853,8 +953,8 @@ export function createMessageLog(element, {
 
   function updateBody(key, body) {
     const stored = messages.get(key);
-    // A pin note has no body to draw again; a pin isn't changed by editing.
-    if (!stored || stored.deleted || stored.pinNote) return;
+    // A pin or call note has no body to draw again; neither is changed by editing.
+    if (!stored || stored.deleted || isNote(stored)) return;
     // An edit keeps the message where it was: its thread marker comes off like on append.
     stored.body = ThreadMarker.extract(body).html;
     stored.edited = true;
@@ -872,8 +972,8 @@ export function createMessageLog(element, {
 
   function markDeleted(key) {
     const stored = messages.get(key);
-    // A deleted pin message takes its pin, and its note, with it.
-    if (stored?.pinNote) {
+    // A deleted pin message takes its pin, and its note, with it; a call note just goes.
+    if (isNote(stored)) {
       stored.deleted = true;
       rowFor(key)?.remove();
       refreshPins();

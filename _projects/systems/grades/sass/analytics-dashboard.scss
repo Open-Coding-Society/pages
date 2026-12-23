@@ -170,6 +170,34 @@
     }
 }
 
+// Open-Coding-Society Repositories (js/analytics/org-repos.js): every org repository in a
+// scrolling .ocs__table--list, so 60+ rows don't push the commit cards off the page.
+.ocs__analytics-repo-list {
+    max-height: 28rem;
+    overflow-y: auto;
+    margin-top: 0.5rem;
+
+    .ocs__table .ocs__analytics-num {
+        text-align: right;
+        white-space: nowrap;
+    }
+}
+
+.ocs__analytics-repo-badge {
+    margin: 0 0 0 0.35rem;
+    padding: 0.05rem 0.45rem;
+    font-size: 0.6rem;
+    vertical-align: middle;
+}
+
+.ocs__analytics-plus {
+    color: var(--green, #22c55e);
+}
+
+.ocs__analytics-minus {
+    color: #f87171;
+}
+
 .ocs__analytics-flex-card {
     display: flex;
     flex-direction: column;

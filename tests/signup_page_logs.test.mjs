@@ -21,6 +21,7 @@ const sharedModules = {
     export const pythonURI = 'https://flask.test';
     export const javaURI = 'https://spring.test';
     export const fetchOptions = { credentials: 'include', headers: { 'Content-Type': 'application/json' } };
+    export const springEnabled = true; // _config.yml leaves spring on
     export function login(options) {
       return fetch(options.URL, { ...fetchOptions, method: options.method, body: JSON.stringify(options.body) })
         .then((response) => response.json())
@@ -42,6 +43,8 @@ function pageScript(permalink) {
   assert.equal(scripts.length, 1, `${found[0]} should have one inline module script`);
   const script = scripts[0].slice(0, scripts[0].indexOf('</script>'))
     .replace(/\{\{\s*site\.baseurl\s*\}\}/g, '') // _config.yml's baseurl is ""
+    // _config.yml doesn't set profile_enabled, so Jekyll keeps each {% else %} branch.
+    .replace(/\{%\s*if site\.profile_enabled == false\s*%\}[\s\S]*?\{%\s*else\s*%\}([\s\S]*?)\{%\s*endif\s*%\}/g, '$1')
     .replace(/'\/assets\/js\/api\/(config|passwordRules)\.js'/g, (_, name) => `'${sharedModules[name]}'`);
   assert.doesNotMatch(script, /\{\{|\{%/, 'the script should have no other Liquid');
   assert.doesNotMatch(script, /from\s+['"]\//, 'every import should point at a stand-in');

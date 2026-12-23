@@ -56,7 +56,7 @@ class GameLevelDesert {
 
 
     // NPC data for Tux 
-    const sprite_src_tux = path + "/images/gamify/tux.png";
+    const sprite_src_tux = path + "/images/projects/gamebuilder/templates/platform/sprites/tux.png";
     const sprite_greet_tux = "Hi I am Tux, the Linux mascot. I am very happy to spend some linux shell time with you!";
     const sprite_data_tux = {
         id: 'Tux',

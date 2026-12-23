@@ -18,11 +18,15 @@ capstone_project:
     - Anika Marathe
     - Avantika Chittari
     - Laya Balaji
+  product_owner: "Anishka, Perry"
+  scrum_master: "Hope"
+  team_group: "OCS Profile and Onboard"
 ---
 
 <!-- markdownlint-capture -->
 <!-- markdownlint-disable -->
 {% assign data = site.data.projects.capstone.toolchain-trail-capstone %}
+{% include projects/capstone/internal-project.html board_url=data.Board.url board_title="Toolchain Trail Kanban Board" %}
 
 <style>
 .toolchain-trail-infograph {
@@ -396,10 +400,6 @@ capstone_project:
     </div>
     <div class="toolchain-trail-stat"><strong>{{ data.Stations.size | minus: 1 }}</strong>core stations</div>
   </div>
-
-  {% if data.Board %}
-  {% include ocs_kanban_board.html url=data.Board.url title="Toolchain Trail Kanban Board" %}
-  {% endif %}
 
   <div class="toolchain-trail-section">
     <h2>Project Stages</h2>

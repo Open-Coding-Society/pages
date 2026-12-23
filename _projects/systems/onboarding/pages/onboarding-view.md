@@ -43,6 +43,31 @@ page_viewer:
       <p data-game-hint hidden></p>
     </div>
   </div>
+  <!-- Journey Check-in: shown only for the journey-checkin challenge. The rows and the
+       questions are filled from js/journey-record.js and js/journey-assignment.js, the same
+       text the AI grader reads, so the panel and the submission never disagree. -->
+  <section class="ocs__card ocs__stack" data-journey-checkin hidden aria-labelledby="journey-checkin-title">
+    <div class="ocs__card-header">
+      <h2 class="ocs__section-title" id="journey-checkin-title">Journey Check-in</h2>
+      <b class="ocs__status-pill ocs__status-pill--neutral" data-journey-summary></b>
+    </div>
+    <p>This is what your onboarding games saved. Answer the two questions, then submit your journey for AI grading.</p>
+    <div class="ocs__table-wrap">
+      <table class="ocs__table">
+        <thead><tr><th scope="col">Item</th><th scope="col">Result</th></tr></thead>
+        <tbody data-journey-rows></tbody>
+      </table>
+    </div>
+    <form class="ocs__stack" data-journey-form novalidate>
+      <!-- One ocs__field per question (label, textarea.ocs__input, help <small>), built by
+           js/journey-checkin-panel.js from JOURNEY_QUESTIONS -->
+      <div class="ocs__stack" data-journey-questions></div>
+      <div class="ocs__links">
+        <button class="ocs__btn accent fill medium" type="submit" data-journey-submit>Submit my journey</button>
+      </div>
+    </form>
+    <p class="ocs__callout" role="status" aria-live="polite" data-journey-status hidden></p>
+  </section>
   <noscript><p>JavaScript is required to play this challenge. <a href="{{ '/onboarding/' | relative_url }}">Back to onboarding</a></p></noscript>
 </main>
 <script type="module" src="{{ '/assets/js/projects/onboarding/onboarding-view.js' | relative_url }}"></script>

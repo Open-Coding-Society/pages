@@ -19,7 +19,7 @@
         "coverage": "The abstract Fibonacci and Collectable lessons demonstrate abstract parents, interfaces, and typed collections.",
         "gap": "Add a focused student-authored generic class exercise; using ArrayList<T> alone does not demonstrate designing a parameterized type.",
         "pbl": "Extend a shared Collectable abstraction and explain the type contract used by its collection.",
-        "lessons": ["/2025/02/20/fibonaccii_abstract_IPYNB_2_.html", "/csp/arraylists", "/collectablesToolkit", "/teamTeachCollectables/intro", "/collectablesToolkitIntro"]
+        "lessons": ["/2025/02/20/fibonaccii_abstract_IPYNB_2_.html", "/csp/arraylists", "/collectablesToolkit", "/teamTeachCollectables/intro", "/collectablesToolkitIntro", "/csa/cs112/checkpoint/"]
       }
     ]
   },

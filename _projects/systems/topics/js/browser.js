@@ -109,23 +109,28 @@ if (root) {
     return item;
   }
 
-  function unitTitle(topic, unit) {
+  // A named group (a folder of documents imported from another repository) is
+  // titled by its name, a unit by its number and optional name.
+  function unitTitle(topic, { unit, group }) {
+    if (group) return group;
     if (unit === null) return 'More lessons';
     const name = unitNames[topic]?.[unit];
     return name ? `Unit ${unit}: ${name}` : `Unit ${unit}`;
   }
 
-  // A card per unit: its lessons, then its quizzes and FRQ practice as buttons.
-  // Units sit two across so a big topic fits on one screen.
-  function unitCard(topic, { unit, lessons, practice }) {
+  // A card per unit or named group: its lessons, then its quizzes and FRQ practice as buttons.
+  // Cards sit two across so a big topic fits on one screen.
+  function unitCard(topic, group) {
+    const { lessons, practice } = group;
+    const title = unitTitle(topic, group);
     const card = element('section', 'ocs__grid-cell ocs__stack');
     const header = element('header');
-    header.append(element('h3', '', `${unitTitle(topic, unit)} (${lessons.length + practice.length})`));
+    header.append(element('h3', '', `${title} (${lessons.length + practice.length})`));
     card.append(header);
     if (lessons.length) {
       const list = element('div', `topics-browser__unit-lessons ${state.view === 'cards' ? 'topics-browser__results' : 'ocs__stack'}`);
       list.tabIndex = 0;
-      list.setAttribute('aria-label', `${unitTitle(topic, unit)} lessons`);
+      list.setAttribute('aria-label', `${title} lessons`);
       lessons.forEach((lesson) => list.append(state.view === 'cards' ? cardByUrl.get(lesson.url) : lessonRow(lesson)));
       card.append(list);
     }

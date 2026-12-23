@@ -78,7 +78,7 @@ Java OR Algorithms includes documents in either collection, while Java AND
 Algorithms includes only documents in both.
 
 The [primary topics configuration](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/data/topics_primary.yml) orders prominent
-categories: SASS, Python, Java, JavaScript, Flask, Spring, Systems, CS111, CS112 and CS113.
+categories: SASS, Python, Spring, Java, JavaScript, Flask, Systems, CS111, CS112 and CS113.
 This YAML controls visibility and order, not membership. Primary categories
 remain selectable even when their collection is empty. Remaining discovered
 categories appear in the secondary group.
@@ -87,6 +87,9 @@ No separate `topics:` attribute is required. Membership is not inferred from
 filenames, week numbers, lesson language or lesson grouping. CS112 and CS113
 reference their existing outline documents through explicit categories; links
 from an outline do not automatically assign those categories to linked lessons.
+An optional `topic_group` names the card a document appears in within its topic
+(for example `AI` under Spring). It is separate from `lesson_group`, and never
+decides the topic itself.
 
 ## Build-time discovery
 
@@ -99,8 +102,8 @@ The generator creates:
 
 - A catalog with title, description, category keys and display labels, source
   path (and the original `.docx` name of a converted Word document), original
-  URL, Topics view URL, searchable content and optional course/week display
-  metadata.
+  URL, Topics view URL, searchable content, optional course/week display
+  metadata and the optional `topic_group` as `group`.
 - Primary and secondary category collections for the browser.
 - A JSON search catalog at `/assets/js/projects/topics/data.json`.
 - Compatibility redirects under `/topics/view/`, without lesson bodies.
@@ -124,7 +127,8 @@ indexes category names as well as document text. The landing shows topic
 sections with unit cards and scrollable lesson lists; each lesson is a dropdown with its full
 description and an Open lesson link, and quizzes and FRQ practice sit in the
 unit's Practice row. Units come from lesson titles; their optional names come
-from [`topics_units.yml`](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/data/topics_units.yml). Layout details are in the
+from [`topics_units.yml`](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/data/topics_units.yml). A document with a `topic_group` forms a named card instead
+(after the numbered units, before More lessons, alphabetical, no units or Practice row). Layout details are in the
 [README](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/topics/README.md#page-layout).
 
 Topic Filters holds the two disclosures, both open by default. Topic Filter starts with OR, AND and CLEAR:

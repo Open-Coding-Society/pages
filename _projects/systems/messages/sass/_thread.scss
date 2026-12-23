@@ -278,6 +278,22 @@
   overflow-wrap: anywhere;
 }
 
+// ── Call notes ([[call:…]], js/call-record.js) ─────────────────────────────────────
+// "Ada started a call" and its Join call button (an ocs__btn) on one line; on a narrow
+// phone the button wraps under the words.
+.dm .chat-call-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dm-space-xs) var(--dm-space-sm);
+  margin: var(--dm-space-xs) var(--dm-gutter);
+
+  .chat-system {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
 // ── Code blocks ([[code:…]], js/code-block.js) ──────────────────────────────────────
 // The site's own pre (base/_code.scss) draws the code; this frames it with a bar on top.
 .dm .chat-code {

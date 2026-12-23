@@ -1,0 +1,192 @@
+// Every keyframe the grammar uses. They move only transforms, opacity and clip-path, which a
+// school Chromebook composites without repainting.
+
+// A flap turns down from its top edge (with motion-flap-cell), and turns away to leave.
+@keyframes ocs-flap-in {
+  from {
+    opacity: 0;
+    transform: perspective(#{$motion-perspective}) rotateX(-90deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: perspective(#{$motion-perspective}) rotateX(0deg);
+  }
+}
+
+@keyframes ocs-flap-out {
+  from {
+    opacity: 1;
+    transform: perspective(#{$motion-perspective}) rotateX(0deg);
+  }
+
+  to {
+    opacity: 0;
+    transform: perspective(#{$motion-perspective}) rotateX(90deg);
+  }
+}
+
+// Rises a little into place; --ocs-rise is 0 under reduced motion, so it only fades.
+@keyframes ocs-rise-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--ocs-rise);
+  }
+}
+
+@keyframes ocs-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ocs-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+// An edge or guide line draws along its length (set transform-origin to where it starts).
+@keyframes ocs-edge-grow {
+  from {
+    scale: 1 0;
+  }
+}
+
+// A takeover layer wipes down over the screen, and back up to leave.
+@keyframes ocs-wipe-down {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes ocs-wipe-up {
+  from {
+    clip-path: inset(0);
+  }
+
+  to {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+// The sweep bar rides the wipe's edge: the layer is a size container, so 100cqh is its height.
+@keyframes ocs-sweep-down {
+  from {
+    opacity: 1;
+    translate: 0 -100%;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 calc(100cqh - 100%);
+  }
+}
+
+@keyframes ocs-sweep-up {
+  from {
+    opacity: 1;
+    translate: 0 calc(100cqh - 100%);
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 -100%;
+  }
+}
+
+// Lite devices slide a takeover layer in whole instead of wiping it.
+@keyframes ocs-slide-down {
+  from {
+    translate: 0 -100%;
+  }
+}
+
+@keyframes ocs-slide-up {
+  to {
+    translate: 0 -100%;
+  }
+}
+
+// A pane grows into its place, or shrinks away; --ocs-enter-scale is 1 under reduced motion.
+@keyframes ocs-pane-in {
+  from {
+    opacity: 0;
+    scale: var(--ocs-enter-scale);
+  }
+}
+
+@keyframes ocs-pane-out {
+  to {
+    opacity: 0;
+    scale: var(--ocs-enter-scale);
+  }
+}
+
+// Swapping one picture for another in the same pane: the old one turns away, the new one turns in.
+@keyframes ocs-pane-flip-in {
+  from {
+    opacity: 0;
+    transform: perspective(#{$motion-perspective * 5}) rotateX(-90deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: perspective(#{$motion-perspective * 5}) rotateX(0deg);
+  }
+}
+
+@keyframes ocs-pane-flip-out {
+  from {
+    opacity: 1;
+    transform: perspective(#{$motion-perspective * 5}) rotateX(0deg);
+  }
+
+  to {
+    opacity: 0;
+    transform: perspective(#{$motion-perspective * 5}) rotateX(90deg);
+  }
+}
+
+// A new row lands: it wipes in from its start edge.
+@keyframes ocs-land {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+// A field that refused its value shakes its head once.
+@keyframes ocs-nudge {
+  0%,
+  100% {
+    translate: 0;
+  }
+
+  25% {
+    translate: -0.3em 0;
+  }
+
+  50% {
+    translate: 0.25em 0;
+  }
+
+  75% {
+    translate: -0.12em 0;
+  }
+}
+
+// A status dot fills in as its pill goes live.
+@keyframes ocs-dot-fill {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}

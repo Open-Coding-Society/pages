@@ -18,7 +18,7 @@ flow and priorities for moving to local AI with durable background grading.
 | View Grades | `/student/view-grades` | View Grades |
 | Analytics Dashboard: OCS Analytics, GitHub Analytics, Grade Predictor, Skill Passport | `/analytics-dashboard` | Analytics Dashboard |
 | Retrospective: Sprint Reflection, Growth Over Time, Forecast Retrospective | `/retrospective` | Retrospective |
-| Submissions: My Submissions, Teacher Dashboard, All Submissions | `/submissions` | Submissions |
+| Submissions: My Submissions, Teacher Dashboard, All Submissions, Requirements | `/submissions` | Submissions |
 
 ## Sidebars
 
@@ -35,8 +35,35 @@ Analytics Dashboard, Retrospective and Submissions have no tab bar. The sidebar
 lists each one's sections inside its expandable group (`children` in
 `data/grades_sidebar.yml`), and each links to `page#section`. The page shows the
 section the hash names and marks its link using the shared
-`assets/js/pages/viewer/section-navigation.js`. All Submissions
-is marked for teachers; anyone else who opens it stays on My Submissions.
+`assets/js/pages/viewer/section-navigation.js`. All Submissions and Requirements
+are marked for teachers; anyone else who opens them stays on My Submissions.
+
+## GitHub repositories
+
+The Analytics Dashboard's GitHub section lists every Open-Coding-Society repository, forks,
+archived and empty ones included (each with a badge), with the student's commits and lines in
+each (`js/analytics/org-repos.js`). The list comes from GitHub's public API in the browser
+(`/orgs/Open-Coding-Society/repos`, 100 a page, following the Link header), so new repositories
+appear without a code change. Signed-out GitHub requests are limited to 60 an hour per network,
+so the list is kept an hour in localStorage (`ocs-grades:org-repos:`) and the limit is shared
+with Messages' GitHub cards (`ocs-github:limited-until`). While the limit is used up the card
+shows an older copy, or else Flask's proxy (`/api/analytics/github/org/<org>/repos`), and says
+so; with neither it says why instead of staying blank. Commit counts come from Flask's
+`/api/analytics/github/user/commits`, which reads only the repositories GitHub lists as ones
+the student contributed to (the first 50, forks not included), so a commit made only in an
+organization fork is not counted until Flask reads every organization repository.
+
+## Lesson requirements
+
+The Requirements section of `/submissions` lets a teacher require "any N lessons of a unit"
+(such as Java Unit 2 · Selection and Iteration) for chosen students (searched by name, or
+added a whole class period or group at a time) and shows who has met it: "x of N", a Met /
+Not met pill, late lessons, and the lessons that counted. A lesson counts once the student,
+or a group they belong to, has submitted it. A lesson's unit comes from its title and primary
+topic ("2.03 if Statements" in Java is `java:2`), the same units as the Teacher Dashboard's
+filter; `scripts/sync_assignments.py` sends it to Spring. Data comes from Spring's
+`/api/lesson-requirements` (teachers and admins only). See
+[the architecture](docs/ARCHITECTURE.md#lesson-requirements).
 
 ## Phones
 
@@ -51,8 +78,8 @@ get it too.
 | `index.md` | `navigation/projects/grades/index.md` | the `/grades/` hub |
 | `data/` | `_data/projects/grades/` | hub links and sidebar, accessed as `site.data.projects.grades` |
 | `pages/` | `navigation/projects/grades/` | all Grades pages, with unchanged permalinks |
-| `_includes/` | `_includes/projects/grades/` | the Teacher Dashboard section |
-| `js/` | `assets/js/projects/grades/` | analytics, grading and shared-section modules |
+| `_includes/` | `_includes/projects/grades/` | the Teacher Dashboard and Requirements sections |
+| `js/` | `assets/js/projects/grades/` | analytics, grading, requirements and shared-section modules |
 | `sass/` | `_sass/projects/grades/` | page styles, imported in `_sass/open-coding/_main.scss` |
 | `compatibility/` | `assets/js/` | re-exports for cached pages using old module URLs |
 
@@ -60,6 +87,14 @@ get it too.
 hub and compatibility URLs as exceptions (see `_projects/REGISTRATION.md`).
 The publisher removes obsolete cached outputs and handles new or deleted files.
 Git ignores the published copies: edit the sources here.
+
+## Similarity
+
+Teachers and admins check an assignment for copied work from the Teacher Dashboard's Lessons
+tab (Check similarity, `js/submissions/similarity.js`). As with **Re-run AI grading**, Spring
+tries House and both system providers before the requester's personal keys, so teachers
+need no key of their own; see
+[the architecture](docs/ARCHITECTURE.md#similarity).
 
 ## Styles
 
@@ -76,8 +111,17 @@ Analytics retains its responsive chart layout and modal sizing.
   the top nav lists the hub.
 - `node --test _projects/systems/grades/tests/page_sections.test.mjs`: which section
   a hash opens, and which sidebar link is marked.
+- `node --test _projects/systems/grades/tests/page_scripts.test.mjs`: every page's inline
+  module script parses. One syntax error (such as a function declared twice) stops the
+  whole script, so the page's loading spinners never clear.
+- `node --test _projects/systems/grades/tests/org_repos.test.mjs`: the GitHub section's
+  repository list (paging, the hour's copy, the shared rate limit, the fallbacks and their
+  messages) and the commits counted in each repository.
 - `node --test tests/test_submission_grading.mjs tests/test_creator_dashboard.mjs`:
-  the grading calls and the creator dashboard.
+  the grading calls and the creator dashboard, including the similarity check
+  (`tests/similarity.test.mjs`).
+- `node --test tests/test_lesson_requirements.mjs`: the requirements request class,
+  progress formatting and the escaping of names, titles and links.
 - `node --test tests/v2_pages.test.mjs`: the main pages, remaining `/v2` redirects,
   and that the Grades and remaining `-v2` stylesheets are imported.
 - `bundle exec ruby scripts/test_system_project_distribution.rb`: publication and

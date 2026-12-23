@@ -30,8 +30,11 @@ do not put teaching-week labels or time estimates in lesson prose or map cards.
 
 ## API Learning Path
 
-Teach APIs with VS Code REST Client and `.http` files, using the sibling backend's
-`api/user_auth.http`, `api/user_crud.http`, and shared environment `baseUrl`.
+Start with the [JavaScript API Runner](../../../README.md#api-runner) in Flask's
+`docs/hacks/jokes-api.md`. Compare the four public reads in the browser's Network
+tab. Both PUT votes require a permitted, signed-in account and change real data.
+For the same manual checks in VS Code, use REST Client with the sibling backend's
+`hacks/joke.http`, `api/user_auth.http`, `api/user_crud.http`, and shared environment `baseUrl`.
 The source examples are `api/user.py` with `model/user.py`, `hacks/joke.py` with
 file-backed `hacks/jokes.py`, and `api/microblog_api.py` with `model/microblog.py`.
 Read-only requests come first; credential prompts, cookie reuse, authorized test
@@ -56,6 +59,26 @@ citizenship) remain available. Existing course placements remain in front
 matter. Retention is not certification that every historical
 setup command or unrelated example is current.
 
+## Backend readings
+
+Two cards in Topics → Flask come from `Open-Coding-Society/flask`, not this
+project's `docs/`. They do not add hub entries or scheduled coursework.
+
+- **Hacks** (`docs/hacks/`): `/python/flask/api/jokes` keeps the classroom
+  prompt and navigation. Maintain the starter requests, handler walkthrough
+  and file-backed data explanation in Flask. The lesson links to the imported
+  `/flask/hacks/jokes-api/` and `/flask/hacks/jokes-data/` readings.
+- **Users** (`docs/users/`): the hands-on lesson at `/flask/api/users` links
+  to `/flask/users/api/` and `/flask/users/model/`.
+
+Edit backend readings in Flask. Its `docs/README.md` describes the
+[shared import format](../spring/README.md). The `flask` entry in Pages'
+`_config.yml` reads `FLASK_DOCS_DIR`, a matching `../flask` checkout, or
+`main` from GitHub, in that order. The importer stages posts in `imported-docs/`;
+the manifest publishes them to `_posts/projects/flask/imported-docs/`. Neither
+copy is authored here. Publish the Flask sources first: Pages CI needs `docs/`
+on Flask's `main` branch. Later Flask changes appear on the next Pages build.
+
 ## Route Collisions Resolved
 
 The Anatomy notebook formerly duplicated `/python/flask/crash-course`. It now
@@ -70,11 +93,12 @@ Use the shared generated Makefile, not a project-specific override:
 
 ```sh
 source venv/bin/activate
-make dev
+make import-repo-docs IMPORT_PROJECTS=lessons/flask
 bundle exec ruby scripts/test_flask_project.rb
+make dev lessons/flask
 ```
 
-The Flask project is tagged `:dev`. The normal workflow publishes notebooks,
+Flask is opt-in for `make dev` and included in full builds. The workflow publishes notebooks,
 Markdown, and multi-course map pages before Jekyll renders the Topics index.
 `distribution.json` maps the entire `docs/` directory to `_posts/projects/flask/docs/`
 recursively. New, renamed, and moved documents need no manifest edits. Keep

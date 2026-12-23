@@ -25,6 +25,18 @@ pause_retry_seconds: 3
 # the card grid's smaller cells.
 large_cells_up_to: 4
 
+# The reactions a call offers, in the order the Reactions menu shows them: Spring's key
+# (MeshRelay.REACTIONS, the same keys) and how each shows. A reaction shows on its sender's
+# tile for reaction_seconds.
+reactions:
+  thumbs_up: "👍"
+  clap: "👏"
+  heart: "❤️"
+  laugh: "😂"
+  party: "🎉"
+  wow: "😮"
+reaction_seconds: 4
+
 # Labels for the roles Spring lists for each person in the call (its calls.policy.* role lists).
 # Roles without a label, such as ROLE_STUDENT, show no pill.
 roles:
@@ -53,6 +65,7 @@ text:
   not_a_moderator: Only a teacher can do that.
   participant_gone: They already left the call.
   stays_paused: They stay paused until a teacher is in the call.
+  room_full: This call is full. Try again when someone leaves.
 
   lobby_title: Ready to join?
   lobby_no_devices: Your camera or microphone isn’t available. You can still join to listen.
@@ -65,8 +78,13 @@ text:
   camera: Camera
   camera_off: Camera off
   share: Share screen
+  hand: Raise hand
+  react: React
+  reaction_label: "React with {emoji}"
   leave: Leave
   people_count: "{count} in the call"
+  in_call_for: "In the call {time}"
+  shortcuts: "Shortcuts: Alt+A mic, Alt+V camera, Alt+S share screen, Alt+Y raise hand"
   device_failed: Your browser didn’t let the call use your camera or microphone.
   share_failed: Screen sharing didn’t start.
   audio_blocked: Your browser is holding the call’s sound.
@@ -77,6 +95,11 @@ text:
   muted: Muted
   paused: Paused
   screen_of: "{name}’s screen"
+  full_screen: Full screen
+  you_are_sharing: You’re sharing your screen. Everyone in the call sees it.
+  stop_sharing: Stop sharing
+  hand_raised: Hand raised
+  raised_hand: "{name} raised their hand."
 
   people: People
   chat: Chat

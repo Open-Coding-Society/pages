@@ -1,72 +1,27 @@
 ---
 layout: post
 title: Easy API - Jokes
-description: Read a small Flask API, send REST Client requests, and follow its file-backed data calls.
+description: Use JavaScript fetch to read a small Flask API and trace the response to its JSON file.
 permalink: /python/flask/api/jokes
-categories: [Flask, Python, APIs]
+categories: [Flask, Python]
 lesson_group: Flask
 toc: true
 ---
 
 [Flask API learning path]({{ site.baseurl }}/python/flask/api)
 
-## Start with a Request
+## Start with two reads
 
-Open your Flask repository in VS Code, install **REST Client** by Huachao Mao,
-and start the backend using its README. Select the `local` REST Client
-environment. The repository's `.vscode/settings.json` supplies `baseUrl`,
-normally `http://127.0.0.1:8587`; match it to the running backend's port.
+Can you count the jokes without downloading the whole list? Open your browser's
+developer tools and follow these two guides in order:
 
-Create an `.http` file inside that backend repository. Do not add a file-level
-`@baseUrl`, which would override your selected environment. Send one request at
-a time using **Send Request** above each `###` block.
-
-{% raw %}
-
-```http
-### Count jokes - expect 200 and an object with count
-GET {{baseUrl}}/api/jokes/count
-Accept: application/json
-
-### Read jokes - expect 200 and an array
-GET {{baseUrl}}/api/jokes
-Accept: application/json
-```
-
-{% endraw %}
-
-These public reads do not require authentication. Inspect the status, headers,
-and JSON body rather than checking only whether a connection succeeded.
-These are manual checks, not automatically executed assertions.
-
-## Read hacks/joke.py
-
-Find `joke_api`, its `/api/jokes` prefix, and the resource registrations.
-The `/count` path is handled by `_ReadCount.get`; the base path is handled by
-`_Read.get`. Combine prefix and resource path to explain each full URL.
-
-The count handler calls `countJokes()` and builds `{"count": count}`. The list
-handler calls `getJokes()` and passes the returned list to `jsonify`.
-Explain why one request returns an object and the other an array.
-
-## Follow hacks/jokes.py
-
-Follow those two function calls into `hacks/jokes.py`. This is the data layer
-for this example, although it does not use a SQLAlchemy model. The functions
-read JSON from the configured `DATA_FOLDER`; the file helper uses Flask's
-`current_app` to locate the storage directory.
-
-Trace request -> resource handler -> data function -> JSON file -> response.
-You do not need to design tables or write SQL for this lesson.
-
-## Read Before Trying Other Operations
-
-The same API registers individual, random, like, jeer, and create resources.
-Read their handlers before sending requests. Like and jeer calls change stored
-votes. The create handler is unfinished. A registered route does not guarantee
-a complete implementation, and the individual lookup does not promise a
-friendly response for every invalid ID. Do not assume every API has the same
-validation or complete CRUD behavior.
+1. [Jokes API: follow your first Flask request]({{ site.baseurl }}/flask/hacks/jokes-api/).
+   Use the API Runner to count the jokes and read the list. Compare **Status**
+   and **Data** with the Network tab. For the same manual checks in VS Code,
+   open `hacks/joke.http` beside `hacks/joke.py`.
+2. [Jokes data: follow a joke into a JSON file]({{ site.baseurl }}/flask/hacks/jokes-data/).
+   Open `hacks/jokes.py`. Does returning less data to the client mean the
+   server reads less data from disk?
 
 ## Explain Your Trace
 

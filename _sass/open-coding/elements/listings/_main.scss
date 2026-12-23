@@ -1,0 +1,79 @@
+// A listing: source code shown as text, not pixels (a runner shared in a call, on a room TV). An
+// <ol> numbers the lines (its start= keeps the code's own numbers, so line 41 reads 41); the line
+// being talked about carries the now edge; a long line wraps under its own code, never under its
+// number; the code keeps its own spaces, in the same face as the site's code (base/_code.scss).
+//
+// Public grammar:
+//   .ocs__listing              the <ol>, one <li> a line; a line sets --ocs-listing-indent (characters)
+//   .ocs__listing-line--now    the line being talked about: the now edge and the accent tint
+//   .ocs__listing-more         "and 14 more lines" under a listing that was cut, at meta size
+$listing-face: "Menlo", "Inconsolata", "Consolas", "Roboto Mono", "Ubuntu Mono", "Liberation Mono", "Courier New", monospace;
+$listing-edge: 0.25em;
+
+.ocs__listing {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.4em 0 0.4em 4.5ch;
+  border-radius: $radius-md;
+  background-color: var(--panel);
+  color: var(--pref-text-color);
+  font-family: $listing-face;
+  font-size: $text-sm;
+  line-height: 1.5;
+  list-style: decimal outside;
+  tab-size: 2;
+}
+
+.ocs__listing > li {
+  // A wrapped line hangs 2ch under its own code: each line sets --ocs-listing-indent to how far its
+  // code is indented (in characters, from the code's leading spaces), and the first line is pulled
+  // back by the same, so the code's own spaces put it where it was written.
+  padding-inline-start: calc(0.6em + 2ch + var(--ocs-listing-indent, 0) * 1ch);
+  padding-inline-end: 0.6em;
+  border-inline-start: $listing-edge solid transparent;
+  color: var(--pref-text-color);
+  text-indent: calc(-2ch - var(--ocs-listing-indent, 0) * 1ch);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+// The base puts a panel behind every code (base/_code.scss, with !important, which pre code undoes
+// the same way): a listing's lines are code already, so their code has no box of its own, or the
+// now line's tint would show only between the words.
+.ocs__listing code {
+  padding: 0;
+  border-radius: 0;
+  background-color: transparent !important;
+  font: inherit;
+}
+
+// Line numbers without the list's period.
+.ocs__listing > li::marker {
+  content: counter(list-item);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ocs__listing > .ocs__listing-line--now {
+  border-inline-start-color: var(--pref-accent-color);
+  background-color: color-mix(in srgb, var(--pref-accent-color) 12%, var(--panel));
+}
+
+.ocs__listing-more {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: $text-sm;
+}
+
+// On a room screen: rows at row size, the cut line at meta size. The TV's module drops the lines
+// that would run off the screen; the listing clips anything left over, so nothing spills onto the
+// line under it.
+.ocs__screen .ocs__listing {
+  @include screen-type(row);
+  font-family: $listing-face;
+  overflow: hidden;
+}
+
+.ocs__screen .ocs__listing-more {
+  @include screen-type(meta);
+}

@@ -17,8 +17,10 @@ export class Socket{
  */
 
     static shouldBeSynced = true;
-    static socket = io("wss://platformer.nighthawkcodingsociety.com"); //aws server
-    //static socket = io(`ws://${window.location.host.split(":")[0]}:3000`); //local server
+    // The old server, platformer.nighthawkcodingsociety.com, is gone and that domain now belongs to someone else.
+    // Set serverUrl to an OCS-hosted socket server to turn multiplayer back on.
+    static serverUrl = null;
+    static socket = io(this.serverUrl ?? undefined, { autoConnect: Boolean(this.serverUrl) });
     static socketId;
     static {
         this.socket.on("id",(id)=>{this.socketId = id});
@@ -39,7 +41,7 @@ export class Socket{
     }
 
     static removeListener(key){
-        if (typeof key == "string"){return "key is not a string"};
+        if (typeof key != "string"){return "key is not a string"};
         this.socket.off(key)
     }
 

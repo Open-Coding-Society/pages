@@ -2,6 +2,7 @@
   "files": [
     { "source": "layouts", "destination": "_layouts" },
     { "source": "_includes", "destination": "_includes" },
+    { "source": "plugins/api_runner.rb", "destination": "_plugins/projects/blogs/api_runner.rb" },
     { "source": "js/lesson-completion.js", "destination": "assets/js/lesson-completion.js" },
     { "source": "js/lesson-completion-bigsix.js", "destination": "assets/js/lesson-completion-bigsix.js" },
     { "source": "js/lessonbase.js", "destination": "assets/js/lessonbase.js" },
