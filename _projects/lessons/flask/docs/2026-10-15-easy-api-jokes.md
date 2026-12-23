@@ -1,7 +1,7 @@
 ---
 layout: post
 title: Easy API - Jokes
-description: Read a small Flask API, send REST Client requests, and follow its file-backed data calls.
+description: Use JavaScript fetch to read a small Flask API and trace the response to its JSON file.
 permalink: /python/flask/api/jokes
 categories: [Flask, Python]
 lesson_group: Flask
@@ -12,12 +12,13 @@ toc: true
 
 ## Start with two reads
 
-Can you count the jokes without downloading the whole list? Open the Flask
-repository in VS Code and follow these two guides in order:
+Can you count the jokes without downloading the whole list? Open your browser's
+developer tools and follow these two guides in order:
 
 1. [Jokes API: follow your first Flask request]({{ site.baseurl }}/flask/hacks/jokes-api/).
-   Open `hacks/joke.http` beside `hacks/joke.py`. Use REST Client for two
-   manual checks against your local server: count the jokes, then read the list.
+   Use the API Runner to count the jokes and read the list. Compare **Status**
+   and **Data** with the Network tab. For the same manual checks in VS Code,
+   open `hacks/joke.http` beside `hacks/joke.py`.
 2. [Jokes data: follow a joke into a JSON file]({{ site.baseurl }}/flask/hacks/jokes-data/).
    Open `hacks/jokes.py`. Does returning less data to the client mean the
    server reads less data from disk?

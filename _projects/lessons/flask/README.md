@@ -30,7 +30,10 @@ do not put teaching-week labels or time estimates in lesson prose or map cards.
 
 ## API Learning Path
 
-Teach APIs with VS Code REST Client and `.http` files, using the sibling backend's
+Start with the [JavaScript API Runner](../../../README.md#api-runner) in Flask's
+`docs/hacks/jokes-api.md`. Compare the four public reads in the browser's Network
+tab. Both PUT votes require a permitted, signed-in account and change real data.
+For the same manual checks in VS Code, use REST Client with the sibling backend's
 `hacks/joke.http`, `api/user_auth.http`, `api/user_crud.http`, and shared environment `baseUrl`.
 The source examples are `api/user.py` with `model/user.py`, `hacks/joke.py` with
 file-backed `hacks/jokes.py`, and `api/microblog_api.py` with `model/microblog.py`.

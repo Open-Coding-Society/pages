@@ -27,9 +27,42 @@ to omit the level selector, or `hide_engine_select="true"` to hide the engine
 selector. Both are shown by default. Hiding a selector does not prevent game
 code from changing levels.
 
+## API Runner
+
+Use one editor for several browser requests. Put this block in a Markdown
+page or post, a notebook **Markdown** cell, or a Flask or Spring reading:
+
+````markdown
+<!-- API_RUNNER: Compare the two responses. | id: jokes -->
+```javascript
+// @request GET count: Count jokes
+const response = await fetch(`${pythonURI}/api/jokes/count`, { ...fetchOptions, method: 'GET' });
+console.log(response.status, await response.json());
+
+// @request GET list: Read all jokes
+const response = await fetch(`${pythonURI}/api/jokes`, { ...fetchOptions, method: 'GET' });
+console.table(await response.json());
+```
+````
+
+- Give each runner a stable ID on the page and each request a stable ID in
+  the runner. Use letters, digits, `-` and `_`. Each example runs independently.
+  Selecting one changes the source without sending a request. Save and Reset
+  apply to that example only. API examples aren't part of code submissions.
+- Use `GET`, `POST`, `PUT`, `PATCH` or `DELETE` to match a real route. For an
+  update, put `method: 'PUT'` or `method: 'PATCH'` **after** `...fetchOptions`.
+  Use `// @request POST create [local]: Create a test record` to limit a
+  practice example to localhost. The backend still needs to enforce access.
+- Use `pythonURI` for Flask or `javaURI` for Spring when enabled. The site's
+  `fetchOptions` lets the browser send eligible login cookies. Only run code
+  you trust; never put passwords, tokens or cookies in examples or saved code.
+- **Run** (Ctrl/Cmd+Enter) shows HTTP **Status** and **Data**, including error
+  responses. Use the browser's Network and Console tabs or add `debugger;`.
+  **Stop** ends the worker but cannot undo a request already sent.
+
 ## Progressive runner dependencies
 
-Code, pseudocode, UI/HTML, and editable game runners can carry saved code between
+Code, pseudocode, UI/HTML, API and editable game runners can carry saved code between
 cells on the same page. Mark the original reusable region with `@provides` and
 the destination starter with `@dependency`. End both regions with `@end`:
 

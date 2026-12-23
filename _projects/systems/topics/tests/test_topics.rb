@@ -25,7 +25,24 @@ class TopicsTest < Minitest::Test
       FileUtils.cp(File.join(ROOT, "_projects/systems/courses/reader/redirect.html"), File.join(redirect_layout, "reader-redirect.html"))
       File.write(File.join(source, "_layouts/opencs.html"), "<main>{{ content }}</main>")
       File.write(File.join(source, "_includes/course-document-player.html"), '<div id="course-player">{{ content }}</div>')
-      FileUtils.cp(File.join(ROOT, "_includes/reading_time.html"), File.join(source, "_includes"))
+      %w[reading_time.html submission_school_calendar.html].each do |name|
+        FileUtils.cp(File.join(ROOT, "_includes", name), File.join(source, "_includes"))
+      end
+      FileUtils.cp_r(File.join(ROOT, "_includes/runners"), File.join(source, "_includes"))
+      File.write(File.join(source, "jokes.md"), <<~DOC)
+        ---
+        layout: post
+        title: Jokes API
+        categories: [Flask]
+        topic_group: Hacks
+        permalink: /flask/hacks/jokes-api/
+        ---
+        <!-- API_RUNNER: Inspect the count. | id: jokes -->
+        ```javascript
+        // @request GET count: Count jokes
+        await fetch(`${pythonURI}/api/jokes/count`, fetchOptions);
+        ```
+      DOC
       File.write(File.join(source, "lesson.md"), <<~DOC)
         ---
         layout: post
@@ -81,12 +98,19 @@ class TopicsTest < Minitest::Test
       site = Jekyll::Site.new(Jekyll.configuration(
         "source" => source, "destination" => File.join(source, "_site"),
         "layouts_dir" => File.join(source, "_layouts"), "includes_dir" => File.join(source, "_includes"),
-        "config" => [], "plugins_dir" => [], "quiet" => true, "incremental" => false,
+        "config" => [], "plugins_dir" => File.join(source, "_plugins/projects/blogs"), "quiet" => true, "incremental" => false,
         "baseurl" => "/preview", "disqus" => {}
       ))
       site.process
       index = JSON.parse(File.read(File.join(source, "_site/assets/js/projects/topics/data.json")))
-      assert_equal 3, index.size
+      assert_equal 4, index.size
+      jokes = index.find { |entry| entry["url"] == "/flask/hacks/jokes-api/" }
+      assert_equal "/flask/hacks/jokes-api/?context=topics", jokes.fetch("viewUrl")
+      guide = File.read(File.join(source, "_site/flask/hacks/jokes-api/index.html"))
+      assert_equal 1, guide.scan('id="api-runner-jokes"').size
+      redirect = File.read(File.join(source, "_site/topics/view/flask/hacks/jokes-api/index.html"))
+      assert_includes redirect, "/preview#{jokes.fetch('viewUrl')}"
+      refute_includes redirect, "api-runner-jokes"
       lesson = index.find { |entry| entry["url"] == "/java/algorithms/" }
       assert_equal %w[java algorithms], lesson["categories"]
       assert_equal %w[Java Algorithms], lesson["labels"]

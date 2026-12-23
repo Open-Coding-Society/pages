@@ -14,6 +14,7 @@ conditional adapter rather than owning generic document layouts.
 | --- | --- |
 | `layouts/` | `_layouts/` (post, blogs, notebook, study/capture, blog-reader) |
 | `_includes/` | `_includes/` (catalog, card, reader, submission UI) |
+| `plugins/api_runner.rb` | `_plugins/projects/blogs/api_runner.rb` (Markdown API Runner declarations) |
 | `js/` | Existing `assets/js/lesson-*.js` and `assets/js/lessonbase*.js` paths; `assets/js/blogs/post-search.js` |
 | `sass/` | Existing `_sass/open-coding/{blogs,lesson-player}.scss` paths |
 | `tests/` | Source-based tests, not published |
@@ -36,6 +37,9 @@ It has no local npm manifest or custom Makefile.
   `course=<course>` lists only posts whose `courses` names that course alone,
   and `search=true` adds the search bar; a course's Blogs page passes both.
 - `layout: notebook`, `lessonbase`, `lessonbasecapture`: existing viewer variants.
+- [API Runner](../../../README.md#api-runner): Blogs extracts `API_RUNNER`
+  examples from Markdown before Liquid runs and enables CodeMirror. The shared
+  `runners/api.html` include and browser worker handle editing and execution.
 
 The reader preserves `?post=` history, list/reader switching, relative links and
 images, and error feedback. It strips scripts, forms and runners from embedded
@@ -66,6 +70,7 @@ make generate-makefiles
 make -C _projects/systems/blogs assets
 make -C _projects/systems/blogs build
 bundle exec ruby scripts/test_blogs_system.rb
+node --test tests/api_runner.test.mjs
 bundle exec ruby scripts/test_blog_catalog.rb
 node --test tests/post_search.test.mjs
 node --test tests/mark_complete_button.test.mjs

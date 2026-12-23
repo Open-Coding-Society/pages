@@ -6,7 +6,7 @@ Topics:
     link: "/python/flask/api/jokes"
     alt: "Easy API - Jokes"
     keyPoints:
-      - "Read-only REST Client requests"
+      - "JavaScript fetch and browser tools"
       - "Blueprint and resource paths"
       - "File-backed data calls"
     subtitle: "hacks/joke.py to hacks/jokes.py"

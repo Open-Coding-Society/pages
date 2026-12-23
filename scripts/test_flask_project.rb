@@ -190,10 +190,33 @@ Dir.mktmpdir("flask-publication-") do |destination|
     guides = Dir[File.join(config.staging_dir(destination), "**/*.md")].to_h do |path|
       [frontmatter(File.read(path)).fetch("permalink"), path]
     end
-    api = Nokogiri::HTML.fragment(render_page(File.read(guides.fetch("/flask/hacks/jokes-api/"))))
-    starter = File.readlines(File.join(flask_checkout, "hacks/joke.http")).grep(/^GET /).first(2).map(&:strip)
-    assert(starter == ["GET {{baseUrl}}/api/jokes/count", "GET {{baseUrl}}/api/jokes"], "Count and list are the first reads")
-    assert(api.css("pre code").text.lines.grep(/^GET /).map(&:strip) == starter, "Imported requests match the REST Client starter after Liquid")
+    preview = write_files(File.join(destination, "preview"),
+      "_layouts/post.html" => "{{ content }}", "guide.md" => File.read(guides.fetch("/flask/hacks/jokes-api/")))
+    FileUtils.mkdir_p(File.join(preview, "_includes"))
+    FileUtils.cp_r(File.join(ROOT, "_includes/runners"), File.join(preview, "_includes"))
+    site = Jekyll::Site.new(Jekyll.configuration(
+      "source" => preview, "destination" => File.join(preview, "_site"), "quiet" => true,
+      "layouts_dir" => File.join(preview, "_layouts"), "includes_dir" => File.join(preview, "_includes"),
+      "config" => [], "plugins_dir" => File.join(ROOT, "_projects/systems/blogs/plugins"), "incremental" => false
+    ))
+    site.process
+    api = Nokogiri::HTML.fragment(File.read(File.join(preview, "_site/flask/hacks/jokes-api/index.html")))
+    runners = api.css(".api-runner-container")
+    assert(runners.size == 1, "The imported Jokes reading uses one API Runner")
+    examples = JSON.parse(runners.first["data-requests"])
+    assert(examples.map { |item| item.fetch("method") } == %w[GET GET GET GET PUT PUT] && examples.none? { |item| item["local"] },
+      "Jokes offers four reads and both signed-in votes on local and deployed Pages")
+    starter = File.readlines(File.join(flask_checkout, "hacks/joke.http")).grep(/^(GET|PUT) /).map(&:strip)
+    assert(starter.size == examples.size, "The browser and REST Client offer the same requests")
+    assert(starter.first(2) == ["GET {{baseUrl}}/api/jokes/count", "GET {{baseUrl}}/api/jokes"], "Count and list are the first reads")
+    starter.zip(examples).each do |line, example|
+      method, url = line.split
+      address = url.sub("{{baseUrl}}", '${pythonURI}')
+      code = example.fetch("code")
+      assert(example["method"] == method && code.include?("await fetch(`#{address}`") &&
+        code.include?("...fetchOptions") && code.include?("method: '#{method}'"),
+        "The browser example uses the site's request options and matches the REST Client starter: #{line}")
+    end
     assert(api.at_css('a[href="/flask/hacks/jokes-data/"]'), "The API guide links to the imported data guide")
     data = File.read(guides.fetch("/flask/hacks/jokes-data/"))
     assert(data.include?("hacks/jokes.py") && data.include?("jokes.json"), "Data guide traces the JSON file to its source")
