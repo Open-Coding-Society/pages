@@ -39,7 +39,7 @@ lesson_group: Flask
     </div>
     <div class="ocs__tree-item"><a href="#jokes-api" data-flask-path="hacks"><code>hacks/</code></a></div>
     <div class="ocs__tree">
-      <div class="ocs__tree-item"><a href="#jokes-api" data-flask-path="hacks/joke.py"><code>joke.py</code></a> - jokes API blueprint</div>
+      <div class="ocs__tree-item"><a href="#jokes-api" data-flask-path="hacks/joke_api.py"><code>joke_api.py</code></a> - jokes API blueprint</div>
       <div class="ocs__tree-item"><a href="#jokes-api" data-flask-path="hacks/jokes.py"><code>jokes.py</code></a> - file-backed jokes data</div>
     </div>
     <div class="ocs__tree-item"><code>scripts/</code></div>
@@ -116,7 +116,7 @@ python main.py</code></pre>
 
 <section id="jokes-api">
   <h2 class="ocs__section-title">Jokes: HTTP Handler and File-Backed Data</h2>
-  <p class="ocs__text">The blueprint in <code>hacks/joke.py</code> uses the prefix <code>/api/jokes</code>. It calls functions in <code>hacks/jokes.py</code>, which store JSON under the configured data folder. Try <code>GET /api/jokes/count</code> and <code>GET /api/jokes</code> in the <a href="{{ site.baseurl }}/flask/hacks/jokes-api/">API Runner</a> or REST Client, then trace the calls to <code>countJokes()</code> and <code>getJokes()</code>.</p>
+  <p class="ocs__text">The blueprint in <code>hacks/joke_api.py</code> uses the prefix <code>/api/jokes</code>. It calls functions in <code>hacks/jokes.py</code>, which store JSON under the configured data folder. Try <code>GET /api/jokes/count</code> and <code>GET /api/jokes</code> in the <a href="{{ site.baseurl }}/flask/hacks/jokes-api/">API Runner</a> or REST Client, then trace the calls to <code>countJokes()</code> and <code>getJokes()</code>.</p>
   <p class="ocs__text">This is a data layer without SQLAlchemy. Reads are public. Like and jeer requests require sign-in and change stored votes; the create handler is unfinished. Do not assume every registered operation has a complete implementation.</p>
 </section>
 

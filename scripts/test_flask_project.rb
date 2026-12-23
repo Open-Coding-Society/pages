@@ -43,7 +43,7 @@ assert(routes.uniq.size == routes.size, "No duplicate Flask permalinks")
 %w[/python/flask /python/flask/crash-course /flask/anatomy /python/flask/api /python/flask/jinja_ui /flask/overview /flask/deploy].each do |route|
   assert(routes.include?(route), "Existing route preserved: #{route}")
 end
-api_lessons = %w[/python/flask/api/jokes /flask/api/users /python/flask/api/microblog]
+api_lessons = %w[/flask/api/easy /flask/api/users /python/flask/api/microblog]
 { 9 => %w[/flask/anatomy /python/flask], 10 => %w[/python/flask/api] }.each do |week, scheduled_routes|
   scheduled = documents.select { |_, data| data.dig("courses", "csp", "week") == week }
   assert(scheduled.map { |_, data| data["permalink"] }.sort == scheduled_routes.sort,
@@ -114,13 +114,16 @@ assert(structure.at_css('a[href="/preview/python/flask/api"]'),
   "The retained structure guide links to the central API hub with the site base URL")
 assert(structure.at_css("#main-py").text.include?("from __init__ import app, db, login_manager"),
   "Startup example imports the existing shared app")
-%w[api/user.py model/user.py hacks/joke.py hacks/jokes.py api/microblog_api.py model/microblog.py].each do |path|
+%w[api/user.py model/user.py hacks/joke_api.py hacks/jokes.py api/microblog_api.py model/microblog.py].each do |path|
   assert(structure.at_css("[data-flask-path='#{path}']"), "Structure guide includes the teaching source: #{path}")
 end
+# Safe mode skips plugins and the remote theme, so includes render from _includes without a full build.
+include_site = Jekyll::Site.new(Jekyll.configuration("source" => ROOT, "config" => [], "quiet" => true, "safe" => true))
 lesson_documents = api_lessons.map do |route|
   path, = documents.find { |_, data| data["permalink"] == route }
   body = File.read(path).split(/^---\s*$/, 3).last
-  liquid = Liquid::Template.parse(body).render!("site" => { "baseurl" => "/preview" })
+  liquid = Liquid::Template.parse(body).render!({ "site" => { "baseurl" => "/preview" }, "page" => { "permalink" => route } },
+    registers: { site: include_site })
   rendered = Nokogiri::HTML.fragment(markdown.convert(liquid))
   assert(rendered.at_css('a[href="/preview/python/flask/api"]'), "Each API lesson links back to its hub: #{route}")
   assert(rendered.text.include?("manual checks"), "API checks are not presented as automated tests: #{route}")
@@ -140,6 +143,9 @@ assert(JSON.parse(requests.split("\n\n").last.strip) == { "content" => "" },
 assert(lesson_documents[1].text.include?("kasm_server_needed"), "User lesson warns about provisioning side effects")
 assert(lesson_documents[0].text.include?("hacks/joke.http") && !requests.include?("/api/jokes"),
   "Jokes uses the Flask starter instead of maintaining a second copy of the requests")
+assert(lesson_documents[0].css(".file-runner-container").map { |runner| runner["data-file-name"] } ==
+       %w[votes.py vote_api.py vote.http],
+  "The Jokes homework submits each file the student writes under its own name")
 assert(lesson_documents[1].text.include?("model/user.py") && lesson_documents[2].text.include?("model/microblog.py"),
   "User and microblog lessons identify the corresponding model calls")
 retired_routes = %w[/flask--api /flask-debug-walk /python/flask/api/contracts-testing /flask-api

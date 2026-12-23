@@ -190,7 +190,11 @@ export function runnerTitle(container, index) {
 /** The bundle filename and kind for one runner element. */
 function runnerFile(container, index) {
   const runnerId = runnerIdOf(container, index);
-  const { runnerKind } = container.dataset;
+  const { runnerKind, fileName } = container.dataset;
+  // File runners (_includes/runners/file.html) hold a file the student wrote elsewhere; it keeps its name.
+  if (fileName) {
+    return { runnerId, name: fileName.replace(/[^A-Za-z0-9_.-]/g, '_'), kind: 'code' };
+  }
   if (runnerKind === REFLECTION_KIND || runnerKind === MCQ_KIND) {
     return { runnerId, name: `${safeName(runnerId)}.${ANSWER_EXTENSION}`, kind: runnerKind };
   }

@@ -89,7 +89,7 @@ Helps bridge the gap between “just APIs” and a full application.
 
 A real, running backend system using Flask that supports:
 
-- Jokes: `hacks/joke.py` and file-backed data in `hacks/jokes.py`
+- Jokes: `hacks/joke_api.py` and file-backed data in `hacks/jokes.py`
 - Users: `api/user.py` and `model/user.py`, including authentication
 - Microblog: `api/microblog_api.py` and `model/microblog.py`
 - Backend UI: server-rendered Jinja templates for administration

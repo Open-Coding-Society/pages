@@ -28,10 +28,11 @@ function lesson(t, send, pythonURI = 'https://flask.example') {
   const elements = {
     '.editor-textarea': document.createElement('textarea'),
     '.api-data': document.createElement('pre'),
+    '.api-log': document.createElement('pre'),
     '.status-text': document.createElement('b'),
   };
-  for (const hook of ['request', 'run', 'stop', 'save', 'clear', 'url', 'message']) {
-    controls[hook] = document.createElement(hook === 'request' ? 'select' : 'button');
+  for (const hook of ['request', 'run', 'stop', 'save', 'clear', 'url', 'message', 'log']) {
+    controls[hook] = document.createElement({ request: 'select', log: 'div' }[hook] ?? 'button');
     elements[`[data-hook="${hook}"]`] = controls[hook];
   }
   const requests = [read, vote, { ...vote, id: 'practice', local: true }];
@@ -83,6 +84,7 @@ function lesson(t, send, pythonURI = 'https://flask.example') {
   return {
     runner, controls, saved, workers, responses, logs, workerStart,
     status: elements['.status-text'], data: elements['.api-data'], message: controls.message,
+    log: elements['.api-log'], logPanel: controls.log,
     choose(index) {
       controls.request.selectedIndex = index;
       controls.request.value = requests[index].id;
@@ -136,7 +138,8 @@ test('selecting a request switches drafts without sending; Save and Reset affect
   assert.deepEqual(Object.fromEntries(ui.saved), {
     '/lesson/:api-runner-example:read': 'read draft',
     '/lesson/:api-runner-example:vote': 'edited vote',
-    '/lesson/:api-runner-example': '// @request GET read: Read items\nread draft\n\n// @request PUT vote: Vote\nedited vote',
+    '/lesson/:api-runner-example': '// @request GET read: Read items\nread draft\n\n'
+      + '// @request PUT vote: Vote\nedited vote',
   });
   ui.choose(1);
   ui.controls.clear.click();
@@ -295,8 +298,50 @@ test('the API UI reports drawing errors and API Runner errors without hiding the
   assert.equal(ui.controls.message.textContent, 'TypeError: no count');
   assert.equal(JSON.parse(api.data.textContent).message, 'Sign in');
   ui.controls.save.click();
-  assert.equal(api.saved.get('/lesson/:api-ui-example'), "// @request read\nresponse.data = null; throw new TypeError('no count');");
+  assert.equal(api.saved.get('/lesson/:api-ui-example'), "// @request read\nresponse.data = null; throw new TypeError('no count');\n"
+    + '// Last drawing by this saved code:\n// Response: GET /api/items · 401\n// HTML: (nothing drawn)\n// Error: TypeError: no count');
   api.runner.setValue("await fetch('https://other.example/')");
   await api.run();
   assert.match(ui.controls.message.textContent, /^API Runner: .*configured/);
+});
+
+test('console output shows in the Log panel and, with the response, under the saved request in the submission', async t => {
+  const ui = lesson(t, () => Response.json({ count: 4 }, { statusText: 'OK' }));
+  ui.choose(1);
+  ui.controls.save.click();
+  assert.equal(ui.saved.get('/lesson/:api-runner-example'), `// @request PUT vote: Vote\n${vote.code.trim()}`);
+  await ui.run();
+  assert.equal(ui.log.textContent, '4');
+  assert.equal(ui.logPanel.hidden, false);
+  assert.equal(ui.saved.get('/lesson/:api-runner-example'), `// @request PUT vote: Vote\n${vote.code.trim()}\n`
+    + '// Last run of this saved code:\n// Request: PUT /api/items/0\n// Status: 200 OK\n// Data: {"count":4}\n// Log: 4');
+
+  // Running a draft keeps the saved code's record; the bundle shows output only for code that is saved.
+  ui.runner.setValue(`console.warn('draft', { n: 1 }); ${vote.code}`);
+  await ui.run();
+  assert.equal(ui.log.textContent, 'warn: draft {"n":1}\n4');
+  assert.match(ui.saved.get('/lesson/:api-runner-example'), /\/\/ Log: 4$/);
+  ui.controls.save.click();
+  assert.match(ui.saved.get('/lesson/:api-runner-example'), /\/\/ Log: warn: draft \{"n":1\}\n\/\/ Log: 4$/);
+  ui.choose(0);
+  assert.equal(ui.logPanel.hidden, true);
+});
+
+test('a failed run records its error with whatever response arrived', async t => {
+  const ui = lesson(t, () => Response.json({ message: 'Sign in' }, { status: 401, statusText: 'Unauthorized' }));
+  ui.choose(1);
+  ui.controls.save.click();
+  await ui.run();
+  assert.match(ui.saved.get('/lesson/:api-runner-example'),
+    /\/\/ Status: 401 Unauthorized\n\/\/ Data: \{"message":"Sign in"\}\n\/\/ Error: HTTP 401$/);
+});
+
+test('the API UI records the HTML its saved section drew', async t => {
+  const api = lesson(t, () => Response.json({ count: 2 }, { statusText: 'OK' }));
+  const ui = api.pairUi(uiSections);
+  ui.controls.save.click();
+  assert.equal(api.saved.get('/lesson/:api-ui-example'), `// @request read\n${drawCount}`);
+  await api.run();
+  assert.equal(api.saved.get('/lesson/:api-ui-example'), `// @request read\n${drawCount}\n`
+    + '// Last drawing by this saved code:\n// Response: GET /api/items · 200 OK\n// HTML: <p>200: 2</p>');
 });

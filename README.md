@@ -69,8 +69,13 @@ return fetch(`${pythonURI}/api/jokes`, { ...fetchOptions, method: 'GET' })
   `fetchOptions` lets the browser send eligible login cookies. Only run code
   you trust; never put passwords, tokens or cookies in examples or saved code.
 - **Run** (Ctrl/Cmd+Enter) shows HTTP **Status** and **Data**, including error
-  responses. Use the browser's Network and Console tabs or add `debugger;`.
-  **Stop** ends the worker but cannot undo a request already sent.
+  responses. `console.log`, `warn`, `error` and `table` show under **Log**.
+  Use the browser's Network tab or add `debugger;`. **Stop** ends the worker
+  but cannot undo a request already sent.
+- A submission shows each saved request's last run as `//` lines beneath it
+  (Request, Status, clipped Data, up to 10 Log lines, any Error). A run counts
+  only if its code matches the saved code and ran on the site that submits
+  (localhost runs stay on localhost). Limits are `ApiRunner.RECORD`.
 
 ### API UI
 
@@ -105,7 +110,20 @@ outputElement.textContent = response.data.map(joke => joke.joke).join('\n');
   block, a section names an unknown request, or a request has no section.
 - Both runners save each section under `<data-storage-key>:<id>` and keep
   every saved section bundled under the key itself, so each joins a code
-  submission like any other runner.
+  submission like any other runner. Each API UI section is followed by the
+  HTML it last drew with the saved code (up to `ApiUiRunner.HTML_CHARS`).
+
+### File runner
+
+Ask students to paste a file they wrote elsewhere, such as a Flask module:
+
+```liquid
+{% include runners/file.html file="hacks/votes.py" challenge="Data functions: init, read, count and vote." %}
+```
+
+The editor highlights by extension. On a code assignment, **➕ Add to
+submission** sends the saved file under its own name (`votes.py`), so each
+`file` must have a unique name on the page.
 
 ## Progressive runner dependencies
 

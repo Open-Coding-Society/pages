@@ -15,6 +15,11 @@
   @include output-panel;
 }
 
+// Console lines from a run; usually one or two, so it grows only as needed.
+.api-runner-container .api-log {
+  @include output-panel(0, 200px);
+}
+
 .code-runner-container {
   // Select controls specific to code runner
   .languageSelect,

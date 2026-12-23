@@ -18,6 +18,12 @@ export class ApiRunner extends BaseRunner {
   /** A worker normally sends ready within milliseconds; after this, say why nothing is happening. */
   static START_WAIT_MS = 4000;
 
+  /** Limits on what one run records for the submission, which the grader reads whole. */
+  static RECORD = Object.freeze({ dataChars: 600, logLines: 10, logChars: 200 });
+
+  /** Log lines kept on screen for one run. */
+  static MAX_LOG_LINES = 200;
+
   constructor(container, config) {
     super(container);
     this.config = config;
@@ -35,6 +41,9 @@ export class ApiRunner extends BaseRunner {
     this.url = this.getHookElement('url');
     this.message = this.getHookElement('message');
     this.data = container.querySelector('.api-data');
+    this.logPanel = this.getHookElement('log');
+    this.log = container.querySelector('.api-log');
+    this.logs = [];
 
     this.choose();
     this.initializeEditor({
@@ -47,6 +56,7 @@ export class ApiRunner extends BaseRunner {
     this.bindShortcut(() => this.run());
     this.bindButton('', () => {
       this.stop();
+      this.pendingRecord = null;
       this.status('Stopped');
       this.showMessage('Stopped waiting. A request already sent cannot be undone.');
       this.announce('error', { message: 'The API Runner stopped waiting for a response.' });
@@ -107,13 +117,31 @@ export class ApiRunner extends BaseRunner {
 
   clearResponse() {
     this.hasResponse = false;
+    this.response = null;
     this.url.textContent = this.url.title = '';
     this.data.textContent = '';
     this.showMessage('');
+    this.clearLog();
+  }
+
+  clearLog() {
+    this.logs = [];
+    if (this.log) this.log.textContent = '';
+    if (this.logPanel) this.logPanel.hidden = true;
+  }
+
+  /** Show one console line from the run; a run that logs in a loop stops growing the panel. */
+  addLog(text) {
+    this.logs.push(text);
+    if (!this.log || this.logs.length > ApiRunner.MAX_LOG_LINES + 1) return;
+    const line = this.logs.length > ApiRunner.MAX_LOG_LINES ? '… more lines not shown' : text;
+    this.log.textContent += `${this.logs.length > 1 ? '\n' : ''}${line}`;
+    if (this.logPanel) this.logPanel.hidden = false;
   }
 
   resetOutput() {
     this.stop();
+    this.pendingRecord = null;
     this.clearResponse();
     this.status(this.localOnly ? 'Local only' : 'Ready');
     this.data.textContent = 'Run a request to see the response body.';
@@ -122,6 +150,7 @@ export class ApiRunner extends BaseRunner {
 
   showResponse({ status, statusText, ok, data, json }) {
     this.hasResponse = true;
+    this.response = { status, statusText, data, json: Boolean(json) };
     this.status(`${status} ${statusText}`.trim(), ok ? 'good' : 'bad');
     const text = json ? JSON.stringify(data, null, 2) : data;
     this.data.textContent = text ?? '(No response body)';
@@ -142,11 +171,13 @@ export class ApiRunner extends BaseRunner {
     if (this.localOnly || this.worker) return;
     this.clearResponse();
     this.lastUrl = '';
+    const code = this.getValue();
+    const { id, method, local } = this.request;
+    this.pendingRecord = { id, method, code };
     this.announce('run');
     this.status('Running');
     this.runButton.disabled = true;
     this.stopButton.disabled = false;
-    const { id, method, local } = this.request;
     try {
       const worker = new Worker(new URL('../executors/ApiExecutor.js', import.meta.url), {
         name: `${this.containerId}-${id}`,
@@ -165,17 +196,23 @@ export class ApiRunner extends BaseRunner {
           this.announce('request', { url: data.url });
         } else if (data.type === 'response') {
           this.showResponse(data);
+        } else if (data.type === 'log') {
+          this.addLog(data.text);
         } else if (data.type === 'error') {
           this.fail(data.message);
         } else if (data.type === 'done') {
-          if (!this.hasResponse) this.fail('No response. Return your fetch(...) chain or use await.');
-          else this.stop();
+          if (!this.hasResponse) {
+            this.fail('No response. Return your fetch(...) chain or use await.');
+          } else {
+            this.stop();
+            this.recordRun();
+          }
         }
       };
       worker.onerror = (event) => {
         if (this.worker === worker) this.fail(event.message || 'The API worker could not start.');
       };
-      worker.postMessage({ ...this.config, method, local, code: this.getValue() });
+      worker.postMessage({ ...this.config, method, local, code });
     } catch (error) {
       this.fail(error.message);
     }
@@ -204,5 +241,45 @@ export class ApiRunner extends BaseRunner {
     if (!this.hasResponse) this.status('Error', 'bad');
     this.showMessage(message);
     this.announce('error', { message });
+    this.recordRun(message);
+  }
+
+  /**
+   * Keep what this run produced, with the code it ran, for the submission: SavedSections adds
+   * it under the request's saved code only when that is the code that ran.
+   */
+  recordRun(error = '') {
+    const run = this.pendingRecord;
+    this.pendingRecord = null;
+    if (!run) return;
+    const { dataChars, logLines, logChars } = ApiRunner.RECORD;
+    const lines = ['Last run of this saved code:'];
+    if (this.lastUrl) lines.push(`Request: ${run.method} ${ApiRunner.pathOf(this.lastUrl)}`);
+    if (this.response) {
+      const { status, statusText, data, json } = this.response;
+      const body = json ? JSON.stringify(data) : String(data ?? '');
+      lines.push(`Status: ${status} ${statusText}`.trim());
+      lines.push(`Data: ${ApiRunner.clip(body || '(No response body)', dataChars)}`);
+    }
+    this.logs.slice(0, logLines).forEach((log) => lines.push(`Log: ${ApiRunner.clip(log, logChars)}`));
+    if (this.logs.length > logLines) lines.push(`Log: … ${this.logs.length - logLines} more lines`);
+    if (error) lines.push(`Error: ${ApiRunner.clip(error, logChars)}`);
+    this.saved.recordRun(run.id, run.code, lines);
+  }
+
+  /** One line of at most `max` characters, so a long body cannot crowd out the rest of a submission. */
+  static clip(text, max) {
+    const line = String(text).replace(/\s+/g, ' ').trim();
+    return line.length > max ? `${line.slice(0, max - 1)}…` : line;
+  }
+
+  /** The path and query of a request URL, which is what changes between requests. */
+  static pathOf(url) {
+    try {
+      const { pathname, search } = new URL(url);
+      return pathname + search;
+    } catch {
+      return url || '';
+    }
   }
 }

@@ -3,13 +3,13 @@ Description: "Three examples, then read the Flask source: send a request, locate
 Topics:
   - title: "Easy API - Jokes"
     image: "/backend/flask/ha_ha.svg"
-    link: "/python/flask/api/jokes"
+    link: "/flask/api/easy"
     alt: "Easy API - Jokes"
     keyPoints:
       - "JavaScript fetch and browser tools"
       - "Blueprint and resource paths"
       - "File-backed data calls"
-    subtitle: "hacks/joke.py to hacks/jokes.py"
+    subtitle: "hacks/joke_api.py to hacks/jokes.py"
     description: "Read a small API and explain how its count and list handlers call the jokes data layer."
   - title: "User API"
     image: "/backend/flask/api_creation.svg"

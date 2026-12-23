@@ -1,8 +1,8 @@
 ---
 layout: post
 title: Easy API - Jokes
-description: Trace the Jokes API, then build your own Flask voting list and submit its API Runner and API UI.
-permalink: /python/flask/api/jokes
+description: Trace the Jokes API, then build your own Flask voting list and submit its files, API Runner and API UI.
+permalink: /flask/api/easy
 categories: [Flask, Python]
 lesson_group: Flask
 toc: true
@@ -17,22 +17,21 @@ points: 1.0
 
 ## Overview: Your Own Voting List
 
-Jokes is the smallest complete API in Flask: a JSON file, a few Python
-functions, one blueprint, and votes. In this assignment you build the same
-thing for a list you care about (favorite cars, ice cream flavors, tech
-stacks) and connect it to a page with JavaScript.
+Jokes is one of the smallest complete API stacks in Flask: a file, a few Python
+functions, one blueprint, and persistent votes. In this assignment you will build the same
+style for a list you care about (ie favorite cars, ice cream flavors,
+preferred stocks) and connect it to this page.
 
 ### Remember the Jokes Example
 
 ```text
-Jokes:     jokes.json   -> hacks/jokes.py   -> hacks/joke.py   -> fetch -> API UI
-Your list: flavors.json -> hacks/flavors.py -> hacks/flavor.py -> fetch -> API UI
+Jokes:  API Runner request -> (hacks/joke_api.py -> hacks/jokes.py -> file) -> response -> API UI
 ```
 
 1. [Jokes API: run a request and draw the response]({{ site.baseurl }}/flask/hacks/jokes-api/).
    Run each request, compare **Status** and **Data** with the Network tab, and
    watch the API UI draw the same response. For the same manual checks in VS
-   Code, open `hacks/joke.http` beside `hacks/joke.py`.
+   Code, open `hacks/joke.http` beside `hacks/joke_api.py`.
 2. [Jokes data: follow a joke into a JSON file]({{ site.baseurl }}/flask/hacks/jokes-data/).
    Open `hacks/jokes.py`. Does returning less data to the client mean the
    server reads less data from disk?
@@ -41,7 +40,7 @@ Your list: flavors.json -> hacks/flavors.py -> hacks/flavor.py -> fetch -> API U
 
 By the end of this assignment, you will:
 
-1. **Store data** in a JSON file and read or update it through Python functions.
+1. **Store data** in a file and read or update it through Python functions.
 2. **Expose those functions** as REST routes with a Flask blueprint.
 3. **Check each route** with manual checks before writing a client.
 4. **Call each route** with a JavaScript `fetch` chain.
@@ -59,18 +58,18 @@ draw any topic:
 ]
 ```
 
-Name your files after your topic, as Jokes does:
+Use these names whatever your topic, so each part matches its Jokes model:
 
-| Part | Jokes | Your list (ice cream example) |
+| Part | Jokes | Your list |
 | --- | --- | --- |
-| Data file | `instance/data/jokes.json` | `instance/data/flavors.json` |
-| Data functions | `hacks/jokes.py` | `hacks/flavors.py` |
-| Routes | `hacks/joke.py`, prefix `/api/jokes` | `hacks/flavor.py`, prefix `/api/flavors` |
-| Manual checks | `hacks/joke.http` | `hacks/flavor.http` |
+| Data file | `instance/data/jokes.json` | `instance/data/votes.json` |
+| Data functions | `hacks/jokes.py` | `hacks/votes.py` |
+| Routes | `hacks/joke_api.py`, prefix `/api/jokes` | `hacks/vote_api.py`, prefix `/api/votes` |
+| Manual checks | `hacks/joke.http` | `hacks/vote.http` |
 
 ## Hack #1 (Weight: 20%): Data Functions
 
-In your data file module, follow `hacks/jokes.py`:
+In `hacks/votes.py`, follow `hacks/jokes.py`:
 
 - A starter list of at least five names, and an init function that writes the
   JSON file only when it does not exist yet, with `up` and `down` set to 0.
@@ -81,25 +80,35 @@ In your data file module, follow `hacks/jokes.py`:
 Call your init function in `main.py` inside `with app.app_context():`, next to
 `initJokes()`.
 
+Paste the file below and Save. It is submitted under its own name.
+
+{% include runners/file.html file="hacks/votes.py" challenge="Data functions: init, read all, read one, count, vote up and vote down." %}
+
 ## Hack #2 (Weight: 20%): Routes and Manual Checks
 
-In your routes module, follow `hacks/joke.py` and register five routes:
+In `hacks/vote_api.py`, follow `hacks/joke_api.py` and register five routes:
 
 | Method | Route | Returns |
 | --- | --- | --- |
-| GET | `/api/flavors/count` | `{"count": 5}` |
-| GET | `/api/flavors` | every choice |
-| GET | `/api/flavors/0` | one choice |
-| PUT | `/api/flavors/up/0` | the updated choice |
-| PUT | `/api/flavors/down/0` | the updated choice |
+| GET | `/api/votes/count` | `{"count": 5}` |
+| GET | `/api/votes` | every choice |
+| GET | `/api/votes/0` | one choice |
+| PUT | `/api/votes/up/0` | the updated choice |
+| PUT | `/api/votes/down/0` | the updated choice |
 
 Guard both PUT routes with `@token_required()`, and answer 503 with
 `storage_down` when the file cannot be written, as `_vote_response()` does.
 Import and register the blueprint in `main.py`.
 
-Write your `.http` file with one request per route. Copy the comments in
+Write `hacks/vote.http` with one request per route. Copy the comments in
 `hacks/joke.http`: each says what status and shape to expect. These are manual
 checks, not automated tests: you send each request and read the answer.
+
+Paste both files and Save.
+
+{% include runners/file.html file="hacks/vote_api.py" challenge="Routes: five resources, PUT guarded by sign-in, 503 storage_down." %}
+
+{% include runners/file.html file="hacks/vote.http" challenge="Manual checks: one request per route, each with its expected status and shape." %}
 
 ## Hack #3 (Weight: 30%): API Runner
 
@@ -111,15 +120,18 @@ In every request:
 
 1. Change `votes` in the address to your route prefix.
 2. Finish the chain the way the Jokes API Runner does: check `response.ok`,
-   read the JSON, log a useful value, and rethrow from `.catch` with a message.
+   read the JSON, log a useful value (it shows under **Log**), and rethrow
+   from `.catch` with a message.
 3. Fill in the `Trace:` line with your route, the resource method in your
    routes module, and the function it calls in your data module. The trace is
    how a reader of your submission sees your backend.
 
+Run each request until it works, then Save.
+
 <!-- API_RUNNER: Call each route of your voting list. | id: votes -->
 ```javascript
 // @request GET count [local]: Count the choices
-// Trace: GET /api/votes/count -> _ReadCount.get() in hacks/vote.py -> countVotes() in hacks/votes.py
+// Trace: GET /api/votes/count -> _ReadCount.get() in hacks/vote_api.py -> countVotes() in hacks/votes.py
 return fetch(`${pythonURI}/api/votes/count`, {
   ...fetchOptions,
   method: 'GET',
@@ -182,6 +194,8 @@ printing the raw JSON: replace that in each one.
 Put fixed markup in `innerHTML` and text from the server in `textContent`, so
 a name can never add HTML to the page.
 
+Save each section once it draws what you want.
+
 <!-- API_UI: Turn each response into page elements. | for: votes -->
 ```javascript
 // @request count
@@ -230,19 +244,20 @@ outputElement.append(raw);
 
 ## Submit Your Code
 
-1. Save each request and each section after you edit it. Only saved requests
-   and sections are submitted.
-2. Press **➕ Add to submission** on both the API Runner and the API UI.
-3. Press **Submit Code**. Both runners go in one Gist with every saved request
-   and section.
-4. Commit your Flask files and your `.http` file, and be ready to run them.
+Submit from the deployed page: work saved on localhost stays on localhost.
+
+1. Save your three files, every request and every section. Only saved work is
+   submitted.
+2. Press **➕ Add to submission** on the three files, the API Runner and the
+   API UI.
+3. Press **Submit Code**. One Gist holds your files and your code.
 
 ### Checklist
 
-- [ ] Your data module creates the JSON file once and reads, counts and votes.
+- [ ] `hacks/votes.py` creates the JSON file once and reads, counts and votes.
 - [ ] Five routes answer as the table in Hack #2 says, and both votes need sign-in.
-- [ ] Your `.http` file has one manual check per route.
-- [ ] Every request uses your prefix, a finished chain, and a filled-in `Trace:` line.
+- [ ] `hacks/vote.http` has one manual check per route.
+- [ ] Every request uses your prefix, a finished chain and a filled-in `Trace:` line.
 - [ ] Every API UI section draws page elements, and a refused vote shows the server's reason.
 
 ## Next

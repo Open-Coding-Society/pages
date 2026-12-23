@@ -16,6 +16,9 @@ export class ApiUiRunner extends BaseRunner {
   /** How long a fresh drawing keeps its accent tint before settling. */
   static FRESH_MS = 1600;
 
+  /** Characters of a drawing's HTML recorded for the submission. */
+  static HTML_CHARS = 1000;
+
   constructor(container) {
     super(container);
     this.sections = JSON.parse(container.dataset.sections);
@@ -65,7 +68,7 @@ export class ApiUiRunner extends BaseRunner {
       this.source.textContent = 'Waiting for the API Runner…';
     });
     on('request', ({ id, method, url }) => {
-      if (this.follows(id)) this.source.textContent = `${method} ${ApiUiRunner.pathOf(url)}`;
+      if (this.follows(id)) this.source.textContent = `${method} ${ApiRunner.pathOf(url)}`;
     });
     on('response', ({ id, method, url, status, statusText, ok, data }) => {
       this.responses.set(id, { method, url, status, statusText, ok, data });
@@ -148,23 +151,43 @@ export class ApiUiRunner extends BaseRunner {
   draw() {
     const response = this.responses.get(this.section.id);
     this.clearOutput();
-    // clearOutput counts each drawing, so a late rejection from an older one is ignored.
+    // clearOutput counts each drawing, so a late result from an older one is ignored.
     const count = this.drawCount;
-    this.source.textContent = `From ${response.method} ${ApiUiRunner.pathOf(response.url)} · ${response.status} ${response.statusText}`.trim();
+    const { id } = this.section;
+    const code = this.getValue();
+    this.source.textContent = `From ${response.method} ${ApiRunner.pathOf(response.url)} · ${response.status} ${response.statusText}`.trim();
     this.status('Drawn', 'good');
     try {
-      const drawing = new Function('outputElement', 'response', `'use strict';\n${this.getValue()}`);
+      const drawing = new Function('outputElement', 'response', `'use strict';\n${code}`);
       this.drawing = drawing(this.output, structuredClone(response));
       if (typeof this.drawing?.then === 'function') {
-        this.drawing.then(null, (error) => {
-          if (count === this.drawCount) this.fail(error);
+        this.drawing.then(() => {
+          if (count === this.drawCount) this.recordDrawing(id, code, response);
+        }, (error) => {
+          if (count !== this.drawCount) return;
+          this.fail(error);
+          this.recordDrawing(id, code, response, error);
         });
       }
     } catch (error) {
       this.fail(error);
+      this.recordDrawing(id, code, response, error);
       return;
     }
+    this.recordDrawing(id, code, response);
     this.land();
+  }
+
+  /** Keep what `code` drew for the submission; SavedSections shows it only while that code is saved. */
+  recordDrawing(id, code, response, error = null) {
+    const html = ApiRunner.clip(this.output.innerHTML ?? '', ApiUiRunner.HTML_CHARS);
+    const lines = [
+      'Last drawing by this saved code:',
+      `Response: ${response.method} ${ApiRunner.pathOf(response.url)} · ${response.status} ${response.statusText}`.trim(),
+      `HTML: ${html || '(nothing drawn)'}`,
+    ];
+    if (error) lines.push(`Error: ${ApiRunner.clip(`${error?.name || 'Error'}: ${error?.message ?? error}`, 200)}`);
+    this.saved.recordRun(id, code, lines);
   }
 
   fail(error) {
@@ -204,15 +227,6 @@ export class ApiUiRunner extends BaseRunner {
     this.message.hidden = !text;
   }
 
-  /** The path and query of a request URL, which is what changes between requests. */
-  static pathOf(url) {
-    try {
-      const { pathname, search } = new URL(url);
-      return pathname + search;
-    } catch {
-      return url || '';
-    }
-  }
 }
 
 export default ApiUiRunner;

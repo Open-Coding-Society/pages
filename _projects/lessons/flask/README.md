@@ -35,7 +35,7 @@ Start with the [JavaScript API Runner](../../../README.md#api-runner) in Flask's
 tab. Both PUT votes require a permitted, signed-in account and change real data.
 For the same manual checks in VS Code, use REST Client with the sibling backend's
 `hacks/joke.http`, `api/user_auth.http`, `api/user_crud.http`, and shared environment `baseUrl`.
-The source examples are `api/user.py` with `model/user.py`, `hacks/joke.py` with
+The source examples are `api/user.py` with `model/user.py`, `hacks/joke_api.py` with
 file-backed `hacks/jokes.py`, and `api/microblog_api.py` with `model/microblog.py`.
 Read-only requests come first; credential prompts, cookie reuse, authorized test
 data, and mutation side effects are discussed in the API lessons.
@@ -44,7 +44,7 @@ The central API page is the document with permalink `/python/flask/api`.
 Its three infographic entries come from
 `_data/python_flask_api.yml`. Keep only these dedicated API lessons:
 
-- `/python/flask/api/jokes` - Easy API, handlers and file-backed jokes data.
+- `/flask/api/easy` - Easy API, handlers and file-backed jokes data.
 - `/flask/api/users` - authentication, user operations, and model calls.
 - `/python/flask/api/microblog` - filters, validation, permissions, and model calls.
 
@@ -64,7 +64,7 @@ setup command or unrelated example is current.
 Two cards in Topics → Flask come from `Open-Coding-Society/flask`, not this
 project's `docs/`. They do not add hub entries or scheduled coursework.
 
-- **Hacks** (`docs/hacks/`): `/python/flask/api/jokes` keeps the classroom
+- **Hacks** (`docs/hacks/`): `/flask/api/easy` keeps the classroom
   prompt and navigation. Maintain the starter requests, handler walkthrough
   and file-backed data explanation in Flask. The lesson links to the imported
   `/flask/hacks/jokes-api/` and `/flask/hacks/jokes-data/` readings.
@@ -85,7 +85,7 @@ The Anatomy notebook formerly duplicated `/python/flask/crash-course`. It now
 uses `/python/flask/server-anatomy`; the existing authored file-structure guide
 uses `/flask/anatomy`, the route used by the map. The former standalone
 `hacks/api-usage/jokes_flask.md` demo was retired so only the Easy API lesson owns
-`/python/flask/api/jokes`.
+`/flask/api/easy`.
 
 ## Build and Check
 

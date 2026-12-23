@@ -16,9 +16,9 @@ globalThis.document = {
   dispatchEvent: (event) => events.push(event),
 };
 
-function runner({ id, kind, lang = "python", title, declaredLanguage }) {
+function runner({ id, kind, lang = "python", title, declaredLanguage, fileName }) {
   const children = {
-    ".languageSelect": kind || declaredLanguage ? null : { value: lang },
+    ".languageSelect": kind || declaredLanguage || fileName ? null : { value: lang },
     ".challenge-box": { querySelector: (selector) => ({ textContent: selector === "h3" ? title : "Do the task." }) },
   };
   return {
@@ -27,6 +27,7 @@ function runner({ id, kind, lang = "python", title, declaredLanguage }) {
       storageKey: `page_${id}`,
       ...(kind ? { runnerKind: kind } : {}),
       ...(declaredLanguage ? { runnerLanguage: declaredLanguage } : {}),
+      ...(fileName ? { fileName } : {}),
     },
     querySelector: (selector) => children[selector] ?? null,
   };
@@ -113,6 +114,17 @@ test("runners without a language menu are bundled in the language they declare",
   containers.forEach((el) => io.setRunnerSelected(el, true));
 
   assert.deepEqual(Object.keys(io.readRunners({ selectedOnly: true })), ["jokes.js", "jokes-ui.js"]);
+});
+
+test("file runners are bundled under the student's own file names, beside the API runners", () => {
+  containers = [
+    runner({ id: "hacks-votes-py", title: "hacks/votes.py", fileName: "votes.py" }),
+    runner({ id: "hacks-vote-http", title: "hacks/vote.http", fileName: "vote.http" }),
+    runner({ id: "votes", title: "API Runner", declaredLanguage: "javascript" }),
+  ];
+  containers.forEach((el) => { storage.set(el.dataset.storageKey, "saved"); io.setRunnerSelected(el, true); });
+
+  assert.deepEqual(io.readRunnerKinds({ selectedOnly: true }), { "votes.py": "code", "vote.http": "code", "votes.js": "code" });
 });
 
 test("unnamed runners keep their position-based name when earlier runners are skipped", () => {

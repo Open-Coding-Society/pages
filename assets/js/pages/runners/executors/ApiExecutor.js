@@ -2,6 +2,34 @@
 // without changing the page's globals or blocking its Stop button.
 const AsyncFunction = (async () => {}).constructor;
 
+// Console output also goes to the page, which shows it under the response and records it.
+const CONSOLE_METHODS = ['log', 'info', 'debug', 'warn', 'error', 'table', 'dir'];
+const LOG_CHARS = 2000;
+const reportError = self.console?.error?.bind(self.console) ?? (() => {});
+
+function logValue(value) {
+  if (typeof value === 'string') return value;
+  if (value instanceof Error) return `${value.name}: ${value.message}`;
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return String(value);
+  }
+}
+
+function forwardConsole() {
+  const console = self.console ?? (self.console = {});
+  for (const level of CONSOLE_METHODS) {
+    const original = console[level];
+    console[level] = (...values) => {
+      const text = values.map(logValue).join(' ');
+      const prefix = level === 'warn' || level === 'error' ? `${level}: ` : '';
+      self.postMessage({ type: 'log', text: (prefix + text).slice(0, LOG_CHARS) });
+      if (typeof original === 'function') original.apply(console, values);
+    };
+  }
+}
+
 async function responseData(response) {
   // Leave the original body available to the lesson's response.json() or response.text().
   const text = await response.clone().text();
@@ -40,13 +68,15 @@ function captureFetch({ pythonURI, javaURI, method, local }) {
 self.onmessage = async ({ data }) => {
   try {
     const { pythonURI, javaURI, fetchOptions, code } = data;
+    forwardConsole();
     self.fetch = captureFetch(data);
     const run = new AsyncFunction('pythonURI', 'javaURI', 'fetchOptions',
       `"use strict";\n${code}\n//# sourceURL=${self.name}.js`);
     await run(pythonURI, javaURI, fetchOptions);
     self.postMessage({ type: 'done' });
   } catch (error) {
-    console.error(error);
+    // The page shows this message itself, so it is not forwarded as a log line.
+    reportError(error);
     self.postMessage({ type: 'error', message: error?.message || String(error) });
   }
 };
