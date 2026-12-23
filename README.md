@@ -36,12 +36,14 @@ page or post, a notebook **Markdown** cell, or a Flask or Spring reading:
 <!-- API_RUNNER: Compare the two responses. | id: jokes -->
 ```javascript
 // @request GET count: Count jokes
-const response = await fetch(`${pythonURI}/api/jokes/count`, { ...fetchOptions, method: 'GET' });
-console.log(response.status, await response.json());
+return fetch(`${pythonURI}/api/jokes/count`, { ...fetchOptions, method: 'GET' })
+  .then(response => response.json())
+  .then(data => console.log('Joke count:', data.count));
 
 // @request GET list: Read all jokes
-const response = await fetch(`${pythonURI}/api/jokes`, { ...fetchOptions, method: 'GET' });
-console.table(await response.json());
+return fetch(`${pythonURI}/api/jokes`, { ...fetchOptions, method: 'GET' })
+  .then(response => response.json())
+  .then(data => console.table(data));
 ```
 ````
 
@@ -53,6 +55,11 @@ console.table(await response.json());
   update, put `method: 'PUT'` or `method: 'PATCH'` **after** `...fetchOptions`.
   Use `// @request POST create [local]: Create a test record` to limit a
   practice example to localhost. The backend still needs to enforce access.
+- **Return** the `fetch(...)` chain, or use `await`. The worker ends when the
+  example's code finishes, so an unreturned chain stops before its `.then`
+  callbacks run and the runner reports "No response". `.catch` sees failed
+  requests and thrown errors, not HTTP error statuses; check `response.ok`
+  in the first `.then`. Rethrow in `.catch` so the runner shows the message.
 - Use `pythonURI` for Flask or `javaURI` for Spring when enabled. The site's
   `fetchOptions` lets the browser send eligible login cookies. Only run code
   you trust; never put passwords, tokens or cookies in examples or saved code.

@@ -112,7 +112,7 @@ export class ApiRunner extends BaseRunner {
         } else if (data.type === 'error') {
           this.fail(data.message);
         } else if (data.type === 'done') {
-          if (!this.hasResponse) this.fail('No response. Use await fetch(...) in your example.');
+          if (!this.hasResponse) this.fail('No response. Return your fetch(...) chain or use await.');
           else this.stop();
         }
       };

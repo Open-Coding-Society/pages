@@ -213,9 +213,11 @@ Dir.mktmpdir("flask-publication-") do |destination|
       method, url = line.split
       address = url.sub("{{baseUrl}}", '${pythonURI}')
       code = example.fetch("code")
-      assert(example["method"] == method && code.include?("await fetch(`#{address}`") &&
+      # The runner stops when the example finishes, so an unreturned .then chain never shows a response.
+      waits = code.include?("return fetch(`#{address}`") || code.include?("await fetch(`#{address}`")
+      assert(example["method"] == method && waits &&
         code.include?("...fetchOptions") && code.include?("method: '#{method}'"),
-        "The browser example uses the site's request options and matches the REST Client starter: #{line}")
+        "The browser example waits for its request, uses the site's request options and matches the REST Client starter: #{line}")
     end
     assert(api.at_css('a[href="/flask/hacks/jokes-data/"]'), "The API guide links to the imported data guide")
     data = File.read(guides.fetch("/flask/hacks/jokes-data/"))
