@@ -128,8 +128,6 @@ lesson_documents = api_lessons.map do |route|
 end
 requests = lesson_documents.flat_map { |document| document.css("pre code").map(&:text) }.join("\n")
 [
-  "GET {{baseUrl}}/api/jokes/count",
-  "GET {{baseUrl}}/api/jokes",
   "GET {{baseUrl}}/api/id",
   "GET {{baseUrl}}/api/microblog?limit=5",
   "POST {{baseUrl}}/api/microblog"
@@ -140,8 +138,8 @@ assert(!requests.include?("@baseUrl"), "Examples inherit the selected backend RE
 assert(JSON.parse(requests.split("\n\n").last.strip) == { "content" => "" },
        "Authenticated negative microblog example validates empty content without creating a post")
 assert(lesson_documents[1].text.include?("kasm_server_needed"), "User lesson warns about provisioning side effects")
-assert(lesson_documents[0].text.include?("hacks/jokes.py") && lesson_documents[0].text.include?("JSON file"),
-  "Jokes teaches the file-backed data boundary")
+assert(lesson_documents[0].text.include?("hacks/joke.http") && !requests.include?("/api/jokes"),
+  "Jokes uses the Flask starter instead of maintaining a second copy of the requests")
 assert(lesson_documents[1].text.include?("model/user.py") && lesson_documents[2].text.include?("model/microblog.py"),
   "User and microblog lessons identify the corresponding model calls")
 retired_routes = %w[/flask--api /flask-debug-walk /python/flask/api/contracts-testing /flask-api
@@ -164,20 +162,42 @@ Dir.mktmpdir("flask-publication-") do |destination|
   FileUtils.mkdir_p(project)
   FileUtils.cp_r([File.join(PROJECT, "docs"), File.join(PROJECT, "distribution.json")], project)
   backend = write_files(File.join(destination, "backend"),
+    "docs/hacks/jokes-api.md" => document("Jokes API", "/flask/hacks/jokes-api/", "[Data](jokes-data.md)"),
+    "docs/hacks/jokes-data.md" => document("Jokes data", "/flask/hacks/jokes-data/"),
     "docs/users/user-api.md" => document("User API", "/flask/users/api/", "[Model](user-model.md)"),
     "docs/users/user-model.md" => document("User model", "/flask/users/model/", "[Source](../../model/user.py)"),
     "model/user.py" => "")
   run_import(destination, backend, config: config)
   ProjectPublisher.run("publish", project, destination)
-  readings = Dir[File.join(destination, "_posts/projects/flask/imported-docs/**/*.md")].map do |path|
+  readings = Dir[File.join(destination, "_posts/projects/flask/imported-docs/**/*.md")].to_h do |path|
     data = frontmatter(File.read(path))
-    assert(data["categories"] == ["Flask"] && data["topic_group"] == "Users", "Backend readings share the Flask Users card")
     route = data.fetch("permalink")
+    assert(data["categories"] == ["Flask"], "Backend reading belongs to Flask: #{route}")
     assert(!routes.include?(route.chomp("/")), "Backend reading must not replace an authored lesson: #{route}")
-    assert(lesson_documents[1].at_css("a[href='/preview#{route}']"), "User lesson links to #{route}")
-    route
+    [route, data["topic_group"]]
   end
-  assert(readings.sort == %w[/flask/users/api/ /flask/users/model/], "Both backend guides are published")
+  {
+    "Hacks" => [lesson_documents[0], %w[/flask/hacks/jokes-api/ /flask/hacks/jokes-data/]],
+    "Users" => [lesson_documents[1], %w[/flask/users/api/ /flask/users/model/]]
+  }.each do |group, (lesson, links)|
+    links.each do |route|
+      assert(readings[route] == group, "#{route} appears on the #{group} card")
+      assert(lesson.at_css("a[href='/preview#{route}']"), "#{group} lesson links to #{route}")
+    end
+  end
+  if File.directory?(File.join(flask_checkout, "docs"))
+    run_import(destination, flask_checkout, config: config)
+    guides = Dir[File.join(config.staging_dir(destination), "**/*.md")].to_h do |path|
+      [frontmatter(File.read(path)).fetch("permalink"), path]
+    end
+    api = Nokogiri::HTML.fragment(render_page(File.read(guides.fetch("/flask/hacks/jokes-api/"))))
+    starter = File.readlines(File.join(flask_checkout, "hacks/joke.http")).grep(/^GET /).first(2).map(&:strip)
+    assert(starter == ["GET {{baseUrl}}/api/jokes/count", "GET {{baseUrl}}/api/jokes"], "Count and list are the first reads")
+    assert(api.css("pre code").text.lines.grep(/^GET /).map(&:strip) == starter, "Imported requests match the REST Client starter after Liquid")
+    assert(api.at_css('a[href="/flask/hacks/jokes-data/"]'), "The API guide links to the imported data guide")
+    data = File.read(guides.fetch("/flask/hacks/jokes-data/"))
+    assert(data.include?("hacks/jokes.py") && data.include?("jokes.json"), "Data guide traces the JSON file to its source")
+  end
   Dir[File.join(PROJECT, "docs/**/*.md")].each do |source|
     relative = Pathname.new(source).relative_path_from(Pathname.new(File.join(PROJECT, "docs"))).to_s
     output = File.join(destination, "_posts/projects/flask/docs", relative)

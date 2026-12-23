@@ -31,7 +31,7 @@ do not put teaching-week labels or time estimates in lesson prose or map cards.
 ## API Learning Path
 
 Teach APIs with VS Code REST Client and `.http` files, using the sibling backend's
-`api/user_auth.http`, `api/user_crud.http`, and shared environment `baseUrl`.
+`hacks/joke.http`, `api/user_auth.http`, `api/user_crud.http`, and shared environment `baseUrl`.
 The source examples are `api/user.py` with `model/user.py`, `hacks/joke.py` with
 file-backed `hacks/jokes.py`, and `api/microblog_api.py` with `model/microblog.py`.
 Read-only requests come first; credential prompts, cookie reuse, authorized test
@@ -58,10 +58,15 @@ setup command or unrelated example is current.
 
 ## Backend readings
 
-The **Users** card in Topics → Flask comes from `docs/users/` in
-`Open-Coding-Society/flask`, not this project's `docs/`. The hands-on lesson at
-`/flask/api/users` links to `/flask/users/api/` and `/flask/users/model/`.
-These are references, not extra API hub entries or scheduled coursework.
+Two cards in Topics → Flask come from `Open-Coding-Society/flask`, not this
+project's `docs/`. They do not add hub entries or scheduled coursework.
+
+- **Hacks** (`docs/hacks/`): `/python/flask/api/jokes` keeps the classroom
+  prompt and navigation. Maintain the starter requests, handler walkthrough
+  and file-backed data explanation in Flask. The lesson links to the imported
+  `/flask/hacks/jokes-api/` and `/flask/hacks/jokes-data/` readings.
+- **Users** (`docs/users/`): the hands-on lesson at `/flask/api/users` links
+  to `/flask/users/api/` and `/flask/users/model/`.
 
 Edit backend readings in Flask. Its `docs/README.md` describes the
 [shared import format](../spring/README.md). The `flask` entry in Pages'
