@@ -1,0 +1,46 @@
+{% assign api_runner = page.api_runners[include.runner_id] %}
+{% assign api_ui = api_runner.ui %}
+{% assign api_ui_prompt = api_ui.title | escape %}
+{% comment %}
+  The page side of API Runner {{ include.runner_id }} (ApiUiRunner): each request's response is drawn
+  here by the section with the same id. Saved like ApiRunner, so it can join a code submission.
+{% endcomment %}
+<div class="ui-runner-container api-ui-runner-container code-runner-container" id="api-ui-{{ include.runner_id }}"
+  data-api="api-runner-{{ include.runner_id }}"
+  data-runner-id="{{ include.runner_id }}-ui"
+  data-runner-language="javascript"
+  data-sections="{{ api_ui.sections | jsonify | escape }}"
+  data-storage-key="{{ page.permalink | default: page.url | escape }}:api-ui-{{ include.runner_id }}">
+  {% include runners/fragments/challenge-box.html title="API UI" challenge=api_ui_prompt submission_toggle=true %}
+
+  {% capture api_ui_controls %}
+    <button type="button" class="ocs__btn utility run" data-hook="run" title="Draw the last response again" aria-label="Draw the last response again"></button>
+    <button type="button" class="ocs__btn utility stop" data-hook="stop" title="Stop following the API Runner" aria-label="Stop following the API Runner"></button>
+    <span class="ocs__truncate" data-hook="section"></span>
+  {% endcapture %}
+  {% capture api_ui_actions %}
+    <button type="button" class="ocs__btn utility copy" data-hook="copy" title="Copy JavaScript" aria-label="Copy JavaScript"></button>
+    <button type="button" class="ocs__btn utility save" data-hook="save" title="Save this section" aria-label="Save this section"></button>
+    <button type="button" class="ocs__btn utility clear" data-hook="clear" title="Reset this section" aria-label="Reset this section"></button>
+  {% endcapture %}
+  {% capture api_ui_stats %}
+    {% include runners/fragments/editor-stats.html extra_controls=api_ui_actions %}
+  {% endcapture %}
+  {% include runners/fragments/editor-container.html top_controls=api_ui_controls bottom_controls=api_ui_stats %}
+
+  <div class="output-container">
+    <div class="control-panel" role="status">
+      <strong>Status</strong>
+      <b class="ocs__status-pill status-text">Loading</b>
+      <span class="ocs__truncate" data-hook="source"></span>
+    </div>
+    <p class="ocs__callout" data-hook="message" role="status" hidden></p>
+    <div class="ui-output api-ui-output" tabindex="0" aria-live="polite" aria-label="Response drawn on the page"></div>
+  </div>
+</div>
+
+<script type="module">
+  import { ApiUiRunner } from '{{ site.baseurl }}/assets/js/pages/runners/core/ApiUiRunner.js';
+
+  new ApiUiRunner(document.getElementById('api-ui-{{ include.runner_id }}'));
+</script>

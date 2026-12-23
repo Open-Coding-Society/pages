@@ -50,3 +50,6 @@ self.onmessage = async ({ data }) => {
     self.postMessage({ type: 'error', message: error?.message || String(error) });
   }
 };
+
+// The page waits for this before saying the worker has not started (a debugger can hold it paused).
+self.postMessage({ type: 'ready' });

@@ -1,9 +1,15 @@
 {% assign api_runner = page.api_runners[include.runner_id] %}
 {% assign api_prompt = api_runner.title | escape %}
-<div class="api-runner-container" id="api-runner-{{ include.runner_id }}"
+{% comment %}
+  code-runner-container lets runner-io.js list and submit it. Each request saves under
+  <data-storage-key>:<request id>; ApiRunner keeps every saved request bundled under the key itself.
+{% endcomment %}
+<div class="api-runner-container code-runner-container" id="api-runner-{{ include.runner_id }}"
+  data-runner-id="{{ include.runner_id }}"
+  data-runner-language="javascript"
   data-requests="{{ api_runner.requests | jsonify | escape }}"
-  data-page="{{ page.permalink | default: page.url | escape }}">
-  {% include runners/fragments/challenge-box.html title="API Runner" challenge=api_prompt %}
+  data-storage-key="{{ page.permalink | default: page.url | escape }}:api-runner-{{ include.runner_id }}">
+  {% include runners/fragments/challenge-box.html title="API Runner" challenge=api_prompt submission_toggle=true %}
 
   {% capture api_controls %}
     <button type="button" class="ocs__btn utility run" data-hook="run" title="Run request" aria-label="Run request" disabled></button>

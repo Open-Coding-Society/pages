@@ -1,13 +1,34 @@
 import { BaseRunner } from './BaseRunner.js';
+import { SavedSections } from './SavedSections.js';
 import { StorageManager } from './StorageManager.js';
 
-/** One browser editor, with a separate draft and saved source for each request. */
+/**
+ * One browser editor, with a separate draft and saved source for each request.
+ * The container announces what happens (ApiRunner.EVENTS) so a paired ApiUiRunner can follow.
+ */
 export class ApiRunner extends BaseRunner {
+  static EVENTS = Object.freeze({
+    select: 'api-runner:select',
+    run: 'api-runner:run',
+    request: 'api-runner:request',
+    response: 'api-runner:response',
+    error: 'api-runner:error',
+  });
+
+  /** A worker normally sends ready within milliseconds; after this, say why nothing is happening. */
+  static START_WAIT_MS = 4000;
+
   constructor(container, config) {
     super(container);
     this.config = config;
     this.requests = JSON.parse(container.dataset.requests);
     this.drafts = new Map();
+    this.saved = new SavedSections(container.dataset.storageKey, this.requests.map((request) => ({
+      id: request.id,
+      header: `// @request ${request.method} ${request.id}${request.local ? ' [local]' : ''}: ${request.label}`,
+    })));
+    // Saves from before the bundle existed reach the submission without another Save.
+    this.saved.writeBundle();
     this.select = this.getHookElement('request');
     this.runButton = this.getHookElement('run');
     this.stopButton = this.getHookElement('stop');
@@ -28,14 +49,35 @@ export class ApiRunner extends BaseRunner {
       this.stop();
       this.status('Stopped');
       this.showMessage('Stopped waiting. A request already sent cannot be undone.');
+      this.announce('error', { message: 'The API Runner stopped waiting for a response.' });
     }, 'stop');
+  }
+
+  saveToStorage(value) {
+    const saved = super.saveToStorage(value);
+    this.saved.writeBundle();
+    return saved;
+  }
+
+  clearStorage() {
+    super.clearStorage();
+    this.saved.writeBundle();
+  }
+
+  /** Tell listeners about the selected request; the detail always names it by id and method. */
+  announce(name, detail = {}) {
+    const { id, method, label } = this.request;
+    this.container.dispatchEvent(new CustomEvent(ApiRunner.EVENTS[name], {
+      bubbles: true,
+      detail: { id, method, label, ...detail },
+    }));
   }
 
   choose() {
     const previous = this.request;
     if (previous) this.drafts.set(previous.id, this.getValue());
     this.request = this.requests[this.select.selectedIndex];
-    this.storageKey = `${this.container.dataset.page}:${this.containerId}:${this.request.id}`;
+    this.storageKey = this.saved.keyFor(this.request.id);
     this.storage = new StorageManager(this.storageKey);
     this.defaultCode = this.request.code;
     this.localOnly = this.request.local && !['localhost', '127.0.0.1'].includes(location.hostname);
@@ -50,6 +92,7 @@ export class ApiRunner extends BaseRunner {
       }
       this.editor?.clearHistory();
     }
+    this.announce('select');
   }
 
   status(text, tone = 'neutral') {
@@ -82,9 +125,13 @@ export class ApiRunner extends BaseRunner {
     this.status(`${status} ${statusText}`.trim(), ok ? 'good' : 'bad');
     const text = json ? JSON.stringify(data, null, 2) : data;
     this.data.textContent = text ?? '(No response body)';
+    this.announce('response', { url: this.lastUrl, status, statusText, ok, data, json: Boolean(json) });
   }
 
   stop() {
+    clearTimeout(this.startTimer);
+    this.startTimer = null;
+    this.startDelayed = false;
     this.worker?.terminate();
     this.worker = null;
     this.runButton.disabled = this.localOnly;
@@ -94,6 +141,8 @@ export class ApiRunner extends BaseRunner {
   run() {
     if (this.localOnly || this.worker) return;
     this.clearResponse();
+    this.lastUrl = '';
+    this.announce('run');
     this.status('Running');
     this.runButton.disabled = true;
     this.stopButton.disabled = false;
@@ -103,10 +152,17 @@ export class ApiRunner extends BaseRunner {
         name: `${this.containerId}-${id}`,
       });
       this.worker = worker;
+      // A debugger or automation tool attached to the browser can hold a new worker before its
+      // script runs, which would otherwise leave Running on screen with nothing happening.
+      this.startTimer = setTimeout(() => this.showStartDelay(), ApiRunner.START_WAIT_MS);
       worker.onmessage = ({ data }) => {
         if (this.worker !== worker) return;
+        this.workerStarted();
+        if (data.type === 'ready') return;
         if (data.type === 'request') {
+          this.lastUrl = data.url;
           this.url.textContent = this.url.title = `${method} ${data.url}`;
+          this.announce('request', { url: data.url });
         } else if (data.type === 'response') {
           this.showResponse(data);
         } else if (data.type === 'error') {
@@ -125,9 +181,28 @@ export class ApiRunner extends BaseRunner {
     }
   }
 
+  /** Any message from the worker means its script runs; a delay notice, if showing, no longer applies. */
+  workerStarted() {
+    clearTimeout(this.startTimer);
+    this.startTimer = null;
+    if (!this.startDelayed) return;
+    this.startDelayed = false;
+    this.status('Running');
+    this.showMessage('');
+  }
+
+  showStartDelay() {
+    this.startTimer = null;
+    this.startDelayed = true;
+    this.status('Waiting', 'warn');
+    this.showMessage('The API worker has not started. A debugger or automation tool controlling this browser '
+      + 'can hold it paused: open the page in a regular browser window, or press Stop.');
+  }
+
   fail(message) {
     this.stop();
     if (!this.hasResponse) this.status('Error', 'bad');
     this.showMessage(message);
+    this.announce('error', { message });
   }
 }

@@ -16,13 +16,18 @@ globalThis.document = {
   dispatchEvent: (event) => events.push(event),
 };
 
-function runner({ id, kind, lang = "python", title }) {
+function runner({ id, kind, lang = "python", title, declaredLanguage }) {
   const children = {
-    ".languageSelect": kind ? null : { value: lang },
+    ".languageSelect": kind || declaredLanguage ? null : { value: lang },
     ".challenge-box": { querySelector: (selector) => ({ textContent: selector === "h3" ? title : "Do the task." }) },
   };
   return {
-    dataset: { runnerId: id, storageKey: `page_${id}`, ...(kind ? { runnerKind: kind } : {}) },
+    dataset: {
+      runnerId: id,
+      storageKey: `page_${id}`,
+      ...(kind ? { runnerKind: kind } : {}),
+      ...(declaredLanguage ? { runnerLanguage: declaredLanguage } : {}),
+    },
     querySelector: (selector) => children[selector] ?? null,
   };
 }
@@ -96,6 +101,18 @@ test("only selected runners are bundled, keeping their usual file names", () => 
   assert.deepEqual(io.readRunnerKinds({ selectedOnly: true }), { "hack-2.java": "code", "why.md": "reflection" });
   // Without the option every saved runner is read, as the Gist export button expects.
   assert.deepEqual(Object.keys(io.readRunners()), ["warmup.py", "hack-2.java", "why.md"]);
+});
+
+test("runners without a language menu are bundled in the language they declare", () => {
+  containers = [
+    runner({ id: "jokes", title: "API Runner", declaredLanguage: "javascript" }),
+    runner({ id: "jokes-ui", title: "API UI", declaredLanguage: "javascript" }),
+  ];
+  storage.set("page_jokes", "// @request GET count: Count jokes\nreturn fetch(url);");
+  storage.set("page_jokes-ui", "// @request count\noutputElement.textContent = response.data.count;");
+  containers.forEach((el) => io.setRunnerSelected(el, true));
+
+  assert.deepEqual(Object.keys(io.readRunners({ selectedOnly: true })), ["jokes.js", "jokes-ui.js"]);
 });
 
 test("unnamed runners keep their position-based name when earlier runners are skipped", () => {

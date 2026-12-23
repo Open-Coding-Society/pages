@@ -194,7 +194,8 @@ function runnerFile(container, index) {
   if (runnerKind === REFLECTION_KIND || runnerKind === MCQ_KIND) {
     return { runnerId, name: `${safeName(runnerId)}.${ANSWER_EXTENSION}`, kind: runnerKind };
   }
-  const lang = container.querySelector('.languageSelect')?.value || 'java';
+  // Runners without a language menu (API Runner, API UI) declare theirs on the container.
+  const lang = container.querySelector('.languageSelect')?.value || container.dataset.runnerLanguage || 'java';
   const ext = EXTENSIONS[lang] || 'txt';
   return { runnerId, name: `${safeName(runnerId)}.${ext}`, kind: 'code' };
 }
