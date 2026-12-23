@@ -118,8 +118,9 @@ doc_imports:
 ```
 
 `ref` is a branch or tag, which the build follows, or a full 40-character commit SHA,
-which pins it (an abbreviated SHA is rejected). To bring in another repository, such as
-Flask, add an entry and register a project for it.
+which pins it (an abbreviated SHA is rejected). To bring in another repository, add an
+entry and map `imported-docs` in its registered project. [Flask](../flask/README.md)
+publishes imported readings alongside its own lessons this way.
 
 The docs come from the first of these that exists:
 

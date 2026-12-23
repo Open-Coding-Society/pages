@@ -56,6 +56,21 @@ citizenship) remain available. Existing course placements remain in front
 matter. Retention is not certification that every historical
 setup command or unrelated example is current.
 
+## Backend readings
+
+The **Users** card in Topics → Flask comes from `docs/users/` in
+`Open-Coding-Society/flask`, not this project's `docs/`. The hands-on lesson at
+`/flask/api/users` links to `/flask/users/api/` and `/flask/users/model/`.
+These are references, not extra API hub entries or scheduled coursework.
+
+Edit backend readings in Flask. Its `docs/README.md` describes the
+[shared import format](../spring/README.md). The `flask` entry in Pages'
+`_config.yml` reads `FLASK_DOCS_DIR`, a matching `../flask` checkout, or
+`main` from GitHub, in that order. The importer stages posts in `imported-docs/`;
+the manifest publishes them to `_posts/projects/flask/imported-docs/`. Neither
+copy is authored here. Publish the Flask sources first: Pages CI needs `docs/`
+on Flask's `main` branch. Later Flask changes appear on the next Pages build.
+
 ## Route Collisions Resolved
 
 The Anatomy notebook formerly duplicated `/python/flask/crash-course`. It now
@@ -70,11 +85,12 @@ Use the shared generated Makefile, not a project-specific override:
 
 ```sh
 source venv/bin/activate
-make dev
+make import-repo-docs IMPORT_PROJECTS=lessons/flask
 bundle exec ruby scripts/test_flask_project.rb
+make dev lessons/flask
 ```
 
-The Flask project is tagged `:dev`. The normal workflow publishes notebooks,
+Flask is opt-in for `make dev` and included in full builds. The workflow publishes notebooks,
 Markdown, and multi-course map pages before Jekyll renders the Topics index.
 `distribution.json` maps the entire `docs/` directory to `_posts/projects/flask/docs/`
 recursively. New, renamed, and moved documents need no manifest edits. Keep

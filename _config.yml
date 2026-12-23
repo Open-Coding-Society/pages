@@ -88,6 +88,13 @@ doc_imports:
     project: lessons/spring
     categories: [Spring]
     permalink_prefix: /spring/
+  flask:
+    repo: Open-Coding-Society/flask
+    path: docs
+    ref: main
+    project: lessons/flask
+    categories: [Flask]
+    permalink_prefix: /flask/
 
 # Build settings
 # --------------

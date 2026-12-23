@@ -5,6 +5,9 @@ require "tmpdir"
 require "jekyll"
 require "nokogiri"
 require_relative "publish_project"
+require_relative "test_support/repo_docs_helper"
+
+include RepoDocsHelper
 
 ROOT = File.expand_path("..", __dir__)
 PROJECT = File.join(ROOT, "_projects/lessons/flask")
@@ -66,8 +69,8 @@ documents.select { |_, data| curated_routes.include?(data["permalink"]) }.each d
 end
 assert(!File.exist?(File.join(ROOT, "hacks/api-usage/jokes_flask.md")),
   "The retired standalone jokes demo cannot duplicate the Jokes permalink")
-assert(File.read(File.join(ROOT, "_projects/.makeprojects")).lines.map(&:strip).include?("lessons/flask:dev"),
-       "Flask is registered for development builds")
+assert(File.readlines(File.join(ROOT, "_projects/.makeprojects")).map(&:strip).include?("lessons/flask"),
+       "Flask and its backend import are opt-in for development builds")
 assert(Dir[File.join(ROOT, "_notebooks/CSP/flask/**/*.ipynb")].empty?, "No old notebook sources remain")
 structure_path, = documents.find { |_, data| data["permalink"] == "/flask/anatomy" }
 structure_source = File.read(structure_path)
@@ -154,7 +157,27 @@ if File.directory?(flask_checkout)
   end
 end
 Dir.mktmpdir("flask-publication-") do |destination|
-  ProjectPublisher.run("publish", PROJECT, destination)
+  # Exercise a clean checkout without requiring Flask, network access or a previous import.
+  config = RepoDocs::Config.load(File.join(ROOT, "_config.yml")).find { |entry| entry.name == "flask" }
+  assert(config, "Flask publishes backend readings through doc_imports")
+  project = File.join(destination, "_projects/lessons/flask")
+  FileUtils.mkdir_p(project)
+  FileUtils.cp_r([File.join(PROJECT, "docs"), File.join(PROJECT, "distribution.json")], project)
+  backend = write_files(File.join(destination, "backend"),
+    "docs/users/user-api.md" => document("User API", "/flask/users/api/", "[Model](user-model.md)"),
+    "docs/users/user-model.md" => document("User model", "/flask/users/model/", "[Source](../../model/user.py)"),
+    "model/user.py" => "")
+  run_import(destination, backend, config: config)
+  ProjectPublisher.run("publish", project, destination)
+  readings = Dir[File.join(destination, "_posts/projects/flask/imported-docs/**/*.md")].map do |path|
+    data = frontmatter(File.read(path))
+    assert(data["categories"] == ["Flask"] && data["topic_group"] == "Users", "Backend readings share the Flask Users card")
+    route = data.fetch("permalink")
+    assert(!routes.include?(route.chomp("/")), "Backend reading must not replace an authored lesson: #{route}")
+    assert(lesson_documents[1].at_css("a[href='/preview#{route}']"), "User lesson links to #{route}")
+    route
+  end
+  assert(readings.sort == %w[/flask/users/api/ /flask/users/model/], "Both backend guides are published")
   Dir[File.join(PROJECT, "docs/**/*.md")].each do |source|
     relative = Pathname.new(source).relative_path_from(Pathname.new(File.join(PROJECT, "docs"))).to_s
     output = File.join(destination, "_posts/projects/flask/docs", relative)
