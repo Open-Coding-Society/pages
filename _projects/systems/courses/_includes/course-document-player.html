@@ -130,7 +130,7 @@ course home, sprint, week and Blogs pages use reader/overview.html instead.
   import { exportToGist } from '{{ site.baseurl }}/assets/js/gist.js';
   import { buildSubmissionAnalytics, withSubmissionAnalytics } from '{{ site.baseurl }}/assets/js/submission-analytics.js';
   import { appendGistSettingsLink } from '{{ site.baseurl }}/assets/js/gist-connection-errors.js';
-  import { readRunners, readRunnerKinds, runnerSelectionSummary } from '{{ site.baseurl }}/assets/js/runner-io.js';
+  import { fetchRunnerFiles, readRunnerKinds, runnerSelectionSummary } from '{{ site.baseurl }}/assets/js/runner-io.js';
   import { mountSubmissionSummary, submissionError } from '{{ site.baseurl }}/assets/js/runner-submission.js';
   import { createNavigationState } from '{{ site.baseurl }}/assets/js/course-navigation-state.js';
   import { readGradingResponse } from '{{ site.baseurl }}/assets/js/projects/grades/submissions/grading.js';
@@ -1041,7 +1041,6 @@ course home, sprint, week and Blogs pages use reader/overview.html instead.
           showStatus('error', selectionError);
           return;
         }
-        const files = readRunners({ selectedOnly: true });
         const selfAssessment = getSelfAssessmentData();
         // Self-assessment is paused, so its required-field check is off for now.
         // const selfAssessmentError = validateSelfAssessment(selfAssessment);
@@ -1061,6 +1060,8 @@ course home, sprint, week and Blogs pages use reader/overview.html instead.
         showStatus('loading', 'Creating Gist and submitting...');
         try {
           await saveLessonFeedbackFirst();
+          // GitHub file runners hold links; this reads the files they point at.
+          const files = await fetchRunnerFiles({ selectedOnly: true });
           await submitCodeToBackend(files, notes, selfAssessment);
           saveSubmissionLocally('code', { notes, selfAssessment });
           showStatus('success', 'Code submitted successfully!');

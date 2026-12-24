@@ -12,7 +12,12 @@
  * Students choose which runners go into a code submission ("Add to submission"), because
  * lessons mix graded hacks with practice runners. The choice is stored next to the runner's
  * code, under `<storageKey>__submit`, so it survives a refresh like the code does.
+ *
+ * GitHub file runners save a link instead of code; fetchRunnerFiles() reads the linked files.
+ * Reading a runner's source is still reading, not transport, so it belongs here.
  */
+
+import { GitHubFileLink } from './pages/runners/core/GitHubFileLink.js';
 
 const RUNNER_SELECTOR = '.code-runner-container';
 
@@ -33,6 +38,15 @@ const SELECTED_SUFFIX = '__submit';
 
 /** Fired on document whenever a runner is added to or removed from the submission. */
 export const SELECTION_CHANGE_EVENT = 'runner-selection-change';
+
+/**
+ * Fired on document when a runner saves or clears its work after a wait (a GitHub link is
+ * checked before it is saved), so lists that re-read on click see the result.
+ */
+export const SAVED_CHANGE_EVENT = 'runner-saved-change';
+
+/** `data-file-source` of file runners that save a GitHub link (_includes/runners/github-file.html). */
+export const GITHUB_FILE_SOURCE = 'github';
 
 /** Runner language -> file extension. Unknown languages fall back to .txt */
 const EXTENSIONS = {
@@ -122,7 +136,8 @@ export function readRunner(el) {
 }
 
 /**
- * Collect every runner's saved work into a files bundle.
+ * Collect every runner's saved work into a files bundle. GitHub file runners give their saved
+ * link here; submissions use fetchRunnerFiles(), which reads the files.
  *
  * @param {Object} [opts]
  * @param {boolean} [opts.includeQuestion=true] prepend the challenge prompt so
@@ -131,31 +146,61 @@ export function readRunner(el) {
  * @returns {Object} { "runner_id.java": { content: "..." }, ... }
  */
 export function readRunners(opts = {}) {
-  const includeQuestion = opts.includeQuestion !== false;
   const files = {};
+  savedRunners(opts).forEach(({ container, index, saved }) => {
+    files[runnerFile(container, index).name] = { content: fileContent(container, index, saved, opts) };
+  });
+  return files;
+}
 
-  // Iterate every runner (not just the selected ones) so unnamed runners keep the same
-  // runner_<n> file name whether or not the others were selected.
+/**
+ * readRunners(), but a GitHub file runner contributes the file its link opens, read now, so a
+ * submission holds the code the student pushed. The files are read in parallel.
+ *
+ * @param {Object} [opts] the same options as readRunners()
+ * @param {Function} [fetchImpl] replaces fetch, for tests
+ * @returns {Promise<Object>} { "votes.py": { content: "..." }, ... }
+ * @throws {Error} starting with the file name whose link could not be read
+ */
+export async function fetchRunnerFiles(opts = {}, fetchImpl) {
+  const entries = await Promise.all(savedRunners(opts).map(async ({ container, index, saved }) => {
+    const { name } = runnerFile(container, index);
+    if (container.dataset.fileSource !== GITHUB_FILE_SOURCE) {
+      return [name, fileContent(container, index, saved, opts)];
+    }
+    try {
+      const link = GitHubFileLink.parse(saved);
+      const text = await GitHubFileLink.fetchText(link, fetchImpl);
+      return [name, fileContent(container, index, text.trim(), opts, link.pageUrl)];
+    } catch (error) {
+      throw new Error(`${name}: ${error.message}`, { cause: error });
+    }
+  }));
+  return Object.fromEntries(entries.map(([name, content]) => [name, { content }]));
+}
+
+/**
+ * The runners a bundle reads, with their saved work. Every runner is visited (not just the
+ * selected ones) so unnamed runners keep the same runner_<n> name whatever else was selected.
+ */
+function savedRunners(opts) {
+  const runners = [];
   listRunners().forEach((container, index) => {
     if (opts.selectedOnly && !isRunnerSelected(container)) return;
-    const code = readRunner(container);
-    if (!code) return;
-
-    const { runnerId, name, kind } = runnerFile(container, index);
-
-    let content = code;
-    if (includeQuestion) {
-      const box = container.querySelector('.challenge-box');
-      const title = runnerTitle(container, index);
-      const desc = box?.querySelector('p')?.textContent.trim() || '';
-      const label = kind === 'code' ? 'runner' : kind;
-      content = `Question: ${title}\n${desc}\n\nAnswer (${label}: ${runnerId}):\n\n${code}`;
-    }
-
-    files[name] = { content };
+    const saved = readRunner(container);
+    if (saved) runners.push({ container, index, saved });
   });
+  return runners;
+}
 
-  return files;
+/** One bundle file: the work, after the challenge prompt unless opts.includeQuestion is false. */
+function fileContent(container, index, code, opts, source) {
+  if (opts.includeQuestion === false) return code;
+  const { runnerId, kind } = runnerFile(container, index);
+  const desc = container.querySelector('.challenge-box')?.querySelector('p')?.textContent.trim() || '';
+  const label = kind === 'code' ? 'runner' : kind;
+  const from = source ? `, from ${source}` : '';
+  return `Question: ${runnerTitle(container, index)}\n${desc}\n\nAnswer (${label}: ${runnerId}${from}):\n\n${code}`;
 }
 
 /**

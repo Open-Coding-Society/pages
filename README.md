@@ -133,6 +133,20 @@ The editor highlights by extension. On a code assignment, **➕ Add to
 submission** sends the saved file under its own name (`votes.py`), so each
 `file` must have a unique name on the page.
 
+### GitHub file runner
+
+For a file students push to their own repository, save only its GitHub link:
+
+```liquid
+{% include runners/github-file.html file="hacks/votes.py" challenge="Data functions: init, read, count and vote." %}
+```
+
+**Save** checks that GitHub serves the file, then stores only the link. Submit
+Code and **Export to Gist** read the pushed file at that moment
+(`fetchRunnerFiles` in `assets/js/runner-io.js`), so students push before they
+submit. Files are read from `raw.githubusercontent.com`: the repository must be
+public, and a new push can take about 5 minutes to show.
+
 ## Progressive runner dependencies
 
 Code, pseudocode, UI/HTML, API and editable game runners can carry saved code between

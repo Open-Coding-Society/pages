@@ -328,15 +328,19 @@ outputElement.append(raw);
 
 ## Hack #3 (Weight: 20%): Data Functions
 
-**Upload your support code** once Hacks #1 and #2 work. Paste the file,
-**Save**, then press **➕ Add to submission**.
+**Upload your support code** once Hacks #1 and #2 work. Push, open `votes.py`
+on GitHub, paste its link and **Save**, then press **➕ Add to submission**.
 
-{% include runners/file.html file="votes.py" runner_id="hacks-votes-py" challenge="Data functions: init, read all, read one, count, vote up and vote down." %}
+Submit Code copies your files from GitHub, so push first. The repository must
+be public, and a new push can take about 5 minutes to show.
+
+{% include runners/github-file.html file="votes.py" runner_id="hacks-votes-py" challenge="Data functions: init, read all, read one, count, vote up and vote down." %}
 
 ## Hack #4 (Weight: 20%): Routes and Manual Checks
 
-Paste both files, **Save**, then press **➕ Add to submission** on each.
+Paste each file's GitHub link, **Save**, then press **➕ Add to submission** on
+each.
 
-{% include runners/file.html file="vote_api.py" runner_id="hacks-vote-api-py" challenge="Routes: five resources, PUT guarded by sign-in, 503 storage_down." %}
+{% include runners/github-file.html file="vote_api.py" runner_id="hacks-vote-api-py" challenge="Routes: five resources, PUT guarded by sign-in, 503 storage_down." %}
 
-{% include runners/file.html file="vote.http" runner_id="hacks-vote-http" challenge="Manual checks: one request per route, each with its expected status and shape." %}
+{% include runners/github-file.html file="vote.http" runner_id="hacks-vote-http" challenge="Manual checks: one request per route, each with its expected status and shape." %}

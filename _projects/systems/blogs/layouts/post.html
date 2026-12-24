@@ -922,7 +922,6 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
             showStatusBlog('error', selectionError);
             return;
           }
-          const files = window.readRunners({ selectedOnly: true });
           const selfAssessment = getSelfAssessmentDataBlog();
           // Self-assessment is paused, so its required-field check is off for now.
           // const selfAssessmentError = validateSelfAssessmentBlog(selfAssessment);
@@ -943,6 +942,8 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
           showStatusBlog('loading', 'Creating Gist and submitting...');
           try {
             await saveLessonFeedbackFirstBlog();
+            // GitHub file runners hold links; this reads the files they point at.
+            const files = await window.fetchRunnerFiles({ selectedOnly: true });
             const assignmentId = await ensureAssignmentIdBlog();
             // kinds tells the grader which files are written reflections rather than code; runners
             // tells it which runners were left out, so it can tell missing hacks from skipped practice.
@@ -1025,7 +1026,7 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
     import { exportToGist } from '{{ site.baseurl }}/assets/js/gist.js';
     import { buildSubmissionAnalytics, withSubmissionAnalytics } from '{{ site.baseurl }}/assets/js/submission-analytics.js';
     import { appendGistSettingsLink } from '{{ site.baseurl }}/assets/js/gist-connection-errors.js';
-    import { readRunners, readRunnerKinds, runnerSelectionSummary } from '{{ site.baseurl }}/assets/js/runner-io.js';
+    import { readRunners, fetchRunnerFiles, readRunnerKinds, runnerSelectionSummary } from '{{ site.baseurl }}/assets/js/runner-io.js';
     import { mountSubmissionSummary, submissionError } from '{{ site.baseurl }}/assets/js/runner-submission.js';
     window.pythonURI = pythonURI;
     window.javaURI = javaURI;
@@ -1036,6 +1037,7 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
     window.appendGistSettingsLink = appendGistSettingsLink;
     // Used by the blog code-submission form, which runs in a classic script.
     window.readRunners = readRunners;
+    window.fetchRunnerFiles = fetchRunnerFiles;
     window.readRunnerKinds = readRunnerKinds;
     window.runnerSelectionSummary = runnerSelectionSummary;
     window.mountSubmissionSummary = mountSubmissionSummary;

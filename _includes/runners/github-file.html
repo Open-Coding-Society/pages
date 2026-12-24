@@ -1,0 +1,94 @@
+{% comment %}
+  GitHub File Runner: the student pastes the GitHub link to one file they pushed (a Flask route,
+  a model, a REST Client .http file). Save checks that GitHub serves the file, then keeps only the
+  link; Submit Code reads the file through it (fetchRunnerFiles in runner-io.js) and sends it in the
+  Gist under its own name (data-file-name). Only public repositories can be read, and a new push can
+  take about 5 minutes to show on GitHub's raw file server. File names must be unique on the page.
+
+  Usage: include runners/github-file.html file="hacks/votes.py" challenge="Paste the link to your data functions."
+    file      - the file's path in the student's repository; the link must open a file with its last part
+    challenge - what the file must contain
+    runner_id - optional; defaults to the file path
+{% endcomment %}
+{% assign file_name = include.file | split: '/' | last %}
+{% capture github_file_runner_id %}{{ include.runner_id | default: include.file | slugify }}{% endcapture %}
+<div class="code-runner-container file-runner-container"
+  id="runner-{{ github_file_runner_id }}"
+  data-runner-id="{{ github_file_runner_id }}"
+  data-file-name="{{ file_name | escape }}"
+  data-file-source="github"
+  data-storage-key="{{ page.permalink | replace: '/', '_' }}_{{ github_file_runner_id }}">
+  {% include runners/fragments/challenge-box.html title=include.file challenge=include.challenge submission_toggle=true %}
+
+  <form class="editor-container ocs__field" data-hook="link-form" novalidate>
+    <label class="ocs__label" for="runner-{{ github_file_runner_id }}-link">GitHub link to {{ file_name | escape }}</label>
+    <input class="ocs__input" id="runner-{{ github_file_runner_id }}-link" data-hook="link" type="url" inputmode="url"
+      autocomplete="off" spellcheck="false" placeholder="https://github.com/you/repo/blob/main/.../{{ file_name | escape }}">
+    <div class="control-panel">
+      <button type="submit" class="ocs__btn utility save" data-hook="save" title="Save Link" aria-label="Save Link"></button>
+      <span class="status-text" role="status" aria-live="polite"></span>
+    </div>
+  </form>
+</div>
+
+<script type="module">
+import { GitHubFileLink } from '{{site.baseurl}}/assets/js/pages/runners/core/GitHubFileLink.js';
+import { SAVED_CHANGE_EVENT } from '{{site.baseurl}}/assets/js/runner-io.js';
+
+(function() {
+  const container = document.getElementById('runner-{{ github_file_runner_id }}');
+  if (!container) return;
+
+  const form = container.querySelector('[data-hook="link-form"]');
+  const input = container.querySelector('[data-hook="link"]');
+  const saveButton = container.querySelector('[data-hook="save"]');
+  const status = container.querySelector('.status-text');
+  const { storageKey, fileName } = container.dataset;
+  const savedLink = () => localStorage.getItem(storageKey) || '';
+
+  // Only the saved link is submitted, so say when the box holds something else.
+  function showState() {
+    const typed = input.value.trim();
+    if (!savedLink()) {
+      status.textContent = typed ? 'Not saved yet' : `Paste the GitHub link to ${fileName}, then Save`;
+    } else {
+      status.textContent = typed === savedLink() ? '✔ Saved link' : 'Changed since you saved';
+    }
+  }
+
+  // The submit panel re-reads on click, before GitHub answers; this tells it the outcome.
+  function announceSaved() {
+    document.dispatchEvent(new CustomEvent(SAVED_CHANGE_EVENT, { detail: { runner: container } }));
+  }
+
+  async function saveLink(event) {
+    event.preventDefault();
+    if (!input.value.trim()) {
+      localStorage.removeItem(storageKey);
+      showState();
+      announceSaved();
+      return;
+    }
+    try {
+      const link = GitHubFileLink.parse(input.value);
+      if (link.fileName !== fileName) throw new Error(`This box takes ${fileName}. Your link opens ${link.fileName}.`);
+      saveButton.disabled = true;
+      status.textContent = 'Checking GitHub…';
+      const text = await GitHubFileLink.fetchText(link);
+      localStorage.setItem(storageKey, link.pageUrl);
+      input.value = link.pageUrl;
+      status.textContent = `✔ Saved. Found ${fileName} (${text.trimEnd().split('\n').length} lines)`;
+      announceSaved();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      saveButton.disabled = false;
+    }
+  }
+
+  input.value = savedLink();
+  input.addEventListener('input', showState);
+  form.addEventListener('submit', saveLink);
+  showState();
+})();
+</script>
