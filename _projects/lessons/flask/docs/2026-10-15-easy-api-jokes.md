@@ -22,15 +22,18 @@ points: 1.0
 Your team of up to five shares **one GitHub repository and one deployed Flask
 server**, such as `https://myproject.opencodingsociety.com`. Pick a different
 survey for each teammate, such as `candy`, `ice_cream`, `stocks` or `cars`.
-**Each student writes and submits their own voting implementation**, from the
-Python functions and routes to the manual tests and browser UI.
+**Each student writes and submits their own survey voting implementation**, from the
+Python functions and routes to the manual checks and browser UI.
 
 The **subdomain** selects your team's server. The **survey** selects your API
-on that server. Your team agrees on an **API contract** (methods, paths and
-status codes) and a **response schema** (JSON fields and types). For example,
-`GET /api/candy/count` and `GET /api/ice_cream/count` can return different
-numbers, but both return an object with an integer `count`. That lets your
-client switch surveys without changing how it reads the response.
+on that server. Your team agrees on two contracts:
+
+- **API contract**: methods, paths and status codes. Hack #1 tests it.
+- **Schema contract**: JSON fields and types. Hack #2 tests it.
+
+For example, `GET /api/candy/count` and `GET /api/ice_cream/count` return
+different numbers, but both return an object with an integer `count`, so the
+same client reads every survey.
 
 ### Review the Jokes Example
 
@@ -50,8 +53,8 @@ Jokes:  API Runner request -> (hacks/joke_api.py -> hacks/jokes.py -> file) -> r
 
 ### Learning Objectives
 
-You will build full stack with a backend focus: API endpoints that follow a
-contract and return the expected schema to an API UI.
+You will build full stack with a backend focus: API endpoints that meet the
+API contract and return data that meets the schema contract.
 
 #### Create Flask Files
 
@@ -70,7 +73,8 @@ Register your API and data files in `main.py`.
 
 In your `votes.py`, follow `hacks/jokes.py`: it stores, reads and updates the
 data file. In `main.py`, import your init function and call it inside
-`with app.app_context():`, next to `initJokes()`. Every survey choice has:
+`with app.app_context():`, next to `initJokes()`. **Schema contract:** every
+choice has:
 
 - integer: `id`, unique identifier for the choice
 - string: `name`, name of the choice
@@ -108,12 +112,9 @@ Import and register each teammate's blueprint in `main.py` and deploy together.
 `vote.http` is a VS Code REST Client file. Select an environment whose
 `baseUrl` is your team's deployed address, e.g.
 `https://myproject.opencodingsociety.com`. Start it like this, with `@survey`
-set to your folder name, then add the other four requests. As in
-`hacks/joke.http`, comment each with the status and JSON shape you expect.
+set to your survey name:
 
-Click **Send Request** to check each one by hand. Start the hacks only after
-every check passes.
-
+{% raw %}
 ```text
 @survey = ice_cream
 
@@ -121,8 +122,16 @@ every check passes.
 GET {{baseUrl}}/api/{{survey}}/count
 Accept: application/json
 ```
+{% endraw %}
+
+Add the other four requests. As in `hacks/joke.http`, comment each with the
+status and JSON shape you expect. Click **Send Request** to check each one by
+hand. Start the hacks only after every check passes.
 
 ## Hack #1 (Weight: 30%): API Runner
+
+**Test the API contract.** Each request must reach its method and path and get
+the status in the API contract table.
 
 ### Set Your Team and Survey Once
 
@@ -142,13 +151,13 @@ const surveyURI = `${pythonURI}/api/${survey}`;
 
 ### Check Your Dependency
 
-Click the update icon (<i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>) beside **Dependencies** to copy your saved `SurveyConfig` here, then
+Click the update icon (<i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>) beside **SurveyConfig** to copy your saved settings here, then
 **Run**. Every line should say `true`, and the URL should match `vote.http`.
 If not, fix `SurveyConfig`, Save, and update again.
 
 {% capture survey_check -%}
 // @dependency SurveyConfig
-throw new Error('Save SurveyConfig, then click the update icon beside Dependencies.');
+throw new Error('Save SurveyConfig, then click the update icon beside SurveyConfig.');
 // @end SurveyConfig
 const subdomainOK = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(subdomain);
 const surveyOK = /^[a-z][a-z0-9_]*$/i.test(survey);
@@ -163,28 +172,29 @@ console.log(`GET ${surveyURI}/count`);
 
 Work through the five requests one at a time:
 
-1. Select a request, then click the update icon beside **Dependencies**
+1. Select a request, then click the update icon beside **SurveyConfig**
    (hovering it says `Update SurveyConfig`).
    This copies the saved settings into **that request**.
 2. Finish the chain the way the Jokes API Runner does: check `response.ok`,
    read the JSON, log a useful value (it shows under **Log**), and rethrow
    from `.catch` with a message.
 3. Fill in `Trace:` with your route, resource method and data function.
-   **Run** and compare **Status** and **Data** with `vote.http`, then **Save**
-   before switching requests.
+   **Run**: **Status** must match the API contract and `vote.http`. Then
+   **Save** before switching requests.
 
-If you change either setting, save `SurveyConfig` again, then update and save
-each request. The copies do not change automatically.
+Changed a setting? Save `SurveyConfig`, then update and save each request again.
 
-The three reads send no cookies. Before either PUT, check the target and
-sign in for your team's backend in the browser. REST Client and your browser
-do not share a login. Each successful PUT adds a real vote.
+Reads need no login. Signed out, a PUT must return 401 or 403. To vote, sign in
+to your team's backend in this browser (REST Client's login does not carry
+over). Each successful PUT adds a real vote.
+
+When all five pass, press **➕ Add to submission** on the API Runner.
 
 <!-- API_RUNNER: Call each route of your voting list. | id: votes -->
 ```javascript
 // @request GET count: Count the choices
 // @dependency SurveyConfig
-throw new Error('Save SurveyConfig, then click the update icon beside Dependencies.');
+throw new Error('Save SurveyConfig, then click the update icon beside SurveyConfig.');
 // @end SurveyConfig
 // Trace: GET /api/{survey}/count -> _ReadCount.get() in vote_api.py -> countVotes() in votes.py
 return fetch(`${surveyURI}/count`, {
@@ -205,7 +215,7 @@ return fetch(`${surveyURI}/count`, {
 
 // @request GET list: Read every choice
 // @dependency SurveyConfig
-throw new Error('Save SurveyConfig, then click the update icon beside Dependencies.');
+throw new Error('Save SurveyConfig, then click the update icon beside SurveyConfig.');
 // @end SurveyConfig
 // Trace: GET /api/{survey} -> ? -> ?
 // TODO: finish the chain like count, then show the choices with console.table(data).
@@ -216,7 +226,7 @@ return fetch(surveyURI, {
 
 // @request GET one: Read choice 0
 // @dependency SurveyConfig
-throw new Error('Save SurveyConfig, then click the update icon beside Dependencies.');
+throw new Error('Save SurveyConfig, then click the update icon beside SurveyConfig.');
 // @end SurveyConfig
 // Trace: GET /api/{survey}/0 -> ? -> ?
 // TODO: finish the chain, then log the choice's name.
@@ -227,7 +237,7 @@ return fetch(`${surveyURI}/0`, {
 
 // @request PUT up: Vote choice 0 up (sign in)
 // @dependency SurveyConfig
-throw new Error('Save SurveyConfig, then click the update icon beside Dependencies.');
+throw new Error('Save SurveyConfig, then click the update icon beside SurveyConfig.');
 // @end SurveyConfig
 // Trace: PUT /api/{survey}/up/0 -> ? -> ?
 // TODO: finish the chain, then log the new up count.
@@ -238,7 +248,7 @@ return fetch(`${surveyURI}/up/0`, {
 
 // @request PUT down: Vote choice 0 down (sign in)
 // @dependency SurveyConfig
-throw new Error('Save SurveyConfig, then click the update icon beside Dependencies.');
+throw new Error('Save SurveyConfig, then click the update icon beside SurveyConfig.');
 // @end SurveyConfig
 // Trace: PUT /api/{survey}/down/0 -> ? -> ?
 // TODO: finish the chain, then log the new down count.
@@ -249,6 +259,9 @@ return fetch(`${surveyURI}/down/0`, {
 ```
 
 ## Hack #2 (Weight: 30%): API UI
+
+**Test the schema contract.** The UI reads fields by name: `count`, `name`,
+`up` and `down`. A missing or misnamed field draws blank or `undefined`.
 
 Each request above has a section below with the same name. Raw JSON stays in
 the API Runner; here you turn it into page elements, and each run draws again.
@@ -264,7 +277,8 @@ printing the raw JSON: replace that in each one.
 Put fixed markup in `innerHTML` and text from the server in `textContent`, so
 a name can never add HTML to the page.
 
-Save each section once it draws what you want.
+Save each section once it draws what you want, then press
+**➕ Add to submission** on the API UI.
 
 <!-- API_UI: Turn each response into page elements. | for: votes -->
 ```javascript
@@ -314,13 +328,14 @@ outputElement.append(raw);
 
 ## Hack #3 (Weight: 20%): Data Functions
 
-Paste the file below and Save. It is submitted under its own name.
+**Upload your support code** once Hacks #1 and #2 work. Paste the file,
+**Save**, then press **➕ Add to submission**.
 
 {% include runners/file.html file="votes.py" runner_id="hacks-votes-py" challenge="Data functions: init, read all, read one, count, vote up and vote down." %}
 
 ## Hack #4 (Weight: 20%): Routes and Manual Checks
 
-Paste both files and Save.
+Paste both files, **Save**, then press **➕ Add to submission** on each.
 
 {% include runners/file.html file="vote_api.py" runner_id="hacks-vote-api-py" challenge="Routes: five resources, PUT guarded by sign-in, 503 storage_down." %}
 
