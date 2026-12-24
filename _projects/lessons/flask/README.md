@@ -71,8 +71,9 @@ project's `docs/`. They do not add hub entries or scheduled coursework.
 - **Users** (`docs/users/`): the hands-on lesson at `/flask/api/users` links
   to `/flask/users/api/` and `/flask/users/model/`.
 
-Edit backend readings in Flask. Its `docs/README.md` describes the
-[shared import format](../spring/README.md). The `flask` entry in Pages'
+Edit backend readings in Flask. The [shared import format](../spring/README.md)
+accepts extra front matter such as `- breadcrumb: true` alongside the required
+`- permalink: ...` before the first blank line. The `flask` entry in Pages'
 `_config.yml` reads `FLASK_DOCS_DIR`, a matching `../flask` checkout, or
 `main` from GitHub, in that order. The importer stages posts in `imported-docs/`;
 the manifest publishes them to `_posts/projects/flask/imported-docs/`. Neither

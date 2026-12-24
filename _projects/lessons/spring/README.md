@@ -50,6 +50,7 @@ docs/grading-architecture.md            # no folder, so no group: "More lessons"
   ```markdown
   # House AI design: grading first, conversation next
   The design and acceptance plan for proving that OCS Intelligence can grade a submission.
+  - breadcrumb: true
   - permalink: /spring/ai/house-model-design/
   - courses: {csa: {week: 4}}
   ```
@@ -58,6 +59,11 @@ docs/grading-architecture.md            # no folder, so no group: "More lessons"
   unique. `courses` is optional and places the document in a course's navigation; leave
   it out for readings that belong only to Topics. The title and description are plain
   text on the site.
+- Add any other `- key: value` line to pass metadata to Jekyll. Use a key without
+  spaces or colons and a single-line YAML value. For example, `- breadcrumb: true`
+  sets a boolean, not a string. Keys are case-sensitive and cannot repeat. The
+  importer keeps its own `layout`, `title`, `description`, `categories` and
+  `topic_group`; a header cannot assign a group to a document outside a folder.
 - Everything after the header is shared unchanged, except that the import rewrites what
   would break on the site: a relative link to another imported document becomes its
   page, a link to any other file or folder becomes a GitHub link at the imported commit,
