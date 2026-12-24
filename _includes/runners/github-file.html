@@ -6,7 +6,7 @@
   take about 5 minutes to show on GitHub's raw file server. File names must be unique on the page.
 
   Usage: include runners/github-file.html file="hacks/votes.py" challenge="Paste the link to your data functions."
-    file      - the file's path in the student's repository; the link must open a file with its last part
+    file      - the file's path in the student's repository; the link must open a file of the same type (.py, .http)
     challenge - what the file must contain
     runner_id - optional; defaults to the file path
 {% endcomment %}
@@ -71,13 +71,14 @@ import { SAVED_CHANGE_EVENT } from '{{site.baseurl}}/assets/js/runner-io.js';
     }
     try {
       const link = GitHubFileLink.parse(input.value);
-      if (link.fileName !== fileName) throw new Error(`This box takes ${fileName}. Your link opens ${link.fileName}.`);
+      const mismatch = GitHubFileLink.typeMismatch(fileName, link.fileName);
+      if (mismatch) throw new Error(mismatch);
       saveButton.disabled = true;
       status.textContent = 'Checking GitHub…';
       const text = await GitHubFileLink.fetchText(link);
       localStorage.setItem(storageKey, link.pageUrl);
       input.value = link.pageUrl;
-      status.textContent = `✔ Saved. Found ${fileName} (${text.trimEnd().split('\n').length} lines)`;
+      status.textContent = `✔ Saved. Found ${link.fileName} (${text.trimEnd().split('\n').length} lines)`;
       announceSaved();
     } catch (error) {
       status.textContent = error.message;

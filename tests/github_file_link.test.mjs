@@ -39,6 +39,16 @@ function respond(status, body = "") {
   return async () => new Response(body, { status });
 }
 
+test("a box takes any file of its type, so sample and renamed files save", () => {
+  assert.equal(GitHubFileLink.typeMismatch("vote.http", "joke.http"), null);
+  assert.equal(GitHubFileLink.typeMismatch("votes.py", "Jokes.PY"), null);
+  assert.equal(
+    GitHubFileLink.typeMismatch("vote.http", "joke_api.py"),
+    "This box takes a .http file. Your link opens joke_api.py."
+  );
+  assert.equal(GitHubFileLink.typeMismatch("Makefile", "votes.py"), "This box takes Makefile. Your link opens votes.py.");
+});
+
 test("the file is read past the browser cache", async () => {
   const calls = [];
   const text = await GitHubFileLink.fetchText(GitHubFileLink.parse(PAGE), async (url, init) => {

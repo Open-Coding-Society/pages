@@ -84,6 +84,26 @@ export class GitHubFileLink {
     return text;
   }
 
+  /**
+   * Why a linked file can't fill a box for `expectedName`, or null when it can. Only the type
+   * (.py, .http) must match, so a teacher's sample file or a student's own file name still saves.
+   *
+   * @param {string} expectedName the box's file name, such as vote.http
+   * @param {string} fileName the linked file's name, from parse()
+   * @returns {string|null}
+   */
+  static typeMismatch(expectedName, fileName) {
+    const expected = GitHubFileLink.#extension(expectedName);
+    if (expected === GitHubFileLink.#extension(fileName)) return null;
+    return `This box takes ${expected ? `a ${expected} file` : expectedName}. Your link opens ${fileName}.`;
+  }
+
+  /** The name's last extension in lower case (".py"), or "" when it has none. */
+  static #extension(name) {
+    const dot = name.lastIndexOf('.');
+    return dot > 0 ? name.slice(dot).toLowerCase() : '';
+  }
+
   /** Accept links pasted without https://, which some browsers hide in the address bar. */
   static #toUrl(value) {
     const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`;
