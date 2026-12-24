@@ -117,9 +117,11 @@ The script refuses an existing destination. Build and review staged content,
 including Website's example About text and photos, before publication. For
 details of source selection and managed-file behavior, see the architecture.
 Website stages the Newbies lessons and shared About example. Business and
-Education do not select Newbies. Education stages Courses with the Python, Java
-and JavaScript lessons and Lesson Builder, but not the school-specific CSA,
-CS112 and CS113 outlines.
+Education do not select Newbies. Education stages Courses with the Python, Flask,
+Java and JavaScript lessons and Lesson Builder, but not the school-specific CSA,
+CS112 and CS113 outlines. The [Flask project](../../lessons/flask/README.md)
+provides the `/flask` and `/flask/api` maps. Its backend readings are imported
+at build time from Flask's `docs/` directory, not copied by staging.
 
 ## Publishing the guides
 

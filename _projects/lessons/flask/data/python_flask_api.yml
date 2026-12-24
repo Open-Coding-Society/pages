@@ -2,7 +2,7 @@ Title: "Flask API Learning Path"
 Description: "Three examples, then read the Flask source: send a request, locate its handler, and follow its data or model call."
 Topics:
   - title: "Easy API - Jokes"
-    image: "/backend/flask/ha_ha.svg"
+    image: "projects/flask/ha_ha.svg"
     link: "/flask/api/easy"
     alt: "Easy API - Jokes"
     keyPoints:
@@ -12,7 +12,7 @@ Topics:
     subtitle: "hacks/joke_api.py to hacks/jokes.py"
     description: "Read a small API and explain how its count and list handlers call the jokes data layer."
   - title: "User API"
-    image: "/backend/flask/api_creation.svg"
+    image: "projects/flask/api_creation.svg"
     link: "/flask/api/users"
     alt: "User API"
     keyPoints:
@@ -22,8 +22,8 @@ Topics:
     subtitle: "api/user.py to model/user.py"
     description: "Use the existing REST Client request files, trace a user operation, and distinguish API validation from model responsibilities."
   - title: "Microblog API"
-    image: "/backend/flask/jinja_ui.svg"
-    link: "/python/flask/api/microblog"
+    image: "projects/flask/jinja_ui.svg"
+    link: "/flask/api/microblog"
     alt: "Microblog API"
     keyPoints:
       - "Filtering and response shape"

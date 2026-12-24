@@ -4,6 +4,7 @@ layout: post
 data: flask
 title: Flask Anatomy
 description: Navigate the OCS Flask starter, from application setup and API routes to models, templates, and API testing.
+categories: [Flask]
 courses:
   csp:
     week: 9
@@ -116,7 +117,7 @@ python main.py</code></pre>
 
 <section id="jokes-api">
   <h2 class="ocs__section-title">Jokes: HTTP Handler and File-Backed Data</h2>
-  <p class="ocs__text">The blueprint in <code>hacks/joke_api.py</code> uses the prefix <code>/api/jokes</code>. It calls functions in <code>hacks/jokes.py</code>, which store JSON under the configured data folder. Try <code>GET /api/jokes/count</code> and <code>GET /api/jokes</code> in the <a href="{{ site.baseurl }}/flask/hacks/jokes-api/">API Runner</a> or REST Client, then trace the calls to <code>countJokes()</code> and <code>getJokes()</code>.</p>
+  <p class="ocs__text">The blueprint in <code>hacks/joke_api.py</code> uses the prefix <code>/api/jokes</code>. It calls functions in <code>hacks/jokes.py</code>, which store JSON under the configured data folder. Try <code>GET /api/jokes/count</code> and <code>GET /api/jokes</code> in the <a href="{{ site.baseurl }}/flask/api/easy/jokes-api/">API Runner</a> or REST Client, then trace the calls to <code>countJokes()</code> and <code>getJokes()</code>.</p>
   <p class="ocs__text">This is a data layer without SQLAlchemy. Reads are public. Like and jeer requests require sign-in and change stored votes; the create handler is unfinished. Do not assume every registered operation has a complete implementation.</p>
 </section>
 
@@ -161,7 +162,7 @@ python main.py</code></pre>
   <p class="ocs__text">Open <code>api/user_auth.http</code> and <code>api/user_crud.http</code> in VS Code with the REST Client extension. The repository's <code>.vscode/settings.json</code> defines shared and environment-specific <code>baseUrl</code> values. Select the local environment before testing; keep credentials out of committed settings.</p>
   <p class="ocs__text">Authenticate separately, then send CRUD requests one at a time using disposable development records. These files are manual checks, not an automated test suite. Updating or deleting other users requires the appropriate permissions, and requests sent to the deployed environment can change real data.</p>
   <p class="ocs__text">Use REST Client to compare the user, jokes, and microblog interfaces. Check method, URL, status, response fields, and expected failures before connecting the frontend. Browser-only CORS behavior still needs a browser integration check.</p>
-  <p class="ocs__text">Follow the <a href="{{ site.baseurl }}/python/flask/api">Flask API learning path</a>: Jokes, Users, and Microblog. Each lesson traces requests into the corresponding data/model calls; detailed model and SQL work belongs in a separate series.</p>
+  <p class="ocs__text">Follow the <a href="{{ site.baseurl }}/flask/api">Flask API learning path</a>: Jokes, Users, and Microblog. Each lesson traces requests into the corresponding data/model calls; detailed model and SQL work belongs in a separate series.</p>
 </section>
 
 <section id="requirements-txt">

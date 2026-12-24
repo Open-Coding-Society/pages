@@ -124,10 +124,10 @@ class DerivativePreviewTest < Minitest::Test
     output, status = Open3.capture2e("make", "-s", "education", "MAKE=echo", chdir: ROOT)
     assert status.success?, output
     %w[systems/courses systems/blogs systems/grades systems/class_manage systems/help-desk systems/lesson-feedback
-       systems/calendar systems/messages lessons/java lessons/python lessons/lesson-builder systems/ocs-in-a-kit].each do |project|
+       systems/calendar systems/messages lessons/java lessons/python lessons/flask lessons/lesson-builder systems/ocs-in-a-kit].each do |project|
       assert_includes output, project
     end
-    %w[games/cs-pathway systems/onboarding systems/calls systems/scraper].each { |project| refute_includes output, project }
+    %w[games/cs-pathway systems/onboarding systems/calls systems/scraper lessons/spring].each { |project| refute_includes output, project }
     assert_includes output, "_config.yml,_projects/systems/ocs-in-a-kit/education/_config.preview.yml"
   end
 
@@ -137,6 +137,7 @@ class DerivativePreviewTest < Minitest::Test
     %w[systems/calendar systems/events systems/messages systems/calls systems/scraper systems/microblog systems/profile systems/ocs-in-a-kit].each do |project|
       assert_includes output, project
     end
+    refute_includes output, "lessons/flask"
     assert_includes output, "_projects/systems/ocs-in-a-kit/business/_config.preview.yml"
   end
 
@@ -183,8 +184,9 @@ class DerivativePreviewTest < Minitest::Test
     with_site do |source|
       FileUtils.cp(File.join(ROOT, "_projects/systems/blogs/layouts/post.html"),
                    File.join(source, "_layouts/post.html"))
-      FileUtils.cp(File.join(ROOT, "_includes/reading_time.html"),
-                   File.join(source, "_includes/reading_time.html"))
+      %w[reading_time.html submission_school_calendar.html].each do |name|
+        FileUtils.cp(File.join(ROOT, "_includes", name), File.join(source, "_includes"))
+      end
       File.write(File.join(source, "lesson.md"), <<~PAGE)
         ---
         layout: post
@@ -224,6 +226,7 @@ class DerivativePreviewTest < Minitest::Test
     %w[dev games/gamify lessons/newbies systems/gamebuilder systems/ocs-in-a-kit systems/ui-builder].each do |project|
       assert_includes output, project
     end
+    refute_includes output, "lessons/flask"
     assert_includes output, "_config.yml,_projects/systems/ocs-in-a-kit/website/_config.preview.yml"
   end
 

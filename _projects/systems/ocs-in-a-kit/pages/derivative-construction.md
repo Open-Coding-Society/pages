@@ -171,7 +171,7 @@ repository. Publishing Pages does not trigger a derivative transfer.
 | Pages, navigation, contact links | Website home and About example | Business home and navigation | Education home and navigation | Review content; a working contact form needs a service. |
 | Login and microblog | Selected; Flask services apply | Selected with Flask and Spring | Selected with Flask and Spring | Verify accounts, APIs, storage, and roles. |
 | Profile, Messages, Calendar, Events, Calls | Not selected | Selected; Calls disabled until configured | Selected except Calls | Configure and test Spring-dependent features and Galene for Calls. |
-| Courses, assignments, grading, classroom workflows | Not selected | Not selected | Courses, Blogs, Python, Java and JavaScript lessons, Lesson Builder, Grades, Lesson Feedback, Help Desk, and Classroom Management selected; school-specific outlines excluded | Review shared content and dependencies as well as navigation. |
+| Courses, assignments, grading, classroom workflows | Not selected | Not selected | Courses, Blogs, Python, Flask, Java and JavaScript lessons, Lesson Builder, Grades, Lesson Feedback, Help Desk, and Classroom Management selected; school-specific outlines excluded | Review shared content and dependencies as well as navigation. |
 
 For each retained feature, inventory its source, published paths, includes,
 layouts, assets, project dependencies, external services, configuration,

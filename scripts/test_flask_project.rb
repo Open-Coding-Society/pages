@@ -27,41 +27,35 @@ documents.concat(Dir[File.join(PROJECT, "notebooks/*.ipynb")].map do |path|
   notebook = JSON.parse(File.read(path))
   [path, frontmatter(notebook.fetch("cells").first.fetch("source").join)]
 end)
+primary_topics = YAML.safe_load_file(File.join(ROOT, "_projects/systems/topics/data/topics_primary.yml")).map(&:downcase)
 documents.each do |path, data|
-  assert(Array(data["categories"]).map(&:downcase).include?("flask") || data["courses"],
-    "Flask category or course placement: #{path}")
   assert(data["permalink"], "Stable permalink: #{path}")
+  categories = Array(data["categories"]).map(&:downcase)
+  assert((primary_topics & categories).first == "flask", "Listed under Flask by default in Topics: #{path}")
   source = if path.end_with?(".ipynb")
              JSON.parse(File.read(path)).fetch("cells").map { |cell| cell.fetch("source").join }.join("\n")
            else
              File.read(path)
            end
   assert(!source.match?(/postman/i), "Flask lessons consistently teach REST Client: #{path}")
+  assert(!source.include?("/python/flask"), "Flask lesson uses canonical links: #{path}")
 end
 routes = documents.map { |_, data| data.fetch("permalink").sub(%r{/$}, "") }
 assert(routes.uniq.size == routes.size, "No duplicate Flask permalinks")
-%w[/python/flask /python/flask/crash-course /flask/anatomy /python/flask/api /python/flask/jinja_ui /flask/overview /flask/deploy].each do |route|
-  assert(routes.include?(route), "Existing route preserved: #{route}")
+map_lessons = %w[/flask/crash-course /flask/anatomy /flask/api /flask/jinja_ui]
+(map_lessons + %w[/flask /flask/crash-course-build /flask/server-anatomy /flask/overview /flask/deploy]).each do |route|
+  assert(routes.include?(route), "Flask lesson exists: #{route}")
 end
-api_lessons = %w[/flask/api/easy /flask/api/users /python/flask/api/microblog]
-{ 9 => %w[/flask/anatomy /python/flask], 10 => %w[/python/flask/api] }.each do |week, scheduled_routes|
+api_lessons = %w[/flask/api/easy /flask/api/users /flask/api/microblog]
+{ 9 => %w[/flask /flask/anatomy], 10 => %w[/flask/api] }.each do |week, scheduled_routes|
   scheduled = documents.select { |_, data| data.dig("courses", "csp", "week") == week }
   assert(scheduled.map { |_, data| data["permalink"] }.sort == scheduled_routes.sort,
     "Week #{week} has exactly its intended Flask pages")
 end
-api_routes = routes.select { |route| route.match?(%r{\A/python/flask/api(?:/|\z)}) || api_lessons.include?(route) }
-assert(api_routes.sort ==
-  (["/python/flask/api"] + api_lessons).sort,
+api_routes = routes.grep(%r{\A/flask/api(?:/|\z)})
+assert(api_routes.sort == (["/flask/api"] + api_lessons).sort,
   "The API collection contains only its hub and three lessons")
-api_map = YAML.safe_load(File.read(File.join(ROOT, "_data/python_flask_api.yml")))
-assert(api_map.fetch("Topics").map { |topic| topic.fetch("link") } == api_lessons,
-  "The central API map links only Jokes, Users, and Microblog in sequence")
-assert(!api_map.to_s.match?(/\bweeks?\b/i), "API map content does not repeat the course schedule")
-top_level_map = YAML.safe_load(File.read(File.join(ROOT, "_data/python_flask.yml")))
-assert(top_level_map.fetch("Topics").map { |topic| topic.fetch("link") } ==
-      %w[/python/flask/crash-course /flask/anatomy /python/flask/api /python/flask/jinja_ui],
-       "The top-level Flask map retains setup, anatomy, the API hub, and Jinja references")
-curated_routes = ["/python/flask", "/flask/anatomy", "/python/flask/api"] + api_lessons
+curated_routes = %w[/flask /flask/anatomy /flask/api] + api_lessons
 documents.select { |_, data| curated_routes.include?(data["permalink"]) }.each do |path, data|
   body = File.read(path).split(/^---\s*$/, 3).last
   visible = [data["title"], data["description"], body].join("\n")
@@ -69,15 +63,16 @@ documents.select { |_, data| curated_routes.include?(data["permalink"]) }.each d
 end
 assert(!File.exist?(File.join(ROOT, "hacks/api-usage/jokes_flask.md")),
   "The retired standalone jokes demo cannot duplicate the Jokes permalink")
-assert(File.readlines(File.join(ROOT, "_projects/.makeprojects")).map(&:strip).include?("lessons/flask"),
-       "Flask and its backend import are opt-in for development builds")
+assert(File.readlines(File.join(ROOT, "_projects/.makeprojects")).map(&:strip).include?("lessons/flask:education"),
+       "Flask belongs to Education and stays opt-in for normal development")
 assert(Dir[File.join(ROOT, "_notebooks/CSP/flask/**/*.ipynb")].empty?, "No old notebook sources remain")
 structure_path, = documents.find { |_, data| data["permalink"] == "/flask/anatomy" }
 structure_source = File.read(structure_path)
 structure_body = structure_source.split(/^---\s*$/, 3).last
 structure_liquid = Liquid::Template.parse(structure_body).render!("site" => { "baseurl" => "/preview" })
 markdown = Jekyll::Converters::Markdown.new(Jekyll.configuration("config" => [], "quiet" => true))
-flask_map_path, = documents.find { |_, data| data["permalink"] == "/python/flask" }
+flask_map_path, map_data = documents.find { |_, data| data["permalink"] == "/flask" }
+assert(map_data.dig("courses", "csa", "week") == 2, "The Flask map remains shared with CSA week 2")
 flask_map_source = File.read(flask_map_path)
 flask_map_body = flask_map_source.split(/^---\s*$/, 3).last
 flask_map = Nokogiri::HTML.fragment(markdown.convert(flask_map_body))
@@ -110,7 +105,7 @@ assert(structure.at_css("#db-init-py .ocs__callout").text.include?("drop and rec
   "Database initialization is explicitly identified as destructive")
 assert(structure.at_css("#demo-app").text.include?("5001") && structure.at_css("#init-py").text.include?("8587"),
   "The standalone demo and full backend are distinguished")
-assert(structure.at_css('a[href="/preview/python/flask/api"]'),
+assert(structure.at_css('a[href="/preview/flask/api"]'),
   "The retained structure guide links to the central API hub with the site base URL")
 assert(structure.at_css("#main-py").text.include?("from __init__ import app, db, login_manager"),
   "Startup example imports the existing shared app")
@@ -125,7 +120,7 @@ lesson_documents = api_lessons.map do |route|
   liquid = Liquid::Template.parse(body).render!({ "site" => { "baseurl" => "/preview" }, "page" => { "permalink" => route } },
     registers: { site: include_site })
   rendered = Nokogiri::HTML.fragment(markdown.convert(liquid))
-  assert(rendered.at_css('a[href="/preview/python/flask/api"]'), "Each API lesson links back to its hub: #{route}")
+  assert(rendered.at_css('a[href="/preview/flask/api"]'), "Each API lesson links back to its hub: #{route}")
   assert(rendered.text.include?("manual checks"), "API checks are not presented as automated tests: #{route}")
   rendered
 end
@@ -148,6 +143,8 @@ assert(lesson_documents[0].css(".file-runner-container").map { |runner| runner["
   "The Jokes homework submits each file the student writes under its own name")
 assert(lesson_documents[1].text.include?("model/user.py") && lesson_documents[2].text.include?("model/microblog.py"),
   "User and microblog lessons identify the corresponding model calls")
+assert(lesson_documents[2].text.include?("/api/microblog/page/flask_api_microblog"),
+  "The UI Builder exercise reads the topic created by posting on the Microblog lesson")
 retired_routes = %w[/flask--api /flask-debug-walk /python/flask/api/contracts-testing /flask-api
           /flask-code-login /flask-code-sign-up /microblog /python/flask/api/microblog/reference
           /api-basics/lesson/intro-extended /api-basics/lesson/async /api-basics/lesson/hacks
@@ -160,21 +157,28 @@ if File.directory?(flask_checkout)
       "Documented path exists in sibling Flask checkout: #{entry['data-flask-path']}")
   end
 end
-Dir.mktmpdir("flask-publication-") do |destination|
+Dir.mktmpdir("flask-publication-") do |directory|
   # Exercise a clean checkout without requiring Flask, network access or a previous import.
+  destination = File.realpath(directory)
   config = RepoDocs::Config.load(File.join(ROOT, "_config.yml")).find { |entry| entry.name == "flask" }
   assert(config, "Flask publishes backend readings through doc_imports")
   project = File.join(destination, "_projects/lessons/flask")
   FileUtils.mkdir_p(project)
-  FileUtils.cp_r([File.join(PROJECT, "docs"), File.join(PROJECT, "distribution.json")], project)
+  FileUtils.cp_r(%w[docs data _includes images plugins distribution.json].map { |name| File.join(PROJECT, name) }, project)
+  jokes_api = "/flask/api/easy/jokes-api/"
+  jokes_data = "/flask/api/easy/jokes-data"
   backend = write_files(File.join(destination, "backend"),
-    "docs/hacks/jokes-api.md" => document("Jokes API", "/flask/hacks/jokes-api/", "[Data](jokes-data.md)"),
-    "docs/hacks/jokes-data.md" => document("Jokes data", "/flask/hacks/jokes-data/"),
+    "docs/hacks/jokes-api.md" => document("Jokes API", jokes_api, "[Data](jokes-data.md)"),
+    "docs/hacks/jokes-data.md" => document("Jokes data", jokes_data),
     "docs/users/user-api.md" => document("User API", "/flask/users/api/", "[Model](user-model.md)"),
     "docs/users/user-model.md" => document("User model", "/flask/users/model/", "[Source](../../model/user.py)"),
     "model/user.py" => "")
   run_import(destination, backend, config: config)
-  ProjectPublisher.run("publish", project, destination)
+  FileUtils.mkdir_p(File.join(destination, "scripts"))
+  FileUtils.cp(File.join(__dir__, "publish_project.rb"), File.join(destination, "scripts"))
+  output, status = Open3.capture2e("make", "-C", project, "-f", File.join(ROOT, "_projects/_template/Makefile"),
+                                  "assets", "WORKSPACE_ROOT=#{destination}")
+  assert(status.success?, "The Flask project publishes its maps, lessons and images: #{output}")
   readings = Dir[File.join(destination, "_posts/projects/flask/imported-docs/**/*.md")].to_h do |path|
     data = frontmatter(File.read(path))
     route = data.fetch("permalink")
@@ -183,7 +187,7 @@ Dir.mktmpdir("flask-publication-") do |destination|
     [route, data["topic_group"]]
   end
   {
-    "Hacks" => [lesson_documents[0], %w[/flask/hacks/jokes-api/ /flask/hacks/jokes-data/]],
+    "Hacks" => [lesson_documents[0], [jokes_api, jokes_data]],
     "Users" => [lesson_documents[1], %w[/flask/users/api/ /flask/users/model/]]
   }.each do |group, (lesson, links)|
     links.each do |route|
@@ -197,7 +201,7 @@ Dir.mktmpdir("flask-publication-") do |destination|
       [frontmatter(File.read(path)).fetch("permalink"), path]
     end
     preview = write_files(File.join(destination, "preview"),
-      "_layouts/post.html" => "{{ content }}", "guide.md" => File.read(guides.fetch("/flask/hacks/jokes-api/")))
+      "_layouts/post.html" => "{{ content }}", "guide.md" => File.read(guides.fetch(jokes_api)))
     FileUtils.mkdir_p(File.join(preview, "_includes"))
     FileUtils.cp_r(File.join(ROOT, "_includes/runners"), File.join(preview, "_includes"))
     site = Jekyll::Site.new(Jekyll.configuration(
@@ -206,7 +210,7 @@ Dir.mktmpdir("flask-publication-") do |destination|
       "config" => [], "plugins_dir" => File.join(ROOT, "_projects/systems/blogs/plugins"), "incremental" => false
     ))
     site.process
-    api = Nokogiri::HTML.fragment(File.read(File.join(preview, "_site/flask/hacks/jokes-api/index.html")))
+    api = Nokogiri::HTML.fragment(File.read(File.join(preview, "_site", jokes_api, "index.html")))
     runners = api.css(".api-runner-container")
     assert(runners.size == 1, "The imported Jokes reading uses one API Runner")
     examples = JSON.parse(runners.first["data-requests"])
@@ -225,8 +229,8 @@ Dir.mktmpdir("flask-publication-") do |destination|
         code.include?("...fetchOptions") && code.include?("method: '#{method}'"),
         "The browser example waits for its request, uses the site's request options and matches the REST Client starter: #{line}")
     end
-    assert(api.at_css('a[href="/flask/hacks/jokes-data/"]'), "The API guide links to the imported data guide")
-    data = File.read(guides.fetch("/flask/hacks/jokes-data/"))
+    assert(api.at_css("a[href='#{jokes_data}']"), "The API guide links to the imported data guide")
+    data = File.read(guides.fetch(jokes_data))
     assert(data.include?("hacks/jokes.py") && data.include?("jokes.json"), "Data guide traces the JSON file to its source")
   end
   Dir[File.join(PROJECT, "docs/**/*.md")].each do |source|
@@ -237,5 +241,59 @@ Dir.mktmpdir("flask-publication-") do |destination|
   end
   assert(!Dir.exist?(File.join(destination, "_posts/flask")),
          "Flask documentation stays inside the standard project output root")
+
+  ProjectPublisher.run("publish", File.join(ROOT, "_projects/systems/topics"), destination)
+  # A previous full build may have left this generated redirect in a dev checkout.
+  old_map = {
+    "layout" => "projects/courses/reader-redirect", "permalink" => "/python/flask/csp/",
+    "reader_redirect_url" => "/python/flask", "reader_redirect_course" => "csp",
+    "search_exclude" => true, "sitemap" => false
+  }
+  write_files(destination,
+    "_posts/projects/flask/docs/2026-10-16-flask-infograph_csp.md" => "#{old_map.to_yaml}---\n",
+    "_layouts/post.html" => "{{ content }}",
+    "_layouts/projects/courses/reader-redirect.html" => File.read(File.join(ROOT, "_projects/systems/courses/reader/redirect.html")),
+    "_includes/tailwind/infograph.html" => File.read(File.join(ROOT, "_includes/tailwind/infograph.html")),
+    "_data/example.yml" => "Topics: [{link: /original}]",
+    "example.md" => "---\ninfoGraph: example\n---\n{% include tailwind/infograph.html %}")
+  FileUtils.cp_r(File.join(ROOT, "_includes/runners"), File.join(destination, "_includes"))
+  output_dir = File.join(destination, "_site")
+  site = Dir.chdir(destination) do
+    Jekyll::Site.new(Jekyll.configuration(
+      "source" => destination, "destination" => output_dir, "config" => [], "quiet" => true,
+      "future" => true, "strict_front_matter" => true, "baseurl" => "/education",
+      "exclude" => %w[backend navigation preview scripts]
+    )).tap(&:process)
+  end
+  html = ->(file) { Nokogiri::HTML(File.read(File.join(output_dir, file))) }
+  assert(html.call("example.html").at_css('#rows a[href="/education/original"]'), "Root-data infographics still work")
+  { "flask" => map_lessons, "flask/api" => api_lessons }.each do |path, links|
+    map = html.call("#{path}.html")
+    assert(map.css("#rows a").map { |a| a["href"] } == links.map { |link| "/education#{link}" },
+      "#{path} renders the project map in lesson order under the site's base URL")
+    map.css("#rows a").each do |link|
+      image = link.at_css("img")["src"]
+      assert(image.start_with?("/education/images/projects/flask/") && File.file?(File.join(output_dir, image.delete_prefix("/education/"))),
+        "Published Flask map illustration: #{image}")
+    end
+  end
+  assert(!html.call("flask/api.html").text.match?(/\bweeks?\b/i), "API map content does not repeat the course schedule")
+  assert(html.call("flask.html").at_css("#create-performance-task-priorities"), "The Create task link still has a target")
+  %w[flask flask/api flask/api/microblog flask/anatomy flask/jinja_ui flask/crash-course-build].each do |path|
+    target = html.call("python/#{path}.html").at_css("#reader-destination")
+    assert(target["href"] == "/education/#{path}?context=topics", "Old classroom bookmark opens #{path}")
+  end
+  %w[csp csa].each do |course|
+    assert((site.posts.docs + site.pages).count { |doc| doc.url == "/python/flask/#{course}/" } == 1,
+      "Only one redirect owns the old #{course} map URL, even after a previous course split")
+    target = html.call("python/flask/#{course}/index.html").at_css("#reader-destination")
+    assert(target["href"] == "/education/flask?context=course&course=#{course}", "Keep the #{course} map context")
+  end
+  catalog = JSON.parse(File.read(File.join(output_dir, "assets/js/projects/topics/data.json")))
+  assert(catalog.none? { |doc| doc["url"].start_with?("/python/flask") }, "No redirect appears in Topics")
+  curated_routes.each do |route|
+    assert(catalog.count { |doc| doc["url"] == route && doc["categories"].include?("flask") } == 1,
+      "Topics contains one Flask entry for #{route}")
+  end
 end
 puts "PASS: #{documents.size} Flask sources, API hub, three API lessons, and retained non-API references"

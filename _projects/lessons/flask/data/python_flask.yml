@@ -5,8 +5,8 @@ Description: "As you move deeper into web development, understanding backend dev
 Topics:
 
   - title: "Crash Course"
-    image: "/backend/flask/crash_course.svg"
-    link: "/python/flask/crash-course"
+    image: "projects/flask/crash_course.svg"
+    link: "/flask/crash-course"
     alt: "Crash Course on Flask"
     keyPoints:
       - "Key files"
@@ -16,7 +16,7 @@ Topics:
     description: "Define in a single Jupyter Notebook that contains a Python Flask minimal application that can respond to JavaScript cells that use fetch to post and get data. Included are outputs that show server running, inputs from user, and outputs from server."
 
   - title: "Anatomy"
-    image: "/backend/flask/anatomy.svg"
+    image: "projects/flask/anatomy.svg"
     link: "/flask/anatomy"
     alt: "Anatomy of a Flask Application"
     keyPoints:
@@ -27,8 +27,8 @@ Topics:
     description: "Flask anatomy covers the essential components of a Flask application, including how to set up routes, handle requests, and serve responses. Understanding the structure of a Flask app is crucial for building efficient backend services."
 
   - title: "APIs"
-    image: "/backend/flask/api_creation.svg"
-    link: "/python/flask/api"
+    image: "projects/flask/api_creation.svg"
+    link: "/flask/api"
     alt: "Read Flask APIs"
     keyPoints:
       - "Jokes, Users, and Microblog"
@@ -39,8 +39,8 @@ Topics:
 
 
   - title: "Jinja UI"
-    image: "/backend/flask/jinja_ui.svg"
-    link: "/python/flask/jinja_ui"
+    image: "projects/flask/jinja_ui.svg"
+    link: "/flask/jinja_ui"
     alt: "Backend User Interface"
     keyPoints:
       - "Display backend data"

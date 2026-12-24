@@ -1,5 +1,6 @@
 <div>
-  {% assign data = site.data[page.infoGraph] %}
+  {% assign maps = include.maps | default: site.data %}
+  {% assign data = maps[page.infoGraph] %}
   <div class="container">
     <!-- Header Section -->
     <div class="p-6 rounded-lg shadow-md">

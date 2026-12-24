@@ -3,8 +3,9 @@ layout: post
 title: Easy API - Jokes
 description: Trace the Jokes API, then build your own Flask voting list and submit its files, API Runner and API UI.
 permalink: /flask/api/easy
-categories: [Flask, Python]
+categories: [Flask, APIs]
 lesson_group: Flask
+breadcrumb: true
 toc: true
 assignment: true
 assignment_submission_type: code
@@ -13,7 +14,7 @@ assignment_creator_uids:
 points: 1.0
 ---
 
-[Flask API learning path]({{ site.baseurl }}/python/flask/api)
+[Flask API learning path]({{ site.baseurl }}/flask/api)
 
 ## Overview: Your Own Voting List
 
@@ -32,7 +33,7 @@ Jokes:  API Runner request -> (hacks/joke_api.py -> hacks/jokes.py -> file) -> r
    Run each request, compare **Status** and **Data** with the Network tab, and
    watch the API UI draw the same response. For the same manual checks in VS
    Code, open `hacks/joke.http` beside `hacks/joke_api.py`.
-2. [Jokes data: follow a joke into a JSON file]({{ site.baseurl }}/flask/api/easy/jokes-data/).
+2. [Jokes data: follow a joke into a JSON file]({{ site.baseurl }}/flask/api/easy/jokes-data).
    Open `hacks/jokes.py`. Does returning less data to the client mean the
    server reads less data from disk?
 

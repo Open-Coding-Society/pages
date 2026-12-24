@@ -195,11 +195,12 @@ doc_imports:
   a sparse fetch of `ref` into `.repo-docs-cache/` (git-ignored). CI uses the fetch.
 - An invalid header, a link to a missing file or a relative image fails the build with
   `file:line` messages, so a rename in the other repository cannot publish a dead link.
-- Register the project in `.makeprojects` with no tag. The default `make dev` then stays
-  small (`make dev lessons/spring` imports it), and the Website, Business and Education
-  kits, which select by tag, skip it. Another repository, such as Flask, is a new
-  `doc_imports` entry and a new registered project, not a new importer. A push to the other
-  repository does not rebuild Pages; the next Pages build picks it up.
+- Leave `lessons/spring` untagged: `make dev lessons/spring` imports it, but the
+  default dev build and all kits skip it. [Flask](lessons/flask/README.md) uses the
+  same importer with its own `doc_imports` entry and `lessons/flask:education`.
+  Pages and Education publish its lessons, project-owned maps and imported readings
+  under `/flask`. A backend push does not trigger a site build; the next build
+  picks up the changes.
 
 The document standard (header, groups, links) is in
 [lessons/spring/README.md](lessons/spring/README.md). Validate with

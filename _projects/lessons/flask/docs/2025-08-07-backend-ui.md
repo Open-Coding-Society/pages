@@ -4,10 +4,8 @@ layout: post
 data: flask
 title: Backend UI
 description: Build admin pages for a Flask app with Jinja2 templates and Bootstrap, starting from a shared base template and a table of users.
-categories:
-- Python
-- flask
-permalink: "/python/flask/jinja_ui"
+categories: [Flask]
+permalink: /flask/jinja_ui
 author: Vibha Mandayam
 breadcrumb: true
 lesson_group: Flask
