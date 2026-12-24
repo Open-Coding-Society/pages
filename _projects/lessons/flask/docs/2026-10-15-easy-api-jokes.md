@@ -122,21 +122,7 @@ GET {{baseUrl}}/api/{{survey}}/count
 Accept: application/json
 ```
 
-## Hack #1 (Weight: 20%): Data Functions
-
-Paste the file below and Save. It is submitted under its own name.
-
-{% include runners/file.html file="votes.py" runner_id="hacks-votes-py" challenge="Data functions: init, read all, read one, count, vote up and vote down." %}
-
-## Hack #2 (Weight: 20%): Routes and Manual Checks
-
-Paste both files and Save.
-
-{% include runners/file.html file="vote_api.py" runner_id="hacks-vote-api-py" challenge="Routes: five resources, PUT guarded by sign-in, 503 storage_down." %}
-
-{% include runners/file.html file="vote.http" runner_id="hacks-vote-http" challenge="Manual checks: one request per route, each with its expected status and shape." %}
-
-## Hack #3 (Weight: 30%): API Runner
+## Hack #1 (Weight: 30%): API Runner
 
 ### Set Your Team and Survey Once
 
@@ -262,7 +248,7 @@ return fetch(`${surveyURI}/down/0`, {
 });
 ```
 
-## Hack #4 (Weight: 30%): API UI
+## Hack #2 (Weight: 30%): API UI
 
 Each request above has a section below with the same name. Raw JSON stays in
 the API Runner; here you turn it into page elements, and each run draws again.
@@ -326,30 +312,16 @@ raw.textContent = JSON.stringify(response.data, null, 2);
 outputElement.append(raw);
 ```
 
-## Submit Your Code
+## Hack #3 (Weight: 20%): Data Functions
 
-**Submit individually from your own account** on the deployed lesson page.
-Your submission covers only your survey, not the team repository. A teammate's
-submission does not count for you.
+Paste the file below and Save. It is submitted under its own name.
 
-1. Save your `votes.py`, `vote_api.py` and `vote.http`, all five API requests
-   and all five UI sections on this page.
-2. Press **➕ Add to submission** on your three files, the **API Runner** and
-   the **API UI**. Leave the two `SurveyConfig` cells unselected: each saved
-   request already includes its copy.
-3. Check that you have **five selections**, then press **Submit Code** to
-   send your work in one Gist.
+{% include runners/file.html file="votes.py" runner_id="hacks-votes-py" challenge="Data functions: init, read all, read one, count, vote up and vote down." %}
 
-### Checklist
+## Hack #4 (Weight: 20%): Routes and Manual Checks
 
-- [ ] My `votes.py` creates my survey's JSON file once and reads, counts and votes.
-- [ ] Five routes answer as the API contract says, and both votes need sign-in.
-- [ ] My `vote.http` checks all five routes on our deployed backend.
-- [ ] Every saved request uses my `SurveyConfig`, a finished chain and a filled-in `Trace:` line.
-- [ ] Every API UI section draws page elements, and a refused vote shows the server's reason.
-- [ ] I selected only my own files, API Runner and API UI and submitted from my account.
+Paste both files and Save.
 
-## Next
+{% include runners/file.html file="vote_api.py" runner_id="hacks-vote-api-py" challenge="Routes: five resources, PUT guarded by sign-in, 503 storage_down." %}
 
-Read the [User API]({{ site.baseurl }}/flask/api/users) to add authentication
-and a database-backed model boundary.
+{% include runners/file.html file="vote.http" runner_id="hacks-vote-http" challenge="Manual checks: one request per route, each with its expected status and shape." %}
