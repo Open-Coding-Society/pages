@@ -283,23 +283,30 @@ Dir.mktmpdir("flask-publication-") do |directory|
     import assert from 'node:assert/strict';
     import { readFileSync } from 'node:fs';
     import { updateDependencies } from './assets/js/pages/runners/core/DependencyBlocks.js';
-    const { config, examples } = JSON.parse(readFileSync(0, 'utf8'));
-    function request(example, subdomain, survey) {
+    const { config, check, examples } = JSON.parse(readFileSync(0, 'utf8'));
+    function withSettings(code, subdomain, survey) {
       const source = config
-        .replace("const subdomain = 'pages';", `const subdomain = '${subdomain}';`)
+        .replace("const subdomain = 'flask';", `const subdomain = '${subdomain}';`)
         .replace("const survey = 'jokes';", `const survey = '${survey}';`);
-      const { code } = updateDependencies(example.code, 'javascript', [{ source, language: 'javascript' }], ['SurveyConfig']);
-      return new Function('fetch', 'fetchOptions', code);
+      return updateDependencies(code, 'javascript', [{ source, language: 'javascript' }], ['SurveyConfig']).code;
+    }
+    function request(example, subdomain, survey) {
+      return new Function('fetch', 'fetchOptions', withSettings(example.code, subdomain, survey));
+    }
+    function checked(subdomain, survey) {
+      const lines = [];
+      new Function('console', withSettings(check, subdomain, survey))({ log: (...parts) => lines.push(parts.join(' ')) });
+      return lines.join('\n');
     }
     const starter = [];
-    await request(examples[0], 'pages', 'jokes')(async (url) => {
+    await request(examples[0], 'flask', 'jokes')(async (url) => {
       starter.push(url);
       return Response.json({ count: 18 });
     }, { method: 'GET' });
-    assert.deepEqual(starter, ['https://pages.opencodingsociety.com/api/jokes/count']);
-    const noFetch = () => assert.fail('Invalid settings must not send a request');
-    assert.throws(() => request(examples[0], 'team.example', 'cars')(noFetch, {}), /subdomain/);
-    assert.throws(() => request(examples[0], 'team-5', 'cars/list')(noFetch, {}), /survey/);
+    assert.deepEqual(starter, ['https://flask.opencodingsociety.com/api/jokes/count']);
+    assert.match(checked('flask', 'jokes'), /SurveyConfig is correct: true/);
+    assert.match(checked('team.example', 'cars'), /Subdomain .*: false/);
+    assert.match(checked('team-5', 'cars/list'), /Survey .*: false/);
     for (const survey of ['candy', 'cars']) {
       const calls = [];
       const send = async (url, options) => {
@@ -316,7 +323,11 @@ Dir.mktmpdir("flask-publication-") do |directory|
       ]);
     }
   JS
-  input = { config: JSON.parse(provider["data-default-code"]), examples: examples }
+  input = {
+    config: JSON.parse(provider["data-default-code"]),
+    check: JSON.parse(assignment.at_css("#runner-survey-check")["data-default-code"]),
+    examples: examples,
+  }
   _, error, result = Open3.capture3("node", "--input-type=module", "-e", verify_survey, stdin_data: input.to_json, chdir: ROOT)
   assert(result.success?, "Changing just the saved team and survey retargets the five requests: #{error}")
   assert(html.call("example.html").at_css('#rows a[href="/education/original"]'), "Root-data infographics still work")

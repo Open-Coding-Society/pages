@@ -34,7 +34,7 @@ client switch surveys without changing how it reads the response.
 
 ### Review the Jokes Example
 
-Prior to do the hacks you will need to become familiar with the Jokes project.
+Before the hacks, get to know the Jokes project.
 
 ```text
 Jokes:  API Runner request -> (hacks/joke_api.py -> hacks/jokes.py -> file) -> response -> API UI
@@ -50,11 +50,12 @@ Jokes:  API Runner request -> (hacks/joke_api.py -> hacks/jokes.py -> file) -> r
 
 ### Learning Objectives
 
-Essenially, you will learn full-stack with a backend focus, building API endpoints by a contract that return expected schema to the API UI.
+You will build full stack with a backend focus: API endpoints that follow a
+contract and return the expected schema to an API UI.
 
 #### Create Flask Files
 
-Plan, organize, and code project files.  The tables is `jokes` to an `ice_cream` example.
+Plan, organize and code your files. The table maps `jokes` to an `ice_cream` example.
 
 | Part | Jokes | Your survey |
 | --- | --- | --- |
@@ -63,21 +64,20 @@ Plan, organize, and code project files.  The tables is `jokes` to an `ice_cream`
 | Routes | `hacks/joke_api.py`, prefix `/api/jokes` | `hacks/ice_cream/vote_api.py`, prefix `/api/ice_cream` |
 | Manual checks | `hacks/joke.http` | `hacks/ice_cream/vote.http` |
 
-`main.py` requires registration of api and model files.
+Register your API and data files in `main.py`.
 
 #### Store Data
 
-In your personalized `votes.py`, follow the model `hacks/jokes.py`.  Import, register, and init function in `main.py` inside `with app.app_context():`, next to `initJokes()`.
-Learn about storage and schema.
+In your `votes.py`, follow `hacks/jokes.py`: it stores, reads and updates the
+data file. In `main.py`, import your init function and call it inside
+`with app.app_context():`, next to `initJokes()`. Every survey choice has:
 
-In this file store, read, or update data through Python. Every survey choice has:
-
-- integer: `id`, unique idenifyer for the survey item
-- string: `name`, name of the survey item
+- integer: `id`, unique identifier for the choice
+- string: `name`, name of the choice
 - integer: `up`, positive votes
 - integer: `down`, negative votes
 
-The example show the storage structure for an ice_cream survey.
+Stored data for an `ice_cream` survey:
 
 ```json
 [
@@ -88,7 +88,7 @@ The example show the storage structure for an ice_cream survey.
 
 #### Create an API Contract
 
-In your pesonalized `vote_api.py`. Give your blueprint a unique name and replace `{survey}` with your survey name. The examples use choice id `0`.
+In your `vote_api.py`, give your blueprint a unique name and replace `{survey}` with your survey name. The examples use choice id `0`.
 
 | Method | Route | Success response (200) |
 | --- | --- | --- |
@@ -105,9 +105,14 @@ Import and register each teammate's blueprint in `main.py` and deploy together.
 
 #### Test Endpoints
 
-In your personalized `vote.http`, which is a VS Code REST Client, select an environment whose `baseUrl` is your team's deployed address, e.g. `https://myproject.opencodingsociety.com`. Start your `vote.http` like this, setting `@survey` to your folder name. Add the other four requests. As in `hacks/joke.http`, comment each request with the status and JSON shape you expect.
+`vote.http` is a VS Code REST Client file. Select an environment whose
+`baseUrl` is your team's deployed address, e.g.
+`https://myproject.opencodingsociety.com`. Start it like this, with `@survey`
+set to your folder name, then add the other four requests. As in
+`hacks/joke.http`, comment each with the status and JSON shape you expect.
 
-These are manual, one-by-one checks. Use **Send Request** to test. Only, after the `.http` checks pass youu can proceed to the hacks.
+Click **Send Request** to check each one by hand. Start the hacks only after
+every check passes.
 
 ```text
 @survey = ice_cream
@@ -135,31 +140,38 @@ Paste both files and Save.
 
 ### Set Your Team and Survey Once
 
-edit **only the first two values** below.
-The starter points at the class example (`flask` and `jokes`); replace them
-with just your team's subdomain (`myproject`, not the whole URL) and your
-survey name, not a path. **Run** previews the count URL. Compare it with
-`vote.http`, then **Save** this dependency cell.
+Edit **only the two values** below. The starter uses the class example,
+`flask` and `jokes`. Then **Save**.
 
 {% capture survey_config -%}
 // @provides SurveyConfig
-const subdomain = 'flask';
-const survey = 'jokes';
-
-if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(subdomain)) {
-  throw new Error('Enter just your team subdomain, not a URL.');
-}
-if (!/^[a-z][a-z0-9_]*$/i.test(survey)) {
-  throw new Error('Use a survey name like ice_cream, not a path.');
-}
+const subdomain = 'flask'; // your team's subdomain, not a URL
+const survey = 'jokes';    // your survey name, not a path
 
 const pythonURI = `https://${subdomain}.opencodingsociety.com`;
 const surveyURI = `${pythonURI}/api/${survey}`;
 // @end SurveyConfig
+{%- endcapture %}
+{% include runners/code.html runner_id="survey-config" language="javascript" code=survey_config height="200px" challenge="Dependency input: set your team's subdomain and your survey name, then Save." %}
 
+### Check Your Dependency
+
+Click **Update dependency** to copy your saved `SurveyConfig` here, then
+**Run**. Every line should say `true`, and the URL should match `vote.http`.
+If not, fix `SurveyConfig`, Save, and update again.
+
+{% capture survey_check -%}
+// @dependency SurveyConfig
+throw new Error('Save SurveyConfig, then click Update dependency.');
+// @end SurveyConfig
+const subdomainOK = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(subdomain);
+const surveyOK = /^[a-z][a-z0-9_]*$/i.test(survey);
+console.log('Subdomain is one name, not a URL:', subdomainOK);
+console.log('Survey is one name, not a path:', surveyOK);
+console.log('SurveyConfig is correct:', subdomainOK && surveyOK);
 console.log(`GET ${surveyURI}/count`);
 {%- endcapture %}
-{% include runners/code.html runner_id="survey-config" language="javascript" code=survey_config height="300px" challenge="Set your team's subdomain and your survey name. Preview the URL, then Save." %}
+{% include runners/code.html runner_id="survey-check" language="javascript" code=survey_check height="240px" challenge="Dependency check: Update dependency, then Run. Is SurveyConfig correct, true or false?" %}
 
 ### Connect the Five Requests
 
@@ -322,15 +334,15 @@ submission does not count for you.
 1. Save your `votes.py`, `vote_api.py` and `vote.http`, all five API requests
    and all five UI sections on this page.
 2. Press **➕ Add to submission** on your three files, the **API Runner** and
-   the **API UI**. Leave `SurveyConfig` unselected: each saved request already
-   includes its copy.
+   the **API UI**. Leave the two `SurveyConfig` cells unselected: each saved
+   request already includes its copy.
 3. Check that you have **five selections**, then press **Submit Code** to
    send your work in one Gist.
 
 ### Checklist
 
 - [ ] My `votes.py` creates my survey's JSON file once and reads, counts and votes.
-- [ ] Five routes answer as the table in Hack #2 says, and both votes need sign-in.
+- [ ] Five routes answer as the API contract says, and both votes need sign-in.
 - [ ] My `vote.http` checks all five routes on our deployed backend.
 - [ ] Every saved request uses my `SurveyConfig`, a finished chain and a filled-in `Trace:` line.
 - [ ] Every API UI section draws page elements, and a refused vote shows the server's reason.
