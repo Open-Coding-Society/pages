@@ -28,11 +28,11 @@ preferred stocks) and connect it to this page.
 Jokes:  API Runner request -> (hacks/joke_api.py -> hacks/jokes.py -> file) -> response -> API UI
 ```
 
-1. [Jokes API: run a request and draw the response]({{ site.baseurl }}/flask/hacks/jokes-api/).
+1. [Jokes API: run a request and draw the response]({{ site.baseurl }}/flask/api/easy/joke-api/).
    Run each request, compare **Status** and **Data** with the Network tab, and
    watch the API UI draw the same response. For the same manual checks in VS
    Code, open `hacks/joke.http` beside `hacks/joke_api.py`.
-2. [Jokes data: follow a joke into a JSON file]({{ site.baseurl }}/flask/hacks/jokes-data/).
+2. [Jokes data: follow a joke into a JSON file]({{ site.baseurl }}/flask/api/easy/jokes/).
    Open `hacks/jokes.py`. Does returning less data to the client mean the
    server reads less data from disk?
 
