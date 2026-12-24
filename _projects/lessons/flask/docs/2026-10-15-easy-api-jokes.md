@@ -151,14 +151,14 @@ Paste both files and Save.
 ### Set Your Team and Survey Once
 
 After the `.http` checks pass, edit **only the first two values** below.
-The starter points at the class example (`pages` and `jokes`); replace them
+The starter points at the class example (`flask` and `jokes`); replace them
 with just your team's subdomain (`myproject`, not the whole URL) and your
 survey name, not a path. **Run** previews the count URL. Compare it with
 `vote.http`, then **Save** this dependency cell.
 
 {% capture survey_config -%}
 // @provides SurveyConfig
-const subdomain = 'pages';
+const subdomain = 'flask';
 const survey = 'jokes';
 
 if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(subdomain)) {
