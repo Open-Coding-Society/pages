@@ -141,7 +141,7 @@ assert(lesson_documents[1].text.include?("kasm_server_needed"), "User lesson war
 assert(lesson_documents[0].text.include?("hacks/joke.http") && !requests.include?("/api/jokes"),
   "Jokes uses the Flask starter instead of maintaining a second copy of the requests")
 assert(lesson_documents[0].css(".file-runner-container").map { |runner| [runner["data-file-name"], runner["data-file-source"]] } ==
-       %w[votes.py vote_api.py vote.http].map { |name| [name, "github"] },
+       %w[data_functions.py routes.py manual_checks.http].map { |name| [name, "github"] },
   "The Jokes homework submits each pushed file, read from its GitHub link, under its own name")
 assert(lesson_documents[1].text.include?("model/user.py") && lesson_documents[2].text.include?("model/microblog.py"),
   "User and microblog lessons identify the corresponding model calls")
