@@ -159,6 +159,10 @@ Multiple dependencies offer **Update all**. Updates use the original saved
 provider, never another runner's dependency copy or unsaved edits. Edited
 destination regions require confirmation before replacement.
 
+The dropdown and **Update dependency** sit in the runner's header, just before
+**Add to submission**. A provider that only holds values can omit Run and
+output with `run="false"` on `runners/code.html`; students edit it and Save.
+
 Use names unique to the page, and keep regions separate (no nesting). Java,
 JavaScript and SCSS support `/** ... */` or `/* ... */`; Python uses
 `# @provides Helpers` / `# @end Helpers`; CB pseudocode uses `//`; HTML uses

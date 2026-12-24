@@ -1,4 +1,6 @@
-<!-- Reusable Code Runner Component -->
+<!-- Reusable Code Runner Component. run="false" makes an edit-and-save cell (no Run or output), e.g. a dependency provider. -->
+{% assign code_runner_runs = true %}
+{% if include.run == false or include.run == "false" %}{% assign code_runner_runs = false %}{% endif %}
 <div class="code-runner-container"
   id="runner-{{ include.runner_id }}"
   data-runner-id="{{ include.runner_id }}"
@@ -19,7 +21,7 @@
   {% endif %}
 
   {% capture code_runner_top_controls %}
-      <button type="button" class="ocs__btn utility run" data-hook="run" title="Run" aria-label="Run"></button>
+      {% if code_runner_runs %}<button type="button" class="ocs__btn utility run" data-hook="run" title="Run" aria-label="Run"></button>{% endif %}
       <button type="button" class="ocs__btn utility copy" data-hook="copy" title="Copy Code" aria-label="Copy Code"></button>
       <button type="button" class="ocs__btn utility save" data-hook="save" title="Save Code" aria-label="Save Code"></button>
       <button type="button" class="ocs__btn utility clear" data-hook="clear" title="Clear Storage" aria-label="Clear Storage"></button>
@@ -44,6 +46,7 @@
      bottom_controls=code_runner_bottom_controls
   %}
 
+  {% if code_runner_runs %}
   <div class="output-container">
     <div class="control-panel">
       <span>Output</span>
@@ -54,6 +57,7 @@
       <span class="execTime"></span>
     </div>
   </div>
+  {% endif %}
 </div>
 
 <script>
@@ -122,7 +126,8 @@ import { pythonURI, javaURI, fetchOptions, springEnabled } from '{{site.baseurl}
   if (!container) return;
   
   const initialLang = "{{ include.language }}";
-  const autostart = "{{ include.autostart | default: 'false' }}" === "true";
+  const runs = {{ code_runner_runs | jsonify }};
+  const autostart = runs && "{{ include.autostart | default: 'false' }}" === "true";
   const defaultCode = JSON.parse(container.dataset.defaultCode || "\"\"");
   const editorHeight = "{{ include.editor_height | default: include.height }}";
   const outputHeight = "{{ include.output_height }}";
@@ -176,6 +181,7 @@ import { pythonURI, javaURI, fetchOptions, springEnabled } from '{{site.baseurl}
   runner.bindEditorButtons({
     resetValue: defaultCode || "print('Hello, world!')",
     onClear: () => {
+      if (!runs) return;
       outputDiv.textContent = 'Storage cleared. Code reset to default.';
       execTimeSpan.textContent = '';
     }
@@ -230,10 +236,10 @@ import { pythonURI, javaURI, fetchOptions, springEnabled } from '{{site.baseurl}
     return codeExecutor.run();
   }
 
-  runner.bindButton('', runCode, 'run');
-
-  // Keyboard shortcut
-  runner.bindShortcut(runCode);
+  if (runs) {
+    runner.bindButton('', runCode, 'run');
+    runner.bindShortcut(runCode);
+  }
 
   if (autostart) {
     // Wait one tick so the editor/language mode are fully initialized.

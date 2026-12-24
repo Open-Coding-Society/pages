@@ -48,8 +48,8 @@ function runner(document, id, source, saved = null, mode = 'java') {
   const controller = mountRunnerDependencies(instance, mode);
   return {
     instance, controller,
-    get select() { return panel.children[0].children[0]; },
-    get button() { return panel.children[0].children[1]; },
+    get select() { return panel.children[0].children[0].children[0]; },
+    get button() { return panel.children[0].children[0].children[1]; },
     get status() { return panel.afterElement; },
     update() { this.button.listeners.get('click')(); },
   };

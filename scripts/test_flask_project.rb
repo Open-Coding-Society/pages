@@ -271,6 +271,10 @@ Dir.mktmpdir("flask-publication-") do |directory|
   assignment = html.call("flask/api/easy.html")
   provider = assignment.at_css("#runner-survey-config")
   assert(provider, "The survey assignment has an editable JavaScript configuration cell")
+  assert(provider.at_css('[data-hook="save"]') && !provider.at_css('[data-hook="run"], .output-container'),
+    "The SurveyConfig cell is edit-and-save only, with no Run or output")
+  assert(assignment.at_css("#runner-survey-check [data-hook='run']"),
+    "The SurveyConfig check cell still runs")
   assert(assignment.at_css("#api-runner-votes + script").text.include?("teamBackend: true"),
     "Only the survey assignment opts its votes runner into team backends")
   examples = JSON.parse(assignment.at_css("#api-runner-votes")["data-requests"])

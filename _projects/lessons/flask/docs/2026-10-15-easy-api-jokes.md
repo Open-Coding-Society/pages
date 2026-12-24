@@ -152,7 +152,7 @@ const pythonURI = `https://${subdomain}.opencodingsociety.com`;
 const surveyURI = `${pythonURI}/api/${survey}`;
 // @end SurveyConfig
 {%- endcapture %}
-{% include runners/code.html runner_id="survey-config" language="javascript" code=survey_config height="200px" challenge="Dependency input: set your team's subdomain and your survey name, then Save." %}
+{% include runners/code.html runner_id="survey-config" language="javascript" code=survey_config height="160px" run="false" challenge="Dependency input: set your team's subdomain and your survey name, then Save. There is nothing to run here." %}
 
 ### Check Your Dependency
 

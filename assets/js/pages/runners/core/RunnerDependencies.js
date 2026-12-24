@@ -28,6 +28,9 @@ export function mountRunnerDependencies(runner, mode) {
   const controls = document.createElement('div');
   controls.className = 'runner-dependencies';
   controls.hidden = true;
+  // ocs__links sets display, which beats [hidden], so the unstyled wrapper does the hiding.
+  const row = document.createElement('div');
+  row.className = 'ocs__links';
   const select = document.createElement('select');
   select.className = 'ocs__input';
   select.setAttribute('aria-label', 'Dependencies');
@@ -40,9 +43,18 @@ export function mountRunnerDependencies(runner, mode) {
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
   status.hidden = true;
-  controls.append(select, button);
-  panel.append(controls);
-  panel.after(status);
+  row.append(select, button);
+  controls.append(row);
+  // In the header beside "Add to submission"; the editor toolbar is too narrow for a select and button.
+  const header = container.querySelector('.challenge-box');
+  if (header) {
+    const toggle = header.querySelector('[data-runner-submit-toggle]');
+    if (toggle) toggle.before(controls, status);
+    else header.append(controls, status);
+  } else {
+    panel.append(controls);
+    panel.after(status);
+  }
   const lastApplied = new Map();
   let lastError = '';
 
