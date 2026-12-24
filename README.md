@@ -152,14 +152,15 @@ class Expertise {
 
 In a later runner, use `@dependency Expertise` instead of `@provides Expertise`
 around its copy of the class. Save the original runner, select **Expertise** in
-the destination's **Dependencies** dropdown, and click **Update dependency**.
+the destination's **Dependencies** dropdown, and click the update icon after it.
 The destination keeps its annotations and all code outside that region. Save it
 after updating; submitted code includes the transferred implementation.
 Multiple dependencies offer **Update all**. Updates use the original saved
 provider, never another runner's dependency copy or unsaved edits. Edited
 destination regions require confirmation before replacement.
 
-The dropdown and **Update dependency** sit in the runner's header, just before
+The dropdown and its update icon (`fa-arrows-rotate`; hovering names the
+selected dependency) sit in an `ocs__links` row in the runner's header, just before
 **Add to submission**. A provider that only holds values can omit Run and
 output with `run="false"` on `runners/code.html`; students edit it and Save.
 

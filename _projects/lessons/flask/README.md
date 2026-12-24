@@ -73,8 +73,8 @@ The five routes and JSON schema are shared, not the implementation.
 Test the deployment with REST Client first. The lesson opts only the `votes`
 runner into team servers with `api_team_runner: votes`. Save the team's
 subdomain and the student's survey name in `SurveyConfig`; the next cell
-copies it with **Update dependency** and prints `true` or `false` for each
-setting. Then use **Update dependency** and **Save** for each request. Each student submits their own
+copies it with the update icon beside **Dependencies** and prints `true` or `false` for each
+setting. Then use that icon and **Save** for each request. Each student submits their own
 `votes.py`, `vote_api.py`, `vote.http`, API Runner and API UI from their own
 account. The requests already contain the configuration. Similarity review
 belongs to the Teacher Dashboard, not the lesson.

@@ -36,8 +36,20 @@ export function mountRunnerDependencies(runner, mode) {
   select.setAttribute('aria-label', 'Dependencies');
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'ocs__btn';
-  button.textContent = 'Update dependency';
+  button.className = 'ocs__btn ocs__btn--icon';
+  const icon = document.createElement('i');
+  icon.className = 'fa-solid fa-arrows-rotate';
+  icon.setAttribute('aria-hidden', 'true');
+  button.append(icon);
+  // The icon has no text, so the hover title and accessible name say which dependency it copies.
+  const describeButton = () => {
+    const label = select.value === '*'
+      ? 'Update all dependencies from their saved cells'
+      : `Update ${select.value || 'dependency'} from its saved cell`;
+    button.title = label;
+    button.setAttribute('aria-label', label);
+  };
+  select.addEventListener('change', describeButton);
   const status = document.createElement('p');
   status.className = 'runner-dependencies-status';
   status.setAttribute('role', 'status');
@@ -81,6 +93,7 @@ export function mountRunnerDependencies(runner, mode) {
         select.append(option);
       }
       if ([...select.options].some((option) => option.value === selected)) select.value = selected;
+      describeButton();
       button.disabled = !dependencies.length;
       if (lastError) report('');
     } catch (error) {

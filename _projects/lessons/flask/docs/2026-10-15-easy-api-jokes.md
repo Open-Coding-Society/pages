@@ -156,13 +156,13 @@ const surveyURI = `${pythonURI}/api/${survey}`;
 
 ### Check Your Dependency
 
-Click **Update dependency** to copy your saved `SurveyConfig` here, then
+Click the update icon (<i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>) beside **Dependencies** to copy your saved `SurveyConfig` here, then
 **Run**. Every line should say `true`, and the URL should match `vote.http`.
 If not, fix `SurveyConfig`, Save, and update again.
 
 {% capture survey_check -%}
 // @dependency SurveyConfig
-throw new Error('Save SurveyConfig, then click Update dependency.');
+throw new Error('Save SurveyConfig, then click the update icon beside Dependencies.');
 // @end SurveyConfig
 const subdomainOK = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(subdomain);
 const surveyOK = /^[a-z][a-z0-9_]*$/i.test(survey);
@@ -171,13 +171,14 @@ console.log('Survey is one name, not a path:', surveyOK);
 console.log('SurveyConfig is correct:', subdomainOK && surveyOK);
 console.log(`GET ${surveyURI}/count`);
 {%- endcapture %}
-{% include runners/code.html runner_id="survey-check" language="javascript" code=survey_check height="240px" challenge="Dependency check: Update dependency, then Run. Is SurveyConfig correct, true or false?" %}
+{% include runners/code.html runner_id="survey-check" language="javascript" code=survey_check height="240px" challenge="Dependency check: click the update icon, then Run. Is SurveyConfig correct, true or false?" %}
 
 ### Connect the Five Requests
 
 Work through the five requests one at a time:
 
-1. Select a request and click **Update dependency** for `SurveyConfig`.
+1. Select a request, then click the update icon beside **Dependencies**
+   (hovering it says `Update SurveyConfig`).
    This copies the saved settings into **that request**.
 2. Finish the chain the way the Jokes API Runner does: check `response.ok`,
    read the JSON, log a useful value (it shows under **Log**), and rethrow
@@ -197,7 +198,7 @@ do not share a login. Each successful PUT adds a real vote.
 ```javascript
 // @request GET count: Count the choices
 // @dependency SurveyConfig
-throw new Error('Save SurveyConfig, then click Update dependency.');
+throw new Error('Save SurveyConfig, then click the update icon beside Dependencies.');
 // @end SurveyConfig
 // Trace: GET /api/{survey}/count -> _ReadCount.get() in vote_api.py -> countVotes() in votes.py
 return fetch(`${surveyURI}/count`, {
@@ -218,7 +219,7 @@ return fetch(`${surveyURI}/count`, {
 
 // @request GET list: Read every choice
 // @dependency SurveyConfig
-throw new Error('Save SurveyConfig, then click Update dependency.');
+throw new Error('Save SurveyConfig, then click the update icon beside Dependencies.');
 // @end SurveyConfig
 // Trace: GET /api/{survey} -> ? -> ?
 // TODO: finish the chain like count, then show the choices with console.table(data).
@@ -229,7 +230,7 @@ return fetch(surveyURI, {
 
 // @request GET one: Read choice 0
 // @dependency SurveyConfig
-throw new Error('Save SurveyConfig, then click Update dependency.');
+throw new Error('Save SurveyConfig, then click the update icon beside Dependencies.');
 // @end SurveyConfig
 // Trace: GET /api/{survey}/0 -> ? -> ?
 // TODO: finish the chain, then log the choice's name.
@@ -240,7 +241,7 @@ return fetch(`${surveyURI}/0`, {
 
 // @request PUT up: Vote choice 0 up (sign in)
 // @dependency SurveyConfig
-throw new Error('Save SurveyConfig, then click Update dependency.');
+throw new Error('Save SurveyConfig, then click the update icon beside Dependencies.');
 // @end SurveyConfig
 // Trace: PUT /api/{survey}/up/0 -> ? -> ?
 // TODO: finish the chain, then log the new up count.
@@ -251,7 +252,7 @@ return fetch(`${surveyURI}/up/0`, {
 
 // @request PUT down: Vote choice 0 down (sign in)
 // @dependency SurveyConfig
-throw new Error('Save SurveyConfig, then click Update dependency.');
+throw new Error('Save SurveyConfig, then click the update icon beside Dependencies.');
 // @end SurveyConfig
 // Trace: PUT /api/{survey}/down/0 -> ? -> ?
 // TODO: finish the chain, then log the new down count.
