@@ -32,7 +32,9 @@ status codes) and a **response schema** (JSON fields and types). For example,
 numbers, but both return an object with an integer `count`. That lets your
 client switch surveys without changing how it reads the response.
 
-### Remember the Jokes Example
+### Review the Jokes Example
+
+Prior to do the hacks you will need to become familiar with the Jokes project.
 
 ```text
 Jokes:  API Runner request -> (hacks/joke_api.py -> hacks/jokes.py -> file) -> response -> API UI
@@ -48,29 +50,11 @@ Jokes:  API Runner request -> (hacks/joke_api.py -> hacks/jokes.py -> file) -> r
 
 ### Learning Objectives
 
-By the end of this assignment, you will:
+Essenially, you will learn full-stack with a backend focus, building API endpoints by a contract that return expected schema to the API UI.
 
-1. **Store data** in a file and read or update it through Python functions.
-2. **Expose those functions** as REST routes with a Flask blueprint.
-3. **Test the deployed routes** in a VS Code REST Client `.http` file before writing a client.
-4. **Call each route** with a JavaScript `fetch` chain.
-5. **Turn raw JSON into page elements** that update when a request answers.
+#### Create Flask Files
 
-### Your Response Schema
-
-Every choice has an integer `id`, a string `name` and two nonnegative integer
-vote totals, `up` and `down`. Even a car or candy is called `name` in the JSON:
-
-```json
-[
-  {"id": 0, "name": "Mint chip", "up": 0, "down": 0},
-  {"id": 1, "name": "Rocky road", "up": 0, "down": 0}
-]
-```
-
-Start your survey name with a letter and use only letters, digits and underscores.
-Use it in your folder, JSON filename and blueprint prefix so teammates don't
-overwrite each other's files or votes. Here is the `ice_cream` example:
+Plan, organize, and code project files.  The tables is `jokes` to an `ice_cream` example.
 
 | Part | Jokes | Your survey |
 | --- | --- | --- |
@@ -79,29 +63,32 @@ overwrite each other's files or votes. Here is the `ice_cream` example:
 | Routes | `hacks/joke_api.py`, prefix `/api/jokes` | `hacks/ice_cream/vote_api.py`, prefix `/api/ice_cream` |
 | Manual checks | `hacks/joke.http` | `hacks/ice_cream/vote.http` |
 
-## Hack #1 (Weight: 20%): Data Functions
+`main.py` requires registration of api and model files.
 
-In your survey folder's `votes.py`, follow `hacks/jokes.py`:
+#### Store Data
 
-- A starter list of at least five names, and an init function that writes the
-  JSON file only when it does not exist yet, with `up` and `down` set to 0.
-- Functions that return every choice, one choice by id, and the count.
-- Vote functions for up and down that update the file under an exclusive lock,
-  as `_vote_joke()` does.
+In your personalized `votes.py`, follow the model `hacks/jokes.py`.  Import, register, and init function in `main.py` inside `with app.app_context():`, next to `initJokes()`.
+Learn about storage and schema.
 
-Call your init function in `main.py` inside `with app.app_context():`, next to
-`initJokes()`.
+In this file store, read, or update data through Python. Every survey choice has:
 
-Paste the file below and Save. It is submitted under its own name.
+- integer: `id`, unique idenifyer for the survey item
+- string: `name`, name of the survey item
+- integer: `up`, positive votes
+- integer: `down`, negative votes
 
-{% include runners/file.html file="votes.py" runner_id="hacks-votes-py" challenge="Data functions: init, read all, read one, count, vote up and vote down." %}
+The example show the storage structure for an ice_cream survey.
 
-## Hack #2 (Weight: 20%): Routes and Manual Checks
+```json
+[
+  {"id": 0, "name": "Mint chip", "up": 0, "down": 0},
+  {"id": 1, "name": "Rocky road", "up": 0, "down": 0}
+]
+```
 
-### API Contract
+#### Create an API Contract
 
-In `vote_api.py`, follow `hacks/joke_api.py`. Give your blueprint a unique
-name and replace `{survey}` with your survey name. The examples use choice id `0`.
+In your pesonalized `vote_api.py`. Give your blueprint a unique name and replace `{survey}` with your survey name. The examples use choice id `0`.
 
 | Method | Route | Success response (200) |
 | --- | --- | --- |
@@ -116,29 +103,27 @@ return 401 or 403 for a refused vote without changing the file, and answer 503 w
 `storage_down` when the file cannot be written, as `_vote_response()` does.
 Import and register each teammate's blueprint in `main.py` and deploy together.
 
-### Test First with `vote.http`
+#### Test Endpoints
 
-In VS Code REST Client, select an environment whose `baseUrl` is your team's
-deployed address, e.g. `https://myproject.opencodingsociety.com`. Start your
-`vote.http` like this, setting `@survey` to your folder name. Add the other
-four requests. As in `hacks/joke.http`, comment each request with the status
-and JSON shape you expect.
+In your personalized `vote.http`, which is a VS Code REST Client, select an environment whose `baseUrl` is your team's deployed address, e.g. `https://myproject.opencodingsociety.com`. Start your `vote.http` like this, setting `@survey` to your folder name. Add the other four requests. As in `hacks/joke.http`, comment each request with the status and JSON shape you expect.
 
-{% raw %}
-```http
+These are manual, one-by-one checks. Use **Send Request** to test. Only, after the `.http` checks pass youu can proceed to the hacks.
+
+```text
 @survey = ice_cream
 
 ### Count choices - expect 200 and an object with an integer count
 GET {{baseUrl}}/api/{{survey}}/count
 Accept: application/json
 ```
-{% endraw %}
 
-These are manual checks. Use **Send Request** to compare the count with the
-list length, then note both totals for choice 0. Sign in through the prompts in
-`api/user_auth.http` in the same environment. Send the up vote and read choice
-0 again. Only `up` should increase by one. Repeat for `down`. Votes persist.
-Never put passwords, tokens or cookies in your file or the runners.
+## Hack #1 (Weight: 20%): Data Functions
+
+Paste the file below and Save. It is submitted under its own name.
+
+{% include runners/file.html file="votes.py" runner_id="hacks-votes-py" challenge="Data functions: init, read all, read one, count, vote up and vote down." %}
+
+## Hack #2 (Weight: 20%): Routes and Manual Checks
 
 Paste both files and Save.
 
@@ -150,7 +135,7 @@ Paste both files and Save.
 
 ### Set Your Team and Survey Once
 
-After the `.http` checks pass, edit **only the first two values** below.
+edit **only the first two values** below.
 The starter points at the class example (`flask` and `jokes`); replace them
 with just your team's subdomain (`myproject`, not the whole URL) and your
 survey name, not a path. **Run** previews the count URL. Compare it with
