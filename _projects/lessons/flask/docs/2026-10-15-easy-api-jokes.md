@@ -21,7 +21,8 @@ points: 1.0
 
 Your team of up to five shares **one GitHub repository and one deployed Flask
 server**, such as `https://myproject.opencodingsociety.com`. Pick a different
-survey for each teammate, such as `candy`, `ice_cream`, `stocks` or `cars`.
+survey for each teammate, such as `candy`, `ice_cream`, `stocks`, or one for
+your business.
 **Each student writes and submits their own survey voting implementation**, from the
 Python functions and routes to the manual checks and browser UI.
 
@@ -58,20 +59,21 @@ API contract and return data that meets the schema contract.
 
 #### Create Flask Files
 
-Plan, organize and code your files. The table maps `jokes` to an `ice_cream` example.
+Plan, organize and code your files. Follow the Jokes files. Any file names and
+folders work, even flat in `hacks/` like Jokes.
 
-| Part | Jokes | Your survey |
+| Part | Jokes | Yours |
 | --- | --- | --- |
-| Data file | `instance/data/jokes.json` | `instance/data/ice_cream.json` |
-| Data functions | `hacks/jokes.py` | `hacks/ice_cream/votes.py` |
-| Routes | `hacks/joke_api.py`, prefix `/api/jokes` | `hacks/ice_cream/vote_api.py`, prefix `/api/ice_cream` |
-| Manual checks | `hacks/joke.http` | `hacks/ice_cream/vote.http` |
+| Data file | `instance/data/jokes.json` | a `.json` file |
+| Data functions | `hacks/jokes.py` | a `.py` file |
+| Routes | `hacks/joke_api.py`, prefix `/api/jokes` | a `.py` file, prefix `/api/(survey)` |
+| Manual checks | `hacks/joke.http` | a `.http` file |
 
 Register your API and data files in `main.py`.
 
 #### Store Data
 
-In your `votes.py`, follow `hacks/jokes.py`: it stores, reads and updates the
+In your data functions file, follow `hacks/jokes.py`: it stores, reads and updates the
 data file. In `main.py`, import your init function and call it inside
 `with app.app_context():`, next to `initJokes()`. **Schema contract:** every
 choice has:
@@ -92,15 +94,15 @@ Stored data for an `ice_cream` survey:
 
 #### Create an API Contract
 
-In your `vote_api.py`, give your blueprint a unique name and replace `{survey}` with your survey name. The examples use choice id `0`.
+In your routes file, give your blueprint a unique name and replace `(survey)` with your survey name. The examples use choice id `0`.
 
 | Method | Route | Success response (200) |
 | --- | --- | --- |
-| GET | `/api/{survey}/count` | An object with an integer `count`, e.g. `{"count": 5}` |
-| GET | `/api/{survey}` | An array of choices |
-| GET | `/api/{survey}/0` | One choice |
-| PUT | `/api/{survey}/up/0` | The choice with `up` increased by one |
-| PUT | `/api/{survey}/down/0` | The choice with `down` increased by one |
+| GET | `/api/(survey)/count` | An object with an integer `count`, e.g. `{"count": 5}` |
+| GET | `/api/(survey)` | An array of choices |
+| GET | `/api/(survey)/0` | One choice |
+| PUT | `/api/(survey)/up/0` | The choice with `up` increased by one |
+| PUT | `/api/(survey)/down/0` | The choice with `down` increased by one |
 
 Keep the three reads public. Guard both PUT routes with `@token_required()`,
 return 401 or 403 for a refused vote without changing the file, and answer 503 with
@@ -109,7 +111,7 @@ Import and register each teammate's blueprint in `main.py` and deploy together.
 
 #### Test Endpoints
 
-`vote.http` is a VS Code REST Client file. Select an environment whose
+Your `.http` file is a VS Code REST Client file. Select an environment whose
 `baseUrl` is your team's deployed address, e.g.
 `https://myproject.opencodingsociety.com`. Start it like this, with `@survey`
 set to your survey name:
@@ -152,7 +154,7 @@ const surveyURI = `${pythonURI}/api/${survey}`;
 ### Check Your Dependency
 
 Click the update icon (<i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>) beside **SurveyConfig** to copy your saved settings here, then
-**Run**. Every line should say `true`, and the URL should match `vote.http`.
+**Run**. Every line should say `true`, and the URL should match your `.http` file.
 If not, fix `SurveyConfig`, Save, and update again.
 
 {% capture survey_check -%}
@@ -179,7 +181,7 @@ Work through the five requests one at a time:
    read the JSON, log a useful value (it shows under **Log**), and rethrow
    from `.catch` with a message.
 3. Fill in `Trace:` with your route, resource method and data function.
-   **Run**: **Status** must match the API contract and `vote.http`. Then
+   **Run**: **Status** must match the API contract and your `.http` file. Then
    **Save** before switching requests.
 
 Changed a setting? Save `SurveyConfig`, then update and save each request again.
@@ -196,7 +198,7 @@ When all five pass, press **➕ Add to submission** on the API Runner.
 // @dependency SurveyConfig
 throw new Error('Save SurveyConfig, then click the update icon beside SurveyConfig.');
 // @end SurveyConfig
-// Trace: GET /api/{survey}/count -> _ReadCount.get() in vote_api.py -> countVotes() in votes.py
+// Trace: GET /api/(survey)/count -> _ReadCount.get() -> countVotes()
 return fetch(`${surveyURI}/count`, {
   ...fetchOptions,
   method: 'GET',
@@ -217,7 +219,7 @@ return fetch(`${surveyURI}/count`, {
 // @dependency SurveyConfig
 throw new Error('Save SurveyConfig, then click the update icon beside SurveyConfig.');
 // @end SurveyConfig
-// Trace: GET /api/{survey} -> ? -> ?
+// Trace: GET /api/(survey) -> ? -> ?
 // TODO: finish the chain like count, then show the choices with console.table(data).
 return fetch(surveyURI, {
   ...fetchOptions,
@@ -228,7 +230,7 @@ return fetch(surveyURI, {
 // @dependency SurveyConfig
 throw new Error('Save SurveyConfig, then click the update icon beside SurveyConfig.');
 // @end SurveyConfig
-// Trace: GET /api/{survey}/0 -> ? -> ?
+// Trace: GET /api/(survey)/0 -> ? -> ?
 // TODO: finish the chain, then log the choice's name.
 return fetch(`${surveyURI}/0`, {
   ...fetchOptions,
@@ -239,7 +241,7 @@ return fetch(`${surveyURI}/0`, {
 // @dependency SurveyConfig
 throw new Error('Save SurveyConfig, then click the update icon beside SurveyConfig.');
 // @end SurveyConfig
-// Trace: PUT /api/{survey}/up/0 -> ? -> ?
+// Trace: PUT /api/(survey)/up/0 -> ? -> ?
 // TODO: finish the chain, then log the new up count.
 return fetch(`${surveyURI}/up/0`, {
   ...fetchOptions,
@@ -250,7 +252,7 @@ return fetch(`${surveyURI}/up/0`, {
 // @dependency SurveyConfig
 throw new Error('Save SurveyConfig, then click the update icon beside SurveyConfig.');
 // @end SurveyConfig
-// Trace: PUT /api/{survey}/down/0 -> ? -> ?
+// Trace: PUT /api/(survey)/down/0 -> ? -> ?
 // TODO: finish the chain, then log the new down count.
 return fetch(`${surveyURI}/down/0`, {
   ...fetchOptions,
@@ -328,19 +330,20 @@ outputElement.append(raw);
 
 ## Hack #3 (Weight: 20%): Data Functions
 
-**Upload your support code** once Hacks #1 and #2 work. Push, open `votes.py`
-on GitHub, paste its link and **Save**, then press **➕ Add to submission**.
+**Upload your support code** once Hacks #1 and #2 work. Push, open your data
+functions file on GitHub, paste its link and **Save**, then press
+**➕ Add to submission**.
 
 Submit Code copies your files from GitHub, so push first. The repository must
 be public, and a new push can take about 5 minutes to show.
 
-{% include runners/github-file.html file="votes.py" runner_id="hacks-votes-py" challenge="Data functions: init, read all, read one, count, vote up and vote down." %}
+{% include runners/github-file.html file="data_functions.py" title="Data functions" runner_id="hacks-votes-py" challenge="Init, read all, read one, count, vote up and vote down." %}
 
 ## Hack #4 (Weight: 20%): Routes and Manual Checks
 
-Paste each file's GitHub link, **Save**, then press **➕ Add to submission** on
-each.
+Paste the GitHub link to your routes file and your `.http` file, **Save** each,
+then press **➕ Add to submission** on each.
 
-{% include runners/github-file.html file="vote_api.py" runner_id="hacks-vote-api-py" challenge="Routes: five resources, PUT guarded by sign-in, 503 storage_down." %}
+{% include runners/github-file.html file="routes.py" title="Routes" runner_id="hacks-vote-api-py" challenge="Five resources, PUT guarded by sign-in, 503 storage_down." %}
 
-{% include runners/github-file.html file="vote.http" runner_id="hacks-vote-http" challenge="Manual checks: one request per route, each with its expected status and shape." %}
+{% include runners/github-file.html file="manual_checks.http" title="Manual checks" runner_id="hacks-vote-http" challenge="One request per route, each with its expected status and shape." %}
