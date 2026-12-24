@@ -48,7 +48,7 @@ data, and mutation side effects are discussed in the API lessons.
 The API hub at `/flask/api` uses [python_flask_api.yml](data/python_flask_api.yml).
 Keep only these dedicated API lessons:
 
-- `/flask/api/easy` - Easy API, handlers and file-backed jokes data.
+- `/flask/api/easy` - use Jokes as a model for an individual voting survey.
 - `/flask/api/users` - authentication, user operations, and model calls.
 - `/flask/api/microblog` - filters, validation, permissions, and model calls.
 
@@ -63,14 +63,28 @@ citizenship) remain available. Existing course placements remain in front
 matter. Retention is not certification that every historical
 setup command or unrelated example is current.
 
+### Voting assignment
+
+In [Easy API](docs/2026-10-15-easy-api-jokes.md), up to five students share one
+repository and one deployed Flask server. Each student implements a different
+survey under `hacks/<survey>/` with its own blueprint, JSON file and `vote.http`.
+The five routes and JSON schema are shared, not the implementation.
+
+Test the deployment with REST Client first. The lesson opts only the `votes`
+runner into team servers with `api_team_runner: votes`. Save the team's
+subdomain and the student's survey name in `SurveyConfig`, then use **Update
+dependency** and **Save** for each request. Each student submits their own
+`votes.py`, `vote_api.py`, `vote.http`, API Runner and API UI from their own
+account. The requests already contain the configuration. Similarity review
+belongs to the Teacher Dashboard, not the lesson.
+
 ## Backend readings
 
 Two cards in Topics → Flask come from `Open-Coding-Society/flask`, not this
 project's `docs/`. They do not add hub entries or scheduled coursework.
 
-- **Hacks** (`docs/hacks/`): `/flask/api/easy` keeps the classroom
-  prompt and navigation. Maintain the starter requests, handler walkthrough
-  and file-backed data explanation in Flask. The lesson links to the imported
+- **Hacks** (`docs/hacks/`): maintain the Jokes starter requests, handler
+  walkthrough and file-backed data explanation in Flask. The assignment links to the imported
   `/flask/api/easy/jokes-api/` and `/flask/api/easy/jokes-data` readings.
 - **Users** (`docs/users/`): the hands-on lesson at `/flask/api/users` links
   to `/flask/users/api/` and `/flask/users/model/`.

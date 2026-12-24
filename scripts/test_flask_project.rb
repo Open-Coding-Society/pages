@@ -6,6 +6,7 @@ require "jekyll"
 require "nokogiri"
 require_relative "publish_project"
 require_relative "test_support/repo_docs_helper"
+require_relative "../_projects/systems/blogs/plugins/api_runner"
 
 include RepoDocsHelper
 
@@ -126,6 +127,7 @@ lesson_documents = api_lessons.map do |route|
 end
 requests = lesson_documents.flat_map { |document| document.css("pre code").map(&:text) }.join("\n")
 [
+  "GET {{baseUrl}}/api/{{survey}}/count",
   "GET {{baseUrl}}/api/id",
   "GET {{baseUrl}}/api/microblog?limit=5",
   "POST {{baseUrl}}/api/microblog"
@@ -266,6 +268,57 @@ Dir.mktmpdir("flask-publication-") do |directory|
     )).tap(&:process)
   end
   html = ->(file) { Nokogiri::HTML(File.read(File.join(output_dir, file))) }
+  assignment = html.call("flask/api/easy.html")
+  provider = assignment.at_css("#runner-survey-config")
+  assert(provider, "The survey assignment has an editable JavaScript configuration cell")
+  assert(assignment.at_css("#api-runner-votes + script").text.include?("teamBackend: true"),
+    "Only the survey assignment opts its votes runner into team backends")
+  examples = JSON.parse(assignment.at_css("#api-runner-votes")["data-requests"])
+  sections = JSON.parse(assignment.at_css("#api-ui-votes")["data-sections"])
+  request_ids = examples.map { |item| item.fetch("id") }
+  assert(request_ids == %w[count list one up down] && examples.none? { |item| item["local"] } &&
+    request_ids == sections.map { |item| item.fetch("id") },
+    "Each deployed survey request retains its paired drawing section")
+  verify_survey = <<~'JS'
+    import assert from 'node:assert/strict';
+    import { readFileSync } from 'node:fs';
+    import { updateDependencies } from './assets/js/pages/runners/core/DependencyBlocks.js';
+    const { config, examples } = JSON.parse(readFileSync(0, 'utf8'));
+    function request(example, subdomain, survey) {
+      const source = config
+        .replace("const subdomain = 'pages';", `const subdomain = '${subdomain}';`)
+        .replace("const survey = 'jokes';", `const survey = '${survey}';`);
+      const { code } = updateDependencies(example.code, 'javascript', [{ source, language: 'javascript' }], ['SurveyConfig']);
+      return new Function('fetch', 'fetchOptions', code);
+    }
+    const starter = [];
+    await request(examples[0], 'pages', 'jokes')(async (url) => {
+      starter.push(url);
+      return Response.json({ count: 18 });
+    }, { method: 'GET' });
+    assert.deepEqual(starter, ['https://pages.opencodingsociety.com/api/jokes/count']);
+    const noFetch = () => assert.fail('Invalid settings must not send a request');
+    assert.throws(() => request(examples[0], 'team.example', 'cars')(noFetch, {}), /subdomain/);
+    assert.throws(() => request(examples[0], 'team-5', 'cars/list')(noFetch, {}), /survey/);
+    for (const survey of ['candy', 'cars']) {
+      const calls = [];
+      const send = async (url, options) => {
+        calls.push([options.method, url]);
+        return Response.json({ count: 5 });
+      };
+      for (const example of examples) {
+        await request(example, 'team-5', survey)(send, { method: 'GET' });
+      }
+      const base = `https://team-5.opencodingsociety.com/api/${survey}`;
+      assert.deepEqual(calls, [
+        ['GET', `${base}/count`], ['GET', base], ['GET', `${base}/0`],
+        ['PUT', `${base}/up/0`], ['PUT', `${base}/down/0`],
+      ]);
+    }
+  JS
+  input = { config: JSON.parse(provider["data-default-code"]), examples: examples }
+  _, error, result = Open3.capture3("node", "--input-type=module", "-e", verify_survey, stdin_data: input.to_json, chdir: ROOT)
+  assert(result.success?, "Changing just the saved team and survey retargets the five requests: #{error}")
   assert(html.call("example.html").at_css('#rows a[href="/education/original"]'), "Root-data infographics still work")
   { "flask" => map_lessons, "flask/api" => api_lessons }.each do |path, links|
     map = html.call("#{path}.html")

@@ -45,15 +45,26 @@ async function responseData(response) {
   return { data: text };
 }
 
-function captureFetch({ pythonURI, javaURI, method, local }) {
+function checkTeamBackend(url, method) {
+  const teamHost = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.opencodingsociety\.com$/;
+  if (url.protocol !== 'https:' || url.port || !teamHost.test(url.hostname)) {
+    throw new Error('Use one team subdomain, for example https://myproject.opencodingsociety.com.');
+  }
+  if (method !== 'GET' && method !== 'PUT') throw new Error('Team backends support only GET and PUT here.');
+}
+
+function captureFetch({ pythonURI, javaURI, method, local, teamBackend }) {
   const browserFetch = self.fetch.bind(self);
   const origins = [pythonURI, javaURI].filter(Boolean).map(uri => new URL(uri).origin);
   return async (input, options) => {
     // Don't follow a redirect to an address or method the example didn't select.
-    const request = new Request(input, { ...options, redirect: 'error' });
+    const init = { ...options, redirect: 'error' };
+    if (teamBackend && method === 'GET') init.credentials = 'omit';
+    const request = new Request(input, init);
     const url = new URL(request.url);
     if (request.method !== method) throw new Error(`Select a ${request.method} example before sending this request.`);
-    if (!origins.includes(url.origin)) throw new Error('Use the configured Flask or Spring API address.');
+    if (teamBackend) checkTeamBackend(url, method);
+    else if (!origins.includes(url.origin)) throw new Error('Use the configured Flask or Spring API address.');
     if (local && !['localhost', '127.0.0.1'].includes(url.hostname)) throw new Error('This request is local only.');
     self.postMessage({ type: 'request', url: request.url });
     const response = await browserFetch(request);
@@ -70,9 +81,11 @@ self.onmessage = async ({ data }) => {
     const { pythonURI, javaURI, fetchOptions, code } = data;
     forwardConsole();
     self.fetch = captureFetch(data);
-    const run = new AsyncFunction('pythonURI', 'javaURI', 'fetchOptions',
+    // A team dependency defines its own pythonURI, not the site's shared Flask address.
+    const inputs = data.teamBackend ? { fetchOptions } : { pythonURI, javaURI, fetchOptions };
+    const run = new AsyncFunction(...Object.keys(inputs),
       `"use strict";\n${code}\n//# sourceURL=${self.name}.js`);
-    await run(pythonURI, javaURI, fetchOptions);
+    await run(...Object.values(inputs));
     self.postMessage({ type: 'done' });
   } catch (error) {
     // The page shows this message itself, so it is not forwarded as a log line.

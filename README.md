@@ -68,6 +68,14 @@ return fetch(`${pythonURI}/api/jokes`, { ...fetchOptions, method: 'GET' })
 - Use `pythonURI` for Flask or `javaURI` for Spring when enabled. The site's
   `fetchOptions` lets the browser send eligible login cookies. Only run code
   you trust; never put passwords, tokens or cookies in examples or saved code.
+- For a deployed team survey, put `api_team_runner: votes` in the lesson's
+  front matter, where `votes` is the API Runner ID. Only that runner receives
+  `fetchOptions` without the site's URI variables. A [saved dependency](#progressive-runner-dependencies)
+  defines `pythonURI` as `https://<subdomain>.opencodingsociety.com` and adds
+  the survey path. Update and save each request separately. The worker allows
+  one HTTPS subdomain on the default port, omits credentials on GET and keeps
+  the supplied options on PUT. Other methods and localhost are not supported.
+  See the [Flask voting assignment](_projects/lessons/flask/docs/2026-10-15-easy-api-jokes.md).
 - **Run** (Ctrl/Cmd+Enter) shows HTTP **Status** and **Data**, including error
   responses. `console.log`, `warn`, `error` and `table` show under **Log**.
   Use the browser's Network tab or add `debugger;`. **Stop** ends the worker

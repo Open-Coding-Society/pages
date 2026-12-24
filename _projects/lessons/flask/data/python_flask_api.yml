@@ -10,7 +10,7 @@ Topics:
       - "Blueprint and resource paths"
       - "File-backed data calls"
     subtitle: "hacks/joke_api.py to hacks/jokes.py"
-    description: "Read a small API and explain how its count and list handlers call the jokes data layer."
+    description: "Trace the Jokes API, then build and test your own voting survey on your team's Flask server. Submit individually."
   - title: "User API"
     image: "projects/flask/api_creation.svg"
     link: "/flask/api/users"

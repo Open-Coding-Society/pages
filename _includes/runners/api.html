@@ -51,6 +51,11 @@
   import { pythonURI, javaURI, fetchOptions, springEnabled } from '{{ site.baseurl }}/assets/js/api/config.js';
 
   new ApiRunner(document.getElementById('api-runner-{{ include.runner_id }}'), {
-    pythonURI, javaURI: springEnabled ? javaURI : null, fetchOptions
+    fetchOptions,
+    {% if page.api_team_runner == include.runner_id %}
+    teamBackend: true
+    {% else %}
+    pythonURI, javaURI: springEnabled ? javaURI : null
+    {% endif %}
   });
 </script>

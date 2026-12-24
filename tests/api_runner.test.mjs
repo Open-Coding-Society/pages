@@ -173,6 +173,45 @@ test('PUT uses browser credentials on both sites and leaves the response readabl
   }
 });
 
+test('a team runner lets a dependency define pythonURI, reads anonymously and sends signed-in votes', async t => {
+  const send = t.mock.fn(() => Response.json({ count: 5 }));
+  const api = lesson(t, send);
+  const origin = 'https://team-5.opencodingsociety.com';
+  api.runner.config.teamBackend = true;
+  api.runner.setValue(`const pythonURI = '${origin}';\n${read.code}`);
+  await api.run();
+  api.choose(1);
+  api.runner.setValue(`const pythonURI = '${origin}';\n${vote.code}`);
+  await api.run();
+  assert.deepEqual(send.mock.calls.map(({ arguments: [request] }) =>
+    [request.url, request.method, request.credentials, request.redirect]), [
+    [`${origin}/api/items`, 'GET', 'omit', 'error'],
+    [`${origin}/api/items/0`, 'PUT', 'include', 'error'],
+  ]);
+  assert.deepEqual(api.logs, [5]);
+});
+
+test('only opted-in runners can use team hosts, limited to a single HTTPS subdomain', async t => {
+  const send = t.mock.fn(() => Response.json({}));
+  const api = lesson(t, send, 'http://localhost:8587');
+  api.runner.setValue("return fetch('https://team.opencodingsociety.com/api/candy', fetchOptions);");
+  await api.run();
+  assert.match(api.message.textContent, /configured/);
+
+  api.runner.config.teamBackend = true;
+  api.choose(1);
+  for (const origin of [
+    'http://localhost:8587', 'http://team.opencodingsociety.com', 'https://opencodingsociety.com',
+    'https://team.opencodingsociety.com.other.example', 'https://notopencodingsociety.com',
+    'https://one.two.opencodingsociety.com', 'https://team.opencodingsociety.com:8443',
+  ]) {
+    api.runner.setValue(`return fetch('${origin}/api/candy/up/0', { ...fetchOptions, method: 'PUT' });`);
+    await api.run();
+    assert.match(api.message.textContent, /opencodingsociety\.com/, origin);
+  }
+  assert.equal(send.mock.callCount(), 0);
+});
+
 test('a thrown JavaScript error does not replace the HTTP status or refusal reason', async t => {
   const ui = lesson(t, () => Response.json({ message: 'Sign in' }, { status: 401 }));
   ui.choose(1);
