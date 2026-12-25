@@ -28,21 +28,45 @@ export function mountRunnerDependencies(runner, mode) {
   const controls = document.createElement('div');
   controls.className = 'runner-dependencies';
   controls.hidden = true;
+  // ocs__links sets display, which beats [hidden], so the unstyled wrapper does the hiding.
+  const row = document.createElement('div');
+  row.className = 'ocs__links';
   const select = document.createElement('select');
   select.className = 'ocs__input';
   select.setAttribute('aria-label', 'Dependencies');
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'ocs__btn';
-  button.textContent = 'Update dependency';
+  button.className = 'ocs__btn ocs__btn--icon';
+  const icon = document.createElement('i');
+  icon.className = 'fa-solid fa-arrows-rotate';
+  icon.setAttribute('aria-hidden', 'true');
+  button.append(icon);
+  // The icon has no text, so the hover title and accessible name say which dependency it copies.
+  const describeButton = () => {
+    const label = select.value === '*'
+      ? 'Update all dependencies from their saved cells'
+      : `Update ${select.value || 'dependency'} from its saved cell`;
+    button.title = label;
+    button.setAttribute('aria-label', label);
+  };
+  select.addEventListener('change', describeButton);
   const status = document.createElement('p');
   status.className = 'runner-dependencies-status';
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
   status.hidden = true;
-  controls.append(select, button);
-  panel.append(controls);
-  panel.after(status);
+  row.append(select, button);
+  controls.append(row);
+  // In the header beside "Add to submission"; the editor toolbar is too narrow for a select and button.
+  const header = container.querySelector('.challenge-box');
+  if (header) {
+    const toggle = header.querySelector('[data-runner-submit-toggle]');
+    if (toggle) toggle.before(controls, status);
+    else header.append(controls, status);
+  } else {
+    panel.append(controls);
+    panel.after(status);
+  }
   const lastApplied = new Map();
   let lastError = '';
 
@@ -69,6 +93,7 @@ export function mountRunnerDependencies(runner, mode) {
         select.append(option);
       }
       if ([...select.options].some((option) => option.value === selected)) select.value = selected;
+      describeButton();
       button.disabled = !dependencies.length;
       if (lastError) report('');
     } catch (error) {

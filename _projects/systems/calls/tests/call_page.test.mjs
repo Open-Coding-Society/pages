@@ -548,6 +548,13 @@ test('a group call has the group\'s chat beside it', async () => {
   assert.equal(chat.options.groupId, 12);
   assert.equal(chat.options.heading, '');
   assert.equal(chat.options.config.javaURI, CONFIG.javaURI);
+  assert.equal(chat.options.tall, true, 'the messages get most of the column, as a chat beside a call should');
+});
+
+test('in a call the chat is first in the side column and the people list is under it', async () => {
+  const env = await joinCall();
+  const order = [...hook(env.root, 'aside').children].map((card) => card.getAttribute('data-call'));
+  assert.deepEqual(order, ['chat', 'people'], 'the message box is on a laptop screen; the people follow it');
 });
 
 test('a DM call has the conversation beside it', async () => {
@@ -794,13 +801,25 @@ test('keyboard focus stays on a teacher\'s Manage when the people list changes',
   assert.ok(document.activeElement === summary(), 'focus moved to Ada\'s new Manage');
 });
 
-test('the lobby\'s status sits right under its heading, above the preview', async () => {
+test('the lobby\'s status sits under the buttons it explains', async () => {
   const env = await open({
     routes: spring({ 'POST /api/calls/7/token': answer(403, { reason: 'WAITING_FOR_SUPERVISOR' }), 'GET /api/calls/7': roomWith(1) }),
   });
   await click(hook(env.root, 'join'));
-  const card = hook(env.root, 'lobby');
-  const [heading, status] = card.children;
+  const [, side] = hook(env.root, 'lobby').children[0].children;
+  const [heading, buttons, status] = side.children;
   assert.equal(heading.tagName, 'H2');
+  assert.ok(hook(buttons, 'join'), 'the buttons come right after the heading');
   assert.equal(status.textContent, env.t.waiting_supervisor);
+});
+
+test('the lobby puts Mic, Camera and Join beside the preview, so they stay on a laptop screen', async () => {
+  const env = await open();
+  const split = hook(env.root, 'lobby').children[0];
+  assert.ok(split.classList.contains('ocs__split'));
+  const [view, side] = split.children;
+  assert.ok(view.querySelector('video'), 'the preview is one column');
+  for (const name of ['lobby-mic', 'lobby-camera', 'join']) {
+    assert.ok(side.contains(hook(env.root, name)), `${name} is in the other column, next to the preview`);
+  }
 });

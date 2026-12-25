@@ -24,6 +24,7 @@ class DerivativeStageTest < Minitest::Test
       assert File.file?(File.join(destination, "_projects/lessons/newbies/index.md"))
       assert File.file?(File.join(destination, "_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb"))
       assert File.file?(File.join(destination, "_projects/lessons/newbies/docs/2023-08-23-github_pages-markdown.md"))
+      refute Dir.exist?(File.join(destination, "_projects/lessons/flask"))
       assert_equal File.read(File.join(ROOT, "_projects/systems/ocs-in-a-kit/website/index.md")),
                    File.read(File.join(destination, "index.md"))
       about = YAML.safe_load(File.read(File.join(destination, "navigation/about.md")).split("---", 3)[1])
@@ -131,6 +132,7 @@ class DerivativeStageTest < Minitest::Test
       end
       refute Dir.exist?(File.join(destination, "_projects/systems/courses"))
       refute Dir.exist?(File.join(destination, "_projects/lessons/newbies"))
+      refute Dir.exist?(File.join(destination, "_projects/lessons/flask"))
       assert File.file?(File.join(destination, "_projects/systems/scraper/distribution.json"))
       _, publish_error, published = Open3.capture3("ruby", File.join(destination, "scripts/publish_project.rb"),
                                                     "publish", File.join(destination, "_projects/systems/scraper"), destination)
@@ -166,14 +168,24 @@ class DerivativeStageTest < Minitest::Test
          profile login topics gamebuilder ui-builder].each do |project|
         assert Dir.exist?(File.join(destination, "_projects/systems", project)), project
       end
-      %w[python java javascript lesson-builder].each do |lesson|
+      %w[python flask java javascript lesson-builder].each do |lesson|
         assert Dir.exist?(File.join(destination, "_projects/lessons", lesson)), lesson
       end
+      flask = File.join(destination, "_projects/lessons/flask")
+      %w[python_flask.yml python_flask_api.yml].each do |name|
+        refute File.exist?(File.join(destination, "_data", name)), "Map must not travel with shared data: #{name}"
+        YAML.safe_load_file(File.join(flask, "data", name)).fetch("Topics").each do |topic|
+          image = topic.fetch("image").delete_prefix("projects/flask/")
+          assert File.file?(File.join(flask, "images", image)), image
+        end
+      end
+      assert File.file?(File.join(flask, "_includes/nav.html"))
+      assert File.file?(File.join(flask, "plugins/legacy_routes.rb"))
       assert Dir.exist?(File.join(destination, "_projects/games/gamify"))
       %w[onboarding calls scraper capstone ocs-in-a-kit].each do |project|
         refute Dir.exist?(File.join(destination, "_projects/systems", project)), project
       end
-      %w[newbies csa1 csa2 cs112 cs113].each do |lesson|
+      %w[newbies spring csa1 csa2 cs112 cs113].each do |lesson|
         refute Dir.exist?(File.join(destination, "_projects/lessons", lesson)), lesson
       end
       refute Dir.exist?(File.join(destination, "_projects/games/cs-pathway"))

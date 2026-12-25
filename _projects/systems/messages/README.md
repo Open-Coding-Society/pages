@@ -27,6 +27,7 @@ same way they reach a direct message.
 | `js/file-actions.js`, `js/file-viewer.js` | `FileActions` and `FileViewer`: what a shared file's buttons do (download, preview, open a folder, .zip), and the preview: an image, video, sound, PDF or the start of a text file. |
 | `js/zip-store.js` | `ZipStore`, static: a stored (uncompressed) ZIP writer, so a shared folder downloads as one file. |
 | `js/popup-menu.js` | `PopupMenu`: a menu a button opens (`ocs__menu`), with the arrow keys, Escape and click-away. |
+| `js/stay-at-bottom.js` | `StayAtBottom`: keeps a message log at its foot when a row grows after it was drawn (reaction chips and GitHub cards arrive late), so the last message is never hidden behind the composer. |
 | `js/reactions.js` | `Reactions` (the six reaction kinds, in the order Spring's `Reaction` enum lists them, and the readers for Spring's reaction lists) and `ReactionChips` (the chips under a message). |
 | `js/file-rows.js` | `FileRows`: the files a message shares, as `ocs__file` rows with their buttons, and small previews for a few images. |
 | `js/delete-group.js` | The Delete group dialog: says what deleting takes away, and waits for the group's name. |
@@ -199,7 +200,7 @@ direct message only an image can be attached: Spring stores shared files for gro
 - Each message in a DM or a group has React, first in its action bar. It opens a menu of six
   reactions: 👍 Like, ❤️ Love, 😂 Haha, 😮 Wow, 😢 Sad and 🎉 Celebrate. The message then shows a
   chip for each reaction it has, with the emoji, how many people left it and their names in
-  the chip's title. Your own chips are filled; clicking one, or picking that reaction again,
+  the chip's title. Your own chips are tinted (and `aria-pressed`), not solid; clicking one, or picking that reaction again,
   takes yours back. While a change is saving, that message's chips and React button wait.
 - Spring keeps them (spring#302). The page reads a conversation's reactions after its
   history, and again after the socket reconnects. A reactions frame on the conversation's
@@ -325,8 +326,8 @@ The build copies it with the other modules, so a page imports it from
 
 | Call | Options |
 | --- | --- |
-| `mountGroupChat(root, options)` | `groupId` (required), `config`, `richText`, `readOnly = false`, `heading = ''`, `texts = {}`, `formatBody = null` |
-| `mountConversation(root, options)` | `conversationId` (required), `config`, `richText`, `heading = ''`, `texts = {}` |
+| `mountGroupChat(root, options)` | `groupId` (required), `config`, `richText`, `readOnly = false`, `heading = ''`, `tall = false`, `texts = {}`, `formatBody = null` |
+| `mountConversation(root, options)` | `conversationId` (required), `config`, `richText`, `heading = ''`, `tall = false`, `texts = {}` |
 
 - `config` is `assets/js/api/config.js`: `javaURI`, `javaWebSocketURI` and `fetchOptions`,
   `baseurl` for the sign-in link, and `springEnabled`. With `springEnabled: false` (a
@@ -335,6 +336,7 @@ The build copies it with the other modules, so a page imports it from
 - `readOnly` leaves out the composer, and edit and delete on your own messages.
 - `heading` is shown above the log and names the chat for screen readers. Leave it empty
   when the host shows the title, as a UI Builder card does in its header.
+- `tall` gives the messages the window's height, less the page above them and a composer with its formatting bar open (the chat beside a call uses it). An embed's composer starts as one line and shows its formatting bar only while you write in it.
 - `formatBody(body, message)` returns what a message shows. The result still goes through
   the sanitizer, Edit still loads the body as sent, and if it throws the message shows
   as sent.

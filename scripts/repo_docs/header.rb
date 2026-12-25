@@ -5,11 +5,10 @@ module RepoDocs
   # GitHub, and becomes the page's front matter here: `# Title`, the description, then
   # `- key: value` lines, up to the first blank line.
   class Header
-    BULLET = /\A- ([a-z][a-z_]*): (.+)\z/
-    ALLOWED = %w[permalink courses].freeze
+    BULLET = /\A- ([^\s:]+): (.+)\z/
     PERMALINK = %r{\A/(?:[A-Za-z0-9_-]+/?)+\z}
 
-    attr_reader :title, :description, :permalink, :courses, :body_start
+    attr_reader :title, :description, :permalink, :courses, :fields, :body_start
 
     # lines are the document's lines without line endings; path names the file in error messages.
     def self.parse(lines, path:)
@@ -24,7 +23,6 @@ module RepoDocs
     def initialize(lines, path)
       @lines = lines
       @path = path
-      @courses = nil
     end
 
     def parse
@@ -55,6 +53,7 @@ module RepoDocs
       @permalink = fields["permalink"]
       fail_at(1, "add `- permalink: /prefix/name/` to the header") if @permalink.nil?
       @courses = fields["courses"]
+      @fields = fields.freeze
       index += 1 while index < @lines.length && @lines[index].strip.empty?
       @body_start = index
     end
@@ -76,12 +75,7 @@ module RepoDocs
       match = line.match(BULLET)
       fail_at(number, "header lines are `- key: value` (found #{line.inspect})") unless match
 
-      key, value = match.captures
-      unless ALLOWED.include?(key)
-        hint = key == "course" ? " (`courses` takes the course and its week, such as {csa: {week: 4}})" : ""
-        fail_at(number, "unknown header key `#{key}`; the keys are #{ALLOWED.map { |allowed| "`#{allowed}`" }.join(" and ")}#{hint}")
-      end
-      [key, value]
+      match.captures
     end
 
     def read_value(key, raw, number)
@@ -90,7 +84,11 @@ module RepoDocs
       rescue Psych::Exception => e
         fail_at(number, "`#{key}` is not valid YAML: #{e.message}")
       end
-      key == "permalink" ? check_permalink(value, number) : check_courses(value, number)
+      case key
+      when "permalink" then check_permalink(value, number)
+      when "courses" then check_courses(value, number)
+      else value
+      end
     end
 
     def check_permalink(value, number)

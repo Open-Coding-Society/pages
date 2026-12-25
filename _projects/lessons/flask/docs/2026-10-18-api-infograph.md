@@ -3,17 +3,18 @@ layout: post
 title: Flask APIs
 tailwind: true
 description: Read Flask APIs through jokes, users, and microblog examples using JavaScript and VS Code REST Client.
+categories: [Flask, APIs]
 courses:
   csp:
-    week: 10 
+    week: 10
 infoGraph: python_flask_api
-permalink: "/python/flask/api"
+permalink: /flask/api
 breadcrumb: true
 show_reading_time: false
 lesson_group: Flask
 ---
 
-{%- include tailwind/infograph.html -%}
+{%- include tailwind/infograph.html maps=site.data.projects.flask -%}
 
 ## From Examples to Reading Flask Code
 
@@ -24,9 +25,9 @@ separate tutorials for every API.
 
 | Example | Read the Handler | Follow the Data Call |
 | --- | --- | --- |
-| [Easy API - Jokes]({{ site.baseurl }}/python/flask/api/jokes) | `hacks/joke.py` | Functions in `hacks/jokes.py`, backed by a JSON file |
+| [Easy API - Jokes]({{ site.baseurl }}/flask/api/easy) | `hacks/joke_api.py` | Functions in `hacks/jokes.py`, backed by a JSON file |
 | [User API]({{ site.baseurl }}/flask/api/users) | `api/user.py` | User operations in `model/user.py` |
-| [Microblog API]({{ site.baseurl }}/python/flask/api/microblog) | `api/microblog_api.py` | `MicroBlog` and `Topic` in `model/microblog.py` |
+| [Microblog API]({{ site.baseurl }}/flask/api/microblog) | `api/microblog_api.py` | `MicroBlog` and `Topic` in `model/microblog.py` |
 
 ## The Reading Routine
 
@@ -43,5 +44,5 @@ detailed SQLAlchemy relationships, schemas, SQL, migrations, and transactions
 belong in a separate model/database series.
 
 For setup and directory orientation, use the
-[Flask structure guide]({{ site.baseurl }}/python/flask/anatomy). Other non-API
+[Flask structure guide]({{ site.baseurl }}/flask/anatomy). Other non-API
 references remain in [Flask Topics]({{ site.baseurl }}/topics/?category=flask).

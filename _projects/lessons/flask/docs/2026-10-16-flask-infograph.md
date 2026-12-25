@@ -5,13 +5,14 @@ tailwind: true
 infoGraph: python_flask
 title: Python/Flask Backend Infograph
 description: Explore the Flask backend through its crash course, project anatomy, API learning path, and Jinja administration views.
+categories: [Flask]
 courses:
   csp:
     week: 9
   csa:
     week: 2
 type: framework
-permalink: "/python/flask"
+permalink: /flask
 sticky_rank: 1
 show_reading_time: false
 canonical_id: python-flask
@@ -19,7 +20,7 @@ lesson_group: Flask
 ---
 
 <!-- Infographic - this depends on page.infoGraph frontmatter being set -->
-{%- include tailwind/infograph.html -%}
+{%- include tailwind/infograph.html maps=site.data.projects.flask -%}
 
 ## Create Performance Task Priorities
 

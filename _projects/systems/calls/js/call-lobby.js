@@ -40,8 +40,15 @@ export class CallLobby {
     this.status = CallDom.el('p', 'ocs__text', { attrs: { role: 'status' } });
     const row = CallDom.el('div', 'ocs__links');
     row.append(this.mic, this.camera, this.join);
-    // The status (waiting for a teacher, devices missing) goes above the preview, where it is seen.
-    this.card.append(CallDom.el('h2', 'ocs__section-title', { text: this.t.lobby_title }), this.status, this.view, row);
+    // The preview and the rest share a row on a wide window, so Mic, Camera and Join stay on the
+    // screen however tall the preview would be; a phone stacks them, under the preview. The status
+    // (waiting for a teacher, devices missing) sits under the buttons it explains, so an empty one
+    // leaves no gap between the title and the buttons.
+    const side = CallDom.el('div', 'ocs__stack');
+    side.append(CallDom.el('h2', 'ocs__section-title', { text: this.t.lobby_title }), row, this.status);
+    const split = CallDom.el('div', 'ocs__split');
+    split.append(this.view, side);
+    this.card.appendChild(split);
     root.appendChild(this.card);
 
     this.onMic = () => this.toggle('audio');

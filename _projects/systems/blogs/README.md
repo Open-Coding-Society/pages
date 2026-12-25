@@ -38,8 +38,10 @@ It has no local npm manifest or custom Makefile.
   and `search=true` adds the search bar; a course's Blogs page passes both.
 - `layout: notebook`, `lessonbase`, `lessonbasecapture`: existing viewer variants.
 - [API Runner](../../../README.md#api-runner): Blogs extracts `API_RUNNER`
-  examples from Markdown before Liquid runs and enables CodeMirror. The shared
-  `runners/api.html` include and browser worker handle editing and execution.
+  examples and their paired `API_UI` sections from Markdown before Liquid runs
+  and enables CodeMirror. The shared `runners/api.html` and `runners/api-ui.html`
+  includes, the browser worker and `ApiUiRunner` handle editing, execution and
+  drawing.
 
 The reader preserves `?post=` history, list/reader switching, relative links and
 images, and error feedback. It strips scripts, forms and runners from embedded

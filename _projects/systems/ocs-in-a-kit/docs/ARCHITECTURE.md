@@ -119,7 +119,7 @@ local storage or export rather than Spring publishing. Business selects
 Profile, Login, Microblog, Messages, Calendar, Events, Calls, Topics,
 GameBuilder, and UI Builder; Courses and CS Pathway are excluded. Calls remain
 disabled until both site and Spring are configured with a Galene server.
-Education selects Courses, Blogs, the Python, Java and JavaScript lessons,
+Education selects Courses, Blogs, the Python, Flask, Java and JavaScript lessons,
 Lesson Builder, Grades, Lesson Feedback, Help Desk, Classroom Management,
 Calendar, Events, Messages, Microblog, Profile, Login, Topics, GameBuilder,
 Gamify and UI Builder, with Courses enabled; CS Pathway, Onboarding, Calls and

@@ -65,6 +65,45 @@ class RepoDocsImportTest < Minitest::Test
     assert_equal "courses", front_matter(staged("keys")).keys.last
   end
 
+  def test_additional_header_fields_keep_their_yaml_values_in_front_matter
+    write_files(@repo, "docs/ai/keys.md" => <<~DOC)
+      # Personal keys
+      D.
+      - breadcrumb: true
+      - permalink: /spring/ai/keys/
+      - week: 4
+      - custom-Settings2: {visible: false, labels: [one, "two"]}
+
+      Body
+    DOC
+    import
+
+    data = front_matter(staged("keys"))
+    assert_equal true, data["breadcrumb"]
+    assert_equal 4, data["week"]
+    assert_equal({ "visible" => false, "labels" => %w[one two] }, data["custom-Settings2"])
+  end
+
+  def test_generated_fields_win_even_when_the_document_has_no_group
+    text = <<~DOC
+      # Original
+      Description.
+      - permalink: /spring/ai/keys/
+      - layout: custom
+      - title: Other
+      - description: Other
+      - categories: [Other]
+      - topic_group: Other
+    DOC
+    write_files(@repo, "docs/ai/keys.md" => text, "docs/loose.md" => text.sub("/spring/ai/keys/", "/spring/loose/"))
+    import
+
+    data = front_matter(staged("keys"))
+    assert_equal ["post", "Original", "Description.", ["Spring"], "AI"],
+                 data.values_at("layout", "title", "description", "categories", "topic_group")
+    refute front_matter(File.read(staged_path(@pages, "2026-04-15-loose.md"))).key?("topic_group")
+  end
+
   def test_titles_with_colons_and_quotes_survive_the_yaml
     write_files(@repo, "docs/ai/keys.md" => document("Keys: \"quoted\" & #1", "/spring/ai/keys/", "Body", description: "It's: a 'test' - with # signs."))
     import

@@ -1,0 +1,74 @@
+{% comment %}
+  File Runner: a box where the student pastes one file they wrote outside the page (a Flask route,
+  a model, a REST Client .http file). Nothing runs here; Save keeps the file and Submit Code sends it
+  in the Gist under its own name (data-file-name, read by runner-io.js), so a grader reads the real
+  source next to the runners that called it. File names must be unique on the page.
+
+  Usage: include runners/file.html file="hacks/votes.py" challenge="Paste your data functions."
+    file      - the file's path in the student's repository; the Gist file is its last part
+    challenge - what the file must contain
+    runner_id - optional; defaults to the file path
+    height    - optional editor height (default 320px)
+{% endcomment %}
+{% assign file_name = include.file | split: '/' | last %}
+{% capture file_runner_id %}{{ include.runner_id | default: include.file | slugify }}{% endcapture %}
+<div class="code-runner-container file-runner-container"
+  id="runner-{{ file_runner_id }}"
+  data-runner-id="{{ file_runner_id }}"
+  data-file-name="{{ file_name | escape }}"
+  data-storage-key="{{ page.permalink | replace: '/', '_' }}_{{ file_runner_id }}">
+  {% include runners/fragments/challenge-box.html title=include.file challenge=include.challenge submission_toggle=true %}
+
+  {% capture file_runner_top_controls %}
+      <button type="button" class="ocs__btn utility save" data-hook="save" title="Save File" aria-label="Save File"></button>
+      <button type="button" class="ocs__btn utility copy" data-hook="copy" title="Copy File" aria-label="Copy File"></button>
+      <button type="button" class="ocs__btn utility clear" data-hook="clear" title="Clear File" aria-label="Clear File"></button>
+  {% endcapture %}
+  {% capture file_runner_status %}<span class="status-text" role="status" aria-live="polite"></span>{% endcapture %}
+  {% capture file_runner_bottom_controls %}
+    {% include runners/fragments/editor-stats.html extra_controls=file_runner_status %}
+  {% endcapture %}
+  {% include runners/fragments/editor-container.html
+     top_controls=file_runner_top_controls
+     bottom_controls=file_runner_bottom_controls
+  %}
+</div>
+
+<script type="module">
+import { BaseRunner } from '{{site.baseurl}}/assets/js/pages/runners/index.js';
+
+(function() {
+  const container = document.getElementById('runner-{{ file_runner_id }}');
+  if (!container) return;
+
+  const modes = { py: 'python', js: 'javascript', java: 'text/x-java' };
+  const extension = container.dataset.fileName.split('.').pop().toLowerCase();
+  const storageKey = container.dataset.storageKey;
+  const runner = new BaseRunner(container, { storageKey });
+  runner.initializeEditor({
+    editorHeight: "{{ include.height | default: '320px' }}",
+    codeMirrorOptions: {
+      lineNumbers: true,
+      mode: modes[extension] || 'text/plain',
+      theme: 'darcula',
+      indentUnit: 4,
+      tabSize: 4,
+    },
+  });
+
+  // Only the saved file is submitted, so say when the editor holds something else.
+  function showState() {
+    const saved = localStorage.getItem(storageKey);
+    const current = runner.getValue();
+    if (!saved?.trim()) {
+      runner.updateStatus(current.trim() ? 'Not saved yet' : 'Paste your file, then Save');
+    } else {
+      runner.updateStatus(saved === current ? '✔ Saved' : 'Changed since you saved');
+    }
+  }
+
+  runner.onCodeChange(showState);
+  runner.bindEditorButtons({ resetValue: '', onSave: showState, onClear: showState });
+  showState();
+})();
+</script>

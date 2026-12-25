@@ -10,6 +10,7 @@
  * Both views re-render on SELECTION_CHANGE_EVENT, so changing one updates the other.
  */
 import {
+  SAVED_CHANGE_EVENT,
   SELECTION_CHANGE_EVENT,
   isRunnerSelected,
   readRunner,
@@ -60,6 +61,8 @@ export function mountSubmissionSummary(countEl, listEl) {
   document.addEventListener('click', (event) => {
     if (event.target.closest?.('.code-runner-container')) setTimeout(render, 0);
   });
+  // A GitHub link is saved only after GitHub answers, long after the click.
+  document.addEventListener(SAVED_CHANGE_EVENT, render);
 }
 
 export function renderSubmissionSummary(countEl, listEl) {

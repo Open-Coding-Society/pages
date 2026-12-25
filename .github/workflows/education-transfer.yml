@@ -102,6 +102,9 @@ jobs:
           test -f _site/index.html
           test -f _site/profile.html
           test -f _site/navigation/courses/index.html
+          grep -Fq 'href="/education/flask/api"' _site/flask.html
+          grep -Fq 'href="/education/flask/api/microblog"' _site/flask/api.html
+          test -f _site/flask/api/microblog.html
           test -f _site/grades/index.html
           test -f _site/help-desk/index.html
           test -f _site/assets/js/projects/profile/profile-page.js

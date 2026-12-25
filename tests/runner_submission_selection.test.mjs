@@ -16,13 +16,20 @@ globalThis.document = {
   dispatchEvent: (event) => events.push(event),
 };
 
-function runner({ id, kind, lang = "python", title }) {
+function runner({ id, kind, lang = "python", title, declaredLanguage, fileName, fileSource }) {
   const children = {
-    ".languageSelect": kind ? null : { value: lang },
+    ".languageSelect": kind || declaredLanguage || fileName ? null : { value: lang },
     ".challenge-box": { querySelector: (selector) => ({ textContent: selector === "h3" ? title : "Do the task." }) },
   };
   return {
-    dataset: { runnerId: id, storageKey: `page_${id}`, ...(kind ? { runnerKind: kind } : {}) },
+    dataset: {
+      runnerId: id,
+      storageKey: `page_${id}`,
+      ...(kind ? { runnerKind: kind } : {}),
+      ...(declaredLanguage ? { runnerLanguage: declaredLanguage } : {}),
+      ...(fileName ? { fileName } : {}),
+      ...(fileSource ? { fileSource } : {}),
+    },
     querySelector: (selector) => children[selector] ?? null,
   };
 }
@@ -96,6 +103,65 @@ test("only selected runners are bundled, keeping their usual file names", () => 
   assert.deepEqual(io.readRunnerKinds({ selectedOnly: true }), { "hack-2.java": "code", "why.md": "reflection" });
   // Without the option every saved runner is read, as the Gist export button expects.
   assert.deepEqual(Object.keys(io.readRunners()), ["warmup.py", "hack-2.java", "why.md"]);
+});
+
+test("runners without a language menu are bundled in the language they declare", () => {
+  containers = [
+    runner({ id: "jokes", title: "API Runner", declaredLanguage: "javascript" }),
+    runner({ id: "jokes-ui", title: "API UI", declaredLanguage: "javascript" }),
+  ];
+  storage.set("page_jokes", "// @request GET count: Count jokes\nreturn fetch(url);");
+  storage.set("page_jokes-ui", "// @request count\noutputElement.textContent = response.data.count;");
+  containers.forEach((el) => io.setRunnerSelected(el, true));
+
+  assert.deepEqual(Object.keys(io.readRunners({ selectedOnly: true })), ["jokes.js", "jokes-ui.js"]);
+});
+
+test("file runners are bundled under the student's own file names, beside the API runners", () => {
+  containers = [
+    runner({ id: "hacks-votes-py", title: "hacks/votes.py", fileName: "votes.py" }),
+    runner({ id: "hacks-vote-http", title: "hacks/vote.http", fileName: "vote.http" }),
+    runner({ id: "votes", title: "API Runner", declaredLanguage: "javascript" }),
+  ];
+  containers.forEach((el) => { storage.set(el.dataset.storageKey, "saved"); io.setRunnerSelected(el, true); });
+
+  assert.deepEqual(io.readRunnerKinds({ selectedOnly: true }), { "votes.py": "code", "vote.http": "code", "votes.js": "code" });
+});
+
+test("GitHub file runners save a link, and a submission reads the pushed file", async () => {
+  const link = "https://github.com/team/survey-app/blob/main/hacks/candy/votes.py";
+  containers = [
+    runner({ id: "hacks-votes-py", title: "votes.py", fileName: "votes.py", fileSource: "github" }),
+    runner({ id: "votes", title: "API Runner", declaredLanguage: "javascript" }),
+  ];
+  storage.set("page_hacks-votes-py", link);
+  storage.set("page_votes", "return fetch(url);");
+  containers.forEach((el) => io.setRunnerSelected(el, true));
+  const requested = [];
+  const fetchImpl = async (url) => { requested.push(url); return new Response("def init_votes():\n    pass\n"); };
+
+  // localStorage and the synchronous reader hold only the link.
+  assert.match(io.readRunners({ selectedOnly: true })["votes.py"].content, /:\n\nhttps:\/\/github\.com\/team/);
+  const files = await io.fetchRunnerFiles({ selectedOnly: true }, fetchImpl);
+
+  assert.deepEqual(Object.keys(files), ["votes.py", "votes.js"]);
+  assert.deepEqual(requested, ["https://raw.githubusercontent.com/team/survey-app/main/hacks/candy/votes.py"]);
+  assert.equal(files["votes.py"].content,
+    `Question: votes.py\nDo the task.\n\nAnswer (runner: hacks-votes-py, from ${link}):\n\ndef init_votes():\n    pass`);
+  assert.match(files["votes.js"].content, /return fetch\(url\);$/);
+  assert.deepEqual(io.readRunnerKinds({ selectedOnly: true }), { "votes.py": "code", "votes.js": "code" });
+});
+
+test("a GitHub file that cannot be read stops the submission and names the file", async () => {
+  containers = [runner({ id: "hacks-vote-http", title: "vote.http", fileName: "vote.http", fileSource: "github" })];
+  storage.set("page_hacks-vote-http", "https://github.com/team/survey-app/blob/main/hacks/candy/vote.http");
+  io.setRunnerSelected(containers[0], true);
+
+  await assert.rejects(io.fetchRunnerFiles({ selectedOnly: true }, async () => new Response("", { status: 404 })),
+    /^Error: vote\.http: GitHub can't find this file/);
+  // A runner left out of the submission is never fetched.
+  io.setRunnerSelected(containers[0], false);
+  assert.deepEqual(await io.fetchRunnerFiles({ selectedOnly: true }, () => assert.fail("fetched")), {});
 });
 
 test("unnamed runners keep their position-based name when earlier runners are skipped", () => {

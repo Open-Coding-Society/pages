@@ -5,10 +5,7 @@ description: This notebook will guide you step-by-step on how to configure your 
   instance and run Docker container in order to deploy your backend.
 author: Azeem Khan, Ethan Tran, Samit Poojary, Sophie Park, Edwin Abraham, Jeffrey
   Fonseca, Lily Wu
-categories:
-- DevOps
-- flask
-- Python
+categories: [Flask, DevOps]
 permalink: /flask/deploy
 toc: true
 lesson_group: Flask
