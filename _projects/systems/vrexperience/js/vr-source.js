@@ -1,17 +1,9 @@
 // Where the hub's facts come from: vr-backend, the server the game reports to. This is the only file that knows its
 // routes, so another game can bring its own source with the same methods. js/sample-source.js is one with made-up people.
 import { fill } from './dom.js';
+import { SourceError } from './source-error.js';
 
 const TIME_LIMIT_MS = 20_000; // a server that never answers must not leave the page on "Loading"
-
-/** A request that didn't work. `message` is ready to show, and `status` is the HTTP status, 0 when no answer arrived. */
-export class SourceError extends Error {
-  constructor(message, status = 0, options = {}) {
-    super(message, options);
-    this.name = 'SourceError';
-    this.status = status;
-  }
-}
 
 /** The answer's JSON, or undefined when it is anything else, such as the plain text of a sign-out or an error page. */
 function parse(text) {

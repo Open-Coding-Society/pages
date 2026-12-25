@@ -72,7 +72,7 @@ export class StudentsView {
       this.#choose(uid);
     } catch (error) {
       if (turn !== this.#turn || error instanceof SignedOutError) return;
-      this.#empty(problem(error.message, () => this.show({ classId, uid })));
+      this.#empty(problem(error.message, () => this.show({ classId, uid }), this.#words.status.try_again));
     }
   }
 

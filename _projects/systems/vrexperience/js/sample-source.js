@@ -3,7 +3,7 @@
 // always agree with each other: model/vr_assignment.py (result_of, class_results, learner_assignments) and
 // model/training.py (progress).
 import { sampleRows } from './sample-data.js';
-import { SourceError } from './vr-source.js';
+import { SourceError } from './source-error.js';
 
 const RECENT_SESSIONS = 100;
 

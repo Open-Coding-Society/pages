@@ -35,7 +35,7 @@ export class TeacherToday {
       if (turn === this.#turn) this.#draw(results);
     } catch (error) {
       if (turn !== this.#turn || error instanceof SignedOutError) return;
-      this.element.replaceChildren(problem(error.message, () => this.show()));
+      this.element.replaceChildren(problem(error.message, () => this.show(), this.#words.status.try_again));
     }
   }
 

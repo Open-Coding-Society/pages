@@ -27,15 +27,15 @@ export function button(text, look, onClick, about) {
   }, text);
 }
 
-/** Something that couldn't be loaded, in its place on the page, with a button to try again. */
-export function problem(text, tryAgain) {
+/** Something that couldn't be loaded, in its place on the page, with a button to try again. `label` is the button's word. */
+export function problem(text, tryAgain, label) {
   return make('div', { className: 'ocs__banner ocs__banner--bad', role: 'status' },
     make('p', { className: 'ocs__banner-text' }, text),
     make('button', {
       type: 'button',
       className: 'ocs__btn ocs__banner-action',
       onclick: (event) => { event.currentTarget.disabled = true; tryAgain(); }, // one click, one try
-    }, 'Try again'));
+    }, label));
 }
 
 /** `text` with each {name} replaced by its value. A name without a value stays as it is, so a mistake shows. */

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import './helpers.mjs';
 import { createSampleSource } from '../js/sample-source.js';
 import { HubData } from '../js/hub-data.js';
-import { SourceError } from '../js/vr-source.js';
+import { SourceError } from '../js/source-error.js';
 
 const MAP = JSON.parse(execFileSync('ruby', ['-ryaml', '-rjson', '-e', 'puts JSON.generate(YAML.load_file(ARGV[0]))',
   fileURLToPath(new URL('../data/progress_map.yml', import.meta.url))], { encoding: 'utf8' }));

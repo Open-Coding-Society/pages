@@ -101,7 +101,7 @@ export class LearnerSummary {
       drawn = problem(error.message, () => {
         place.replaceChildren(loading(this.#words));
         this.#fill(place, learner, turn);
-      });
+      }, this.#words.status.try_again);
     }
     if (turn === this.#turn) place.replaceChildren(drawn);
   }

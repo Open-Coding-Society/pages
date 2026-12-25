@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { words } from './helpers.mjs';
-import { createVrSource, SourceError } from '../js/vr-source.js';
+import { SourceError } from '../js/source-error.js';
+import { createVrSource } from '../js/vr-source.js';
 
 const WORDS = words();
 const SAY = WORDS.sign_in.problems;

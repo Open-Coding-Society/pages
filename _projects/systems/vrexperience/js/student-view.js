@@ -59,7 +59,7 @@ export class StudentToday {
       if (turn === this.#turn) first.replaceChildren(this.#nothingToDo(assignments.length > 0, mission));
     } catch (error) {
       if (turn !== this.#turn || error instanceof SignedOutError) return;
-      this.element.replaceChildren(problem(error.message, () => this.show()));
+      this.element.replaceChildren(problem(error.message, () => this.show(), this.#words.status.try_again));
     }
   }
 
@@ -133,6 +133,7 @@ export class StudentToday {
   #howToPlay() {
     const { how_to_play: how, today } = this.#words;
     return card(heading('h2', how.title), text(today.played_on),
-      make('ol', {}, ...how.steps.map((step) => make('li', {}, step))), text(how.devices));
+      make('ol', {}, ...how.steps.map((step) => make('li', {}, step))),
+      make('p', {}, make('a', { href: siteHref(this.#baseurl, how.more.url) }, how.more.title)), text(how.devices));
   }
 }

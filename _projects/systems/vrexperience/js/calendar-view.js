@@ -102,7 +102,7 @@ export class CalendarView {
     this.#notice.replaceChildren(problem(error.message, () => {
       this.#title.focus();
       this.show();
-    }));
+    }, this.#words.status.try_again));
   }
 
   // ── What each role sees of an assignment: {status, pill, extra, overdue, finished} beside the server's own fields ──

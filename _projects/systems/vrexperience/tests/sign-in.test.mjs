@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { document, fakeEvent, rest, words } from './helpers.mjs';
 import { SignedOutError } from '../js/hub-data.js';
-import { SourceError } from '../js/vr-source.js';
+import { SourceError } from '../js/source-error.js';
 import { VrSignIn } from '../js/vr-sign-in.js';
 
 const WORDS = words();

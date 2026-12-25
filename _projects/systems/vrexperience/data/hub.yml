@@ -1,0 +1,261 @@
+# Every word the VR hub shows, by section. Each module reads its own section.
+# {name} is filled in by the page (js/dom.js fill). Keep words plain and sentences short.
+
+shell:
+  title: OCS VR
+  tabs_label: OCS VR pages
+  tabs:
+    today: Today
+    students: Students
+    calendar: Calendar
+    adventures: Adventures
+    sign_in: Sign in
+  checking: Checking if you are signed in to VR...
+  loading: Loading...
+  signed_in_as: "VR account: {name}"
+  not_you: Not you? Sign out
+  signing_out: Signing out...
+  signed_out: You are signed out. Nothing about you is left on this page.
+  # The banner over sample mode, where every person and score is invented.
+  sample_teacher: This is a sample teacher view. The people and scores are made up.
+  sample_student: This is a sample student view. The person and scores are made up.
+  see_teacher: See the teacher view
+  see_student: See the student view
+  leave_sample: Open the real page
+  classes_title: Your classes
+  class_owner: "{name}'s class"
+  students: { one: 1 student, many: "{count} students" }
+  assignments: { one: 1 assignment, many: "{count} assignments" }
+  change_class: "Class: {name}. Change"
+  # Where a teacher makes a class and assigns missions until the hub can do it (js/progress-parts.js classHint).
+  no_classes_url: https://open-coding-society.github.io/vr-game-frontend/admin/#classes
+  unknown_class: That class isn't in your list, so this shows one that is.
+  details_title: Details
+  details_empty: Pick something in the middle to see more about it here.
+  details_open: "Showing details: {title}"
+  back: Back
+  guest: You are using a guest account. Guest accounts don't get missions and don't save scores. Sign out, then sign in with your own VR account to see your work.
+
+adventures:
+  title: Adventures
+  lead: Each adventure is one part of the game. Read it before you put on the headset, so you know what to do and why.
+  empty: No adventures are here yet. Check back soon.
+  student_done: "You finished {done} of {total} missions"
+  student_all: "Finished: {done} of {total} missions"
+  class_done: "{done} of {total} students in {class} finished what was assigned"
+  class_none: "Not assigned in {class}"
+  counts_failed: We couldn't load the mission counts. You can still read every adventure.
+
+how_to_play:
+  title: How to play
+  steps:
+    - Put on a Meta Quest headset that has OCS VR, or open the game on a laptop that has it.
+    - Sign in to the game with your VR account.
+    - Choose Assigned in the menu. It is there while you have missions to play.
+  # The section of the first adventure that explains it all: setting up, signing in and stars.
+  more: { title: Every step in detail, url: /vrexperience/adventures/set-up-a-pc#how-to-play }
+  devices: Phones and Chromebooks can't run the game. You can use them to read the adventures and check your work here.
+
+errors:
+  start: "The rest of this page couldn't start, but you can read the adventures below. Reload the page to try again. ({message})"
+  no_js: Turn on JavaScript to sign in and see your missions. You can read the adventures without it.
+  offline: We can't reach the VR server right now. You can still read the adventures.
+  classes: "We couldn't load your classes. {message}"
+  view: "This part of the page couldn't load. {message}"
+  sign_out: "This browser may still be signed in to VR, because the server didn't answer the sign-out. Try again before you leave. {message}"
+
+# The sign-in form (js/vr-sign-in.js), and what a request says when it didn't work (js/vr-source.js).
+sign_in:
+  title: Sign in to OCS VR
+  about: This is the account you use in the headset.
+  not_ocs: Your normal OCS login is a different account.
+  user_id: OCS VR user ID
+  password: OCS VR password
+  submit: Sign in
+  busy: Signing in...
+  missing: Type your VR user ID and your password.
+  wrong: That user ID and password don't match a VR account. Check both and try again.
+  not_kept: The password is right, but this browser didn't keep the sign-in. Allow cookies for this page and try again, or use another browser.
+  unexpected: You are signed in, but this page couldn't start. Reload the page.
+  # Shown only when the server didn't say what was wrong itself.
+  problems:
+    no_answer: We can't reach the VR server right now. Check your connection and try again.
+    refused: The VR server had a problem ({status}). Try again in a minute.
+    unreadable: The VR server sent an answer we can't read. Try again in a minute.
+
+# How an assignment reads everywhere (js/assignment-words.js). Unfinished work past its due date uses `overdue`.
+status:
+  loading: Loading
+  try_again: Try again
+  statuses:
+    todo: Not started
+    started: Started
+    below: Score too low
+    done: Done
+    late: Done late
+  overdue:
+    todo: Overdue
+    started: Overdue, started
+    below: Overdue, score too low
+  due: "Due {due}"
+  no_due: No due date
+  score: "Score {score}"
+  score_and_best: "{score} (best {best})"
+  needed: "Score needed: {score} or more"
+  needed_any: Any score is fine
+
+# The table with a search box (js/admin-table.js).
+table:
+  search: "Search {label}"
+  showing: "Showing {shown} of {total}"
+
+today:
+  # Student
+  hello: "Hi {name}! Here is your VR work."
+  next: Next up
+  note: "From your teacher:"
+  still_open: The due date has passed, but you can still play it and your score still counts.
+  started: You already started this one. Play it through to the end to finish it.
+  play_again: "You got {score} last time and you need {needed}. Play it again to bring your score up."
+  read_adventure: Read about this adventure
+  read_lesson: "Lesson: {lesson}"
+  all_done: You finished everything you were assigned. Nice work!
+  nothing_assigned: Nothing is assigned to you right now. When a teacher assigns a mission, it shows up here and in the game.
+  try_this: "Want something to play? Try this one:"
+  see_adventures: Look through the adventures
+  played_on: You play on a Meta Quest headset or on a laptop that has the game. Not sure where to play? Ask your teacher.
+  # Teacher
+  all_students: All students
+  due: What's due
+  mission: Mission
+  finished: Finished
+  finished_count: "{finished} of {given} finished"
+  left: "{count} still to do"
+  overdue: "{count} overdue"
+  low: "{count} scored too low"
+  nobody_has_it: No student has this one
+  also_done:
+    one: 1 more assignment is finished by everyone.
+    many: "{count} more assignments are finished by everyone."
+  everything_done: Everyone has finished everything you assigned.
+  needs_look: Needs a look
+  students:
+    one: 1 student
+    many: "{count} students"
+  student: Student
+  why: Why
+  nobody_needs_look: Nobody needs a look right now. No work is overdue and no score is too low.
+  open_classes: Open your classes on the VR site
+  no_class:
+    title: Make your first class
+    about: You don't have a class yet. Make one on the VR site and add your students. Then it shows up here.
+  empty_class:
+    title: Add your students
+    about: Nobody is in this class yet. Add your students on the VR site. They need a VR account, the same one they use in the game.
+  no_assignments:
+    title: Assign the first mission
+    about: Nothing is assigned to this class yet. Pick a mission to assign on the VR site. It then shows up here and in the game.
+
+students:
+  label: students # what the search box says it searches
+  student: Student
+  last_played: Last played
+  never: Not yet
+  last_played_about: Last played counts only the missions this class was assigned.
+  not_assigned: Not assigned
+  finished: Finished
+  finished_count: "{finished} of {given}"
+  overdue: Overdue
+  low: Score too low
+  inactive: Inactive
+  assignments:
+    one: 1 assignment.
+    many: "{count} assignments."
+  pick: Pick a student to see their work.
+  no_assignments: Nothing is assigned to this class yet. You can still pick a student to see the missions they played.
+  no_match: No student matches your search.
+  previous: Previous
+  next: Next
+  position: "{at} of {total}"
+  not_found: Not in this class
+  not_in_class: That student isn't in this class. Pick a student from the table.
+
+summary:
+  # Two parts: this class's assignments, and every mission the learner has played.
+  lead: "{name} finished {finished} of {given} assignments in {class}."
+  lead_nothing: "{name} has no assignments in {class}."
+  overdue:
+    one: 1 is overdue.
+    many: "{count} are overdue."
+  low:
+    one: 1 has a score that is too low.
+    many: "{count} have a score that is too low."
+  inactive: This account is switched off, so it can't play.
+  assigned: "Assigned in {class}"
+  own_assigned: The rest of your assignments
+  nothing_assigned: This class hasn't assigned them anything yet.
+  mission: Mission
+  result: Result
+  all: All missions
+  all_about: "Everything {name} has played, assigned or not. A score here can be higher than one above, because it counts every run."
+  own_all: Your star map
+  own_all_about: Every mission in the game, by Unit 4 topic. It counts everything you have played, assigned or not.
+
+stars:
+  rule: "Finish a mission for 1 star. Score {two} or more for 2 stars, and {three} for 3."
+  of: "{stars} of {most} stars"
+  totals: "{finished} of {missions} missions finished, {stars} of {most} stars"
+  finished: "{finished} of {missions} missions finished"
+  nothing: No missions played yet.
+  other: Other missions
+  lesson: "Lesson:"
+  adventures: "Adventures to read:"
+  show:
+    one: Show the 1 mission
+    many: "Show the {count} missions"
+  mission: Mission
+  stars: Stars
+  yes_finished: Finished
+  not_yet: Not yet
+  not_tried: Not tried yet
+  not_finished: Started, not finished yet
+  no_score: Finished with no score.
+  best: "Best score {score}."
+  runs:
+    one: Played once.
+    many: "Played {count} times."
+  last_played: "Last played {time}."
+
+# The calendar's words (js/calendar-view.js). {name} is filled in by the page.
+calendar:
+  title: Calendar
+  class_title: "Calendar for {name}"
+  no_class: Choose a class to see its due dates.
+  class_empty: This class has no assignments yet.
+  own_empty: You have no assignments yet.
+  # A screen reader hears "Previous month", "Next month" and "Today in the calendar".
+  previous: Previous
+  next: Next
+  month: month
+  today: Today
+  today_about: in the calendar
+  ahead: Today and later
+  earlier: Earlier
+  overdue: Overdue
+  undated: No due date
+  finished: "{finished} of {given} finished"
+  nobody: No students yet
+  students_overdue: "{count} overdue"
+  facts:
+    mission: Mission
+    class: Class
+    due: Due
+    needed: Score needed
+    note: Note
+    status: Status
+    score: Score
+  any_score: Any score
+  at_least: "{score} or more"
+  no_score: No score yet
+  who: Who is finished
+  student: Student
