@@ -21,6 +21,7 @@ class DerivativePreviewTest < Minitest::Test
         _projects/systems/ocs-in-a-kit/website/index.md
         _projects/systems/ocs-in-a-kit/business/index.md
         _projects/systems/ocs-in-a-kit/education/index.md
+        _projects/systems/ocs-in-a-kit/vr/index.md
         _projects/lessons/newbies/examples/about.md
         _projects/lessons/newbies/_includes/about-example.html
       ].each do |path|
@@ -57,18 +58,18 @@ class DerivativePreviewTest < Minitest::Test
     end
   end
 
-  def build(source, preview, business: false, education: false)
+  def build(source, preview, business: false, education: false, vr: false)
     minima = YAML.safe_load_file(File.join(ROOT, "_config.yml")).fetch("minima")
     settings = {}
-    if preview || business || education
-      kit = if business then "business" elsif education then "education" else "website" end
+    if preview || business || education || vr
+      kit = if business then "business" elsif education then "education" elsif vr then "vr" else "website" end
       settings = YAML.safe_load_file(File.join(ROOT, "_projects/systems/ocs-in-a-kit/#{kit}/_config.preview.yml"))
       minima = minima.merge(settings.fetch("minima"))
     end
     config = Jekyll.configuration(
       "config" => [], "source" => source, "destination" => File.join(source, "_site"),
       "plugins" => [], "incremental" => true, "quiet" => true, "website_preview" => preview, "business_preview" => business,
-      "education_preview" => education,
+      "education_preview" => education, "vr_preview" => vr,
       "minima" => minima, "baseurl" => "/preview", "spring" => settings["spring"],
       "courses_enabled" => settings["courses_enabled"], "messages_enabled" => settings["messages_enabled"],
       "profile_enabled" => settings["profile_enabled"]
@@ -113,6 +114,34 @@ class DerivativePreviewTest < Minitest::Test
     end
   end
 
+  def test_vr_preview_links_only_to_published_projects
+    with_site do |source|
+      build(source, false, vr: true)
+      home = File.read(File.join(source, "_site/index.html"))
+      page = Nokogiri::HTML(home)
+      assert_empty page.css("main h1, main .reading-time")
+      assert_equal %w[Index Topics Login], page.css(".trigger > a").map { |link| link.text.strip }
+      assert_equal ["/preview/topics/"], page.css("main .ocs__nav-card").map { |card| card["href"] }
+      assert_includes home, "The VR hub is not part of this build yet."
+      assert_includes home, "profileEnabled: false"
+      refute_includes home, "/assets/js/course-entry.js"
+      refute_includes home, "/assets/js/api/dm-notifications.js"
+
+      hub = File.join(source, "navigation/projects/vrexperience/hub.md")
+      FileUtils.mkdir_p(File.dirname(hub))
+      File.write(hub, "---\ntitle: VR Experience\npermalink: /vrexperience/\n---\n")
+      FileUtils.mkdir_p(File.join(source, "_posts"))
+      File.write(File.join(source, "_posts/2026-12-25-godot-start.md"), "---\ntitle: Godot\npermalink: /godot/\n---\n")
+      build(source, false, vr: true)
+      home = File.read(File.join(source, "_site/index.html"))
+      page = Nokogiri::HTML(home)
+      assert_equal ["Index", "VR Experience", "Topics", "Login"], page.css(".trigger > a").map { |link| link.text.strip }
+      assert_equal %w[/preview/vrexperience/ /preview/godot/ /preview/topics/],
+                   page.css("main .ocs__nav-card").map { |card| card["href"] }
+      refute_includes home, "The VR hub is not part of this build yet."
+    end
+  end
+
   def test_rejects_two_enabled_previews
     with_site do |source|
       error = assert_raises(RuntimeError) { build(source, false, business: true, education: true) }
@@ -129,6 +158,25 @@ class DerivativePreviewTest < Minitest::Test
     end
     %w[games/cs-pathway systems/onboarding systems/calls systems/scraper lessons/spring].each { |project| refute_includes output, project }
     assert_includes output, "_config.yml,_projects/systems/ocs-in-a-kit/education/_config.preview.yml"
+  end
+
+  def test_vr_command_selects_vr_tags
+    output, status = Open3.capture2e("make", "-s", "vr", "MAKE=echo", chdir: ROOT)
+    assert status.success?, output
+    %w[systems/login systems/microblog systems/topics systems/ocs-in-a-kit].each { |project| assert_includes output, project }
+    %w[systems/courses systems/messages systems/calls games/gamify lessons/flask].each { |project| refute_includes output, project }
+    assert_includes output, "_config.yml,_projects/systems/ocs-in-a-kit/vr/_config.preview.yml"
+  end
+
+  def test_vr_command_picks_up_the_hub_when_it_is_registered
+    Dir.mktmpdir("vr-tags-") do |directory|
+      registry = File.join(directory, "projects")
+      File.write(registry, "systems/vrexperience:vr\nlessons/godot:education\nsystems/ocs-in-a-kit\n")
+      output, status = Open3.capture2e("make", "-s", "vr", "MAKE=echo", "PROJECT_FILE=#{registry}", chdir: ROOT)
+      assert status.success?, output
+      assert_includes output, "systems/vrexperience"
+      refute_includes output, "lessons/godot"
+    end
   end
 
   def test_business_command_selects_business_tags
@@ -248,20 +296,23 @@ class DerivativePreviewTest < Minitest::Test
         games/first:website,dev
         games/second:dev,website
         games/third:business,dev,education
+        games/fourth:vr
+        games/fifth:vrexperience
         games/prefix:development,websites
         games/untagged
       PROJECTS
-      makefile = "selection:\n\t@echo all=$(ALL_PROJECTS)\n\t@echo dev=$(DEV_PROJECTS)\n\t@echo website=$(WEBSITE_PROJECTS)\n\t@echo business=$(BUSINESS_PROJECTS)\n\t@echo education=$(EDUCATION_PROJECTS)\n"
+      makefile = "selection:\n\t@echo all=$(ALL_PROJECTS)\n\t@echo dev=$(DEV_PROJECTS)\n\t@echo website=$(WEBSITE_PROJECTS)\n\t@echo business=$(BUSINESS_PROJECTS)\n\t@echo education=$(EDUCATION_PROJECTS)\n\t@echo vr=$(VR_PROJECTS)\n"
       output, error, status = Open3.capture3("make", "-s", "-f", "Makefile", "-f", "-", "selection",
                                              "PROJECT_FILE=#{registry}", "ORIGINAL_GOALS=", chdir: ROOT, stdin_data: makefile)
       assert status.success?, error
       assert_empty error
       lines = output.lines.map(&:strip)
-      assert_equal "all=games/first games/second games/third games/prefix games/untagged", lines[0]
+      assert_equal "all=games/first games/second games/third games/fourth games/fifth games/prefix games/untagged", lines[0]
       assert_equal "dev=games/first games/second games/third", lines[1]
       assert_equal "website=games/first games/second", lines[2]
       assert_equal "business=games/third", lines[3]
       assert_equal "education=games/third", lines[4]
+      assert_equal "vr=games/fourth", lines[5]
     end
   end
 

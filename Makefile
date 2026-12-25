@@ -41,11 +41,12 @@ DEV_PROJECTS := $(call projects_with_tag,dev)
 WEBSITE_PROJECTS := $(call projects_with_tag,website)
 BUSINESS_PROJECTS := $(call projects_with_tag,business)
 EDUCATION_PROJECTS := $(call projects_with_tag,education)
+VR_PROJECTS := $(call projects_with_tag,vr)
 SYSTEM_DOC_PROJECTS := $(foreach proj,$(filter systems/%,$(ALL_PROJECTS)),$(if $(wildcard _projects/$(proj)/docs/ARCHITECTURE.md),$(proj)))
 
 # Known top-level targets (add to this if needed)
 KNOWN_TARGETS := \
-	default dev website business education serve build clean stop reload refresh help \
+	default dev website business education vr serve build clean stop reload refresh help \
 	serve-minima serve-cayman serve-yat serve-so-simple serve-hydejack \
 	build-minima build-cayman build-yat build-so-simple \
 	convert convert-docx convert-docx-config convert-single convert-registered-notebooks \
@@ -499,6 +500,16 @@ endif
 education:
 	@$(MAKE) dev $(EDUCATION_PREVIEW_PROJECTS) ORIGINAL_GOALS="dev $(EDUCATION_PREVIEW_PROJECTS)" JEKYLL_CONFIG="$(EDUCATION_CONFIG)"
 
+VR_PREVIEW_PROJECTS := $(sort $(VR_PROJECTS) $(WEBSITE_PREVIEW_HELPER))
+ifneq ($(WEBSITE_PREVIEW_HELPER),)
+VR_CONFIG := _config.yml,_projects/systems/ocs-in-a-kit/vr/_config.preview.yml
+else
+VR_CONFIG := _config.yml
+endif
+
+vr:
+	@$(MAKE) dev $(VR_PREVIEW_PROJECTS) ORIGINAL_GOALS="dev $(VR_PREVIEW_PROJECTS)" JEKYLL_CONFIG="$(VR_CONFIG)"
+
 dev: stop
 	@echo "DEV Projects: $(ACTIVE_DEV_PROJECTS)"
 	@$(MAKE) generate-makefiles
@@ -656,6 +667,7 @@ help:
 	@echo "  make website      - Dev preview with Website home, About, Gamify and builders"
 	@echo "  make business     - Dev preview with the Business hub and selected systems"
 	@echo "  make education    - Dev preview with the Education hub and classroom systems"
+	@echo "  make vr           - Dev preview with the draft VR classroom home"
 	@echo "  make dev <proj>   - Dev mode + include additional project(s), replace <proj> with project: make dev gamify"
 	@echo "  make dev p1 p2    - Include multiple projects"
 	@echo "  make serve        - Convert and serve (no auto-convert watching)"
@@ -724,7 +736,7 @@ list-projects:
 		fi; \
 	done || echo "  None found"
 
-.PHONY: website business education generate-makefiles build-project-includes list-projects build-registered-projects import-repo-docs convert-registered-notebooks build-registered-docs build-system-docs watch-registered-projects clean-registered-projects clean-removed-projects clean-generated-makefiles
+.PHONY: website business education vr generate-makefiles build-project-includes list-projects build-registered-projects import-repo-docs convert-registered-notebooks build-registered-docs build-system-docs watch-registered-projects clean-registered-projects clean-removed-projects clean-generated-makefiles
 
 ###########################################
 # Allow unknown targets (project selectors)
