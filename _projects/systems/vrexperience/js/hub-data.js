@@ -85,6 +85,37 @@ export class HubData {
     });
   }
 
+  /**
+   * One change: `send(source)` makes the request. Afterwards the classes and their results are asked for again, also
+   * when the change was refused, because what was kept may be out of date then too.
+   */
+  async change(send) {
+    try {
+      return await this.#send(() => send(this.#source));
+    } finally {
+      [...this.#answers.keys()].filter((key) => key === 'classes' || key.startsWith('results/'))
+        .forEach((key) => this.#answers.delete(key));
+    }
+  }
+
+  /**
+   * Whom a teacher can pick from: {people: [{uid, name, role, active, sections}], sections: {abbreviation: name}}.
+   * The server says more about an account, such as its email. That is dropped here, and nothing of it is kept.
+   */
+  async people() {
+    const [{ accounts }, sections] = await Promise.all([
+      this.#send(() => this.#source.accounts()),
+      this.#send(() => this.#source.sections()).catch((error) => {
+        if (error instanceof SignedOutError) throw error;
+        return []; // without their names, the course sections show as their short names
+      }),
+    ]);
+    return {
+      people: accounts.map(({ uid, name, role, active, sections: own }) => ({ uid, name, role, active, sections: own ?? [] })),
+      sections: Object.fromEntries(sections.map(({ abbreviation, name }) => [abbreviation, name])),
+    };
+  }
+
   /** Empties everything. A request on its way rejects with a SignedOutError when its answer arrives. */
   clear() {
     this.#visit += 1;
@@ -123,21 +154,28 @@ export class HubData {
   /** The answer kept under `key`, or a new one. `arrived` sees a new one before anybody else does. */
   #ask(key, request, { fresh = false } = {}, arrived = () => {}) {
     if (!fresh && this.#answers.has(key)) return this.#answers.get(key);
+    const answer = this.#send(request, arrived).catch((error) => {
+      if (this.#answers.get(key) === answer) this.#answers.delete(key); // so the next call tries again
+      throw error;
+    });
+    this.#answers.set(key, answer);
+    return answer;
+  }
+
+  /** One request for whoever is signed in now. It rejects with a SignedOutError when they aren't any more. */
+  #send(request, arrived = () => {}) {
     const visit = this.#visit;
     const signedIn = this.#person !== null;
-    const answer = new Promise((resolve) => { resolve(request()); }).then((found) => {
+    return new Promise((resolve) => { resolve(request()); }).then((found) => {
       if (visit !== this.#visit) throw new SignedOutError();
       arrived(found);
       return found;
     }, (error) => {
       if (visit !== this.#visit) throw new SignedOutError({ cause: error });
-      if (this.#answers.get(key) === answer) this.#answers.delete(key); // so the next call tries again
       if (error.status !== 401) throw error;
       // One asked before the sign-in says nothing about the person who has signed in since.
       if (signedIn) this.#end();
       throw new SignedOutError({ cause: error });
     });
-    this.#answers.set(key, answer);
-    return answer;
   }
 }

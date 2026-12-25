@@ -67,6 +67,20 @@ export function createVrSource({ baseUrl, fetchOptions, words, fetch = (...reque
     classes: () => ask('GET', '/api/vr/classes'),
     classResults: (classId) => ask('GET', `/api/vr/classes/${part(classId)}/results`),
     progress: (uid) => ask('GET', `/api/learners/${part(uid)}/progress`),
+
+    // What a teacher changes. vr-backend checks again whose class it is.
+    addClass: (name) => ask('POST', '/api/vr/classes', { name }),
+    renameClass: (classId, name) => ask('PUT', `/api/vr/classes/${part(classId)}`, { name }),
+    deleteClass: (classId) => ask('DELETE', `/api/vr/classes/${part(classId)}`),
+    addLearners: (classId, uids) => ask('POST', `/api/vr/classes/${part(classId)}/learners`, { uids }),
+    removeLearner: (classId, uid) => ask('DELETE', `/api/vr/classes/${part(classId)}/learners/${part(uid)}`),
+    addAssignment: (classId, assignment) => ask('POST', `/api/vr/classes/${part(classId)}/assignments`, assignment),
+    editAssignment: (id, changes) => ask('PUT', `/api/vr/assignments/${part(id)}`, changes),
+    deleteAssignment: (id) => ask('DELETE', `/api/vr/assignments/${part(id)}`),
+    // Whom a teacher can add to a class. js/hub-data.js people() drops what the picker doesn't show.
+    accounts: () => ask('GET', '/api/admin/accounts'),
+    sections: () => ask('GET', '/api/section'),
+
     signIn: (uid, password) => ask('POST', '/api/authenticate', { uid, password }),
     /** Resolves with nothing. The server refuses it with a 401 when the sign-in is already over: that counts as done. */
     signOut() {

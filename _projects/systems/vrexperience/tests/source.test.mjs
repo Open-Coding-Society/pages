@@ -50,6 +50,32 @@ test('a uid is encoded, so it cannot change the route', async () => {
   assert.equal(requests[0].url, 'https://vr.example/api/learners/a%2Fb%20%3Fc%23d%26%C3%A9/progress');
 });
 
+test('every change goes to the route vr-backend has, with ids made safe for an address', async () => {
+  const { vr, requests } = source(() => reply(200, {}));
+  await vr.addClass('Period 1');
+  await vr.renameClass(3, 'Period 2');
+  await vr.addLearners(3, ['hop']);
+  await vr.removeLearner(3, 'a/b');
+  await vr.addAssignment(3, { mission_id: 'build_network.switch' });
+  await vr.editAssignment(8, { due_at: null });
+  await vr.deleteAssignment(8);
+  await vr.deleteClass(3);
+  await vr.accounts();
+  await vr.sections();
+  assert.deepEqual(requests.map(({ method, url, body }) => [method, url.replace('https://vr.example', ''), body && JSON.parse(body)]), [
+    ['POST', '/api/vr/classes', { name: 'Period 1' }],
+    ['PUT', '/api/vr/classes/3', { name: 'Period 2' }],
+    ['POST', '/api/vr/classes/3/learners', { uids: ['hop'] }],
+    ['DELETE', '/api/vr/classes/3/learners/a%2Fb', undefined],
+    ['POST', '/api/vr/classes/3/assignments', { mission_id: 'build_network.switch' }],
+    ['PUT', '/api/vr/assignments/8', { due_at: null }],
+    ['DELETE', '/api/vr/assignments/8', undefined],
+    ['DELETE', '/api/vr/classes/3', undefined],
+    ['GET', '/api/admin/accounts', undefined],
+    ['GET', '/api/section', undefined],
+  ]);
+});
+
 test("an error says what the server said, or else the hub's words", async () => {
   await refused(source(() => reply(404, { message: 'No class with that id' })).vr.classResults(9), 404, 'No class with that id');
   for (const body of ['<html>502 Bad Gateway</html>', '', 'null', '[]', { message: '' }, { message: { a: 1 } }]) {
