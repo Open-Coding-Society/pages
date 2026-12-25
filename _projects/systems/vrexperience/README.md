@@ -54,6 +54,7 @@ categories: [OCS VR]
 | Source | What it is |
 |---|---|
 | `pages/hub.md` | the page: the adventures, and the script that picks the source and starts the hub |
+| `pages/adventures.md` | leads `/vrexperience/adventures/` to the hub's Adventures tab |
 | `_includes/hub_data.html` | the words, the progress map and the list of adventures, as JSON |
 | `data/hub.yml` | every word the hub shows |
 | `data/progress_map.yml` | which mission fits which Unit 4 topic, and what a star needs |

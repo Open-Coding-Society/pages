@@ -127,6 +127,14 @@ class VrExperiencePageTest < Minitest::Test
     end
   end
 
+  def test_a_shortened_address_leads_to_the_adventures
+    build do |site, _page|
+      short = Nokogiri::HTML(File.read(File.join(site, "vrexperience/adventures/index.html")))
+      assert_equal "0; url=/preview/vrexperience/#adventures", short.at_css('meta[http-equiv="refresh"]')["content"]
+      assert_equal "/preview/vrexperience/#adventures", short.at_css("a")["href"]
+    end
+  end
+
   def test_no_adventures_yet_is_said_in_our_own_words
     build(docs: {}) do |_, page|
       empty = SafeYAML.load_file(File.join(PROJECT, "data/hub.yml")).dig("adventures", "empty")
