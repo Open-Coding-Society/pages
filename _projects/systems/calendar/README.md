@@ -103,6 +103,13 @@ For detailed module documentation, see [ARCHITECTURE.md](docs/ARCHITECTURE.md).
   - Both go through [CalendarSafeHtml.js](js/CalendarSafeHtml.js); a new spot that writes an event value into HTML uses it too
   - Test: `node --test tests/calendar_safe_html.test.mjs`
 
+### OCS VR Due Dates
+- Someone signed in to the VR hub (`/vrexperience/`) also sees their VR due dates on `/calendar`: a student's own, or those of a teacher's own classes
+- vr-backend is asked only when the hub left `vr-hub-signed-in` = `1` in this browser; without it the page sends nothing and is unchanged. A 401 or 403 removes the mark
+- The dates arrive after the OCS events, or not at all when vr-backend is down or slow; the calendar never waits for them
+- Read only: they are kept apart from Spring's events, a click opens the hub, and choosing a source, type or group leaves them out
+- [VrDueDates.js](js/VrDueDates.js); test: `node --test tests/calendar_vr_due_dates.test.mjs`
+
 ### Issue Tracking
 - GitHub-style issue creation and management
 - Status tracking (open, in-progress, blocked, done)
@@ -215,6 +222,8 @@ The calendar communicates with the Spring Boot backend at:
 - **Issues**: `/api/Comment/issue`
 - **Threads**: `/api/Comment/reply`
 - **Groups**: `/api/Group`
+
+OCS VR due dates are read from vr-backend instead (`/api/id`, `/api/vr/assignments`, `/api/vr/classes` and `/api/vr/classes/<id>/results`), and nothing is ever sent back to it.
 
 All API calls use the `fetchOptions` configuration from `/assets/js/api/config.js` for authentication and CORS handling.
 

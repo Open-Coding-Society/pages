@@ -12,7 +12,9 @@ show_reading_time: false
 The calendar dashboard at `/calendar` uses an `opencsplus` sidebar,
 FullCalendar and tabs for CS Pathway, issues and threads. It loads events,
 breaks, issues and comments from Spring APIs; course/sprint synchronization
-also uses school-calendar and lesson data rendered by Courses. The module
+also uses school-calendar and lesson data rendered by Courses. For someone
+signed in to the OCS VR hub, `js/VrDueDates.js` adds their VR due dates from
+vr-backend as read-only links; they never join the Spring events. The module
 inventory below describes that sprint synchronization interface, not the
 entire dashboard.
 
