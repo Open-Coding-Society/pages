@@ -17,7 +17,7 @@ shell:
   signing_out: Signing out...
   signed_out: You are signed out. Nothing about you is left on this page.
   # The banner over sample mode, where every person and score is invented.
-  sample_teacher: This is a sample teacher view. The people and scores are made up.
+  sample_teacher: This is a sample teacher view. The people and scores are made up. Try anything you like. Nothing is saved, and your changes are gone when you reload the page.
   sample_student: This is a sample student view. The person and scores are made up.
   see_teacher: See the teacher view
   see_student: See the student view
@@ -26,9 +26,8 @@ shell:
   class_owner: "{name}'s class"
   students: { one: 1 student, many: "{count} students" }
   assignments: { one: 1 assignment, many: "{count} assignments" }
-  change_class: "Class: {name}. Change"
-  # Where a teacher makes a class and assigns missions until the hub can do it (js/progress-parts.js classHint).
-  no_classes_url: https://open-coding-society.github.io/vr-game-frontend/admin/#classes
+  # Opens the class menu on a phone, where "Edit class" is too.
+  change_class: "Class: {name}. Change or edit"
   unknown_class: That class isn't in your list, so this shows one that is.
   details_title: Details
   details_empty: Pick something in the middle to see more about it here.
@@ -44,6 +43,7 @@ adventures:
   student_all: "Finished: {done} of {total} missions"
   class_done: "{done} of {total} students in {class} finished what was assigned"
   class_none: "Not assigned in {class}"
+  class_nobody: "Assigned in {class}, but no student has it yet"
   counts_failed: We couldn't load the mission counts. You can still read every adventure.
 
 how_to_play:
@@ -145,16 +145,16 @@ today:
   student: Student
   why: Why
   nobody_needs_look: Nobody needs a look right now. No work is overdue and no score is too low.
-  open_classes: Open your classes on the VR site
+  change: Change
   no_class:
     title: Make your first class
-    about: You don't have a class yet. Make one on the VR site and add your students. Then it shows up here.
+    about: You don't have a class yet. Make one, add your students, then assign a mission.
   empty_class:
     title: Add your students
-    about: Nobody is in this class yet. Add your students on the VR site. They need a VR account, the same one they use in the game.
+    about: Nobody is in this class yet. Students need a VR account, the same one they use in the game.
   no_assignments:
     title: Assign the first mission
-    about: Nothing is assigned to this class yet. Pick a mission to assign on the VR site. It then shows up here and in the game.
+    about: Nothing is assigned to this class yet. Pick a mission, and it shows up here and in the game.
 
 students:
   label: students # what the search box says it searches
@@ -259,3 +259,97 @@ calendar:
   no_score: No score yet
   who: Who is finished
   student: Student
+
+# --- What a teacher can change. A student never sees any of this -----------------------------------------------------
+
+# Every dialog and message (js/admin-dialog.js, js/admin-toasts.js). A screen reader hears "Close this message".
+editing:
+  save: Save
+  cancel: Cancel
+  close: Close
+  this_message: this message
+  messages: Messages
+
+# Choosing students in a dialog (js/admin-people.js).
+people:
+  list: Students
+  search: Search by name or user ID
+  section: Course section
+  every_section: All
+  select_all: Select all that match
+  clear: Clear
+  nobody: Nobody matches.
+  more: "{count} more. Search to narrow the list."
+  selected: "{count} selected"
+
+# The tools under the class menu (js/class-editor.js).
+classes:
+  edit: Edit class
+  edit_about: "Edit {name}"
+  new: New class
+  name: Class name
+  make: Make the class
+  made: "{name} is ready. Add your students next."
+  rename: Rename
+  rename_title: "Rename {name}"
+  renamed: "The class is now {name}."
+  add: Add students
+  add_title: "Add students to {name}"
+  add_save: Add
+  all_in: Every student with an active account is already in this class.
+  choose_one: Choose at least one student.
+  added:
+    one: 1 student is added.
+    many: "{count} students are added."
+  already: "{count} already in the class."
+  refused: "Not added: {list}."
+  refused_one: "{uid} ({reason})"
+  remove: Remove students
+  remove_title: "Remove students from {name}"
+  remove_about: Their scores stay. If you add them again, their results come back.
+  remove_save: Remove
+  removed:
+    one: "1 student is no longer in {name}."
+    many: "{count} students are no longer in {name}."
+  nobody: Nobody is in this class yet.
+  delete: Delete class
+  delete_sure: "Delete {name} and its assignments? Students stop seeing them. Their scores stay in their own progress, but you can't bring the class back."
+  deleted: "{name} is deleted."
+
+# Assigning a mission, and the class's assignments (js/assignment-editor.js, js/assignments-table.js).
+assign:
+  button: Assign a mission
+  # On an adventure's card. A screen reader hears "Assign a mission from Build a network".
+  from_adventure: Assign
+  from_adventure_about: "a mission from {title}"
+  title: "Assign a mission to {name}"
+  mission: Mission
+  due: Due (optional, in your time zone)
+  score: Score needed, 0 to 100
+  score_hint: 0 means any score is fine.
+  note: Note for the students (optional)
+  who: For
+  whole_class: The whole class
+  some: Only some students
+  nobody_yet: Nobody is in this class yet. Students you add later get this too.
+  save: Assign
+  assigned: "{title} is assigned to {name}."
+  past_due: That due date has already passed.
+  choose_one: Choose at least one student, or give it to the whole class.
+  edit: Edit
+  edit_title: "Edit {title}"
+  saved: "{title} is saved."
+  delete: Delete
+  delete_sure: "Delete the assignment {title}? Students stop seeing it. Their scores stay in their own progress."
+  deleted: "{title} is no longer assigned."
+  table: assignments # what the search box says it searches
+  table_title: Assignments
+  no_match: No assignment matches your search.
+  nobody_now: Nobody now
+  some_count: "{count} students"
+  columns:
+    mission: Mission
+    who: For
+    due: Due
+    finished: Finished
+    change: Change

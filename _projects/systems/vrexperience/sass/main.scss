@@ -1,5 +1,6 @@
 // The VR hub (pages/hub.md). It is built from the shared ocs__ grammar; this adds only what the grammar has no class
-// for: the list, work and details panes, the calendar's two shapes (_calendar.scss), and headings that sort.
+// for: the list, work and details panes, the calendar's two shapes (_calendar.scss), headings that sort, and the
+// search and section fields that share a row in a dialog.
 // Everything is scoped under .vr-hub, because project sass is imported site-wide. Ruby Sass 3.7: no min()/max(), no / division.
 //
 // js/hub-shell.js writes data-layout ("panes" for a teacher, "one" for everybody else) on .vr-hub, and data-pane
@@ -133,6 +134,23 @@ $vr-hub-wide: 1200px; // so all three panes fit on a 1366 laptop
   // Three stars are one mark (js/star-map.js), so they don't break over two lines.
   &__stars {
     white-space: nowrap;
+  }
+
+  // The search box and the course section beside each other in a dialog (js/admin-people.js), under each other on a phone.
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: $spacing-xs;
+
+    .ocs__field {
+      flex: 1 1 14rem;
+    }
+  }
+
+  // A message lies over the tables, and the shared tone lets them show through in the default theme. This one is solid.
+  .ocs__banner--toast {
+    background-color: color-mix(in srgb, var(--pref-text-color) 5%, var(--panel));
   }
 
   // The student whose details are open. Bold and an arrow, so colour isn't the only sign.
