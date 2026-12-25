@@ -1,0 +1,232 @@
+// The frame around the hub's views: the top bar, the sample banner, and the list, work and details panes.
+// It draws what hub-page.js tells it and asks for no data. sass/main.scss decides which panes show side by side;
+// when they don't fit, only the one named in data-pane shows, and Back leads out of it.
+import { counted } from './assignment-words.js';
+import { fill, make, problem } from './dom.js';
+import { TABS } from './hub-router.js';
+
+const nameOf = (element) => element.getAttribute('aria-label') ?? element.textContent;
+
+export class HubShell {
+  #root;
+  #words;
+  #tryAgain;
+  #options;
+  #opener = null; // what the visitor pressed to open the details
+  #classes = new Map(); // class id -> its button and its name
+
+  /**
+   * @param {object} options
+   * @param {Element} options.root the page's .vr-hub element; what it held is replaced
+   * @param {string} options.address the hub's own page, for the sample banner's links
+   * @param {?string} options.sample "teacher" or "student" in sample mode
+   * @param {Function} options.onSignOut called when "Not you? Sign out" is pressed
+   * @param {Function} options.onClass called with the id of the class picked
+   * @param {Function} options.onBack called when Back is pressed in the details pane
+   */
+  constructor({ root, words, address, sample = null, onSignOut, onClass, onBack }) {
+    this.#root = root;
+    this.#words = words.shell;
+    this.#tryAgain = words.status.try_again;
+    this.#options = { address, sample, onSignOut, onClass, onBack };
+    const text = this.#words;
+
+    this.tabs = make('ul', { className: 'ocs__tabs-list' });
+    this.account = make('div', { className: 'ocs__links vr-hub__account' });
+    this.status = make('p', { className: 'ocs__text vr-hub__status', role: 'status' });
+    this.list = make('div', { className: 'vr-hub__pane vr-hub__list ocs__stack' });
+    this.change = make('button', {
+      type: 'button', className: 'ocs__btn small vr-hub__change', hidden: true, onclick: () => this.#openList(),
+    });
+    this.view = make('div', { className: 'vr-hub__view' });
+    this.work = make('section', { className: 'vr-hub__pane vr-hub__work', tabIndex: -1 }, this.change, this.view);
+    this.detailsTitle = make('h2', { className: 'ocs__section-title', tabIndex: -1 }, text.details_title);
+    this.detailsBody = make('div', { className: 'vr-hub__view' });
+    this.details = make('section', { className: 'vr-hub__pane vr-hub__details ocs__stack', 'aria-label': text.details_title },
+      make('div', { className: 'ocs__links vr-hub__back' },
+        make('button', { type: 'button', className: 'ocs__btn small', onclick: () => onBack() }, text.back)),
+      this.detailsTitle, this.detailsBody);
+    this.panes = make('div', { className: 'vr-hub__panes' }, this.list, this.work, this.details);
+    this.panes.dataset.pane = 'work';
+
+    root.replaceChildren(...[
+      sample ? this.#sampleBanner() : null,
+      make('div', { className: 'vr-hub__bar' },
+        make('h1', { className: 'vr-hub__title' }, text.title),
+        make('nav', { className: 'ocs__tabs vr-hub__tabs', 'aria-label': text.tabs_label }, this.tabs),
+        this.account),
+      this.status,
+      this.panes,
+    ].filter(Boolean));
+    this.showDetails(null);
+  }
+
+  /** The tabs and the account line for this kind of visitor. null, while we ask who it is, has neither. */
+  setVisitor(visitor, person = null) {
+    const text = this.#words;
+    this.#sideBySide(visitor === 'teacher');
+    this.tabs.replaceChildren(...(TABS[visitor] ?? []).map((tab) => make('li', {},
+      make('a', { className: 'ocs__tabs-btn', href: `#${tab}`, 'data-tab': tab },
+        visitor === 'out' && tab === 'today' ? text.tabs.sign_in : text.tabs[tab]))));
+    this.account.replaceChildren();
+    if (!person) return;
+    this.account.append(make('p', { className: 'ocs__text' }, fill(text.signed_in_as, { name: person.name })));
+    if (this.#options.sample) return; // nobody is signed in, so there is nobody to sign out
+    this.account.append(make('button', {
+      type: 'button', className: 'ocs__btn small', onclick: () => this.#options.onSignOut(),
+    }, text.not_you));
+  }
+
+  /** News in one line under the bar, read out by a screen reader. Empty text removes it. */
+  say(text = '') {
+    this.status.textContent = text;
+  }
+
+  /** Puts a view in the work pane under this tab. roomy: this tab has no details until something opens them. */
+  showWork(element, tab, { label = this.#words.tabs[tab], roomy = false } = {}) {
+    this.tabs.querySelectorAll('a').forEach((link) => {
+      if (link.dataset.tab === tab) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+    this.work.setAttribute('aria-label', label);
+    if (roomy) this.panes.dataset.roomy = 'true';
+    else delete this.panes.dataset.roomy;
+    // The same view stays where it is, so what is focused or half typed in it isn't lost.
+    if (this.view.firstChild !== element) {
+      this.view.replaceChildren(element);
+      this.#opener = null; // what opened the details was in the view that just left
+    }
+    if (this.panes.dataset.pane === 'list') this.panes.dataset.pane = 'work';
+  }
+
+  showLoading(tab, text = this.#words.loading) {
+    this.showWork(make('div', { className: 'ocs__loading', role: 'status' },
+      make('div', { className: 'ocs__spinner' }), make('p', { className: 'ocs__text' }, text)), tab);
+  }
+
+  showProblem(tab, text, tryAgain) {
+    this.showWork(problem(text, tryAgain, this.#tryAgain), tab);
+  }
+
+  // --- the class menu ------------------------------------------------------------------------------------------------
+
+  /** Fills the list pane. `person` is who is signed in: an Admin sees other teachers' classes, so those say whose. */
+  showClasses(classes, person) {
+    const text = this.#words;
+    this.#sideBySide(classes.length > 0);
+    this.#classes = new Map(classes.map(({ id, name, owner, learners, assignments }) => {
+      const button = make('button', { type: 'button', className: 'ocs__hub-card', onclick: () => this.#pick(id) },
+        make('strong', { className: 'ocs__hub-card-title' }, name),
+        owner && owner.uid !== person.uid ? make('p', { className: 'ocs__text' }, fill(text.class_owner, { name: owner.name })) : null,
+        make('p', { className: 'ocs__text' }, `${counted(text.students, learners)}, ${counted(text.assignments, assignments)}`));
+      return [id, { button, name }];
+    }));
+    this.list.replaceChildren();
+    if (!classes.length) return;
+    this.list.append(
+      make('h2', { className: 'ocs__section-title' }, text.classes_title),
+      make('div', { className: 'vr-hub__classes', role: 'group', 'aria-label': text.classes_title },
+        ...[...this.#classes.values()].map(({ button }) => button)));
+  }
+
+  /** Marks the chosen class in the menu, and names it on the button that opens the menu on a phone. */
+  markClass(classId) {
+    this.#classes.forEach(({ button }, id) => {
+      button.setAttribute('aria-pressed', id === classId);
+      button.classList.toggle('ocs__hub-card--selected', id === classId);
+    });
+    const chosen = this.#classes.get(classId);
+    this.change.hidden = !chosen;
+    this.change.textContent = chosen ? fill(this.#words.change_class, { name: chosen.name }) : '';
+  }
+
+  /** Teachers get list, work and details beside each other. Everyone else has one column, with details in its place. */
+  #sideBySide(on) {
+    this.#root.dataset.layout = on ? 'panes' : 'one';
+  }
+
+  #openList() {
+    this.panes.dataset.pane = 'list';
+    this.list.querySelector('[aria-pressed="true"]')?.focus();
+  }
+
+  #pick(classId) {
+    const fromList = this.panes.dataset.pane === 'list';
+    this.panes.dataset.pane = 'work';
+    if (fromList) this.change.focus(); // the menu just closed on a phone
+    this.#options.onClass(classId);
+  }
+
+  // --- the details pane ----------------------------------------------------------------------------------------------
+
+  /**
+   * Keeps what the visitor last pressed in the work pane, by its name too: a view that draws itself again makes a
+   * new button for the same thing. hub-page.js calls this before it moves, while the button is still there.
+   */
+  remember() {
+    const element = document.activeElement;
+    if (!element || element === this.work || !this.work.contains(element)) return;
+    this.#opener = { element, tag: element.tagName.toLowerCase(), name: nameOf(element) };
+  }
+
+  /** Puts something in the details pane, or empties it. Side by side with the work, focus stays where it is. */
+  showDetails(node, title = this.#words.details_title) {
+    if (!node) {
+      this.detailsTitle.textContent = this.#words.details_title;
+      this.detailsBody.replaceChildren(make('p', { className: 'ocs__text' }, this.#words.details_empty));
+      if (this.panes.dataset.pane !== 'details') return;
+      this.panes.dataset.pane = 'work';
+      this.say(); // it may still name who the details were about
+      return;
+    }
+    const wasInside = this.details.contains(document.activeElement);
+    if (!wasInside) this.remember();
+    this.detailsTitle.textContent = title;
+    if (this.detailsBody.firstChild !== node) this.detailsBody.replaceChildren(node);
+    const opened = this.panes.dataset.pane !== 'details';
+    this.panes.dataset.pane = 'details';
+    const covered = this.work.offsetWidth === 0; // the stylesheet shows one pane at a time here
+    const lost = wasInside && !this.details.contains(document.activeElement);
+    if ((opened && covered) || lost) this.detailsTitle.focus();
+    else if (!wasInside) this.say(fill(this.#words.details_open, { title }));
+  }
+
+  /**
+   * Finds a place for focus that went away with something that was replaced or closed: what opened the details, or
+   * the one drawn in its place, or else the work pane. Any other focus stays where it is.
+   */
+  keepFocus() {
+    const focused = document.activeElement;
+    const closed = this.details.contains(focused) && this.panes.dataset.pane !== 'details';
+    if (focused && focused !== document.body && focused.isConnected && !closed) return;
+    const { element, tag, name } = this.#opener ?? {};
+    const again = element?.isConnected ? element
+      : tag && [...this.work.querySelectorAll(tag)].find((candidate) => nameOf(candidate) === name);
+    (again || this.work).focus();
+    this.#opener = null;
+  }
+
+  // --- leaving -------------------------------------------------------------------------------------------------------
+
+  /** Takes every name and score out of the frame. The views clear themselves. */
+  clear() {
+    this.#opener = null;
+    this.#classes = new Map();
+    this.list.replaceChildren();
+    this.markClass(null);
+    this.setVisitor('out');
+    this.showDetails(null);
+    this.say();
+  }
+
+  #sampleBanner() {
+    const { sample, address } = this.#options;
+    const text = this.#words;
+    const other = sample === 'teacher' ? 'student' : 'teacher';
+    // Whole page loads, not tabs: the real page and the sample never share a page.
+    return make('div', { className: 'ocs__banner ocs__banner--warn vr-hub__sample' },
+      make('p', { className: 'ocs__banner-text' }, make('strong', {}, text[`sample_${sample}`])),
+      make('a', { className: 'ocs__btn small', href: `${address}?sample=${other}` }, text[`see_${other}`]),
+      make('a', { className: 'ocs__btn small', href: address }, text.leave_sample));
+  }
+}
