@@ -1,0 +1,14 @@
+import '../_projects/systems/vrexperience/tests/adventures.test.mjs';
+import '../_projects/systems/vrexperience/tests/calendar.test.mjs';
+import '../_projects/systems/vrexperience/tests/due-weeks.test.mjs';
+import '../_projects/systems/vrexperience/tests/hub-data.test.mjs';
+import '../_projects/systems/vrexperience/tests/router.test.mjs';
+import '../_projects/systems/vrexperience/tests/sample.test.mjs';
+import '../_projects/systems/vrexperience/tests/session.test.mjs';
+import '../_projects/systems/vrexperience/tests/shell.test.mjs';
+import '../_projects/systems/vrexperience/tests/sign-in.test.mjs';
+import '../_projects/systems/vrexperience/tests/source.test.mjs';
+import '../_projects/systems/vrexperience/tests/stars.test.mjs';
+import '../_projects/systems/vrexperience/tests/student.test.mjs';
+import '../_projects/systems/vrexperience/tests/summary.test.mjs';
+import '../_projects/systems/vrexperience/tests/teacher.test.mjs';

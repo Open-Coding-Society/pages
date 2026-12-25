@@ -1,0 +1,117 @@
+---
+layout: post
+title: VR Experience Architecture
+description: How the OCS VR hub shows students and teachers their missions, due dates and progress, where its data comes from, and how it is tested.
+date: 2026-12-25 05:00:00 -0800
+categories: [Systems]
+permalink: /systems/vrexperience/architecture/
+show_reading_time: false
+---
+
+## View and data source
+
+The hub is one page, `/vrexperience/`, that shows a student or a teacher their VR missions, due
+dates and progress, and lets anybody read the adventures. Jekyll draws the adventures from posts.
+Everything about a person comes from [vr-backend](https://github.com/Open-Coding-Society/vr-backend),
+the server the game reports to. The hub stores no scores and no names.
+
+```mermaid
+flowchart LR
+  Posts["docs/ posts"] -->|"blog catalog"| Page["/vrexperience/"]
+  Words["data/hub.yml, progress_map.yml"] -->|"hub_data.html"| Page
+  Page -->|"starts"| Hub["hub-page.js"]
+  Hub -->|"asks"| Data["HubData"]
+  Data --> Source{"source"}
+  Source -->|"normal"| Backend["vr-backend"]
+  Source -->|"?sample="| Sample["made up people"]
+  Hub -->|"draws"| Views["Today, Students, Calendar, Adventures"]
+  Game["The VR game"] -->|"scores"| Backend
+```
+
+## Who sees what
+
+| Visitor | Tabs |
+|---|---|
+| Teacher or Admin | Today, Students, Calendar, Adventures, with the class menu and the details beside the work |
+| Student | Today, Calendar, Adventures, in one column |
+| Guest account | Adventures, and a sentence that says guests have no missions |
+| Signed out | Adventures, and the VR sign-in |
+
+The role in `/api/id` picks the view and nothing else. vr-backend checks every request itself, so a
+student who forces the teacher view gets refusals, not data.
+
+A VR account is not an OCS account. The sign-in form is on the page and says so, and nobody is sent
+to `/login`.
+
+## Addresses
+
+| Address | Shows |
+|---|---|
+| `#today` | Today, or the sign-in |
+| `#students` | the chosen class |
+| `#classes/<id>` | that class |
+| `#classes/<id>/<uid>` | that student, in the details |
+| `#calendar`, `#adventures` | those tabs |
+
+An unknown address is Today, or Adventures when signed out. A student who opens a teacher's address
+gets Today. A student id that isn't in the class sends no request.
+
+## Modules
+
+| Module | Job |
+|---|---|
+| `hub-page.js` | `startHub`: who is signed in, which view shows, moving and signing out |
+| `hub-router.js` | addresses to params and back, and which tabs a visitor has. Pure functions |
+| `hub-shell.js` | the bar, the sample banner, the class menu, the panes and where focus goes |
+| `hub-data.js` | `HubData`: asks the source once for each thing, keeps the chosen class, and empties itself on sign-out |
+| `vr-source.js` | the only module that knows vr-backend's routes |
+| `source-error.js` | the one error every source rejects with |
+| `sample-source.js`, `sample-data.js` | the same methods with made up people |
+| `vr-sign-in.js` | the sign-in form |
+| `student-view.js`, `teacher-today.js`, `students-view.js` | Today for each role, and Students |
+| `learner-summary.js`, `star-map.js` | the one summary of a student, used for both roles |
+| `calendar-view.js`, `due-weeks.js` | the month and the dated list |
+| `adventures-view.js` | the counts on the adventure cards |
+| `class-results.js`, `progress-parts.js`, `assignment-words.js`, `admin-table.js`, `dom.js` | shared pieces |
+
+A **view** is a class with an `element`, an async `show(params)` and a `clear()` that removes every
+name, score and date. It gets its data from `HubData` and can call `go(address)` and
+`showDetails(element, title)`.
+
+## Another game can use it
+
+A **source** is an object with `me()`, `catalog()`, `mine()`, `classes()`, `classResults(id)` and
+`progress(uid)`. The views only know those, so a game with its own server needs its own source and
+its own `progress_map.yml`, not its own pages. The sample source is the second one today.
+
+## Safety
+
+- **Shared computers.** Signing out, or any 401, empties `HubData`, clears every view and the class
+  menu, takes a student's id out of the address, and shows the sign-in. If the server doesn't answer
+  the sign-out, the page says the browser may still be signed in. Older addresses stay in the
+  browser's history, as on any site; they hold an id, never a name or a score.
+- **Text is text.** Names and notes go in as text, never as HTML. The JSON on the page writes `<` as
+  `\u003c`.
+- **Sample mode never mixes with the real page.** The starter script picks the source once, and
+  leaving the sample is a full page load. The sample sends nothing and stores nothing.
+- **Late comes from the server.** `overdue` and `late` are vr-backend's words. The hub never compares
+  a due date with this computer's clock.
+- **One thing is stored in the browser:** `vr-hub-signed-in`, value `1`, says somebody is signed in to
+  VR here. It holds no name and no token, and goes on sign-out. The OCS calendar can read it to know
+  whether asking vr-backend makes sense.
+
+## Layout
+
+From 1200px a teacher has the class menu, the work and the details side by side, like the UI
+Builder's three panes. From 768px the details take the work's place, and on a phone one pane shows at
+a time. Back returns focus to what was pressed. Only `sass/main.scss` knows these widths.
+
+The calendar shows a month when its own pane is at least 38rem wide, and a dated list otherwise. At a
+1366px window the work pane is about 44rem.
+
+## Tests
+
+`tests/*.test.mjs` run with Node and a small stand-in for the page. They cover the addresses, who sees
+what, focus, signing out, sample mode without a request, and each view. `tests/test_hub.rb` builds the
+page with Jekyll and checks its data, its imports, that every adventure is a card with its own date,
+and that its missions are in the progress map.
