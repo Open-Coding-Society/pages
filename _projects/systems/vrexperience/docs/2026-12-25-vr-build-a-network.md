@@ -64,3 +64,5 @@ Phones and Chromebooks can't run the game. New to the game? [How to start and si
 Why does sending the packets of one message separately work better than sending the whole message in one piece? Think about what happens when one part gets lost.
 
 Moving the packets along the cables is a job for scripts in Godot. If you'd like to try that, begin with our [Godot lessons]({{ site.baseurl }}/godot/).
+
+**Next adventure:** [Build Challenges]({{ site.baseurl }}/vrexperience/adventures/build-challenges), or see [all six]({{ site.baseurl }}/vrexperience/#adventures).

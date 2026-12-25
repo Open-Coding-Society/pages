@@ -68,3 +68,5 @@ This fits AP CSP Unit 4 loosely: computing devices are only a small part of 4.1.
 **Bring this to class:** the monitor has an HDMI cable and a power cable. Why does it need both?
 
 Want to know how a game like this is made? Our [Godot lessons]({{ site.baseurl }}/godot/) start from zero.
+
+**Next adventure:** [Build a Computer]({{ site.baseurl }}/vrexperience/adventures/build-a-computer), or see [all six]({{ site.baseurl }}/vrexperience/#adventures).

@@ -63,3 +63,5 @@ Unit 4 has no topic about building PCs, so this is background for it. The closes
 **Think about it:** a photo is saved on the SSD. Why does the computer copy it into memory before the CPU works on it?
 
 Every part here is an object in a Godot scene. The [Godot lessons]({{ site.baseurl }}/godot/) show how scenes work.
+
+**Next adventure:** [Build a Network]({{ site.baseurl }}/vrexperience/adventures/build-a-network), or see [all six]({{ site.baseurl }}/vrexperience/#adventures).
