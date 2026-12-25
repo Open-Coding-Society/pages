@@ -26,7 +26,7 @@ layout: opencs
 </div>
 
 <script type="module">
-    import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
+    import { javaURI, fetchOptions, springEnabled } from '{{ site.baseurl }}/assets/js/api/config.js';
     import { viewFor, roleNames, isMentorAccount, switchView, clearRoleViewCache, showRoleSidebars } from '{{ site.baseurl }}/assets/js/api/role-view.js';
 
     const roleBar = document.getElementById('role-bar');
@@ -52,8 +52,10 @@ layout: opencs
     }
 
     try {
-        const response = await fetch(`${javaURI}/api/person/get`, fetchOptions);
-        if (!response.ok) {
+        // This reads the mentor role (ROLE_MENTOR) from Spring, so a Flask-only site (spring: false)
+        // skips it and shows the default sidebar, the same as a signed-out visitor.
+        const response = springEnabled ? await fetch(`${javaURI}/api/person/get`, fetchOptions) : null;
+        if (!response?.ok) {
             showSidebar(false, false);
             clearRoleViewCache();
         } else {

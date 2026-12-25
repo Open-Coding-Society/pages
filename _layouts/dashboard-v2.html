@@ -26,10 +26,10 @@ active_tab: dashboard
 
         <!-- tab content container -->
         <div id="tab-content-container" class="ocs__tabs-panels">
-            <!-- Admin Evaluation UI (hidden by default, shown only for admins) -->
+            <!-- Admin Evaluation UI (hidden by default, shown only for teachers and admins) -->
             <div id="admin-only" style="display:none;">
                 <div id="admin-evaluation" class="ocs__tabs-panel ocs__dashboard-tab-content">
-                    <h2 class="ocs__section-title">Admin: Search &amp; Evaluate Users</h2>
+                    <h2 class="ocs__section-title">Teacher Dashboard: Search &amp; Evaluate Users</h2>
                 <div id="admin-people-list" class="ocs__dashboard-people-grid">
                     <p class="ocs__text ocs__dashboard-span-full" id="admin-people-loading">Loading users...</p>
                 </div>
@@ -49,7 +49,7 @@ active_tab: dashboard
                     Admin Evaluation logic is defined in the script at the bottom
                     of this file (see "Admin Evaluation Module"). It exposes
                     window.adminFetchPeople(), which the DOMContentLoaded handler
-                    calls after confirming the user is an admin.
+                    calls after confirming the user is a teacher or admin.
                 -->
                 </div>
             </div>
@@ -336,17 +336,18 @@ active_tab: dashboard
                     </div>
                 </div>
                 <!-- Preferences UI: Now fetches/saves preferences from Spring backend API.
-                     Falls back to localStorage for guests (not logged in).
+                     Falls back to localStorage for guests (not logged in) and on Flask-only
+                     sites (spring: false), which send nothing to Spring.
                      Uses config.js for API endpoints. -->
                 <script type="module">
-                import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
+                import { javaURI, fetchOptions, springEnabled } from '{{ site.baseurl }}/assets/js/api/config.js';
                 import { initializePreferences } from '{{ site.baseurl }}/assets/js/pages/dashboard/preferences.js';
                 import { initAiTheme } from '{{ site.baseurl }}/assets/js/pages/dashboard/ai-theme.js';
                 import { initPreferencesLayout } from '{{ site.baseurl }}/assets/js/pages/dashboard/preferences-layout.js';
 
                 // Initialize the preferences module with API configuration
-                initializePreferences(javaURI, fetchOptions);
-                initAiTheme({ javaURI, fetchOptions });
+                initializePreferences(javaURI, fetchOptions, springEnabled);
+                initAiTheme({ javaURI, fetchOptions, springEnabled });
                 initPreferencesLayout();
                 </script>
 
@@ -373,7 +374,7 @@ active_tab: dashboard
 
 <!-- Your GitHub analytics JS integrated -->
 <script type="module">
-    import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
+    import { javaURI, fetchOptions, springEnabled } from '{{ site.baseurl }}/assets/js/api/config.js';
 
     // Initialize dashboard on DOM ready
     // Tab switcher with the sliding underline: tab-X shows #tab-content-X
@@ -406,17 +407,20 @@ active_tab: dashboard
 
     document.addEventListener('DOMContentLoaded', async () => {
         setUnderline(document.querySelector(".tab-btn.active"));
-        // Check admin status and gate UI
+        // Teachers and admins get the evaluation panel. Same check as /submissions: Spring's
+        // user-info says isAdmin for ROLE_ADMIN or ROLE_TEACHER. Flask-only sites don't ask Spring.
         try {
-            const userRes = await fetch(`${javaURI}/api/user/info`, fetchOptions);
-            if (userRes.ok) {
+            const userRes = springEnabled
+                ? await fetch(`${javaURI}/api/assignment-submission-view/user-info`, fetchOptions)
+                : null;
+            if (userRes?.ok) {
                 // Guard: make sure the response is actually JSON before parsing
                 const contentType = userRes.headers.get('content-type') || '';
                 if (!contentType.includes('application/json')) {
                     console.warn('Admin check: expected JSON but got', contentType);
                 } else {
                     const user = await userRes.json();
-                    const isAdmin = user?.role === "admin";
+                    const isAdmin = user?.isAdmin === true;
                     if (isAdmin) {
                         document.getElementById("admin-only").style.display = "block";
                         // Trigger admin evaluation fetch
@@ -467,6 +471,7 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
     let people = [];            // All fetched people
     let currentPerson = null;   // Person whose modal is open
     let hasExistingEval = false; // Whether an admin eval already exists for currentPerson
+    let lastOpened = 0;         // Counts card clicks, so answers for an earlier click are dropped
 
     // ── Slider field definitions ────────────────────────────────
     // Each object maps a snake_case key (used on sliders) to a
@@ -559,6 +564,9 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
     // from the backend, then renders sliders pre-filled with those
     // values.
     async function openEvalModal(person) {
+        // A teacher can click another card before this card's answers arrive. Only the last
+        // click fills the modal, so one person's scores never show (or save) under another name.
+        const opened = ++lastOpened;
         currentPerson = person;
         hasExistingEval = false;
         modalTitle.innerHTML = `Evaluate: <span></span> <span class="text-sm text-neutral-400 font-normal"></span>`;
@@ -567,13 +575,14 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
 
         // --- Fetch existing admin evaluation (if any) ---
         let evalData = null;
+        let evalExists = false;
         try {
             const res = await fetch(`${javaURI}/api/admin-evaluation/get/${person.id}`, fetchOptions);
             if (res.ok) {
                 const json = await res.json();
                 if (json && typeof json === 'object' && json.evaluation) {
                     evalData = json.evaluation;
-                    hasExistingEval = true;
+                    evalExists = true;
                 }
             }
         } catch (e) {
@@ -592,6 +601,9 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
             console.error("Error fetching student eval", e);
         }
 
+        if (opened !== lastOpened) return; // another card was clicked while these answers loaded
+        hasExistingEval = evalExists;
+
         // Show a small status line under the title
         if (!studentEvalData) {
             modalTitle.innerHTML += `<br><span class="text-xs text-yellow-500 font-normal">Student has not self-evaluated yet.</span>`;
@@ -600,12 +612,13 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
         }
 
         // --- Build slider HTML for every evaluation field ---
+        // Scores go into the HTML below only as numbers, whatever the answer holds.
         evalForm.innerHTML = sliderFields.map(f => {
             // Resolve the admin value (default 4 if no prior eval)
             let val = 4;
             if (evalData) {
                 const apiKey = Object.keys(apiToSliderKey).find(k => apiToSliderKey[k] === f.key);
-                if (apiKey && evalData[apiKey] != null) val = evalData[apiKey];
+                if (apiKey && evalData[apiKey] != null) val = Number(evalData[apiKey]);
             }
 
             // Resolve the student self-eval value (or "N/A")
@@ -613,9 +626,9 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
             if (studentEvalData) {
                 const apiKey = Object.keys(apiToSliderKey).find(k => apiToSliderKey[k] === f.key);
                 if (apiKey && studentEvalData[apiKey] != null) {
-                    studentVal = studentEvalData[apiKey];
+                    studentVal = Number(studentEvalData[apiKey]);
                 } else if (studentEvalData[f.key] != null) {
-                    studentVal = studentEvalData[f.key];
+                    studentVal = Number(studentEvalData[f.key]);
                 }
             }
 
@@ -627,7 +640,7 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
                     </div>
                     <input type="range" id="admin-slider-${f.key}" name="${f.key}" min="1" max="5" value="${val}" class="w-full accent-blue-600" />
                     <div class="text-right mt-1">
-                        <span class="text-xs text-neutral-400">Admin: <span id="admin-val-${f.key}" class="font-bold text-white">${val}</span></span>
+                        <span class="text-xs text-neutral-400">Teacher: <span id="admin-val-${f.key}" class="font-bold text-white">${val}</span></span>
                     </div>
                 </div>
             `;
@@ -662,6 +675,9 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
     // Uses PUT if an evaluation already exists, POST otherwise.
     updateBtn.onclick = async () => {
         if (!currentPerson) return;
+        // The teacher can close this window and open another card before Spring answers, so
+        // the answer only changes the window while it still shows the person it saved.
+        const savedFor = currentPerson.id;
         updateBtn.disabled = true;
         statusEl.textContent = 'Updating...';
 
@@ -685,17 +701,19 @@ import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.j
             });
             if (!res.ok) throw new Error('Failed to update');
 
-            statusEl.textContent = '✅ Updated successfully!';
-            hasExistingEval = true; // Future saves should PUT
+            if (currentPerson?.id === savedFor) {
+                statusEl.textContent = '✅ Updated successfully!';
+                hasExistingEval = true; // Future saves should PUT
+            }
         } catch (e) {
-            statusEl.textContent = '❌ Error updating.';
+            if (currentPerson?.id === savedFor) statusEl.textContent = '❌ Error updating.';
         }
         updateBtn.disabled = false;
     };
 
     // ── Expose globally ─────────────────────────────────────────
     // The DOMContentLoaded handler in the dashboard init script
-    // calls window.adminFetchPeople() after confirming admin role.
+    // calls window.adminFetchPeople() after confirming a teacher or admin.
     window.adminFetchPeople = fetchPeople;
 })();
 </script>

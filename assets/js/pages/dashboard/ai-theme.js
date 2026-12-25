@@ -56,8 +56,15 @@ function holidayTheme(key) {
 /** Set a style that wins over the theme's !important overrides */
 const paint = (el, prop, value) => el.style.setProperty(prop, value, 'important');
 
-export function initAiTheme({ javaURI, fetchOptions }) {
+export function initAiTheme({ javaURI, fetchOptions, springEnabled = true }) {
     const $ = id => document.getElementById(id);
+    // Spring designs the themes, so a Flask-only site (spring: false) leaves out the
+    // Create with AI tab instead of showing one that can't answer.
+    if (!springEnabled) {
+        document.querySelector('.ocs__prefs-segment[data-source="ai"]')?.remove();
+        $('ai-theme-panel')?.remove();
+        return;
+    }
     const form = $('ai-theme-form');
     if (!form || !site()) return;
     const promptEl = $('ai-theme-prompt'), generateBtn = $('ai-theme-generate'), statusEl = $('ai-theme-status');
