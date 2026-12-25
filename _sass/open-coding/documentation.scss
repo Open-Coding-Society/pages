@@ -105,13 +105,12 @@
             }
         }
 
+        // Every page's h2 gets this size and color, and many lessons rely on it. It is not a flex
+        // box: that made a long heading with inline code a row of columns, wider than a phone.
         h2 {
             font-size: 2rem;
             color: var(--green);
             margin-bottom: 1rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
         }
 
         h3 {

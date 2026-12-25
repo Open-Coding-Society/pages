@@ -23,6 +23,41 @@ const sources = [
   }),
 ];
 
+// Bodies of the rules that style a bare element on every page: its selector list holds just the
+// element (`h2`, not `.post h2`), at the top level or inside @media/@supports only.
+function bareElementRules(source, element) {
+  const text = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/[^\n]*/g, "$1");
+  const rules = [];
+  const open = [];
+  let start = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    if (text[i] === "#" && text[i + 1] === "{") {
+      i = text.indexOf("}", i);
+    } else if (text[i] === "{") {
+      open.push({ selector: text.slice(start, i).trim(), body: i + 1 });
+      start = i + 1;
+    } else if (text[i] === "}") {
+      const block = open.pop();
+      const global = open.every((outer) => /^@(media|supports)\b/.test(outer.selector));
+      if (block && global && block.selector.split(",").some((part) => part.trim() === element)) {
+        rules.push(text.slice(block.body, i));
+      }
+      start = i + 1;
+    } else if (text[i] === ";") {
+      start = i + 1;
+    }
+  }
+  return rules;
+}
+
+test("no shared stylesheet makes every <h2> a flex container", () => {
+  // documentation.scss once did: a long heading with inline code became a row of columns
+  // that could not wrap, wider than a phone screen.
+  const leaks = sources.filter((file) =>
+    bareElementRules(readFileSync(file, "utf8"), "h2").some((body) => /display:\s*flex/.test(body)));
+  assert.deepEqual(leaks, []);
+});
+
 test("no shared stylesheet gives every <header> a z-index", () => {
   const leaks = sources.filter((file) =>
     /^header\s*\{[^}]*z-index/m.test(readFileSync(file, "utf8")));
