@@ -46,3 +46,5 @@ With so few steps, three stars is a fair goal for a first try. Watch out in the 
 When you typed a web address today, your computer needed an IP address before it could load the page. What would you see if every DNS server stopped working, but every website was still running?
 
 The glowing links and hopping packets were built by students in Godot. Our [Godot lessons]({{ site.baseurl }}/godot/) show you how to start your own project.
+
+**Next adventure:** [Parallel Computing]({{ site.baseurl }}/vrexperience/adventures/parallel-computing), or see [all six]({{ site.baseurl }}/vrexperience/#adventures).

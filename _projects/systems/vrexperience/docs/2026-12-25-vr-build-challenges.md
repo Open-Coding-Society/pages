@@ -54,3 +54,5 @@ Only a little. Comparing parts is background for computing devices in 4.1, and n
 **Try this one before class:** in a game, a CPU can get 140 frames ready each second, and the graphics card can draw 56. How many do you see? Which part would you spend more money on?
 
 Prices, speeds and fps are just numbers and a few lines of math in the game's code. You can learn to write that kind of code in our [Godot lessons]({{ site.baseurl }}/godot/).
+
+**Next adventure:** [The Internet]({{ site.baseurl }}/vrexperience/adventures/the-internet), or see [all six]({{ site.baseurl }}/vrexperience/#adventures).

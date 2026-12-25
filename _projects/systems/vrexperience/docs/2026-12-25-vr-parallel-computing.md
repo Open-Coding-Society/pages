@@ -48,3 +48,5 @@ The first mission is 4.2, so read [Fault Tolerance of Networks]({{ site.baseurl 
 **Talk about it in class:** the job is 12 blocks, so 12 servers could take one each. Would 100 servers be any faster than 12?
 
 The time bar is a small script that counts blocks. If you'd like to write scripts like that, try the [Godot lessons]({{ site.baseurl }}/godot/).
+
+That was the last one. Go back to [all six adventures]({{ site.baseurl }}/vrexperience/#adventures).
