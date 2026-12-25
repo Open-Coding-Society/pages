@@ -12,7 +12,8 @@ export class HubShell {
   #words;
   #tryAgain;
   #options;
-  #opener = null; // what the visitor pressed to open the details
+  #opener = null; // what the visitor pressed in the work pane, such as to open the details
+  #held = null; // what had the focus in the class menu or the details when they were about to be drawn again
   #classes = new Map(); // class id -> its button and its name
 
   /**
@@ -35,6 +36,7 @@ export class HubShell {
     this.account = make('div', { className: 'ocs__links vr-hub__account' });
     this.status = make('p', { className: 'ocs__text vr-hub__status', role: 'status' });
     this.list = make('div', { className: 'vr-hub__pane vr-hub__list ocs__stack' });
+    this.menu = make('div', { className: 'vr-hub__classes', role: 'group', 'aria-label': text.classes_title });
     this.change = make('button', {
       type: 'button', className: 'ocs__btn small vr-hub__change', hidden: true, onclick: () => this.#openList(),
     });
@@ -110,23 +112,26 @@ export class HubShell {
 
   // --- the class menu ------------------------------------------------------------------------------------------------
 
-  /** Fills the list pane. `person` is who is signed in: an Admin sees other teachers' classes, so those say whose. */
-  showClasses(classes, person) {
+  /**
+   * Fills the list pane, again after each change. `person` is who is signed in: an Admin sees other teachers' classes,
+   * so those say whose. `tools` goes under the menu: the buttons that make and edit a class.
+   */
+  showClasses(classes, person, tools) {
     const text = this.#words;
     this.#sideBySide(classes.length > 0);
     this.#classes = new Map(classes.map(({ id, name, owner, learners, assignments }) => {
-      const button = make('button', { type: 'button', className: 'ocs__hub-card', onclick: () => this.#pick(id) },
+      // A class keeps its button, so one that has the focus still has it when only the counts changed.
+      const button = this.#classes.get(id)?.button ?? make('button', { type: 'button', className: 'ocs__hub-card', onclick: () => this.#pick(id) });
+      button.replaceChildren(...[
         make('strong', { className: 'ocs__hub-card-title' }, name),
         owner && owner.uid !== person.uid ? make('p', { className: 'ocs__text' }, fill(text.class_owner, { name: owner.name })) : null,
-        make('p', { className: 'ocs__text' }, `${counted(text.students, learners)}, ${counted(text.assignments, assignments)}`));
+        make('p', { className: 'ocs__text' }, `${counted(text.students, learners)}, ${counted(text.assignments, assignments)}`),
+      ].filter(Boolean));
       return [id, { button, name }];
     }));
-    this.list.replaceChildren();
-    if (!classes.length) return;
-    this.list.append(
-      make('h2', { className: 'ocs__section-title' }, text.classes_title),
-      make('div', { className: 'vr-hub__classes', role: 'group', 'aria-label': text.classes_title },
-        ...[...this.#classes.values()].map(({ button }) => button)));
+    this.menu.replaceChildren(...[...this.#classes.values()].map(({ button }) => button));
+    if (!classes.length) this.list.replaceChildren();
+    else if (!tools.isConnected) this.list.replaceChildren(make('h2', { className: 'ocs__section-title' }, text.classes_title), this.menu, tools);
   }
 
   /** Marks the chosen class in the menu, and names it on the button that opens the menu on a phone. */
@@ -160,13 +165,17 @@ export class HubShell {
   // --- the details pane ----------------------------------------------------------------------------------------------
 
   /**
-   * Keeps what the visitor last pressed in the work pane, by its name too: a view that draws itself again makes a
-   * new button for the same thing. hub-page.js calls this before it moves, while the button is still there.
+   * Keeps what the visitor last pressed, by its name too: a view that draws itself again makes a new button for the
+   * same thing. hub-page.js calls this before it moves or draws again, while the button is still there.
    */
   remember() {
     const element = document.activeElement;
-    if (!element || element === this.work || !this.work.contains(element)) return;
-    this.#opener = { element, tag: element.tagName.toLowerCase(), name: nameOf(element) };
+    const pane = [this.list, this.work, this.details].find((one) => element && one !== element && one.contains(element));
+    if (!pane) return;
+    const kept = { pane, element, tag: element.tagName.toLowerCase(), name: nameOf(element) };
+    // Apart, because Back still leads to what opened the details after something in the details was pressed.
+    if (pane === this.work) this.#opener = kept;
+    else this.#held = kept;
   }
 
   /** Puts something in the details pane, or empties it. Side by side with the work, focus stays where it is. */
@@ -192,18 +201,34 @@ export class HubShell {
   }
 
   /**
-   * Finds a place for focus that went away with something that was replaced or closed: what opened the details, or
-   * the one drawn in its place, or else the work pane. Any other focus stays where it is.
+   * Finds a place for focus that went away with something that was replaced or closed: what had it, or what opened the
+   * details, or the ones drawn in their place, or else the pane. Any other focus stays where it is.
    */
   keepFocus() {
+    const held = this.#held;
+    this.#held = null;
     const focused = document.activeElement;
     const closed = this.details.contains(focused) && this.panes.dataset.pane !== 'details';
     if (focused && focused !== document.body && focused.isConnected && !closed) return;
-    const { element, tag, name } = this.#opener ?? {};
-    const again = element?.isConnected ? element
-      : tag && [...this.work.querySelectorAll(tag)].find((candidate) => nameOf(candidate) === name);
-    (again || this.work).focus();
+    if (!closed && this.#focusAgain(held)) return;
+    if (!this.#focusAgain(this.#opener)) this.focusPane();
     this.#opener = null;
+  }
+
+  /** False when it is gone, or in a pane that doesn't show now, which a browser doesn't focus. */
+  #focusAgain(kept) {
+    if (!kept) return false;
+    const { pane, element, tag, name } = kept;
+    const again = element.isConnected ? element
+      : [...pane.querySelectorAll(tag)].find((candidate) => !candidate.disabled && nameOf(candidate) === name);
+    again?.focus();
+    return Boolean(again) && document.activeElement === again;
+  }
+
+  /** The work pane, or the details where they cover it. */
+  focusPane() {
+    this.work.focus({ preventScroll: true });
+    if (document.activeElement !== this.work) this.detailsTitle.focus({ preventScroll: true });
   }
 
   // --- leaving -------------------------------------------------------------------------------------------------------
@@ -211,7 +236,9 @@ export class HubShell {
   /** Takes every name and score out of the frame. The views clear themselves. */
   clear() {
     this.#opener = null;
+    this.#held = null;
     this.#classes = new Map();
+    this.menu.replaceChildren();
     this.list.replaceChildren();
     this.markClass(null);
     this.setVisitor('out');

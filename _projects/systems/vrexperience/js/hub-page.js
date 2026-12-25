@@ -3,6 +3,7 @@
 // the answers come from vr-backend or from the sample.
 import { fill, make } from './dom.js';
 import { AdventuresView } from './adventures-view.js';
+import { HubActions } from './hub-actions.js';
 import { placeFor, readAddress, tabFor, visitorOf, writeAddress } from './hub-router.js';
 import { HubShell } from './hub-shell.js';
 import { classHint } from './progress-parts.js';
@@ -36,7 +37,8 @@ class Hub {
   #views = new Map(); // the views of whoever is signed in, by tab
   #onScreen = null; // the view in the work pane, the only one that may open details
   #params = null;
-  #classes = null;
+  #classes = null; // the ones in the class menu
+  #actions = null; // what a teacher can change; null for everybody else
   #signIn = null; // the sign-in form's object, kept while signed out so what is typed isn't lost
   #turn = 0; // goes up with every move, so an answer for an earlier one can tell it is late
 
@@ -80,12 +82,19 @@ class Hub {
     // A server that doesn't answer hasn't said that anybody signed out, so the mark stays as it was.
     if (!this.#options.sample && !this.#trouble) markSignedIn(Boolean(person));
     this.#shell.setVisitor(this.#visitor, person);
-    await this.#show(first);
+    if (this.#visitor === 'teacher') {
+      this.#actions = new HubActions({
+        data: this.#data, words: this.#words, host: this.#options.root, frame: this.#shell,
+        reload: () => this.#reload(), choose: (classId, uids) => this.#choose(classId, uids),
+      });
+    }
+    await this.#show({ first });
   }
 
-  /** Shows what the address says. */
-  async #show(first = false) {
+  /** Shows what the address says. `first`: the page just opened. `again`: the same place, after a change. */
+  async #show({ first = false, again = false } = {}) {
     if (this.#visitor === null) return; // enter() reads the address when it knows who this is
+    if (!again) this.#actions?.moved();
     this.#turn += 1;
     const turn = this.#turn;
     const visitor = this.#visitor;
@@ -96,7 +105,8 @@ class Hub {
     this.#shell.remember();
     this.#shell.say();
     const moved = !this.#params || this.#params.tab !== params.tab || this.#params.classId !== params.classId;
-    if (moved || params.uid === null) this.#shell.showDetails(null);
+    // After a change, details that are still about something stay open. Their view draws them again, or closes them.
+    if (moved || (params.uid === null && !again)) this.#shell.showDetails(null);
     this.#params = params;
     this.#onScreen = null;
 
@@ -148,29 +158,34 @@ class Hub {
   async #withClass(tab, params, turn) {
     const quiet = tab === 'adventures';
     const { shell: text, errors } = this.#words;
-    if (!this.#classes) {
-      if (!quiet) this.#shell.showLoading(tab);
-      let classes;
-      try {
-        ({ classes } = await this.#data.classes());
-      } catch (error) {
-        if (turn === this.#turn && !quiet) {
-          this.#shell.showProblem(tab, fill(errors.classes, { message: error.message }), () => this.#show());
-        }
-        return null;
+    if (!this.#classes && !quiet) this.#shell.showLoading(tab);
+    let classes;
+    try {
+      ({ classes } = await this.#data.classes()); // kept there, and asked for again after a change
+    } catch (error) {
+      if (turn === this.#turn && !quiet) {
+        this.#shell.showProblem(tab, fill(errors.classes, { message: error.message }), () => this.#show());
       }
-      if (turn !== this.#turn) return null;
-      this.#classes = classes;
-      this.#shell.showClasses(classes, this.#data.person);
+      return null;
     }
-    if (!this.#classes.length) {
-      if (!quiet) this.#shell.showWork(classHint(this.#words.today.no_class, this.#words), tab);
+    if (turn !== this.#turn) return null;
+    if (classes !== this.#classes) {
+      this.#classes = classes;
+      this.#shell.showClasses(classes, this.#data.person, this.#actions.classes.element);
+    }
+    if (!classes.length) {
+      this.#data.classId = null;
+      this.#shell.markClass(null);
+      this.#shell.showDetails(null);
+      if (!quiet) this.#shell.showWork(classHint(this.#words.today.no_class, this.#actions.classes.newButton()), tab);
       return null;
     }
     const wanted = params.classId ?? this.#data.classId;
-    const known = this.#classes.some(({ id }) => id === wanted);
-    this.#data.classId = known ? wanted : this.#classes[0].id;
+    const chosen = classes.find(({ id }) => id === wanted);
+    const known = Boolean(chosen);
+    this.#data.classId = known ? wanted : classes[0].id;
     this.#shell.markClass(this.#data.classId);
+    this.#actions.classes.show(chosen ?? classes[0]);
     if (known || params.classId === null) return { ...params, classId: this.#data.classId };
     const place = { ...params, classId: this.#data.classId, uid: null };
     this.#replaceAddress(place);
@@ -189,7 +204,7 @@ class Hub {
       adventures: AdventuresView,
     }[tab];
     const view = new View({
-      data: this.#data, words, map, baseurl, catalog, adventures,
+      data: this.#data, words, map, baseurl, catalog, adventures, actions: this.#actions,
       go: (hash) => this.#go(hash),
       // A view that was left can still get an answer. It must not open details over another tab.
       showDetails: (node, title) => { if (this.#onScreen === view) this.#shell.showDetails(node, title); },
@@ -226,6 +241,21 @@ class Hub {
     return undefined;
   }
 
+  // --- after a change --------------------------------------------------------------------------------------------------
+
+  /** Draws the same place again. What it needs is asked for first, so nothing disappears meanwhile. */
+  async #reload() {
+    await Promise.allSettled([this.#data.classes(), this.#data.results()]);
+    await this.#show({ again: true });
+  }
+
+  /** Chooses a class, or none, without drawing. With `uids`, only when one of them is the student in the address. */
+  #choose(classId, uids = null) {
+    if (uids && !uids.includes(this.#params.uid)) return;
+    this.#data.classId = classId;
+    if (this.#params.tab === 'students') this.#replaceAddress({ tab: 'students', classId });
+  }
+
   // --- signing out ---------------------------------------------------------------------------------------------------
 
   async #signOut() {
@@ -248,6 +278,8 @@ class Hub {
 
   /** After signing out, or when vr-backend no longer knows the visitor: nothing about them stays on the page. */
   #leave() {
+    this.#actions?.stop();
+    this.#actions = null;
     this.#views.forEach((view) => view.clear());
     this.#views.clear();
     this.#classes = null;

@@ -37,6 +37,6 @@ export const learnerLink = (classId, { uid, name }, properties = {}) => make('a'
   href: writeAddress({ tab: 'students', classId, uid }), ...properties,
 }, name);
 
-/** What to show instead of a class: what is missing, what to do about it, and where. */
-export const classHint = ({ title, about }, words) => card(heading('h2', title), text(about),
-  make('div', { className: 'ocs__links' }, make('a', { className: 'ocs__btn accent', href: words.shell.no_classes_url }, words.today.open_classes)));
+/** What to show instead of a class: what is missing, what to do about it, and the button that does it. */
+export const classHint = ({ title, about }, action = null) => card(heading('h2', title), text(about),
+  action && make('div', { className: 'ocs__links' }, action));

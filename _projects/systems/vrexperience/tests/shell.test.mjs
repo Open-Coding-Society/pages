@@ -200,14 +200,14 @@ test('from learner to learner the focus stays on Next and the browser\'s Back ne
 
 test('on a phone the class menu opens in place of the work, and choosing puts focus back on its button', async () => {
   await open(standInSource(TEACHER), { wide: false });
-  const change = await press('Class: Period 2. Change');
+  const change = await press('Class: Period 2. Change or edit');
   assert.equal(pane(), 'list');
   assert.equal(document.activeElement.getAttribute('aria-pressed'), 'true');
   root.querySelectorAll('.ocs__hub-card')[1].click();
   await rest();
   assert.equal(pane(), 'work');
   assert.equal(document.activeElement, change);
-  assert.equal(change.textContent, 'Class: Period 5. Change');
+  assert.equal(change.textContent, 'Class: Period 5. Change or edit');
 });
 
 test('a view that was left cannot open details over another tab', async () => {
