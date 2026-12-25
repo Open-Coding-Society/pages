@@ -18,7 +18,7 @@ test('signed out, Adventures can be read and the rest shows the VR sign-in', asy
   for (const address of ['#today', '#calendar', '#classes/3']) {
     await visit(address);
     assert.equal(work().querySelectorAll('form').length, 1, address);
-    assert.match(work().textContent, /This is the account you use in the headset/);
+    assert.match(work().textContent, /This is the account you use in the game/);
     assert.equal(current(), 'Sign in');
   }
   assert.deepEqual(log.shown, []);

@@ -38,8 +38,9 @@ shell:
 
 adventures:
   title: Adventures
-  lead: Each adventure is one part of the game. Read it before you put on the headset, so you know what to do and why.
+  lead: Each adventure is one part of the game. Read it before you play, so you know what to do and why.
   empty: No adventures are here yet. Check back soon.
+  open: Open the adventures # on /vrexperience/adventures/, which leads to the hub
   student_done: "You finished {done} of {total} missions"
   student_all: "Finished: {done} of {total} missions"
   class_done: "{done} of {total} students in {class} finished what was assigned"
@@ -49,9 +50,9 @@ adventures:
 how_to_play:
   title: How to play
   steps:
-    - Put on a Meta Quest headset that has OCS VR, or open the game on a laptop that has it.
+    - Open the game on a laptop that has it, or on a Meta Quest headset that has it. We are still testing the headset version.
     - Sign in to the game with your VR account.
-    - Choose Assigned in the menu. It is there while you have missions to play.
+    - Choose Assigned to play what your teacher gave you. It shows up when something is assigned. Free Play works for everyone, at any time.
   # The section of the first adventure that explains it all: setting up, signing in and stars.
   more: { title: Every step in detail, url: /vrexperience/adventures/set-up-a-pc#how-to-play }
   devices: Phones and Chromebooks can't run the game. You can use them to read the adventures and check your work here.
@@ -67,7 +68,7 @@ errors:
 # The sign-in form (js/vr-sign-in.js), and what a request says when it didn't work (js/vr-source.js).
 sign_in:
   title: Sign in to OCS VR
-  about: This is the account you use in the headset.
+  about: This is the account you use in the game, on a laptop or in the headset.
   not_ocs: Your normal OCS login is a different account.
   user_id: OCS VR user ID
   password: OCS VR password
@@ -123,7 +124,7 @@ today:
   nothing_assigned: Nothing is assigned to you right now. When a teacher assigns a mission, it shows up here and in the game.
   try_this: "Want something to play? Try this one:"
   see_adventures: Look through the adventures
-  played_on: You play on a Meta Quest headset or on a laptop that has the game. Not sure where to play? Ask your teacher.
+  played_on: You play on a laptop that has the game, or on a Meta Quest headset. Not sure where to play? Ask your teacher.
   # Teacher
   all_students: All students
   due: What's due
