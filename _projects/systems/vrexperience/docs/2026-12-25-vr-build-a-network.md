@@ -21,6 +21,8 @@ categories: [OCS VR]
 author: Aryan Malik
 ---
 
+OCS VR adventure. [Back to all adventures]({{ site.baseurl }}/vrexperience/#adventures).
+
 Pull a cable out while data is moving through it, and watch what happens. In this adventure you build a network one piece at a time, break it on purpose, then make it strong enough to take the hit.
 
 ![Three PCs are cabled to a switch with green lights on, and the last cable is on its way to the router]({{ site.baseurl }}/images/projects/vrexperience/build-a-network.jpg)
@@ -55,7 +57,7 @@ About 30 minutes for all nine. The two missions where you share out work take th
 
 All nine are in **Free Play > Computer**. In **Story Mode > IRL** they're Act 4, which opens after the first three acts.
 
-Phones and Chromebooks can't run the game. New to the game? [How to start and sign in]({{ site.baseurl }}/vrexperience/adventures/set-up-a-pc#how-to-play).
+Play on a Windows or Mac laptop. The Quest version is still being tested, and phones and Chromebooks can't run the game. New to the game? [How to start and sign in]({{ site.baseurl }}/vrexperience/adventures/set-up-a-pc#how-to-play).
 
 **A tip for three stars:** in the two missions where you share out work, the last 10 points are for giving every machine an equal share.
 

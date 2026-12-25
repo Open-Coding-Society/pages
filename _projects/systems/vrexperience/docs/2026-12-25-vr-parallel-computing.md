@@ -14,6 +14,8 @@ categories: [OCS VR]
 author: Aryan Malik
 ---
 
+OCS VR adventure. [Back to all adventures]({{ site.baseurl }}/vrexperience/#adventures).
+
 One server needs 12 seconds to finish a job. You have four servers. How fast can you get it done? It's more than 3 seconds, because sending the work over the network takes time too.
 
 ![Job blocks are being shared out over four servers, and a bar shows that splitting the work takes less time]({{ site.baseurl }}/images/projects/vrexperience/parallel-computing.jpg)
@@ -39,7 +41,7 @@ You can finish **Split a job across servers** with only three servers working, b
 
 Both are in **Free Play > Cloud**. In **Story Mode** they're Act 2 of the **Cloud** chapter, which opens after [The Internet]({{ site.baseurl }}/vrexperience/adventures/the-internet).
 
-Phones and Chromebooks can't run the game. New to the game? [How to start and sign in]({{ site.baseurl }}/vrexperience/adventures/set-up-a-pc#how-to-play).
+Play on a Windows or Mac laptop. The Quest version is still being tested, and phones and Chromebooks can't run the game. New to the game? [How to start and sign in]({{ site.baseurl }}/vrexperience/adventures/set-up-a-pc#how-to-play).
 
 ## Before the Unit 4 test
 

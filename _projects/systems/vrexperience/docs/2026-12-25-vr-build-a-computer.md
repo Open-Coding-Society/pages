@@ -15,11 +15,13 @@ mission_ids:
   - build_computer.build_your_own
   - build_computer.swap_ssd
   - build_computer.cooler_paste
-unit4_topic: "4.1 Computing Devices (loose fit)"
+unit4_topic: "Computing devices"
 image: /images/projects/vrexperience/build-a-computer.jpg
 categories: [OCS VR]
 author: Aryan Malik
 ---
+
+OCS VR adventure. [Back to all adventures]({{ site.baseurl }}/vrexperience/#adventures).
 
 A PC beeps three times and shows no picture. Another one got as hot as 95 °C. By the end of this adventure you can fix both, and build a new one from parts you picked yourself.
 
@@ -50,7 +52,7 @@ There are nine missions, about 30 minutes in all. You don't have to do them in o
 
 You can play all nine now in **Free Play > Computer**. In **Story Mode > IRL** they're Acts 2 and 3, in the order above, and Act 2 opens once you finish Act 1. Two of them have other names there: **Build your own PC** is "Pick parts that work together", and **Reseat the cooler** is "Reseat the cooler with thermal paste".
 
-Phones and Chromebooks can't run the game. New to the game? [How to start and sign in]({{ site.baseurl }}/vrexperience/adventures/set-up-a-pc#how-to-play).
+Play on a Windows or Mac laptop. The Quest version is still being tested, and phones and Chromebooks can't run the game. New to the game? [How to start and sign in]({{ site.baseurl }}/vrexperience/adventures/set-up-a-pc#how-to-play).
 
 ## The last 10 points
 
@@ -58,7 +60,7 @@ Phones and Chromebooks can't run the game. New to the game? [How to start and si
 
 ## Where this fits in CSP
 
-Unit 4 has no topic about building PCs, so this is background for it. The closest part is computing devices, in 4.1. The "Hardware Basics" table in the [study sheet]({{ site.baseurl }}/csp/ap-csp-comprehensive/) covers the CPU, memory and storage. **Add processing capacity** is a closer match: it's a first look at 4.3, which has [its own lesson]({{ site.baseurl }}/csp/parallel-distributed/).
+Every network in Unit 4 is made of computing devices, and here you see what's inside one. **Add processing capacity** goes a step further: it's a first look at 4.3, which has [its own lesson]({{ site.baseurl }}/csp/parallel-distributed/).
 
 **Think about it:** a photo is saved on the SSD. Why does the computer copy it into memory before the CPU works on it?
 
