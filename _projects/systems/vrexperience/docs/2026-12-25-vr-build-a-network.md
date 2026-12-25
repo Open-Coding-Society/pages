@@ -23,7 +23,7 @@ author: Aryan Malik
 
 Pull a cable out while data is moving through it, and watch what happens. In this adventure you build a network one piece at a time, break it on purpose, then make it strong enough to take the hit.
 
-![A mission from Build a Network in the game, with computers and network cables on a desk]({{ site.baseurl }}/images/projects/vrexperience/build-a-network.jpg)
+![Three PCs are cabled to a switch with green lights on, and the last cable is on its way to the router]({{ site.baseurl }}/images/projects/vrexperience/build-a-network.jpg)
 
 ## What you'll build
 

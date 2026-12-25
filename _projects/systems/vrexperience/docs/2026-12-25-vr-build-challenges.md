@@ -17,7 +17,7 @@ author: Aryan Malik
 
 You have $800. Can you build a PC that runs a game at 60 frames per second? The shelf has enough parts for 151 different PCs that start. Only two of them pass that challenge.
 
-![A Build Challenges mission in the game, with a PC case and a shelf of parts with prices]({{ site.baseurl }}/images/projects/vrexperience/build-challenges.jpg)
+![A finished PC build runs a game at 60 fps on its monitor, next to spare parts with their prices]({{ site.baseurl }}/images/projects/vrexperience/build-challenges.jpg)
 
 ## Pick your challenge
 

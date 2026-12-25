@@ -17,7 +17,7 @@ author: Aryan Malik
 
 You open a website and it's just there. This time you stand between your laptop and the server, and watch what happens on the way.
 
-![A mission from The Internet in the game, with glowing links between a laptop, routers and a server]({{ site.baseurl }}/images/projects/vrexperience/the-internet.jpg)
+![Numbered packets leave a laptop and go around a broken link, through Router C, to the server]({{ site.baseurl }}/images/projects/vrexperience/the-internet.jpg)
 
 The desk and the workshop are gone here. You're in the Cloud, a dark blue space where routers and servers are towers and the links between them glow.
 

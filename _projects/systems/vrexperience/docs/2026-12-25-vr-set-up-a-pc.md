@@ -18,7 +18,7 @@ author: Aryan Malik
 
 There's a box on your desk with a new PC in it. Take everything out, find the right port for every cable, press the power button and watch it start.
 
-![A mission from Set up a pre-built PC in the game, with the PC's parts on a desk]({{ site.baseurl }}/images/projects/vrexperience/set-up-a-pc.jpg)
+![An HDMI cable runs from the back of a PC tower to a monitor, and its plug is about to go into the monitor's port]({{ site.baseurl }}/images/projects/vrexperience/set-up-a-pc.jpg)
 
 This is the best place to start if you've never played. The first mission shows you how to move things, and nothing you do here can break a real computer.
 
