@@ -32,7 +32,7 @@ flowchart LR
 
 | Visitor | Tabs |
 |---|---|
-| Teacher or Admin | Today, Students, Calendar, Adventures, with the class menu and the details beside the work |
+| Teacher or Admin | Today, Students, Calendar, Adventures, with the class menu and the details beside the work, and the buttons that assign missions and edit classes |
 | Student | Today, Calendar, Adventures, in one column |
 | Guest account | Adventures, and a sentence that says guests have no missions |
 | Signed out | Adventures, and the VR sign-in |
@@ -71,29 +71,72 @@ gets Today. A student id that isn't in the class sends no request.
 | `student-view.js`, `teacher-today.js`, `students-view.js` | Today for each role, and Students |
 | `learner-summary.js`, `star-map.js` | the one summary of a student, used for both roles |
 | `calendar-view.js`, `due-weeks.js` | the month and the dated list |
-| `adventures-view.js` | the counts on the adventure cards |
+| `adventures-view.js` | the counts and the Assign button on the adventure cards |
+| `hub-actions.js` | `HubActions`: what every change shares. Only a teacher's page has one |
+| `assignment-editor.js`, `assignments-table.js` | assigning, editing and deleting an assignment, and the table of them in Students |
+| `class-editor.js` | the tools under the class menu |
+| `admin-dialog.js`, `admin-people.js`, `admin-toasts.js` | the dialogs, choosing students in one, and the messages |
+| `classes-model.js` | the rules of the forms. Pure functions |
+| `sample-changes.js` | the same changes on the sample's own rows, in memory |
 | `class-results.js`, `progress-parts.js`, `assignment-words.js`, `admin-table.js`, `dom.js` | shared pieces |
 
 A **view** is a class with an `element`, an async `show(params)` and a `clear()` that removes every
 name, score and date. It gets its data from `HubData` and can call `go(address)` and
-`showDetails(element, title)`.
+`showDetails(element, title)`. A teacher's views also get `actions`, the `HubActions` that makes their
+buttons. Everyone else's get none, so a student's page has no such button to hide.
+
+## Changing something
+
+```mermaid
+sequenceDiagram
+  participant D as Dialog
+  participant A as HubActions
+  participant H as HubData
+  participant P as hub-page.js
+  D->>A: change(request)
+  A->>H: change(request)
+  H-->>H: forgets the classes and their results
+  H-->>D: saved, or why not
+  D->>A: run(nothing more to do, "Saved.")
+  A->>P: reload()
+  P->>H: classes(), results()
+  P-->>P: draws the menu and the same view again
+  A-->>A: shows the message
+```
+
+- **`HubData` has the only copy.** A change makes it forget the class list and every class's results,
+  also when it was refused, so the menu, Today, Students, the calendar and the adventures all ask
+  again. The chosen class, the tab and the open student stay.
+- **A dialog keeps its class.** It saves to the class it was opened in. Going anywhere else, such as
+  with the browser's Back button, closes it.
+- **A refused save keeps the dialog open** with the server's reason. Leaving it then loads the page
+  behind it again, which may be out of date. When only a part of the students was added or taken out,
+  trying again sends the rest.
+- **Focus** goes back to the button that was pressed, or to the new one of the same name.
+- A change that is still on its way when somebody signs out draws nothing and says nothing after it.
 
 ## Another game can use it
 
 A **source** is an object with `me()`, `catalog()`, `mine()`, `classes()`, `classResults(id)` and
-`progress(uid)`. The views only know those, so a game with its own server needs its own source and
+`progress(uid)`. For a teacher's changes it also has `addClass`, `renameClass`, `deleteClass`,
+`addLearners`, `removeLearner`, `addAssignment`, `editAssignment`, `deleteAssignment`, `accounts` and
+`sections`. The views only know those, so a game with its own server needs its own source and
 its own `progress_map.yml`, not its own pages. The sample source is the second one today.
 
 ## Safety
 
-- **Shared computers.** Signing out, or any 401, empties `HubData`, clears every view and the class
-  menu, takes a student's id out of the address, and shows the sign-in. If the server doesn't answer
+- **Shared computers.** Signing out, or any 401, empties `HubData`, clears every view, the class menu,
+  an open dialog and the messages, takes a student's id out of the address, and shows the sign-in. If the server doesn't answer
   the sign-out, the page says the browser may still be signed in. Older addresses stay in the
   browser's history, as on any site; they hold an id, never a name or a score.
 - **Text is text.** Names and notes go in as text, never as HTML. The JSON on the page writes `<` as
   `\u003c`.
+- **The list of accounts** is asked for only when a teacher adds students. `HubData` passes on a
+  person's name, user ID, role, course sections and whether the account is active, drops the rest,
+  and keeps none of it.
 - **Sample mode never mixes with the real page.** The starter script picks the source once, and
-  leaving the sample is a full page load. The sample sends nothing and stores nothing.
+  leaving the sample is a full page load. The sample sends nothing and stores nothing, so what somebody
+  tries there is gone after a reload.
 - **Late comes from the server.** `overdue` and `late` are vr-backend's words. The hub never compares
   a due date with this computer's clock.
 - **One thing is stored in the browser:** `vr-hub-signed-in`, value `1`, says somebody is signed in to
@@ -112,6 +155,7 @@ The calendar shows a month when its own pane is at least 38rem wide, and a dated
 ## Tests
 
 `tests/*.test.mjs` run with Node and a small stand-in for the page. They cover the addresses, who sees
-what, focus, signing out, sample mode without a request, and each view. `tests/test_hub.rb` builds the
+what, focus, signing out, sample mode without a request, and each view. `classes-page.test.mjs` and
+`assign.test.mjs` press a teacher's buttons on the real page with a stand-in for the server. `tests/test_hub.rb` builds the
 page with Jekyll and checks its data, its imports, that every adventure is a card with its own date,
 and that its missions are in the progress map.
