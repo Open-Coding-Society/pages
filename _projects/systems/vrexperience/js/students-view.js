@@ -1,8 +1,9 @@
 // Students: the chosen class as a table to search and sort, and one learner's summary in the details pane, with
-// Previous and Next in the order the table shows.
+// Previous and Next in the order the table shows. Under the table, a teacher changes what is assigned.
 import { AdminTable } from './admin-table.js';
-import { counted, scoreText, showDue, showTime, statusOf } from './assignment-words.js';
-import { assignmentsOf, chosenClass, lastPlayed, learnerCounts } from './class-results.js';
+import { counted, scoreText, showTime, statusOf } from './assignment-words.js';
+import { AssignmentsTable } from './assignments-table.js';
+import { assignmentsOf, chosenClass, columnTitles, lastPlayed, learnerCounts } from './class-results.js';
 import { fill, make, problem } from './dom.js';
 import { SignedOutError } from './hub-data.js';
 import { writeAddress } from './hub-router.js';
@@ -12,23 +13,17 @@ import { classHint, heading, learnerLink, loading, resultCell, text } from './pr
 // With more assignments than this, a column for each would scroll sideways between the side panes on a 1366 laptop.
 const COLUMNS_MAX = 3;
 
-/** Each assignment's column title: the mission, with the due date, then a number, when the title isn't enough. */
-export function columnTitles(assignments, words) {
-  const isRepeated = (title, titles) => titles.filter((other) => other === title).length > 1;
-  const names = assignments.map(({ title }) => title);
-  const dated = names.map((name, index) => (isRepeated(name, names) ? `${name} (${showDue(assignments[index].due_at, words)})` : name));
-  return dated.map((name, index) => (isRepeated(name, dated)
-    ? `${name}, ${dated.slice(0, index + 1).filter((other) => other === name).length}` : name));
-}
-
 export class StudentsView {
   #data;
   #words;
   #go;
   #showDetails;
+  #actions;
   #turn = 0;
   #results = null; // the class on the page
   #table = null;
+  #tableKey = ''; // what the table's columns are for
+  #assignments = null; // the table under it
   #uid = null; // the learner in the details pane
   #summary;
   #previous;
@@ -38,11 +33,13 @@ export class StudentsView {
 
   element = make('div', { className: 'ocs__stack' });
 
-  constructor({ data, words, map = null, baseurl = '', go, showDetails }) {
+  /** `actions` is js/hub-actions.js: with it, the class and its assignments can be changed. */
+  constructor({ data, words, map = null, baseurl = '', go, showDetails, actions = null }) {
     this.#data = data;
     this.#words = words;
     this.#go = go;
     this.#showDetails = showDetails;
+    this.#actions = actions;
     this.#summary = new LearnerSummary({ data, words, map, baseurl });
     const step = (label) => make('button', { type: 'button', className: 'ocs__btn small' }, label);
     this.#previous = step(words.students.previous);
@@ -62,7 +59,7 @@ export class StudentsView {
       if (turn !== this.#turn) return;
       const chosen = chosenClass(classes, wanted);
       if (!chosen) {
-        this.#empty(classHint(this.#words.today.no_class, this.#words));
+        this.#empty(classHint(this.#words.today.no_class, this.#actions?.classes.newButton()));
         return;
       }
       this.#data.classId = chosen.id;
@@ -85,6 +82,7 @@ export class StudentsView {
   #empty(...instead) {
     this.#results = null;
     this.#table = null;
+    this.#assignments = null;
     this.element.replaceChildren(...instead);
     this.#choose(null);
   }
@@ -95,30 +93,52 @@ export class StudentsView {
     const words = this.#words.students;
     const { class: { name }, assignments, rows } = results;
     this.#results = results;
+    // A student who hasn't joined yet doesn't stop a teacher from changing what is assigned already.
+    const managed = this.#actions && assignments.length ? this.#managed(results) : null;
     if (!rows.length) {
       this.#table = null;
-      this.element.replaceChildren(heading('h2', name), classHint(this.#words.today.empty_class, this.#words));
+      this.element.replaceChildren(...[
+        heading('h2', name), classHint(this.#words.today.empty_class, this.#actions?.classes.addButton()), managed,
+      ].filter(Boolean));
       return;
     }
-    this.#table = new AdminTable({
-      label: words.label,
-      empty: words.no_match,
-      words: this.#words,
-      columns: [
-        // Two learners can have one name, so searching reads the user id too, and it shows when it is needed.
-        { title: words.student, text: (row) => `${row.name} ${row.uid}`, show: (row) => this.#name(row) },
-        ...(assignments.length > COLUMNS_MAX ? this.#countColumns() : this.#assignmentColumns(assignments)),
-        { title: words.last_played, text: (row) => lastPlayed(row) ?? '', show: (row) => showTime(lastPlayed(row), words.never) },
-      ],
-      onDraw: () => this.#follow(),
-    });
-    this.#table.show(rows);
-    this.element.replaceChildren(
-      heading('h2', name),
+    this.#fillTable(assignments, rows);
+    this.element.replaceChildren(...[
+      make('div', { className: 'ocs__card-header' }, heading('h2', name), this.#actions?.assignments.assignButton()),
       text(assignments.length ? `${counted(words.assignments, assignments.length)} ${words.pick}` : words.no_assignments),
       this.#table.element,
       text(words.last_played_about),
-    );
+      managed,
+    ].filter(Boolean));
+  }
+
+  #managed(results) {
+    this.#assignments ??= new AssignmentsTable({ words: this.#words, editor: this.#actions.assignments });
+    this.#assignments.show(results);
+    return this.#assignments.element;
+  }
+
+  /** The table is kept while its columns are the same, so its search and its order stay after a change. */
+  #fillTable(assignments, rows) {
+    const words = this.#words.students;
+    const counts = assignments.length > COLUMNS_MAX;
+    const key = JSON.stringify(counts || assignments.map(({ id, title, due_at: due }) => [id, title, due]));
+    if (!this.#table || key !== this.#tableKey) {
+      this.#tableKey = key;
+      this.#table = new AdminTable({
+        label: words.label,
+        empty: words.no_match,
+        words: this.#words,
+        columns: [
+          // Two learners can have one name, so searching reads the user id too, and it shows when it is needed.
+          { title: words.student, text: (row) => `${row.name} ${row.uid}`, show: (row) => this.#name(row) },
+          ...(counts ? this.#countColumns() : this.#assignmentColumns(assignments)),
+          { title: words.last_played, text: (row) => lastPlayed(row) ?? '', show: (row) => showTime(lastPlayed(row), words.never) },
+        ],
+        onDraw: () => this.#follow(),
+      });
+    }
+    this.#table.show(rows);
   }
 
   #assignmentColumns(assignments) {

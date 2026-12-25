@@ -1,4 +1,5 @@
 // A teacher's Today for the chosen class: what is due, and who needs a look, each one click from their summary.
+// With `actions` (js/hub-actions.js), missions are assigned and changed here too.
 import { counted, showDue } from './assignment-words.js';
 import { assignmentCounts, chosenClass, dueOrder, needsLook } from './class-results.js';
 import { fill, make, problem } from './dom.js';
@@ -9,13 +10,16 @@ import { card, classHint, heading, learnerLink, listTable, loading, text } from 
 export class TeacherToday {
   #data;
   #words;
+  #actions;
+  #results = null;
   #turn = 0;
 
   element = make('div', { className: 'ocs__stack ocs__stack--wide' });
 
-  constructor({ data, words }) {
+  constructor({ data, words, actions = null }) {
     this.#data = data;
     this.#words = words;
+    this.#actions = actions;
   }
 
   async show() {
@@ -27,7 +31,7 @@ export class TeacherToday {
       if (turn !== this.#turn) return;
       const chosen = chosenClass(classes, this.#data.classId);
       if (!chosen) {
-        this.element.replaceChildren(classHint(this.#words.today.no_class, this.#words));
+        this.element.replaceChildren(classHint(this.#words.today.no_class, this.#actions?.classes.newButton()));
         return;
       }
       this.#data.classId = chosen.id; // so the other tabs show this class too
@@ -41,18 +45,23 @@ export class TeacherToday {
 
   clear() {
     this.#turn += 1;
+    this.#results = null;
     this.element.replaceChildren();
   }
 
-  #draw({ class: { id, name }, assignments, rows }) {
+  #draw(results) {
+    const { class: { id, name }, assignments, rows } = results;
     const words = this.#words.today;
+    this.#results = results;
     if (!rows.length) {
-      this.element.replaceChildren(heading('h2', name), classHint(words.empty_class, this.#words));
+      this.element.replaceChildren(heading('h2', name), classHint(words.empty_class, this.#actions?.classes.addButton()));
       return;
     }
     this.element.replaceChildren(
       make('div', { className: 'ocs__card-header' }, heading('h2', name),
-        make('a', { className: 'ocs__btn small', href: writeAddress({ tab: 'students', classId: id }) }, words.all_students)),
+        make('div', { className: 'ocs__links' },
+          make('a', { className: 'ocs__btn small', href: writeAddress({ tab: 'students', classId: id }) }, words.all_students),
+          assignments.length ? this.#actions?.assignments.assignButton() : null)), // else the hint below has the button
       this.#due(assignments, rows),
       ...(assignments.length ? [this.#needsLook(id, rows)] : []),
     );
@@ -61,13 +70,15 @@ export class TeacherToday {
   // Work that everyone has finished needs nothing from a teacher in a hurry, so it is only counted.
   #due(assignments, rows) {
     const words = this.#words.today;
-    if (!assignments.length) return classHint(words.no_assignments, this.#words);
+    if (!assignments.length) return classHint(words.no_assignments, this.#actions?.assignments.assignButton());
     const counts = [...assignments].sort((a, b) => dueOrder(a) - dueOrder(b))
       .map((assignment) => ({ assignment, ...assignmentCounts(assignment.id, rows) }));
     const open = counts.filter(({ given, left }) => left || !given);
     const done = counts.length - open.length;
     return card(heading('h3', words.due),
-      open.length ? listTable(words.due, [words.mission, words.finished], open.map((line) => this.#dueRow(line))) : null,
+      open.length ? listTable(words.due, [words.mission, words.finished, ...(this.#actions ? [words.change] : [])], open.map((line) => [
+        ...this.#dueRow(line), ...(this.#actions ? [this.#actions.assignments.editButtons(line.assignment, this.#results)] : []),
+      ])) : null,
       done ? text(open.length ? counted(words.also_done, done) : words.everything_done) : null);
   }
 

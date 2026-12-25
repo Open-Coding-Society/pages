@@ -1,6 +1,6 @@
 // The Adventures tab. Jekyll draws the cards, one per post, and they stay as they are: this adds one line to each for
 // someone signed in. A student sees how many of the adventure's missions they finished, a teacher how many of the
-// chosen class finished what they were assigned from it.
+// chosen class finished what they were assigned from it, and a button that assigns one of its missions.
 import { isFinished } from './assignment-words.js';
 import { fill, make, problem } from './dom.js';
 import { visitorOf } from './hub-router.js';
@@ -28,16 +28,18 @@ export class AdventuresView {
   #words;
   #tryAgain;
   #adventures;
+  #actions;
   #notice = make('div', {}); // over the cards, when the counts can't be loaded
   #added = [];
   #turn = 0;
 
   /** @param {Element} options.catalog holds the cards; `adventures` is [{url, title, mission_ids}] from the page. */
-  constructor({ data, words, catalog, adventures }) {
+  constructor({ data, words, catalog, adventures, actions = null }) {
     this.#data = data;
     this.#words = words.adventures;
     this.#tryAgain = words.status.try_again;
     this.#adventures = adventures;
+    this.#actions = actions; // js/hub-actions.js, only for a teacher
     this.element = catalog;
   }
 
@@ -60,7 +62,7 @@ export class AdventuresView {
     }
     if (turn !== this.#turn) return;
     this.clear();
-    if (line) this.#cards().forEach(({ card, adventure }) => this.#addTo(card, line(adventure.mission_ids)));
+    if (line) this.#cards().forEach(({ card, adventure }) => this.#addTo(card, adventure, line(adventure.mission_ids)));
   }
 
   /** Takes every count off the cards. */
@@ -88,7 +90,8 @@ export class AdventuresView {
     const results = await this.#data.results(classId);
     return (missionIds) => {
       const { done, total } = studentsDone(missionIds, results);
-      const text = total ? words.class_done : words.class_none;
+      const assigned = results.assignments.some(({ mission_id: id }) => missionIds.includes(id));
+      const text = (total && words.class_done) || (assigned ? words.class_nobody : words.class_none);
       return { text: fill(text, { done, total, class: results.class.name }), good: total > 0 && done === total };
     };
   }
@@ -101,10 +104,10 @@ export class AdventuresView {
       .filter(({ card, adventure }) => card && adventure?.mission_ids.length);
   }
 
-  #addTo(card, { text, good }) {
+  #addTo(card, adventure, { text, good }) {
     const foot = make('div', { className: 'ocs__links vr-hub__card-foot' },
-      make('b', { className: `ocs__status-pill ocs__status-pill--${good ? 'good' : 'neutral'}` }, text));
-    // PR 2 adds the teacher's Assign button here, after the count.
+      make('b', { className: `ocs__status-pill ocs__status-pill--${good ? 'good' : 'neutral'}` }, text),
+      this.#actions?.assignments.adventureButton(adventure));
     card.append(foot);
     this.#added.push(foot);
   }

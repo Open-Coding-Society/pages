@@ -20,12 +20,15 @@ export class CalendarView {
   #words;
   #say;
   #showDetails;
+  #actions;
   #now;
   #turn = 0;
   #classId;
+  #results = null; // a teacher's class, as the server sent it
   #items = [];
   #month = null;
   #details = null;
+  #openId = null; // the assignment they are about
   // Focus goes here when the button that had it is taken away.
   #title = make('h2', { className: 'ocs__section-title', tabIndex: -1 });
   #notice = make('div');
@@ -36,12 +39,13 @@ export class CalendarView {
   #weeks = make('tbody');
   #monthPart;
 
-  /** `now` is there for the tests; the page leaves it out. */
-  constructor({ data, words, showDetails, now = () => new Date() }) {
+  /** `actions` is js/hub-actions.js, only for a teacher. `now` is there for the tests; the page leaves it out. */
+  constructor({ data, words, showDetails, actions = null, now = () => new Date() }) {
     this.#data = data;
     this.#words = words;
     this.#say = words.calendar;
     this.#showDetails = showDetails;
+    this.#actions = actions;
     this.#now = now;
     this.#monthPart = this.#makeMonth();
     this.element = make('div', { className: 'ocs__stack vr-hub__calendar' }, this.#title, this.#notice);
@@ -52,7 +56,9 @@ export class CalendarView {
     const { person, classId: chosen } = this.#data;
     const teacher = Boolean(person?.is_teacher || person?.is_admin);
     const classId = teacher ? chosen ?? null : null;
-    this.#reset();
+    // Details are still open here only after a change in the same place, and then they are drawn again.
+    const openId = classId === this.#classId && this.#details?.isConnected ? this.#openId : null;
+    this.#reset({ keepPane: openId !== null });
     const turn = this.#turn;
     if (classId !== this.#classId) this.#month = null; // the same class keeps the month that was being looked at
     this.#classId = classId;
@@ -65,14 +71,21 @@ export class CalendarView {
     try {
       answer = await (teacher ? this.#data.results(classId) : this.#data.mine());
     } catch (error) {
-      if (turn === this.#turn && !(error instanceof SignedOutError)) this.#fail(error);
+      if (turn !== this.#turn || error instanceof SignedOutError) return;
+      this.#fail(error);
+      if (openId !== null) this.#showDetails(null);
       return;
     }
     if (turn !== this.#turn) return; // another class was chosen, or the person signed out, while this was on its way
+    this.#results = teacher ? answer : null;
     if (teacher) this.#title.textContent = fill(this.#say.class_title, { name: answer.class.name });
     this.#items = answer.assignments.map((assignment) => (teacher ? this.#classItem(assignment, answer) : this.#ownItem(assignment)));
     this.#notice.replaceChildren(...(this.#items.length ? [] : [text(teacher ? this.#say.class_empty : this.#say.own_empty)]));
     this.#draw();
+    if (openId === null) return;
+    const item = this.#items.find(({ id }) => id === openId);
+    if (item) this.#open(item);
+    else this.#showDetails(null);
   }
 
   clear() {
@@ -82,8 +95,9 @@ export class CalendarView {
   }
 
   /** Takes everything about a person or a class off the page, the open details too, and drops answers still on their way. */
-  #reset() {
+  #reset({ keepPane = false } = {}) {
     this.#turn += 1;
+    this.#results = null;
     this.#items = [];
     this.#title.textContent = this.#say.title;
     this.#notice.replaceChildren();
@@ -95,7 +109,8 @@ export class CalendarView {
     const ours = this.#details?.isConnected;
     this.#details?.replaceChildren();
     this.#details = null;
-    if (ours) this.#showDetails(null);
+    this.#openId = null;
+    if (ours && !keepPane) this.#showDetails(null);
   }
 
   #fail(error) {
@@ -233,10 +248,12 @@ export class CalendarView {
       make('div', { className: 'ocs__table-wrap' }, make('table', { className: 'ocs__table ocs__table--list', 'aria-label': item.title },
         make('tbody', {}, ...rows.map(([name, ...value]) => make('tr', {},
           make('th', { scope: 'row' }, name), make('td', {}, ...value)))))),
+      this.#actions?.assignments.editButtons(this.#results.assignments.find(({ id }) => id === item.id), this.#results),
       item.learners?.length ? make('section', {}, heading('h3', who),
         listTable(who, [student, facts.status, facts.score], item.learners.map(({ classId, row, result }) => [
           learnerLink(classId, row), statusPill(result, this.#words), scoreText(result, this.#words),
         ]))) : null);
+    this.#openId = item.id;
     this.#showDetails(this.#details, item.title);
   }
 

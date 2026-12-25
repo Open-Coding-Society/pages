@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { document, named, rest, words } from './helpers.mjs';
+import { document, rest, words } from './helpers.mjs';
 import { HTML, assignment, classResults, everything, later, line, map, progress, result, row, standIn } from './progress-fixtures.mjs';
-import { assignmentCounts, needsLook } from '../js/class-results.js';
-import { StudentsView, columnTitles } from '../js/students-view.js';
+import { assignmentCounts, columnTitles, needsLook } from '../js/class-results.js';
+import { StudentsView } from '../js/students-view.js';
 import { TeacherToday } from '../js/teacher-today.js';
 
 const WORDS = words();
@@ -95,9 +95,8 @@ test('nobody to look at, nothing left to do, no classes, an empty class and noth
     [{ results: classResults(3, 'Period 2', [assignment(1)], []) }, WORDS.today.empty_class],
     [{ classId: 4 }, WORDS.today.no_assignments],
   ]) {
-    const { text, view } = await today(answers);
+    const { text } = await today(answers);
     assert.ok(text().includes(hint.about));
-    assert.ok(named(view.element, 'a', WORDS.today.open_classes)[0].href);
     assert.doesNotMatch(text(), /null|undefined/);
   }
   const table = await students({}, { classId: 4 });
