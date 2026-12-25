@@ -1,0 +1,7 @@
+{
+  "standard": true,
+  "files": [
+    { "source": "docs", "destination": "_posts/projects/godot/docs" },
+    { "source": "images", "destination": "images/projects/godot" }
+  ]
+}
