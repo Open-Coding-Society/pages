@@ -9,7 +9,7 @@ require "yaml"
 ROOT = File.expand_path("../../../..", __dir__)
 REGISTRY = "_projects/.makeprojects"
 KIT = "_projects/systems/ocs-in-a-kit"
-KITS = %w[website business education].freeze
+KITS = %w[website business education vr].freeze
 COMMON = %w[
   .gitignore .hintrc 404.html Gemfile Gemfile_Patch.rb LICENSE Makefile
   requirements.txt _data _includes _layouts _sass _themes assets images scripts
@@ -99,7 +99,7 @@ end
 selected = registry.select do |line|
   !line.strip.empty? && !line.lstrip.start_with?("#") && projects.include?(line.split(":", 2).first)
 end
-File.write(File.join(destination, REGISTRY), "# #{kit.capitalize} trial projects\n#{selected.join("\n")}\n")
+File.write(File.join(destination, REGISTRY), "# #{kit == 'vr' ? 'VR' : kit.capitalize} trial projects\n#{selected.join("\n")}\n")
 managed << REGISTRY
 
 config = YAML.safe_load_file(File.join(ROOT, "_config.yml"))

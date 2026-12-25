@@ -54,11 +54,11 @@ systems/calendar:business,education
 systems/class_manage:dev,education
 systems/onboarding:dev
 systems/profile:dev,business,education
-systems/login:dev,website,business,education
-systems/microblog:dev,website,business,education
+systems/login:dev,website,business,education,vr
+systems/microblog:dev,website,business,education,vr
 systems/grades:dev,education
 systems/blogs:dev,education
-systems/topics:dev,website,business,education
+systems/topics:dev,website,business,education,vr
 systems/capstone
 systems/events:dev,business,education
 systems/courses:dev,education

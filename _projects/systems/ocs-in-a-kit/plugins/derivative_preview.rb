@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module DerivativePreview
-  KITS = %w[website business education].freeze
+  KITS = %w[website business education vr].freeze
 
   class Generator < Jekyll::Generator
     priority :low

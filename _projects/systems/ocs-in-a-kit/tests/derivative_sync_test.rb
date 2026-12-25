@@ -133,6 +133,11 @@ class DerivativeSyncTest < Minitest::Test
     end
   end
 
+  def test_vr_draft_has_no_sync_target
+    error = assert_raises(RuntimeError) { DerivativeSync.run(".", ".", kit: "vr") }
+    assert_includes error.message, "Unknown derivative: vr"
+  end
+
   def test_business_sync_rejects_an_unsafe_previous_manifest
     Dir.mktmpdir do |dir|
       source = File.join(dir, "source")

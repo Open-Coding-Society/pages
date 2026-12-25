@@ -207,13 +207,44 @@ class DerivativeStageTest < Minitest::Test
     end
   end
 
+  def test_stages_vr_with_only_vr_projects_and_flask
+    Dir.mktmpdir do |dir|
+      destination = File.join(dir, "vr")
+      _, error, status = Open3.capture3("ruby", SCRIPT, "vr", destination)
+      assert status.success?, error
+
+      config = YAML.safe_load_file(File.join(destination, "_config.yml"))
+      assert_equal "vr", config.fetch("github_repo")
+      assert_equal "/vr", config.fetch("baseurl")
+      %w[spring courses_enabled messages_enabled profile_enabled].each { |key| assert_equal false, config.fetch(key), key }
+      assert_equal %w[index.md navigation/projects/vrexperience/hub.md navigation/projects/topics/topics.md],
+                   config.fetch("minima").fetch("nav_pages")
+      %w[index.md README.md].each do |file|
+        assert_equal File.read(File.join(ROOT, "_projects/systems/ocs-in-a-kit/vr", file)), File.read(File.join(destination, file))
+      end
+
+      projects = File.readlines(File.join(destination, "_projects/.makeprojects"), chomp: true)
+      assert_equal "# VR trial projects", projects.shift
+      assert projects.all? { |line| line.split(":", 2).last.split(",").include?("vr") }
+      selected = projects.map { |line| line.split(":").first }
+      %w[systems/login systems/microblog systems/topics].each { |project| assert_includes selected, project }
+      staged = Dir.glob("{games,lessons,systems}/*/", base: File.join(destination, "_projects")).map { |path| path.chomp("/") }
+      assert_equal selected.sort, (staged - Dir.glob("*/_includes", base: File.join(destination, "_projects"))).sort
+
+      managed = JSON.parse(File.read(File.join(destination, ".vr-managed-files.json")))
+      %w[README.md index.md _config.yml _projects/.makeprojects .vr-managed-files.json].each { |path| assert_includes managed, path }
+      refute Dir.exist?(File.join(destination, ".github"))
+      refute File.exist?(File.join(destination, "navigation/about.md"))
+    end
+  end
+
   def test_rejects_an_unknown_derivative
     Dir.mktmpdir do |dir|
       destination = File.join(dir, "unknown")
       _, error, status = Open3.capture3("ruby", SCRIPT, "vanilla", destination)
 
       refute status.success?
-      assert_includes error, "website|business|education"
+      assert_includes error, "website|business|education|vr"
       refute File.exist?(destination)
     end
   end
