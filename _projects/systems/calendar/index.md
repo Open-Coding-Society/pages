@@ -363,6 +363,7 @@ active_tab: calendar
     import { normalizeDocUrl, splitLinkedDoc, joinLinkedDoc, readDocLaunchParams } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarDocLinks.js';
     import { CalendarSafeHtml } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarSafeHtml.js';
     import { CalendarAlerts } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarAlerts.js';
+    import { loadVrDueDates, filterVrDueDates } from '{{site.baseurl}}/assets/js/projects/calendar/VrDueDates.js';
 
     // ─── Auth helpers ───────────────────────────────────────────────
     let javaAuthenticated = true;
@@ -408,6 +409,7 @@ active_tab: calendar
 
     // ─── State ──────────────────────────────────────────────────────
     let allEvents = [];          // Every event from the backend + holidays
+    let vrDueDates = [];         // OCS VR due dates (read only), kept apart so no Spring, break or CS Pathway code meets them
     let userGroups = [];         // Groups the current user belongs to
     let currentPersonId = null;
     // Filter mode: 'my-groups' (default) or 'all'
@@ -1716,7 +1718,7 @@ active_tab: calendar
                         }
                     } catch (e) { /* ignore */ }
                 },
-                events: events,
+                events: events.concat(filterVrDueDates(vrDueDates, getCalendarEventFilterValues(), filterMode)),
                 eventContent: function(arg) {
                     const event = arg.event;
                     const ext = event.extendedProps || {};
@@ -1759,6 +1761,7 @@ active_tab: calendar
                     }
                 },
                 eventClick: function (info) {
+                    if (info.event.extendedProps.isVrDueDate) return; // its link opens the VR hub; nothing here can change it
                     currentEvent = info.event;
                     isAddingNewEvent = false;
                     const isBreak = (currentEvent.extendedProps && currentEvent.extendedProps.isBreak === true) || currentEvent.isBreak === true;
@@ -2844,6 +2847,11 @@ active_tab: calendar
         console.debug('populateGroupsSelect complete, groups loaded:', window.allGroupsById);
         await handleRequest();
         openAddEventFromDocLink();
+        // Not awaited: the calendar never waits for the VR server.
+        loadVrDueDates({ fetchOptions, hubUrl: '{{site.baseurl}}/vrexperience/#calendar' }).then(events => {
+            vrDueDates = events;
+            if (events.length) calendar.addEventSource(filterVrDueDates(events, getCalendarEventFilterValues(), filterMode));
+        });
         await autoStarIssuesForUserGroups();
         renderThreadsPanel();
     });
