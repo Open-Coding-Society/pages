@@ -1,0 +1,58 @@
+// js/calendar-view.js puts both a month and a dated list on the page. This shows one and takes the other away with
+// display: none, so a screen reader doesn't hear everything twice. What counts is the width of the work pane, not
+// the window's, so it is a container query. The list is the safe default: seven columns don't fit everywhere.
+
+$vr-hub-month: 38rem; // seven columns that a mission's title still fits in
+
+.vr-hub__calendar {
+  container: vr-hub-calendar / inline-size;
+
+  // The grammar cuts a name to one line, and here the title is what tells two assignments apart.
+  .ocs__bar-name {
+    overflow: visible;
+    white-space: normal;
+  }
+}
+
+.vr-hub__calendar-month {
+  display: none;
+
+  // Seven equal columns, whatever is due.
+  .ocs__table {
+    table-layout: fixed;
+  }
+
+  .ocs__table th,
+  .ocs__table td {
+    padding: 0.4rem 0.25rem;
+    vertical-align: top;
+  }
+
+  // A cell is about 90px wide, so the status goes under the title and may wrap.
+  .ocs__bar-row {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.3rem 0.25rem;
+  }
+
+  .ocs__status-pill {
+    justify-self: start;
+    border-radius: $radius-sm;
+    white-space: normal;
+  }
+}
+
+.vr-hub__calendar-list h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+@container vr-hub-calendar (min-width: #{$vr-hub-month}) {
+  .vr-hub__calendar-month {
+    display: block;
+  }
+
+  // Two classes: the list is also an ocs__stack, whose display would win or lose by the order of the files.
+  .vr-hub .vr-hub__calendar-list {
+    display: none;
+  }
+}

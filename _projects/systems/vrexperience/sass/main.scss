@@ -1,0 +1,238 @@
+// The VR hub (pages/hub.md). It is built from the shared ocs__ grammar; this adds only what the grammar has no class
+// for: the list, work and details panes, the calendar's two shapes (_calendar.scss), and headings that sort.
+// Everything is scoped under .vr-hub, because project sass is imported site-wide. Ruby Sass 3.7: no min()/max(), no / division.
+//
+// js/hub-shell.js writes data-layout ("panes" for a teacher, "one" for everybody else) on .vr-hub, and data-pane
+// (list, work or details) on .vr-hub__panes. Only this file knows at which width panes stand side by side.
+
+// The shared spacing, corner and width scale. It declares variables only, so importing it adds no CSS.
+@import "open-coding/mixins/variables";
+
+$vr-hub-wide: 1200px; // so all three panes fit on a 1366 laptop
+
+.vr-hub {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+  color: var(--pref-text-color);
+  font-family: var(--pref-font-family);
+
+  // One column reads better narrow. The page is full width for the teacher's three panes.
+  &:not([data-layout="panes"]) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 64rem;
+    margin: 0 auto;
+  }
+
+  // The grammar's own display rules (ocs__btn, ocs__stack) would beat [hidden].
+  [hidden] {
+    display: none !important;
+  }
+
+  // The calendar system's sass hides every h1 on the site.
+  &__title {
+    display: block;
+    margin: 0;
+    color: var(--pref-text-color);
+    font-size: 1.5rem;
+  }
+
+  // Title, tabs and account in one row that wraps; ocs__links can't spread its groups apart.
+  &__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--ui-border);
+    border-radius: $radius-lg;
+    background: var(--panel);
+  }
+
+  // The bar has its own edge, so the tabs don't draw a second line. They take the row's free space.
+  &__bar &__tabs {
+    flex: 1 1 auto;
+    border-bottom: 0;
+  }
+
+  // The tabs are links to addresses, so the current one has aria-current. The grammar marks aria-selected only.
+  &__tabs .ocs__tabs-btn {
+    padding: 0.6rem 0.75rem;
+  }
+
+  &__tabs .ocs__tabs-btn[aria-current="page"] {
+    border-bottom-color: var(--pref-accent-color);
+    color: var(--pref-text-color);
+    font-weight: 700;
+  }
+
+  &__account {
+    align-items: center;
+    // A long name wraps instead of widening a phone's page.
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  // The sample says it is a sample in any screenshot, however far down the page.
+  &__sample {
+    position: sticky;
+    top: 0.5rem;
+    z-index: 5;
+  }
+
+  &__panes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: $spacing-sm;
+  }
+
+  &__pane {
+    box-sizing: border-box;
+    min-width: 0; // a wide table scrolls in its own ocs__table-wrap, not the page
+  }
+
+  // One pane at a time. The media queries below bring the others back where they fit.
+  &__panes:not([data-pane="list"]) > &__list,
+  &__panes:not([data-pane="work"]) > &__work,
+  &__panes:not([data-pane="details"]) > &__details {
+    display: none;
+  }
+
+  &__change {
+    margin-bottom: $spacing-sm;
+  }
+
+  // The class menu. A picker of small cards, tighter than the grammar's hub grid.
+  &__classes {
+    display: grid;
+    gap: $spacing-xxs;
+
+    .ocs__hub-card {
+      padding: 0.6rem 0.75rem;
+    }
+
+    .ocs__hub-card-title {
+      margin: 0;
+      font-size: 1rem;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__card-foot {
+    padding: 0 1rem 1rem;
+  }
+
+  // The count can be a sentence, and the grammar keeps a pill on one line, which a phone has no room for.
+  &__card-foot .ocs__status-pill {
+    white-space: normal;
+  }
+
+  // Three stars are one mark (js/star-map.js), so they don't break over two lines.
+  &__stars {
+    white-space: nowrap;
+  }
+
+  // The student whose details are open. Bold and an arrow, so colour isn't the only sign.
+  td a[aria-current="true"] {
+    font-weight: 700;
+
+    &::before {
+      content: "\25B8  ";
+    }
+  }
+
+  // A heading that sorts (js/admin-table.js) is a real button that looks like the heading. The doubled class
+  // outranks the theme presets' rule for plain buttons.
+  th &__sort.vr-hub__sort {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    cursor: pointer;
+  }
+
+  [aria-sort] &__sort::after {
+    content: " \2191";
+  }
+
+  [aria-sort="descending"] &__sort::after {
+    content: " \2193";
+  }
+}
+
+@media (min-width: $breakpoint-mobile) {
+  // The class menu stays beside the work, so the button that opens it goes.
+  .vr-hub[data-layout="panes"] {
+    .vr-hub__panes {
+      grid-template-columns: 13rem minmax(0, 1fr);
+    }
+
+    .vr-hub__panes > .vr-hub__list {
+      display: flex;
+    }
+
+    .vr-hub__panes[data-pane="list"] > .vr-hub__work {
+      display: block; // the menu was open when a phone was turned
+    }
+
+    .vr-hub__change {
+      display: none;
+    }
+
+    // Long lists scroll in their own pane, so the class menu and the details stay beside a long table.
+    .vr-hub__list,
+    .vr-hub__details {
+      position: sticky;
+      top: 4rem; // clear of the sample banner
+      max-height: calc(100dvh - 5rem);
+      overflow: auto;
+      overscroll-behavior: contain;
+      padding: $spacing-sm;
+      border: 1px solid var(--ui-border);
+      border-radius: $radius-lg;
+      background: var(--panel);
+    }
+
+    // While the classes load there is nothing to frame.
+    .vr-hub__list:empty {
+      border-color: transparent;
+      background: none;
+    }
+  }
+}
+
+@media (min-width: $vr-hub-wide) {
+  .vr-hub[data-layout="panes"] {
+    .vr-hub__panes {
+      grid-template-columns: 13rem minmax(0, 1fr) 22rem;
+    }
+
+    .vr-hub__panes > .vr-hub__work {
+      display: block;
+    }
+
+    .vr-hub__panes > .vr-hub__details {
+      display: flex;
+    }
+
+    .vr-hub__back {
+      display: none;
+    }
+
+    // The adventures have no details until something opens them, so the cards get the room.
+    .vr-hub__panes[data-roomy]:not([data-pane="details"]) {
+      grid-template-columns: 13rem minmax(0, 1fr);
+
+      > .vr-hub__details {
+        display: none;
+      }
+    }
+  }
+}
+
+@import "calendar";

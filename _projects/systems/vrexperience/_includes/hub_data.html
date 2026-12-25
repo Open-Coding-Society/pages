@@ -1,0 +1,12 @@
+{%- comment -%}
+The VR hub's page data, written once as JSON scripts that js/hub-page.js readHubData() reads:
+the words (data/hub.yml), which missions fit which Unit 4 topic (data/progress_map.yml, null
+when the file isn't there) and the adventures: every post with vr_adventure: true, the same
+posts the catalog lists. Every "<" is written as \u003c so no text can close its script.
+{%- endcomment -%}
+<script type="application/json" id="vr-hub-words">{{ site.data.projects.vrexperience.hub | jsonify | replace: "<", "\u003c" }}</script>
+<script type="application/json" id="vr-hub-map">{{ site.data.projects.vrexperience.progress_map | jsonify | replace: "<", "\u003c" }}</script>
+{%- assign vr_adventures = site.posts | where: "vr_adventure", true %}
+<script type="application/json" id="vr-hub-adventures">[{%- for adventure in vr_adventures -%}
+  {"url": {{ adventure.url | relative_url | jsonify | replace: "<", "\u003c" }}, "title": {{ adventure.title | jsonify | replace: "<", "\u003c" }}, "mission_ids": {% if adventure.mission_ids %}{{ adventure.mission_ids | jsonify | replace: "<", "\u003c" }}{% else %}[]{% endif %}, "unit4_topic": {{ adventure.unit4_topic | jsonify | replace: "<", "\u003c" }}}{% unless forloop.last %},{% endunless %}
+{%- endfor -%}]</script>
