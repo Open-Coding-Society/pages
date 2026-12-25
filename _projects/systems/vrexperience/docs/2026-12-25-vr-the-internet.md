@@ -15,6 +15,8 @@ categories: [OCS VR]
 author: Aryan Malik
 ---
 
+OCS VR adventure. [Back to all adventures]({{ site.baseurl }}/vrexperience/#adventures).
+
 You open a website and it's just there. This time you stand between your laptop and the server, and watch what happens on the way.
 
 ![Numbered packets leave a laptop and go around a broken link, through Router C, to the server]({{ site.baseurl }}/images/projects/vrexperience/the-internet.jpg)
@@ -37,7 +39,7 @@ The first two missions are 4.1 The Internet. Read the [Network Stack lesson]({{ 
 
 Open **Free Play** and choose **Cloud**. In **Story Mode**, they're Act 1 of the **Cloud** chapter, and you can start there without playing the IRL chapter first.
 
-Phones and Chromebooks can't run the game. New to the game? [How to start and sign in]({{ site.baseurl }}/vrexperience/adventures/set-up-a-pc#how-to-play).
+Play on a Windows or Mac laptop. The Quest version is still being tested, and phones and Chromebooks can't run the game. New to the game? [How to start and sign in]({{ site.baseurl }}/vrexperience/adventures/set-up-a-pc#how-to-play).
 
 With so few steps, three stars is a fair goal for a first try. Watch out in the second mission: sending the packet before you've looked up its address counts as a mistake.
 

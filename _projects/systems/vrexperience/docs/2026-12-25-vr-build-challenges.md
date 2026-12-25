@@ -9,11 +9,13 @@ mission_ids:
   - build_challenges.gaming_800
   - build_challenges.editing_1500
   - build_challenges.cheapest
-unit4_topic: "4.1 Computing Devices (loose fit)"
+unit4_topic: "Computing devices"
 image: /images/projects/vrexperience/build-challenges.jpg
 categories: [OCS VR]
 author: Aryan Malik
 ---
+
+OCS VR adventure. [Back to all adventures]({{ site.baseurl }}/vrexperience/#adventures).
 
 You have $800. Can you build a PC that runs a game at 60 frames per second? The shelf has enough parts for 151 different PCs that start. Only two of them pass that challenge.
 
@@ -45,11 +47,11 @@ These missions aren't part of Story Mode. Open **Free Play**, choose **Computer*
 
 Haven't built a PC in the game yet? Play **Build your own PC** in [Build a Computer]({{ site.baseurl }}/vrexperience/adventures/build-a-computer) first. It's the same shelf with no budget.
 
-Phones and Chromebooks can't run the game. New to the game? [How to start and sign in]({{ site.baseurl }}/vrexperience/adventures/set-up-a-pc#how-to-play).
+Play on a Windows or Mac laptop. The Quest version is still being tested, and phones and Chromebooks can't run the game. New to the game? [How to start and sign in]({{ site.baseurl }}/vrexperience/adventures/set-up-a-pc#how-to-play).
 
 ## What it has to do with CSP
 
-Only a little. Comparing parts is background for computing devices in 4.1, and no Unit 4 topic is about choosing them. The "Hardware Basics" table in the [AP CSP Comprehensive Study Sheet]({{ site.baseurl }}/csp/ap-csp-comprehensive/) tells you what the CPU, memory and storage do.
+Every choice here is a trade: speed against price, or one part against another. That's how real computing devices are planned, and it's the same kind of thinking as choosing a network or a server later in Unit 4.
 
 **Try this one before class:** in a game, a CPU can get 140 frames ready each second, and the graphics card can draw 56. How many do you see? Which part would you spend more money on?
 

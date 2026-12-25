@@ -4,8 +4,9 @@
 # stars    the best score a mission needs for one, two and three stars.
 # scoring  points lost for each mistake.
 # topics   id, title, number (the topic in the course description, kept as text),
-#          note (only where the fit is loose), lesson {title, url}. url is a
-#          permalink on this site.
+#          adventures (posts to read for it: those with at least two missions on
+#          the topic, or made for it) and lesson {title, url}, only where a
+#          lesson on this site is really about it. url is a permalink.
 # modules  in the order the hub shows them: id, title, topic (a topic id),
 #          adventure (the permalink of its post) and its missions.
 # missions id, title, and topic only when it differs from the module's. The
@@ -28,23 +29,27 @@ stars: { one: 0, two: 80, three: 100 }
 scoring: { per_mistake: 10 }
 
 topics:
+  # Our own doubt, not for readers: the course description has no topic about
+  # building PCs. The closest part is computing devices, inside 4.1. There is no
+  # lesson here because no lesson on this site is about hardware.
   - id: hardware
-    title: "4.1 Computing Devices (loose fit)"
+    title: "Computing devices"
     number: "4.1"
-    note: "Unit 4 has no topic about building PCs. The closest part is computing devices, in 4.1 The Internet."
-    # Read its "Hardware Basics" table: CPU, memory, storage, input and output.
-    lesson: { title: "AP CSP Comprehensive Study Sheet", url: /csp/ap-csp-comprehensive/ }
+    adventures: [/vrexperience/adventures/set-up-a-pc, /vrexperience/adventures/build-a-computer, /vrexperience/adventures/build-challenges]
   - id: internet
     title: "4.1 The Internet"
     number: "4.1"
+    adventures: [/vrexperience/adventures/build-a-network, /vrexperience/adventures/the-internet]
     lesson: { title: "Network Stack | HTTP and TCP/IP", url: /network/stack }
   - id: fault_tolerance
     title: "4.2 Fault Tolerance"
     number: "4.2"
+    adventures: [/vrexperience/adventures/build-a-network]
     lesson: { title: "Fault Tolerance of Networks", url: /csp/faulttolerance/ }
   - id: parallel
     title: "4.3 Parallel and Distributed Computing"
     number: "4.3"
+    adventures: [/vrexperience/adventures/build-a-network, /vrexperience/adventures/parallel-computing]
     lesson: { title: "Parallel and Distributed Computing", url: /csp/parallel-distributed/ }
 
 modules:
