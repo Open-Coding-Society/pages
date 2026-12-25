@@ -59,7 +59,7 @@ Here is that same tree in the editor, in the **Scene** panel at the top left. Th
 
 A **script** is code attached to one node. Godot's own language is **GDScript**, and it reads a lot like Python.
 
-```gdscript
+```python
 extends Area2D
 
 @export var speed := 400.0

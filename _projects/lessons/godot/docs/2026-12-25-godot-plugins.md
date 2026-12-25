@@ -55,7 +55,7 @@ script="hello.gd"
 
 `addons/hello/hello.gd` does the work:
 
-```gdscript
+```python
 @tool
 extends EditorPlugin
 

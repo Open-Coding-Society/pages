@@ -28,7 +28,7 @@ On a Mac, use **Cmd** wherever this post says Ctrl.
 
 Right click `Player`, choose **Attach Script**, and save it as `player.gd`. Godot fills the file with a starter script, so **delete everything in it first**, then paste this in:
 
-```gdscript
+```python
 extends Area2D
 
 @export var speed := 400.0
@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 
 Attach a script called `coin.gd`. Delete the starter script and paste this in:
 
-```gdscript
+```python
 extends Area2D
 
 signal caught
