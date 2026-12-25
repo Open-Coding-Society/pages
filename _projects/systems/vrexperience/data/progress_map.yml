@@ -1,0 +1,115 @@
+# How the game's modules and missions fit AP CSP Unit 4, and the star rule.
+# The hub reads this file as site.data. Plain data, no code.
+#
+# stars    the best score a mission needs for one, two and three stars.
+# scoring  points lost for each mistake.
+# topics   id, title, number (the topic in the course description, kept as text),
+#          note (only where the fit is loose), lesson {title, url}. url is a
+#          permalink on this site.
+# modules  in the order the hub shows them: id, title, topic (a topic id),
+#          adventure (the permalink of its post) and its missions.
+# missions id, title, and topic only when it differs from the module's. The
+#          mission's own topic wins. bonus is the part of the 100 points that
+#          comes from something done well, not from avoiding mistakes.
+#
+# Where the values come from (vr-game main, commit 8b39bac):
+#   ids, titles, per_mistake, bonus   data/modules.json
+#   stars                             scripts/progress/progress.gd, stars()
+#   topic numbers and names           AP CSP Course and Exam Description, Unit 4
+#   which topic a mission has         what its text in data/modules.json teaches
+# To check again: compare those two game files with this one, and open each
+# lesson url on https://pages.opencodingsociety.com.
+
+# A finished mission has one star whatever its score, so "one" is 0. It only
+# counts when there is a finished run. No run, no star.
+stars: { one: 0, two: 80, three: 100 }
+
+# The same for all 30 missions.
+scoring: { per_mistake: 10 }
+
+topics:
+  - id: hardware
+    title: "4.1 Computing Devices (loose fit)"
+    number: "4.1"
+    note: "Unit 4 has no topic about building PCs. The closest part is computing devices, in 4.1 The Internet."
+    # Read its "Hardware Basics" table: CPU, memory, storage, input and output.
+    lesson: { title: "AP CSP Comprehensive Study Sheet", url: /csp/ap-csp-comprehensive/ }
+  - id: internet
+    title: "4.1 The Internet"
+    number: "4.1"
+    lesson: { title: "Network Stack | HTTP and TCP/IP", url: /network/stack }
+  - id: fault_tolerance
+    title: "4.2 Fault Tolerance"
+    number: "4.2"
+    lesson: { title: "Fault Tolerance of Networks", url: /csp/faulttolerance/ }
+  - id: parallel
+    title: "4.3 Parallel and Distributed Computing"
+    number: "4.3"
+    lesson: { title: "Parallel and Distributed Computing", url: /csp/parallel-distributed/ }
+
+modules:
+  - id: setup_pc
+    title: "Set up a pre-built PC"
+    topic: hardware
+    adventure: /vrexperience/adventures/set-up-a-pc
+    missions:
+      - { id: setup_pc.unbox, title: "Unbox the PC" }
+      - { id: setup_pc.connect_peripherals, title: "Connect the monitor, keyboard and mouse" }
+      - { id: setup_pc.power_on, title: "Plug in power and watch it boot" }
+      - { id: setup_pc.go_online, title: "Connect to the network", topic: internet }
+  - id: build_computer
+    title: "Build a Computer"
+    topic: hardware
+    adventure: /vrexperience/adventures/build-a-computer
+    # build_your_own: the bonus is for parts all within one tier of each other.
+    missions:
+      - { id: build_computer.install_ram, title: "Install the RAM" }
+      - { id: build_computer.identify_components, title: "Identify the components" }
+      - { id: build_computer.assemble_system, title: "Assemble the system" }
+      - { id: build_computer.execute_task, title: "Execute a task" }
+      - { id: build_computer.add_capacity, title: "Add processing capacity", topic: parallel }
+      - { id: build_computer.diagnose_failure, title: "Diagnose a failure" }
+      - { id: build_computer.build_your_own, title: "Build your own PC", bonus: 10 }
+      - { id: build_computer.swap_ssd, title: "Swap in an SSD" }
+      - { id: build_computer.cooler_paste, title: "Reseat the cooler" }
+  - id: build_network
+    title: "Build a Network"
+    topic: internet
+    adventure: /vrexperience/adventures/build-a-network
+    # distribute and pi_cluster: the bonus is for sharing the tiles evenly.
+    missions:
+      - { id: build_network.connect_two, title: "Connect two computers" }
+      - { id: build_network.switch, title: "Add a switch" }
+      - { id: build_network.router, title: "Add a router" }
+      - { id: build_network.send_packets, title: "Send data and watch the packets" }
+      - { id: build_network.interrupt, title: "Interrupt a connection", topic: fault_tolerance }
+      - { id: build_network.redundancy, title: "Add redundancy", topic: fault_tolerance }
+      - { id: build_network.distribute, title: "Split a workload across machines", topic: parallel, bonus: 10 }
+      - { id: build_network.server_rack, title: "Build a mini server rack" }
+      - { id: build_network.pi_cluster, title: "A Raspberry Pi cluster", topic: parallel, bonus: 10 }
+  - id: build_challenges
+    title: "Build Challenges"
+    topic: hardware
+    adventure: /vrexperience/adventures/build-challenges
+    # The bonus is for meeting the challenge. Only a PC that meets it finishes the
+    # mission, so every finished run has it.
+    missions:
+      - { id: build_challenges.gaming_800, title: "Challenge: 60 fps for $800", bonus: 20 }
+      - { id: build_challenges.editing_1500, title: "Challenge: a video editing PC for $1,500", bonus: 20 }
+      - { id: build_challenges.cheapest, title: "Challenge: a working PC for $450", bonus: 20 }
+  - id: cloud_internet
+    title: "The Internet"
+    topic: internet
+    adventure: /vrexperience/adventures/the-internet
+    missions:
+      - { id: cloud_internet.follow_a_packet, title: "Follow a packet" }
+      - { id: cloud_internet.addresses_dns, title: "IP addresses and DNS" }
+      - { id: cloud_internet.routing, title: "Route around a broken path", topic: fault_tolerance }
+  - id: cloud_parallel
+    title: "Parallel Computing"
+    topic: parallel
+    adventure: /vrexperience/adventures/parallel-computing
+    # split_job: the bonus is for sharing the blocks evenly.
+    missions:
+      - { id: cloud_parallel.rebuild_route, title: "Rebuild a route when a link fails", topic: fault_tolerance }
+      - { id: cloud_parallel.split_job, title: "Split a job across servers", bonus: 10 }
