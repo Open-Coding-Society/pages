@@ -16,7 +16,7 @@ author: Aryan Malik
 
 One server needs 12 seconds to finish a job. You have four servers. How fast can you get it done? It's more than 3 seconds, because sending the work over the network takes time too.
 
-![A mission from Parallel Computing in the game, with server towers joined by glowing links]({{ site.baseurl }}/images/projects/vrexperience/parallel-computing.jpg)
+![Job blocks are being shared out over four servers, and a bar shows that splitting the work takes less time]({{ site.baseurl }}/images/projects/vrexperience/parallel-computing.jpg)
 
 ## Two missions, two big ideas
 
