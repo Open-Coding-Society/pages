@@ -75,7 +75,7 @@ sign_in:
   busy: Signing in...
   missing: Type your VR user ID and your password.
   wrong: That user ID and password don't match a VR account. Check both and try again.
-  not_kept: The password is right, but this browser didn't keep the sign-in. Allow cookies for this page and try again, or use another browser.
+  not_kept: Your password is right, but this browser is blocking the cookie that keeps you signed in. Allow cookies for this page, or use another browser, and try again.
   unexpected: You are signed in, but this page couldn't start. Reload the page.
   # Shown only when the server didn't say what was wrong itself.
   problems:
