@@ -99,7 +99,7 @@ a PR and deploying a site are separate from the Pages transfer.
 
 ## Local preview and staging
 
-From the Pages root, `make website`, `make business` or `make education` starts a Pages-based
+From the Pages root, `make website`, `make business`, `make education` or `make vr` starts a Pages-based
 preview with the corresponding tagged projects. It also includes normal dev
 projects, so it is not an isolated derivative and does not update GitHub.
 `make stop` stops the server.
@@ -111,6 +111,7 @@ directory outside the Pages checkout whose parent already exists:
 ruby _projects/systems/ocs-in-a-kit/scripts/derivative_stage.rb website /tmp/ocs-website-sources
 ruby _projects/systems/ocs-in-a-kit/scripts/derivative_stage.rb business /tmp/ocs-business-sources
 ruby _projects/systems/ocs-in-a-kit/scripts/derivative_stage.rb education /tmp/ocs-education-sources
+ruby _projects/systems/ocs-in-a-kit/scripts/derivative_stage.rb vr /tmp/ocs-vr-sources
 ```
 
 The script refuses an existing destination. Build and review staged content,
@@ -122,6 +123,32 @@ Java and JavaScript lessons and Lesson Builder, but not the school-specific CSA,
 CS112 and CS113 outlines. The [Flask project](../../lessons/flask/README.md)
 provides the `/flask` and `/flask/api` maps. Its backend readings are imported
 at build time from Flask's `docs/` directory, not copied by staging.
+
+## VR classroom (draft)
+
+The `vr` tag builds a site for a classroom that uses OCS VR. Only the preview and
+staging exist. There is no repository, sync target, transfer workflow or
+published site.
+
+| Project | Why it is selected |
+| --- | --- |
+| `systems/login` | The shared header loads its scripts on every page. |
+| `systems/microblog` | The shared Sass imports its styles, so the build fails without it. |
+| `systems/topics` | The lesson search. Every other kit has it too, and the Godot lessons will be listed there. |
+
+Blogs is not selected because staging already copies its layouts and catalog.
+Spring, Courses, Messages and Profile are off. When the VR hub
+(`systems/vrexperience`) and the Godot lessons (`lessons/godot`) are registered,
+add `vr` to their lines in `.makeprojects`. The home page then shows their cards.
+
+A person must still decide:
+
+1. **The repository.** Who owns it and what it is called.
+2. **The web address.** Some browsers block the VR sign-in on `github.io`, because
+   vr-backend's cookie is third-party there. The site needs an
+   `opencodingsociety.com` address before students use it.
+3. **The old site.** Whether this replaces
+   [vr-game-frontend](https://github.com/Open-Coding-Society/vr-game-frontend).
 
 ## Publishing the guides
 
