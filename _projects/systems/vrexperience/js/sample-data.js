@@ -34,6 +34,10 @@ const PEOPLE = [
 ];
 const INACTIVE = 'sample-fay';
 
+/** Course sections, to filter the list with when adding students to a class. */
+const SECTIONS = [{ id: 1, name: 'Sample CSP', abbreviation: 'CSP' }, { id: 2, name: 'Sample CSA', abbreviation: 'CSA' }];
+const IN_CSA = ['sample-gus', 'sample-ivo', 'sample-june', 'sample-kit'];
+
 const CLASSES = [
   { id: 1, name: 'Sample Period 1', learners: ['ada', 'ben', 'cleo', 'dot', 'eli', 'fay', 'gus', 'hana'] },
   { id: 2, name: 'Sample Period 4', learners: ['gus', 'ivo', 'june', 'kit'] }, // Gus is in both, Kit has nothing assigned
@@ -153,7 +157,10 @@ export function sampleRows(map, now) {
   const uid = (name) => `sample-${name}`;
   const after = (moment, seconds) => new Date(moment.getTime() + seconds * 1000);
 
-  const accounts = PEOPLE.map(([id, name], index) => ({ id: index + 1, uid: id, name, role: id === TEACHER ? 'Teacher' : 'User', active: id !== INACTIVE }));
+  const accounts = PEOPLE.map(([id, name], index) => ({
+    id: index + 1, uid: id, name, role: id === TEACHER ? 'Teacher' : 'User', active: id !== INACTIVE,
+    sections: id === TEACHER ? [] : [IN_CSA.includes(id) ? 'CSA' : 'CSP'],
+  }));
   const classes = CLASSES.map((row) => ({ ...row, owner: TEACHER, learners: row.learners.map(uid) }));
   const assignments = ASSIGNMENTS.map(({ made, due, learners, ...row }) => ({
     note: '',
@@ -186,5 +193,5 @@ export function sampleRows(map, now) {
       mode: finished && !old ? mode : null,
     };
   });
-  return { accounts, classes, assignments, sessions, missions: missionsOf(map), signedIn: { teacher: TEACHER, student: STUDENT } };
+  return { accounts, sections: SECTIONS, classes, assignments, sessions, missions: missionsOf(map), signedIn: { teacher: TEACHER, student: STUDENT } };
 }
