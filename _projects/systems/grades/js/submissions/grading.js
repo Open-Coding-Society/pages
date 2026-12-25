@@ -154,9 +154,10 @@ export async function clearManualGrade({ javaURI, fetchOptions, submissionId, re
   return readGradingResponse(response);
 }
 
-/** Asks the AI to re-grade (before close). */
-export async function requestAiRegrade({ javaURI, fetchOptions, submissionId }) {
-  const response = await fetch(`${javaURI}/api/submissions/ai-grade/${encodeURIComponent(submissionId)}`, {
+/** Batch items use school providers before the requester's personal keys, even on retry. */
+export async function requestAiRegrade({ javaURI, fetchOptions, submissionId, batch = false }) {
+  const path = batch ? "ai-grade/batch" : "ai-grade";
+  const response = await fetch(`${javaURI}/api/submissions/${path}/${encodeURIComponent(submissionId)}`, {
     ...fetchOptions,
     method: "POST",
   });
@@ -315,4 +316,60 @@ export async function showGradingHistory({ javaURI, fetchOptions, submissionId, 
   } catch (error) {
     body.textContent = `Could not load history: ${error.message}`;
   }
+}
+/** Submissions the AI may re-grade: not closed, and not held by an instructor grade. */
+export function aiRegradeCandidates(submissions) {
+  return submissions.filter((submission) => !isFinal(submission) && !hasManualOverride(submission));
+}
+
+/** Submissions with an instructor override that can be reset back to AI grading. */
+export function clearManualCandidates(submissions) {
+  return submissions.filter((submission) => !isFinal(submission) && hasManualOverride(submission));
+}
+
+/**
+ * Runs a grading action sequentially across `items` with progress, cancel, and failure tracking.
+ * Expects `runItem(submission)` to return the result of `readGradingResponse`.
+ */
+export async function runBatchGradingAction({ items, runItem, onProgress, isCancelled }) {
+  let succeeded = 0;
+  let cancelled = false;
+  const failed = [];
+
+  for (let index = 0; index < items.length; index += 1) {
+    if (isCancelled?.()) {
+      cancelled = true;
+      break;
+    }
+    const submission = items[index];
+    onProgress?.(index + 1, items.length, submission);
+    try {
+      const result = await runItem(submission);
+      if (result.ok) {
+        applyGradingState(submission, result.grading);
+        succeeded += 1;
+      } else {
+        failed.push({ submission, message: result.message || "Request failed" });
+      }
+    } catch (error) {
+      failed.push({ submission, message: error?.message || "Network error" });
+    }
+  }
+
+  return { succeeded, failed, cancelled, total: items.length };
+}
+
+/** Builds a concise summary string for a completed/stopped batch run. */
+export function formatBatchSummary({ verb, succeeded, failed, cancelled, total }) {
+  const noun = `submission${total === 1 ? "" : "s"}`;
+  const prefix = cancelled ? `Stopped: ${verb}` : verb;
+  let text = `${prefix} ${succeeded} of ${total} ${noun}.`;
+  if (failed.length) {
+    const preview = failed
+      .slice(0, 3)
+      .map(({ submission, message }) => `${submission.submitterName || submission.id}: ${message}`)
+      .join("; ");
+    text += ` ${failed.length} failed: ${preview}${failed.length > 3 ? "…" : ""}`;
+  }
+  return text;
 }

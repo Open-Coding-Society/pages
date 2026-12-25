@@ -1,7 +1,8 @@
 # Onboarding
 
-The home page redirects to `/onboarding/`, the card grid for individual
-experiences, with a link to the unchanged `/cs-pathway`. Each gated experience
+The Open Coding Society home page links to `/onboarding/`, the card grid for
+individual experiences. Onboarding also appears before Courses in the top menu;
+its games and saved unlocks are unchanged. Each gated experience
 declares its own gate in `js/onboarding-data.js`: Identity Forge uses its
 moving-cookie gate, Toolchain Trail uses a Snake gate, and Wayfinding World uses
 a signpost maze gate.
@@ -88,6 +89,37 @@ Account unlocks are separate top-level fields in the Flask game profile, leaving
 the existing Pathway avatar and theme intact. The optional Profile evidence card
 shows saved Identity Forge and Toolchain completion separately from self-ratings.
 Onboarding reads and updates account game progress through Profile's backend.
+
+## Journey Check-in
+
+The **Journey Check-in** card (the last Play card, `checkIn: true`, no gate)
+turns the onboarding games into a standard AI-graded lesson. In the Check-in
+Hall (`js/journey-checkin-level.js`) the student walks to the **Journey Keeper**
+and presses E. The Keeper opens the panel under the game and says how many of
+the 13 steps are passed. The panel (`js/journey-checkin-panel.js`, markup in
+`pages/onboarding-view.md`, OCS grammar only) shows the journey record and two
+questions, and **Submit my journey** sends it to Spring:
+
+- `js/journey-record.js` builds the record from the Flask game profile, the
+  saved unlocks and Spring's `/api/cs-pathway/scores`. Rows not passed say
+  "Not yet", never failed; builders and the check-in itself are left out.
+- `js/journey-assignment.js` holds the assignment (`contentUrl`
+  `onboarding/journey`) and its weighted hacks (record 40%, what the games
+  taught 40%, next step 20%), which Spring's rubric reads like a lesson page.
+- `js/journey-submission.js` registers the assignment (auto-create), finds the
+  Spring person, puts the record and answers in a GitHub Gist with
+  `exportToGist`, and posts `/api/submissions/{id}`, which queues AI grading.
+  Each failure has its own message: sign in, no gradebook account, blank
+  answer, no Gist connection (links to Profile), or Spring's grading message.
+- `js/journey-checkin-start.js` is the only file that knows the real backends;
+  `js/journey-progress.js` loads the saved progress (guests skip account calls).
+
+Answers are kept in this browser while typing (`ocs-journey-checkin-answers`)
+and cleared after a successful submit. The level's player and Keeper ignore
+keys typed into the answers, because the engine otherwise moves the player and
+triggers NPCs while typing. `/onboarding/journey/` redirects to the check-in so
+the lesson link on `/submissions` works. The record is built in the browser, so
+it is evidence, not proof.
 
 See [architecture](docs/ARCHITECTURE.md). Register `systems/onboarding:dev` in
 `_projects/.makeprojects`; the shared project template publishes `index.md` as

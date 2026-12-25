@@ -55,6 +55,10 @@
       url: /submissions#all-submissions
       audience: Teachers
       description: Review everyone's work.
+    - title: Lesson Requirements
+      url: /submissions#requirements
+      audience: Teachers
+      description: Require any N lessons of a unit and see who has met it.
     - title: Assignment Tracker
       spring_path: /mvc/assignments/tracker
       audience: Teachers

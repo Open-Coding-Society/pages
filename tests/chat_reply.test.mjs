@@ -52,6 +52,7 @@ test('imageFromClipboard finds a pasted image among other clipboard items', () =
 
 test('excerpts and search results leave out /dm’s file markers too', () => {
   assert.equal(stripChatMarkers('[[files:f~plan.pdf~5]] here it is'), 'here it is');
+  assert.equal(stripChatMarkers('[[call:started|5|DM|12]]'), '', 'a call record is never a search excerpt');
   assert.equal(replyExcerpt('[[files:f~plan.pdf~5;d~site~3~120]] see this'), 'see this');
 });
 

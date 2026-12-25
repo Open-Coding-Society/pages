@@ -11,6 +11,7 @@ import { HelpDeskPanel } from '../js/help-desk-panel.js';
 import { HelpDeskDialog } from '../js/help-desk-dialog.js';
 import { HelpDeskLive } from '../js/help-desk-live.js';
 import { HelpDeskStart } from '../js/help-desk-start.js';
+import { HelpDeskReport } from '../js/help-desk-report.js';
 
 const memoryStorage = () => {
   const data = new Map();
@@ -187,6 +188,7 @@ async function mountPanel(options = {}) {
   const panel = new HelpDeskPanel({
     root, api, me: { uid: 'ben', name: 'Ben' }, lesson: 'lesson' in options ? options.lesson : lesson,
     baseurl: '', notices: new HelpDeskNotices({ uid: 'ben', storage: memoryStorage() }), now: () => 0,
+    report: options.report ?? null, calls: options.calls ?? false,
   });
   await panel.start();
   await settle();
@@ -363,6 +365,8 @@ test('a lesson’s parts come from its headings, and its course from the Course 
   assert.deepEqual(lessonInfo, {
     url: '/csa/loops/', title: 'Loops', course: 'csa',
     parts: ['Popcorn Hack 1', 'Homework', HelpDeskModel.ASSIGNMENT_PART, HelpDeskModel.OTHER_PART],
+    // Every heading here sits at the top of the (fake) screen, so the last one is being read.
+    current: 'Homework',
   });
   select.value = 'csp';
   assert.equal(HelpDeskStart.lessonFrom({ lessonUrl: '/csa/loops/' }, { courseSelect: select }).course, 'csp');
@@ -446,4 +450,132 @@ test('the client calls fetch the way the browser requires, not as its own method
   }
   const api = new HelpDeskApi({ javaURI: 'https://spring.example', fetchImpl: strictFetch });
   assert.equal((await api.me()).uid, 'alan');
+});
+
+// ── Report a problem, and what makes asking easier ───────────────────────────
+
+const flaskFetch = (status = 201) => {
+  const sent = [];
+  const fetchImpl = async (url, init) => {
+    sent.push({ url, init, body: JSON.parse(init.body) });
+    return { ok: status < 400, status };
+  };
+  return { sent, fetchImpl };
+};
+
+test('Report a problem sends what the old Issue button did, to Flask, once, and says how it went', async () => {
+  installFakeDom();
+  const root = document.createElement('div');
+  const flask = flaskFetch();
+  const report = new HelpDeskReport({ root, pythonURI: 'https://flask.example/', uid: 'ben', page: { url: '/csa/loops/', title: 'Loops' }, fetchImpl: flask.fetchImpl });
+  const status = () => root.querySelector('.help-desk__status').textContent;
+  assert.equal(root.querySelector('[id="help-desk-report-title"]').value, 'Loops feedback');
+
+  assert.equal(await report.send(), false);
+  assert.equal(status(), 'Pick what kind of report this is.');
+  assert.equal(flask.sent.length, 0);
+
+  root.querySelector('[id="help-desk-report-type"]').value = 'Bug';
+  root.querySelector('[id="help-desk-report-body"]').value = 'The Run button does nothing.';
+  const first = report.send();
+  assert.equal(await report.send(), false, 'a second click while sending sends nothing');
+  assert.equal(await first, true);
+  assert.equal(flask.sent.length, 1);
+  assert.equal(flask.sent[0].url, 'https://flask.example/api/feedback/');
+  assert.equal(flask.sent[0].init.method, 'POST');
+  assert.deepEqual(flask.sent[0].body, {
+    type: 'Bug', title: 'Loops feedback', body: 'The Run button does nothing.\n\nPage: /csa/loops/', uid: 'ben', hack_category: 'csa-loops',
+  });
+  assert.match(status(), /Thanks!/);
+  assert.equal(root.querySelector('[id="help-desk-report-body"]').value, '');
+});
+
+test('a report Flask refuses says so and keeps what was written', async () => {
+  installFakeDom();
+  const root = document.createElement('div');
+  const flask = flaskFetch(500);
+  const report = new HelpDeskReport({ root, pythonURI: 'https://flask.example', page: { url: '/hacks/snake/', title: '' }, fetchImpl: flask.fetchImpl });
+  root.querySelector('[id="help-desk-report-type"]').value = 'Other';
+  root.querySelector('[id="help-desk-report-title"]').value = 'Snake';
+  root.querySelector('[id="help-desk-report-body"]').value = 'It froze.';
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    assert.equal(await report.send(), false);
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(flask.sent[0].body.uid, 'Anonymous');
+  assert.equal(flask.sent[0].body.hack_category, 'snake');
+  assert.match(root.querySelector('.help-desk__status').textContent, /didn’t send/);
+  assert.equal(root.querySelector('[id="help-desk-report-body"]').value, 'It froze.');
+});
+
+test('the panel has Report a problem when Flask is given, and none without', async () => {
+  const withReport = await mountPanel({ report: { pythonURI: 'https://flask.example', fetchImpl: flaskFetch().fetchImpl } });
+  assert.ok(withReport.root.querySelector('[data-tab="report"]'));
+  assert.ok(withReport.root.querySelector('[data-form="report"]'));
+  const without = await mountPanel();
+  assert.equal(without.root.querySelector('[data-tab="report"]'), null);
+});
+
+test('Ask names classmates who can help with the course, and starts on the part being read', async () => {
+  const helpers = [{ uid: 'ben', name: 'Ben' }, { uid: 'ada', name: 'Ada' }, { uid: 'niko', name: 'Niko' }];
+  const asked = [];
+  const { root, panel } = await mountPanel({
+    api: { helpers: async course => { asked.push(course); return helpers; } },
+    lesson: { ...lesson, current: 'Popcorn Hack 1' },
+  });
+  const line = root.querySelector('.help-desk__available');
+  assert.equal(line.hidden, false);
+  assert.match(line.textContent, /2 classmates can help with CSA: Ada and Niko\./);
+  assert.ok(asked.includes('csa'));
+  assert.equal(root.querySelector('[id="help-desk-part"]').value, 'Popcorn Hack 1');
+
+  panel.setCurrentPart(HelpDeskModel.OTHER_PART);
+  assert.equal(root.querySelector('[id="help-desk-part"]').value, HelpDeskModel.OTHER_PART);
+  root.querySelector('[id="help-desk-description"]').value = 'half written';
+  panel.setCurrentPart('Popcorn Hack 1');
+  assert.equal(root.querySelector('[id="help-desk-part"]').value, HelpDeskModel.OTHER_PART, 'a started request keeps its part');
+});
+
+test('the part being read is the last heading that has reached the top of the screen', () => {
+  installFakeDom();
+  const main = document.createElement('div');
+  [['Loops', -900], ['Warm up', -400], ['Popcorn Hack 1', 90], ['Homework', 700]].forEach(([text, top]) => {
+    const heading = document.createElement('h2');
+    heading.textContent = text;
+    heading.getBoundingClientRect = () => ({ top });
+    main.append(heading);
+  });
+  assert.equal(HelpDeskStart.currentPart(main, 'Loops'), 'Popcorn Hack 1');
+  assert.equal(HelpDeskStart.currentPart(null), null);
+});
+
+test('a match offers Start a call beside Open chat when the site has calls', () => {
+  installFakeDom();
+  const matched = request({ status: 'matched', mine: true, conversationId: 9 });
+  assert.deepEqual(RequestCard.actionsFor(matched, { calls: true }), ['chat', 'call', 'resolve', 'release']);
+  assert.deepEqual(RequestCard.actionsFor(matched), ['chat', 'resolve', 'release']);
+  const card = RequestCard.build(matched, { baseurl: '/pages', now: 0, calls: true });
+  const call = card.querySelectorAll('a.ocs__btn').find(link => link.textContent.includes('Start a call'));
+  assert.equal(call.href, '/pages/calls/?dm=9');
+});
+
+test('a visitor who isn’t signed in can still report a problem', async () => {
+  installFakeDom();
+  const button = document.createElement('button');
+  button.dataset.lessonUrl = '/csa/loops/';
+  button.dataset.lessonTitle = 'Loops';
+  document.body.append(button);
+  globalThis.window.addEventListener = () => {};
+  const { dialog } = await HelpDeskStart.lessonButton(button, {
+    javaURI: 'https://spring.example', fetchOptions: {}, pythonURI: 'https://flask.example',
+    fetchImpl: async () => ({ ok: false, status: 401, text: async () => '' }),
+  });
+  dialog.open();
+  await settle();
+  assert.ok(document.body.querySelector('.help-desk__signin'));
+  assert.ok(document.body.querySelector('[data-form="report"]'));
+  assert.equal(document.body.querySelector('[id="help-desk-report-title"]').value, 'Loops feedback');
 });

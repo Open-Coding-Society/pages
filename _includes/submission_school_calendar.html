@@ -1,0 +1,13 @@
+{% comment %}
+  The school calendar (_data/school_calendar.yml) as JSON for assets/js/submission-analytics.js,
+  which counts the last school days for the analytics file in a code submission's gist.
+  Written once per page, and only on assignments submitted as code: the Blogs and Courses
+  submit forms both include it.
+{% endcomment -%}
+{% assign submission_calendar_type = page.assignment_submission_type | default: "file" | downcase %}
+{% if page.assignment and submission_calendar_type == "code" %}
+{% unless submission_school_calendar_written %}
+{% assign submission_school_calendar_written = true %}
+<script id="submissionSchoolCalendar" type="application/json">{{ site.data.school_calendar | jsonify }}</script>
+{%- endunless -%}
+{%- endif -%}

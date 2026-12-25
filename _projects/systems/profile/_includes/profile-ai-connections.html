@@ -5,8 +5,9 @@
   </div>
   <div class="ocs__stack">
   <p class="ocs__text">Use your own API quota for grading and AI themes. Keys are encrypted and never shown again.</p>
-  <p class="ocs__text"><strong>Personal Gemini → personal Groq → system Gemini → system Groq</strong></p>
-  <p class="ocs__text">AI failures do not block saving your submission. Requests send your assignment content, or your theme description from the dashboard's AI theme, to the selected provider and may incur charges on that account, including later teacher-triggered or automatic regrading.</p>
+  <p class="ocs__text"><strong>Work you start yourself:</strong> your Gemini key → your Groq key → OCS Intelligence → system Gemini → system Groq. During the night grading window a submission is graded right away only with your own keys; otherwise it waits for the night run.</p>
+  <p class="ocs__text"><strong>Batch work</strong> (dashboard batch re-grades, similarity checks, night grading): OCS Intelligence → system Gemini → system Groq. A dashboard batch or similarity check you start uses your keys only if all of those fail.</p>
+  <p class="ocs__text">AI failures do not block saving your submission. OCS Intelligence is skipped while it is offline. Requests send your assignment content, or your theme description from the dashboard's AI theme, to the selected provider and may incur charges on that account. Work that another person or the system starts never uses your keys.</p>
   <details>
     <summary>Provider eligibility and privacy</summary>
     <p class="ocs__text">Only connect accounts approved for your school use. Both providers have eligibility requirements;

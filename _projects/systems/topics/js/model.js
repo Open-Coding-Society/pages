@@ -170,14 +170,24 @@ export function isPractice(title) {
   return /\b(quiz|frq|mcq\d*)\b|practice/i.test(title);
 }
 
-// Units in number order, then lessons without a unit. Each unit lists its
-// lessons (titles sort naturally, so 1.02 comes before 1.10) and its practice.
+// Cards, in this order: units by number, then named groups (a document's
+// `group`, such as the docs/ai/ folder of another repository) alphabetically,
+// then lessons with neither. A unit card lists its lessons (titles sort
+// naturally, so 1.02 comes before 1.10) and its practice. A group is explicit,
+// so it beats a unit in the title, and its documents are readings, never practice.
 export function unitGroups(documents) {
-  const groups = new Map();
+  const units = new Map();
+  const named = new Map();
   for (const document of documents) {
-    const unit = unitOf(document.title);
-    if (!groups.has(unit)) groups.set(unit, []);
-    groups.get(unit).push(document);
+    if (document.group) {
+      const key = document.group.toLowerCase();
+      if (!named.has(key)) named.set(key, { label: document.group, members: [] });
+      named.get(key).members.push(document);
+    } else {
+      const unit = unitOf(document.title);
+      if (!units.has(unit)) units.set(unit, []);
+      units.get(unit).push(document);
+    }
   }
   const byTitle = (a, b) => a.title.localeCompare(b.title, undefined, { numeric: true });
   // A lesson with a plan week (`order`) comes after the others, in week order.
@@ -189,14 +199,22 @@ export function unitGroups(documents) {
     if (y === null) return 1;
     return x - y;
   };
-  return [...groups].sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
-    .map(([unit, members]) => {
-      const sorted = members.sort(byOrder);
-      return {
-        unit,
-        documents: sorted,
-        lessons: sorted.filter((document) => !isPractice(document.title)),
-        practice: sorted.filter((document) => isPractice(document.title)),
-      };
-    });
+  const card = (unit, group, members) => {
+    const sorted = members.sort(byOrder);
+    const inPractice = (document) => !group && isPractice(document.title);
+    return {
+      unit,
+      group,
+      documents: sorted,
+      lessons: sorted.filter((document) => !inPractice(document)),
+      practice: sorted.filter(inPractice),
+    };
+  };
+  const numbered = [...units].filter(([unit]) => unit !== null).sort(([a], [b]) => a - b);
+  const groups = [...named.values()].sort((a, b) => a.label.localeCompare(b.label));
+  return [
+    ...numbered.map(([unit, members]) => card(unit, null, members)),
+    ...groups.map(({ label, members }) => card(null, label, members)),
+    ...(units.has(null) ? [card(null, null, units.get(null))] : []),
+  ];
 }

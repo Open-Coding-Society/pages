@@ -1,0 +1,5 @@
+{
+  "files": [
+    { "source": "imported-docs", "destination": "_posts/projects/spring/imported-docs" }
+  ]
+}

@@ -23,7 +23,7 @@
         aria-label="Help Desk"
         title="Ask classmates for help with this lesson"><i class="fas fa-life-ring" aria-hidden="true"></i> Help <span class="ocs__status-pill ocs__status-pill--good help-desk__count" data-help-desk-count hidden></span></button>
 <script type="module">
-  import { javaURI, javaWebSocketURI, fetchOptions } from {{ '/assets/js/api/config.js' | relative_url | jsonify }};
+  import { javaURI, javaWebSocketURI, pythonURI, fetchOptions } from {{ '/assets/js/api/config.js' | relative_url | jsonify }};
   import { HelpDeskStart } from {{ '/assets/js/projects/help-desk/help-desk-start.js' | relative_url | jsonify }};
   const button = document.querySelector('[data-help-desk-open]');
   if (button) {
@@ -31,6 +31,9 @@
       javaURI,
       fetchOptions,
       baseurl: {{ site.baseurl | jsonify }},
+      // Report a problem goes to Flask, as the old Issue button did; a match offers a call when calls are on.
+      pythonURI,
+      calls: {% if site.calls.enabled == true %}true{% else %}false{% endif %},
       // Live updates use Messages' socket. Loaded only when the dialog opens, and never needed for the button to work.
       createSocket: () => import({{ '/assets/js/projects/messages/chat-socket.js' | relative_url | jsonify }})
         .then(module => module.createChatSocket(javaWebSocketURI, { onClose: () => {} })),

@@ -1,0 +1,61 @@
+{% assign api_runner = page.api_runners[include.runner_id] %}
+{% assign api_prompt = api_runner.title | escape %}
+{% comment %}
+  code-runner-container lets runner-io.js list and submit it. Each request saves under
+  <data-storage-key>:<request id>; ApiRunner keeps every saved request bundled under the key itself.
+{% endcomment %}
+<div class="api-runner-container code-runner-container" id="api-runner-{{ include.runner_id }}"
+  data-runner-id="{{ include.runner_id }}"
+  data-runner-language="javascript"
+  data-requests="{{ api_runner.requests | jsonify | escape }}"
+  data-storage-key="{{ page.permalink | default: page.url | escape }}:api-runner-{{ include.runner_id }}">
+  {% include runners/fragments/challenge-box.html title="API Runner" challenge=api_prompt submission_toggle=true %}
+
+  {% capture api_controls %}
+    <button type="button" class="ocs__btn utility run" data-hook="run" title="Run request" aria-label="Run request" disabled></button>
+    <button type="button" class="ocs__btn utility stop" data-hook="stop" title="Stop" aria-label="Stop" disabled></button>
+    <select class="ocs__input" data-hook="request" aria-label="API request">
+      {% for request in api_runner.requests %}
+        <option value="{{ request.id }}">{{ request.method }}: {{ request.label | escape }}{% if request.local %} (local only){% endif %}</option>
+      {% endfor %}
+    </select>
+  {% endcapture %}
+  {% capture api_actions %}
+    <button type="button" class="ocs__btn utility copy" data-hook="copy" title="Copy JavaScript" aria-label="Copy JavaScript"></button>
+    <button type="button" class="ocs__btn utility save" data-hook="save" title="Save this example" aria-label="Save this example"></button>
+    <button type="button" class="ocs__btn utility clear" data-hook="clear" title="Reset this example" aria-label="Reset this example"></button>
+  {% endcapture %}
+  {% capture api_stats %}
+    {% include runners/fragments/editor-stats.html extra_controls=api_actions %}
+  {% endcapture %}
+  {% include runners/fragments/editor-container.html top_controls=api_controls bottom_controls=api_stats %}
+
+  <div class="output-container">
+    <div class="control-panel" role="status">
+      <strong>Status</strong>
+      <b class="ocs__status-pill status-text">Loading</b>
+      <span class="ocs__truncate" data-hook="url"></span>
+    </div>
+    <p class="ocs__callout" data-hook="message" role="status" hidden></p>
+    <strong>Data</strong>
+    <pre class="api-data" tabindex="0" aria-label="Response data"></pre>
+    <div data-hook="log" hidden>
+      <strong>Log</strong>
+      <pre class="api-log" tabindex="0" aria-label="Console log"></pre>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { ApiRunner } from '{{ site.baseurl }}/assets/js/pages/runners/core/ApiRunner.js';
+  import { pythonURI, javaURI, fetchOptions, springEnabled } from '{{ site.baseurl }}/assets/js/api/config.js';
+
+  new ApiRunner(document.getElementById('api-runner-{{ include.runner_id }}'), {
+    fetchOptions,
+    {% if page.api_team_runner == include.runner_id %}
+    teamBackend: true
+    {% else %}
+    pythonURI, javaURI: springEnabled ? javaURI : null
+    {% endif %}
+  });
+</script>

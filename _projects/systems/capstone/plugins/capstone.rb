@@ -110,6 +110,12 @@ module Capstone
       unless description.nil? || description.is_a?(String)
         raise Jekyll::Errors::FatalException, "#{document.relative_path}: capstone project description must be text"
       end
+      %w[product_owner scrum_master].each do |field|
+        value = project[field]
+        unless value.nil? || (value.is_a?(String) && !value.strip.empty?)
+          raise Jekyll::Errors::FatalException, "#{document.relative_path}: capstone_project.#{field} must be non-empty text"
+        end
+      end
       image = project["image"] || document.data["image"]
       image_path = image.is_a?(String) && image.start_with?("/") && !image.start_with?("//")
       image_url = image.is_a?(String) && image.match?(%r{\Ahttps?://}i)

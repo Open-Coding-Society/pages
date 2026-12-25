@@ -169,7 +169,7 @@ export class BaseRunner {
   }
 
   bindEditorButtons({
-    resetValue = this.defaultCode,
+    resetValue,
     onClear,
     onSave,
     onCopy,
@@ -185,7 +185,7 @@ export class BaseRunner {
       clearBtn.addEventListener('click', () => {
         if (typeof canClear === 'function' && !canClear()) return;
         this.clearStorage();
-        this.setValue(resetValue || '');
+        this.setValue(resetValue ?? this.defaultCode);
         if (typeof onClear === 'function') {
           onClear();
         }

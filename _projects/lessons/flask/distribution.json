@@ -1,5 +1,8 @@
 {
+  "standard": true,
   "files": [
-    { "source": "docs", "destination": "_posts/projects/flask/docs" }
+    { "source": "plugins", "destination": "_plugins/projects/flask" },
+    { "source": "docs", "destination": "_posts/projects/flask/docs" },
+    { "source": "imported-docs", "destination": "_posts/projects/flask/imported-docs" }
   ]
 }

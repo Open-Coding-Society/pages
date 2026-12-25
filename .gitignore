@@ -61,6 +61,10 @@ _data/projects/
 _plugins/projects/
 _layouts/projects/
 
+# Documentation imported from other repositories (scripts/import_repo_docs.rb)
+.repo-docs-cache/
+_projects/*/*/imported-docs/
+
 # Course kit distributions (authoritative sources in _projects/systems/courses)
 /_includes/course-nav.html
 /_includes/course-title.html
@@ -179,9 +183,6 @@ _projects/*/*/Makefile
 # Except the template itself (single source of truth)
 !_projects/_template/Makefile
 # Existing versioned overrides remain tracked; force-add any new intentional override.
-
-# Personal omake notebook list (created by ./omake on first run)
-omake_notebooks.txt
 
 # Project pages (deployed from _projects/ at build time to _posts/)
 _posts/projects/

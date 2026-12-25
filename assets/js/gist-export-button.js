@@ -6,7 +6,7 @@
  * that knows about both.
  */
 import { javaURI } from '/assets/js/api/config.js';
-import { readRunners, unsavedRunners } from '/assets/js/runner-io.js';
+import { fetchRunnerFiles, unsavedRunners } from '/assets/js/runner-io.js';
 import { exportToGist } from '/assets/js/gist.js';
 import { appendGistSettingsLink } from './gist-connection-errors.js';
 
@@ -376,10 +376,11 @@ import { appendGistSettingsLink } from './gist-connection-errors.js';
     (async () => {
       await new Promise(r => setTimeout(r, 5500));
 
-      const files = readRunners();
-      if (!Object.keys(files).length) return;
-
       try {
+        // Inside the try: reading a GitHub file runner's link can fail, and the catch re-enables Export.
+        const files = await fetchRunnerFiles();
+        if (!Object.keys(files).length) return;
+
         gistUrl = await exportToGist(files, {
           type: 'submission',
           description: widget.dataset.gistDescription,

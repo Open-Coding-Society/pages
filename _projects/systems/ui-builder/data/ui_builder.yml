@@ -654,6 +654,7 @@ text:
     runner_failed: "The code runner couldn't load, so here the code is text."
     table_empty: This table is empty.
     team_role_none: Team member
+    live_disabled: This block is not available on this site.
     sample_chat: "Live chat for {group} shows here on the published page."
     sample_members: "Names of everyone in {group} show here on the published page."
     sample_message_me: "Visitors press this button to message you."
@@ -963,6 +964,16 @@ text:
     lastReply: "Last reply {time}"
     viewThread: View thread
     inThread: "replied to a thread:"
+    callStarted: "{name} started a call"
+    joinCall: Join call
+    callEnded: Call ended
+    callUnderMinute: under a minute
+    callMinutes: "{minutes} min"
+    callHours: "{hours} hr"
+    callHoursMinutes: "{hours} hr {minutes} min"
+    callWith: "with {names}"
+    callTwoNames: "{first} and {last}"
+    callMoreNames: "{names} and {count} more"
     guestStorageFull: This browser has no room left for guest messages. Delete a few images, or sign in.
     typingOne: "{name} is typing…"
     typingTwo: "{first} and {second} are typing…"

@@ -92,6 +92,9 @@ export function createThread({
   // conversation (local-prefs.js), and @mentions of mentionPeople().
   threads = false, onOpenThread = null, onThreadActivity = () => {}, onSaveMessage = null, isMessageSaved = null,
   onCopyLink = null, drafts = null, mentionPeople = null,
+  // The page of a call a record in the chat says started (message-log.js), or null: /dm passes
+  // the calls system's link when calls are on.
+  callLink = null,
 }) {
   if (emptyState !== null && (typeof emptyState !== 'object' || typeof emptyState.title !== 'string')) {
     throw new TypeError('createThread: emptyState must be null or { title, hint }');
@@ -173,7 +176,7 @@ export function createThread({
   // reply, edit or delete.
   const logOptions = {
     richText, me, onEdit: beginEdit, onDelete: deleteMessage, onReply: canReply ? beginReply : null,
-    onSchedule, readOnly, texts, formatBody, linkCards, runCode,
+    onSchedule, readOnly, texts, formatBody, linkCards, runCode, callLink,
     onPin: readOnly ? null : (message, pinned) => togglePin(message, pinned),
     onReact: reactionsOn ? (message, reaction, on) => react(message, reaction, on) : null,
     onChange: () => noteChange(),

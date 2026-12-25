@@ -3,10 +3,8 @@ title: Crash Course on Building a Flask Server
 layout: post
 description: Turn a frontend demo into a full-stack app with a live Flask backend that saves data, handles user login, and shows dynamic content.
   backend and full stack application.
-categories:
-- Python
-- flask
-permalink: "/python/flask/crash-course-build"
+categories: [Flask]
+permalink: /flask/crash-course-build
 lesson_group: Flask
 ---
 
@@ -26,7 +24,7 @@ The goal is to demonstrate your ability to design, develop, and deploy a web app
 
 These components are full-stack project practice, not automatic fulfillment of
 the AP CSP Create Performance Task. Use the
-[Create task priorities]({{ site.baseurl }}/python/flask/csp/#create-performance-task-priorities)
+[Create task priorities]({{ site.baseurl }}/flask#create-performance-task-priorities)
 to check your own program's input/output, collection, student-developed
 procedure, algorithm, and procedure call. The submitted components are program
 code, video, and a Personalized Project Reference; written responses are

@@ -164,6 +164,16 @@ export class HelpDeskModel {
   }
 
   /**
+   * The video call for a match's private chat (the Calls system's /calls/?dm=).
+   * @param {string} baseurl
+   * @param {number|string} conversationId
+   * @returns {string}
+   */
+  static callLink(baseurl, conversationId) {
+    return `${baseurl || ''}/calls/?dm=${encodeURIComponent(conversationId)}`;
+  }
+
+  /**
    * A lesson's address under the site's base path: Spring keeps the path the page had at the
    * site's root, so a fork under /repo links to /repo/csa/....
    * @param {string} baseurl

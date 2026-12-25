@@ -47,3 +47,11 @@
   }
 
 }
+
+// API UI: draws one API response at a time, so it starts shorter than a UI runner's stage and
+// lights up (motion grammar landing) each time the paired API Runner returns.
+.api-ui-runner-container .api-ui-output {
+  min-height: 10rem;
+  padding: $spacing-sm;
+  @include motion-land;
+}

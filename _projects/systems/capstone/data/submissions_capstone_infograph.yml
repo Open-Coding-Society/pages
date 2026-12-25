@@ -76,9 +76,9 @@ Focus:
     team: ["William", "Aditya", "Arnav"]
     points:
       - "The OCS Intelligence team runs the classroom models and hands their output to us. We connect those models to grading."
-      - "Fallback order: <b>personal Gemini → personal Groq → school GPU model</b>. If none of them can grade a submission, it is saved for manual review."
-      - "Night grading runs from 10 PM to 6 AM. The house models are slow, so ungraded work goes through them one submission at a time, with Qwen as the main model and Gemma 4 as the backup."
-      - "No paid AI calls happen during the night window. Admins set the window and the model server, and can test the connection, from the AI Grading Queue page."
+      - "Their is a Fallback order between User, House, and System for key usage. If none of them can grade a submission, it is saved for manual review."
+      - "Night grading runs from 10 PM to 6 AM to process submissions using the House and System AI models."
+      - "Admins set the window and the model server, and can test the connection, from the AI Grading Queue page."
     issues:
       - { number: 80, title: "Night-time grading with house models", status: "In review" }
       - { number: 72, title: "Free AI plan: school GPU fallback", status: "Ready" }

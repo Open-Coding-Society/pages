@@ -69,6 +69,24 @@ class NotebookConversionTests(unittest.TestCase):
         self.assertIn(b"include runners/code.html", baseline)
         self.assertEqual(original, source.read_bytes())
 
+    def test_api_runner_markdown_reaches_jekyll_without_taking_the_next_code_cell(self):
+        for fence in ("```", "~~~"):
+            with self.subTest(fence=fence):
+                block = "\n".join([
+                    "<!-- API_RUNNER: Compare requests | id: items -->",
+                    fence + "javascript",
+                    "// @request GET read: Read",
+                    "const response = await fetch(`${pythonURI}/api/items`, fetchOptions);",
+                    "// @request PUT update [local]: Update",
+                    "await fetch(`${pythonURI}/api/items`, { ...fetchOptions, method: 'PUT' });",
+                    fence,
+                ])
+                source = self.notebook("_projects/lessons/demo/notebooks/api.ipynb", body=block)
+                self.convert([source])
+                markdown = Path(converter.get_relative_output_path(source)).read_text(encoding="utf-8")
+                self.assertIn(block, markdown)
+                self.assertLess(markdown.index(block), markdown.index("include runners/code.html"))
+
     def test_index_navigation_and_legacy_paths_preserve_published_names(self):
         examples = {
             "_projects/lessons/demo/index.ipynb": "_posts/projects/demo/2026-04-15-demo_IPYNB_2_.md",

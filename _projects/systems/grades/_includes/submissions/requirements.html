@@ -1,0 +1,71 @@
+<!-- Requirements (teachers and admins): js/requirements/requirements-view.js fills it from Spring's
+     /api/lesson-requirements. A lesson counts once the student, or a group they belong to, has
+     submitted it. A lesson's unit ("java:2") comes from its title and primary topic, set by
+     scripts/sync_assignments.py (see _projects/REGISTRATION.md). -->
+<section id="tab-content-requirements" data-section="requirements" class="tab-content hidden"
+         aria-labelledby="requirements-title">
+  <div class="ocs__stack">
+    <header class="ocs__card-header">
+      <div>
+        <p class="ocs__section-title">Teacher Dashboard</p>
+        <h2 id="requirements-title">Lesson requirements</h2>
+        <p class="ocs__description">Ask students to complete any number of lessons from a unit, then see who has met it.</p>
+      </div>
+    </header>
+
+    <form id="requirement-form" class="ocs__stack" novalidate aria-labelledby="requirement-form-title">
+      <h3 id="requirement-form-title">New requirement</h3>
+      <label class="ocs__field">
+        <span class="ocs__label">Unit</span>
+        <select id="requirement-unit" class="ocs__input" required disabled>
+          <option value="">Loading units…</option>
+        </select>
+      </label>
+      <div class="ocs__grid ocs__grid--col2">
+        <label class="ocs__field">
+          <span class="ocs__label">Lessons required</span>
+          <input id="requirement-count" class="ocs__input" type="number" min="1" step="1" value="1" required>
+        </label>
+        <label class="ocs__field">
+          <span class="ocs__label">Due date (optional)</span>
+          <input id="requirement-due" class="ocs__input" type="date">
+        </label>
+      </div>
+
+      <div class="ocs__field">
+        <label class="ocs__label" for="requirement-student-search">Students: search a name, or a class period or group to add everyone in it</label>
+        <div class="ocs__combobox">
+          <input id="requirement-student-search" class="ocs__input" type="search" role="combobox"
+            aria-autocomplete="list" aria-expanded="false" aria-controls="requirement-student-results"
+            placeholder="Type at least 2 letters" autocomplete="off">
+          <ul id="requirement-student-results" class="ocs__menu" role="listbox" aria-label="Students and groups" hidden></ul>
+        </div>
+        <div id="requirement-students" class="ocs__links" aria-live="polite"></div>
+      </div>
+
+      <p id="requirement-form-status" class="ocs__callout" role="alert" hidden></p>
+      <div class="ocs__links">
+        <button id="requirement-submit" type="submit" class="ocs__btn medium accent fill">Create requirement</button>
+        <button id="requirement-cancel" type="button" class="ocs__btn medium" hidden>Cancel editing</button>
+      </div>
+    </form>
+
+    <h3>Requirements</h3>
+    <p id="requirements-error" class="ocs__callout" role="alert" hidden></p>
+    <div id="requirements-list" aria-live="polite"></div>
+
+    <section id="requirement-progress-panel" class="ocs__stack" aria-labelledby="requirement-progress-title" hidden>
+      <header class="ocs__card-header">
+        <div>
+          <h3 id="requirement-progress-title"></h3>
+          <p id="requirement-progress-summary" class="ocs__description" aria-live="polite"></p>
+        </div>
+        <div class="ocs__links" role="group" aria-label="Show students">
+          <button type="button" class="ocs__btn small accent fill" data-progress-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="ocs__btn small accent" data-progress-filter="not-met" aria-pressed="false">Not met</button>
+        </div>
+      </header>
+      <div id="requirement-progress"></div>
+    </section>
+  </div>
+</section>

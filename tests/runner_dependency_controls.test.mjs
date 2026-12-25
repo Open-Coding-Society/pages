@@ -48,8 +48,8 @@ function runner(document, id, source, saved = null, mode = 'java') {
   const controller = mountRunnerDependencies(instance, mode);
   return {
     instance, controller,
-    get select() { return panel.children[0].children[0]; },
-    get button() { return panel.children[0].children[1]; },
+    get select() { return panel.children[0].children[0].children[0]; },
+    get button() { return panel.children[0].children[0].children[1]; },
     get status() { return panel.afterElement; },
     update() { this.button.listeners.get('click')(); },
   };
@@ -63,6 +63,7 @@ test('the dropdown transfers saved rather than unsaved provider code and leaves 
   const source = runner(document, 'popcorn', provide('draft'), provide('saved'));
   const target = runner(document, 'mentor', consume('starter'));
   assert.equal(target.select.value, 'Expertise');
+  assert.equal(target.button['aria-label'], 'Update Expertise from its saved cell');
   target.update();
   assert.equal(target.instance.code, consume('saved'));
   assert.equal(source.instance.code, provide('draft'));
@@ -92,6 +93,8 @@ test('Update all fills empty dependencies from two blocks in one saved runner', 
     + consume('') + '\nclass Mentor {}';
   const target = runner(document, 'mentor', empty);
   target.select.value = '*';
+  target.select.listeners.get('change')();
+  assert.equal(target.button.title, 'Update all dependencies from their saved cells');
   target.update();
   assert.match(target.instance.code, /class Catalog/);
   assert.match(target.instance.code, /class Expertise/);

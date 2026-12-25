@@ -56,6 +56,12 @@ toastify: true
     import { pythonURI, javaURI, fetchOptions } from '{{site.baseurl}}/assets/js/api/config.js';
     import { showToast } from "{{site.baseurl}}/assets/js/aesthetihawk/shared/toastHandler.js";
 
+    // Names in the queue and in search results are typed by other people: show them as text.
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, ch => (
+            { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
     let currentUserEmail = null;
 
     // Fetch current user email on load
@@ -130,23 +136,26 @@ toastify: true
                 <div class="flex items-center justify-between p-4 rounded-2xl border ${isActive ? 'bg-indigo-500/10 border-indigo-500/30 shadow-[0_0_20px_rgba(99,102,241,0.1)]' : 'bg-neutral-800/50 border-neutral-800'} transition-all">
                     <div class="flex items-center gap-4">
                         <div class="w-10 h-10 rounded-full ${isActive ? 'bg-indigo-500' : 'bg-neutral-800'} flex items-center justify-center text-sm font-bold text-white">
-                            ${s.substring(0, 2).toUpperCase()}
+                            ${escapeHtml(s.substring(0, 2).toUpperCase())}
                         </div>
                         <div>
-                            <h4 class="font-bold text-white text-sm">${s}</h4>
+                            <h4 class="font-bold text-white text-sm">${escapeHtml(s)}</h4>
                             <span class="text-[10px] uppercase tracking-widest ${isActive ? 'text-indigo-400' : 'text-neutral-500'} font-black">
                                 ${isActive ? 'Currently Away' : 'Waiting in Line'}
                             </span>
                         </div>
                     </div>
                     ${isActive ? `
-                        <button onclick="returnFromBathroom('${s}')" class="p-2 hover:bg-red-500/10 rounded-lg text-neutral-500 hover:text-red-500 transition-colors">
+                        <button data-return-index="${i}" class="p-2 hover:bg-red-500/10 rounded-lg text-neutral-500 hover:text-red-500 transition-colors">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                         </button>
                     ` : ''}
                 </div>
             `;
         }).join('');
+        list.querySelectorAll('[data-return-index]').forEach(button => {
+            button.addEventListener('click', () => returnFromBathroom(students[Number(button.dataset.returnIndex)]));
+        });
     }
 
     async function returnFromBathroom(name) {

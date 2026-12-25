@@ -1,0 +1,25 @@
+<section class="ocs__card" id="security" aria-labelledby="security-heading" hidden>
+  <div class="ocs__card-header">
+    <h2 class="ocs__section-title" id="security-heading">Security</h2>
+    <span class="ocs__status-pill ocs__status-pill--neutral" data-security-state role="status" aria-live="polite">Checking…</span>
+  </div>
+  <div class="ocs__stack">
+    <p class="ocs__text">Sign-ins to your account over the last 90 days, newest first. A wrong password you didn't type means
+      someone may be guessing it: <a href="{{ site.baseurl }}/support?topic=reset">reset your password</a>.</p>
+    <div class="ocs__table-wrap">
+      <table class="ocs__table">
+        <thead>
+          <tr><th scope="col">When</th><th scope="col">Result</th><th scope="col">Browser</th></tr>
+        </thead>
+        <tbody data-security-events></tbody>
+      </table>
+    </div>
+    <p class="ocs__text" data-security-message role="status" aria-live="polite"></p>
+  </div>
+</section>
+<script type="module">
+  import { javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
+  import { Backend } from '{{ site.baseurl }}/assets/js/login/backend.js';
+  import { initSecurity } from '{{ site.baseurl }}/assets/js/projects/profile/profile-security.js';
+  initSecurity(document.getElementById('security'), { spring: new Backend(javaURI, fetchOptions) });
+</script>

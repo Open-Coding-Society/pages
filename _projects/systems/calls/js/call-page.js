@@ -1,10 +1,12 @@
 // /calls/: the page a group's, DM's or course's call happens on. It asks Spring for the room the
-// link names, shows the lobby, gets a pass for Galène (waiting, and asking again, while the safety
+// link names, shows the lobby, gets a pass (waiting, and asking again, while the safety
 // rules say a teacher has to be there first or a teacher has paused you), then runs the call with
 // the room's chat and people beside it. When Spring sends you out to wait, the page goes back to the
-// lobby. A Flask-only site sends nothing. The page script imports config.js, rich-text.js and
-// Messages' conversation-embed.js with {{ site.baseurl }} and hands them in, so the modules here
-// only import each other.
+// lobby. The video goes one of two ways, as Spring says (the room's and the pass's media): straight
+// between the browsers (MeshRoom, the default, which needs no other server) or through Galène
+// (CallRoom). A Flask-only site sends nothing. The page script imports config.js, rich-text.js,
+// Messages' conversation-embed.js and chat-socket.js with {{ site.baseurl }} and hands them in, so
+// the modules here only import each other.
 import { CallConfirm } from './call-confirm.js';
 import { CallControls } from './call-controls.js';
 import { CallDom } from './call-dom.js';
@@ -15,6 +17,15 @@ import { CallRoom } from './call-room.js';
 import { CallStage } from './call-stage.js';
 import { CallsApi, CallsApiError } from './calls-api.js';
 import { GaleneScript } from './galene-script.js';
+import { MeshRoom } from './mesh-room.js';
+
+// Refused joins the page can try again from the lobby, rather than refusing the whole page.
+const RETRY_IN_LOBBY = new Set(['ROOM_FULL', 'PASS_REJECTED', 'MEDIA_UNAVAILABLE', 'NETWORK']);
+
+// Zoom's shortcuts, by the key's place on the keyboard (Alt changes the letter it types on a Mac).
+const SHORTCUTS = Object.freeze({ KeyA: 'microphone', KeyV: 'camera', KeyS: 'screen', KeyY: 'hand' });
+// How long "Ada raised their hand." stays up.
+const HAND_NOTICE_MS = 6000;
 
 // How each way a call ends reads, and whether Rejoin makes sense after it.
 const ENDINGS = Object.freeze({
@@ -40,6 +51,8 @@ export class CallPage {
     root, strings, config, richText = null, embed = null, search = globalThis.location?.search ?? '',
     navigator = globalThis.navigator, loadGalene = null, MediaStream = globalThis.MediaStream, fetch = null,
     timers = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) },
+    createSocket = null, RTCPeerConnection = globalThis.RTCPeerConnection, meshTimers = undefined,
+    now = () => Date.now(), keyTarget = globalThis.document ?? null,
   }) {
     this.root = root;
     this.strings = strings;
@@ -55,6 +68,15 @@ export class CallPage {
     this.api = config.springEnabled === false ? null : new CallsApi({ javaURI: config.javaURI, fetchOptions: config.fetchOptions, fetch });
     this.baseurl = String(config.baseurl ?? '').replace(/\/+$/, '');
     this.loadGalene = loadGalene ?? (() => GaleneScript.load(this.baseurl));
+    this.createSocket = createSocket; // Messages' createChatSocket, for a mesh call's messages from Spring
+    this.RTCPeerConnection = RTCPeerConnection;
+    this.meshTimers = meshTimers;
+    this.now = now;
+    this.keyTarget = keyTarget;
+    this.onKey = (event) => this.shortcut(event);
+    this.ticking = null; // the call timer's next tick
+    this.hands = new Set(); // whose hands were up at the last redraw, to say who just raised one
+    this.handNotice = null;
     this.state = 'loading';
     this.notices = new Map(); // kind -> its callout
     this.retry = null;
@@ -73,7 +95,8 @@ export class CallPage {
     try {
       this.room = await this.api.open(this.context);
       if (this.destroyed) return undefined;
-      this.ServerConnection = await this.loadGalene();
+      // Galène's client loads only when Galène carries the video.
+      if (!this.isMesh()) this.ServerConnection = await this.loadGalene();
     } catch (error) {
       if (!this.destroyed) this.refuse(error);
       return undefined;
@@ -143,7 +166,8 @@ export class CallPage {
     const holder = CallDom.el('div');
     card.append(CallDom.el('h2', 'ocs__section-title', { text: this.t.chat }), holder);
     this.aside.appendChild(card);
-    const options = { config: this.config, richText: this.richText, heading: '' };
+    // tall: the messages get the window's height beside the call, down to the message box.
+    const options = { config: this.config, richText: this.richText, heading: '', tall: true };
     try {
       this.chat = contextType === 'GROUP'
         ? await this.embed.mountGroupChat(holder, { ...options, groupId: Number(contextKey) })
@@ -172,6 +196,13 @@ export class CallPage {
 
   joinRefused(error) {
     const reason = error instanceof CallsApiError ? error.reason : null;
+    if (RETRY_IN_LOBBY.has(reason)) {
+      // The call is full, or a pass or the server didn't work out: say so and let Join try again.
+      this.lobby.setStatus(reason === 'ROOM_FULL' ? this.t.room_full : CallModel.reasonText('MEDIA_UNAVAILABLE', this.strings));
+      this.lobby.setBusy(false);
+      this.state = 'lobby';
+      return;
+    }
     if (CallModel.isWaiting(reason)) {
       // The safety rules: a mentor or a minor waits until a teacher (or a second adult) is in. Or a
       // teacher paused you, and you wait until one resumes you.
@@ -242,18 +273,17 @@ export class CallPage {
     // The camera and microphone the lobby is still opening go with you, not after you.
     await this.lobby.ready;
     if (this.destroyed) return;
-    const call = new CallRoom({
-      ServerConnection: this.ServerConnection,
-      devices: this.devices,
-      MediaStream: this.MediaStream,
-      audioSink: this.sink,
-      onChange: (event) => this.changed(call, event),
-    });
+    const call = this.newCall(token, (event) => this.changed(call, event));
     this.connecting = call;
     try {
       await call.connect(token.url, token.group, token.token, this.lobby.tracks());
     } catch (error) {
       if (this.destroyed) return; // the page let go of the join
+      if (error instanceof CallsApiError) {
+        // Spring refused the mesh join itself: removed, paused, waiting for a teacher, or full.
+        this.joinRefused(error);
+        return;
+      }
       console.warn('Calls: could not connect to the call', error);
       this.lobby.setStatus(this.t.unavailable);
       this.lobby.setBusy(false);
@@ -274,12 +304,15 @@ export class CallPage {
       root: this.main,
       strings: this.strings,
       canShare: this.canShare,
+      canReact: Boolean(call.canReact),
       onMic: () => this.toggle('microphone'),
       onCamera: () => this.toggle('camera'),
       onShare: () => this.toggle('screen'),
+      onHand: () => this.toggle('hand'),
+      onReact: (reaction) => this.react(reaction),
       onLeave: () => this.call?.disconnect(),
     });
-    this.stage = new CallStage({ root: this.main, strings: this.strings });
+    this.stage = new CallStage({ root: this.main, strings: this.strings, timers: this.timers, onStopShare: () => this.toggle('screen') });
     this.people = new CallPeople({
       root: this.aside,
       strings: this.strings,
@@ -287,8 +320,12 @@ export class CallPage {
       onAction: (action, person) => this.moderate(action, person),
       onEnd: () => this.endForAll(),
     });
-    this.aside.insertBefore(this.people.card, this.aside.firstChild);
+    // The card lands after the chat, which is already in the column: the chat comes first, so its
+    // message box is on a laptop screen, and people below it.
     this.state = 'ready';
+    this.hands = new Set();
+    this.startTimer();
+    this.keyTarget?.addEventListener?.('keydown', this.onKey);
     // Spring may have sent you out while the page was still putting the call up.
     if (call.ended) {
       this.callEnded(call.ending);
@@ -297,11 +334,36 @@ export class CallPage {
     this.redraw();
   }
 
+  // Whether the browsers carry this room's video themselves (Spring's calls.media=mesh).
+  isMesh(token = null) {
+    return (token?.media ?? this.room?.media) === 'mesh';
+  }
+
+  // The call for this pass: MeshRoom when the browsers carry the video, CallRoom on Galène.
+  newCall(token, onChange) {
+    const shared = { devices: this.devices, MediaStream: this.MediaStream, audioSink: this.sink, onChange };
+    if (!this.isMesh(token)) return new CallRoom({ ServerConnection: this.ServerConnection, ...shared });
+    return new MeshRoom({
+      ...shared,
+      api: this.api,
+      callId: this.room.id,
+      createSocket: this.createSocket,
+      socketURI: this.config.javaWebSocketURI ?? this.config.javaURI,
+      RTCPeerConnection: this.RTCPeerConnection,
+      iceServers: Array.isArray(token.iceServers) ? token.iceServers : [],
+      ...(this.meshTimers ? { timers: this.meshTimers } : {}),
+    });
+  }
+
   // A call's events; one that ends while still connecting is enter()'s to handle.
   changed(call, event) {
     if (this.destroyed || (call !== this.call && call !== this.connecting)) return;
     if (event.type === 'disconnected') {
       if (call === this.call) this.callEnded(event);
+      return;
+    }
+    if (event.type === 'reaction') {
+      this.stage?.react(event.identity, event.reaction);
       return;
     }
     if (event.type === 'device') this.notice('error', CallDom.callout(this.t.device_failed));
@@ -335,7 +397,10 @@ export class CallPage {
     const snapshot = this.call.snapshot();
     const self = snapshot.people.find((person) => person.isSelf);
     if (!self) return;
-    this.controls.render({ count: snapshot.people.length, micOn: self.micOn, cameraOn: self.cameraOn, sharing: Boolean(self.screen) });
+    this.controls.render({
+      count: snapshot.people.length, micOn: self.micOn, cameraOn: self.cameraOn, sharing: Boolean(self.screen), hand: Boolean(self.hand),
+    });
+    this.sayRaisedHands(snapshot.people);
     this.stage.render(snapshot);
     this.people.render(snapshot);
     if (snapshot.audioBlocked && !this.notices.has('audio')) this.notice('audio', this.soundNotice());
@@ -355,9 +420,16 @@ export class CallPage {
   }
 
   async toggle(device) {
+    if (!this.call || !this.stage) return;
     const snapshot = this.call.snapshot();
     const self = snapshot.people.find((person) => person.isSelf);
+    if (!self) return;
     this.notice('error', null);
+    if (device === 'hand') {
+      if (this.call.canReact) this.call.setHand(!self.hand);
+      this.redraw();
+      return;
+    }
     try {
       if (device === 'microphone') await this.call.setMicrophone(!self.micOn);
       if (device === 'camera') await this.call.setCamera(!self.cameraOn);
@@ -367,6 +439,53 @@ export class CallPage {
       this.notice('error', CallDom.callout(device === 'screen' ? this.t.share_failed : this.t.device_failed));
     }
     this.redraw();
+  }
+
+  // A reaction shows on your own cell at once (the call's reaction event), and goes to the others.
+  async react(reaction) {
+    try {
+      await this.call?.react(reaction);
+    } catch (error) {
+      console.warn('Calls: the reaction was not sent', error);
+    }
+  }
+
+  // "Ada raised their hand." for a few seconds, for each hand that went up since the last redraw (not yours).
+  sayRaisedHands(people) {
+    const up = new Set(people.filter((person) => person.hand).map((person) => person.identity));
+    const raised = people.filter((person) => person.hand && !person.isSelf && !this.hands.has(person.identity));
+    this.hands = up;
+    if (!raised.length) return;
+    const text = raised.map((person) => CallModel.format(this.t.raised_hand, { name: person.name })).join(' ');
+    this.notice('hand', CallDom.callout(`✋ ${text}`));
+    if (this.handNotice !== null) this.timers.clear(this.handNotice);
+    this.handNotice = this.timers.set(() => {
+      this.handNotice = null;
+      this.notice('hand', null);
+    }, HAND_NOTICE_MS);
+  }
+
+  // How long you've been in this call, on the toolbar, every second.
+  startTimer() {
+    const since = this.now();
+    const tick = () => {
+      if (!this.controls) return;
+      this.controls.tick(this.now() - since);
+      this.ticking = this.timers.set(tick, 1000);
+    };
+    tick();
+  }
+
+  // Alt+A, Alt+V, Alt+S and Alt+Y, as in Zoom; never while typing (the chat beside the call).
+  shortcut(event) {
+    if (!event?.altKey || event.ctrlKey || event.metaKey || !Object.hasOwn(SHORTCUTS, event.code ?? '')) return;
+    const target = event.target;
+    if (target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName)) return;
+    const device = SHORTCUTS[event.code];
+    if (device === 'screen' && !this.canShare) return;
+    if (device === 'hand' && !this.call?.canReact) return;
+    event.preventDefault?.();
+    this.toggle(device);
   }
 
   async moderate(action, person) {
@@ -410,6 +529,12 @@ export class CallPage {
   }
 
   teardownCall() {
+    this.keyTarget?.removeEventListener?.('keydown', this.onKey);
+    if (this.ticking !== null) this.timers.clear(this.ticking);
+    this.ticking = null;
+    if (this.handNotice !== null) this.timers.clear(this.handNotice);
+    this.handNotice = null;
+    this.notice('hand', null);
     this.confirm?.close(false);
     this.controls?.destroy();
     this.stage?.destroy();

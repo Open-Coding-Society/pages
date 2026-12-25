@@ -1,0 +1,50 @@
+# backend tools illustrations
+Title: "Python Flask and Backend"
+Description: "As you move deeper into web development, understanding backend development becomes essential. Flask is a lightweight web framework that allows you to build powerful backend applications in Python. It enables routing, templating, and integration with databases."
+
+Topics:
+
+  - title: "Crash Course"
+    image: "projects/flask/crash_course.svg"
+    link: "/flask/crash-course"
+    alt: "Crash Course on Flask"
+    keyPoints:
+      - "Key files"
+      - "Minimal server"
+      - "JavaScript fetch"
+    subtitle: "FE to BE"
+    description: "Define in a single Jupyter Notebook that contains a Python Flask minimal application that can respond to JavaScript cells that use fetch to post and get data. Included are outputs that show server running, inputs from user, and outputs from server."
+
+  - title: "Anatomy"
+    image: "projects/flask/anatomy.svg"
+    link: "/flask/anatomy"
+    alt: "Anatomy of a Flask Application"
+    keyPoints:
+      - "System files"
+      - "API files"
+      - "Model files"
+    subtitle: "App Structure"
+    description: "Flask anatomy covers the essential components of a Flask application, including how to set up routes, handle requests, and serve responses. Understanding the structure of a Flask app is crucial for building efficient backend services."
+
+  - title: "APIs"
+    image: "projects/flask/api_creation.svg"
+    link: "/flask/api"
+    alt: "Read Flask APIs"
+    keyPoints:
+      - "Jokes, Users, and Microblog"
+      - "Test with REST Client"
+      - "Trace handlers and data calls"
+    subtitle: "Read the Backend"
+    description: "Follow three concrete examples, then read the Flask source for further API learning. Trace requests into their handlers and corresponding data or model calls; detailed model and SQL study belongs in a separate series."
+
+
+  - title: "Jinja UI"
+    image: "projects/flask/jinja_ui.svg"
+    link: "/flask/jinja_ui"
+    alt: "Backend User Interface"
+    keyPoints:
+      - "Display backend data"
+      - "Create admin dashboards"
+      - "Improve accessibility for Admins"
+    subtitle: "Interface for Admins"
+    description: "Backend UIs present data from your database or APIs in a visual format. These dashboards help developers and admins manage, monitor, and debug application content and behavior."

@@ -28,6 +28,25 @@ module Topics
     values.map(&:strip).uniq { |value| value.downcase }
   end
 
+  # Reads the optional name of the group a document belongs to inside its topics,
+  # such as "AI" for the documents imported from a repository's docs/ai/ folder
+  # (scripts/import_repo_docs.rb writes it). Like categories, it is explicit
+  # metadata: it is never inferred from titles, folders or weeks.
+  #
+  # @param document [Jekyll::Document, Jekyll::Page] Document with front matter.
+  # @return [String, nil] The trimmed name, or nil when topic_group is absent.
+  # @raise [Jekyll::Errors::FatalException] If topic_group is not a non-empty
+  #   string. The error identifies the source document.
+  def self.group(document)
+    value = document.data["topic_group"]
+    return nil if value.nil?
+
+    unless value.is_a?(String) && !value.strip.empty?
+      raise Jekyll::Errors::FatalException, "#{document.path}: topic_group must be a non-empty name"
+    end
+    value.strip
+  end
+
   # Builds a legacy reference-view route for its compatibility redirect.
   #
   # @param url [String] Original URL beginning with "/", without query/fragment.
@@ -92,11 +111,12 @@ module Topics
     # @note Mutates site.data with topics_catalog and the category mappings:
     #   topics_categories, topics_primary_categories, topics_secondary_categories.
     #   Catalog entries include title, description, category keys/display labels,
-    #   source path, original/view URLs, searchable text, weeks, and an optional
-    #   converted source filename. Adds site.pages for the JSON catalog and each
-    #   legacy redirect; no duplicate lesson bodies are generated.
+    #   the topic_group name (or nil), source path, original/view URLs, searchable
+    #   text, weeks, and an optional converted source filename. Adds site.pages
+    #   for the JSON catalog and each legacy redirect; no duplicate lesson bodies
+    #   are generated.
     # @raise [Jekyll::Errors::FatalException] If primary-topic YAML or a document's
-    #   category metadata is invalid.
+    #   category or topic_group metadata is invalid.
     def generate(site)
       # dig follows nested hash keys: YAML folders become site.data namespaces.
       primary = site.data.dig("projects", "topics", "topics_primary")
@@ -134,6 +154,7 @@ module Topics
           "description" => document.data["description"].to_s,
           "categories" => names.map(&:downcase),
           "labels" => names,
+          "group" => Topics.group(document),
           "path" => document.relative_path,
           "url" => document.url,
           "viewUrl" => "#{document.url}?context=topics",

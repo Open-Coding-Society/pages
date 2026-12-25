@@ -1,0 +1,124 @@
+.ocs__pad {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-sm;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ocs__pad--row {
+  grid-template-columns: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+// One under another: two across, a phone leaves a key a few letters a line, too few for a sentence
+// or a line of code.
+.ocs__pad--column {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ocs__pad-key {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 4rem;
+  padding: 0.75em 1em;
+  border: 1px solid var(--field-border);
+  border-radius: $radius-xl;
+  background-color: var(--panel);
+  color: var(--pref-text-color);
+  font-family: inherit;
+  font-size: $text-xl;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: start;
+  // A long word or a line of code (grid[r].length) breaks inside its key instead of running past it.
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+  cursor: pointer;
+  // The press (ocs__btn--press) gives; the pick fills in 150ms; the reveal steps back over 300ms.
+  transition: scale $transition-press $ease-out, background-color $transition-fast ease,
+    border-color $transition-fast ease, color $transition-fast ease, opacity $transition-slow ease;
+
+  &:focus-visible {
+    outline: 2px solid var(--pref-accent-color);
+    outline-offset: 2px;
+  }
+
+  @include motion-hover {
+    border-color: var(--pref-accent-color);
+  }
+
+  @include motion-reduce {
+    transition: background-color $transition-fast ease, border-color $transition-fast ease,
+      color $transition-fast ease, opacity $transition-slow ease;
+  }
+}
+
+.ocs__pad-key > b {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.8em;
+  block-size: 1.8em;
+  border-radius: $radius-md;
+  background-color: color-mix(in srgb, var(--pref-accent-color) 14%, var(--panel));
+  color: var(--pref-text-color);
+  font-weight: 800;
+  transition: background-color $transition-fast ease, color $transition-fast ease;
+}
+
+.ocs__pad-key[aria-pressed="true"] {
+  border-color: var(--pref-accent-color);
+  background-color: var(--pref-accent-color);
+  color: var(--pref-bg-color);
+
+  // The letter turns to the accent on a page-coloured box: 4.5:1 in every theme, where a tint of
+  // the fill would not be.
+  > b {
+    background-color: var(--pref-bg-color);
+    color: var(--pref-accent-color);
+  }
+}
+
+.ocs__pad--locked .ocs__pad-key:not([aria-pressed="true"]) {
+  opacity: 0.45;
+}
+
+// A key that does nothing right now (the clicker's Next once the show is over) keeps focus and
+// says why through aria-disabled, and steps back like a locked pad's other keys.
+.ocs__pad-key[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+
+  @include motion-hover {
+    border-color: var(--field-border);
+  }
+}
+
+// The right answer keeps its tone over a pick, a key that does nothing right now and, coming after it,
+// a locked pad's step back (0,3,0 against their 0,2,0 and 0,3,0). A picked right key keeps its
+// letter's box, so a student still sees it was their pick.
+.ocs__pad .ocs__pad-key.ocs__pad-key--right {
+  $tone: map-get($status-tones, go);
+  border-color: $tone;
+  background-color: color-mix(in srgb, $tone 14%, var(--panel));
+  color: var(--pref-text-color);
+  outline: 0.12em solid $tone;
+  outline-offset: 0.12em;
+  opacity: 1;
+}
+
+.ocs__pad--show {
+  pointer-events: none;
+}
+
+.ocs__screen .ocs__pad-key {
+  @include screen-type(lead);
+  min-height: 0;
+  padding: 0.35em 0.6em;
+}

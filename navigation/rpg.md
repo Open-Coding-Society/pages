@@ -288,7 +288,11 @@ function closeCustomAlert() {
 
     // Expose simple control handling for parent pages via postMessage
     let isPaused = false;
+    // Only this site's own pages may drive the game: any other window could
+    // open this page and post messages to it.
+    const fromThisSite = (event) => event?.origin === window.location.origin;
     window.addEventListener('message', (event) => {
+        if (!fromThisSite(event)) return;
         const data = event?.data;
         if (!data || data.type !== 'rpg:control') return;
         const action = data.action;
@@ -339,7 +343,9 @@ function closeCustomAlert() {
     });
 
     // Live code runner: accept code string, dynamic-import, and start engine
+    // The code is imported and run on this site, so it must come from this site.
     window.addEventListener('message', async (event) => {
+        if (!fromThisSite(event)) return;
         const data = event?.data;
         if (!data || data.type !== 'rpg:run-code') return;
         let code = String(data.code || '');

@@ -39,7 +39,8 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
 
 {% if page.topics_context %}{% assign is_course_lesson = false %}{% endif %}
 {% if page.document_reader and page.player_page == nil %}{% assign is_course_lesson = false %}{% endif %}
-{% if page.player_page and page.document_reader %}
+{% if site.courses_enabled == false %}{% assign is_course_lesson = false %}{% endif %}
+{% if site.courses_enabled != false and page.player_page and page.document_reader %}
 {% include projects/courses/reader/overview.html %}
 {% elsif is_course_lesson %}
 {% include course-document-player.html %}
@@ -261,13 +262,15 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
     <p class="page-description">{{ page.description }}</p>
     {%- endif -%}
     {%- endif -%}
-    {%- comment -%} Starts a /student/calendar event linked to this doc; the calendar reads ?doc= and ?title= {%- endcomment -%}
+    {%- comment -%} Starts a /calendar event linked to this doc; the calendar reads ?doc= and ?title= {%- endcomment -%}
+    {% if site.spring != false %}
     <p>
-      <a class="ocs__btn ocs__btn--icon small accent" href="{{ '/student/calendar' | relative_url }}?doc={{ page.url | relative_url | url_encode }}&amp;title={{ page.title | url_encode }}" data-add-doc-to-calendar>
+      <a class="ocs__btn ocs__btn--icon small accent" href="{{ '/calendar' | relative_url }}?doc={{ page.url | relative_url | url_encode }}&amp;title={{ page.title | url_encode }}" data-add-doc-to-calendar>
         <i class="fas fa-calendar-plus" aria-hidden="true"></i>
         Add to Calendar
       </a>
     </p>
+    {% endif %}
   </header>
 
   <div class="post-content e-content" itemprop="articleBody">
@@ -290,7 +293,7 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
     {% include grading_modules.html %}
     {% endif %}
 
-    {% if page.assignment %}
+    {% if page.assignment and site.spring != false %}
     {% assign submission_type = page.assignment_submission_type | default: "file" | downcase %}
     <div class="assignment-submission">
       <h3>
@@ -919,7 +922,6 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
             showStatusBlog('error', selectionError);
             return;
           }
-          const files = window.readRunners({ selectedOnly: true });
           const selfAssessment = getSelfAssessmentDataBlog();
           // Self-assessment is paused, so its required-field check is off for now.
           // const selfAssessmentError = validateSelfAssessmentBlog(selfAssessment);
@@ -940,11 +942,16 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
           showStatusBlog('loading', 'Creating Gist and submitting...');
           try {
             await saveLessonFeedbackFirstBlog();
+            // GitHub file runners hold links; this reads the files they point at.
+            const files = await window.fetchRunnerFiles({ selectedOnly: true });
             const assignmentId = await ensureAssignmentIdBlog();
             // kinds tells the grader which files are written reflections rather than code; runners
             // tells it which runners were left out, so it can tell missing hacks from skipped practice.
-            const manifest = { kinds: window.readRunnerKinds({ selectedOnly: true }), runners: window.runnerSelectionSummary() };
-            const gistUrl = await window.exportToGist(files, { type: 'submission', description: notes || 'Code submission', manifest });
+            const runnerManifest = { kinds: window.readRunnerKinds({ selectedOnly: true }), runners: window.runnerSelectionSummary() };
+            // The last school days of OCS Analytics go first in the gist, for context only (not graded).
+            const analytics = await window.buildSubmissionAnalytics({ javaURI, fetchOptions, lessonPath: window.location.pathname });
+            const gist = window.withSubmissionAnalytics(files, runnerManifest, analytics);
+            const gistUrl = await window.exportToGist(gist.files, { type: 'submission', description: notes || 'Code submission', manifest: gist.manifest });
             const content = { type: 'code', url: gistUrl, notes };
             const res = await fetch(`${javaURI}/api/submissions/${assignmentId}`, {
               ...fetchOptions,
@@ -1000,7 +1007,7 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
     </script>
     {% endif %}
 
-    {% if page.chat %}
+    {% if page.chat and site.spring != false %}
     {% include lesson_chat.html %}
     {% endif %}
   </div>
@@ -1013,19 +1020,24 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
   <a class="u-url" href="{{ page.url | relative_url }}" hidden></a>
 
   <!-- API addresses, Gist export and runner I/O for the submission form's classic scripts -->
+  {% include submission_school_calendar.html %}
   <script type="module">
     import { pythonURI, javaURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
     import { exportToGist } from '{{ site.baseurl }}/assets/js/gist.js';
+    import { buildSubmissionAnalytics, withSubmissionAnalytics } from '{{ site.baseurl }}/assets/js/submission-analytics.js';
     import { appendGistSettingsLink } from '{{ site.baseurl }}/assets/js/gist-connection-errors.js';
-    import { readRunners, readRunnerKinds, runnerSelectionSummary } from '{{ site.baseurl }}/assets/js/runner-io.js';
+    import { readRunners, fetchRunnerFiles, readRunnerKinds, runnerSelectionSummary } from '{{ site.baseurl }}/assets/js/runner-io.js';
     import { mountSubmissionSummary, submissionError } from '{{ site.baseurl }}/assets/js/runner-submission.js';
     window.pythonURI = pythonURI;
     window.javaURI = javaURI;
     window.fetchOptions = fetchOptions;
     window.exportToGist = exportToGist;
+    window.buildSubmissionAnalytics = buildSubmissionAnalytics;
+    window.withSubmissionAnalytics = withSubmissionAnalytics;
     window.appendGistSettingsLink = appendGistSettingsLink;
     // Used by the blog code-submission form, which runs in a classic script.
     window.readRunners = readRunners;
+    window.fetchRunnerFiles = fetchRunnerFiles;
     window.readRunnerKinds = readRunnerKinds;
     window.runnerSelectionSummary = runnerSelectionSummary;
     window.mountSubmissionSummary = mountSubmissionSummary;

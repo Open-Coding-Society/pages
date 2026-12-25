@@ -3,10 +3,10 @@
 # Supports both flat and nested structures:
 #   - Flat: <project-name>
 #   - Nested: <category>/<project-name>
-# Projects with :dev suffix are auto-built in dev mode
+# Optional comma-separated tags select projects for dev or future kits.
 #
-# Format: <project-path> or <project-path>:dev
-# Example: games/cs-pathway:dev
+# Format: <project-path>[:<tag>,<tag>,...]
+# Example: systems/gamebuilder:dev,website
 
 # === NESTED STRUCTURE (organized by category) ===
 # Games
@@ -14,7 +14,7 @@ games/astronaut-platformer-game
 games/castle-game
 games/cs-pathway:dev
 games/escape-the-tower
-games/gamify
+games/gamify:website,business,education
 games/heist-exe
 games/kirby-minigames
 games/mansionGame
@@ -25,21 +25,23 @@ games/red-riding
 games/spline-barriers
 games/tag-game-multiplayer
 games/voidstriker
+games/ml-titanic
 games/racing-game:dev
 
 # Lessons
 lessons/ap-frq-simulator
 lessons/cpt-concepts
 lessons/game-lessons
-lessons/lesson-builder
+lessons/lesson-builder:education
 lessons/parallelAndComputinglesson
 lessons/robot-logic-game
-lessons/newbies
+lessons/newbies:website
 lessons/sass
-lessons/javascript
-lessons/python
-lessons/flask
-lessons/java
+lessons/javascript:education
+lessons/python:education
+lessons/flask:education
+lessons/java:education
+lessons/spring
 lessons/csa1
 lessons/csa2
 lessons/cs112
@@ -48,28 +50,28 @@ lessons/ds2
 
 # Systems
 systems/ai-ab-engine
-systems/calendar
-systems/class_manage:dev
+systems/calendar:business,education
+systems/class_manage:dev,education
 systems/onboarding:dev
-systems/profile:dev
-systems/login:dev
-systems/microblog:dev
-systems/grades:dev
-systems/blogs:dev
-systems/topics:dev
+systems/profile:dev,business,education
+systems/login:dev,website,business,education
+systems/microblog:dev,website,business,education
+systems/grades:dev,education
+systems/blogs:dev,education
+systems/topics:dev,website,business,education
 systems/capstone
-systems/events:dev
-systems/courses:dev
-systems/gamebuilder:dev
+systems/events:dev,business,education
+systems/courses:dev,education
+systems/gamebuilder:dev,website,business,education
 systems/ocs-in-a-kit
 systems/auto-generator
 systems/auto-generator-ui
-systems/scraper
-systems/messages:dev
-systems/calls:dev
-systems/ui-builder
-systems/lesson-feedback:dev
-systems/help-desk:dev
+systems/scraper:business
+systems/messages:dev,business,education
+systems/calls:dev,business
+systems/ui-builder:website,business,education
+systems/lesson-feedback:dev,education
+systems/help-desk:dev,education
 systems/test-project
 
 # === FLAT STRUCTURE (legacy/uncategorized) ===

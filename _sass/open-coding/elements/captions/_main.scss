@@ -1,0 +1,59 @@
+// Captions: the last lines of what was said, under a speaker's picture or along the foot of a room
+// screen (UI-DIRECTION 5.9). A new line replaces the oldest in place; nothing moves.
+//
+// Public grammar:
+//   .ocs__captions         the caption box: two or three <p> lines
+//   .ocs__captions b       a speaker's name at the start of their line
+.ocs__captions {
+  box-sizing: border-box;
+  max-width: 42ch;
+  margin: 0;
+  margin-inline: auto;
+  padding: 0.4em 0.8em;
+  border: 0;
+  border-radius: $radius-lg;
+  background-color: var(--panel);
+  color: var(--pref-text-color);
+  font-size: $text-xl;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.ocs__captions > p {
+  margin: 0;
+  color: var(--pref-text-color);
+  overflow-wrap: anywhere;
+}
+
+.ocs__captions b {
+  font-weight: 800;
+}
+
+.ocs__screen .ocs__captions {
+  @include screen-type(caption);
+}
+
+// Along the foot of a room screen: a screen layer is a flex column, so the box sits at its bottom.
+.ocs__screen-layer > .ocs__captions {
+  margin-top: auto;
+}
+
+// The band is a row of its own, never over the picture (UI-DIRECTION 5.9). The overlay draws it over
+// whichever layer shows, so while the overlay holds it, every other layer keeps the band's room at
+// its foot: two caption lines and the band's padding, at the caption's own size. The layer's fill
+// gives up the height, so its picture, board and foot line all end above the band.
+$captions-band: 2 * nth(map-get($screen-type, caption), 4) + 0.8;
+
+.ocs__screen:has(> .ocs__screen-layer[data-layer="overlay"] > .ocs__captions) > .ocs__screen-layer:not([data-layer="overlay"])::after {
+  @include screen-type(caption);
+  content: "";
+  flex: none;
+  height: #{$captions-band}em;
+}
+
+// A box with no words (cleared after a quiet spell) keeps its place and shows nothing: the band stays
+// while captions are on, so a pause never moves the board.
+.ocs__captions:empty {
+  visibility: hidden;
+}

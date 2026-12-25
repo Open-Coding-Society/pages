@@ -63,7 +63,7 @@ button to teachers only.
 | `tests/*.test.mjs` | Node tests for the model, the views and dialog (with a stub document) and the client (with a stub fetch). |
 
 Feedback is stored in Spring (`mvc/lessonfeedback`), which applies every rule again;
-see its `docs/lesson-feedback-architecture.md`. The modules import each other with
+see its `feedback-architecture.md` guide. The modules import each other with
 `./` paths only: the page passes `javaURI`, `fetchOptions` (from
 `assets/js/api/config.js`) and its own `ensureAssignmentId` to `startLessonFeedback`,
 so feedback goes to the same assignment as the submission. The pages that do this

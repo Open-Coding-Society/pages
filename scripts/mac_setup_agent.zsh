@@ -18,9 +18,15 @@
 #   mac_agent_pause    # stop capturing output for this shell session
 #   mac_agent_resume   # start again
 
+# Already on in this shell (e.g. from ~/.zshrc): a second copy would print everything twice.
+[[ -n "$MAC_AGENT_LOADED" ]] && return 0
+MAC_AGENT_LOADED=1
+
 # Resolve this script's own directory so the Python matcher can be found
 # regardless of where the repo is cloned.
 MAC_AGENT_DIR="${0:A:h}"
+# Lets the Toolchain Trail terminal (toolchain_terminal.py) turn this on again in its own shell.
+export TOOLCHAIN_LIVE_HELPER="$MAC_AGENT_DIR/mac_setup_agent.zsh"
 MAC_AGENT_PY="$MAC_AGENT_DIR/mac_setup_agent.py"
 MAC_AGENT_LOG="/tmp/toolchain-agent-$$.log"
 : > "$MAC_AGENT_LOG"

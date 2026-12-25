@@ -1,6 +1,6 @@
 # Review of Retired API Material
 
-The published API curriculum is now the hub at `/python/flask/api` and three
+The published API curriculum is now the hub at `/flask/api` and three
 lessons: Jokes, Users, and Microblog. Course placements live in front matter. This review
 is a maintainer document, not an additional published API lesson.
 

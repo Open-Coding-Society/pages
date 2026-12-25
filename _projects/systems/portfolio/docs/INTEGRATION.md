@@ -1,14 +1,15 @@
 # Portfolio kit integration
 
-This system publishes its home and About pages to
-`navigation/projects/portfolio/`. It is not enabled in Pages, Education, or
-Business; the shared beginner lessons are registered separately as
-`lessons/newbies:dev`.
+This system publishes its home and About page wrapper to
+`navigation/projects/portfolio/`. The wrapper renders the shared example from
+`lessons/newbies`. Portfolio is not enabled in Pages, Education, or Business.
 
 After syncing the system into the Portfolio kit:
 
-1. Register `systems/portfolio:dev` in `_projects/.makeprojects`. Register
-   `lessons/newbies:dev` separately if the kit should also publish the lessons.
+1. Register `lessons/newbies` and `systems/portfolio` in `_projects/.makeprojects`;
+   Newbies publishes the include and images the portfolio wrapper needs, as well
+   as the beginner lessons. Add `:dev` to either when it should be built by default
+   in development.
 2. Preserve any customized root `index.md` or `navigation/about.md` before
    removing those old sources, so they do not conflict with the system's `/`
    and `/about/` pages. Remove an old `/aboutcss/` source if one exists too.

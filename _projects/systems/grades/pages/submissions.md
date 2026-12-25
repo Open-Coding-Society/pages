@@ -34,6 +34,8 @@ opencsplus: true
 
             {% include projects/grades/submissions/creator-dashboard.html %}
 
+            {% include projects/grades/submissions/requirements.html %}
+
             <!-- All Submissions tab content (Admin only) -->
             <section id="tab-content-all-submissions" data-section="all-submissions" class="tab-content ocs__admin-submissions hidden">
                 <header class="ocs__admin-submissions-header">
@@ -79,12 +81,20 @@ opencsplus: true
                             </select>
                         </label>
                     </div>
-                    <div class="ocs__admin-submissions-summary-actions">
+<div class="ocs__admin-submissions-summary-actions">
                         <button type="button" id="admin-clear-filters" class="ocs__btn medium">Clear filters</button>
                         <button type="button" id="summarize-batch-btn" class="ocs__btn medium accent fill">Summarize all with AI</button>
                         <span id="summarize-batch-status" role="status"></span>
                         <button type="button" id="fix-grades-btn" class="ocs__btn medium" title="Re-grade submissions whose grade is above the assignment's points (e.g. 4/1 from the old scale)">Fix out-of-range grades</button>
                         <span id="fix-grades-status" role="status"></span>
+                        <button type="button" id="admin-bulk-ai-regrade" class="ocs__btn medium"
+                            title="Re-run AI grading on all eligible filtered submissions">Re-run AI grading</button>
+                        <button type="button" id="admin-bulk-clear-manual" class="ocs__btn medium"
+                            title="Remove manual instructor grades on filtered submissions so AI grading applies">Use AI grade</button>
+                        <button type="button" id="admin-bulk-stop" class="ocs__btn medium alert-red fill" hidden>Stop</button>
+                        <button type="button" id="admin-bulk-retry" class="ocs__btn medium" hidden>Retry failed</button>
+                        <progress id="admin-bulk-progress" value="0" max="100" hidden></progress>
+                        <span id="admin-bulk-status" role="status"></span>
                     </div>
                 </div>
 
@@ -175,8 +185,9 @@ opencsplus: true
     import { javaURI, pythonURI, fetchOptions } from '{{ site.baseurl }}/assets/js/api/config.js';
     import { createCreatorDashboard } from '{{ site.baseurl }}/assets/js/projects/grades/submissions/creator-dashboard.js';
     import {
-        applyGradingState, canPetition, clearManualGrade, filePetition, gradePills, hasManualOverride, isFinal,
-        parseGradeInput, readGradingResponse, requestAiRegrade, saveManualGrade, showGradingHistory
+        aiRegradeCandidates, applyGradingState, canPetition, clearManualCandidates, clearManualGrade,
+        filePetition, formatBatchSummary, gradePills, hasManualOverride, isFinal, parseGradeInput,
+        readGradingResponse, requestAiRegrade, runBatchGradingAction, saveManualGrade, showGradingHistory
     } from '{{ site.baseurl }}/assets/js/projects/grades/submissions/grading.js';
     import { followSectionHash } from '{{ site.baseurl }}/assets/js/pages/viewer/section-navigation.js';
 
@@ -186,6 +197,8 @@ opencsplus: true
     const managedSubmissionsUrl = `${javaURI}/api/assignment-submission-view/managed`;
     const summarizeUrl = `${pythonURI}/api/gemini/summarize-submissions`;
     const MAX_SUMMARY_BATCH_ITEMS = 10;
+    // Sections only teachers and admins may open (setupSections).
+    const TEACHER_SECTIONS = ['all-submissions', 'requirements'];
 
     let allSubmissions = [];
     let assignmentPointsById = new Map();
@@ -227,6 +240,7 @@ opencsplus: true
         try {
             await checkAdminStatus();
             setupSections();
+            mountRequirementsSection();
             await Promise.all([loadSubmissions(), creatorDashboard.load(currentUsername, { isTeacher: isAdmin })]);
             setupFilters();
             setupEditModal();
@@ -365,7 +379,11 @@ opencsplus: true
                 : '';
             return `<div><strong>${escapeHtml(fileName)}</strong>${extra}${notes}${downloadLink}</div>`;
         }
-        if (content.type === 'link' || content.url) return `<a href="${escapeHtml(content.url)}" target="_blank" rel="noopener" style="color:#60a5fa;text-decoration:underline;">${escapeHtml(content.url)}</a>`;
+        if (content.type === 'link' || content.url) {
+            const href = webUrl(content.url);
+            if (!href) return escapeHtml(content.url);
+            return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener" style="color:#60a5fa;text-decoration:underline;">${escapeHtml(content.url)}</a>`;
+        }
         if (content.text) return escapeHtml(content.text);
         return escapeHtml(JSON.stringify(content));
     }
@@ -1163,8 +1181,8 @@ opencsplus: true
 
     // One section shows at a time. The URL hash picks it: the sidebar's Submissions
     // links and the Grades hub open one. Without a hash teachers and admins land on the
-    // Teacher Dashboard and everyone else on My Submissions. All Submissions is for
-    // admins, so a link to it leaves anyone else on their default section.
+    // Teacher Dashboard and everyone else on My Submissions. All Submissions and Requirements
+    // are for teachers and admins, so a link to them leaves anyone else on their default section.
     // Every section starts hidden, so nothing shows until the viewer's role is known.
     function setupSections() {
         const sections = [...document.querySelectorAll('.tab-content')];
@@ -1179,7 +1197,105 @@ opencsplus: true
             document.getElementById('submissions-page-loading')?.remove();
         };
         followSectionHash([first, ...names.filter((name) => name !== first)], show,
-            (name) => name !== 'all-submissions' || isAdmin);
+            (name) => !TEACHER_SECTIONS.includes(name) || isAdmin);
+    }
+
+    // Loaded only for teachers and admins (user-info's isAdmin includes ROLE_TEACHER); Spring
+    // refuses everyone else too. Not awaited, so a slow list never holds up the rest of the page.
+    function mountRequirementsSection() {
+        if (!isAdmin) return;
+        Promise.all([
+            import('{{ site.baseurl }}/assets/js/projects/grades/requirements/requirements-api.js'),
+            import('{{ site.baseurl }}/assets/js/projects/grades/requirements/requirements-view.js'),
+        ]).then(([{ RequirementsApi }, { mountRequirements }]) => mountRequirements({
+            root: document.getElementById('tab-content-requirements'),
+            api: new RequirementsApi({ javaURI, fetchOptions }),
+            escapeHtml,
+            baseUrl: '{{ site.baseurl }}',
+            // Unit names, the same Topics data the Teacher Dashboard's unit filter uses.
+            primaryTopics: {{ site.data.projects.topics.topics_primary | jsonify }} || [],
+            unitNames: {{ site.data.projects.topics.topics_units | jsonify }} || {},
+        })).catch((error) => console.error('Requirements section failed to load:', error));
+    }
+
+    let currentFilteredSubmissions = [];
+    let adminBatchRunning = false;
+    let adminBatchCancelled = false;
+    let adminLastFailedBatch = null;
+
+    function updateAdminBatchCounts() {
+        const aiBtn = document.getElementById('admin-bulk-ai-regrade');
+        const clearBtn = document.getElementById('admin-bulk-clear-manual');
+        if (!aiBtn || !clearBtn || adminBatchRunning) return;
+        aiBtn.textContent = `Re-run AI grading (${aiRegradeCandidates(currentFilteredSubmissions).length})`;
+        clearBtn.textContent = `Use AI grade (${clearManualCandidates(currentFilteredSubmissions).length})`;
+    }
+
+    function setAdminBatchControls({ running, failedCount = 0 }) {
+        adminBatchRunning = running;
+        document.getElementById('admin-bulk-ai-regrade').disabled = running;
+        document.getElementById('admin-bulk-clear-manual').disabled = running;
+        document.getElementById('admin-bulk-stop').hidden = !running;
+        const retryBtn = document.getElementById('admin-bulk-retry');
+        retryBtn.hidden = running || failedCount === 0;
+        retryBtn.textContent = `Retry failed (${failedCount})`;
+        document.getElementById('admin-bulk-progress').hidden = !running;
+    }
+
+    async function runAdminBatch(mode, explicitItems = null) {
+        if (!isAdmin || adminBatchRunning) return;
+        const status = document.getElementById('admin-bulk-status');
+        const progress = document.getElementById('admin-bulk-progress');
+
+        const isAi = mode === 'ai';
+        const candidates = explicitItems
+            || (isAi ? aiRegradeCandidates(currentFilteredSubmissions) : clearManualCandidates(currentFilteredSubmissions));
+
+        if (!candidates.length) {
+            status.textContent = isAi
+                ? 'Nothing to re-grade: every filtered submission is final or has an instructor grade.'
+                : 'No filtered submissions have a manual instructor grade to clear.';
+            return;
+        }
+
+        const noun = `submission${candidates.length === 1 ? '' : 's'}`;
+        const prompt = isAi
+            ? `Re-run AI grading on ${candidates.length} filtered ${noun}? Instructor grades and closed assignments are skipped.`
+            : `Remove manual instructor grades on ${candidates.length} filtered ${noun} so AI grading applies? Closed assignments are skipped.`;
+        if (!window.confirm(prompt)) return;
+
+        adminBatchCancelled = false;
+        adminLastFailedBatch = null;
+        progress.max = candidates.length;
+        progress.value = 0;
+        setAdminBatchControls({ running: true });
+
+        const result = await runBatchGradingAction({
+            items: candidates,
+            isCancelled: () => adminBatchCancelled,
+            onProgress: (step, total) => {
+                progress.value = step;
+                status.textContent = `${isAi ? 'Re-grading' : 'Clearing manual grade'} ${step} of ${total}…`;
+            },
+            runItem: (submission) => (isAi
+                ? requestAiRegrade({ javaURI, fetchOptions, submissionId: submission.id, batch: true })
+                : clearManualGrade({
+                    javaURI,
+                    fetchOptions,
+                    submissionId: submission.id,
+                    revision: submission.grading?.revision
+                }))
+        });
+
+        if (result.failed.length) {
+            adminLastFailedBatch = { mode, items: result.failed.map(entry => entry.submission) };
+        }
+        setAdminBatchControls({ running: false, failedCount: result.failed.length });
+        applyFilters();
+        status.textContent = formatBatchSummary({
+            verb: isAi ? 'AI re-graded' : 'Cleared manual grade for',
+            ...result
+        });
     }
 
     function setupFilters() {
@@ -1205,6 +1321,15 @@ opencsplus: true
             filterQuality.value = '';
             applyFilters();
         });
+        document.getElementById('admin-bulk-ai-regrade')?.addEventListener('click', () => runAdminBatch('ai'));
+        document.getElementById('admin-bulk-clear-manual')?.addEventListener('click', () => runAdminBatch('clear'));
+        document.getElementById('admin-bulk-stop')?.addEventListener('click', () => {
+            adminBatchCancelled = true;
+            document.getElementById('admin-bulk-status').textContent = 'Stopping after the current request…';
+        });
+        document.getElementById('admin-bulk-retry')?.addEventListener('click', () => {
+            if (adminLastFailedBatch) runAdminBatch(adminLastFailedBatch.mode, adminLastFailedBatch.items);
+        });
     }
 
     function applyFilters() {
@@ -1224,6 +1349,9 @@ opencsplus: true
 
             return assignmentMatch && studentMatch && statusMatch && qualityMatch;
         });
+
+        currentFilteredSubmissions = filtered;
+        updateAdminBatchCounts();
 
         const numberedSubmissions = filtered.map((submission, idx) => ({ submission, idx }));
         const assignments = new Map();
@@ -1347,11 +1475,21 @@ opencsplus: true
         if (allLoading) allLoading.style.display = 'none';
     }
 
+    // Quotes too: the result also goes inside attribute values (title, href, value).
     function escapeHtml(text) {
         if (!text) return '';
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+        return String(text).replace(/[&<>"']/g, ch => (
+            { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    // Link submissions accept any text, so only http(s) addresses become clickable.
+    function webUrl(value) {
+        try {
+            const url = new URL(String(value));
+            return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : '';
+        } catch {
+            return '';
+        }
     }
 
     function setupEditModal() {

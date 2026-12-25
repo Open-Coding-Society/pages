@@ -202,7 +202,7 @@ the lesson page (the id the page already resolves for submissions), its `teamTea
 feedback, and its close makes feedback final. Spring applies every rule in the model
 again (locked ratings, completeness), stops saves after close, and refuses homework
 with `LESSON_FEEDBACK_REQUIRED` while the submitter's feedback is incomplete. Routes
-and statuses are in the Spring repository's `docs/lesson-feedback-architecture.md`.
+and statuses are in the Spring repository's `feedback-architecture.md` guide.
 
 | Call (`lesson-feedback-api.js`) | Route |
 |---|---|

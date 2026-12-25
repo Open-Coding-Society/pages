@@ -352,6 +352,68 @@ test('a pinned message that is deleted drops out, and a read-only log has no Pin
   assert.equal(readOnly.log.isPinned('m1'), true, 'the mark still shows who pinned what');
 });
 
+// ── Calls ────────────────────────────────────────────────────────────────────────────
+// Spring writes [[call:started|…]] and [[call:ended|…]] into the chat (call-record.js); the
+// log draws each as a line, with a Join call button on a call that hasn't ended.
+const callStart = '[[call:started|5|DM|12]]';
+const callEnd = '[[call:ended|5|DM|12|2026-12-16T10:00:00Z|2026-12-16T10:12:00Z|Grace%20Hopper:,Ada%20Lovelace:ROLE_TEACHER|0]]';
+const callLink = record => `/calls/?dm=${record.contextKey}`;
+
+test('a started call shows who started it and a Join call button, never the marker', () => {
+  const { element, log } = makeLog({ callLink, onReply() {}, onReact: async () => {} });
+  log.append(pinRow('c1', 'Grace Hopper', callStart), false);
+  const note = element.querySelector('.chat-call-note');
+  assert.match(note.textContent, /Grace Hopper started a call/);
+  assert.doesNotMatch(element.textContent, /\[\[call:/);
+  const join = note.querySelector('[data-action="join-call"]');
+  assert.equal(join.tagName.toLowerCase(), 'a');
+  assert.equal(join.getAttribute('href'), '/calls/?dm=12');
+  assert.equal(join.className, 'ocs__btn ocs__btn--icon small accent fill');
+  assert.match(join.textContent, /Join call/);
+  assert.equal(note.querySelector('.chat-msg-actions'), null, 'a call note has no Reply, React, Edit or Delete');
+
+  log.append(pinRow('c2', 'Ada Lovelace', callStart), true);
+  assert.match(element.querySelector('[data-key="c2"]').textContent, /You started a call/);
+});
+
+test('the end of a call says how long it ran and who was in it, and takes the Join button off its start', () => {
+  const { element, log } = makeLog({ callLink });
+  log.append(pinRow('c1', 'Grace Hopper', callStart), false);
+  log.append(pinRow('c2', 'Grace Hopper', callEnd), false);
+  assert.equal(element.querySelector('[data-action="join-call"]'), null);
+  const end = element.querySelector('[data-key="c2"]');
+  assert.match(end.textContent, /Call ended · 12 min · with Grace Hopper and Ada Lovelace/);
+  assert.doesNotMatch(element.textContent, /\[\[call:|ROLE_/);
+});
+
+test('a call end words its length and a long list of people', () => {
+  const { element, log } = makeLog({ callLink });
+  log.append(pinRow('e1', 'Grace', '[[call:ended|5|DM|12|2026-12-16T10:00:00Z|2026-12-16T10:00:20Z|Ada:|0]]'), false);
+  log.append(pinRow('e2', 'Grace', '[[call:ended|5|DM|12|2026-12-16T10:00:00Z|2026-12-16T11:05:00Z|Ada:,Grace:,Alan:|0]]'), false);
+  log.append(pinRow('e3', 'Grace', '[[call:ended|5|DM|12|2026-12-16T10:00:00Z|2026-12-16T12:00:00Z|Ada:,Grace:|4]]'), false);
+  assert.match(element.querySelector('[data-key="e1"]').textContent, /Call ended · under a minute · with Ada/);
+  assert.match(element.querySelector('[data-key="e2"]').textContent, /Call ended · 1 hr 5 min · with Ada, Grace and Alan/);
+  assert.match(element.querySelector('[data-key="e3"]').textContent, /Call ended · 2 hr · with Ada, Grace and 4 more/);
+});
+
+test('without callLink (calls off, or inside the call page) a started call has no button', () => {
+  const { element, log } = makeLog();
+  log.append(pinRow('c1', 'Grace Hopper', callStart), false);
+  assert.match(element.textContent, /Grace Hopper started a call/);
+  assert.equal(element.querySelector('[data-action="join-call"]'), null);
+});
+
+test('a call note is never the message ↑ edits, and deleting one takes its line away', () => {
+  const { element, log } = makeLog({ callLink });
+  log.append(message('m1', 'hello', { senderKey: 'Ada Lovelace', senderName: 'Ada Lovelace' }), true);
+  log.append(pinRow('c1', 'Ada Lovelace', callStart), true);
+  assert.equal(log.lastOwnMessage().key, 'm1');
+  log.updateBody('c1', 'changed');
+  assert.match(element.textContent, /You started a call/);
+  log.markDeleted('c1');
+  assert.equal(element.querySelector('.chat-call-note'), null);
+});
+
 test('list() gives the messages as loaded, oldest first, pin notes included', () => {
   const { log } = makeLog({ onPin() {} });
   log.append(pinRow('m1', 'Grace', 'hello'), false);

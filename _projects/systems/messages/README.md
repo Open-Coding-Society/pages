@@ -8,7 +8,7 @@ same way they reach a direct message.
 
 | File | What it does |
 | --- | --- |
-| `navigation/dm.md` | The page (`/dm`), its thread panel and its nine dialogs, styled by `sass/` under `.dm`. It fills the window under the site header: `full_width: true` widens the layout, and a few lines of inline script measure the header into `--dm-top` and, on a phone, swap the list for the open conversation. The message list keeps the `chat-*` class names the course chats use, but none of their `.announcement-chat` rules. |
+| `pages/dm.md` | The page (`/dm`), published to `navigation/projects/messages/dm.md`, its thread panel and its nine dialogs, styled by `sass/` under `.dm`. It fills the window under the site header: `full_width: true` widens the layout, and a few lines of inline script measure the header into `--dm-top` and, on a phone, swap the list for the open conversation. The message list keeps the `chat-*` class names the course chats use, but none of their `.announcement-chat` rules. |
 | `navigation/groups-redirect.md`, `navigation/group-dashboard-redirect.md` | `/student/groups/` and `/student/groups/dashboard/` send people to `/dm`. |
 | `js/messages-page.js` | Starts the page: who is signed in, the two lists, opening a conversation, the group header buttons, the keyboard shortcuts, the socket. |
 | `js/conversation-embed.js` | One group chat or direct message inside another page, such as a UI Builder page. See [Embedding a conversation](#embedding-a-conversation). |
@@ -27,6 +27,7 @@ same way they reach a direct message.
 | `js/file-actions.js`, `js/file-viewer.js` | `FileActions` and `FileViewer`: what a shared file's buttons do (download, preview, open a folder, .zip), and the preview: an image, video, sound, PDF or the start of a text file. |
 | `js/zip-store.js` | `ZipStore`, static: a stored (uncompressed) ZIP writer, so a shared folder downloads as one file. |
 | `js/popup-menu.js` | `PopupMenu`: a menu a button opens (`ocs__menu`), with the arrow keys, Escape and click-away. |
+| `js/stay-at-bottom.js` | `StayAtBottom`: keeps a message log at its foot when a row grows after it was drawn (reaction chips and GitHub cards arrive late), so the last message is never hidden behind the composer. |
 | `js/reactions.js` | `Reactions` (the six reaction kinds, in the order Spring's `Reaction` enum lists them, and the readers for Spring's reaction lists) and `ReactionChips` (the chips under a message). |
 | `js/file-rows.js` | `FileRows`: the files a message shares, as `ocs__file` rows with their buttons, and small previews for a few images. |
 | `js/delete-group.js` | The Delete group dialog: says what deleting takes away, and waits for the group's name. |
@@ -45,11 +46,12 @@ same way they reach a direct message.
 | `js/code-composer.js` | `CodeComposer`: the code box `/code` and `/gist` open above the composer. |
 | `js/help-dialog.js`, `js/shortcuts.js` | `HelpDialog` and `Shortcuts`: `/help`'s list of every command and key, and the keys themselves. |
 | `js/message-search.js` | The search box in a direct message's header: debounced query for that chat, matches listed under the header with the match marked, and jumping to the one picked. |
-| `js/schedule-model.js` | "Add to calendar" without the page: the plain text of a message, the date and time it mentions (today, Friday, Nov 20, 3pm...), a starting title, and the request Spring's calendar takes. A message is turned into text once, and the description it writes holds no raw `<`, because `/student/calendar` shows a description as HTML. |
+| `js/schedule-model.js` | "Add to calendar" without the page: the plain text of a message, the date and time it mentions (today, Friday, Nov 20, 3pm...), a starting title, and the request Spring's calendar takes. A message is turned into text once, and the description it writes holds no raw `<`, because `/calendar` shows a description as HTML. |
 | `js/schedule-dialog.js` | The dialog opened by the calendar button on a message: title, day and optional time, then saves one event to your own calendar. A reply's `[[reply:...]]` marker is left out of the text (`richText.stripChatMarkers`). |
 | `js/chat-socket.js` | The STOMP-over-SockJS connection to Spring's `/ws-chat`, one for `/dm` and one for each embed. A DM also follows its status topic (`follow(topic, onEvent, { statusTopic, onStatus })`). The Help Desk reuses it for `/topic/help-desk`. |
 | `js/typing-indicator.js` | `TypingIndicator` (the "Grace is typing…" line under the composer, `role=status`) and `TypingSignal` (tells Spring you started or stopped typing, at most every 3 s, and stops after 5 s idle, on send, on edit and when you leave the conversation). |
 | `js/messages-model.js` | Pure functions: one message shape for DMs and groups, labels, roles. |
+| `js/call-record.js` | `CallRecord`, static: reads the `[[call:…]]` records Spring writes into a chat when a call starts and ends, and how many minutes a call ran. See [How a conversation works](#how-a-conversation-works). |
 | `js/formation-model.js` | Pure functions: the steps of forming groups. |
 | `sass/` | The `/dm` skin, scoped under `.dm`. File rows, menus and progress bars are the shared grammar (`ocs__file`, `ocs__menu`, `ocs__progress` in `_sass/open-coding/elements/`); `sass/` only places them; `.dm--embed` in `_layout.scss` fits an embed into its host's column. It has no palette or scale of its own: `_tokens.scss` aliases the site's theme tokens and the shared scale in `_sass/open-coding/mixins/_variables.scss`, and no partial holds a literal colour. See [Styling under a user theme](#styling-under-a-user-theme). |
 | `js/guest-store.js`, `js/guest-api.js`, `js/guest-socket.js`, `js/guest-mode.js` | Guest mode: `GuestStore` (the guest's account and every conversation, as one JSON document in localStorage), `GuestApi` (messages-api.js's calls answered from it, in Spring's shapes), `GuestRelay`/`GuestSocket` (chat-socket.js's interface over this tab and, through a BroadcastChannel, the browser's other tabs) and `GuestMode`, which puts them together. See [Guest mode](#guest-mode). |
@@ -121,6 +123,16 @@ import them by name, like the UI Builder's chat block with `mountGroupChat`.
   confirms a live call in that same conversation. A call frame never becomes a message.
   With calls off, none of this is on the page and nothing is asked of Spring. See
   [the calls system](../calls/README.md).
+- **Call records.** Spring also writes a record into the chat when a call starts and when it
+  ends (its `CallRecord`): a body that is only `[[call:started|<room>|<type>|<key>]]` or
+  `[[call:ended|<room>|<type>|<key>|<started>|<ended>|<people>|<more>]]`, with the key and
+  each person's `name:roles` URL-encoded. `CallRecord.parse` (`js/call-record.js`) reads one, and
+  the log draws it as a line (`chat-call-note`): "Grace started a call" with a **Join call**
+  button (`ocs__btn ocs__btn--icon small accent fill`, to `CallEntry.linkFor(type, key)`), or "Call ended ·
+  12 min · with Grace and Ada". The end of a call takes the button off its start. With calls
+  off, or in an embed (the call page's own chat), `callLink` is null and the start has no
+  button. A record has no Reply, React, Edit or Delete (Spring refuses to change one), and
+  `call` is in `chat-reply.js`'s `ANY_MARKER_PATTERN`, so search excerpts leave it out.
 - **The bell** counts conversations waiting: each person with unread DMs, plus each
   group with unread messages. Spring counts a group by reading its whole chat file, so
   the bell asks about groups when a page loads, when the tab comes back to the front
@@ -188,7 +200,7 @@ direct message only an image can be attached: Spring stores shared files for gro
 - Each message in a DM or a group has React, first in its action bar. It opens a menu of six
   reactions: 👍 Like, ❤️ Love, 😂 Haha, 😮 Wow, 😢 Sad and 🎉 Celebrate. The message then shows a
   chip for each reaction it has, with the emoji, how many people left it and their names in
-  the chip's title. Your own chips are filled; clicking one, or picking that reaction again,
+  the chip's title. Your own chips are tinted (and `aria-pressed`), not solid; clicking one, or picking that reaction again,
   takes yours back. While a change is saving, that message's chips and React button wait.
 - Spring keeps them (spring#302). The page reads a conversation's reactions after its
   history, and again after the socket reconnects. A reactions frame on the conversation's
@@ -314,8 +326,8 @@ The build copies it with the other modules, so a page imports it from
 
 | Call | Options |
 | --- | --- |
-| `mountGroupChat(root, options)` | `groupId` (required), `config`, `richText`, `readOnly = false`, `heading = ''`, `texts = {}`, `formatBody = null` |
-| `mountConversation(root, options)` | `conversationId` (required), `config`, `richText`, `heading = ''`, `texts = {}` |
+| `mountGroupChat(root, options)` | `groupId` (required), `config`, `richText`, `readOnly = false`, `heading = ''`, `tall = false`, `texts = {}`, `formatBody = null` |
+| `mountConversation(root, options)` | `conversationId` (required), `config`, `richText`, `heading = ''`, `tall = false`, `texts = {}` |
 
 - `config` is `assets/js/api/config.js`: `javaURI`, `javaWebSocketURI` and `fetchOptions`,
   `baseurl` for the sign-in link, and `springEnabled`. With `springEnabled: false` (a
@@ -324,6 +336,7 @@ The build copies it with the other modules, so a page imports it from
 - `readOnly` leaves out the composer, and edit and delete on your own messages.
 - `heading` is shown above the log and names the chat for screen readers. Leave it empty
   when the host shows the title, as a UI Builder card does in its header.
+- `tall` gives the messages the window's height, less the page above them and a composer with its formatting bar open (the chat beside a call uses it). An embed's composer starts as one line and shows its formatting bar only while you write in it.
 - `formatBody(body, message)` returns what a message shows. The result still goes through
   the sanitizer, Edit still loads the body as sent, and if it throws the message shows
   as sent.

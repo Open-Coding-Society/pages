@@ -5,9 +5,7 @@ codemirror: true
 data: flask
 title: Flask, REST Client, and Backend UIs
 description: Learn how Flask routes turn Python into API endpoints, test them with the VS Code REST Client, and see how backend UIs let people manage data.
-categories:
-- Python
-- flask
+categories: [Flask]
 permalink: "/flask/overview"
 author: Risha Guha
 breadcrumb: true
@@ -89,7 +87,7 @@ Helps bridge the gap between “just APIs” and a full application.
 
 A real, running backend system using Flask that supports:
 
-- Jokes: `hacks/joke.py` and file-backed data in `hacks/jokes.py`
+- Jokes: `hacks/joke_api.py` and file-backed data in `hacks/jokes.py`
 - Users: `api/user.py` and `model/user.py`, including authentication
 - Microblog: `api/microblog_api.py` and `model/microblog.py`
 - Backend UI: server-rendered Jinja templates for administration
@@ -158,7 +156,7 @@ A real, running backend system using Flask that supports:
 - The full user CRUD sequence requires Admin access. Use a disposable UID,
     set `kasm_server_needed` to `false` unless provisioning is intended, and
     stop before Update/Delete if test-user creation did not succeed.
-- Read the [Flask API learning path]({{ site.baseurl }}/python/flask/api)
+- Read the [Flask API learning path]({{ site.baseurl }}/flask/api)
     for the jokes, user, and microblog request examples.
 
 ### 🙌 Bonus Challenge

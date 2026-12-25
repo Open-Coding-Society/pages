@@ -163,15 +163,23 @@
             <label class="ocs__label" for="creator-sort">Sort</label>
             <select id="creator-sort" class="ocs__input">
               <option value="pending-first">Needs grading first</option>
+              <option value="newest">Newest submitted first</option>
               <option value="lesson">Lesson</option>
               <option value="student">Student</option>
               <option value="quality">Quality, highest first</option>
             </select>
             <button id="creator-bulk-ai-regrade" class="ocs__btn medium" type="button"
-              title="Ask the AI to grade every filtered submission again">Re-run AI grading</button>
-          </div>
-        </div>
+            title="Ask the AI to grade every eligible filtered submission again">Re-run AI grading</button>
+          <button id="creator-bulk-clear-manual" class="ocs__btn medium" type="button"
+            title="Remove manual instructor grades on filtered submissions so AI grading applies">Use AI grade</button>
+          <button id="creator-bulk-stop" class="ocs__btn medium alert-red fill" type="button" hidden>Stop</button>
+          <button id="creator-bulk-retry" class="ocs__btn medium" type="button" hidden>Retry failed</button>
+       </div>
+      </div>
+      <div class="ocs__links">
+        <progress id="creator-bulk-progress" value="0" max="100" hidden></progress>
         <small id="creator-bulk-ai-status" role="status"></small>
+      </div>
         <div id="creator-submissions-container" class="ocs__table-wrap"></div>
         <nav id="creator-pagination" class="ocs__links" aria-label="Submission pages"></nav>
       </div>
@@ -186,6 +194,21 @@
     </div>
   </div>
 </section>
+
+<!-- Check similarity modal (teachers): similarity.js renders the body -->
+<div id="creator-similarity" class="ocs__modal hidden" role="dialog" aria-modal="true"
+     aria-labelledby="creator-similarity-title" aria-hidden="true">
+  <div class="ocs__card ocs__modal-card ocs__modal-card--wide">
+    <div class="ocs__modal-header">
+      <div>
+        <p class="ocs__section-title">Similarity check</p>
+        <h3 id="creator-similarity-title" class="ocs__modal-title"></h3>
+      </div>
+      <button type="button" class="ocs__btn ocs__btn--icon small" data-close-similarity aria-label="Close similarity check">&times;</button>
+    </div>
+    <div id="creator-similarity-body" class="ocs__stack" role="status" aria-live="polite"></div>
+  </div>
+</div>
 
 <!-- View modal: submission-detail.js renders the body -->
 <div id="creator-submission-detail" class="ocs__modal hidden" role="dialog" aria-modal="true"

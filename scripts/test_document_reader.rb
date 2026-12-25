@@ -68,6 +68,7 @@ class DocumentReaderTest < Minitest::Test
           </div>
         HTML
         FileUtils.cp(File.join(ROOT, "_includes/reading_time.html"), File.join(source, "_includes"))
+        FileUtils.cp(File.join(ROOT, "_includes/submission_school_calendar.html"), File.join(source, "_includes"))
         FileUtils.mkdir_p(File.join(source, "_posts"))
         input = File.join(ROOT, "_posts/Foundation/2026-07-22-Introduction-to-JavaScript_IPYNB_2_.md")
         raise "Convert the Foundation Intro to JavaScript notebook before this test" unless File.file?(input)

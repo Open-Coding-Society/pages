@@ -28,6 +28,7 @@ Dir.mktmpdir("course-landing-") do |source|
     FileUtils.cp(File.join(BLOGS, "_includes", name), File.join(source, "_includes"))
   end
   FileUtils.cp(File.join(ROOT, "_includes/reading_time.html"), File.join(source, "_includes"))
+  FileUtils.cp(File.join(ROOT, "_includes/submission_school_calendar.html"), File.join(source, "_includes"))
   %w[home.html sprint.html week.html blogs.html].each do |name|
     FileUtils.cp(File.join(PROJECT, "_includes/player-pages", name), File.join(source, "_includes/player-pages"))
   end
@@ -87,7 +88,7 @@ Dir.mktmpdir("course-landing-") do |source|
     "includes_dir" => File.join(source, "_includes"),
     "config" => [], "plugins" => [], "baseurl" => "/preview", "quiet" => true,
     "incremental" => false, "default_course" => "csse",
-    "minima" => { "nav_pages" => ["navigation/course.md"] }
+    "minima" => { "nav_pages" => ["navigation/projects/courses/course.md"] }
   ))
   site.process
 
@@ -106,7 +107,7 @@ Dir.mktmpdir("course-landing-") do |source|
     assert(chat["aria-label"] == "#{course.upcase} Announcements",
            "#{course} announcements keep their name for screen readers")
     tools = chat.at_css('[data-hook="calendar-tools"]')
-    assert(tools&.at_css('a.ocs__btn[href="/preview/student/calendar"] > i.fa-calendar') &&
+    assert(tools&.at_css('a.ocs__btn[href="/preview/calendar"] > i.fa-calendar') &&
            tools.at_css("#announcementChatStatusPill"),
            "#{course} hands its calendar button and connection pill to the week calendar's row")
     assert(!home.include?('class="timeline-container"'), "#{course} has no duplicate sprint timeline")

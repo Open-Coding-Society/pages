@@ -2,22 +2,23 @@
 layout: post
 title: Microblog API
 description: Read authenticated microblog handlers, filtering, validation, permissions, and their model calls.
-permalink: /python/flask/api/microblog
+permalink: /flask/api/microblog
 author: Akshaj Gurugubelli
-categories: [Flask, Python, APIs]
+categories: [Flask, APIs]
 lesson_group: Flask
+breadcrumb: true
 toc: true
 microblog: true
 ---
 
-[Flask API learning path]({{ site.baseurl }}/python/flask/api)
+[Flask API learning path]({{ site.baseurl }}/flask/api)
 
 ## Before You Start
 
 Microblog is the comment panel on OCS pages, and a Flask API runs it. In this
 lesson you use it first, then read the code behind it, then show its posts on
 a page of your own. If you built the Spring feature in
-[Backend Fullstack Development]({{ site.baseurl }}/fullstack/java/backend),
+[Backend Fullstack Development](https://pages.opencodingsociety.com/fullstack/java/backend),
 you will see the same five parts arranged differently.
 
 ## Popcorn Hack 1: Post and Watch the Request
@@ -136,12 +137,12 @@ the topic first:
 
 Your Popcorn Hack 1 post sent a `topicPath`, so the create handler made this
 page's topic with `allow_anonymous=True`. `Topic._generate_page_key` then turned
-`/python/flask/api/microblog` into the key `python_flask_api_microblog`.
+`/flask/api/microblog` into the key `flask_api_microblog`.
 
 1. Sign in, open [UI Builder]({{ site.baseurl }}/ui-builder/), and start from the
    **Flask API starter** template.
 2. In **Data from your API**, change the link to
-   `https://flask.opencodingsociety.com/api/microblog/page/python_flask_api_microblog`
+   `https://flask.opencodingsociety.com/api/microblog/page/flask_api_microblog`
    and press **Test connection**. A 404 means nobody has posted on this page yet.
 3. Read the warning about `userUid`. This route is public, so everyone can read
    what it returns, and a response should only carry fields a stranger may see.
@@ -153,7 +154,7 @@ These are manual checks, so inspect the status and the posts yourself.
 ## Continue by Reading the Repository
 
 Choose a reply, reaction, or topic resource in this same source file. Apply
-the routine from the [API hub]({{ site.baseurl }}/python/flask/api): registered
+the routine from the [API hub]({{ site.baseurl }}/flask/api): registered
 URL, handler, permissions, input validation, model call, and response.
 
 After Jokes, Users, and Microblog, the Flask source code is the API learning

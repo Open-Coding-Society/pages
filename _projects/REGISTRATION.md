@@ -10,12 +10,13 @@ Projects use a nested category structure such as `_projects/games/<project-name>
 
 ### 1. Registry File: `.makeprojects`
 
-A simple text file in the root listing enabled projects:
+A simple text file at `_projects/.makeprojects` lists enabled projects:
 
 ```text
 # Project Auto-Registration
 # Projects are organized by category
 games/cs-pathway:dev
+systems/gamebuilder:dev,website
 lessons/collision-mechanics
 systems/student-management
 ```
@@ -27,35 +28,23 @@ systems/student-management
 - Lines starting with `#` are comments
 - Blank lines ignored
 - Must have corresponding Makefile at path
-- Optional `:dev` suffix for auto-build in dev mode
+- Optional comma-separated tags after `:`; use no spaces in the tag list.
+  Tags match exactly and their order does not matter.
+- `dev` selects the default `make dev` projects. `website`, `business` and
+  `education` select additional projects for `make website`, `make business`
+  and `make education`, and the projects staged for each OCS-in-a-Kit derivative.
+- A project without tags remains registered for full builds.
 
 **Supported Structure:**
 
 - `_projects/<category>/<project-name>/Makefile` → registered as `<category>/<project-name>`
 
-### 2. Auto-Include in Makefile
+### 2. Project selection in the Makefile
 
-The Makefile reads `.makeprojects` and includes each project:
-
-```makefile
-###########################################
-# Project Auto-Registration
-###########################################
-
--include $(shell test -f .makeprojects && \
-         grep -v '^\#' .makeprojects | \
-         grep -v '^$$' | \
-         sed 's|^|_projects/|' | \
-         sed 's|$$|/Makefile|' || echo)
-```
-
-**What it does:**
-
-1. Checks if `.makeprojects` exists
-2. Filters out comments (#) and blank lines
-3. Prepends `_projects/` and appends `/Makefile`
-4. Resolves `category/project` to `_projects/category/project/Makefile`
-5. Uses `-include` (silent if file missing)
+The root Makefile reads the registry, selects projects by tag, and invokes
+each project's Makefile. It generates that Makefile from the shared template
+when needed. `make website` includes the normal dev set and the `website`
+set, plus OCS-in-a-Kit for the preview itself.
 
 ### 3. No Project-Specific Targets in Makefile
 
@@ -169,6 +158,53 @@ ignore rules for these roots. A project that removes its manifest also releases
 its cached outputs on the next assets build. Examples: `systems/topics` and
 `systems/capstone`.
 Validate with `bundle exec ruby scripts/test_system_project_distribution.rb`.
+
+For an uncached legacy post, an individual file mapping can declare `"legacy":
+"_posts/projects/<name>/<dated-file>.md"`. Publication removes it only if it
+is untracked and identical to the mapped source; otherwise it stops for review.
+This is for migrating old generated pages, not for tracked or authored posts.
+
+### Documents imported from another repository
+
+A project can publish documents that are maintained in another repository.
+`lessons/spring` is the first: it has no authored sources, and Spring's `docs/` is the
+source of truth. `scripts/import_repo_docs.rb` turns each document's header into front
+matter and stages Jekyll posts in `<project>/imported-docs/` (git-ignored); the project's
+`distribution.json` publishes that folder to `_posts/projects/<name>/imported-docs/`. Edit
+the documents in the other repository, never the staged or published copies.
+
+An entry in `_config.yml` names the repository and where its documents are:
+
+```yaml
+doc_imports:
+  spring:
+    repo: Open-Coding-Society/spring
+    path: docs
+    ref: master          # a branch or tag is followed; a full 40-character SHA pins it
+    project: lessons/spring
+    categories: [Spring]
+    permalink_prefix: /spring/
+```
+
+- `make import-repo-docs` runs the import. `build-registered-projects` runs it for every
+  registered project and `build-dev-projects` for the selected ones, before the projects
+  are built. The stage folder is always created, because the publisher requires a source
+  folder, so a repository with no documents yet still builds.
+- The documents come from `SPRING_DOCS_DIR` (the entry's name in capitals plus
+  `_DOCS_DIR`; it points at the docs folder), then a sibling checkout (`../spring`), then
+  a sparse fetch of `ref` into `.repo-docs-cache/` (git-ignored). CI uses the fetch.
+- An invalid header, a link to a missing file or a relative image fails the build with
+  `file:line` messages, so a rename in the other repository cannot publish a dead link.
+- Leave `lessons/spring` untagged: `make dev lessons/spring` imports it, but the
+  default dev build and all kits skip it. [Flask](lessons/flask/README.md) uses the
+  same importer with its own `doc_imports` entry and `lessons/flask:education`.
+  Pages and Education publish its lessons, project-owned maps and imported readings
+  under `/flask`. A backend push does not trigger a site build; the next build
+  picks up the changes.
+
+The document standard (header, groups, links) is in
+[lessons/spring/README.md](lessons/spring/README.md). Validate with
+`bundle exec ruby -e 'Dir["scripts/test_repo_docs_*.rb"].sort.each { |f| require File.expand_path(f) }'`.
 
 ### CSA Curriculum Source Ownership
 
@@ -298,6 +334,19 @@ The timeline does not use `hide` to exclude lessons, so omitting `courses` is
 essential until a draft is ready. Finish the exercise and assessment before
 assigning its week and enabling challenge submissions. Advanced CS113 layers
 remain differentiated; the DS2 ML/AI collection is a separate project pathway.
+
+#### Lesson units
+
+A lesson's unit comes from its title and categories; there is no `unit:` field. The title
+names the unit (`2.03 if Statements` or `Unit 2 Quiz`; a year such as `2016 FRQ 3` is not a
+unit), and the topic is the first `categories` entry that Topics lists as primary
+(`topics_primary.yml`), so `2.03 if Statements` with `categories: [Java, ...]` is unit
+`java:2`. Topics, the Grades Teacher Dashboard's unit filter and the Grades Requirements
+section ("complete any 3 lessons from Java Unit 2") all use this key, and
+`scripts/sync_assignments.py` sends it to Spring on every sync. To put a lesson in a unit,
+number its title; renaming it out of the numbering removes it from the unit. Unit names
+are in `_projects/systems/topics/data/topics_units.yml`. A unit is not tied to a course:
+Java Unit 2 counts every Java `2.xx` lesson, whether or not `courses:` places it in a week.
 
 Files under `_projects/<category>/_includes/` are copied to `_includes/projects/<category>/`. Project pages reference them with `{% raw %}{% include projects/<category>/shared-view.html %}{% endraw %}`. The generated `_includes/projects/` tree is ignored by Git and removed by `make clean`; edit only the local source under `_projects/`.
 
@@ -753,138 +802,3 @@ auto-watch-projects:
 
 REGISTERED_PROJECTS := $(shell grep -v '^\#' .makeprojects | grep -v '^$$')
 ```
-
-### Project Metadata
-
-### Required Metadata in `.makeprojects`
-
-The `.makeprojects` file now supports a minimal metadata format for each project:
-
-```text
-# Format: name[:yes]
-cs-pathway:yes
-quiz-game
-docs-only-project
-```
-
-- **name**: Project name (matches directory in `_projects/`)
-- **:yes** (optional): If present, project is included in `make dev` (regeneration/watch). If absent, project is not included in `make dev` by default.
-
-**Example:**
-
-```text
-# Only cs-pathway is included in make dev by default
-cs-pathway:yes
-quiz-game
-docs-only-project
-```
-
-**Rules:**
-
-- All projects must use this metadata format: `name` or `name:yes`
-- Only projects with `:yes` are included in the default `make dev` target
-- To add a project to `make dev`, append `:yes` to its line in `.makeprojects`
-- To remove a project from `make dev`, remove `:yes` from its line
-
-**Managing Inclusion in make dev:**
-
-- Edit `.makeprojects` and add or remove `:yes` for any project you want to auto-watch in `make dev`
-- Example command to enable dev/watch for a project:
-
-   ```bash
-   # Enable quiz-game for make dev
-   sed -i '' 's/^quiz-game$/quiz-game:yes/' .makeprojects
-   ```
-
-- Example command to disable:
-
-   ```bash
-   # Disable quiz-game from make dev
-   sed -i '' 's/^quiz-game:yes$/quiz-game/' .makeprojects
-   ```
-
-**Note:** The `make dev` target should be minimal by default. Only essential projects (e.g., `cs-pathway`) are included unless explicitly enabled.
-
-### Validation Target
-
-```makefile
-validate-projects:
- @echo "Validating registered projects..."
- @grep -v '^\#' .makeprojects | while read proj; do \
-  test -f _projects/$$proj/Makefile || echo "⚠️  $$proj missing Makefile"; \
-  test -f _projects/$$proj/README.md || echo "⚠️  $$proj missing README"; \
- done
-```
-
-## Summary
-
-**Old Way:**
-
-```makefile
-# In Makefile - hardcoded!
-include _projects/cs-pathway/Makefile
-include _projects/quiz-game/Makefile
-include _projects/another-game/Makefile
-
-dev:
- @make watch-cs-pathway &
- @make watch-quiz-game &
- @make watch-another-game &
-
-clean:
- @make cs-pathway-clean
- @make quiz-game-clean
- @make another-game-clean
-```
-
-**New Way:**
-
-```makefile
-# In Makefile - project-agnostic!
--include $(shell grep -v '^\#' .makeprojects | ...)
-
-# In .makeprojects
-```text
-# Format: name[:dev]
-cs-pathway:dev
-quiz-game
-docs-only-project
-```
-
-- **name**: Project name (matches directory in `_projects/`)
-- **:dev** (optional): If present, project is included in `make dev` (regeneration/watch). If absent, project is not included in `make dev` by default.
-
-**Example:**
-
-```text
-# Only cs-pathway is included in make dev by default
-cs-pathway:dev
-quiz-game
-docs-only-project
-```
-
-**Rules:**
-
-- All projects must use this metadata format: `name` or `name:dev`
-- Only projects with `:dev` are included in the default `make dev` target
-- To add a project to `make dev`, append `:dev` to its line in `.makeprojects`
-- To remove a project from `make dev`, remove `:dev` from its line
-
-**Managing Inclusion in make dev:**
-
-- Edit `.makeprojects` and add or remove `:dev` for any project you want to auto-watch in `make dev`
-- Example command to enable dev/watch for a project:
-
-   ```bash
-   # Enable quiz-game for make dev
-   sed -i '' 's/^quiz-game$/quiz-game:dev/' .makeprojects
-   ```
-
-- Example command to disable:
-
-   ```bash
-   # Disable quiz-game from make dev
-   sed -i '' 's/^quiz-game:dev$/quiz-game/' .makeprojects
-   ```
-
-**Note:** The `make dev` target should be minimal by default. Only essential projects (e.g., `cs-pathway`) are included unless explicitly enabled.

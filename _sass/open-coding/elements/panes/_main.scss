@@ -1,0 +1,17 @@
+// Panes: one, two or four shared screens or cameras side by side on a room display, each picture
+// whole and labelled (UI-DIRECTION 5.7, MOTION-DIRECTION 5.5).
+//
+// Public grammar:
+//   .ocs__panes             the grid of panes, filling the height it is given
+//   .ocs__panes--2          two side by side
+//   .ocs__panes--4          two by two
+//   figure.ocs__pane        one pane: the picture, then its label
+//   .ocs__pane-media        the <video> or <img>, kept whole
+//   .ocs__pane-label        the <figcaption>: <b>whose</b>, then what
+//   .ocs__pane--waiting     a pane waiting for its picture: the person's avatar in its place
+//   .ocs__pane--tile        one person in a call: a camera's shape, the label over its foot (tile.scss)
+//   .ocs__pane--speaking    a tile whose person is talking: an accent ring that fades in
+//   .ocs__pane--spotlight   Speaker view's one large tile, no taller than the screen leaves room for
+//   .ocs__capture          an element of a page shared by itself into a call: its own stacking context
+@import "pane";
+@import "tile";

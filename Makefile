@@ -33,20 +33,24 @@ DESTINATION_DIRECTORY = _posts
 PROJECT_FILE := _projects/.makeprojects
 
 # All registered projects (strip comments/blank lines, ignore metadata)
-ALL_PROJECTS := $(shell grep -v '^\#' $(PROJECT_FILE) 2>/dev/null | grep -v '^$$' | cut -d: -f1)
+ALL_PROJECTS := $(shell awk -F: '/^[[:space:]]*(\043|$$)/ { next } { print $$1 }' $(PROJECT_FILE))
 
-# Projects tagged for dev (format: name:dev) - filter comments first!
-DEV_PROJECTS := $(shell grep -v '^\#' $(PROJECT_FILE) 2>/dev/null | grep -v '^$$' | grep ':dev' | cut -d: -f1)
+# Match complete comma-separated tags, independent of their order.
+projects_with_tag = $(shell awk -F: -v tag='$(1)' '/^[[:space:]]*(\043|$$)/ { next } { n = split($$2, tags, ","); for (i = 1; i <= n; i++) if (tags[i] == tag) { print $$1; break } }' $(PROJECT_FILE))
+DEV_PROJECTS := $(call projects_with_tag,dev)
+WEBSITE_PROJECTS := $(call projects_with_tag,website)
+BUSINESS_PROJECTS := $(call projects_with_tag,business)
+EDUCATION_PROJECTS := $(call projects_with_tag,education)
 SYSTEM_DOC_PROJECTS := $(foreach proj,$(filter systems/%,$(ALL_PROJECTS)),$(if $(wildcard _projects/$(proj)/docs/ARCHITECTURE.md),$(proj)))
 
 # Known top-level targets (add to this if needed)
 KNOWN_TARGETS := \
-	default dev serve build clean stop reload refresh help \
+	default dev website business education serve build clean stop reload refresh help \
 	serve-minima serve-cayman serve-yat serve-so-simple serve-hydejack \
 	build-minima build-cayman build-yat build-so-simple \
 	convert convert-docx convert-docx-config convert-single convert-registered-notebooks \
 	watch-notebooks watch-projects watch-files bundle-install jekyll-serve \
-	generate-makefiles build-project-includes build-registered-projects build-registered-docs build-system-docs build-dev-projects \
+	generate-makefiles build-project-includes build-registered-projects build-registered-docs build-system-docs build-dev-projects import-repo-docs \
 	watch-registered-projects clean-registered-projects clean-removed-projects watch-dev-projects \
 	list-projects split-courses clean-courses clean-generated-makefiles use-minima use-cayman use-yat \
 	use-so-simple use-hydejack watch-rebuild
@@ -232,9 +236,17 @@ generate-makefiles:
 
 # Build all registered projects (game assets, not docs)
 build-registered-projects: clean-removed-projects build-project-includes
+	@$(MAKE) import-repo-docs IMPORT_PROJECTS="$(ALL_PROJECTS)"
 	$(call run_projects,$(ALL_PROJECTS),Building,build)
 	@echo "Generating dynamic SASS imports..."
 	@$(PYTHON) scripts/generate_sass_imports.py
+
+# Stage documentation that lives in other repositories (doc_imports in _config.yml) in the
+# projects that publish it. The project builds run this first; run it by hand to refresh the
+# documents while a watcher is running. IMPORT_PROJECTS limits it to those projects.
+IMPORT_PROJECTS ?= $(ALL_PROJECTS)
+import-repo-docs:
+	@ruby scripts/import_repo_docs.rb --projects "$(IMPORT_PROJECTS)"
 
 # Publish includes shared by every project in a category.
 build-project-includes:
@@ -247,6 +259,7 @@ build-project-includes:
 
 build-dev-projects: clean-removed-projects build-project-includes
 	@echo "Active DEV Projects: $(ACTIVE_DEV_PROJECTS)"
+	@$(MAKE) import-repo-docs IMPORT_PROJECTS="$(ACTIVE_DEV_PROJECTS)"
 	$(call run_projects,$(ACTIVE_DEV_PROJECTS),Building,build)
 	@$(MAKE) build-system-docs
 	@echo "Generating dynamic SASS imports..."
@@ -432,7 +445,7 @@ watch-rebuild:
 					echo "🔨Rebuilding Jekyll site..."; \
 					START=$$(date +%s); \
 					rm -f /tmp/.jekyll_rebuild_done; \
-					(bundle exec jekyll build --incremental > /tmp/.jekyll_rebuild_log 2>&1; touch /tmp/.jekyll_rebuild_done) & \
+					(bundle exec jekyll build --incremental $(if $(JEKYLL_CONFIG),--config "$(JEKYLL_CONFIG)") > /tmp/.jekyll_rebuild_log 2>&1; touch /tmp/.jekyll_rebuild_done) & \
 					REBUILD_PID=$$!; \
 					COUNTER=0; \
 					while [ ! -f /tmp/.jekyll_rebuild_done ]; do \
@@ -455,6 +468,37 @@ watch-rebuild:
 
 # Development mode: incremental project build, then converts files on save.
 # Runs in background - use 'make stop' to stop, 'tail -f /tmp/jekyll4500.log' to view logs
+WEBSITE_PREVIEW_HELPER := $(filter systems/ocs-in-a-kit,$(ALL_PROJECTS))
+WEBSITE_PREVIEW_PROJECTS := $(sort $(WEBSITE_PROJECTS) $(WEBSITE_PREVIEW_HELPER))
+ifneq ($(WEBSITE_PREVIEW_HELPER),)
+WEBSITE_CONFIG := _config.yml,_projects/systems/ocs-in-a-kit/website/_config.preview.yml
+else
+WEBSITE_CONFIG := _config.yml
+endif
+
+website:
+	@$(MAKE) dev $(WEBSITE_PREVIEW_PROJECTS) ORIGINAL_GOALS="dev $(WEBSITE_PREVIEW_PROJECTS)" JEKYLL_CONFIG="$(WEBSITE_CONFIG)"
+
+BUSINESS_PREVIEW_PROJECTS := $(sort $(BUSINESS_PROJECTS) $(WEBSITE_PREVIEW_HELPER))
+ifneq ($(WEBSITE_PREVIEW_HELPER),)
+BUSINESS_CONFIG := _config.yml,_projects/systems/ocs-in-a-kit/business/_config.preview.yml
+else
+BUSINESS_CONFIG := _config.yml
+endif
+
+business:
+	@$(MAKE) dev $(BUSINESS_PREVIEW_PROJECTS) ORIGINAL_GOALS="dev $(BUSINESS_PREVIEW_PROJECTS)" JEKYLL_CONFIG="$(BUSINESS_CONFIG)"
+
+EDUCATION_PREVIEW_PROJECTS := $(sort $(EDUCATION_PROJECTS) $(WEBSITE_PREVIEW_HELPER))
+ifneq ($(WEBSITE_PREVIEW_HELPER),)
+EDUCATION_CONFIG := _config.yml,_projects/systems/ocs-in-a-kit/education/_config.preview.yml
+else
+EDUCATION_CONFIG := _config.yml
+endif
+
+education:
+	@$(MAKE) dev $(EDUCATION_PREVIEW_PROJECTS) ORIGINAL_GOALS="dev $(EDUCATION_PREVIEW_PROJECTS)" JEKYLL_CONFIG="$(EDUCATION_CONFIG)"
+
 dev: stop
 	@echo "DEV Projects: $(ACTIVE_DEV_PROJECTS)"
 	@$(MAKE) generate-makefiles
@@ -542,7 +586,7 @@ bundle-install:
 jekyll-serve: bundle-install
 	@touch /tmp/.notebook_watch_marker
 	@rm -f /tmp/.jekyll_rebuild_trigger
-	bundle exec jekyll serve -H $(HOST) -P $(PORT) --no-watch > $(LOG_FILE) 2>&1 &
+	bundle exec jekyll serve -H $(HOST) -P $(PORT) --no-watch $(if $(JEKYLL_CONFIG),--config "$(JEKYLL_CONFIG)") > $(LOG_FILE) 2>&1 &
 	@make wait-for-server
 
 # Common server wait logic
@@ -609,6 +653,9 @@ help:
 	@echo "Core Commands:"
 	@echo "  make              - Full conversion, serve, and watch for file changes (auto-convert on save)"
 	@echo "  make dev          - Fast dev mode (auto-detect :dev projects)"
+	@echo "  make website      - Dev preview with Website home, About, Gamify and builders"
+	@echo "  make business     - Dev preview with the Business hub and selected systems"
+	@echo "  make education    - Dev preview with the Education hub and classroom systems"
 	@echo "  make dev <proj>   - Dev mode + include additional project(s), replace <proj> with project: make dev gamify"
 	@echo "  make dev p1 p2    - Include multiple projects"
 	@echo "  make serve        - Convert and serve (no auto-convert watching)"
@@ -618,6 +665,7 @@ help:
 	@echo "  make refresh      - Stop, clean, and restart server"
 	@echo ""
 	@echo "Conversion Commands:"
+	@echo "  make import-repo-docs - Stage documentation imported from other repositories (doc_imports in _config.yml)"
 	@echo "  make convert        - Convert notebooks and DOCX files"
 	@echo "  make convert-docx   - Convert DOCX files only"
 	@echo "  make split-courses  - Split multi-course files automatically"
@@ -656,7 +704,7 @@ convert-fix:
 list-projects:
 	@echo "Registered Projects:"
 	@if [ -f _projects/.makeprojects ]; then \
-		grep -v '^\#' _projects/.makeprojects | grep -v '^$$' | while read proj; do \
+		printf '%s\n' $(ALL_PROJECTS) | while read proj; do \
 			if [ -f "_projects/$$proj/Makefile" ]; then \
 				echo "  ✅ $$proj (active)"; \
 			else \
@@ -669,14 +717,14 @@ list-projects:
 	@echo ""
 	@echo "Available projects (in _projects/ directory):"
 	@ls -d _projects/*/ 2>/dev/null | sed 's|_projects/||' | sed 's|/||' | while read proj; do \
-		if grep -q "^$$proj$$" _projects/.makeprojects 2>/dev/null; then \
+		if printf '%s\n' $(ALL_PROJECTS) | grep -Fxq "$$proj"; then \
 			echo "  • $$proj (registered)"; \
 		else \
 			echo "  • $$proj (not registered)"; \
 		fi; \
 	done || echo "  None found"
 
-.PHONY: generate-makefiles build-project-includes list-projects build-registered-projects convert-registered-notebooks build-registered-docs build-system-docs watch-registered-projects clean-registered-projects clean-removed-projects clean-generated-makefiles
+.PHONY: website business education generate-makefiles build-project-includes list-projects build-registered-projects import-repo-docs convert-registered-notebooks build-registered-docs build-system-docs watch-registered-projects clean-registered-projects clean-removed-projects clean-generated-makefiles
 
 ###########################################
 # Allow unknown targets (project selectors)

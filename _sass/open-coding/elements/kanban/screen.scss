@@ -1,0 +1,35 @@
+// A board on a room screen (the TV's board module): the columns side by side across the screen
+// without scrolling, each column's name and count at row size and its cards' names at meta size.
+.ocs__screen .ocs__kanban-board {
+  grid-auto-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.ocs__screen .ocs__kanban-column {
+  gap: 0.35em;
+  padding: 0.4em 0.5em;
+
+  > :first-child {
+    @include screen-type(row);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25em;
+  }
+}
+
+.ocs__screen .ocs__kanban-item {
+  padding: 0.3em 0.45em;
+}
+
+.ocs__screen .ocs__kanban-name {
+  @include screen-type(meta);
+  overflow-wrap: anywhere;
+}
+
+// A column with no cards says so quietly, at the cards' size, not the column name's.
+.ocs__screen .ocs__kanban-column > .ocs__text {
+  @include screen-type(meta);
+  color: var(--text-muted);
+}

@@ -23,6 +23,10 @@ the backend routes and the tests.
   members edit together, and published pages show at `/ui-builder/view/?page=<address>` and in
   `/ui-builder/gallery/`.
 
+Sites without Courses or Messages can also set `courses_enabled: false` and
+`messages_enabled: false`. Their blocks and incompatible templates are hidden; existing
+pages retain the block data and display an unavailable notice instead of loading them.
+
 ## Try it
 
 1. Run Spring (`./mvnw spring-boot:run`, ports 8585 and 8589) with the local cookie settings in
@@ -42,7 +46,7 @@ the backend routes and the tests.
 | `data/ui_builder.yml` | `_data/ui_builder.yml` | the registry: blocks, fields, limits, templates, every string |
 | `data/ui_builder_school.yml` | `_data/ui_builder_school.yml` | the school pack: courses, announcements and calendar blocks, CSP templates |
 | `data/ui_builder_editor.yml` | `_data/ui_builder_editor.yml` | the editor's strings |
-| `pages/*.md` | `navigation/ui-builder/` | the editor, canvas, viewer and gallery pages |
+| `pages/*.md` | `navigation/projects/ui-builder/` | the editor, canvas, viewer and gallery pages |
 | `layouts/ui-builder-canvas.html` | `_layouts/` | the canvas frame: the site's styles and theme, nothing else from the site head |
 | `_includes/ui_builder_data.html` | `_includes/projects/ui-builder/` | the registry and widget data as JSON scripts |
 | `js/*.js` | `assets/js/projects/ui-builder/` | the modules (the next table) |
