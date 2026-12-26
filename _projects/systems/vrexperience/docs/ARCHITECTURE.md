@@ -168,6 +168,17 @@ its own `progress_map.yml`, not its own pages. The sample source is the second o
   VR here. It holds no name and no token, and goes on sign-out. The OCS calendar can read it to know
   whether asking vr-backend makes sense.
 
+### Known limits
+
+All three are rare, and none of them saves anything wrong.
+
+- **A slow server and a second tab.** The tab that signs out waits for vr-backend to confirm it before the mark goes, and
+  only then does another open tab hear of it. That tab waits up to three seconds more, so a name can stay on it a while.
+- **Try again after only the work failed** doesn't ask first who is signed in. When somebody else signed in meanwhile and
+  no tab noticed, their work shows under the earlier name until the next move or return.
+- **A sign-in in another tab** can be missed while this page still checks the sign-out before it. The page then shows the
+  sign-in form. A reload brings the right hub.
+
 ## Layout
 
 From 1200px a teacher has the class menu, the work and the details side by side, like the UI

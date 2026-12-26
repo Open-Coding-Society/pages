@@ -99,7 +99,7 @@ class Hub {
 
   /** From a button that stays on the page: it is off, and says so, until the server has answered. */
   async #enterBy(button) {
-    if (this.#visitor === null) return;
+    if (this.#visitor === null || button.getAttribute('aria-disabled') === 'true') return;
     const { loading, try_again: tryAgain } = this.#words.status;
     button.setAttribute('aria-disabled', 'true'); // and not disabled, which would lose the keyboard's place
     button.textContent = loading;

@@ -413,12 +413,33 @@ test('pressed twice, that button starts the hub once, and says meanwhile that it
 });
 
 test('starting again while the hub is starting leaves the first start behind', async () => {
-  const source = standInSource(TEACHER);
+  const source = standInSource(null);
   const hub = await open(source);
+  source.me = async () => ({ ...TEACHER });
   const drawn = log.shown.length;
   await Promise.all([hub.enter(), hub.enter()]);
   await rest();
   assert.equal(log.shown.length, drawn + 1);
+  assert.equal(root.querySelectorAll('.ocs__toasts').length, 1, 'one hub, with one message area');
+});
+
+test('a press while the classes still load does not start the hub again', async () => {
+  const button = make('button', { type: 'button' }, words.status.try_again);
+  const source = standInSource(null, { me: async () => { throw refused(0); } });
+  await open(source, { catalog: make('div', {}, make('p', { className: 'vr-hub__invite-down' }, button)) });
+  const { classes } = source;
+  let load;
+  source.me = async () => ({ ...TEACHER });
+  source.classes = () => new Promise((resolve) => { load = () => resolve(classes()); });
+  button.click();
+  await rest();
+  assert.equal(typeof load, 'function', 'the server has said who it is, and the classes are on their way');
+  button.click();
+  await rest();
+  load();
+  await rest();
+  assert.equal(root.querySelectorAll('.ocs__toasts').length, 1);
+  assert.equal(button.getAttribute('aria-disabled'), null);
 });
 
 test('with the mark, an address without a tab waits for Today and never shows the adventures first', async () => {
