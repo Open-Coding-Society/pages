@@ -27,7 +27,7 @@ export function createVrSource({ baseUrl, fetchOptions, words, fetch = (...reque
   const { problems } = words.sign_in;
   let leaving = Promise.resolve(); // settles when the last sign-out is over
 
-  async function send(method, path, body) {
+  async function send(method, path, body, more = {}) {
     let response;
     let text;
     try {
@@ -37,6 +37,7 @@ export function createVrSource({ baseUrl, fetchOptions, words, fetch = (...reque
         signal: AbortSignal.timeout(TIME_LIMIT_MS),
         cache: 'no-store', // names and scores aren't left in the cache of a shared Chromebook
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...more,
       });
       text = await response.text(); // the connection can still drop here
     } catch (cause) {
@@ -48,14 +49,34 @@ export function createVrSource({ baseUrl, fetchOptions, words, fetch = (...reque
     throw new SourceError(said || fill(problems.refused, { status: response.status }), response.status);
   }
 
-  // A sign-out takes the cookie away when its answer arrives. Anything sent before that would still be the last
-  // person's, and a new sign-in would lose its cookie to it, so every other request waits.
-  async function ask(method, path, body) {
-    await leaving.catch(() => {});
+  async function read(method, path, body) {
     const { answer, status } = await send(method, path, body);
     // Such as the sign-in page of a school's Wi-Fi, which answers 200 to everything.
     if (answer === null || typeof answer !== 'object') throw new SourceError(problems.unreadable, status);
     return answer;
+  }
+
+  // A sign-out takes the cookie away when its answer arrives. Anything sent before that would still be the last
+  // person's, and a new sign-in would lose its cookie to it, so every other request waits.
+  async function ask(method, path, body) {
+    await leaving.catch(() => {});
+    return read(method, path, body);
+  }
+
+  /**
+   * vr-backend's own website has a sign-in too, which its API asks first and this sign-out doesn't end. So "done" isn't
+   * enough: only when the server no longer knows anybody here are they signed out. `keepalive`: somebody who closes the
+   * tab right after pressing Sign out is signed out too.
+   */
+  async function leave() {
+    try {
+      await send('DELETE', '/api/authenticate', undefined, { keepalive: true });
+      await read('GET', '/api/id');
+    } catch (error) {
+      if (error.status === 401) return;
+      throw error;
+    }
+    throw new SourceError(problems.still_signed_in, 200);
   }
 
   const part = encodeURIComponent;
@@ -82,11 +103,13 @@ export function createVrSource({ baseUrl, fetchOptions, words, fetch = (...reque
     sections: () => ask('GET', '/api/section'),
 
     signIn: (uid, password) => ask('POST', '/api/authenticate', { uid, password }),
-    /** Resolves with nothing. The server refuses it with a 401 when the sign-in is already over: that counts as done. */
+    /**
+     * Resolves with nothing once the server knows nobody in this browser. The server refuses it with a 401 when the
+     * sign-in is already over: that counts as done. A 403 is an account that may not be used: nobody can see anything
+     * with it, but the browser keeps its cookie until the next sign-in.
+     */
     signOut() {
-      leaving = send('DELETE', '/api/authenticate').then(() => {}, (error) => {
-        if (error.status !== 401) throw error;
-      });
+      leaving = leave();
       return leaving;
     },
   };

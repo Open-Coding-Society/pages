@@ -61,10 +61,11 @@ gets Today. A student id that isn't in the class sends no request.
 | Module | Job |
 |---|---|
 | `hub-page.js` | `startHub`: who is signed in, which view shows, moving and signing out |
-| `hub-session.js` | the mark that somebody is signed in, and `SignInWatch`, which notices when that ends |
-| `hub-router.js` | addresses to params and back, and which tabs a visitor has. Pure functions |
+| `hub-session.js` | the mark that somebody is signed in, `SignInWatch`, which notices when that ends, and `FreshAnswers`, which asks again for what is on screen |
+| `hub-address.js` | the address and the browser's history |
+| `hub-router.js` | addresses to params and back, which tabs a visitor has, and which class they start on. Pure functions |
 | `hub-shell.js` | the bar, the sample banner, the class menu, the panes and where focus goes |
-| `hub-data.js` | `HubData`: asks the source once for each thing, keeps the chosen class, and empties itself on sign-out |
+| `hub-data.js` | `HubData`: keeps each answer, asks again when told to, keeps the chosen class, and empties itself on sign-out |
 | `vr-source.js` | the only module that knows vr-backend's routes |
 | `source-error.js` | the one error every source rejects with |
 | `sample-source.js`, `sample-data.js` | the same methods with made up people |
@@ -128,15 +129,21 @@ its own `progress_map.yml`, not its own pages. The sample source is the second o
 ## Safety
 
 - **Shared computers.** Signing out, or any 401, empties `HubData`, clears every view, the class menu,
-  an open dialog and the messages, takes a student's id out of the address, and shows the sign-in. If the server doesn't answer
-  the sign-out, the page says the browser may still be signed in. Older addresses stay in the
-  browser's history, as on any site; they hold an id, never a name or a score.
+  an open dialog and the messages, takes a student's id out of the address, and shows the sign-in. Then the hub asks
+  `/api/id` once more: only when the server knows nobody any more does it say that they are signed out.
+- **History.** At most one student's address is in this tab's history, and none after signing out. A page
+  can't clean the browser's own History list. It can hold an id, never a name or a score. The site's tracker
+  gets the page's address without the part after the `#`.
+- **An account the server refuses,** such as one that has expired, gets a 403 from `/api/id`. The sign-in form
+  shows with the server's reason, so the next person can sign in. A 403 from any other route is an ordinary error.
 - **Still the same person?** Another tab or the server can end a sign-in, and `HubData` keeps its answers. So the hub
   asks `/api/id` again on every move to another tab, class or student, when the page becomes visible again, and
-  when `vr-hub-signed-in` goes away in another tab. Nobody waits for the answer. A 401 empties the page, another
-  person gets their own hub, and a server that doesn't answer changes nothing. The same person keeps an open dialog
-  and what is typed in it. The mark goes away only when the server has taken the sign-in away, so another tab that asks
-  then gets the truth.
+  when `vr-hub-signed-in` goes away in another tab. The page stays as it is meanwhile, and nothing else is asked for until the answer is here. A 401 empties the page, another
+  person or role gets their own hub, and a server that doesn't answer changes nothing, except when another tab has
+  signed out: then the page empties too. The same person keeps an open dialog and what is typed in it.
+- **Still the same work?** When the page becomes visible again, and on a move after a minute, the hub asks again for
+  what it shows. It is drawn again only when an answer is really different, and what was open, searched and scrolled
+  to stays. An open dialog is never drawn over.
 - **Text is text.** Names and notes go in as text, never as HTML. The JSON on the page writes `<` as
   `\u003c`.
 - **The list of accounts** is asked for only when a teacher adds students. `HubData` passes on a

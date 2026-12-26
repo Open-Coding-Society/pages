@@ -3,7 +3,7 @@
 process.env.TZ = 'America/Los_Angeles'; // read when the first date is shown
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { document, MAP, openHub, words } from './class-page.mjs';
+import { document, MAP, openHub, TEACHER, words } from './class-page.mjs';
 import { same, window } from './helpers.mjs';
 import { details, pane, press, root, work } from './stand-ins.mjs';
 
@@ -269,6 +269,15 @@ test('the class tools stay open and keep the focus after a rename, and the new n
   assert.ok(tools.isConnected && tools.open);
   assert.equal(tools.querySelector('[role="group"]').getAttribute('aria-label'), 'Edit Period 1 A');
   assert.equal(document.activeElement.textContent, 'Rename');
+});
+
+test('the class tools change the class that shows, also when somebody starts on another one than the first', async () => {
+  const page = await openHub({ hash: '#today', person: { ...TEACHER, role: 'Admin', is_admin: true } }); // none of these are theirs
+  const shown = root.querySelector('[aria-pressed="true"]').textContent;
+  await page.press('Rename');
+  const { value } = page.field('name');
+  assert.notEqual(value, 'Sample Period 1', 'the first one');
+  assert.ok(shown.startsWith(value) && page.work().startsWith(value), `${value} and ${shown}`);
 });
 
 test('taking out the student who is open closes their details, and leaves another one open', async () => {

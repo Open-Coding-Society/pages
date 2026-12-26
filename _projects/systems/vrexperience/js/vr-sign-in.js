@@ -5,7 +5,7 @@ import { make } from './dom.js';
  * @param {object} options
  * @param {object} options.words every word the hub shows; this reads sign_in
  * @param {object} options.source js/vr-source.js
- * @param {Function} options.onSignedIn called after the server said yes. When it returns a promise the form stays busy
+ * @param {Function} options.onSignedIn called after the server said yes, with the user ID it knows them by. When it returns a promise the form stays busy
  *   until that settles, and says what went wrong if it rejects, such as a browser that didn't keep the cookie
  */
 export class VrSignIn {
@@ -21,6 +21,7 @@ export class VrSignIn {
     id: 'vrhub-sign-in-password', className: 'ocs__input', type: 'password', name: 'password', autocomplete: 'current-password', required: true,
   });
   #button = make('button', { type: 'submit', className: 'ocs__btn accent fill medium' });
+  #reason = make('div', { role: 'status' });
   #problem = make('div', { role: 'alert' }); // always on the page, so a screen reader hears what is put in it
 
   constructor({ words, source, onSignedIn }) {
@@ -31,6 +32,7 @@ export class VrSignIn {
     this.#button.textContent = submit;
     // noValidate: an empty field is answered in the hub's own words, below.
     this.element = make('form', { className: 'ocs__card ocs__stack vr-hub__sign-in', noValidate: true, 'aria-labelledby': 'vrhub-sign-in-title' },
+      this.#reason,
       make('h2', { id: 'vrhub-sign-in-title', className: 'ocs__section-title' }, title),
       make('p', { id: 'vrhub-sign-in-about', className: 'ocs__text' }, `${about} ${notOcs}`),
       this.#field(this.#uid, userId),
@@ -46,11 +48,20 @@ export class VrSignIn {
 
   focus() { this.#uid.focus(); }
 
+  /** True while a sign-in is on its way. */
+  get busy() { return this.#busy; }
+
+  /** Says over the form why it is there, such as an account that can't be used. It stays until it is called with ''. */
+  explain(text = '') {
+    if (this.#reason.textContent !== text) this.#reason.replaceChildren(...this.#banner(text)); // the same words aren't read out twice
+  }
+
   /** Empties the form, for the next person at this computer. */
   clear() {
     this.#uid.value = '';
     this.#password.value = '';
     this.#say('');
+    this.explain('');
   }
 
   #field(input, label) {
@@ -66,28 +77,29 @@ export class VrSignIn {
     this.#say('');
     this.#setBusy(true);
     try {
-      if (await this.#send(uid)) await this.#enter();
+      const known = await this.#send(uid);
+      if (known) await this.#enter(known);
     } finally {
       this.#setBusy(false);
     }
   }
 
-  /** True when the server said yes. The password is gone from the page either way. */
+  /** The user ID as the server has it when it said yes, else null. The password is gone from the page either way. */
   async #send(uid) {
     try {
-      await this.#source.signIn(uid, this.#password.value);
-      return true;
+      const answer = await this.#source.signIn(uid, this.#password.value);
+      return answer?.user?.uid ?? uid;
     } catch (error) {
       this.#fail(error.status === 401 ? this.#words.wrong : error.message, this.#password);
-      return false;
+      return null;
     } finally {
       this.#password.value = '';
     }
   }
 
-  async #enter() {
+  async #enter(uid) {
     try {
-      await this.#onSignedIn();
+      await this.#onSignedIn(uid);
       this.clear();
     } catch (error) {
       // A 401 straight after a sign-in means the browser didn't send the cookie back.
@@ -115,8 +127,10 @@ export class VrSignIn {
   }
 
   #say(text) {
-    this.#problem.replaceChildren(...(text
-      ? [make('div', { className: 'ocs__banner ocs__banner--bad' }, make('p', { className: 'ocs__banner-text' }, text))]
-      : []));
+    this.#problem.replaceChildren(...this.#banner(text));
+  }
+
+  #banner(text) {
+    return text ? [make('div', { className: 'ocs__banner ocs__banner--bad' }, make('p', { className: 'ocs__banner-text' }, text))] : [];
   }
 }

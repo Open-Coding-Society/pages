@@ -1,5 +1,6 @@
 // What the hub knows while somebody is signed in. The views ask here and not at the source, so an answer is asked for
 // once, and signing out has one place to empty.
+import { sameAccount } from './hub-router.js';
 
 /** Nobody is signed in any more, or not the person who asked. Views ignore it. Its status is the server's 401. */
 export class SignedOutError extends Error {
@@ -25,18 +26,24 @@ function toClassId(value) {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
+/** An answer to compare with another one. The time the server answered at is different every time and says nothing. */
+const comparable = (answer) => JSON.stringify(answer, (name, value) => (name === 'server_time' ? undefined : value));
+
 export class HubData {
   #source;
   #onSignedOut;
   #person = null;
   #classId = null;
   #answers = new Map(); // key -> the promise every caller gets
+  #arrived = new Map(); // key -> { answer: that promise, found, at }, once it is here. `at` is when it was asked for
+  #checking = null; // settles when the server has said whether this is still the same person
   #visit = 0; // goes up when everything is emptied: an answer asked for in an earlier visit belongs to nobody
 
   /**
    * @param {object} options
    * @param {object} options.source js/vr-source.js or js/sample-source.js
-   * @param {Function} [options.onSignedOut] called once when a sign-in ends, after everything is emptied
+   * @param {Function} [options.onSignedOut] called once when a sign-in ends, after everything is emptied. With the
+   *   server's 403 when it still knows the account but refuses it, such as one that has expired
    */
   constructor({ source, onSignedOut = () => {} }) {
     this.#source = source;
@@ -51,13 +58,28 @@ export class HubData {
 
   set classId(value) { this.#classId = toClassId(value); }
 
-  /** Finds out who is signed in. Rejects with a SignedOutError when nobody is. */
+  /**
+   * Finds out who is signed in. Rejects with a SignedOutError when nobody is. A 403 here is about the account itself:
+   * vr-backend refuses it everything, so it ends the sign-in. From any other route a 403 is an ordinary error.
+   */
   load(options) {
-    return this.#ask('person', () => this.#source.me(), options, (person) => {
-      // Another tab can sign in as somebody else. The cookie is theirs now, so what was kept isn't this person's.
-      if (this.#person && this.#person.uid !== person.uid) this.#end();
+    const before = this.#person;
+    const asked = this.#ask('person', () => this.#source.me(), options, (person) => {
+      // Another tab can sign in as somebody else, and a role can be taken away. What was kept isn't for them then.
+      if (this.#person && !sameAccount(this.#person, person)) this.#end();
       this.#person = person;
+    }).catch((error) => {
+      if (before && error.status === 403) this.#end(error);
+      throw error;
     });
+    if (before && options?.fresh) this.#hold(asked);
+    return asked;
+  }
+
+  /** Until this answer is here, nothing else is asked: it could be somebody else's work, shown under the last one's name. */
+  #hold(asked) {
+    const checking = asked.then(() => {}, () => {}).then(() => { if (this.#checking === checking) this.#checking = null; });
+    this.#checking = checking;
   }
 
   catalog(options) { return this.#ask('catalog', () => this.#source.catalog(), options); }
@@ -116,10 +138,55 @@ export class HubData {
     };
   }
 
+  /**
+   * Asks again for what the page shows, when it is older than `olderThan` milliseconds: the classes, the chosen class's
+   * results, your own work, and the progress of `uid`, or else your own. The kept answers change together, when all the new ones
+   * are here, so nobody waits for this or sees half of it. True when one of them is really different.
+   *
+   * A refresh that doesn't work keeps what there was, and says nothing. A 401 ends the sign-in, as it does anywhere.
+   */
+  async refresh({ uid = this.#person?.uid, olderThan = 0 } = {}) {
+    const classId = this.#classId;
+    const at = Date.now();
+    const asked = [
+      ['classes', () => this.#source.classes()],
+      ['mine', () => this.#source.mine()],
+      [`results/${classId}`, () => this.#source.classResults(classId)],
+      [`progress/${uid}`, () => this.#source.progress(uid)],
+    ].map(([key, request]) => ({ key, request, kept: this.#arrived.get(key) }))
+      .filter(({ key, kept }) => kept && kept.answer === this.#answers.get(key) && at - kept.at >= olderThan);
+    let answers;
+    try {
+      answers = await Promise.all(asked.map(({ request }) => this.#send(request).then((found) => ({ found }), (error) => {
+        if (error.status === 404) return { gone: true }; // the class was deleted: that is news, not a failure
+        throw error;
+      })));
+    } catch (_) {
+      return false;
+    }
+    return asked.map(({ key, kept }, index) => this.#swap(key, kept, answers[index], at)).includes(true);
+  }
+
+  /** True when the kept answer made place for a different one. One that was asked for again meanwhile is newer than both. */
+  #swap(key, kept, { found, gone = false }, at) {
+    if (this.#answers.get(key) !== kept.answer) return false;
+    if (gone) return this.#answers.delete(key);
+    if (comparable(found) === comparable(kept.found)) {
+      kept.at = at;
+      return false;
+    }
+    const answer = Promise.resolve(found);
+    this.#answers.set(key, answer);
+    this.#arrived.set(key, { answer, found, at });
+    return true;
+  }
+
   /** Empties everything. A request on its way rejects with a SignedOutError when its answer arrives. */
   clear() {
     this.#visit += 1;
     this.#answers.clear();
+    this.#arrived.clear();
+    this.#checking = null;
     this.#person = null;
     this.#classId = null;
   }
@@ -145,16 +212,20 @@ export class HubData {
     if (!rows.some((row) => row.uid === uid)) throw new NotInClassError(uid);
   }
 
-  #end() {
+  #end(refusal) {
     const wasSignedIn = this.#person !== null;
     this.clear();
-    if (wasSignedIn) this.#onSignedOut();
+    if (wasSignedIn) this.#onSignedOut(refusal);
   }
 
   /** The answer kept under `key`, or a new one. `arrived` sees a new one before anybody else does. */
   #ask(key, request, { fresh = false } = {}, arrived = () => {}) {
     if (!fresh && this.#answers.has(key)) return this.#answers.get(key);
-    const answer = this.#send(request, arrived).catch((error) => {
+    const at = Date.now();
+    const answer = this.#send(request, (found) => {
+      arrived(found);
+      if (this.#answers.get(key) === answer) this.#arrived.set(key, { answer, found, at });
+    }).catch((error) => {
       if (this.#answers.get(key) === answer) this.#answers.delete(key); // so the next call tries again
       throw error;
     });
@@ -166,7 +237,11 @@ export class HubData {
   #send(request, arrived = () => {}) {
     const visit = this.#visit;
     const signedIn = this.#person !== null;
-    return new Promise((resolve) => { resolve(request()); }).then((found) => {
+    const allowed = () => {
+      if (visit !== this.#visit) throw new SignedOutError();
+      return request();
+    };
+    return new Promise((resolve) => { resolve(this.#checking ? this.#checking.then(allowed) : request()); }).then((found) => {
       if (visit !== this.#visit) throw new SignedOutError();
       arrived(found);
       return found;

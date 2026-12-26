@@ -37,6 +37,9 @@ globalThis.setTimeout = (work, ms, ...more) => {
 };
 
 export { document, rest, STUDENT, TEACHER, words };
+
+// The sample's classes are this teacher's own.
+const OWNER = { ...TEACHER, uid: 'sample-teacher' };
 export const views = { StudentToday, TeacherToday, StudentsView, CalendarView };
 export const MAP = realMap();
 export const ADVENTURES = MAP.modules.map((module) => ({
@@ -120,7 +123,7 @@ export function waysToUse(calls = [], bodies = []) {
  * Opens the hub at `hash`. `answer(method, path, body)` is what vr-backend says: a value, or an Error to refuse with.
  * `calls` has every request as "METHOD /path".
  */
-export async function openHub({ hash = '', answer = rememberingBackend(), person = TEACHER, adventures = ADVENTURES, wide = true } = {}) {
+export async function openHub({ hash = '', answer = rememberingBackend(), person = OWNER, adventures = ADVENTURES, wide = true } = {}) {
   const calls = [];
   const bodies = [];
   const page = Object.assign(waysToUse(calls, bodies), { person }); // `person` is who the cookie belongs to
@@ -132,6 +135,7 @@ export async function openHub({ hash = '', answer = rememberingBackend(), person
     let said;
     try {
       if (path === '/api/id' && !page.person) throw refusal(401, 'Token has expired!');
+      if (path === '/api/authenticate' && method === 'DELETE') page.person = null;
       said = path === '/api/id' ? page.person : await answer(method, path, sent);
     } catch (error) {
       said = error;

@@ -1,8 +1,13 @@
-// js/hub-data.js: each answer asked for once, nothing about anybody left after a sign-out, and the races between them.
+// js/hub-data.js: each answer asked for once, again when it is old, and nothing about anybody left after a sign-out.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rest } from './helpers.mjs';
+import { CalendarView } from '../js/calendar-view.js';
 import { HubData, NotInClassError, SignedOutError } from '../js/hub-data.js';
+import { StudentToday } from '../js/student-view.js';
+import { StudentsView } from '../js/students-view.js';
+import { TeacherToday } from '../js/teacher-today.js';
+import { rest } from './helpers.mjs';
+import { open, root, standInSource, STUDENT, visit } from './stand-ins.mjs';
 
 const refusal = (status) => Object.assign(new Error(`answered ${status}`), { status });
 const rowsOf = (...uids) => ({ rows: uids.map((uid) => ({ uid })) });
@@ -241,4 +246,114 @@ test('a source with no signOut, like the sample, can still be left', async () =>
   await data.load();
   await data.signOut();
   assert.deepEqual([data.person, signedOut], [null, 1]);
+});
+
+test('a 403 about the account itself ends the sign-in and says why. From another route it is an ordinary error', async () => {
+  const { source, calls } = slowSource();
+  const reasons = [];
+  const data = new HubData({ source, onSignedOut: (reason) => { reasons.push(reason?.status); } });
+  const loading = data.load();
+  calls[0].resolve(TEACHER);
+  await loading;
+  const failed = data.classes();
+  calls[1].reject(refusal(403));
+  await assert.rejects(failed, { status: 403 });
+  assert.equal(data.person, TEACHER);
+  const checked = data.load({ fresh: true });
+  calls[2].reject(refusal(403));
+  await assert.rejects(checked, { status: 403 });
+  assert.deepEqual([data.person, reasons], [null, [403]]);
+});
+
+test('while it is asked who this is, other requests wait, and are dropped when it is somebody else', async () => {
+  for (const [uid, sent] of [['teach', ['me', 'mine']], ['ben', ['me']]]) {
+    const { data, calls, names } = await signedIn();
+    data.load({ fresh: true }).catch(() => {});
+    const mine = data.mine();
+    const dropped = uid === 'ben' ? assert.rejects(mine, SignedOutError) : null;
+    assert.deepEqual(names(), ['me']);
+    calls[0].resolve({ ...TEACHER, uid });
+    await rest();
+    assert.deepEqual(names(), sent);
+    await dropped;
+  }
+});
+
+test("while the server is asked who it is, nobody's work is asked for, so it never shows under another name", async () => {
+  const mine = [];
+  const source = standInSource(STUDENT, { mine: async () => { mine.push(source.person.uid); return { assignments: [] }; } });
+  const hold = {};
+  await open(source, { hash: '#adventures', views: { StudentToday, StudentsView, TeacherToday, CalendarView } });
+  source.me = () => new Promise((resolve) => { hold.answer = () => resolve(source.person); });
+  source.person = { ...STUDENT, uid: 'bob', name: 'Bob Other' };
+  await visit('#today');
+  assert.deepEqual(mine, []);
+  assert.match(root.querySelector('.vr-hub__account').textContent, /Ana Sample/);
+  hold.answer();
+  await rest();
+  assert.deepEqual(mine, ['bob']);
+  assert.match(root.querySelector('.vr-hub__account').textContent, /Bob Other/);
+});
+
+// --- asked again ---------------------------------------------------------------------------------------------------------
+
+/** Somebody with the classes, class 3, class 5 and Ana's progress kept. */
+async function kept() {
+  const hub = await signedIn();
+  const { data, calls } = hub;
+  const answer = async (asked, value) => { await rest(1); calls.at(-1).resolve(value); await asked; };
+  await answer(data.classes(), 'classes');
+  await answer(data.results(5), 'five');
+  data.classId = 3;
+  await answer(data.results(), rowsOf('ana'));
+  await answer(data.progress('ana'), 'ana 1');
+  calls.length = 0;
+  return hub;
+}
+
+test('a refresh asks for what the page shows, and changes the answers only when all of them are here', async () => {
+  const { data, calls, names } = await kept();
+  const refreshed = data.refresh({ uid: 'ana' });
+  assert.deepEqual(calls.map(({ name, about }) => [name, ...about]), [['classes'], ['classResults', 3], ['progress', 'ana']]);
+  calls[2].resolve('ana 2');
+  await rest();
+  assert.equal(await data.progress('ana'), 'ana 1');
+  const unchanged = await data.results();
+  calls[0].resolve('classes');
+  calls[1].resolve(rowsOf('ana'));
+  assert.equal(await refreshed, true);
+  assert.equal(await data.progress('ana'), 'ana 2');
+  assert.equal(await data.results(), unchanged, 'an answer that is the same stays the same object');
+  assert.equal(names().length, 3);
+});
+
+test('the time of the answer is not news, and an answer that is young or on its way is not asked for again', async () => {
+  const { data, calls } = await signedIn();
+  const first = data.mine();
+  assert.equal(await data.refresh(), false);
+  calls[0].resolve({ server_time: '10:00', assignments: [] });
+  await first;
+  assert.equal(await data.refresh({ olderThan: 60_000 }), false);
+  assert.equal(calls.length, 1);
+  const again = data.refresh();
+  calls[1].resolve({ server_time: '10:05', assignments: [] });
+  assert.equal(await again, false);
+});
+
+test('a refresh that fails keeps everything, one 401 ends the sign-in, and a class that is gone is news', async () => {
+  const { data, calls, seen } = await kept();
+  const failed = data.refresh();
+  calls[0].resolve('new classes');
+  calls[1].reject(refusal(500));
+  assert.equal(await failed, false);
+  assert.equal(await data.classes(), 'classes');
+  const gone = data.refresh();
+  calls[2].resolve('new classes');
+  calls[3].reject(refusal(404));
+  assert.equal(await gone, true);
+  assert.equal(await data.classes(), 'new classes');
+  const ended = data.refresh();
+  calls[4].reject(refusal(401));
+  assert.equal(await ended, false);
+  assert.deepEqual([data.person, seen.signedOut], [null, 1]);
 });

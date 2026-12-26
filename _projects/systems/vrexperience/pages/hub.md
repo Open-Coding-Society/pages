@@ -51,6 +51,12 @@ Other systems' modules are imported here and passed in.
   </div>
 </div>
 <script type="module">
+  // The site's tracker (assets/js/ocs-analytics-tracker.js) keeps the address of the page when it loads, and sends it
+  // with its counts. In the hub an address can name a student, so the tracker gets it without the part after the #.
+  // It reads the address only that once.
+  const tracker = window.OCSAnalytics?.getState?.();
+  if (tracker) tracker.pageUrl = window.location.origin + window.location.pathname;
+
   const root = document.getElementById('vrHub');
   const asked = new URLSearchParams(window.location.search).get('sample');
   const sample = asked === 'teacher' || asked === 'student' ? asked : null;
