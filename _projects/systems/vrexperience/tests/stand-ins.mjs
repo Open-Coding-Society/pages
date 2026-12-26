@@ -66,13 +66,18 @@ function standInView(kind, log) {
 }
 
 export const stored = new Map();
+export const kept = new Map(); // what this tab keeps, also when the page loads again
 export let log;
 export let root;
 export let moved;
+export let reloads; // what was on the page each time it was loaded again
+let opened; // the source and the options, for the page that comes after a reload
 export let minutes; // what runs once a minute, for a test to run
 
 beforeEach(() => {
   stored.clear();
+  kept.clear();
+  reloads = [];
   log = { shown: [], cleared: [], views: {}, fail: null };
   moved = [];
   minutes = [];
@@ -82,7 +87,8 @@ beforeEach(() => {
   window.localStorage = {
     getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: (key) => stored.delete(key),
   };
-  window.location = { hash: '' };
+  window.sessionStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) };
+  window.location = { hash: '', reload };
   window.scrollTo = () => {}; // the table keeps the page's place
   const move = (how) => (_state, _title, hash) => { moved.push([how, hash]); window.location.hash = hash; };
   window.history = { pushState: move('push'), replaceState: move('replace') };
@@ -91,7 +97,23 @@ beforeEach(() => {
   document.activeElement = document.body;
 });
 
-export async function open(source, { hash = '', wide = true, sample = null, ...more } = {}) {
+/** The whole page again, at the same address, a moment after it was asked for. */
+function reload() {
+  reloads.push(root.textContent);
+  Promise.resolve().then(() => {
+    root.replaceChildren();
+    window.listeners = [];
+    document.listeners = [];
+    return open(opened.source, { ...opened.options, hash: window.location.hash });
+  });
+}
+
+export async function open(source, options = {}) {
+  opened = { source, options };
+  return start(source, options);
+}
+
+async function start(source, { hash = '', wide = true, sample = null, ...more } = {}) {
   window.location.hash = hash;
   const catalog = make('div', {}, make('ul', { className: 'post-list' }, make('li', {}, make('a', { className: 'post-link' }, 'Build a network'))));
   root.append(catalog);
@@ -105,7 +127,7 @@ export async function open(source, { hash = '', wide = true, sample = null, ...m
 }
 
 /** What the browser tells the page, such as that it is in sight again. */
-export const fires = async (target, type, more = {}) => { target.dispatchEvent({ type, ...more }); await rest(); };
+export const fires = async (target, type, more = {}) => { target.dispatchEvent({ type, ...more }); await rest(16); };
 export const comesBack = () => fires(document, 'visibilitychange');
 /** They sign out on OCS's own page, in another tab, and come back to this one. */
 export const signsOut = (source) => { source.person = null; return comesBack(); };
@@ -115,7 +137,7 @@ export function nothingLeft() {
   assert.equal(window.location.hash, '#today');
   assert.equal(root.querySelectorAll('dialog').length + root.querySelectorAll('.ocs__toasts').length, 0);
   assert.deepEqual(logins(), ['/preview/login']);
-  assert.equal(stored.size, 0);
+  assert.equal(stored.size + kept.size, 0);
 }
 export const logins = () => root.querySelectorAll('a').map(({ href }) => href).filter((href) => href.includes('login'));
 
@@ -127,4 +149,4 @@ export const current = () => root.querySelector('[aria-current="page"]')?.textCo
 export const status = () => root.querySelector('.vr-hub__status').textContent;
 export const press = async (name, tag = 'button') => { const [found] = named(root, tag, name); assert.ok(found, `there is a ${tag} "${name}"`); found.focus(); found.click(); await rest(); return found; };
 /** What a click on a link to an address does in a browser. */
-export const visit = async (hash) => { window.location.hash = hash; window.dispatchEvent({ type: 'hashchange' }); await rest(); };
+export const visit = async (hash) => { window.location.hash = hash; window.dispatchEvent({ type: 'hashchange' }); await rest(16); };

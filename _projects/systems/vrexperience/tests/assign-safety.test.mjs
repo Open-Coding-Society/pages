@@ -22,7 +22,11 @@ const gone = () => {
 
 test('a 401 in the middle of saving clears everything, the dialog too', async () => {
   const works = rememberingBackend();
-  const page = await openHub({ hash: '#classes/1/sample-ben', answer: (method, ...asked) => (method === 'POST' ? refusal(401, 'Token has expired!') : works(method, ...asked)) });
+  const page = await openHub({ hash: '#classes/1/sample-ben', answer: (method, ...asked) => {
+    if (method !== 'POST') return works(method, ...asked);
+    page.person = null;
+    return refusal(401, 'Token has expired!');
+  } });
   await page.press(words.assign.button);
   page.field('who').value = 'some';
   page.choose('sample-ben');
@@ -44,7 +48,11 @@ test('the end of a sign-in takes a dialog off the page at once, before the brows
 
 test('a 401 while the list of accounts loads does the same', async () => {
   const works = rememberingBackend();
-  const page = await openHub({ hash: '#classes/1', answer: (method, path, body) => (path === '/api/admin/accounts' ? refusal(401, 'No') : works(method, path, body)) });
+  const page = await openHub({ hash: '#classes/1', answer: (method, path, body) => {
+    if (path !== '/api/admin/accounts') return works(method, path, body);
+    page.person = null;
+    return refusal(401, 'No');
+  } });
   await page.press(words.classes.add);
   gone();
 });

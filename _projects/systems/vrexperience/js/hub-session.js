@@ -1,10 +1,14 @@
 // Who is signed in to OCS in this browser can change at any time, on another page or in another tab: SignInWatch notices.
-// And whether what the page shows about them is still true: FreshAnswers.
+// The site's header above the hub has to follow: HeaderReload. And whether what the page shows about them is still true: FreshAnswers.
 
 const SIGNED_IN = 'vr-hub-signed-in';
 const OLD_MS = 60_000; // after this long, a move asks again for what it shows
 const LOOK_MS = 60_000; // how often a page that is only looked at asks who is signed in
 const COVER_MS = 5 * 60_000; // names don't stay in sight longer than this while the server can't say whose page it is
+const LOADED_FOR = 'vr-hub-loaded-for'; // in this tab only
+// A user ID has no space in it.
+export const NOBODY = 'nobody at all';
+export const REFUSED = 'somebody who is refused';
 const THEME_OWNER = 'sitePreferencesOwner'; // the site's header stores whose theme it is (login/js/navbar-login.js)
 
 /**
@@ -86,6 +90,58 @@ export class SignInWatch {
   #wait(isUnsure) {
     this.#unsureSince = isUnsure ? this.#unsureSince ?? Date.now() : null;
     if (isUnsure && Date.now() - this.#unsureSince >= COVER_MS) this.#onUnsure();
+  }
+}
+
+/**
+ * The site's header asks who is signed in once, when the page loads, and keeps that name. So when the hub learns that it is
+ * somebody else now, or nobody, it empties itself and the whole page is loaded again.
+ *
+ * That can't go round in circles. The tab keeps for whom it was loaded again, and is not loaded twice for the same one,
+ * such as when the server keeps changing its mind. The note goes once the new page knows that they are here, or that nobody
+ * is. A browser that keeps nothing can't promise this, so there the header stays as it was.
+ */
+export class HeaderReload {
+  #loadedFor = null; // who the server named first, on this page
+  #isOn = false;
+
+  /** This page was loaded again because somebody signed out. */
+  hasSignedOut = false;
+
+  /**
+   * `who` is a user ID, NOBODY or REFUSED, or null when the server can't say. True when the page is being loaded again for that,
+   * and then nothing is to be drawn any more. Whoever calls it has emptied the page.
+   */
+  tell(who) {
+    if (this.#isOn || who === null || who === this.#loadedFor) return this.#isOn;
+    if (this.#loadedFor === null) {
+      this.#loadedFor = who;
+      this.hasSignedOut = this.#isExpected(who) && who === NOBODY;
+      return false;
+    }
+    this.#isOn = this.#isNew(who);
+    if (this.#isOn) window.location.reload();
+    return this.#isOn;
+  }
+
+  #isExpected(who) {
+    try {
+      if (window.sessionStorage.getItem(LOADED_FOR) !== who) return false;
+      window.sessionStorage.removeItem(LOADED_FOR);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  #isNew(who) {
+    try {
+      if (window.sessionStorage.getItem(LOADED_FOR) === who) return false;
+      window.sessionStorage.setItem(LOADED_FOR, who);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 }
 
