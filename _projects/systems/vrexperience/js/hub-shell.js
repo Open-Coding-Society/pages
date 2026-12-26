@@ -1,12 +1,10 @@
 // The frame around the hub's views: the top bar, the sample banner, and the list, work and details panes.
-// It draws what hub-page.js tells it and asks for no data. sass/main.scss decides which panes show side by side;
+// It draws what hub-page.js tells it and asks for no data. sass/_panes.scss decides which panes show side by side;
 // when they don't fit, only the one named in data-pane shows, and Back leads out of it.
 import { counted } from './assignment-words.js';
 import { fill, make, problem } from './dom.js';
 import { TABS } from './hub-router.js';
-
-/** The same words long and short. The stylesheet shows one of them, so only that one is read aloud. */
-const bothWays = (tag, long, short) => [make(tag, { className: 'vr-hub__long' }, long), make(tag, { className: 'vr-hub__short' }, short)];
+import { NARROW } from './progress-parts.js';
 
 /** Period 2 before Period 10. */
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
@@ -38,29 +36,29 @@ export class HubShell {
     this.#options = { address, sample, onClass, onBack };
     const text = this.#words;
 
-    this.tabs = make('ul', { className: 'ocs__tabs-list' });
+    this.tabs = make('nav', { className: 'ocs__links', 'aria-label': text.tabs_label });
     this.account = make('div', { className: 'ocs__links vr-hub__account' });
     this.status = make('p', { className: 'ocs__text vr-hub__status', role: 'status' });
     // Which details opened. The pane's title shows it, so this is only for a screen reader.
-    this.opened = make('p', { className: 'vr-hub__heard', role: 'status' });
+    this.opened = make('p', { className: 'ocs__sr-only', role: 'status' });
     this.list = make('div', {
-      className: 'vr-hub__pane vr-hub__list ocs__stack', onkeydown: ({ key }) => {
+      className: 'ocs__stack ocs__stack--flush vr-hub__pane vr-hub__pane--list', onkeydown: ({ key }) => {
         if (key === 'Escape' && this.#closeList()) onListClosed();
       },
     });
-    this.menu = make('div', { className: 'vr-hub__classes', role: 'group', 'aria-label': text.classes_title });
+    this.menu = make('div', { className: 'ocs__stack ocs__stack--tight', role: 'group', 'aria-label': text.classes_title });
     this.change = make('button', {
-      type: 'button', className: 'ocs__btn small vr-hub__change', hidden: true, onclick: () => this.#openList(),
+      type: 'button', className: 'ocs__btn ocs__btn--link', hidden: true, onclick: () => this.#openList(),
     });
     // On a phone this is the page's title too: "Period 1 (change)". The view leaves its own out there.
-    this.changeTitle = make('h2', { className: 'vr-hub__change-title', hidden: true }, this.change);
+    this.changeTitle = make('h2', { className: `ocs__section-title ocs__section-title--page ${NARROW}`, hidden: true }, this.change);
     this.view = make('div', { className: 'vr-hub__view' });
-    this.work = make('section', { className: 'vr-hub__pane vr-hub__work', tabIndex: -1 }, this.changeTitle, this.view);
-    this.detailsTitle = make('h2', { className: 'ocs__section-title ocs__section-title--page vr-hub__details-title', tabIndex: -1 }, text.details_title);
+    this.work = make('section', { className: 'vr-hub__pane vr-hub__pane--work', tabIndex: -1 }, this.changeTitle, this.view);
+    this.detailsTitle = make('h2', { className: 'ocs__section-title ocs__section-title--page', tabIndex: -1 }, text.details_title);
     this.detailsBody = make('div', { className: 'vr-hub__view' });
-    this.details = make('section', { className: 'vr-hub__pane vr-hub__details ocs__stack', 'aria-label': text.details_title },
+    this.details = make('section', { className: 'ocs__stack ocs__stack--flush ocs__band ocs__band--card vr-hub__pane vr-hub__pane--details', 'aria-label': text.details_title },
       make('div', { className: 'ocs__links vr-hub__back' },
-        make('button', { type: 'button', className: 'ocs__btn small', onclick: () => onBack() }, text.back)),
+        make('button', { type: 'button', className: 'ocs__btn', onclick: () => onBack() }, text.back)),
       this.detailsTitle, this.detailsBody);
     this.panes = make('div', { className: 'vr-hub__panes' }, this.list, this.work, this.details);
     this.panes.dataset.pane = 'work';
@@ -71,10 +69,9 @@ export class HubShell {
 
     root.replaceChildren(...[
       sample ? this.#sampleBanner() : null,
-      make('div', { className: 'vr-hub__bar' },
-        make('h1', { className: 'vr-hub__title' }, text.title),
-        make('nav', { className: 'ocs__tabs vr-hub__tabs', 'aria-label': text.tabs_label }, this.tabs),
-        this.account),
+      make('div', { className: 'ocs__card-header' },
+        make('h1', { className: 'ocs__section-title ocs__section-title--page' }, text.title),
+        this.tabs, this.account),
       this.status,
       this.opened,
       this.panes,
@@ -86,8 +83,8 @@ export class HubShell {
   setVisitor(visitor, person = null) {
     const text = this.#words;
     this.#sideBySide(visitor === 'teacher');
-    this.tabs.replaceChildren(...(TABS[visitor] ?? []).map((tab) => make('li', {},
-      make('a', { className: 'ocs__tabs-btn', href: `#${tab}`, 'data-tab': tab }, text.tabs[tab]))));
+    this.tabs.replaceChildren(...(TABS[visitor] ?? []).map((tab) => (
+      make('a', { className: 'ocs__btn pill', href: `#${tab}`, 'data-tab': tab }, text.tabs[tab]))));
     // The name, never the user ID: vr-backend's can be another one than their OCS user ID.
     this.account.replaceChildren(...(person ? [make('p', { className: 'ocs__text' }, fill(text.signed_in_as, { name: person.name }))] : []));
   }
@@ -100,6 +97,7 @@ export class HubShell {
   /** Puts a view in the work pane under this tab. roomy: this tab has no details until something opens them. */
   showWork(element, tab, { label = this.#words.tabs[tab], roomy = false } = {}) {
     this.tabs.querySelectorAll('a').forEach((link) => {
+      ['accent', 'fill'].forEach((look) => link.classList.toggle(look, link.dataset.tab === tab));
       if (link.dataset.tab === tab) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
@@ -173,6 +171,7 @@ export class HubShell {
   /** Teachers get list, work and details beside each other. Everyone else has one column, with details in its place. */
   #sideBySide(on) {
     this.#root.dataset.layout = on ? 'panes' : 'one';
+    this.#root.classList.toggle('ocs__container--fill', on);
   }
 
   #openList() {
@@ -301,9 +300,9 @@ export class HubShell {
     const text = this.#words;
     const other = sample === 'teacher' ? 'student' : 'teacher';
     // Whole page loads, not tabs: the real page and the sample never share a page.
-    return make('div', { className: 'ocs__banner ocs__banner--warn vr-hub__sample' },
-      make('p', { className: 'ocs__banner-text' }, ...bothWays('strong', text[`sample_${sample}`], text.sample_short)),
-      make('a', { className: 'ocs__btn small', href: `${address}?sample=${other}` }, ...bothWays('span', text[`see_${other}`], text[`see_${other}_short`])),
-      make('a', { className: 'ocs__btn small', href: address }, ...bothWays('span', text.leave_sample, text.leave_short)));
+    return make('div', { className: 'ocs__banner ocs__banner--warn' },
+      make('p', { className: 'ocs__banner-text' }, make('strong', {}, text[`sample_${sample}`])),
+      make('a', { className: 'ocs__btn', href: `${address}?sample=${other}` }, text[`see_${other}`]),
+      make('a', { className: 'ocs__btn', href: address }, text.leave_sample));
   }
 }

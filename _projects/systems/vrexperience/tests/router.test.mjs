@@ -299,7 +299,7 @@ test('what waited for the class menu of a phone is drawn when Escape closes it',
   await press('Period 2 (change or edit)');
   learners = 7;
   await comesBack();
-  root.querySelector('.vr-hub__list').dispatchEvent({ type: 'keydown', key: 'Escape' });
+  root.querySelector('.vr-hub__pane--list').dispatchEvent({ type: 'keydown', key: 'Escape' });
   await rest();
   assert.match(root.querySelector('.ocs__hub-card').textContent, /7 students/);
 });

@@ -12,7 +12,7 @@ test('sample mode assigns and edits classes without one request or anything stor
   Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new Error('sample mode used storage'); } });
   try {
     const page = await openSample({ hash: '#adventures' });
-    const banner = root.querySelector('.vr-hub__sample').textContent;
+    const banner = root.querySelector('.ocs__banner--warn').textContent;
     assert.match(banner, /made-up people.*a reload undoes every change/);
     assert.ok(words.shell.sample_teacher.length < 100, 'one line in the banner on a laptop');
     await page.press('Assign a mission from Build a Network');

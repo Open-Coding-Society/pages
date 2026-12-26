@@ -19,11 +19,6 @@ shell:
   see_teacher: See the teacher view
   see_student: See the student view
   leave_sample: Open the real page
-  # The same banner on one line, for a phone or a tablet.
-  sample_short: "Sample: made-up people"
-  see_teacher_short: Teacher view
-  see_student_short: Student view
-  leave_short: Real page
   # In every dialog of the sample, because a dialog lies over the banner.
   sample_dialog: "Sample: a reload undoes this."
   read_adventures: Read the adventures # under a problem that takes a whole tab

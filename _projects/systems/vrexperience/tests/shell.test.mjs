@@ -7,7 +7,7 @@ import { StudentsView } from '../js/students-view.js';
 import { TeacherToday } from '../js/teacher-today.js';
 import { document, named, rest, same } from './helpers.mjs';
 import {
-  CLASSES, details, GUEST, log, logins, moved, open, pane, press, refused, root, standInSource, status, STUDENT, tabs, TEACHER, text,
+  CLASSES, current, details, GUEST, log, logins, moved, open, pane, press, refused, root, standInSource, status, STUDENT, tabs, TEACHER, text,
   visit, words, work,
 } from './stand-ins.mjs';
 
@@ -20,7 +20,7 @@ test('a failing test about two elements says so at once, and does not print the 
 });
 
 /** What only a screen reader gets. */
-const heard = () => root.querySelector('.vr-hub__heard').textContent;
+const heard = () => root.querySelector('.ocs__sr-only').textContent;
 
 // --- who sees what -----------------------------------------------------------------------------------------------------
 
@@ -29,14 +29,20 @@ test('a teacher gets four tabs and the class menu, a student three tabs and one 
   assert.deepEqual(tabs(), ['Today', 'Students', 'Calendar', 'Adventures']);
   assert.deepEqual(log.shown, [['TeacherToday', { tab: 'today', classId: 3, uid: null }]]);
   assert.equal(root.dataset.layout, 'panes');
-  assert.match(root.querySelector('.vr-hub__list').textContent, /Period 2.*2 students, 1 assignment.*Period 5.*Tom Sample.*9 students, 0 assignments/);
+  assert.ok(root.classList.contains('ocs__container--fill'), 'three panes need the width');
+  const filled = () => root.querySelector('nav').querySelectorAll('.fill').map((tab) => tab.textContent);
+  assert.deepEqual(filled(), ['Today']);
+  await visit('#calendar');
+  assert.deepEqual([filled(), current()], [['Calendar'], 'Calendar'], 'the current tab looks it, and says it');
+  assert.match(root.querySelector('.vr-hub__pane--list').textContent, /Period 2.*2 students, 1 assignment.*Period 5.*Tom Sample.*9 students, 0 assignments/);
 
   log.shown = [];
   await open(standInSource(STUDENT));
   assert.deepEqual(tabs(), ['Today', 'Calendar', 'Adventures']);
   assert.deepEqual(log.shown.map(([kind]) => kind), ['StudentToday']);
   assert.equal(root.dataset.layout, 'one');
-  assert.equal(root.querySelector('.vr-hub__list').textContent, '');
+  assert.ok(!root.classList.contains('ocs__container--fill'));
+  assert.equal(root.querySelector('.vr-hub__pane--list').textContent, '');
 });
 
 test('an Admin is shown the teacher view', async () => {
@@ -276,7 +282,7 @@ test('a class with nobody in it says Empty', async () => {
 
 test('Escape closes the class menu on a phone, back to the button that opened it, and does nothing beside the work', async () => {
   await open(standInSource(TEACHER), { wide: false });
-  const list = root.querySelector('.vr-hub__list');
+  const list = root.querySelector('.vr-hub__pane--list');
   const change = await press('Period 2 (change or edit)');
   list.dispatchEvent({ type: 'keydown', key: 'a' });
   assert.equal(pane(), 'list');

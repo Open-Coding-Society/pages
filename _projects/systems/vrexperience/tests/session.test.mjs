@@ -390,7 +390,7 @@ test('a sample says so on every tab, links to the other one and the real page, a
   await open({ ...standInSource(TEACHER), kind: 'sample' }, { sample: 'teacher' });
   for (const address of ['#today', '#students', '#calendar', '#adventures']) {
     await visit(address);
-    const banner = root.querySelector('.vr-hub__sample');
+    const banner = root.querySelector('.ocs__banner--warn');
     assert.match(banner.textContent, new RegExp(text.sample_teacher));
     assert.deepEqual(banner.querySelectorAll('a').map((link) => link.href), ['/preview/vrexperience/?sample=student', '/preview/vrexperience/']);
   }
@@ -413,7 +413,7 @@ test('Login in the header of a sample leads back to the real page, not to the sa
 
 test('the real page has no sample banner', async () => {
   await open(standInSource(STUDENT));
-  assert.equal(root.querySelectorAll('.vr-hub__sample').length, 0);
+  assert.equal(root.querySelectorAll('.ocs__banner--warn').length, 0);
 });
 
 test('the page data is read from its three scripts', () => {
