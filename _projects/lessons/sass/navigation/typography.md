@@ -50,6 +50,7 @@ Use OCS classes to express roles without hardcoded visual styling.
 | `ocs_status` | State or status indicator |
 | `ocs_card` | Framed content panel |
 | `ocs_visual` | Supporting visual or fact panel |
+| `ocs__section-title--page` | The page's own title: `<h1 class="ocs__section-title ocs__section-title--page">` |
 | `ocs__sr-only` | Words only a screen reader gets: `Edit <span class="ocs__sr-only">Week 4 quiz</span>` |
 
 ---

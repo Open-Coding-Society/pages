@@ -146,3 +146,14 @@ test('screen reader text takes no room and is still read out', async () => {
   const css = OcsGrammar.compile();
   if (css) assert.ok(css.includes('.ocs__sr-only {'));
 });
+
+test('a page title can be the h1, which the site\'s bare h1 rules would hide and make glow', async () => {
+  const { OcsGrammar } = await import('./support/ocs_grammar.mjs');
+  const cards = OcsGrammar.rules(read('_sass/open-coding/elements/capstone/_main.scss'));
+  const title = OcsGrammar.block(cards, /^h1\.ocs__section-title--page\s*\{/m);
+  assert.match(title, /display: block;/);
+  assert.match(title, /text-shadow: none;/);
+  assert.match(OcsGrammar.section('Capstone document elements'), /<h1 class="ocs__section-title ocs__section-title--page">/);
+  const css = OcsGrammar.compile();
+  if (css) assert.ok(css.includes('h1.ocs__section-title--page {'));
+});

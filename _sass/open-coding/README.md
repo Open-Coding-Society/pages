@@ -734,7 +734,9 @@ anything new.)
 
 These shared classes are used by the RFID and Jarvis capstone documents:
 
-- `ocs__section-title`, `ocs__badge`, `ocs__description`
+- `ocs__section-title`, `ocs__badge`, `ocs__description`; a page's own title is
+  `<h1 class="ocs__section-title ocs__section-title--page">`, which also shows an `<h1>`
+  that the site's bare `h1` rules would hide
 - `ocs__callout`, `ocs__status`, `ocs__team`, `ocs__team-label`, `ocs__team-name`
 - `ocs__diagram`, `ocs__entity-list`
 - `ocs__hub-grid`, `ocs__hub-card`, `ocs__hub-card-title`; `ocs__hub-grid--three` puts three cards
