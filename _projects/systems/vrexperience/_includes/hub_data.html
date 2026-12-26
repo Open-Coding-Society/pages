@@ -2,11 +2,21 @@
 The VR hub's page data, written once as JSON scripts that js/hub-page.js readHubData() reads:
 the words (data/hub.yml), which missions fit which Unit 4 topic (data/progress_map.yml, null
 when the file isn't there) and the adventures: every post with vr_adventure: true, the same
-posts the catalog lists. Every "<" is written as \u003c so no text can close its script.
+posts the catalog lists. image_alt says what an adventure's picture shows; without it the page
+says which adventure it is from. Every "<" is written as \u003c so no text can close its script.
+vr-hub-school is what the calendar needs of the site's own _data/school_calendar.yml to name the
+school breaks (js/due-weeks.js schoolBreaks): each school week's Monday, that Monday's holidays,
+and whether the week is skipped. Without that file it is null, and the calendar has no breaks.
 {%- endcomment -%}
 <script type="application/json" id="vr-hub-words">{{ site.data.projects.vrexperience.hub | jsonify | replace: "<", "\u003c" }}</script>
 <script type="application/json" id="vr-hub-map">{{ site.data.projects.vrexperience.progress_map | jsonify | replace: "<", "\u003c" }}</script>
 {%- assign vr_adventures = site.posts | where: "vr_adventure", true %}
 <script type="application/json" id="vr-hub-adventures">[{%- for adventure in vr_adventures -%}
-  {"url": {{ adventure.url | relative_url | jsonify | replace: "<", "\u003c" }}, "title": {{ adventure.title | jsonify | replace: "<", "\u003c" }}, "mission_ids": {% if adventure.mission_ids %}{{ adventure.mission_ids | jsonify | replace: "<", "\u003c" }}{% else %}[]{% endif %}, "unit4_topic": {{ adventure.unit4_topic | jsonify | replace: "<", "\u003c" }}}{% unless forloop.last %},{% endunless %}
+  {"url": {{ adventure.url | relative_url | jsonify | replace: "<", "\u003c" }}, "title": {{ adventure.title | jsonify | replace: "<", "\u003c" }}, "mission_ids": {% if adventure.mission_ids %}{{ adventure.mission_ids | jsonify | replace: "<", "\u003c" }}{% else %}[]{% endif %}, "unit4_topic": {{ adventure.unit4_topic | jsonify | replace: "<", "\u003c" }}, "image": {{ adventure.image | relative_url | jsonify | replace: "<", "\u003c" }}, "image_alt": {{ adventure.image_alt | jsonify | replace: "<", "\u003c" }}}{% unless forloop.last %},{% endunless %}
 {%- endfor -%}]</script>
+<script type="application/json" id="vr-hub-school">
+{%- if site.data.school_calendar.weeks -%}
+  {"weeks": [{%- for entry in site.data.school_calendar.weeks -%}{%- assign week = entry[1] -%}
+  {"monday": {{ week.monday | jsonify | replace: "<", "\u003c" }}{% if week.holidays %}, "holidays": {{ week.holidays | jsonify | replace: "<", "\u003c" }}{% endif %}{% if week.skip_week %}, "skip_week": true{% endif %}}{% unless forloop.last %},{% endunless %}
+  {%- endfor -%}]}
+{%- else -%}null{%- endif -%}</script>

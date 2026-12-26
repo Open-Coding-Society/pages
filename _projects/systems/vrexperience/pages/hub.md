@@ -25,12 +25,17 @@ Other systems' modules are imported here and passed in.
   <div class="ocs__stack vr-hub__adventures" id="vrHubAdventures">
     <h2 class="ocs__section-title">{{ hub_words.adventures.title | escape }}</h2>
     <p class="ocs__text">{{ hub_words.adventures.lead | escape }}</p>
-    <div class="ocs__callout">
-      <strong>{{ hub_words.how_to_play.title | escape }}</strong>
+    {%- comment -%} sass/_student.scss shows this line only to somebody who is signed out. {%- endcomment %}
+    <p class="ocs__text vr-hub__invite">{{ hub_words.adventures.sign_in.ask | escape }} <a href="#today">{{ hub_words.adventures.sign_in.link | escape }}</a></p>
+    {%- comment -%} The same as #howToPlay() in js/student-view.js. {%- endcomment %}
+    <details class="ocs__callout vr-hub__fold">
+      <summary>{{ hub_words.how_to_play.title | escape }}</summary>
       <ol>{% for step in hub_words.how_to_play.steps %}<li>{{ step | escape }}</li>{% endfor %}</ol>
-      <p><a href="{{ hub_words.how_to_play.more.url | relative_url }}">{{ hub_words.how_to_play.more.title | escape }}</a></p>
+      {% if hub_words.how_to_play.old_button %}<p>{{ hub_words.how_to_play.old_button | escape }}</p>{% endif %}
+      <p>{{ hub_words.how_to_play.headset | escape }}</p>
       <p>{{ hub_words.how_to_play.devices | escape }}</p>
-    </div>
+      <p><a href="{{ hub_words.how_to_play.more.url | relative_url }}">{{ hub_words.how_to_play.more.title | escape }}</a></p>
+    </details>
     <div>{% if hub_adventures.size > 0 %}{% include blog-catalog.html %}{% else %}<p class="ocs__text">{{ hub_words.adventures.empty | escape }}</p>{% endif %}</div>
   </div>
 </div>
@@ -58,7 +63,7 @@ Other systems' modules are imported here and passed in.
   try {
     const [
       { readHubData, startHub }, { HubData }, { StudentToday },
-      { TeacherToday }, { StudentsView }, { CalendarView },
+      { TeacherToday }, { StudentsView }, { CalendarView }, { showMissionCounts },
     ] = await Promise.all([
       import('{{ site.baseurl }}/assets/js/projects/vrexperience/hub-page.js'),
       import('{{ site.baseurl }}/assets/js/projects/vrexperience/hub-data.js'),
@@ -66,11 +71,13 @@ Other systems' modules are imported here and passed in.
       import('{{ site.baseurl }}/assets/js/projects/vrexperience/teacher-today.js'),
       import('{{ site.baseurl }}/assets/js/projects/vrexperience/students-view.js'),
       import('{{ site.baseurl }}/assets/js/projects/vrexperience/calendar-view.js'),
+      import('{{ site.baseurl }}/assets/js/projects/vrexperience/adventures-view.js'),
     ]);
     const { words, map, adventures } = readHubData();
+    const catalog = document.getElementById('vrHubAdventures');
+    showMissionCounts({ catalog, adventures, words });
     await startHub({
-      root,
-      catalog: document.getElementById('vrHubAdventures'),
+      root, catalog,
       ...await source(words, map),
       HubData,
       views: { StudentToday, TeacherToday, StudentsView, CalendarView },

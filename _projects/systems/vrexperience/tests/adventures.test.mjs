@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AdventuresView, missionsDone, studentsDone } from '../js/adventures-view.js';
+import { AdventuresView, missionsDone, showMissionCounts, studentsDone } from '../js/adventures-view.js';
 import { make } from '../js/dom.js';
-import { document, rest, words as readWords } from './helpers.mjs';
+import { document, rest, same, words as readWords } from './helpers.mjs';
 
 const words = readWords();
 const student = { uid: 'ana', name: 'Ana Sample', role: 'User' };
@@ -58,14 +58,25 @@ test('a student sees how many missions of each adventure they finished', async (
   const { view, cards } = setUp({ person: student, progress: async (uid) => { asked.push(uid); return progress; } });
   await view.show();
   assert.deepEqual(asked, ['ana']);
-  assert.deepEqual(cards(), ['OneYou finished 1 of 2 missions', 'TwoFinished: 1 of 1 missions', 'No missions', 'Not an adventure']);
+  assert.deepEqual(cards(), ['One1 of 2 finished', 'TwoAll 1 finished', 'No missions', 'Not an adventure']);
 });
 
 test('a teacher sees how many of the chosen class finished, and only once after a second look', async () => {
   const { view, cards } = setUp({ person: teacher, classId: 3, results: async () => results });
   await view.show();
   await view.show();
-  assert.deepEqual(cards().slice(0, 2), ['One1 of 2 students in Period 2 finished what was assigned', 'TwoNot assigned in Period 2']);
+  assert.deepEqual(cards().slice(0, 2), ['One1 of 2 students finished in Period 2', 'TwoNot assigned in Period 2']);
+});
+
+test('each card says how many missions it has, and the counts come and go without touching that', async () => {
+  const { view, element, cards } = setUp({ person: student, progress: async () => progress });
+  showMissionCounts({ catalog: element, adventures, words });
+  const plain = ['One2 missions', 'Two1 mission', 'No missions', 'Not an adventure'];
+  assert.deepEqual(cards(), plain);
+  await view.show();
+  assert.equal(cards()[0], 'One2 missions1 of 2 finished', 'the stylesheet hides the first while the second is there');
+  view.clear();
+  assert.deepEqual(cards(), plain);
 });
 
 test('signed out, as a guest, or with no class yet, the cards stay as they are and nothing is asked', async () => {
@@ -87,10 +98,10 @@ test('when the counts fail the cards stay, and Try again puts the counts on', as
   assert.equal(cards()[0], 'One');
   works = true;
   element.querySelector('button').click();
-  assert.equal(document.activeElement, element);
+  same(document.activeElement, element);
   await rest();
   assert.ok(!element.textContent.includes(words.adventures.counts_failed));
-  assert.equal(cards()[0], 'OneYou finished 1 of 2 missions');
+  assert.equal(cards()[0], 'One1 of 2 finished');
 });
 
 test('clear takes the counts away, and an answer after it adds nothing', async () => {

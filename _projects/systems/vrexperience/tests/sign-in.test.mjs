@@ -1,7 +1,7 @@
 // js/vr-sign-in.js: the form inside the page.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { document, fakeEvent, rest, words } from './helpers.mjs';
+import { document, fakeEvent, rest, same, words } from './helpers.mjs';
 import { SignedOutError } from '../js/hub-data.js';
 import { SourceError } from '../js/source-error.js';
 import { VrSignIn } from '../js/vr-sign-in.js';
@@ -31,6 +31,7 @@ test('it says which account this is, and never sends anybody to /login', () => {
   const { view, uid, password } = form();
   assert.ok(view.element.textContent.includes('This is the account you use in the game'));
   assert.ok(view.element.textContent.includes(SAY.not_ocs));
+  assert.ok(view.element.textContent.endsWith('No VR account, or forgot your password? Ask your teacher.'));
   assert.equal(view.element.querySelectorAll('a').length, 0);
   assert.equal(uid.getAttribute('autocomplete'), 'username');
   assert.equal(password.getAttribute('autocomplete'), 'current-password');
@@ -38,7 +39,7 @@ test('it says which account this is, and never sends anybody to /login', () => {
   const labels = view.element.querySelectorAll('label');
   assert.deepEqual(labels.map((label) => [label.htmlFor, label.textContent]), [[uid.id, SAY.user_id], [password.id, SAY.password]]);
   view.focus();
-  assert.equal(document.activeElement, uid);
+  same(document.activeElement, uid);
 });
 
 test('a sign-in that works empties the form and tells the page', async () => {
@@ -56,7 +57,7 @@ test('a wrong password says so, keeps the user ID and empties the password', asy
   });
   await send('ana', 'nope');
   assert.deepEqual([told, uid.value, password.value, problem.textContent], [0, 'ana', '', SAY.wrong]);
-  assert.equal(document.activeElement, password);
+  same(document.activeElement, password);
 });
 
 test('no connection, or a reason from the server, is shown as it came', async () => {
@@ -106,9 +107,9 @@ test('it stays busy while the page loads the person, and says when that fails', 
 test('an empty field is asked for and nothing is sent', async () => {
   const { tries, uid, password, problem, send } = form();
   await send('  ', 'pw');
-  assert.equal(document.activeElement, uid);
+  same(document.activeElement, uid);
   await send('ana', '');
-  assert.equal(document.activeElement, password);
+  same(document.activeElement, password);
   assert.equal(problem.textContent, SAY.missing);
   assert.equal(tries.length, 0);
 });

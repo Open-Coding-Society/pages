@@ -21,7 +21,8 @@ class VrExperiencePageTest < Minitest::Test
   MADE_UP = {
     "2026-12-20-first.md" => { "title" => "First </script><b>one", "date" => "2026-12-20 06:00:00 -0800", "vr_adventure" => true,
                                "description" => "A made up adventure.", "permalink" => "/vrexperience/adventures/first",
-                               "mission_ids" => %w[a.one a.two], "unit4_topic" => "4.1" },
+                               "mission_ids" => %w[a.one a.two], "unit4_topic" => "4.1",
+                               "image" => "/images/first.jpg", "image_alt" => "A </script> \"cable\"" },
     "2026-12-21-second.md" => { "title" => "Second", "date" => "2026-12-21 06:00:00 -0800", "vr_adventure" => true,
                                 "permalink" => "/vrexperience/adventures/second" },
     "ARCHITECTURE.md" => { "title" => "Not an adventure", "date" => "2026-12-22 06:00:00 -0800", "permalink" => "/systems/x/" },
@@ -93,6 +94,8 @@ class VrExperiencePageTest < Minitest::Test
         assert_equal ["Second", "First </script><b>one"], adventures.map { |adventure| adventure["title"] }
         assert_equal [[], %w[a.one a.two]], adventures.map { |adventure| adventure["mission_ids"] }
         assert_equal [nil, "4.1"], adventures.map { |adventure| adventure["unit4_topic"] }
+        assert_equal [nil, "/preview/images/first.jpg"], adventures.map { |adventure| adventure["image"] }
+        assert_equal [nil, "A </script> \"cable\""], adventures.map { |adventure| adventure["image_alt"] }
       end
     end
   end
@@ -124,6 +127,24 @@ class VrExperiencePageTest < Minitest::Test
       assert_equal 2, catalog.css(".post-list > li").size
       assert_includes catalog.text, "Phones and Chromebooks can't run the game."
       assert_nil page.at_css('a[href*="/login"]'), "nobody is sent to the OCS sign-in"
+    end
+  end
+
+  def test_how_to_play_is_folded_over_the_cards_and_the_sign_in_is_one_line
+    words = SafeYAML.load_file(File.join(PROJECT, "data/hub.yml"))
+    build do |_, page|
+      catalog = page.at_css("#vrHubAdventures")
+      how = catalog.at_css("details")
+      assert_nil how["open"]
+      assert_equal words.dig("how_to_play", "title"), how.at_css("summary").text
+      assert_equal words.dig("how_to_play", "steps"), how.css("li").map(&:text)
+      %w[old_button headset devices].filter_map { |name| words.dig("how_to_play", name) }.each { |text| assert_includes how.text, text }
+      assert_equal "/preview#{words.dig('how_to_play', 'more', 'url')}", how.at_css("a")["href"]
+      invite = catalog.at_css(".vr-hub__invite")
+      assert_equal "Have a VR account? Sign in to see your missions.", invite.text
+      assert_equal "#today", invite.at_css("a")["href"]
+      order = catalog.css("h2, .vr-hub__invite, details, .post-list").map(&:name)
+      assert_equal %w[h2 p details ul], order
     end
   end
 
@@ -224,6 +245,8 @@ class VrExperiencePageTest < Minitest::Test
     selectors = css.gsub(%r{/\*.*?\*/}m, "").scan(/([^{};]+)\{/).flatten.map(&:strip).reject { |text| text.start_with?("@") }
     refute_empty selectors
     selectors.flat_map { |text| text.split(",") }.each { |selector| assert_includes selector, ".vr-hub", selector.strip }
+    invite = css.scan(/([^{}]+)\{([^{}]*)\}/).select { |names, _| names.include?(".vr-hub__invite") }.map { |_, rules| rules.strip }
+    assert_equal ["display: none;", "display: block;"], invite, "the sign-in line starts hidden, and shows to who is signed out"
     h1 = css.scan(/([^{}]+)\{([^{}]*)\}/).find { |names, _| names.strip == ".vr-hub__title" }
     assert_match(/display:\s*block/, h1[1], "the title shows although the calendar's sass hides every h1")
   end
