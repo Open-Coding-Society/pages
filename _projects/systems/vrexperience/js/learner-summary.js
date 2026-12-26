@@ -1,11 +1,23 @@
 // One learner's summary, the same for both roles: in a teacher's details pane, and under the next mission on a
 // student's Today. It has two parts, because the first is only what was assigned and the second is every mission.
-import { counted, neededText, showDue } from './assignment-words.js';
+import { counted, isFinished, neededText, showDue } from './assignment-words.js';
 import { learnerCounts } from './class-results.js';
 import { fill, lines, make, problem } from './dom.js';
 import { SignedOutError } from './hub-data.js';
 import { card, heading, listTable, loading, resultCell, text } from './progress-parts.js';
-import { drawStarMap, topicGroups } from './star-map.js';
+import { drawStarMap, findMission, missionTitle, topicGroups } from './star-map.js';
+
+/**
+ * Why the star map can have a better score than an assignment: an assignment counts only the runs since it was
+ * assigned, and the stars count every run. '' when the two agree, or when there is nothing to compare.
+ */
+export function bestEver({ mission_id: id, status, score, best_score: best }, progress, words) {
+  const ever = (progress?.modules ?? []).find(({ module }) => module === id)?.best_score ?? null;
+  const since = best ?? score ?? null;
+  if (ever === null || (since !== null && ever <= since)) return '';
+  if (since !== null) return fill(words.summary.best_ever, { score: since, best: ever });
+  return isFinished({ status }) ? '' : fill(words.summary.best_before, { best: ever });
+}
 
 export class LearnerSummary {
   #data;
@@ -13,8 +25,9 @@ export class LearnerSummary {
   #map;
   #baseurl;
   #turn = 0; // goes up when somebody else is shown, so an answer for the last one is dropped
+  #places = []; // [assignment, element]: where its row says what bestEver() finds, once the progress is here
 
-  element = make('div', { className: 'ocs__stack ocs__stack--wide' });
+  element = make('div', { className: 'ocs__stack ocs__stack--wide vr-hub__summary' });
 
   constructor({ data, words, map = null, baseurl = '' }) {
     this.#data = data;
@@ -34,10 +47,10 @@ export class LearnerSummary {
    */
   show(learner) {
     this.#turn += 1;
+    this.#places = [];
     const missions = make('div', {}, loading(this.#words));
     this.element.replaceChildren(...[
-      learner.own ? null : this.#lead(learner),
-      this.#assigned(learner),
+      ...(learner.own ? this.#ownAssigned(learner) : [this.#lead(learner), this.#assigned(learner)]),
       this.#allMissions(learner, missions),
     ].filter(Boolean));
     return this.#fill(missions, learner, this.#turn);
@@ -45,12 +58,8 @@ export class LearnerSummary {
 
   clear() {
     this.#turn += 1;
+    this.#places = [];
     this.element.replaceChildren();
-  }
-
-  // On its own surface in a student's one column. The details pane is a surface already.
-  #part({ own }, ...children) {
-    return own ? card(...children) : make('section', { className: 'ocs__stack' }, ...children);
   }
 
   #lead({ name, className, assignments, active }) {
@@ -65,28 +74,50 @@ export class LearnerSummary {
     ].filter(Boolean).join(' '));
   }
 
-  #assigned(learner) {
+  #assigned({ className, assignments }) {
     const words = this.#words.summary;
-    const { own, className, assignments } = learner;
-    if (own && !assignments.length) return null; // the next mission above has said it all
-    const title = own ? words.own_assigned : fill(words.assigned, { class: className });
-    return this.#part(learner, heading(own ? 'h2' : 'h3', title), assignments.length
-      ? listTable(title, [words.mission, words.result], assignments.map((assignment) => this.#assignment(assignment)))
-      : text(words.nothing_assigned));
+    const title = fill(words.assigned, { class: className });
+    return make('section', { className: 'ocs__stack' }, heading('h3', title),
+      assignments.length ? this.#table(title, assignments) : text(words.nothing_assigned));
   }
 
-  #assignment(assignment) {
-    const about = [showDue(assignment.due_at, this.#words), neededText(assignment, this.#words), assignment.class_name].filter(Boolean);
-    const mission = make('div', {}, make('strong', {}, assignment.title));
-    if (assignment.note) mission.append(make('br'), ...lines(assignment.note));
-    about.forEach((part) => mission.append(make('br'), make('small', {}, part)));
-    return [mission, resultCell(assignment, this.#words)];
+  /** What the reader still has to do, and what they finished folded under it. The next mission above isn't in either. */
+  #ownAssigned({ assignments }) {
+    const words = this.#words.summary;
+    const [left, done] = [assignments.filter((one) => !isFinished(one)), assignments.filter(isFinished)];
+    const finished = counted(words.own_finished, done.length);
+    return [
+      left.length ? card(heading('h2', words.own_left), this.#table(words.own_left, left, true)) : null,
+      done.length ? make('details', { className: 'ocs__callout vr-hub__fold' }, make('summary', {}, finished), this.#table(finished, done, true)) : null,
+    ];
   }
 
-  #allMissions(learner, missions) {
+  #table(title, assignments, own = false) {
     const words = this.#words.summary;
-    return this.#part(learner, heading(learner.own ? 'h2' : 'h3', learner.own ? words.own_all : words.all),
-      text(learner.own ? words.own_all_about : fill(words.all_about, { name: learner.name })), missions);
+    return listTable(title, [words.mission, words.result], assignments.map((assignment) => [
+      this.#assignment(assignment, own),
+      resultCell(assignment, this.#words, { own }),
+    ]));
+  }
+
+  #assignment(assignment, own) {
+    // The student's own rows are short: only a score that is still asked for, unless "Try again for 80" says it already.
+    const said = assignment.status === 'below' && !assignment.overdue;
+    const needed = !own || (assignment.min_score && !isFinished(assignment) && !said) ? neededText(assignment, this.#words) : null;
+    const facts = [showDue(assignment.due_at, this.#words), needed, assignment.class_name].filter(Boolean);
+    const place = make('div', {});
+    this.#places.push([assignment, place]);
+    return make('div', {},
+      missionTitle(assignment.title, findMission(this.#map, assignment.mission_id)?.module.adventure, this.#baseurl),
+      assignment.note ? make('p', { className: 'ocs__text' }, ...lines(assignment.note)) : null,
+      ...facts.map(text),
+      place);
+  }
+
+  #allMissions({ own, name }, missions) {
+    const words = this.#words.summary;
+    return make('section', { className: 'ocs__stack' }, heading(own ? 'h2' : 'h3', own ? words.own_all : words.all),
+      text(own ? words.own_all_about : fill(words.all_about, { name })), missions);
   }
 
   async #fill(place, learner, turn) {
@@ -95,7 +126,8 @@ export class LearnerSummary {
       const progress = await this.#data.progress(learner.uid);
       const titles = await this.#titles(progress, learner.assignments);
       const groups = topicGroups(this.#map, progress, titles);
-      drawn = drawStarMap({ groups, words: this.#words, baseurl: this.#baseurl, rule: this.#map?.stars });
+      drawn = drawStarMap({ groups, words: this.#words, baseurl: this.#baseurl, rule: this.#map?.stars, level: learner.own ? 'h3' : 'h4' });
+      if (turn === this.#turn) this.#compare(progress);
     } catch (error) {
       if (error instanceof SignedOutError) return;
       drawn = problem(error.message, () => {
@@ -104,6 +136,14 @@ export class LearnerSummary {
       }, this.#words.status.try_again);
     }
     if (turn === this.#turn) place.replaceChildren(drawn);
+  }
+
+  /** Says so on each row whose learner did better before it was assigned. */
+  #compare(progress) {
+    this.#places.forEach(([assignment, place]) => {
+      const about = bestEver(assignment, progress, this.#words);
+      if (about) place.replaceChildren(text(about));
+    });
   }
 
   /** Titles by id for missions the map doesn't know. The mission list is only asked for when one is missing. */

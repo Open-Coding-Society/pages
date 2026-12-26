@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { words } from './helpers.mjs';
+import { same, words } from './helpers.mjs';
 import { HTML, line, map, progress, realMap } from './progress-fixtures.mjs';
 import { drawStarMap, findMission, mapTotals, starsFor, topicGroups } from '../js/star-map.js';
 
@@ -31,13 +31,25 @@ test('a mission counts for its own topic before its module\'s, and each topic ha
   assert.equal(findMission(null, 'net.switch'), null);
 });
 
-test('stars are read out, and each topic links to its lesson and adventure under the site\'s baseurl', () => {
+test('stars are read out, each topic links to its lesson and each mission to its adventure, under the site\'s baseurl', () => {
   const element = draw(map, progress([line('net.switch', { best_score: 85 })]), { baseurl: '/pages' });
   assert.deepEqual(marks(element), ['2 of 3 stars', '0 of 3 stars', '0 of 3 stars']);
   const links = element.querySelectorAll('a').map(({ href }) => href);
-  assert.deepEqual(links, ['/pages/network/stack', '/pages/vrexperience/adventures/build-a-network', '/pages/vrexperience/adventures/build-a-network']);
+  assert.deepEqual(links, ['/pages/network/stack', ...Array(3).fill('/pages/vrexperience/adventures/build-a-network')]);
   assert.match(element.textContent, /A loose fit\./);
-  assert.match(element.textContent, /1 of 3 missions finished, 2 of 9 stars/);
+  assert.deepEqual(element.querySelectorAll('.ocs__stat').map(({ textContent }) => textContent), ['1 of 3Missions', '2 of 9Stars']);
+});
+
+test('each topic is a card with its stars and its bar, and its missions are folded whatever was played', () => {
+  const element = draw(map, progress([line('net.switch', { best_score: 85 })]));
+  const [internet, faults] = element.querySelectorAll('.ocs__hub-card');
+  assert.match(internet.textContent, /^4\.1 The Internet★ 2 of 6 stars 1 of 2 finishedLesson: Network Stack2 missions/);
+  assert.match(faults.textContent, /0 of 3 stars 0 of 1 finished1 mission/, 'no lesson, no line');
+  assert.equal(internet.querySelector('progress').getAttribute('aria-label'), '4.1 The Internet: 1 of 2 missions finished, 2 of 6 stars');
+  assert.deepEqual(element.querySelectorAll('details').map(({ open }) => open), [false, false]);
+  assert.deepEqual(element.querySelectorAll('.vr-hub__stars').map((mark) => mark.querySelector('.vr-hub__stars-won').textContent), ['★★', '', '']);
+  assert.equal(element.querySelectorAll('h3').length, 2);
+  assert.equal(draw(map, progress(), { level: 'h4' }).querySelectorAll('h4').length, 2, 'one level down in the details pane');
 });
 
 test('without a map, and for a mission the map does not know, what was played still shows', () => {
@@ -51,7 +63,7 @@ test('without a map, and for a mission the map does not know, what was played st
   const known = drawStarMap({ groups: topicGroups(map, answer, { 'old.mission': HTML }), words: WORDS, rule: map.stars });
   assert.ok(known.textContent.includes(WORDS.stars.other));
   assert.ok(known.textContent.includes(HTML), 'a title is shown as text');
-  assert.equal(known.querySelector('img'), null);
+  same(known.querySelector('img'), null);
   assert.equal(draw(null, progress()).textContent, WORDS.stars.nothing);
 });
 
@@ -75,8 +87,8 @@ test('the real map: all 30 missions under the four topics, with every address as
   assert.equal(groups[2].stars, 3);
   const element = drawStarMap({ groups, words: WORDS, rule: real.stars, baseurl: '' });
   const links = element.querySelectorAll('a').map(({ href }) => href);
-  for (const { lesson } of real.topics) assert.ok(links.includes(lesson.url), lesson.url);
+  for (const { lesson } of real.topics) if (lesson) assert.ok(links.includes(lesson.url), lesson.url);
+  assert.equal(links.length, 30 + real.topics.filter(({ lesson }) => lesson).length);
   for (const { adventure } of real.modules) assert.ok(links.includes(adventure), adventure);
-  assert.ok(element.textContent.includes(real.topics[0].note));
   assert.doesNotMatch(element.textContent, /\{\w+\}|undefined|null/);
 });
