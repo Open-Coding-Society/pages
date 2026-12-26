@@ -68,9 +68,15 @@ $vr-hub-month: 38rem; // seven columns that a mission's title still fits in
     line-height: 1.4;
   }
 
+  // "17 overdue" fits on one line, also on a tablet. "Try again for 80" takes two there, and a round end on two lines looks
+  // like an egg.
   .ocs__status-pill {
+    box-sizing: border-box;
     justify-self: start;
-    padding: 0.1rem 0.25rem; // "17 overdue" fits on one line
+    max-width: 100%;
+    padding: 0.1rem 0.25rem;
+    border-radius: $radius-md;
+    white-space: normal;
   }
 
   time + .ocs__status-pill {

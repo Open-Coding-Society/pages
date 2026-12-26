@@ -196,12 +196,15 @@
 
   // Only for somebody who is signed out: the bar has the tab that leads to the sign-in, and no account. While we ask
   // who it is there are no tabs yet, and a guest has an account.
-  .vr-hub__invite {
+  .vr-hub__invite,
+  .vr-hub__invite-down {
     display: none;
   }
 
-  // Not while the page says that the server doesn't answer, because then signing in can't work.
-  &:has(.vr-hub__account:empty):has(.vr-hub__tabs [data-tab="today"]):not(:has(.ocs__banner--bad)) .vr-hub__invite {
+  // While the server doesn't answer (data-down, js/hub-page.js) signing in can't work, so the other line shows, unless the
+  // page says so already.
+  &:not([data-down]):has(.vr-hub__account:empty):has(.vr-hub__tabs [data-tab="today"]) .vr-hub__invite,
+  &[data-down]:not(:has(.ocs__banner--bad)) .vr-hub__invite-down {
     display: block;
   }
 
@@ -302,6 +305,13 @@
     .vr-hub__student,
     .vr-hub__summary {
       gap: 0.75rem;
+    }
+
+    // A tablet has room for the picture beside the text.
+    @media (min-width: 40rem) {
+      .vr-hub__board > .ocs__split {
+        grid-template-columns: 16rem minmax(0, 1fr);
+      }
     }
 
     .vr-hub__board,

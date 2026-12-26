@@ -36,8 +36,9 @@ Other systems' modules are imported here and passed in.
   <div class="ocs__stack vr-hub__adventures" id="vrHubAdventures">
     <h2 class="ocs__section-title">{{ hub_words.adventures.title | escape }}</h2>
     <p class="ocs__text">{{ hub_words.adventures.lead | escape }}</p>
-    {%- comment -%} sass/_student.scss shows this line only to somebody who is signed out. {%- endcomment %}
+    {%- comment -%} sass/_student.scss shows one of these two lines, only to somebody who is signed out. {%- endcomment %}
     <p class="ocs__text vr-hub__invite">{{ hub_words.adventures.sign_in.ask | escape }} <a href="#today">{{ hub_words.adventures.sign_in.link | escape }}</a></p>
+    <p class="ocs__text vr-hub__invite-down">{{ hub_words.adventures.sign_in_down | escape }}</p>
     {%- comment -%} The same as #howToPlay() in js/student-view.js. {%- endcomment %}
     <details class="ocs__callout vr-hub__fold">
       <summary>{{ hub_words.how_to_play.title | escape }}</summary>
