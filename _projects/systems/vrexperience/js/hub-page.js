@@ -127,6 +127,8 @@ class Hub {
     const tab = tabFor(params, visitor);
     // An address that led somewhere else, or that named a learner to someone signed out, isn't kept.
     if (window.location.hash) this.#address.show(params);
+    if (this.#trouble) this.#options.root.dataset.down = 'true'; // the stylesheet then doesn't ask anybody to sign in
+    else delete this.#options.root.dataset.down;
     this.#shell.remember();
     this.#shell.say();
     const moved = !this.#params || this.#params.tab !== params.tab || this.#params.classId !== params.classId;

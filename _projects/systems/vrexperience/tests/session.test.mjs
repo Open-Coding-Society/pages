@@ -354,6 +354,11 @@ test('when the server is down, somebody who was signed in reads why under the ta
   const stranger = await waitingHub();
   await stranger.answer('reject', refused(0));
   assert.doesNotMatch(work().textContent, new RegExp(words.errors.offline), 'a visitor who never signed in only came to read');
+  assert.equal(root.dataset.down, 'true', 'but nobody is asked to sign in');
+  stranger.source.me = async () => TEACHER;
+  await visit('#today');
+  await press('Try again');
+  assert.equal(root.dataset.down, undefined);
 });
 
 test('with the server down, a teacher keeps the Students tab, and focus goes to the message and not to the whole pane', async () => {
