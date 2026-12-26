@@ -65,7 +65,7 @@ class VrExperienceStylesTest < Minitest::Test
     assert_match(/var\(--panel\)\)\z/, value(ours, ".vr-hub .ocs__banner--toast", "background-color").to_s, "a table doesn't show through a message")
     assert_equal "0.6", value(ours, ".vr-hub .ocs__modal-card [inert]", "opacity")
     assert_equal "none", value(ours, ".vr-hub .ocs__modal-card .ocs__menu", "max-width"), "the students to pick from fill their dialog"
-    assert_equal "nowrap", value(ours, ".vr-hub td > .ocs__links:has(> .ocs__btn)", "flex-wrap"), "Edit and Delete don't make a row taller"
+    assert_equal "nowrap", value(ours, ".vr-hub td > .ocs__links:has(> .ocs__btn)", "flex-wrap", "@media (min-width: 24rem)"), "Edit and Delete don't make a row taller"
     assert_equal "0", value(ours, ".vr-hub .ocs__tabs-btn", "padding-inline", PHONE), "four tabs fit in one row of a phone"
     assert_equal "none", value(ours, '.vr-hub [tabindex="-1"]:focus-visible', "outline"), "a title doesn't look like a field"
     assert_match(/2px solid/, value(ours, '.vr-hub[data-keys] [tabindex="-1"]:focus-visible', "outline").to_s, "the keyboard has its ring")

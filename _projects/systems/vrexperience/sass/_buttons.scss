@@ -4,7 +4,9 @@
   color: color-mix(in srgb, var(--red) 65%, var(--pref-text-color));
 }
 
-// Edit and Delete side by side, so a row isn't twice as tall for them.
-.vr-hub td > .ocs__links:has(> .ocs__btn) {
-  flex-wrap: nowrap;
+// Edit and Delete side by side, so a row isn't twice as tall for them. On the smallest phones there is no room, so they stack.
+@media (min-width: 24rem) {
+  .vr-hub td > .ocs__links:has(> .ocs__btn) {
+    flex-wrap: nowrap;
+  }
 }
