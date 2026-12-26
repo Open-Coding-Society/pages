@@ -44,7 +44,6 @@ Other systems' modules are imported here and passed in.
     <details class="ocs__callout vr-hub__fold">
       <summary>{{ hub_words.how_to_play.title | escape }}</summary>
       <ol>{% for step in hub_words.how_to_play.steps %}<li>{{ step | escape }}</li>{% endfor %}</ol>
-      {% if hub_words.how_to_play.old_button %}<p>{{ hub_words.how_to_play.old_button | escape }}</p>{% endif %}
       <p>{{ hub_words.how_to_play.headset | escape }}</p>
       <p>{{ hub_words.how_to_play.devices | escape }}</p>
       <p><a href="{{ hub_words.how_to_play.more.url | relative_url }}">{{ hub_words.how_to_play.more.title | escape }}</a></p>

@@ -67,8 +67,6 @@ how_to_play:
     - "Use a Windows or Mac laptop that has the game. Students: ask your teacher which one."
     - Sign in to the game with your OCS VR user ID and password.
     - Open Assigned in the menu and pick your mission. It's there when your teacher has assigned one. Free Play works for everyone, at any time.
-  # Delete this one line when the game's button says "OCS VR account". Nothing else needs to change.
-  old_button: The game's button still says "Sign in to your OCS account", but it takes your OCS VR account.
   headset: There's also a version for the Quest headset. We're still testing it.
   # The section of the first adventure that explains it all: setting up, signing in and stars.
   more: { title: Every step in detail, url: /vrexperience/adventures/set-up-a-pc#how-to-play }

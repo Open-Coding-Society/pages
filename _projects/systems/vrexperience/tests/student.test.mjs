@@ -103,17 +103,14 @@ test('a topic without a lesson has no lesson link on the board', async () => {
   assert.deepEqual(view.element.children[0].querySelectorAll('a').map(({ textContent }) => textContent), [WORDS.today.read_adventure]);
 });
 
-test('how to play is folded under the board, laptop first, with one warning about the old button', async () => {
-  const how = (view) => view.element.children[1];
-  const { old_button: _, ...later } = WORDS.how_to_play;
-  const said = (more) => ({ words: { ...WORDS, how_to_play: { ...later, ...more } } });
-  const { view } = await open({ mine: { assignments: [] } }, said({ old_button: 'The button says OCS account.' }));
-  assert.equal(how(view).tagName, 'DETAILS');
-  assert.equal(how(view).open, false);
-  assert.match(how(view).textContent, /^How to play.*Windows or Mac laptop.*OCS VR user ID.*Free Play works for everyone.*The button says OCS account.*Quest headset\. We're still testing it.*Phones and Chromebooks can't run the game/);
-  assert.equal(how(view).querySelector('a').href, `/pages${WORDS.how_to_play.more.url}`);
-  const after = await open({ mine: { assignments: [] } }, said({}));
-  assert.doesNotMatch(how(after.view).textContent, /OCS account|undefined/, 'the warning goes with its one line in hub.yml');
+test('how to play is folded under the board, laptop first', async () => {
+  const { view } = await open({ mine: { assignments: [] } });
+  const how = view.element.children[1];
+  assert.equal(how.tagName, 'DETAILS');
+  assert.equal(how.open, false);
+  assert.match(how.textContent, /^How to play.*Windows or Mac laptop.*OCS VR user ID.*Free Play works for everyone.*Quest headset\. We're still testing it.*Phones and Chromebooks can't run the game/);
+  assert.doesNotMatch(how.textContent, /OCS account|undefined/);
+  assert.equal(how.querySelector('a').href, `/pages${WORDS.how_to_play.more.url}`);
 });
 
 test('a class is named only for a student who is in more than one', async () => {
