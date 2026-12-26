@@ -269,10 +269,49 @@ test('focus that has lost its place goes to the title of the view, and does not 
   assert.deepEqual(asked, [{ preventScroll: true }]);
 });
 
+test('the classes are in the order of their names, and Period 2 is before Period 10', async () => {
+  const classes = ['Period 10', 'Period 2', 'Period 1'].map((name, at) => ({ id: at + 1, name, learners: 1, assignments: 0 }));
+  await open(standInSource(TEACHER, { classes: async () => ({ classes }) }));
+  assert.deepEqual(root.querySelectorAll('.ocs__hub-card-title').map((one) => one.textContent), ['Period 1', 'Period 2', 'Period 10']);
+  assert.deepEqual(classes.map(({ id }) => id), [1, 2, 3], 'the answer itself stays as it came');
+});
+
+test('a problem that takes the whole tab has a way to what still works', async () => {
+  await open(standInSource(null, { me: async () => { throw refused(0); } }), { hash: '#today' });
+  const [link] = named(work(), 'a', text.read_adventures);
+  assert.equal(link.href, '#adventures');
+});
+
+test('a title that gets the focus has a ring only for somebody who uses the keyboard', async () => {
+  await open(standInSource(STUDENT));
+  const key = (name) => document.dispatchEvent({ type: 'keydown', key: name });
+  key('a');
+  assert.equal(root.dataset.keys, undefined, 'typing in a field is not moving with the keyboard');
+  key('Tab');
+  assert.equal(root.dataset.keys, 'true');
+  document.dispatchEvent({ type: 'pointerdown' });
+  assert.equal(root.dataset.keys, undefined);
+});
+
 test('a class with nobody in it says Empty', async () => {
   const classes = [{ id: 3, name: 'Period 2', learners: 0, assignments: 0 }, { id: 4, name: 'Period 5', learners: 0, assignments: 2 }];
   await open(standInSource(TEACHER, { classes: async () => ({ classes }) }));
   assert.deepEqual(root.querySelectorAll('.ocs__hub-card').map((one) => one.querySelector('p').textContent), ['Empty', 'Empty, 2 assignments']);
+});
+
+test('Escape closes the class menu on a phone, back to the button that opened it, and does nothing beside the work', async () => {
+  await open(standInSource(TEACHER), { wide: false });
+  const list = root.querySelector('.vr-hub__list');
+  const change = await press('Period 2 (change)');
+  list.dispatchEvent({ type: 'keydown', key: 'a' });
+  assert.equal(pane(), 'list');
+  list.dispatchEvent({ type: 'keydown', key: 'Escape' });
+  assert.equal(pane(), 'work');
+  same(document.activeElement, change);
+  const other = root.querySelectorAll('.ocs__hub-card')[1];
+  other.focus();
+  list.dispatchEvent({ type: 'keydown', key: 'Escape' });
+  same(document.activeElement, other);
 });
 
 test('a view that was left cannot open details over another tab', async () => {

@@ -11,8 +11,13 @@
 
 $vr-hub-wide: 1200px; // so all three panes fit on a 1366 laptop
 $vr-hub-narrow: $breakpoint-mobile - 0.02px; // the last width with one pane at a time
-$vr-hub-smallest: 0.8125rem; // 13px, the smallest text. The grammar's pills, list headings and <small> go below it
+// The smallest text, and what is one step up. The Light and Midnight themes have a 14px root, where rem alone would be
+// smaller than 13px. The grammar's pills, list headings, section titles, labels and <small> go below it.
+$vr-hub-smallest: unquote("max(13px, 0.8125rem)");
+$vr-hub-small: unquote("max(13px, 0.875rem)");
 $vr-hub-touch: 44px; // what a thumb can hit
+// An edge that shows (3:1). A preset theme has one for fields; the default theme has none, so it is mixed here.
+$vr-hub-edge: var(--field-border, color-mix(in srgb, var(--pref-text-color) 45%, var(--panel)));
 
 .vr-hub {
   display: flex;
@@ -115,13 +120,30 @@ $vr-hub-touch: 44px; // what a thumb can hit
     font-size: $vr-hub-smallest;
   }
 
+  .ocs__section-title:not(.ocs__section-title--page),
+  .ocs__label,
+  .ocs__callout {
+    font-size: $vr-hub-small;
+  }
+
   // Links are under 4.5:1 on the grammar's stripes and hover tint, so rows here have a line between them and no tint.
   .ocs__table:not(.ocs__table--list) tbody tr:nth-child(n) {
     background: var(--panel);
   }
 
-  // Titles and panes that a script gives the focus. The ring keeps clear of the text, and of the panes beside it.
+  // "Not started" has to look like a pill too: the grammar's edge for it barely shows.
+  .ocs__status-pill--neutral {
+    border-color: $vr-hub-edge;
+  }
+
+  // Titles and panes that a script gives the focus. js/hub-shell.js writes data-keys when Tab is pressed: a browser also
+  // draws this ring after typing in a field, and then a title looks like one.
   [tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+
+  // The ring keeps clear of the text, and of the panes beside it.
+  &[data-keys] [tabindex="-1"]:focus-visible {
     border-radius: $radius-xxs;
     outline: 2px solid var(--pref-accent-color);
     outline-offset: 4px;
@@ -134,6 +156,16 @@ $vr-hub-touch: 44px; // what a thumb can hit
   .vr-hub__pane,
   .ocs__section-title {
     scroll-margin-top: $spacing-sm;
+  }
+
+  // The other tabs' titles are the grammar's page title. These two are drawn by pages/hub.md and js/vr-sign-in.js.
+  .vr-hub__adventures > h2.ocs__section-title,
+  .vr-hub__sign-in > h2.ocs__section-title {
+    font-size: $text-xxl;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    text-transform: none;
   }
 
   // A student's or a mission's name, often two lines in a narrow pane, so smaller than a page's title.
@@ -217,6 +249,7 @@ $vr-hub-touch: 44px; // what a thumb can hit
     text-align: left;
     text-decoration: underline;
     text-underline-offset: 3px;
+    overflow-wrap: anywhere; // a long name gives way, and never the score beside it
     cursor: pointer;
 
     &:hover {
@@ -224,10 +257,26 @@ $vr-hub-touch: 44px; // what a thumb can hit
     }
   }
 
+  // The facts about an assignment. The names are short, so the column is only as wide as they are.
+  .vr-hub__facts th {
+    width: 1%;
+    white-space: nowrap;
+  }
+
+  td .ocs__progress {
+    margin-top: 0.4rem; // clear of the pill over it
+  }
+
   .vr-hub__pills {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem;
+  }
+
+  // The details are narrow, so there a second pill goes under the first and leaves the room to the names and the scores.
+  .vr-hub__details td .vr-hub__pills {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   // Nothing to look at: a quiet 0 beside the pills, and the row of an account that is switched off.
@@ -237,9 +286,9 @@ $vr-hub-touch: 44px; // what a thumb can hit
     font-style: normal;
   }
 
-  // The student whose details are open. Bold and an arrow, so colour isn't the only sign.
-  td a[aria-current="true"] {
-    font-weight: 700;
+  // The student or the mission whose details are open. Bold and an arrow, so colour isn't the only sign.
+  .vr-hub__press[aria-current="true"].vr-hub__press {
+    font-weight: 800;
 
     &::before {
       content: "\25B8  ";

@@ -8,6 +8,9 @@ import { TABS } from './hub-router.js';
 /** The same words long and short. The stylesheet shows one of them, so only that one is read aloud. */
 const bothWays = (tag, long, short) => [make(tag, { className: 'vr-hub__long' }, long), make(tag, { className: 'vr-hub__short' }, short)];
 
+/** Period 2 before Period 10. */
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+
 const nameOf = (element) => element.getAttribute('aria-label') ?? element.textContent;
 
 export class HubShell {
@@ -15,7 +18,8 @@ export class HubShell {
   #words;
   #tryAgain;
   #options;
-  #opener = null; // what the visitor pressed to open the details
+  #opener = null; // what the visitor pressed in the work pane, such as to open the details
+  #held = null; // what had the focus in the class menu or the details when they were about to be drawn again
   #classes = new Map(); // class id -> its button and its name
 
   /**
@@ -39,7 +43,10 @@ export class HubShell {
     this.status = make('p', { className: 'ocs__text vr-hub__status', role: 'status' });
     // Which details opened. The pane's title shows it, so this is only for a screen reader.
     this.opened = make('p', { className: 'vr-hub__heard', role: 'status' });
-    this.list = make('div', { className: 'vr-hub__pane vr-hub__list ocs__stack' });
+    this.list = make('div', {
+      className: 'vr-hub__pane vr-hub__list ocs__stack', onkeydown: ({ key }) => { if (key === 'Escape') this.#closeList(); },
+    });
+    this.menu = make('div', { className: 'vr-hub__classes', role: 'group', 'aria-label': text.classes_title });
     this.change = make('button', {
       type: 'button', className: 'ocs__btn small vr-hub__change', hidden: true, onclick: () => this.#openList(),
     });
@@ -55,6 +62,10 @@ export class HubShell {
       this.detailsTitle, this.detailsBody);
     this.panes = make('div', { className: 'vr-hub__panes' }, this.list, this.work, this.details);
     this.panes.dataset.pane = 'work';
+    // A script moves the focus to titles. The stylesheet draws a ring round one only for somebody who uses the keyboard:
+    // a browser also draws it after typing in a field, and then the title looks like a field.
+    document.addEventListener('keydown', ({ key }) => { if (key === 'Tab') root.dataset.keys = 'true'; });
+    document.addEventListener('pointerdown', () => { delete root.dataset.keys; });
 
     root.replaceChildren(...[
       sample ? this.#sampleBanner() : null,
@@ -113,28 +124,33 @@ export class HubShell {
   }
 
   showProblem(tab, text, tryAgain) {
-    this.showWork(problem(text, tryAgain, this.#tryAgain), tab);
+    // With nothing else to show, the way to what still works.
+    this.showWork(make('div', { className: 'ocs__stack' }, problem(text, tryAgain, this.#tryAgain),
+      make('div', { className: 'ocs__links' }, make('a', { className: 'ocs__btn', href: '#adventures' }, this.#words.read_adventures))), tab);
   }
 
   // --- the class menu ------------------------------------------------------------------------------------------------
 
-  /** Fills the list pane. `person` is who is signed in: an Admin sees other teachers' classes, so those say whose. */
+  /**
+   * Fills the list pane, again after each change. `person` is who is signed in: an Admin sees other teachers' classes,
+   * so those say whose.
+   */
   showClasses(classes, person) {
     const text = this.#words;
     this.#sideBySide(classes.length > 0);
-    this.#classes = new Map(classes.map(({ id, name, owner, learners, assignments }) => {
-      const button = make('button', { type: 'button', className: 'ocs__hub-card', onclick: () => this.#pick(id) },
+    this.#classes = new Map([...classes].sort(byName).map(({ id, name, owner, learners, assignments }) => {
+      // A class keeps its button, so one that has the focus still has it when only the counts changed.
+      const button = this.#classes.get(id)?.button ?? make('button', { type: 'button', className: 'ocs__hub-card', onclick: () => this.#pick(id) });
+      button.replaceChildren(...[
         make('strong', { className: 'ocs__hub-card-title' }, name),
         owner && owner.uid !== person.uid ? make('p', { className: 'ocs__text' }, fill(text.class_owner, { name: owner.name })) : null,
-        make('p', { className: 'ocs__text' }, this.#size(learners, assignments)));
+        make('p', { className: 'ocs__text' }, this.#size(learners, assignments)),
+      ].filter(Boolean));
       return [id, { button, name }];
     }));
-    this.list.replaceChildren();
-    if (!classes.length) return;
-    this.list.append(
-      make('h2', { className: 'ocs__section-title' }, text.classes_title),
-      make('div', { className: 'vr-hub__classes', role: 'group', 'aria-label': text.classes_title },
-        ...[...this.#classes.values()].map(({ button }) => button)));
+    this.menu.replaceChildren(...[...this.#classes.values()].map(({ button }) => button));
+    if (!classes.length) this.list.replaceChildren();
+    else if (!this.menu.isConnected) this.list.replaceChildren(make('h2', { className: 'ocs__section-title' }, text.classes_title), this.menu);
   }
 
   /** "8 students, 2 assignments". A class with nobody in it says so, and counts only what there is. */
@@ -168,23 +184,33 @@ export class HubShell {
     this.list.querySelector('[aria-pressed="true"]')?.focus();
   }
 
-  #pick(classId) {
-    const fromList = this.panes.dataset.pane === 'list';
+  /** Where the menu is open in place of the work, on a phone, that goes back to the work and to the button that opened it. */
+  #closeList() {
+    if (this.panes.dataset.pane !== 'list') return;
     this.panes.dataset.pane = 'work';
-    if (fromList) this.change.focus(); // the menu just closed on a phone
+    this.change.focus();
+  }
+
+  #pick(classId) {
+    this.#closeList();
+    this.panes.dataset.pane = 'work';
     this.#options.onClass(classId);
   }
 
   // --- the details pane ----------------------------------------------------------------------------------------------
 
   /**
-   * Keeps what the visitor last pressed in the work pane, by its name too: a view that draws itself again makes a
-   * new button for the same thing. hub-page.js calls this before it moves, while the button is still there.
+   * Keeps what the visitor last pressed, by its name too: a view that draws itself again makes a new button for the
+   * same thing. hub-page.js calls this before it moves or draws again, while the button is still there.
    */
   remember() {
     const element = document.activeElement;
-    if (!element || element === this.work || !this.work.contains(element)) return;
-    this.#opener = { element, tag: element.tagName.toLowerCase(), name: nameOf(element) };
+    const pane = [this.list, this.work, this.details].find((one) => element && one !== element && one.contains(element));
+    if (!pane) return;
+    const kept = { pane, element, tag: element.tagName.toLowerCase(), name: nameOf(element) };
+    // Apart, because Back still leads to what opened the details after something in the details was pressed.
+    if (pane === this.work) this.#opener = kept;
+    else this.#held = kept;
   }
 
   /** Puts something in the details pane, or empties it. Beside the work, neither the focus nor the page moves. */
@@ -210,27 +236,38 @@ export class HubShell {
   }
 
   /**
-   * Finds a place for focus that went away with something that was replaced or closed: what opened the details, or
-   * the one drawn in its place, or else the title of what the work pane shows. Any other focus stays where it is.
+   * Finds a place for focus that went away with something that was replaced or closed: what had it, or what opened the
+   * details, or the ones drawn in their place, or else the title of what the work pane shows. Any other focus stays where
+   * it is.
    */
   keepFocus() {
+    const held = this.#held;
+    this.#held = null;
     const focused = document.activeElement;
     const closed = this.details.contains(focused) && this.panes.dataset.pane !== 'details';
     if (focused && focused !== document.body && focused.isConnected && !closed) return;
-    const { element, tag, name } = this.#opener ?? {};
-    const again = element?.isConnected ? element
-      : tag && [...this.work.querySelectorAll(tag)].find((candidate) => nameOf(candidate) === name);
-    if (again) again.focus(); // the page scrolls only when it is out of sight
-    else this.focusPane();
+    if (!closed && this.#focusAgain(held)) return;
+    if (!this.#focusAgain(this.#opener)) this.focusPane();
     this.#opener = null;
   }
 
+  /** False when it is gone, or in a pane that doesn't show now, which a browser doesn't focus. */
+  #focusAgain(kept) {
+    if (!kept) return false;
+    const { pane, element, tag, name } = kept;
+    const again = element.isConnected ? element
+      : [...pane.querySelectorAll(tag)].find((candidate) => !candidate.disabled && nameOf(candidate) === name);
+    again?.focus(); // the page scrolls only when it is out of sight
+    return Boolean(again) && document.activeElement === again;
+  }
+
   /**
-   * Focus on the title of what the work pane shows, without moving the page. An element that doesn't show can't take
-   * the focus: a phone has the class button as the title, and the details can cover all of the work.
+   * Focus on the title of what the work pane shows, or on the problem in its place, without moving the page. An element
+   * that doesn't show can't take the focus: a phone has the class button as the title, and the details can cover all of
+   * the work.
    */
   focusPane() {
-    const title = this.view.querySelector('h2');
+    const title = this.view.querySelector('h2, .ocs__banner--bad'); // whichever comes first
     if (title) title.tabIndex = -1;
     for (const place of [title, this.change.hidden ? null : this.change, this.work, this.detailsTitle]) {
       place?.focus({ preventScroll: true });
@@ -252,7 +289,9 @@ export class HubShell {
   /** Takes every name and score out of the frame. The views clear themselves. */
   clear() {
     this.#opener = null;
+    this.#held = null;
     this.#classes = new Map();
+    this.menu.replaceChildren();
     this.list.replaceChildren();
     this.markClass(null);
     this.setVisitor('out');
