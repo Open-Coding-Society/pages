@@ -3,6 +3,8 @@ spring: true
 courses_enabled: false
 messages_enabled: true
 profile_enabled: true
+personas_enabled: true
+school_verification_enabled: false
 minima:
   nav_pages:
     - _projects/systems/ocs-in-a-kit/business/index.md

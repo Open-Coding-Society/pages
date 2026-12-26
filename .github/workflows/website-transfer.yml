@@ -105,9 +105,12 @@ jobs:
           test -f _site/topics/index.html
           test -f _site/ui-builder/index.html
           test -f _site/gamebuilder/v2/index.html
+          test -f _site/profile.html
+          test -f _site/assets/js/projects/profile/profile-page.js
           test -f _site/assets/js/projects/ui-builder/registry.js
           test -f _site/assets/js/projects/gamebuilder/tutorial-steps.mjs
           ! grep -Eq '^(systems/(courses|messages)|games/cs-pathway)(:|$)' _projects/.makeprojects
+          ruby -ryaml -e 'c = YAML.safe_load_file("_config.yml"); abort "Wrong Website features" unless c["spring"] == false && c["courses_enabled"] == false && c["messages_enabled"] == false && c["profile_enabled"] == true && c["personas_enabled"] == false && c["school_verification_enabled"] == false'
       - name: Push review branch
         working-directory: website-checkout
         env:

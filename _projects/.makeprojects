@@ -54,7 +54,7 @@ systems/ai-ab-engine
 systems/calendar:business,education
 systems/class_manage:dev,education
 systems/onboarding:dev
-systems/profile:dev,business,education
+systems/profile:dev,website,business,education
 systems/login:dev,website,business,education
 systems/microblog:dev,website,business,education
 systems/grades:dev,education

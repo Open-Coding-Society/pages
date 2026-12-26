@@ -157,7 +157,7 @@ class DerivativePreviewTest < Minitest::Test
       assert_equal ["GameBuilder", "UI Builder"], page.css("main .ocs__nav-card strong").map { |card| card.text.strip }
       refute_includes home, "/assets/js/course-entry.js"
       refute_includes home, "/assets/js/api/dm-notifications.js"
-      assert_includes home, "profileEnabled: false"
+      assert_includes home, "profileEnabled: true"
       assert_equal ["/preview/gamebuilder/v2/", "/preview/ui-builder/"],
                    page.css("main .ocs__nav-card").map { |card| card["href"] }
       assert_includes File.read(File.join(source, "_site/about/index.html")), "As a conversation Starter"
@@ -223,7 +223,7 @@ class DerivativePreviewTest < Minitest::Test
   def test_website_command_uses_dev_with_the_preview_configuration
     output, status = Open3.capture2e("make", "-s", "website", "MAKE=echo", chdir: ROOT)
     assert status.success?, output
-    %w[dev games/gamify lessons/newbies systems/gamebuilder systems/ocs-in-a-kit systems/ui-builder].each do |project|
+    %w[dev games/gamify lessons/newbies systems/gamebuilder systems/ocs-in-a-kit systems/profile systems/ui-builder].each do |project|
       assert_includes output, project
     end
     refute_includes output, "lessons/flask"
