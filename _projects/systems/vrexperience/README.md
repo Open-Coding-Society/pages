@@ -16,9 +16,8 @@ tests.
 | `/vrexperience/?sample=student` | the student view with made up people. Nothing is sent |
 | `/vrexperience/` | the real page, with the VR sign-in |
 
-It is tagged `dev` in `_projects/.makeprojects`, so a plain `make dev` builds it. It has to: `make dev`
-publishes every system's `docs/`, and the adventure posts need the hub's pictures and page. To build
-only this kit again after a change, run `make -C _projects/systems/vrexperience build docs`.
+It is registered without a tag, so the small default `make dev` leaves it out, posts included. Use
+`make dev systems/vrexperience` or a full `make`.
 
 On `localhost` the page asks `http://localhost:8587`. That is the port OCS Flask uses too, so run
 [vr-backend](https://github.com/Open-Coding-Society/vr-backend) there **instead of** Flask, and open
@@ -26,7 +25,7 @@ the site on `localhost`, not `127.0.0.1`: the sign-in cookie belongs to the host
 
 ## Add an adventure
 
-Add one Markdown file to `docs/`. No code changes. Its card shows up on the hub by itself.
+Add one Markdown file to `posts/`, named `<date>-vr-<name>.md`. No code changes. Its card shows up on the hub by itself.
 
 ```yaml
 ---
@@ -43,8 +42,7 @@ categories: [OCS VR]
 ---
 ```
 
-- `date` is needed: without it the card says Apr 15, 2026, the date the project Makefile puts in
-  front of the file's name. The newest adventure is first.
+- `date` is on the card. The newest adventure is first, so its time decides the order within a day.
 - `mission_ids` are the game's own ids, the ones in `data/progress_map.yml`. The hub counts them for
   whoever is signed in. `tests/test_hub.rb` checks that each exists and is in one adventure.
 - Pictures go in `images/` and come from the game.
@@ -60,7 +58,8 @@ categories: [OCS VR]
 | `data/progress_map.yml` | which mission fits which Unit 4 topic, and what a star needs |
 | `js/` | the modules, listed in the architecture |
 | `sass/` | the three panes and the calendar's two shapes. Everything else is the `ocs__` grammar |
-| `docs/` | the architecture and the adventures |
+| `posts/` | the adventures, one post each |
+| `docs/` | the architecture |
 
 `distribution.json` uses the standard folders, so sources are published under
 `projects/vrexperience/`. Edit the sources here, never the published copies.

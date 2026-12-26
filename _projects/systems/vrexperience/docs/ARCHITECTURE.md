@@ -17,7 +17,7 @@ the server the game reports to. The hub stores no scores and no names.
 
 ```mermaid
 flowchart LR
-  Posts["docs/ posts"] -->|"blog catalog"| Page["/vrexperience/"]
+  Posts["posts/"] -->|"blog catalog"| Page["/vrexperience/"]
   Words["data/hub.yml, progress_map.yml"] -->|"hub_data.html"| Page
   Page -->|"starts"| Hub["hub-page.js"]
   Hub -->|"asks"| Data["HubData"]
