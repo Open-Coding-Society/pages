@@ -2,16 +2,18 @@
 // VrDueDates.js
 // RESPONSIBILITY: Read the due dates of OCS VR assignments and turn them into
 // calendar events that can only be looked at.
-// It does NOT: talk to Spring, change anything on vr-backend, or touch the DOM.
+// It does NOT: change anything on Spring or vr-backend.
 //
-// VR accounts are separate from OCS accounts, so vr-backend is asked only when the VR
-// hub (/vrexperience/) left its mark in this browser. The mark says that somebody is
-// signed in to VR, never who. Done and overdue are the server's own words; this
-// computer's clock is never asked.
+// vr-backend is asked only when the VR hub (/vrexperience/) left its mark in this
+// browser. The mark says that somebody is signed in to VR, never who. VR accounts are
+// separate from OCS accounts, and a shared computer can have one person signed in to
+// each, so the dates show only when both have the same user ID. Done and overdue are
+// the server's own words; this computer's clock is never asked.
 // ============================================
 
 const SIGNED_IN = 'vr-hub-signed-in';
-const TIME_LIMIT_MS = 10_000; // for all requests together
+const TIME_LIMIT_MS = 10_000; // for all requests of one load together
+const SOURCE_ID = 'vr-due-dates';
 
 /** The reader's own day (YYYY-MM-DD) for a time from the server, or null without a readable one. */
 export function localDay(time) {
@@ -58,8 +60,8 @@ function toEvent(assignment, className, state, hubUrl) {
   };
 }
 
-async function readEvents(ask, hubUrl) {
-  const me = await ask('/api/id');
+/** The events of the person `me` is, who /api/id said is signed in to VR. */
+async function readEvents(me, ask, hubUrl) {
   let events;
   if (me.is_teacher || me.is_admin) {
     const { classes } = await ask('/api/vr/classes'); // an Admin gets everybody's
@@ -74,39 +76,13 @@ async function readEvents(ask, hubUrl) {
   return events.filter(({ start }) => start !== null);
 }
 
-/**
- * The due dates of whoever is signed in to VR in this browser: a student's own, or those of a teacher's classes.
- * Never rejects. Without the hub's mark nothing is sent, and any failure means no VR events.
- * @param {object} options
- * @param {object} options.fetchOptions - the site's own (api/config.js), which send the sign-in cookie
- * @param {string} options.hubUrl - where an event leads
- * @param {number} [options.timeLimit] - milliseconds
- * @returns {Promise<object[]>} FullCalendar events
- */
-export async function loadVrDueDates({ fetchOptions, hubUrl, timeLimit = TIME_LIMIT_MS }) {
-  try {
-    if (localStorage.getItem(SIGNED_IN) !== '1') return [];
-    const local = ['localhost', '127.0.0.1'].includes(location.hostname);
-    const server = local ? 'http://localhost:8587' : 'https://vr-backend.opencodingsociety.com';
-    const signal = AbortSignal.timeout(timeLimit);
-    const ask = async (path) => {
-      // no-store: names and scores aren't left in the cache of a shared computer.
-      const response = await fetch(`${server}${path}`, { ...fetchOptions, cache: 'no-store', signal });
-      if (response.status === 401 || response.status === 403) localStorage.removeItem(SIGNED_IN);
-      if (!response.ok) throw new Error(`${path} answered ${response.status}`);
-      return response.json();
-    };
-    return await readEvents(ask, hubUrl);
-  } catch (error) {
-    console.warn('VR due dates are not shown:', error);
-    return [];
-  }
-}
+/** A user ID to compare: the two servers can keep the same one with other capitals. '' when there is none. */
+const plainUid = (person) => String(person?.uid ?? '').trim().toLowerCase();
 
 /**
  * The VR events that belong on the calendar with these filters. They have no OCS source, type or group,
  * so choosing one of those leaves them out.
- * @param {object[]} events - from loadVrDueDates
+ * @param {object[]} events - from toEvent
  * @param {object} filters - the page's getCalendarEventFilterValues()
  * @param {string} filterMode - 'my-groups', 'all' or 'group'
  * @returns {object[]}
@@ -115,4 +91,99 @@ export function filterVrDueDates(events, { query, source, type, group, start, en
   if (filterMode === 'group' || source !== 'all' || type || group) return [];
   return events.filter((event) => (!start || event.start >= start) && (!end || event.start <= end)
     && event.title.toLowerCase().includes(query));
+}
+
+/** The VR due dates of the person at this calendar: a student's own, or those of a teacher's classes. */
+export class VrDueDates {
+  #options;
+  #events = [];
+  #load = null; // the AbortController of the newest load
+  #redraw = () => {};
+
+  /**
+   * @param {object} options
+   * @param {object} options.fetchOptions - the site's own (api/config.js), which send the sign-in cookies
+   * @param {string} options.javaURI - Spring, which knows whose OCS events the page shows
+   * @param {string} options.hubUrl - where an event leads
+   * @param {number} [options.timeLimit] - milliseconds
+   */
+  constructor({ fetchOptions, javaURI, hubUrl, timeLimit = TIME_LIMIT_MS }) {
+    this.#options = { fetchOptions, javaURI, hubUrl, timeLimit };
+  }
+
+  /**
+   * Calls `redraw` whenever the dates change, and starts again when somebody signs in to or out of VR in another
+   * tab, or when the browser brings this page back from its memory, perhaps for the next person.
+   * @param {Function} redraw
+   */
+  watch(redraw) {
+    this.#redraw = redraw;
+    window.addEventListener('storage', ({ key }) => {
+      if (key === SIGNED_IN || key === null) this.reload(); // null: all site data was cleared
+    });
+    window.addEventListener('pageshow', ({ persisted }) => {
+      if (persisted) this.reload();
+    });
+  }
+
+  /**
+   * Takes the dates away at once, then loads them for whoever is here now. Answers to an earlier load that are
+   * still on their way are dropped. Never rejects: any failure means no VR dates.
+   */
+  async reload() {
+    this.#load?.abort();
+    this.#show([]);
+    const load = new AbortController();
+    this.#load = load;
+    const timer = setTimeout(() => load.abort(), this.#options.timeLimit);
+    try {
+      const events = await this.#read(load.signal);
+      if (!load.signal.aborted) this.#show(events);
+    } catch (error) {
+      if (!load.signal.aborted) console.warn('VR due dates are not shown:', error);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Replaces the VR dates on this FullCalendar, if it is drawn yet, with those that match the page's filters. */
+  drawOn(calendar, filters, filterMode) {
+    calendar?.getEventSourceById(SOURCE_ID)?.remove();
+    const events = filterVrDueDates(this.#events, filters, filterMode);
+    if (events.length) calendar?.addEventSource({ id: SOURCE_ID, events });
+  }
+
+  #show(events) {
+    if (!events.length && !this.#events.length) return;
+    this.#events = events;
+    this.#redraw();
+  }
+
+  /** Nothing is sent without the hub's mark, and nothing to vr-backend unless somebody is signed in to OCS. */
+  async #read(signal) {
+    if (localStorage.getItem(SIGNED_IN) !== '1') return [];
+    const { fetchOptions, javaURI, hubUrl } = this.#options;
+    // no-store: names and scores aren't left in the cache of a shared computer.
+    const get = async (url) => {
+      const response = await fetch(url, { ...fetchOptions, cache: 'no-store', signal });
+      signal.throwIfAborted(); // a late 401 says nothing about who is signed in now
+      return response;
+    };
+
+    // Asked every time: the page never notices when another person signs in to OCS in another tab.
+    const person = await get(`${javaURI}/api/person/get`);
+    const ocsUid = person.ok ? plainUid(await person.json()) : '';
+    if (!ocsUid) return [];
+
+    const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+    const server = local ? 'http://localhost:8587' : 'https://vr-backend.opencodingsociety.com';
+    const ask = async (path) => {
+      const response = await get(`${server}${path}`);
+      if (response.status === 401 || response.status === 403) localStorage.removeItem(SIGNED_IN);
+      if (!response.ok) throw new Error(`${path} answered ${response.status}`);
+      return response.json();
+    };
+    const me = await ask('/api/id');
+    return plainUid(me) === ocsUid ? readEvents(me, ask, hubUrl) : [];
+  }
 }

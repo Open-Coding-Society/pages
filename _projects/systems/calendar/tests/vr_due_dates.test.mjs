@@ -1,13 +1,14 @@
-// OCS VR due dates on /calendar: asked for only with the VR hub's mark, shown on the reader's own day,
-// and never able to be edited or to hold up the OCS calendar. The people and classes here are invented.
+// OCS VR due dates on /calendar: asked for only with the VR hub's mark, shown only to the person they belong to,
+// on the reader's own day, and never able to be edited or to hold up the OCS calendar. The people and classes here are invented.
 import test, { beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
-import { filterVrDueDates, loadVrDueDates, localDay } from '../js/VrDueDates.js';
+import { filterVrDueDates, localDay, VrDueDates } from '../js/VrDueDates.js';
 
 const MARK = 'vr-hub-signed-in';
 const SERVER = 'https://vr-backend.opencodingsociety.com';
+const SPRING = 'https://spring.opencodingsociety.com';
 const HUB = '/pages/vrexperience/#calendar';
 const ATTACK = '<img src=x onerror=alert(1)>';
 const NO_FILTERS = { query: '', source: 'all', type: '', group: '', start: '', end: '' };
@@ -15,10 +16,13 @@ const NO_FILTERS = { query: '', source: 'all', type: '', group: '', start: '', e
 const real = { fetch: globalThis.fetch, warn: console.warn, TZ: process.env.TZ };
 let stored;
 let sent;
+let listeners;
 
 beforeEach(() => {
   stored = new Map([[MARK, '1']]);
   sent = [];
+  listeners = {};
+  globalThis.window = { addEventListener: (type, listener) => { listeners[type] = listener; } };
   globalThis.localStorage = { getItem: (key) => stored.get(key) ?? null, removeItem: (key) => stored.delete(key) };
   globalThis.location = { hostname: 'pages.opencodingsociety.com' };
   console.warn = () => {};
@@ -28,14 +32,16 @@ beforeEach(() => {
 afterEach(() => {
   globalThis.fetch = real.fetch;
   console.warn = real.warn;
+  delete globalThis.window;
   delete globalThis.localStorage;
   delete globalThis.location;
   if (real.TZ === undefined) delete process.env.TZ;
   else process.env.TZ = real.TZ;
 });
 
-/** vr-backend with these answers by path; a number is an answer with that status. */
-function serve(answers) {
+/** Both servers, with these answers by path; a number is an answer with that status. Ana is signed in to OCS. */
+function serve(given) {
+  const answers = { '/api/person/get': { id: 41, uid: 'ana' }, ...given };
   globalThis.fetch = async (url, options) => {
     sent.push({ url, options });
     const answer = answers[new URL(url).pathname] ?? 404;
@@ -43,8 +49,32 @@ function serve(answers) {
   };
 }
 
-const load = (options) => loadVrDueDates({ fetchOptions: { method: 'GET', credentials: 'include' }, hubUrl: HUB, ...options });
+/** An open calendar page: `dates` loads the VR dates, `shown()` lists the events they put on the calendar. */
+function openPage(options) {
+  const dates = new VrDueDates({ fetchOptions: { method: 'GET', credentials: 'include' }, javaURI: SPRING, hubUrl: HUB, ...options });
+  const sources = [];
+  const calendar = {
+    addEventSource: (source) => sources.push(source),
+    getEventSourceById: (id) => {
+      const at = sources.findIndex((source) => source.id === id);
+      return at < 0 ? null : { remove: () => sources.splice(at, 1) };
+    },
+  };
+  dates.watch(() => dates.drawOn(calendar, NO_FILTERS, 'my-groups'));
+  return { dates, shown: () => sources.flatMap(({ events }) => events) };
+}
+
+async function load(options) {
+  const { dates, shown } = openPage(options);
+  await dates.reload();
+  return shown();
+}
+
+/** Lets every answer that is already there arrive. */
+const settle = () => new Promise((resolve) => { setTimeout(resolve, 20); });
+
 const paths = () => sent.map(({ url }) => new URL(url).pathname);
+const askedVr = () => sent.some(({ url }) => url.startsWith(SERVER));
 const student = { uid: 'ana', is_teacher: false, is_admin: false };
 
 // 11:59 PM on January 15 in San Diego.
@@ -87,9 +117,9 @@ test('a student sees their own assignments, with the server\'s overdue and done 
     'VR done: Build a PC (Period 3)',
     'VR done: Fix a cable (Period 3)',
   ]);
-  assert.deepEqual(paths(), ['/api/id', '/api/vr/assignments']);
+  assert.deepEqual(paths(), ['/api/person/get', '/api/id', '/api/vr/assignments']);
   for (const { url, options } of sent) {
-    assert.ok(url.startsWith(`${SERVER}/`));
+    assert.ok(url.startsWith(url.endsWith('/api/person/get') ? `${SPRING}/` : `${SERVER}/`));
     assert.equal(options.method, 'GET');
     assert.equal(options.credentials, 'include');
     assert.equal(options.cache, 'no-store');
@@ -106,6 +136,7 @@ const result = (assignmentId, status, overdue = false) => ({ assignment_id: assi
 test('a teacher sees the assignments of their own classes, also when they are an Admin', async () => {
   const teacher = { uid: 'kim', name: 'Kim' };
   serve({
+    '/api/person/get': { id: 42, uid: 'kim' },
     '/api/id': { uid: 'kim', is_teacher: false, is_admin: true },
     '/api/vr/classes': { classes: [
       { id: 7, name: 'Period 3', owner: teacher, assignments: 3 },
@@ -132,7 +163,7 @@ test('a teacher sees the assignments of their own classes, also when they are an
     'VR done: Set up a PC (Period 3)',
     'VR: Build a PC (Period 3)',
   ]);
-  assert.deepEqual(paths(), ['/api/id', '/api/vr/classes', '/api/vr/classes/7/results']);
+  assert.deepEqual(paths(), ['/api/person/get', '/api/id', '/api/vr/classes', '/api/vr/classes/7/results']);
 });
 
 test('an assignment is on the reader\'s own day', () => {
@@ -180,9 +211,11 @@ test('any other failure shows nothing and keeps the mark', async () => {
 test('a server that never answers is given up on', async () => {
   // Node doesn't wait for the time limit's own timer, so this one keeps the test running.
   const keepRunning = setTimeout(() => {}, 5000);
-  globalThis.fetch = (url, { signal }) => new Promise((resolve, reject) => {
-    signal.addEventListener('abort', () => reject(signal.reason));
-  });
+  serve({ '/api/id': student });
+  const answer = globalThis.fetch;
+  globalThis.fetch = (url, options) => (url.startsWith(SPRING) ? answer(url, options) : new Promise((resolve, reject) => {
+    options.signal.addEventListener('abort', () => reject(options.signal.reason));
+  }));
   assert.deepEqual(await load({ timeLimit: 20 }), []);
   clearTimeout(keepRunning);
 });
@@ -190,8 +223,8 @@ test('a server that never answers is given up on', async () => {
 test('localhost asks the local vr-backend', async () => {
   globalThis.location.hostname = 'localhost';
   serve({ '/api/id': student, '/api/vr/assignments': { assignments: [] } });
-  await load();
-  assert.ok(sent.every(({ url }) => url.startsWith('http://localhost:8587/api/')));
+  await load({ javaURI: 'http://localhost:8585' });
+  assert.deepEqual(sent.map(({ url }) => new URL(url).port), ['8585', '8587', '8587']);
 });
 
 test('an event is a link to the hub that can\'t be dragged, and its text stays text', async () => {
@@ -228,6 +261,145 @@ test('the filters: search and dates apply, and a source, type or group leaves VR
   assert.equal(shown({ group: 'cs pathway' }), 0);
 });
 
+/* ── Whose dates they are ──────────────────────────────────────────────── */
+
+const anaVr = { '/api/id': student, '/api/vr/assignments': { assignments: [mine()] } };
+const ANA_DATES = ['VR: Add a switch (Period 3)'];
+const titles = (events) => events.map(({ title }) => title);
+
+test('somebody else\'s VR sign-in shows nothing and says nothing', async () => {
+  const warned = [];
+  console.warn = (...words) => warned.push(words);
+  serve({ ...anaVr, '/api/person/get': { id: 43, uid: 'ben' } });
+  assert.deepEqual(titles(await load()), []);
+  assert.deepEqual(paths(), ['/api/person/get', '/api/id'], 'her assignments aren\'t even asked for');
+  assert.deepEqual(warned, []);
+  assert.equal(stored.get(MARK), '1');
+});
+
+test('with nobody signed in to OCS nothing shows and vr-backend isn\'t asked', async () => {
+  for (const nobody of [401, 403, 404, 500, {}, { uid: null }, { uid: '  ' }]) {
+    serve({ ...anaVr, '/api/person/get': nobody });
+    assert.deepEqual(titles(await load()), [], JSON.stringify(nobody));
+  }
+  assert.equal(askedVr(), false);
+});
+
+test('two accounts without a user ID are not the same person', async () => {
+  serve({ ...anaVr, '/api/person/get': { id: 44 }, '/api/id': { uid: '' } });
+  assert.deepEqual(titles(await load()), []);
+});
+
+test('capitals and spaces around a user ID don\'t matter, the rest of it does', async () => {
+  for (const [uid, dates] of [['Ana', ANA_DATES], [' ANA ', ANA_DATES], ['ana2', []], ['an', []]]) {
+    serve({ ...anaVr, '/api/person/get': { id: 41, uid } });
+    assert.deepEqual(titles(await load()), dates, uid);
+  }
+});
+
+test('signing out of VR in another tab takes the dates away at once', async () => {
+  for (const key of [MARK, null]) { // null: the whole storage was cleared
+    stored.set(MARK, '1');
+    serve(anaVr);
+    const { dates, shown } = openPage();
+    await dates.reload();
+    assert.deepEqual(titles(shown()), ANA_DATES);
+    stored.delete(MARK);
+    sent = [];
+    listeners.storage?.({ key });
+    assert.deepEqual(titles(shown()), [], `key ${key}`);
+    await settle();
+    assert.deepEqual(titles(shown()), []);
+    assert.deepEqual(sent, []);
+  }
+});
+
+test('signing in to VR in another tab brings the dates, and other stored values change nothing', async () => {
+  stored.delete(MARK);
+  serve(anaVr);
+  const { dates, shown } = openPage();
+  await dates.reload();
+  stored.set(MARK, '1');
+  listeners.storage?.({ key: 'sitePreferences' });
+  await settle();
+  assert.deepEqual(sent, []);
+  listeners.storage?.({ key: MARK });
+  await settle();
+  assert.deepEqual(titles(shown()), ANA_DATES);
+});
+
+test('a page brought back from the browser\'s memory empties at once and looks who is here', async () => {
+  serve(anaVr);
+  const { dates, shown } = openPage();
+  await dates.reload();
+  sent = [];
+  listeners.pageshow?.({ persisted: false });
+  assert.deepEqual(titles(shown()), ANA_DATES, 'an ordinary load is left alone');
+  assert.deepEqual(sent, []);
+
+  listeners.pageshow?.({ persisted: true });
+  assert.deepEqual(titles(shown()), []);
+  await settle();
+  assert.deepEqual(titles(shown()), ANA_DATES, 'she is still here');
+
+  serve({ ...anaVr, '/api/person/get': { id: 43, uid: 'ben' } });
+  listeners.pageshow?.({ persisted: true });
+  await settle();
+  assert.deepEqual(titles(shown()), [], 'now it is Ben');
+});
+
+/** Holds back the answer to `path` until release() is called, even when the request was given up. */
+function holdBack(path) {
+  const answer = globalThis.fetch;
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  globalThis.fetch = async (url, options) => {
+    const response = await answer(url, options);
+    if (new URL(url).pathname === path) await held;
+    return response;
+  };
+  return () => { release(); return settle(); };
+}
+
+test('an answer asked for before the sign-out never puts dates back', async () => {
+  for (const path of ['/api/person/get', '/api/id', '/api/vr/assignments']) {
+    stored.set(MARK, '1');
+    serve(anaVr);
+    const release = holdBack(path);
+    const { dates, shown } = openPage();
+    dates.reload();
+    await settle();
+    stored.delete(MARK);
+    listeners.storage?.({ key: MARK });
+    sent = [];
+    await release();
+    assert.deepEqual(titles(shown()), [], path);
+    assert.deepEqual(sent, [], 'and asks for nothing more');
+  }
+});
+
+test('a late 401 for the last person leaves the next person\'s mark and dates alone', async () => {
+  serve({ '/api/id': 401 });
+  const release = holdBack('/api/id');
+  const { dates, shown } = openPage();
+  dates.reload();
+  await settle();
+  serve(anaVr);
+  listeners.storage?.({ key: MARK });
+  await settle();
+  await release();
+  assert.equal(stored.get(MARK), '1');
+  assert.deepEqual(titles(shown()), ANA_DATES);
+});
+
+test('loading again never shows a date twice', async () => {
+  serve(anaVr);
+  const { dates, shown } = openPage();
+  await dates.reload();
+  await Promise.all([dates.reload(), dates.reload()]);
+  assert.deepEqual(titles(shown()), ANA_DATES);
+});
+
 /* ── The calendar page ─────────────────────────────────────────────────── */
 
 // The page's script is inline in index.md, so these run the parts of it that meet a VR event.
@@ -250,6 +422,7 @@ const vrEvent = { id: 'vr-1', title: 'VR: Add a switch (Period 3)', start: '2027
 test('the page draws VR dates beside the OCS events, and a click on one never reaches the event window', () => {
   let options;
   const ocsEvent = { id: 5, title: 'Quiz', extendedProps: {} };
+  const drawn = [];
   const context = {
     document: { getElementById: () => ({}) },
     FullCalendar: { Calendar: class { constructor(element, given) { options = given; } render() {} changeView() {} } },
@@ -258,14 +431,13 @@ test('the page draws VR dates beside the OCS events, and a click on one never re
     isAddingNewEvent: 'unset',
     filterMode: 'my-groups',
     userGroups: [],
-    vrDueDates: [vrEvent],
-    filterVrDueDates,
+    vrDueDates: { drawOn: (calendar, filters, mode) => drawn.push([calendar === context.calendar, filters, mode]) },
     getCalendarEventFilterValues: () => NO_FILTERS,
   };
   const ocsEvents = [ocsEvent];
   runInNewContext(`(${block('function displayCalendar(events) {')})`, context)(ocsEvents);
-  assert.deepEqual([...options.events], [ocsEvent, vrEvent]);
-  assert.deepEqual(ocsEvents, [ocsEvent], 'the OCS list itself is left alone');
+  assert.deepEqual([...options.events], [ocsEvent], 'the OCS events are as they were');
+  assert.deepEqual(drawn, [[true, NO_FILTERS, 'my-groups']], 'every new calendar gets the VR dates');
   assert.equal(options.editable, undefined, 'nothing on the page can be dragged');
 
   options.eventClick({ event: vrEvent });
@@ -274,10 +446,34 @@ test('the page draws VR dates beside the OCS events, and a click on one never re
   assert.equal(options.eventContent({ event: vrEvent }), undefined, 'FullCalendar draws the title, as text');
 });
 
-test('the page keeps VR dates out of its own list and doesn\'t wait for them', () => {
+test('each time the page reads the OCS events it looks again whose VR dates to show, and doesn\'t wait', async () => {
+  const done = [];
+  const nothing = () => {};
+  const context = {
+    console, allEvents: [], schoolHolidays: [], javaAuthenticated: true,
+    request: async () => [], getBreaks: async () => [], requestIssues: async () => [], requestComments: async () => [],
+    buildIssueThreads: () => [], buildIssueCountMap: () => ({}), filterEvents: () => [],
+    hideAuthBanner: nothing, handleFetchError: nothing, renderIssueViews: nothing, renderThreadsPanel: nothing,
+    renderCsPathwayPanel: nothing, onIssuesRefreshedHook: null,
+    displayCalendar: () => done.push('OCS calendar'),
+    vrDueDates: { reload: () => { done.push('VR dates'); return new Promise(nothing); } }, // never answers
+  };
+  const handleRequest = runInNewContext(`(${block('function handleRequest() {')})`, context);
+  await handleRequest();
+  assert.deepEqual(done, ['OCS calendar', 'VR dates']);
+});
+
+test('when Spring says the OCS session is over, the page looks again whose VR dates to show', () => {
+  let looked = 0;
+  const context = { document: { getElementById: () => null }, vrDueDates: { reload: () => { looked += 1; } } };
+  runInNewContext(`(${block('function showAuthBanner() {')})`, context)();
+  assert.equal(looked, 1);
+});
+
+test('the page keeps VR dates out of its own list, and redraws them when they change', () => {
   const uses = page.split('\n').filter((line) => /\bvrDueDates\b/.test(line));
-  assert.equal(uses.length, 3, 'declared, set and drawn, and used nowhere else');
-  assert.ok(!uses.some((line) => /\ballEvents\s*[.=(]/.test(line)));
-  assert.match(page, /await handleRequest\(\);\s*openAddEventFromDocLink\(\);\s*\/\/[^\n]*\n\s*loadVrDueDates\(/, 'the OCS calendar is drawn first');
-  assert.doesNotMatch(page, /await loadVrDueDates/);
+  assert.ok(!uses.some((line) => /\ballEvents\b/.test(line)));
+  assert.match(page, /new VrDueDates\(\{ fetchOptions, javaURI, hubUrl: '\{\{site\.baseurl\}\}\/vrexperience\/#calendar' \}\)/);
+  assert.match(page, /vrDueDates\.watch\(\(\) => vrDueDates\.drawOn\(calendar, getCalendarEventFilterValues\(\), filterMode\)\);\s*await handleRequest\(\);/);
+  assert.doesNotMatch(page, /await vrDueDates/);
 });

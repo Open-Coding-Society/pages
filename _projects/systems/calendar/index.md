@@ -363,12 +363,13 @@ active_tab: calendar
     import { normalizeDocUrl, splitLinkedDoc, joinLinkedDoc, readDocLaunchParams } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarDocLinks.js';
     import { CalendarSafeHtml } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarSafeHtml.js';
     import { CalendarAlerts } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarAlerts.js';
-    import { loadVrDueDates, filterVrDueDates } from '{{site.baseurl}}/assets/js/projects/calendar/VrDueDates.js';
+    import { VrDueDates } from '{{site.baseurl}}/assets/js/projects/calendar/VrDueDates.js';
 
     // ─── Auth helpers ───────────────────────────────────────────────
     let javaAuthenticated = true;
 
     function showAuthBanner() {
+        vrDueDates.reload(); // the OCS person may have signed out: their VR dates go, and return only if they are still here
         const banner = document.getElementById('calendar-auth-banner');
         if (banner) banner.style.display = 'flex';
     }
@@ -409,7 +410,8 @@ active_tab: calendar
 
     // ─── State ──────────────────────────────────────────────────────
     let allEvents = [];          // Every event from the backend + holidays
-    let vrDueDates = [];         // OCS VR due dates (read only), kept apart so no Spring, break or CS Pathway code meets them
+    // OCS VR due dates (read only), kept apart so no Spring, break or CS Pathway code meets them
+    const vrDueDates = new VrDueDates({ fetchOptions, javaURI, hubUrl: '{{site.baseurl}}/vrexperience/#calendar' });
     let userGroups = [];         // Groups the current user belongs to
     let currentPersonId = null;
     // Filter mode: 'my-groups' (default) or 'all'
@@ -1525,7 +1527,8 @@ active_tab: calendar
                     if (typeof onIssuesRefreshedHook === 'function') {
                         onIssuesRefreshedHook();
                     }
-                });
+                })
+                .then(() => { vrDueDates.reload(); }); // not awaited: the calendar never waits for the VR server
         }
 
         // ── Filter logic ────────────────────────────────────────────
@@ -1718,7 +1721,7 @@ active_tab: calendar
                         }
                     } catch (e) { /* ignore */ }
                 },
-                events: events.concat(filterVrDueDates(vrDueDates, getCalendarEventFilterValues(), filterMode)),
+                events: events,
                 eventContent: function(arg) {
                     const event = arg.event;
                     const ext = event.extendedProps || {};
@@ -1840,6 +1843,7 @@ active_tab: calendar
                 }
             });
             calendar.render();
+            vrDueDates.drawOn(calendar, getCalendarEventFilterValues(), filterMode);
             if (previousView && typeof calendar.changeView === 'function') {
                 calendar.changeView(previousView);
             }
@@ -2845,13 +2849,9 @@ active_tab: calendar
         // Ensure groups are loaded before rendering issues/calendar so labels and filters work
         await populateGroupsSelect();
         console.debug('populateGroupsSelect complete, groups loaded:', window.allGroupsById);
+        vrDueDates.watch(() => vrDueDates.drawOn(calendar, getCalendarEventFilterValues(), filterMode));
         await handleRequest();
         openAddEventFromDocLink();
-        // Not awaited: the calendar never waits for the VR server.
-        loadVrDueDates({ fetchOptions, hubUrl: '{{site.baseurl}}/vrexperience/#calendar' }).then(events => {
-            vrDueDates = events;
-            if (events.length) calendar.addEventSource(filterVrDueDates(events, getCalendarEventFilterValues(), filterMode));
-        });
         await autoStarIssuesForUserGroups();
         renderThreadsPanel();
     });
