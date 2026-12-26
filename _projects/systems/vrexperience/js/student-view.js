@@ -178,7 +178,7 @@ export class StudentToday {
     return make('details', { className: 'ocs__callout vr-hub__fold' },
       make('summary', {}, how.title),
       make('ol', {}, ...how.steps.map((step) => make('li', {}, step))),
-      ...this.#lines(how.old_button, how.headset, how.devices),
+      ...this.#lines(how.headset, how.devices),
       make('p', {}, make('a', { href: siteHref(this.#baseurl, how.more.url) }, how.more.title)));
   }
 }

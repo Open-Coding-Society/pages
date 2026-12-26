@@ -146,7 +146,7 @@ class VrExperiencePageTest < Minitest::Test
       assert_nil how["open"]
       assert_equal words.dig("how_to_play", "title"), how.at_css("summary").text
       assert_equal words.dig("how_to_play", "steps"), how.css("li").map(&:text)
-      %w[old_button headset devices].filter_map { |name| words.dig("how_to_play", name) }.each { |text| assert_includes how.text, text }
+      %w[headset devices].filter_map { |name| words.dig("how_to_play", name) }.each { |text| assert_includes how.text, text }
       assert_equal "/preview#{words.dig('how_to_play', 'more', 'url')}", how.at_css("a")["href"]
       invite = catalog.at_css(".vr-hub__invite")
       assert_equal "Have a VR account? Sign in to see your missions.", invite.text
