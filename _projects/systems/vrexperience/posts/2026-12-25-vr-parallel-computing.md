@@ -10,7 +10,7 @@ mission_ids:
   - cloud_parallel.split_job
 unit4_topic: "4.3 Parallel and Distributed Computing"
 image: /images/projects/vrexperience/parallel-computing.jpg
-image_alt: "Job blocks are being shared out over four servers, and a bar shows that splitting the work takes less time"
+image_alt: "Yellow job blocks are being shared out over four servers joined to one router, seen from above"
 categories: [OCS VR]
 author: Aryan Malik
 ---
@@ -19,7 +19,7 @@ OCS VR adventure. [Back to all adventures]({{ site.baseurl }}/vrexperience/#adve
 
 One server needs 12 seconds to finish a job. You have four servers. How fast can you get it done? It's more than 3 seconds, because sending the work over the network takes time too.
 
-![Job blocks are being shared out over four servers, and a bar shows that splitting the work takes less time]({{ site.baseurl }}/images/projects/vrexperience/parallel-computing.jpg)
+![Yellow job blocks are being shared out over four servers joined to one router, seen from above]({{ site.baseurl }}/images/projects/vrexperience/parallel-computing.jpg)
 
 ## Two missions, two big ideas
 
