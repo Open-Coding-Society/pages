@@ -5,11 +5,10 @@ description: Learn AP CSP Unit 4 in VR. Read the adventures, see your missions a
 permalink: /vrexperience/
 full_width: true
 regenerate: true
-post_filter: vr_adventure
 ---
 {%- comment -%}
-The VR hub. Jekyll draws the adventures (every post with vr_adventure: true, through the shared
-blog catalog), so they can be read without JavaScript and when vr-backend is down. The starter
+The VR hub. Jekyll draws the adventures (every post with vr_adventure: true, the newest first, as
+cards in the shared grid), so they can be read without JavaScript and when vr-backend is down. The starter
 script then puts the hub's frame around them: js/hub-page.js.
 
 The script is the one place that picks where answers come from, once: ?sample=teacher or
@@ -19,7 +18,7 @@ Other systems' modules are imported here and passed in.
 {%- assign hub_words = site.data.projects.vrexperience.hub -%}
 {%- assign hub_adventures = site.posts | where: "vr_adventure", true | where_exp: "post", "post.hide != true" -%}
 {% include projects/vrexperience/hub_data.html %}
-<div class="vr-hub" id="vrHub" data-start-failed="{{ hub_words.errors.start | escape }}">
+<div class="ocs__container ocs__stack ocs__stack--tight ocs__stack--flush vr-hub" id="vrHub" data-start-failed="{{ hub_words.errors.start | escape }}">
   {%- comment -%}
   Somebody who was signed in last time, or who opens the sample, is on the way to Today. The adventures below would show for a
   moment and then jump away, so they wait out of sight until js/hub-page.js draws the hub.
@@ -31,20 +30,35 @@ Other systems' modules are imported here and passed in.
       }
     } catch (_) { /* this browser blocks site data; the adventures show at once */ }
   </script>
-  <h1 class="vr-hub__title">{{ hub_words.shell.title | escape }}</h1>
+  <h1 class="ocs__section-title ocs__section-title--page">{{ hub_words.shell.title | escape }}</h1>
   <noscript><div class="ocs__callout">{{ hub_words.errors.no_js | escape }}</div></noscript>
-  <div class="ocs__stack vr-hub__adventures" id="vrHubAdventures">
-    <h2 class="ocs__section-title">{{ hub_words.adventures.title | escape }}</h2>
+  <div class="ocs__stack ocs__stack--flush" id="vrHubAdventures">
+    <h2 class="ocs__section-title ocs__section-title--page">{{ hub_words.adventures.title | escape }}</h2>
     <p class="ocs__text">{{ hub_words.adventures.lead | escape }}</p>
     {%- comment -%} The same as #howToPlay() in js/student-view.js. {%- endcomment %}
-    <details class="ocs__callout vr-hub__fold">
+    <details class="ocs__fold ocs__band ocs__band--card">
       <summary>{{ hub_words.how_to_play.title | escape }}</summary>
       <ol>{% for step in hub_words.how_to_play.steps %}<li>{{ step | escape }}</li>{% endfor %}</ol>
       <p>{{ hub_words.how_to_play.headset | escape }}</p>
       <p>{{ hub_words.how_to_play.devices | escape }}</p>
       <p><a href="{{ hub_words.how_to_play.more.url | relative_url }}">{{ hub_words.how_to_play.more.title | escape }}</a></p>
     </details>
-    <div>{% if hub_adventures.size > 0 %}{% include blog-catalog.html %}{% else %}<p class="ocs__text">{{ hub_words.adventures.empty | escape }}</p>{% endif %}</div>
+    {%- if hub_adventures.size > 0 %}
+    <div class="ocs__grid ocs__grid--card ocs__grid--fit">
+      {%- for adventure in hub_adventures %}
+      <article class="ocs__grid-cell ocs__stack ocs__stack--tight ocs__stack--flush">
+        {%- if adventure.image %}
+        {%- comment -%} The title is the link. The picture is the same one for a mouse or a finger. {%- endcomment %}
+        <a href="{{ adventure.url | relative_url }}" tabindex="-1" aria-hidden="true"><div class="ocs__image-frame ocs__image-frame--cover"><img alt="" src="{{ adventure.image | relative_url }}"></div></a>
+        {%- endif %}
+        <h3><a href="{{ adventure.url | relative_url }}">{{ adventure.title | escape }}</a></h3>
+        <p class="ocs__text">{{ adventure.description | escape }}</p>
+      </article>
+      {%- endfor %}
+    </div>
+    {%- else %}
+    <p class="ocs__text">{{ hub_words.adventures.empty | escape }}</p>
+    {%- endif %}
   </div>
 </div>
 <script type="module">
