@@ -1,11 +1,26 @@
 // The frame with stand-in views: who sees what, the chosen class, moving about and focus.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { document, named, rest } from './helpers.mjs';
+import { CalendarView } from '../js/calendar-view.js';
+import { StudentToday } from '../js/student-view.js';
+import { StudentsView } from '../js/students-view.js';
+import { TeacherToday } from '../js/teacher-today.js';
+import { document, named, rest, same } from './helpers.mjs';
 import {
   CLASSES, current, details, errors, GUEST, log, moved, open, pane, press, refused, root, standInSource, status, STUDENT, tabs, TEACHER, text,
   visit, words, work,
 } from './stand-ins.mjs';
+
+test('a failing test about two elements says so at once, and does not print the whole page', () => {
+  const { first, last } = { first: document.createElement('p'), last: document.createElement('p') };
+  for (let count = 0; count < 200; count += 1) document.body.append(document.createElement('b'), 'text');
+  document.body.append(first, last);
+  assert.throws(() => assert.equal(first, last), (error) => error.message.length < 5000);
+  assert.ok(!Object.keys(first).includes('parentNode') && !Object.keys(first).includes('ownerDocument'));
+});
+
+/** What only a screen reader gets. */
+const heard = () => root.querySelector('.vr-hub__heard').textContent;
 
 // --- who sees what -----------------------------------------------------------------------------------------------------
 
@@ -52,7 +67,7 @@ test('a guest gets a plain sentence, the adventures and a way out, and nothing i
   await visit('#adventures');
   assert.match(work().textContent, /Build a network/);
   assert.equal(named(root, 'button', text.not_you).length, 1);
-  assert.deepEqual(source.calls, ['me']);
+  assert.deepEqual([...new Set(source.calls)], ['me']);
 });
 
 test('the VR name and the way to sign out are there on every tab', async () => {
@@ -144,16 +159,16 @@ test('focus stays on a tab that was pressed, and goes to the work when what was 
   const tab = root.querySelector('[data-tab="calendar"]');
   tab.focus();
   await visit('#calendar');
-  assert.equal(document.activeElement, tab);
+  same(document.activeElement, tab);
   const [link] = named(work(), 'a', 'See the calendar');
   link.focus();
   await visit('#adventures');
-  assert.equal(document.activeElement, work());
+  same(document.activeElement, work());
 });
 
 test('opening the page does not take the focus', async () => {
   await open(standInSource(STUDENT));
-  assert.equal(document.activeElement, document.body);
+  same(document.activeElement, document.body);
 });
 
 test('where one pane fits, details take the work\'s place, and Back puts focus on what opened them', async () => {
@@ -161,18 +176,21 @@ test('where one pane fits, details take the work\'s place, and Back puts focus o
   const opener = await press('Open Ana');
   assert.equal(pane(), 'details');
   assert.match(details().textContent, /About Ana Sample/);
-  assert.equal(document.activeElement, details().querySelector('h2'));
+  same(document.activeElement, details().querySelector('h2'));
   await press(text.back);
   assert.equal(pane(), 'work');
-  assert.equal(document.activeElement, opener);
+  same(document.activeElement, opener);
   assert.doesNotMatch(details().textContent, /Ana/);
 });
 
 test('beside the work, details open without moving the focus, and are announced', async () => {
   await open(standInSource(TEACHER));
   const opener = await press('Open Ana');
-  assert.equal(document.activeElement, opener);
-  assert.equal(status(), 'Showing details: Ana Sample');
+  same(document.activeElement, opener);
+  assert.equal(heard(), 'Showing details: Ana Sample');
+  assert.equal(status(), '', 'only a screen reader needs it: the pane has the name as its title');
+  await visit('#calendar');
+  assert.equal(heard(), '');
 });
 
 test('Back from a learner\'s address goes to the class, with focus on the new button of the same name', async () => {
@@ -183,7 +201,7 @@ test('Back from a learner\'s address goes to the class, with focus on the new bu
   await press(text.back);
   assert.equal(window.location.hash, '#classes/3');
   assert.equal(pane(), 'work');
-  assert.equal(document.activeElement, named(work(), 'button', 'Open Ana')[0]);
+  same(document.activeElement, named(work(), 'button', 'Open Ana')[0]);
 });
 
 test('from learner to learner the focus stays on Next and the browser\'s Back needs one step', async () => {
@@ -194,20 +212,67 @@ test('from learner to learner the focus stays on Next and the browser\'s Back ne
   next.focus();
   await go('#classes/3/ben');
   assert.deepEqual(moved, [['push', '#classes/3/ana'], ['replace', '#classes/3/ben']]);
-  assert.equal(document.activeElement, next);
+  same(document.activeElement, next);
   assert.equal(pane(), 'details');
 });
 
 test('on a phone the class menu opens in place of the work, and choosing puts focus back on its button', async () => {
   await open(standInSource(TEACHER), { wide: false });
-  const change = await press('Class: Period 2. Change');
+  const change = await press('Period 2 (change)');
   assert.equal(pane(), 'list');
   assert.equal(document.activeElement.getAttribute('aria-pressed'), 'true');
   root.querySelectorAll('.ocs__hub-card')[1].click();
   await rest();
   assert.equal(pane(), 'work');
-  assert.equal(document.activeElement, change);
-  assert.equal(change.textContent, 'Class: Period 5. Change');
+  same(document.activeElement, change);
+  assert.equal(change.textContent, 'Period 5 (change)');
+});
+
+/** Puts an element so many pixels above the top of the window, as when the page is scrolled past it. */
+const scrolledPast = (element, pixels) => { element.getBoundingClientRect = () => ({ top: -pixels }); };
+
+test('a new tab starts at the top of the hub, and the page stays put when that already shows', async () => {
+  await open(standInSource(TEACHER));
+  await visit('#calendar');
+  assert.equal(root.scrolledIntoView, undefined);
+  scrolledPast(root, 400);
+  root.querySelectorAll('.ocs__hub-card')[1].click(); // the same tab
+  await rest();
+  assert.equal(root.scrolledIntoView, undefined);
+  await visit('#adventures');
+  assert.deepEqual(root.scrolledIntoView, { block: 'start' });
+});
+
+test('details that open beside the work do not move the page. In its place, they show from their top', async () => {
+  for (const wide of [true, false]) {
+    root.replaceChildren();
+    await open(standInSource(TEACHER), { wide });
+    scrolledPast(details(), 900);
+    await press('Open Ana');
+    assert.deepEqual(details().scrolledIntoView, wide ? undefined : { block: 'start' });
+  }
+});
+
+test('focus that has lost its place goes to the title of the view, and does not scroll the page', async () => {
+  await open(standInSource(STUDENT), { views: { StudentToday, StudentsView, TeacherToday, CalendarView } });
+  const asked = [];
+  const make = document.createElement;
+  document.createElement = (tag) => { const element = make(tag); if (tag === 'h2') element.focus = (how) => { asked.push(how); document.activeElement = element; }; return element; };
+  try {
+    document.activeElement = document.body; // what was pressed is gone
+    await visit('#calendar');
+  } finally {
+    document.createElement = make;
+  }
+  assert.equal(document.activeElement.textContent, 'Calendar');
+  assert.equal(document.activeElement.tabIndex, -1);
+  assert.deepEqual(asked, [{ preventScroll: true }]);
+});
+
+test('a class with nobody in it says Empty', async () => {
+  const classes = [{ id: 3, name: 'Period 2', learners: 0, assignments: 0 }, { id: 4, name: 'Period 5', learners: 0, assignments: 2 }];
+  await open(standInSource(TEACHER, { classes: async () => ({ classes }) }));
+  assert.deepEqual(root.querySelectorAll('.ocs__hub-card').map((one) => one.querySelector('p').textContent), ['Empty', 'Empty, 2 assignments']);
 });
 
 test('a view that was left cannot open details over another tab', async () => {

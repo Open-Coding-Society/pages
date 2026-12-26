@@ -70,7 +70,8 @@ gets Today. A student id that isn't in the class sends no request.
 | `vr-sign-in.js` | the sign-in form |
 | `student-view.js`, `teacher-today.js`, `students-view.js` | Today for each role, and Students |
 | `learner-summary.js`, `star-map.js` | the one summary of a student, used for both roles |
-| `calendar-view.js`, `due-weeks.js` | the month and the dated list |
+| `calendar-view.js`, `due-weeks.js` | the month, the dated list and the school breaks |
+| `assignment-details.js` | one assignment up close, the same from Today and from the calendar |
 | `adventures-view.js` | the counts on the adventure cards |
 | `class-results.js`, `progress-parts.js`, `assignment-words.js`, `admin-table.js`, `dom.js` | shared pieces |
 
@@ -90,6 +91,10 @@ its own `progress_map.yml`, not its own pages. The sample source is the second o
   menu, takes a student's id out of the address, and shows the sign-in. If the server doesn't answer
   the sign-out, the page says the browser may still be signed in. Older addresses stay in the
   browser's history, as on any site; they hold an id, never a name or a score.
+- **Still the same person?** Another tab or the server can end a sign-in, and `HubData` keeps its answers. So the hub
+  asks `/api/id` again on every move to another tab, class or student, when the page becomes visible again, and
+  when `vr-hub-signed-in` goes away in another tab. Nobody waits for the answer. A 401 empties the page, another
+  person gets their own hub, and a server that doesn't answer changes nothing.
 - **Text is text.** Names and notes go in as text, never as HTML. The JSON on the page writes `<` as
   `\u003c`.
 - **Sample mode never mixes with the real page.** The starter script picks the source once, and
@@ -109,7 +114,13 @@ a time. Back returns focus to what was pressed. Only `sass/main.scss` knows thes
 The calendar shows a month when its own pane is at least 38rem wide, and a dated list otherwise. At a
 1366px window the work pane is about 44rem.
 
+The school breaks come from the site's own `_data/school_calendar.yml`, which `hub_data.html` reads when the site is
+built. A week between the first and the last that isn't listed there is a break.
+
 ## Tests
+
+Never give a page element to `assert.equal()`. Use `same()` from `tests/helpers.mjs`: when the check fails, Node would
+print the element with the whole page around it.
 
 `tests/*.test.mjs` run with Node and a small stand-in for the page. They cover the addresses, who sees
 what, focus, signing out, sample mode without a request, and each view. `tests/test_hub.rb` builds the

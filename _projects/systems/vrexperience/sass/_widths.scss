@@ -1,0 +1,236 @@
+// What the hub looks like at each width: one pane on a phone, two from 768px, three from $vr-hub-wide. The sizes that are the
+// same everywhere, and the variables used here, are in main.scss.
+
+// One pane at a time.
+@media (max-width: $vr-hub-narrow) {
+  .vr-hub {
+    // Title, four tabs in one row, and the account in one line. The tabs share the row, so they fit from 345px up.
+    .vr-hub__bar {
+      gap: 0;
+      padding: 0.4rem 0.75rem;
+    }
+
+    .vr-hub__title {
+      font-size: 1.25rem;
+      line-height: 1.2;
+    }
+
+    .vr-hub__tabs {
+      flex: 1 1 100%;
+    }
+
+    .vr-hub__tabs li {
+      flex: 1 1 auto;
+      text-align: center;
+    }
+
+    .vr-hub__tabs .ocs__tabs-btn {
+      display: block;
+      padding: 0.65rem 0;
+      font-size: 0.9375rem;
+    }
+
+    .vr-hub__account {
+      flex: 1 1 100%;
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: $vr-hub-smallest;
+    }
+
+    .vr-hub__account .ocs__text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .vr-hub__account .ocs__btn.small {
+      flex: none;
+      padding: 0 0.5rem;
+      font-size: $vr-hub-smallest;
+    }
+
+    .ocs__btn.small,
+    .ocs__input,
+    .vr-hub__sort.vr-hub__sort,
+    .vr-hub__press.vr-hub__press {
+      min-height: $vr-hub-touch;
+    }
+
+    // Tall for a thumb without making its row taller.
+    .vr-hub__press.vr-hub__press {
+      display: inline-flex;
+      align-items: center;
+      margin: -0.6rem 0;
+    }
+
+    // The button that changes the class has its name.
+    .vr-hub__class-title.ocs__section-title,
+    .vr-hub__when-wide {
+      display: none;
+    }
+  }
+}
+
+@media (min-width: $breakpoint-mobile) {
+  .vr-hub .vr-hub__when-narrow {
+    display: none;
+  }
+
+  // The class menu stays beside the work, so the button that opens it goes.
+  .vr-hub[data-layout="panes"] {
+    .vr-hub__panes {
+      grid-template-columns: 13rem minmax(0, 1fr);
+    }
+
+    .vr-hub__panes > .vr-hub__list {
+      display: flex;
+    }
+
+    .vr-hub__panes[data-pane="list"] > .vr-hub__work {
+      display: block; // the menu was open when a phone was turned
+    }
+
+    .vr-hub__change-title {
+      display: none;
+    }
+
+    // The side panes have a border and padding, so this puts the title level with theirs.
+    .vr-hub__work {
+      padding-top: $spacing-sm + 1px;
+    }
+
+    // Long lists scroll in their own pane, so the class menu and the details stay beside a long table.
+    .vr-hub__list,
+    .vr-hub__details {
+      position: sticky;
+      top: $spacing-sm;
+      max-height: calc(100dvh - #{2 * $spacing-sm});
+      overflow: auto;
+      overscroll-behavior: contain;
+      scroll-padding-bottom: 2rem; // so what has the focus isn't under the fade
+      padding: $spacing-sm;
+      border: 1px solid var(--ui-border);
+      border-radius: $radius-lg;
+      background: var(--panel);
+    }
+
+    // A fade at the bottom edge while there is more to scroll to. At the end it lies over its own empty room.
+    .vr-hub__list::after,
+    .vr-hub__details::after {
+      content: "";
+      position: sticky;
+      bottom: -$spacing-sm;
+      flex: none;
+      height: 2rem;
+      margin: -1rem 0 (-$spacing-sm);
+      background: linear-gradient(transparent, var(--panel));
+      pointer-events: none;
+    }
+
+    // While the classes load there is nothing to frame.
+    .vr-hub__list:empty {
+      border-color: transparent;
+      background: none;
+    }
+
+    .vr-hub__list:empty::after {
+      display: none;
+    }
+  }
+}
+
+@media (min-width: $vr-hub-wide) {
+  .vr-hub[data-layout="panes"] {
+    .vr-hub__panes {
+      grid-template-columns: 13rem minmax(0, 1fr) 22rem;
+    }
+
+    .vr-hub__panes > .vr-hub__work {
+      display: block;
+    }
+
+    .vr-hub__panes > .vr-hub__details {
+      display: flex;
+    }
+
+    .vr-hub__back {
+      display: none;
+    }
+
+    // The adventures have no details until something opens them, so the cards get the room.
+    .vr-hub__panes[data-roomy]:not([data-pane="details"]) {
+      grid-template-columns: 13rem minmax(0, 1fr);
+
+      > .vr-hub__details {
+        display: none;
+      }
+    }
+  }
+}
+
+// The sample says it is a sample. With room for it, on every screenful. Below that it is one line that scrolls away with
+// the page, because there it would cover the headings and Back.
+@media (max-width: $vr-hub-wide - 0.02px) {
+  .vr-hub {
+    .vr-hub__long {
+      display: none;
+    }
+
+    .vr-hub__sample {
+      flex-wrap: nowrap;
+      gap: $spacing-xs;
+      padding: 0 $spacing-xs;
+      font-size: $vr-hub-smallest;
+    }
+
+    .vr-hub__sample .ocs__banner-text {
+      flex: 1 1 auto;
+    }
+
+    .vr-hub__sample .ocs__btn.small {
+      flex: none;
+      height: auto;
+      min-height: $vr-hub-touch;
+      padding: 0;
+      border: 0;
+      background: none;
+      font-size: inherit;
+      letter-spacing: normal;
+      text-decoration: underline;
+    }
+  }
+}
+
+@media (min-width: $vr-hub-wide) {
+  .vr-hub {
+    .vr-hub__short {
+      display: none;
+    }
+
+    .vr-hub__sample {
+      position: sticky;
+      top: $spacing-xxs;
+      z-index: 5;
+    }
+
+    // It is 48px tall when it is one line, so 4rem is clear of it. What the keyboard moves to stops below it too.
+    .vr-hub__sample ~ .vr-hub__panes {
+      .vr-hub__list,
+      .vr-hub__details {
+        top: 4rem;
+        max-height: calc(100dvh - 5rem);
+      }
+
+      .vr-hub__pane,
+      .ocs__section-title,
+      a,
+      button,
+      input,
+      summary {
+        scroll-margin-top: 4.5rem;
+      }
+    }
+  }
+}
