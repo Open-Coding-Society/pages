@@ -112,10 +112,10 @@ test('a student sees their own assignments, with the server\'s overdue and done 
   });
   const events = await load();
   assert.deepEqual(events.map(({ title }) => title), [
-    'VR: Add a switch (Period 3)',
-    'VR overdue: Set up a PC (Period 3)',
-    'VR done: Build a PC (Period 3)',
-    'VR done: Fix a cable (Period 3)',
+    'VR: Add a switch',
+    'VR overdue: Set up a PC',
+    'VR done: Build a PC',
+    'VR done: Fix a cable',
   ]);
   assert.deepEqual(paths(), ['/api/person/get', '/api/id', '/api/vr/assignments']);
   for (const { url, options } of sent) {
@@ -128,7 +128,7 @@ test('a student sees their own assignments, with the server\'s overdue and done 
 
 test('past due is the server\'s word, not this computer\'s clock', async () => {
   serve({ '/api/id': student, '/api/vr/assignments': { assignments: [mine({ due_at: '2020-01-01T00:00:00Z' })] } });
-  assert.equal((await load())[0].title, 'VR: Add a switch (Period 3)');
+  assert.equal((await load())[0].title, 'VR: Add a switch');
 });
 
 const result = (assignmentId, status, overdue = false) => ({ assignment_id: assignmentId, status, overdue });
@@ -159,11 +159,23 @@ test('a teacher sees the assignments of their own classes, also when they are an
     },
   });
   assert.deepEqual((await load()).map(({ title }) => title), [
-    'VR overdue for 1: Add a switch (Period 3)',
-    'VR done: Set up a PC (Period 3)',
-    'VR: Build a PC (Period 3)',
+    'VR overdue for 1: Add a switch',
+    'VR done: Set up a PC',
+    'VR: Build a PC',
   ]);
   assert.deepEqual(paths(), ['/api/person/get', '/api/id', '/api/vr/classes', '/api/vr/classes/7/results']);
+});
+
+test('a teacher with work in two classes reads which class it is', async () => {
+  const [owner, answer] = [{ uid: 'kim', name: 'Kim' }, (id, name) => ({ class: { id, name }, assignments: [{ id, title: 'Add a switch', due_at: DUE }], rows: [] })];
+  serve({
+    '/api/person/get': { id: 42, uid: 'kim' },
+    '/api/id': { uid: 'kim', is_teacher: true },
+    '/api/vr/classes': { classes: [{ id: 7, name: 'Period 3', owner, assignments: 1 }, { id: 8, name: 'Period 4', owner, assignments: 1 }] },
+    '/api/vr/classes/7/results': answer(7, 'Period 3'),
+    '/api/vr/classes/8/results': answer(8, 'Period 4'),
+  });
+  assert.deepEqual((await load()).map(({ title }) => title), ['VR: Add a switch (Period 3)', 'VR: Add a switch (Period 4)']);
 });
 
 test('an assignment is on the reader\'s own day', () => {
@@ -230,12 +242,12 @@ test('localhost asks the local vr-backend', async () => {
 test('an event is a link to the hub that can\'t be dragged, and its text stays text', async () => {
   serve({
     '/api/id': student,
-    '/api/vr/assignments': { assignments: [mine({ class_name: ATTACK, note: ATTACK })] },
+    '/api/vr/assignments': { assignments: [mine({ title: ATTACK, note: ATTACK })] },
   });
   const [event] = await load();
   assert.deepEqual(event, {
     id: 'vr-1',
-    title: `VR: Add a switch (${ATTACK})`, // FullCalendar writes a title as text
+    title: `VR: ${ATTACK}`, // FullCalendar writes a title as text
     start: '2027-01-15',
     allDay: true,
     editable: false,
@@ -264,7 +276,7 @@ test('the filters: search and dates apply, and a source, type or group leaves VR
 /* ── Whose dates they are ──────────────────────────────────────────────── */
 
 const anaVr = { '/api/id': student, '/api/vr/assignments': { assignments: [mine()] } };
-const ANA_DATES = ['VR: Add a switch (Period 3)'];
+const ANA_DATES = ['VR: Add a switch'];
 const titles = (events) => events.map(({ title }) => title);
 
 test('somebody else\'s VR sign-in shows nothing and says nothing', async () => {

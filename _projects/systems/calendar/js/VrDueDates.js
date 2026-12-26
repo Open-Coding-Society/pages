@@ -41,14 +41,15 @@ function classState(assignmentId, rows) {
 }
 
 /**
- * An assignment as a FullCalendar event. Its url makes it a link to the hub, which has the details.
+ * An assignment as a FullCalendar event. Its url makes it a link to the hub, which has the details. `className` is null
+ * where it goes without saying: a cell is narrow, and the mission says more.
  * The state comes first in the title, because a month cell cuts off the end. The colours are the theme's
  * own, set here because Calendar's Sass is closed to additions (tests/ocs_grammar_guard.test.mjs).
  */
 function toEvent(assignment, className, state, hubUrl) {
   return {
     id: `vr-${assignment.id}`,
-    title: `VR${state && ` ${state}`}: ${assignment.title} (${className})`,
+    title: `VR${state && ` ${state}`}: ${assignment.title}${className ? ` (${className})` : ''}`,
     start: localDay(assignment.due_at),
     allDay: true,
     editable: false,
@@ -68,10 +69,10 @@ async function readEvents(me, ask, hubUrl) {
     const own = classes.filter(({ owner, assignments }) => owner?.uid === me.uid && assignments > 0);
     const results = await Promise.all(own.map(({ id }) => ask(`/api/vr/classes/${id}/results`)));
     events = results.flatMap(({ class: { name }, assignments, rows }) => assignments
-      .map((assignment) => toEvent(assignment, name, classState(assignment.id, rows), hubUrl)));
+      .map((assignment) => toEvent(assignment, own.length > 1 ? name : null, classState(assignment.id, rows), hubUrl)));
   } else {
     const { assignments } = await ask('/api/vr/assignments');
-    events = assignments.map((assignment) => toEvent(assignment, assignment.class_name, ownState(assignment), hubUrl));
+    events = assignments.map((assignment) => toEvent(assignment, null, ownState(assignment), hubUrl));
   }
   return events.filter(({ start }) => start !== null);
 }
