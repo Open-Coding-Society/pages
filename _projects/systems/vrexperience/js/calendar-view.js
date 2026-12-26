@@ -12,7 +12,7 @@ import {
   addMonths, breakOn, breaksAhead, datedList, dayDate, localDay, monthOf, monthWeeks, openingMonth, schoolBreaks, splitByDue,
 } from './due-weeks.js';
 import { SignedOutError } from './hub-data.js';
-import { heading, loading, pageTitle, pill, text, trying } from './progress-parts.js';
+import { heading, loading, pageTitle, pill, STACK, text, trying, WIDE } from './progress-parts.js';
 
 const MONTH_ID = 'vr-hub-calendar-month';
 
@@ -36,7 +36,7 @@ export class CalendarView {
   #details;
   #title = pageTitle('');
   #notice = make('div');
-  #body = make('div', { className: 'ocs__stack' });
+  #body = make('div', { className: STACK });
   // These stay in place while the months change: the heading so that its new month is announced, the buttons so that
   // the one just used keeps the focus.
   #monthTitle = make('h3', { className: 'ocs__section-title', id: MONTH_ID, 'aria-live': 'polite' });
@@ -55,7 +55,7 @@ export class CalendarView {
     this.#breaks = schoolBreaks(school);
     this.#now = now;
     this.#monthPart = this.#makeMonth();
-    this.element = make('div', { className: 'ocs__stack vr-hub__calendar' }, this.#title, this.#notice);
+    this.element = make('div', { className: `${STACK} vr-hub__tables` }, this.#title, this.#notice);
     this.#reset();
   }
 
@@ -117,7 +117,7 @@ export class CalendarView {
 
   #nameTitle(title, ofClass = false) {
     this.#title.textContent = title;
-    this.#title.classList.toggle('vr-hub__class-title', ofClass);
+    this.#title.classList.toggle(WIDE, ofClass);
   }
 
   #fail(error) {
@@ -141,7 +141,7 @@ export class CalendarView {
     this.#body.append(...[
       this.#shortList(this.#say.overdue, late),
       this.#monthPart,
-      make('div', { className: 'ocs__stack vr-hub__calendar-list' },
+      make('div', { className: `${STACK} vr-hub__table--days` },
         this.#aheadList(ahead, today), this.#section(this.#say.earlier, earlier.flatMap((entry) => this.#day(entry)))),
       this.#shortList(this.#say.undated, undated),
     ].filter(Boolean));
@@ -157,7 +157,7 @@ export class CalendarView {
     // Any seven days in a row, from a Sunday, name the columns.
     const names = monthWeeks('2026-01')[0].map((day) => make('th', { scope: 'col', 'aria-label': dayText(day, { weekday: 'long' }) },
       dayText(day, { weekday: 'short' })));
-    return make('section', { className: 'vr-hub__calendar-month', 'aria-labelledby': MONTH_ID },
+    return make('section', { className: 'vr-hub__table--month', 'aria-labelledby': MONTH_ID },
       make('div', { className: 'ocs__card-header' }, this.#monthTitle, make('div', { className: 'ocs__links' },
         button(say.previous, '', () => move(addMonths(this.#month, -1)), say.month),
         button(say.today, '', () => move(monthOf(this.#today())), say.today_about),
@@ -179,15 +179,15 @@ export class CalendarView {
     const outside = monthOf(day) !== this.#month;
     const number = dayText(day, outside ? { month: 'short', day: 'numeric' } : { day: 'numeric' });
     const off = breakOn(this.#breaks, day);
-    return make('td', { 'aria-current': isToday ? 'date' : null, className: off ? 'vr-hub__calendar-off' : '' },
+    return make('td', { 'aria-current': isToday ? 'date' : null, className: off ? 'vr-hub__cell--off' : '' },
       make('time', { dateTime: day }, number),
       ...(isToday ? [' ', pill(this.#say.today, 'good')] : []),
-      off ? make('small', {}, off.name ?? this.#say.no_school) : null,
+      ...(off ? [make('br'), make('small', {}, off.name ?? this.#say.no_school)] : []),
       items ? this.#rows(items, (item) => clockTime(item.due_at), { brief: true }) : null);
   }
 
-  #section(title, parts, look = '') {
-    return parts.length ? make('section', { className: `ocs__stack ${look}`.trim() }, heading('h3', title), ...parts) : null;
+  #section(title, parts) {
+    return parts.length ? make('section', { className: STACK }, heading('h3', title), ...parts) : null;
   }
 
   /** From today on. A break has its own line, in front of the first thing due in it. */
@@ -214,9 +214,10 @@ export class CalendarView {
     return fill(from === to ? one : many, { name: name ?? noSchool, from: this.#dateText(from), to: this.#dateText(to) });
   }
 
+  /** At most so tall, and then it scrolls: a long list of overdue work would push the month off the screen. */
   #shortList(title, items) {
     if (!items.length) return null;
-    return this.#section(title, [this.#rows(items, (item) => (item.due_at ? showDue(item.due_at, this.#words) : ''))], 'vr-hub__calendar-short');
+    return this.#section(title, [this.#rows(items, (item) => (item.due_at ? showDue(item.due_at, this.#words) : ''), { scrolls: true })]);
   }
 
   /**
@@ -224,8 +225,8 @@ export class CalendarView {
    * `brief` is for a day of the month. A cell is too narrow for a class's count in a pill, so there it is plain text,
    * which can wrap, and only what is overdue is a pill.
    */
-  #rows(items, when, { brief = false } = {}) {
-    return make('ul', { className: 'ocs__bar-list' }, ...items.map((item) => {
+  #rows(items, when, { brief = false, scrolls = false } = {}) {
+    return make('ul', { className: `ocs__bar-list${scrolls ? ' ocs__bar-list--scroll' : ''}` }, ...items.map((item) => {
       const plain = brief && item.counts && !item.overdue;
       return make('li', {}, make('button', {
         type: 'button',
@@ -234,8 +235,8 @@ export class CalendarView {
         'aria-label': [item.title, item.status, item.extra, showDue(item.due_at, this.#words)].filter(Boolean).join(', '),
         onclick: () => this.#details.open(item),
       },
-      make('strong', { className: 'ocs__bar-name' }, item.title),
-      plain ? null : pill(item.status, item.tone),
+      make('strong', {}, item.title), // no ocs__bar-name, which would cut a long title short
+      plain ? null : make('div', {}, pill(item.status, item.tone, { wrap: brief })), // a pill by itself is stretched beside two lines
       make('em', { className: 'ocs__bar-meta' }, [when(item), plain ? item.status : item.extra].filter(Boolean).join(', '))));
     }));
   }
