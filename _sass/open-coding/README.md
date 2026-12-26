@@ -266,7 +266,7 @@ See [`elements/buttons`](elements/buttons) and [`buttons.md`](../../_projects/le
 ```
 
 ```html
-<div class="ocs__grid ocs__grid--fit cols-2">
+<div class="ocs__grid ocs__grid--fit">
   <div class="ocs__band ocs__band--card">Unit 1</div>
   <div class="ocs__band ocs__band--card">Unit 2</div>
 </div>
@@ -283,18 +283,19 @@ Common layout classes:
 - `ocs__grid--strip`: one row of tiles that scrolls sideways, as under a speaker's large tile. It lays out its
   children alone (use it instead of `--card` or `--col2`) and doesn't snap, so tiles joining in front never scroll
   the row.
-- `ocs__grid--fit`: as many columns as the grid itself has room for, each at least 14rem, so it fits a
-  narrow pane of a wide window. It lays out children of any kind and draws nothing around them;
-  `cols-2` makes it two across at most. While a `<details>` in it is open, the cards beside it
-  keep their own height.
+- `ocs__grid--fit`: two columns, or one where the grid itself has no room for two of 18rem. Use it in a
+  pane, a split or a dialog: `ocs__grid--col2` goes by the window, so in a narrow pane of a wide
+  window it squeezes two in, and `ocs__grid--card` keeps adding 200px columns. While a `<details>`
+  in it is open, the child beside it keeps its own height.
 - `cols-2`, `cols-3`, `cols-4`: standard-grid column counts
 - `ocs__grid-cell--header`, `--accent`, `--muted`, `--wide`, `--edge`: cell modifiers (`--edge`
   holds a board's now edge along the cell's start; see Board)
 - `ocs__stack`: a vertical stack with a 1rem gap between its children, so they
   need no margins; `ocs__stack--wide` uses the 1.5rem gap between cards and `ocs__stack--tight`
   0.75rem, for a narrow column. Add `ocs__stack--flush` when the children bring margins of their
-  own, like `ocs__card` and `ocs__section-title`: it drops them, so the gap is the only space. A call's panel slot (a
-  stack with `data-call-slot`) whose panels are all `hidden` takes no room, so an idle panel adds no
+  own: `ocs__card` and `ocs__section-title` do, for pages that have no stack, and so do plain headings and
+  paragraphs. In a plain stack that margin adds to the gap; a flush one drops it, so the page
+  needs no rule to undo it. A call's panel slot (a stack with `data-call-slot`) whose panels are all `hidden` takes no room, so an idle panel adds no
   gap above the call.
   Children stretch to the full width, so put buttons in an `ocs__links` row.
 - `ocs__split`: two equal columns; `ocs__split ocs__split--aside` makes the first

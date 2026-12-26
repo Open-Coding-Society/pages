@@ -7,7 +7,7 @@
 //   .ocs__grid--color        each cell reveals a distinct color on hover
 //   .ocs__grid--holographic  all cells continuously rainbow-cycle (staggered wave)
 //   .ocs__grid--gallery      auto-fill square tile grid
-//   .ocs__grid--fit          columns by the room the grid has, for children of any kind (use .cols-2)
+//   .ocs__grid--fit          2 columns, or 1 where the grid itself has no room for 2
 //
 // Cell modifiers (standard / card / calculator):
 //   .ocs__grid-cell--header  spans all columns, accent tinted
@@ -346,20 +346,15 @@ $ocs-color-grid-hues: 0, 40, 70, 120, 160, 200, 240, 280, 320;
 }
 
 
-// Columns by the room the grid itself has, not by the window, so a grid in a narrow pane of a wide window still
-// fits. It lays out children of any kind (cards, bands, stacks), where --card also frames each ocs__grid-cell.
+// Two columns while the grid itself has room for them, and one when each would get under 18rem. --col2 goes by the
+// window, so in a narrow pane of a wide window it squeezes two in. Children can be anything: a card, a band, a stack.
 .ocs__grid--fit {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(unquote("min(14rem, 100%)"), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(unquote("min(100%, max(18rem, calc(50% - #{$spacing-md})))"), 1fr));
   gap: $spacing-md;
 
-  // Cards in a row are equally tall. With a <details> open in one, those beside it would be long empty boxes.
+  // Children in a row are equally tall. With a <details> open in one, the one beside it would be a long empty box.
   &:has(details[open]) {
     align-items: start;
-  }
-
-  // Two across at most, and one when each would get under 18rem.
-  &.cols-2 {
-    grid-template-columns: repeat(auto-fill, minmax(unquote("min(100%, max(18rem, calc(50% - #{$spacing-md})))"), 1fr));
   }
 }
