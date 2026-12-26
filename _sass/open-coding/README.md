@@ -183,6 +183,7 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__menu` | `surface` with a stronger ring; `kicker` for headings; `accent-tint` without a ring on the highlighted item; `.ocs__truncate` for names and hints |
 | `ocs__badge`, `ocs__status`, `ocs__progress` | `$radius-pill` |
 | `ocs__popover-panel` | `overlay-panel` |
+| `ocs__modal-card--pinned`, `ocs__modal-foot` | the modal card, its header and its actions, held at the two ends of a long form |
 | `ocs__fold` | `$radius-xxs` for its focus ring; its surface is the card or `ocs__band--card` around it |
 | `ocs__bar-row`, `ocs__bar-name` | `accent-tint` on a row that opens something; `.ocs__truncate` for the name |
 | `ocs__screen`, `ocs__screen-layer` | `screen-type` for its type and its parts' sizes; `screen-focus`; the motion keyframes for a takeover's wipe and `ocs__sweep` |
@@ -282,8 +283,9 @@ Common layout classes:
   children alone (use it instead of `--card` or `--col2`) and doesn't snap, so tiles joining in front never scroll
   the row.
 - `ocs__grid--fit`: as many columns as the grid itself has room for, each at least 14rem, so it fits a
-  narrow pane of a wide window. It lays out children of any kind and draws nothing around them; `cols-2` makes it two across at
-  most. While a `<details>` in it is open, the cards beside it keep their own height.
+  narrow pane of a wide window. It lays out children of any kind and draws nothing around them;
+  `cols-2` makes it two across at most. While a `<details>` in it is open, the cards beside it
+  keep their own height.
 - `cols-2`, `cols-3`, `cols-4`: standard-grid column counts
 - `ocs__grid-cell--header`, `--accent`, `--muted`, `--wide`, `--edge`: cell modifiers (`--edge`
   holds a board's now edge along the cell's start; see Board)
@@ -527,6 +529,28 @@ How a page shows/hides the modal (a `hidden`/`open` class, an
 `aria-hidden` attribute) is up to the page — this only styles the chrome.
 - `ocs__modal-card--wide`: a 48rem card for a modal that holds a list or a
   browser rather than a short form, like the Files dialog in Messages (`/dm`)
+- `ocs__modal-card--pinned`: for a long form in a native `<dialog>`: the header and the
+  `ocs__modal-foot` stay in reach while the fields scroll between them
+- `ocs__modal-foot`: the end of that form: a `role="alert"` line that says why it wasn't saved,
+  then `ocs__modal-actions`
+
+```html
+<dialog class="ocs__modal-card ocs__modal-card--pinned" aria-labelledby="edit-title">
+  <div class="ocs__modal-header">
+    <h2 class="ocs__modal-title" id="edit-title">Edit submission</h2>
+    <button type="button" class="ocs__btn">Close</button>
+  </div>
+  <form class="ocs__stack">
+    <div class="ocs__field">…</div>
+    <div class="ocs__modal-foot">
+      <p role="alert" hidden></p>
+      <div class="ocs__modal-actions">
+        <button class="ocs__btn accent fill">Save</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+```
 
 See [`elements/modals`](elements/modals).
 Dashboard and Analytics Dashboard use the plain card+close shape; Calendar
