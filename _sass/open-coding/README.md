@@ -173,6 +173,7 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | Element | Reuses |
 | --- | --- |
 | `ocs__card`, `ocs__pager-link` | `surface` |
+| `ocs__btn--link` | `ocs__btn` for its tone, focus ring and disabled look, without the box |
 | `ocs__hub-card` | `surface`; `accent-tint` when hovered or chosen; with `aria-disabled="true"` a dashed edge, a quiet title and no lift |
 | `ocs__nav-card` | `surface`; `accent-tint` when hovered or `is-active`; `kicker` for its kicker and call to action |
 | `ocs__nav-card--compact` | the whole nav card, tighter, with an accent edge |
@@ -182,6 +183,8 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__menu` | `surface` with a stronger ring; `kicker` for headings; `accent-tint` without a ring on the highlighted item; `.ocs__truncate` for names and hints |
 | `ocs__badge`, `ocs__status`, `ocs__progress` | `$radius-pill` |
 | `ocs__popover-panel` | `overlay-panel` |
+| `ocs__modal-card--pinned`, `ocs__modal-foot` | the modal card, its header and its actions, held at the two ends of a long form |
+| `ocs__fold` | `$radius-xxs` for its focus ring; its surface is the card or `ocs__band--card` around it |
 | `ocs__bar-row`, `ocs__bar-name` | `accent-tint` on a row that opens something; `.ocs__truncate` for the name |
 | `ocs__screen`, `ocs__screen-layer` | `screen-type` for its type and its parts' sizes; `screen-focus`; the motion keyframes for a takeover's wipe and `ocs__sweep` |
 | `ocs__takeover` | `screen-type`; its band is the live banner's look (`$status-tones` live over the page, with the now edge) |
@@ -218,13 +221,23 @@ Start a new element from these. See [`mixins/README.md`](mixins/README.md).
 Common button classes:
 
 - `ocs__btn`: base button/link treatment
-- `ocs__links`, `ocs__links--wide`: button groups
+- `ocs__links`, `ocs__links--wide`: button groups; `ocs__links--tight` is a 0.25rem gap for pills
+  or small buttons that read as one thing
+- `ocs__btn--link`: a button that reads as a link, for an action inside a sentence or a table's cell
 - `pill`: rounded pill shape
 - `accent`: preference accent color
 - `fill`: filled state; `accent fill` is a solid accent with page-colored text
 - `alert-green`, `alert-yellow`, `alert-red`: semantic tones
 - `small`, `medium`, `large`: button-scoped sizes
 - `ocs__btn--icon`, `ocs__btn-icon`: icon buttons
+
+```html
+<p>Two answers are missing. <button type="button" class="ocs__btn ocs__btn--link">Show them</button></p>
+```
+
+`ocs__btn--link` takes the size and weight of the words around it, wraps with them and keeps
+the button's tone (`alert-red` for a delete). `aria-current="true"` underlines the open one
+heavily. Don't add a size class (`small`): it would draw the box again.
 
 Keyboard focus shows a 2px accent ring on every `ocs__btn`; a mouse click
 doesn't. Inside a call (`[data-call]`), a room display (`[data-screen]`) or an
@@ -252,8 +265,14 @@ See [`elements/buttons`](elements/buttons) and [`buttons.md`](../../_projects/le
 </div>
 ```
 
-Common layout classes:
+```html
+<div class="ocs__grid ocs__grid--fit cols-2">
+  <div class="ocs__band ocs__band--card">Unit 1</div>
+  <div class="ocs__band ocs__band--card">Unit 2</div>
+</div>
+```
 
+Common layout classes:
 - `ocs__container`: reusable page-width container; `ocs__container--fill` drops
   its 900px cap and padding for a page inside a layout that already pads its
   content, like the sidebar layout's Profile page.
@@ -263,11 +282,17 @@ Common layout classes:
 - `ocs__grid--strip`: one row of tiles that scrolls sideways, as under a speaker's large tile. It lays out its
   children alone (use it instead of `--card` or `--col2`) and doesn't snap, so tiles joining in front never scroll
   the row.
+- `ocs__grid--fit`: as many columns as the grid itself has room for, each at least 14rem, so it fits a
+  narrow pane of a wide window. It lays out children of any kind and draws nothing around them;
+  `cols-2` makes it two across at most. While a `<details>` in it is open, the cards beside it
+  keep their own height.
 - `cols-2`, `cols-3`, `cols-4`: standard-grid column counts
 - `ocs__grid-cell--header`, `--accent`, `--muted`, `--wide`, `--edge`: cell modifiers (`--edge`
   holds a board's now edge along the cell's start; see Board)
 - `ocs__stack`: a vertical stack with a 1rem gap between its children, so they
-  need no margins; `ocs__stack--wide` uses the 1.5rem gap between cards. A call's panel slot (a
+  need no margins; `ocs__stack--wide` uses the 1.5rem gap between cards and `ocs__stack--tight`
+  0.75rem, for a narrow column. Add `ocs__stack--flush` when the children bring margins of their
+  own, like `ocs__card` and `ocs__section-title`: it drops them, so the gap is the only space. A call's panel slot (a
   stack with `data-call-slot`) whose panels are all `hidden` takes no room, so an idle panel adds no
   gap above the call.
   Children stretch to the full width, so put buttons in an `ocs__links` row.
@@ -363,6 +388,14 @@ Use `ocs__table-wrap` for horizontal scrolling and `ocs__table` for theme-aware
 headers, borders, alternating rows, and hover states. Add `ocs__table--list` for
 a compact, unstriped list with separators and quiet uppercase headers.
 
+```html
+<th scope="col" aria-sort="ascending"><button type="button" class="ocs__table-sort">Due</button></th>
+```
+
+`ocs__table-sort`: a heading that sorts its column, as a `<button>` drawn like the heading so
+a keyboard reaches it. The arrow follows `aria-sort` (`ascending` or `descending`) on the
+`<th>`; sorting the rows and setting `aria-sort` is the page's job.
+
 See [`elements/tables`](elements/tables).
 
 ### Trees
@@ -432,6 +465,17 @@ See [`elements/typography`](elements/typography). The course sidebar's lesson
 rows and the phone menu use both classes. The sidebar's week titles use
 `ocs__truncate` alone: their space is too narrow to wrap without breaking words.
 
+### Screen reader text
+
+```html
+<button class="ocs__btn" type="button">Edit <span class="ocs__sr-only">Week 4 quiz</span></button>
+<p class="ocs__sr-only" role="status">3 results</p>
+```
+
+`ocs__sr-only`: words only a screen reader gets, such as what a short button acts on, or
+news in a `role="status"` line. Use `hidden` instead for what nobody should get. See
+[`elements/typography`](elements/typography).
+
 ### Tabs
 
 ```html
@@ -485,6 +529,28 @@ How a page shows/hides the modal (a `hidden`/`open` class, an
 `aria-hidden` attribute) is up to the page — this only styles the chrome.
 - `ocs__modal-card--wide`: a 48rem card for a modal that holds a list or a
   browser rather than a short form, like the Files dialog in Messages (`/dm`)
+- `ocs__modal-card--pinned`: for a long form in a native `<dialog>`: the header and the
+  `ocs__modal-foot` stay in reach while the fields scroll between them
+- `ocs__modal-foot`: the end of that form: a `role="alert"` line that says why it wasn't saved,
+  then `ocs__modal-actions`
+
+```html
+<dialog class="ocs__modal-card ocs__modal-card--pinned" aria-labelledby="edit-title">
+  <div class="ocs__modal-header">
+    <h2 class="ocs__modal-title" id="edit-title">Edit submission</h2>
+    <button type="button" class="ocs__btn">Close</button>
+  </div>
+  <form class="ocs__stack">
+    <div class="ocs__field">…</div>
+    <div class="ocs__modal-foot">
+      <p role="alert" hidden></p>
+      <div class="ocs__modal-actions">
+        <button class="ocs__btn accent fill">Save</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+```
 
 See [`elements/modals`](elements/modals).
 Dashboard and Analytics Dashboard use the plain card+close shape; Calendar
@@ -644,8 +710,21 @@ Closing on Escape or a click elsewhere, and keeping one open at a time, is the p
 See [`elements/popovers`](elements/popovers). The Teacher Dashboard's Units & lessons and
 Advanced filters are popovers.
 
-### Nav cards
+### Fold
 
+```html
+<details class="ocs__fold ocs__band ocs__band--card">
+  <summary>Finished work (12)</summary>
+  <ul>…</ul>
+</details>
+```
+
+`ocs__fold`: a part that starts closed, such as a game's rules, finished work or a long list,
+on a native `<details>`, so it opens without a script. It draws no surface: put it inside a
+card, or add `ocs__band ocs__band--card` as here. Add `open` for one that starts open. For a
+panel that floats over the page, use a popover. See [`elements/folds`](elements/folds).
+
+### Nav cards
 ```html
 <div class="ocs__stack">
   <a class="ocs__nav-card" href="/csh/week-4/">
@@ -723,7 +802,9 @@ anything new.)
 
 These shared classes are used by the RFID and Jarvis capstone documents:
 
-- `ocs__section-title`, `ocs__badge`, `ocs__description`
+- `ocs__section-title`, `ocs__badge`, `ocs__description`; a page's own title is
+  `<h1 class="ocs__section-title ocs__section-title--page">`, which also shows an `<h1>`
+  that the site's bare `h1` rules would hide
 - `ocs__callout`, `ocs__status`, `ocs__team`, `ocs__team-label`, `ocs__team-name`
 - `ocs__diagram`, `ocs__entity-list`
 - `ocs__hub-grid`, `ocs__hub-card`, `ocs__hub-card-title`; `ocs__hub-grid--three` puts three cards
@@ -744,6 +825,8 @@ theme's yellow (`--priority-p2`) for `--warn` and its red (`--priority-p0`) for
 
 - `ocs__status-pill--live`: leads with a dot in the accent that fills in as the pill goes
   live (240ms; a fade under reduced motion). Pair it with `--good`.
+- `ocs__status-pill--wrap`: for a phrase, such as `Needs a second reviewer before Friday`. A pill keeps
+  its words on one line; this one wraps when they don't fit.
 - `ocs__status-pill--waiting`: leads with an empty ring in the warn tone. Pair it with `--warn`.
   A pill that changes from one state to another in place crosses its tint and ring over 200ms,
   with reduced motion too (it moves nothing).
