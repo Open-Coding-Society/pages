@@ -267,6 +267,11 @@ $vr-hub-edge: var(--field-border, color-mix(in srgb, var(--pref-text-color) 45%,
     }
   }
 
+  // The work has more room than the details, so there a name breaks inside a word only when it doesn't fit at all.
+  .vr-hub__work td .vr-hub__press {
+    overflow-wrap: break-word;
+  }
+
   // The facts about an assignment. The names are short, so the column is only as wide as they are.
   .vr-hub__facts th {
     width: 1%;
