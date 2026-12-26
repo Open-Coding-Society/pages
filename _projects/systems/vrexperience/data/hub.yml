@@ -114,6 +114,8 @@ table:
 
 today:
   # Student
+  # Only when /api/id says uid_taken: somebody on the VR server had their user ID already, so they got another one there.
+  uid_taken: Did you play OCS VR before? Ask your teacher to join your old scores to this account.
   next: "Next up for {name}"
   note: "From your teacher:"
   still_open: The due date has passed, but you can still play it and your score still counts.

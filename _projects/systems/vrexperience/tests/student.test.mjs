@@ -217,6 +217,20 @@ test('clear leaves nothing of the person, and an answer that comes after it is d
   assert.doesNotMatch(board.textContent, /★|Best ever/);
 });
 
+test('somebody whose user ID was taken reads one quiet line about older scores, and nobody else does', async () => {
+  const line = WORDS.today.uid_taken;
+  assert.match(line ?? '', /ask your teacher/i);
+  for (const [taken, times] of [[true, 1], [false, 0], [undefined, 0]]) {
+    const { view, text } = await open({ mine: { assignments: [] }, person: { uid: 'ana-ocs', name: 'Ana', uid_taken: taken } });
+    await view.show();
+    await rest();
+    assert.equal(text().split(line).length - 1, times);
+    assert.doesNotMatch(text(), /ana-ocs/);
+    view.clear();
+    assert.equal(text(), '');
+  }
+});
+
 test('a sign-in that ended shows no error here: the page shows the sign-in', async () => {
   const { text } = await open({ mine: () => { throw new SignedOutError(); } });
   assert.equal(text(), '');

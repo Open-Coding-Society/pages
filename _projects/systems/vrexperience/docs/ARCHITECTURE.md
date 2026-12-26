@@ -64,7 +64,8 @@ sequenceDiagram
 - **403** means that they are signed in and refused. They aren't sent to `/login`, because they would come straight back.
 - **503** or no answer means that nobody knows. The hub never says "signed out" then.
 - **The user ID** in the answer is the one vr-backend uses, and can be another one than their OCS user ID. The hub shows the
-  name.
+  name. When somebody on the VR server had it already, the answer says `uid_taken`, and a student's Today has one line: their
+  teacher can ask for older scores to be joined.
 
 ## Addresses
 
