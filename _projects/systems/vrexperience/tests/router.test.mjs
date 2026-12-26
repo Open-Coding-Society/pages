@@ -299,6 +299,19 @@ test('new answers wait while a dialog or the class menu of a phone is open', asy
   assert.match(root.querySelector('.ocs__hub-card').textContent, /7 students/);
 });
 
+test('what waited for the class menu of a phone is drawn when Escape closes it', async () => {
+  let learners = 2;
+  const { source } = counted({ classes: () => ({ classes: CLASSES.map((one) => ({ ...one, learners })) }) });
+  source.person = TEACHER;
+  await open(source, { wide: false });
+  await press('Period 2 (change)');
+  learners = 7;
+  await comesBack();
+  root.querySelector('.vr-hub__list').dispatchEvent({ type: 'keydown', key: 'Escape' });
+  await rest();
+  assert.match(root.querySelector('.ocs__hub-card').textContent, /7 students/);
+});
+
 test('the sample and somebody who is signed out ask for nothing again', async () => {
   const { source, counts } = counted({ classes: () => ({ classes: CLASSES }) });
   source.person = TEACHER;

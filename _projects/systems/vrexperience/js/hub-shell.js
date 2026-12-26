@@ -30,8 +30,9 @@ export class HubShell {
    * @param {Function} options.onSignOut called when "Not you? Sign out" is pressed
    * @param {Function} options.onClass called with the id of the class picked
    * @param {Function} options.onBack called when Back is pressed in the details pane
+   * @param {Function} [options.onListClosed] called when a phone's class menu closes and no class was chosen
    */
-  constructor({ root, words, address, sample = null, onSignOut, onClass, onBack }) {
+  constructor({ root, words, address, sample = null, onSignOut, onClass, onBack, onListClosed = () => {} }) {
     this.#root = root;
     this.#words = words.shell;
     this.#tryAgain = words.status.try_again;
@@ -44,7 +45,9 @@ export class HubShell {
     // Which details opened. The pane's title shows it, so this is only for a screen reader.
     this.opened = make('p', { className: 'vr-hub__heard', role: 'status' });
     this.list = make('div', {
-      className: 'vr-hub__pane vr-hub__list ocs__stack', onkeydown: ({ key }) => { if (key === 'Escape') this.#closeList(); },
+      className: 'vr-hub__pane vr-hub__list ocs__stack', onkeydown: ({ key }) => {
+        if (key === 'Escape' && this.#closeList()) onListClosed();
+      },
     });
     this.menu = make('div', { className: 'vr-hub__classes', role: 'group', 'aria-label': text.classes_title });
     this.change = make('button', {
@@ -186,9 +189,10 @@ export class HubShell {
 
   /** Where the menu is open in place of the work, on a phone, that goes back to the work and to the button that opened it. */
   #closeList() {
-    if (this.panes.dataset.pane !== 'list') return;
+    if (this.panes.dataset.pane !== 'list') return false;
     this.panes.dataset.pane = 'work';
     this.change.focus();
+    return true;
   }
 
   #pick(classId) {

@@ -123,6 +123,9 @@ export class FreshAnswers {
   /** For somebody who moves in the hub: only what is old by now. */
   moved() { return this.#ask(OLD_MS); }
 
+  /** Whatever kept the page from being drawn again is over, such as a dialog that closed. */
+  settle() { return this.#asking || !this.#waiting || this.#isBusy() ? undefined : this.#draw(); }
+
   /** The page was just drawn with the newest answers, by whoever did it. */
   drawn() { this.#waiting = false; }
 
