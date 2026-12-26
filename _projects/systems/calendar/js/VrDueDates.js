@@ -14,6 +14,7 @@
 const SIGNED_IN = 'vr-hub-signed-in';
 const TIME_LIMIT_MS = 10_000; // for all requests of one load together
 const SOURCE_ID = 'vr-due-dates';
+const PHONE = '(max-width: 600px)';
 
 /** The reader's own day (YYYY-MM-DD) for a time from the server, or null without a readable one. */
 export function localDay(time) {
@@ -151,7 +152,10 @@ export class VrDueDates {
   drawOn(calendar, filters, filterMode) {
     calendar?.getEventSourceById(SOURCE_ID)?.remove();
     const events = filterVrDueDates(this.#events, filters, filterMode);
-    if (events.length) calendar?.addEventSource({ id: SOURCE_ID, events });
+    if (!events.length) return;
+    calendar?.addEventSource({ id: SOURCE_ID, events });
+    // On a phone the month's height follows its width, and the last weeks are cut off with no way to scroll to them.
+    if (window.matchMedia?.(PHONE).matches) calendar?.setOption('contentHeight', 'auto');
   }
 
   #show(events) {

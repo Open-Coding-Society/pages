@@ -54,6 +54,8 @@ function openPage(options) {
   const dates = new VrDueDates({ fetchOptions: { method: 'GET', credentials: 'include' }, javaURI: SPRING, hubUrl: HUB, ...options });
   const sources = [];
   const calendar = {
+    options: {},
+    setOption(name, value) { this.options[name] = value; },
     addEventSource: (source) => sources.push(source),
     getEventSourceById: (id) => {
       const at = sources.findIndex((source) => source.id === id);
@@ -61,7 +63,7 @@ function openPage(options) {
     },
   };
   dates.watch(() => dates.drawOn(calendar, NO_FILTERS, 'my-groups'));
-  return { dates, shown: () => sources.flatMap(({ events }) => events) };
+  return { dates, calendar, shown: () => sources.flatMap(({ events }) => events) };
 }
 
 async function load(options) {
@@ -176,6 +178,19 @@ test('a teacher with work in two classes reads which class it is', async () => {
     '/api/vr/classes/8/results': answer(8, 'Period 4'),
   });
   assert.deepEqual((await load()).map(({ title }) => title), ['VR: Add a switch (Period 3)', 'VR: Add a switch (Period 4)']);
+});
+
+test('on a phone the month gets its full height, only for somebody with VR dates', async () => {
+  const heights = [];
+  for (const [isPhone, assignments] of [[true, [mine()]], [false, [mine()]], [true, []]]) {
+    window.matchMedia = () => ({ matches: isPhone });
+    serve({ '/api/id': student, '/api/vr/assignments': { assignments } });
+    const { dates, calendar } = openPage();
+    await dates.reload();
+    heights.push(calendar.options.contentHeight);
+  }
+  delete window.matchMedia;
+  assert.deepEqual(heights, ['auto', undefined, undefined]);
 });
 
 test('an assignment is on the reader\'s own day', () => {
