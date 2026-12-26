@@ -376,6 +376,14 @@ Use `ocs__table-wrap` for horizontal scrolling and `ocs__table` for theme-aware
 headers, borders, alternating rows, and hover states. Add `ocs__table--list` for
 a compact, unstriped list with separators and quiet uppercase headers.
 
+```html
+<th scope="col" aria-sort="ascending"><button type="button" class="ocs__table-sort">Due</button></th>
+```
+
+`ocs__table-sort`: a heading that sorts its column, as a `<button>` drawn like the heading so
+a keyboard reaches it. The arrow follows `aria-sort` (`ascending` or `descending`) on the
+`<th>`; sorting the rows and setting `aria-sort` is the page's job.
+
 See [`elements/tables`](elements/tables).
 
 ### Trees
