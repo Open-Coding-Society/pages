@@ -57,17 +57,20 @@ test('an inactive student is said to be left out, and has no pill that calls for
   assert.equal(active.querySelectorAll('em').map((none) => none.textContent).join(), 'Nothing now,0,0', 'nothing to look at is quiet');
 });
 
-test('a phone and a tablet show the counts, a laptop each mission, and no count is in two columns at the same width', async () => {
+test('a phone has two columns, a tablet the counts, a laptop each mission, and no count shows twice at the same width', async () => {
   const looks = (view) => view.element.querySelectorAll('th').map((head) => [head.textContent, head.className]);
   const [WIDE, ROOMY, TIGHT] = ['vr-hub__when-wide', 'vr-hub__when-roomy', 'vr-hub__when-tight'];
+  const PART = `${WIDE} ${TIGHT}`; // from a tablet's width up, until a laptop's
   const few = await students();
   const many = await students({ results: classResults(3, 'Period 2', [1, 2, 3, 4].map((id) => assignment(id)), [row('a', 'A', [over(1), low(2)])]) });
   for (const { view } of [few, many]) {
-    assert.deepEqual(looks(view).filter(([, look]) => look !== WIDE && look !== ROOMY).map(([title]) => title), ['Student', 'Done', 'Needs']);
+    assert.deepEqual(looks(view).filter(([, look]) => ['', TIGHT].includes(look)).map(([title]) => title), ['Student', 'Needs']);
+    assert.match(view.element.querySelectorAll('tr')[1].querySelector('.vr-hub__when-narrow').textContent, /^\d of \d finished$/, 'under the name there');
     const cells = view.element.querySelectorAll('tr')[1].querySelectorAll('td').map((cell) => cell.className);
     assert.deepEqual(cells, looks(view).map(([, look]) => look), 'a cell comes and goes with its heading');
   }
-  assert.deepEqual(looks(many.view), [['Student', ''], ['Done', ''], ['Needs', TIGHT], ['Overdue', ROOMY], ['Score too low', ROOMY], ['Last scored', WIDE]]);
+  assert.equal(looks(few.view)[1][1], PART);
+  assert.deepEqual(looks(many.view), [['Student', ''], ['Done', WIDE], ['Needs', TIGHT], ['Overdue', ROOMY], ['Score too low', ROOMY], ['Last scored', WIDE]]);
 });
 
 test('a teacher reads which score was missed', async () => {

@@ -9,7 +9,7 @@ import { SignedOutError } from './hub-data.js';
 import { writeAddress } from './hub-router.js';
 import { LearnerSummary } from './learner-summary.js';
 import {
-  card, classHint, countPill, learnerLink, loading, needPills, pageTitle, pill, pills, resultCell, ROOMY, STACK, text, TIGHT, trying, WIDE,
+  card, classHint, countPill, learnerLink, loading, NARROW, needPills, pageTitle, pill, pills, resultCell, ROOMY, STACK, text, TIGHT, trying, WIDE,
 } from './progress-parts.js';
 
 // With more assignments than this, a column for each would scroll sideways between the side panes on a 1366 laptop.
@@ -158,14 +158,14 @@ export class StudentsView {
     this.#table.show(rows);
   }
 
-  /** The columns for a class with these assignments. The name is on every screen; see WIDE, ROOMY and TIGHT for the rest. */
+  /** The columns for a class with these assignments. The name is on every screen; see WIDE, NARROW, ROOMY and TIGHT for the rest. */
   #columns(assignments) {
     const words = this.#words.students;
     const many = assignments.length > COLUMNS_MAX;
     return [
       // Two learners can have one name, so searching reads the user id too, and it shows when it is needed.
       { title: words.student, text: (row) => `${row.name} ${row.uid}`, show: (row) => this.#name(row) },
-      ...(assignments.length ? [{ ...this.#finishedColumn(), look: many ? '' : TIGHT }, this.#needsColumn()] : []),
+      ...(assignments.length ? [{ ...this.#finishedColumn(), look: many ? WIDE : `${WIDE} ${TIGHT}` }, this.#needsColumn()] : []),
       ...(many ? this.#countColumns() : this.#assignmentColumns(assignments)),
       {
         title: words.last_counted,
@@ -242,6 +242,8 @@ export class StudentsView {
     const isShared = rows.filter(({ name }) => name === row.name).length > 1;
     return make('div', {}, link,
       ...(isShared ? [make('br'), make('small', {}, row.uid)] : []),
+      // A phone has no room for a column of it.
+      row.results.length ? make('div', { className: NARROW }, make('small', {}, fill(this.#words.today.finished_count, learnerCounts(row.results)))) : null,
       ...(row.active === false ? [' ', pill(this.#words.students.inactive, 'neutral')] : []));
   }
 
