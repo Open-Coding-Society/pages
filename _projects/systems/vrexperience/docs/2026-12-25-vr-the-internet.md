@@ -11,13 +11,16 @@ mission_ids:
   - cloud_internet.routing
 unit4_topic: "4.1 The Internet"
 image: /images/projects/vrexperience/the-internet.jpg
+image_alt: "Numbered packets go around a broken link, through Router C, to reach the server"
 categories: [OCS VR]
 author: Aryan Malik
 ---
 
+OCS VR adventure. [Back to all adventures]({{ site.baseurl }}/vrexperience/#adventures).
+
 You open a website and it's just there. This time you stand between your laptop and the server, and watch what happens on the way.
 
-![Numbered packets leave a laptop and go around a broken link, through Router C, to the server]({{ site.baseurl }}/images/projects/vrexperience/the-internet.jpg)
+![Numbered packets go around a broken link, through Router C, to reach the server]({{ site.baseurl }}/images/projects/vrexperience/the-internet.jpg)
 
 The desk and the workshop are gone here. You're in the Cloud, a dark blue space where routers and servers are towers and the links between them glow.
 
@@ -37,7 +40,7 @@ The first two missions are 4.1 The Internet. Read the [Network Stack lesson]({{ 
 
 Open **Free Play** and choose **Cloud**. In **Story Mode**, they're Act 1 of the **Cloud** chapter, and you can start there without playing the IRL chapter first.
 
-Phones and Chromebooks can't run the game. New to the game? [How to start and sign in]({{ site.baseurl }}/vrexperience/adventures/set-up-a-pc#how-to-play).
+Play on a Windows or Mac laptop. The Quest version is still being tested, and phones and Chromebooks can't run the game. New to the game? [How to start and sign in]({{ site.baseurl }}/vrexperience/adventures/set-up-a-pc#how-to-play).
 
 With so few steps, three stars is a fair goal for a first try. Watch out in the second mission: sending the packet before you've looked up its address counts as a mistake.
 
@@ -46,3 +49,5 @@ With so few steps, three stars is a fair goal for a first try. Watch out in the 
 When you typed a web address today, your computer needed an IP address before it could load the page. What would you see if every DNS server stopped working, but every website was still running?
 
 The glowing links and hopping packets were built by students in Godot. Our [Godot lessons]({{ site.baseurl }}/godot/) show you how to start your own project.
+
+**Next adventure:** [Parallel Computing]({{ site.baseurl }}/vrexperience/adventures/parallel-computing), or see [all six]({{ site.baseurl }}/vrexperience/#adventures).

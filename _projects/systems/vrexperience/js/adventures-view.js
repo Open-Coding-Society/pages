@@ -1,7 +1,7 @@
 // The Adventures tab. Jekyll draws the cards, one per post, and they stay as they are: this adds one line to each for
 // someone signed in. A student sees how many of the adventure's missions they finished, a teacher how many of the
 // chosen class finished what they were assigned from it, and a button that assigns one of its missions.
-import { isFinished } from './assignment-words.js';
+import { counted, isFinished } from './assignment-words.js';
 import { fill, make, problem } from './dom.js';
 import { visitorOf } from './hub-router.js';
 
@@ -21,6 +21,24 @@ export function studentsDone(missionIds, { assignments, rows }) {
     .map(({ results }) => results.filter((result) => ours.has(result.assignment_id)))
     .filter((results) => results.length);
   return { done: given.filter((results) => results.every(isFinished)).length, total: given.length };
+}
+
+/** The cards on the page with the adventure each one opens. A post without mission ids has nothing to count. */
+function cardsOf(catalog, adventures) {
+  const byUrl = new Map(adventures.map((adventure) => [adventure.url, adventure]));
+  return [...catalog.querySelectorAll('a.post-link')]
+    .map((link) => ({ card: link.closest('li'), adventure: byUrl.get(link.getAttribute('href')) }))
+    .filter(({ card, adventure }) => card && adventure?.mission_ids.length);
+}
+
+/**
+ * Puts the number of missions on each card, for everybody. The page's starter script does it once, and the
+ * stylesheet hides a number while its card has a count of the visitor's own.
+ */
+export function showMissionCounts({ catalog, adventures, words }) {
+  cardsOf(catalog, adventures).forEach(({ card, adventure }) => {
+    card.append(make('p', { className: 'ocs__text vr-hub__card-missions' }, counted(words.adventures.missions, adventure.mission_ids.length)));
+  });
 }
 
 export class AdventuresView {
@@ -96,13 +114,7 @@ export class AdventuresView {
     };
   }
 
-  /** The cards on the page with the adventure each one opens. A post without mission ids has nothing to count. */
-  #cards() {
-    const byUrl = new Map(this.#adventures.map((adventure) => [adventure.url, adventure]));
-    return [...this.element.querySelectorAll('a.post-link')]
-      .map((link) => ({ card: link.closest('li'), adventure: byUrl.get(link.getAttribute('href')) }))
-      .filter(({ card, adventure }) => card && adventure?.mission_ids.length);
-  }
+  #cards() { return cardsOf(this.element, this.#adventures); }
 
   #addTo(card, adventure, { text, good }) {
     const foot = make('div', { className: 'ocs__links vr-hub__card-foot' },

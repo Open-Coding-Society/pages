@@ -2,7 +2,7 @@
 
 `/vrexperience/` is one page for OCS VR, the team's VR game for AP CSP Unit 4. A student sees
 which mission to play next, their due dates and their stars. A teacher sees what is due, who
-needs a look and any student's progress, assigns missions and edits classes without leaving the
+needs a look, who finished each mission and any student's progress, assigns missions and edits classes without leaving the
 page. Everyone can read the adventures, signed in or not.
 The VR account decides which view shows.
 
@@ -57,7 +57,7 @@ Only a teacher sees these buttons.
 | To | Go to |
 |---|---|
 | assign a mission | **Assign** on an adventure's card, or **Assign a mission** in Today or Students |
-| change or delete an assignment | its buttons in Today, under the table in Students, or in the calendar's details |
+| change or delete an assignment | its buttons under the table in Students, or in its details: press the mission in Today or in the calendar |
 | make a class | **New class** under the class menu |
 | add or remove students, rename or delete the class | **Edit class** under the class menu |
 
@@ -71,11 +71,12 @@ VR accounts, course sections and personas are managed on the VR team's own site,
 | Source | What it is |
 |---|---|
 | `pages/hub.md` | the page: the adventures, and the script that picks the source and starts the hub |
-| `_includes/hub_data.html` | the words, the progress map and the list of adventures, as JSON |
+| `pages/adventures.md` | leads `/vrexperience/adventures/` to the hub's Adventures tab |
+| `_includes/hub_data.html` | the words, the progress map, the list of adventures and the school weeks, as JSON |
 | `data/hub.yml` | every word the hub shows |
 | `data/progress_map.yml` | which mission fits which Unit 4 topic, and what a star needs |
 | `js/` | the modules, listed in the architecture |
-| `sass/` | the three panes and the calendar's two shapes. Everything else is the `ocs__` grammar |
+| `sass/` | the panes at each width, the calendar's two shapes, dialogs on a phone and the student's side. Everything else is the `ocs__` grammar |
 | `docs/` | the architecture and the adventures |
 
 `distribution.json` uses the standard folders, so sources are published under

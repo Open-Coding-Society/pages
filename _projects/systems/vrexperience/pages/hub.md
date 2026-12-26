@@ -20,17 +20,33 @@ Other systems' modules are imported here and passed in.
 {%- assign hub_adventures = site.posts | where: "vr_adventure", true | where_exp: "post", "post.hide != true" -%}
 {% include projects/vrexperience/hub_data.html %}
 <div class="vr-hub" id="vrHub" data-start-failed="{{ hub_words.errors.start | escape }}">
+  {%- comment -%}
+  Somebody who is signed in, or who opens the sample, is on the way to Today. The adventures below would show for a
+  moment and then jump away, so they wait out of sight until js/hub-page.js draws the hub.
+  {%- endcomment %}
+  <script>
+    try {
+      if (!location.hash && (localStorage.getItem('vr-hub-signed-in') || /[?&]sample=(teacher|student)/.test(location.search))) {
+        document.getElementById('vrHub').dataset.waiting = 'true';
+      }
+    } catch (_) { /* this browser blocks site data; the adventures show at once */ }
+  </script>
   <h1 class="vr-hub__title">{{ hub_words.shell.title | escape }}</h1>
   <noscript><div class="ocs__callout">{{ hub_words.errors.no_js | escape }}</div></noscript>
   <div class="ocs__stack vr-hub__adventures" id="vrHubAdventures">
     <h2 class="ocs__section-title">{{ hub_words.adventures.title | escape }}</h2>
     <p class="ocs__text">{{ hub_words.adventures.lead | escape }}</p>
-    <div class="ocs__callout">
-      <strong>{{ hub_words.how_to_play.title | escape }}</strong>
+    {%- comment -%} sass/_student.scss shows this line only to somebody who is signed out. {%- endcomment %}
+    <p class="ocs__text vr-hub__invite">{{ hub_words.adventures.sign_in.ask | escape }} <a href="#today">{{ hub_words.adventures.sign_in.link | escape }}</a></p>
+    {%- comment -%} The same as #howToPlay() in js/student-view.js. {%- endcomment %}
+    <details class="ocs__callout vr-hub__fold">
+      <summary>{{ hub_words.how_to_play.title | escape }}</summary>
       <ol>{% for step in hub_words.how_to_play.steps %}<li>{{ step | escape }}</li>{% endfor %}</ol>
-      <p><a href="{{ hub_words.how_to_play.more.url | relative_url }}">{{ hub_words.how_to_play.more.title | escape }}</a></p>
+      {% if hub_words.how_to_play.old_button %}<p>{{ hub_words.how_to_play.old_button | escape }}</p>{% endif %}
+      <p>{{ hub_words.how_to_play.headset | escape }}</p>
       <p>{{ hub_words.how_to_play.devices | escape }}</p>
-    </div>
+      <p><a href="{{ hub_words.how_to_play.more.url | relative_url }}">{{ hub_words.how_to_play.more.title | escape }}</a></p>
+    </details>
     <div>{% if hub_adventures.size > 0 %}{% include blog-catalog.html %}{% else %}<p class="ocs__text">{{ hub_words.adventures.empty | escape }}</p>{% endif %}</div>
   </div>
 </div>
@@ -58,7 +74,7 @@ Other systems' modules are imported here and passed in.
   try {
     const [
       { readHubData, startHub }, { HubData }, { StudentToday },
-      { TeacherToday }, { StudentsView }, { CalendarView },
+      { TeacherToday }, { StudentsView }, { CalendarView }, { showMissionCounts },
     ] = await Promise.all([
       import('{{ site.baseurl }}/assets/js/projects/vrexperience/hub-page.js'),
       import('{{ site.baseurl }}/assets/js/projects/vrexperience/hub-data.js'),
@@ -66,11 +82,13 @@ Other systems' modules are imported here and passed in.
       import('{{ site.baseurl }}/assets/js/projects/vrexperience/teacher-today.js'),
       import('{{ site.baseurl }}/assets/js/projects/vrexperience/students-view.js'),
       import('{{ site.baseurl }}/assets/js/projects/vrexperience/calendar-view.js'),
+      import('{{ site.baseurl }}/assets/js/projects/vrexperience/adventures-view.js'),
     ]);
     const { words, map, adventures } = readHubData();
+    const catalog = document.getElementById('vrHubAdventures');
+    showMissionCounts({ catalog, adventures, words });
     await startHub({
-      root,
-      catalog: document.getElementById('vrHubAdventures'),
+      root, catalog,
       ...await source(words, map),
       HubData,
       views: { StudentToday, TeacherToday, StudentsView, CalendarView },
@@ -80,6 +98,7 @@ Other systems' modules are imported here and passed in.
     });
   } catch (error) {
     console.error('VR hub: it could not start', error);
+    delete root.dataset.waiting; // the adventures can be read without the rest
     const box = document.createElement('div');
     box.className = 'ocs__callout';
     box.setAttribute('role', 'alert');

@@ -1,0 +1,100 @@
+// The dialogs a teacher changes things in (js/admin-dialog.js), the list of students in one (js/admin-people.js), and the
+// messages (js/admin-toasts.js). A long form scrolls inside its dialog, and its title and buttons stay in reach.
+
+.vr-hub {
+  dialog.ocs__modal-card {
+    box-sizing: border-box; // the grammar's width and padding together are wider than a phone
+    max-height: 90dvh; // a phone's address bar isn't part of the room there is
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  dialog > form,
+  .ocs__modal-header {
+    padding: 0 1.25rem;
+  }
+
+  .ocs__modal-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    flex-wrap: wrap;
+    padding-top: 1rem;
+    padding-bottom: 0.6rem;
+    background: var(--panel);
+  }
+
+  // The title says which class or mission it is about, so it isn't cut off.
+  .ocs__modal-header .ocs__modal-title {
+    overflow-wrap: anywhere;
+    font-size: $text-xl;
+    white-space: normal;
+  }
+
+  .ocs__modal-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin-top: 0;
+    padding: 0.75rem 0 1rem;
+    background: var(--panel);
+  }
+
+  // What the keyboard moves to stops between the two.
+  dialog .ocs__input,
+  dialog .ocs__btn,
+  dialog .ocs__menu-item {
+    scroll-margin: 4.5rem 0;
+  }
+
+  dialog .ocs__field {
+    min-width: 0;
+  }
+
+  dialog .ocs__input {
+    width: 100%;
+    max-width: 100%; // a list box is otherwise as wide as its longest mission
+    min-width: 0;
+  }
+
+  .ocs__menu-hint {
+    font-size: $vr-hub-smallest;
+  }
+
+  // The search box and the course section beside each other, under each other on a phone.
+  .vr-hub__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: $spacing-xs;
+
+    .ocs__field {
+      flex: 1 1 14rem;
+    }
+  }
+
+  // A message lies over the tables, and the shared tone lets them show through in the default theme. This one is solid.
+  .ocs__banner--toast {
+    background-color: color-mix(in srgb, var(--pref-text-color) 5%, var(--panel));
+  }
+}
+
+@media (max-width: $vr-hub-narrow) {
+  .vr-hub {
+    .ocs__modal-actions .ocs__btn {
+      flex: 1 1 auto; // side by side and as wide as the dialog
+      height: auto;
+      min-height: $vr-hub-touch;
+    }
+
+    .ocs__menu-item {
+      min-height: $vr-hub-touch;
+    }
+
+    // "Edit class", under the class menu.
+    .vr-hub__list summary {
+      min-height: $vr-hub-touch;
+      line-height: $vr-hub-touch;
+    }
+  }
+}

@@ -13,9 +13,10 @@ test('sample mode assigns and edits classes without one request or anything stor
   try {
     const page = await openSample({ hash: '#adventures' });
     const banner = root.querySelector('.vr-hub__sample').textContent;
-    assert.match(banner, /Nothing is saved/);
-    assert.match(banner, /gone when you reload/);
+    assert.match(banner, /made-up people.*a reload undoes every change/);
+    assert.ok(words.shell.sample_teacher.length < 100, 'one line in the banner on a laptop');
     await page.press('Assign a mission from Build a Network');
+    assert.ok(page.dialog().querySelector('.ocs__modal-header').textContent.includes(words.shell.sample_dialog), 'a dialog lies over the banner, so it says so itself');
     await page.submit();
     assert.equal(page.alert(), '');
     assert.match(page.menu()[0], /9 assignments/);

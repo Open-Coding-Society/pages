@@ -14,6 +14,9 @@ export function chosenClass(classes, ...ids) {
 /** Someone whose account is switched off can't play, so nothing waits for them. */
 const isActive = (row) => row.active !== false;
 
+/** How many students of a class no count includes, so a page that says "2 of 7" can say why it isn't 8. */
+export const inactiveCount = (rows) => rows.filter((row) => !isActive(row)).length;
+
 /** {given, finished, left, overdue} for one assignment, counting the learners who have it and can play. */
 export function assignmentCounts(assignmentId, rows) {
   const results = rows.filter(isActive).flatMap((row) => row.results).filter((result) => result.assignment_id === assignmentId);

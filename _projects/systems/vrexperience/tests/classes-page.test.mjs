@@ -219,7 +219,7 @@ test('an error is an alert that stays until it is closed, and the list is open b
   assert.equal(page.alert(), 'No');
   await page.press('Close this message');
   assert.deepEqual([page.alert(), region.popoverOpen], ['', false]);
-  same(document.activeElement, work());
+  same(document.activeElement, work().querySelector('.vr-hub__view').querySelector('h2'));
 });
 
 test('news is no alert, and leaves by itself with the focus kept only when its close button had it', (t) => {

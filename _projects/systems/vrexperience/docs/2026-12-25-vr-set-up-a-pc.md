@@ -1,6 +1,6 @@
 ---
 layout: post
-title: Set Up a Pre-Built PC
+title: Set up a pre-built PC
 description: Unbox a new PC, plug in every cable, switch it on and get it on the network
 date: 2026-12-25 06:00:00 -0800
 permalink: /vrexperience/adventures/set-up-a-pc
@@ -10,11 +10,14 @@ mission_ids:
   - setup_pc.connect_peripherals
   - setup_pc.power_on
   - setup_pc.go_online
-unit4_topic: "4.1 Computing Devices (loose fit)"
+unit4_topic: "Computing devices"
 image: /images/projects/vrexperience/set-up-a-pc.jpg
+image_alt: "An HDMI cable runs from the back of a PC tower to a monitor, and its plug is about to go into the monitor's port"
 categories: [OCS VR]
 author: Aryan Malik
 ---
+
+OCS VR adventure. [Back to all adventures]({{ site.baseurl }}/vrexperience/#adventures).
 
 There's a box on your desk with a new PC in it. Take everything out, find the right port for every cable, press the power button and watch it start.
 
@@ -63,8 +66,10 @@ They're the start of the story: **Story Mode > IRL**, Act 1. In Free Play they'r
 
 ## How it fits the class
 
-This fits AP CSP Unit 4 loosely: computing devices are only a small part of 4.1. For a review, see "Hardware Basics" in the [AP CSP Comprehensive Study Sheet]({{ site.baseurl }}/csp/ap-csp-comprehensive/). The last mission is a first step into networks. The [Network Stack lesson]({{ site.baseurl }}/network/stack) goes much deeper.
+Unit 4 is about computers and the networks between them. Here you get to know the computer. The last mission is a first step into networks, and the [Network Stack lesson]({{ site.baseurl }}/network/stack) goes much deeper.
 
 **Bring this to class:** the monitor has an HDMI cable and a power cable. Why does it need both?
 
 Want to know how a game like this is made? Our [Godot lessons]({{ site.baseurl }}/godot/) start from zero.
+
+**Next adventure:** [Build a Computer]({{ site.baseurl }}/vrexperience/adventures/build-a-computer), or see [all six]({{ site.baseurl }}/vrexperience/#adventures).

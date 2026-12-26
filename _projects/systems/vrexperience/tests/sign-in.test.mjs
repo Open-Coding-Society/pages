@@ -29,8 +29,9 @@ function form({ signIn = async () => ({}), onSignedIn = () => {} } = {}) {
 
 test('it says which account this is, and never sends anybody to /login', () => {
   const { view, uid, password } = form();
-  assert.ok(view.element.textContent.includes('This is the account you use in the headset'));
+  assert.ok(view.element.textContent.includes('This is the account you use in the game'));
   assert.ok(view.element.textContent.includes(SAY.not_ocs));
+  assert.ok(view.element.textContent.endsWith('No VR account, or forgot your password? Ask your teacher.'));
   assert.equal(view.element.querySelectorAll('a').length, 0);
   assert.equal(uid.getAttribute('autocomplete'), 'username');
   assert.equal(password.getAttribute('autocomplete'), 'current-password');

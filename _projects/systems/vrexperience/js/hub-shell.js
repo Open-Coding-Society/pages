@@ -5,6 +5,9 @@ import { counted } from './assignment-words.js';
 import { fill, make, problem } from './dom.js';
 import { TABS } from './hub-router.js';
 
+/** The same words long and short. The stylesheet shows one of them, so only that one is read aloud. */
+const bothWays = (tag, long, short) => [make(tag, { className: 'vr-hub__long' }, long), make(tag, { className: 'vr-hub__short' }, short)];
+
 const nameOf = (element) => element.getAttribute('aria-label') ?? element.textContent;
 
 export class HubShell {
@@ -35,14 +38,18 @@ export class HubShell {
     this.tabs = make('ul', { className: 'ocs__tabs-list' });
     this.account = make('div', { className: 'ocs__links vr-hub__account' });
     this.status = make('p', { className: 'ocs__text vr-hub__status', role: 'status' });
+    // Which details opened. The pane's title shows it, so this is only for a screen reader.
+    this.opened = make('p', { className: 'vr-hub__heard', role: 'status' });
     this.list = make('div', { className: 'vr-hub__pane vr-hub__list ocs__stack' });
     this.menu = make('div', { className: 'vr-hub__classes', role: 'group', 'aria-label': text.classes_title });
     this.change = make('button', {
       type: 'button', className: 'ocs__btn small vr-hub__change', hidden: true, onclick: () => this.#openList(),
     });
+    // On a phone this is the page's title too: "Period 1 (change)". The view leaves its own out there.
+    this.changeTitle = make('h2', { className: 'vr-hub__change-title', hidden: true }, this.change);
     this.view = make('div', { className: 'vr-hub__view' });
-    this.work = make('section', { className: 'vr-hub__pane vr-hub__work', tabIndex: -1 }, this.change, this.view);
-    this.detailsTitle = make('h2', { className: 'ocs__section-title', tabIndex: -1 }, text.details_title);
+    this.work = make('section', { className: 'vr-hub__pane vr-hub__work', tabIndex: -1 }, this.changeTitle, this.view);
+    this.detailsTitle = make('h2', { className: 'ocs__section-title ocs__section-title--page vr-hub__details-title', tabIndex: -1 }, text.details_title);
     this.detailsBody = make('div', { className: 'vr-hub__view' });
     this.details = make('section', { className: 'vr-hub__pane vr-hub__details ocs__stack', 'aria-label': text.details_title },
       make('div', { className: 'ocs__links vr-hub__back' },
@@ -58,6 +65,7 @@ export class HubShell {
         make('nav', { className: 'ocs__tabs vr-hub__tabs', 'aria-label': text.tabs_label }, this.tabs),
         this.account),
       this.status,
+      this.opened,
       this.panes,
     ].filter(Boolean));
     this.showDetails(null);
@@ -125,13 +133,22 @@ export class HubShell {
       button.replaceChildren(...[
         make('strong', { className: 'ocs__hub-card-title' }, name),
         owner && owner.uid !== person.uid ? make('p', { className: 'ocs__text' }, fill(text.class_owner, { name: owner.name })) : null,
-        make('p', { className: 'ocs__text' }, `${counted(text.students, learners)}, ${counted(text.assignments, assignments)}`),
+        make('p', { className: 'ocs__text' }, this.#size(learners, assignments)),
       ].filter(Boolean));
       return [id, { button, name }];
     }));
     this.menu.replaceChildren(...[...this.#classes.values()].map(({ button }) => button));
     if (!classes.length) this.list.replaceChildren();
     else if (!tools.isConnected) this.list.replaceChildren(make('h2', { className: 'ocs__section-title' }, text.classes_title), this.menu, tools);
+  }
+
+  /** "8 students, 2 assignments". A class with nobody in it says so, and counts only what there is. */
+  #size(learners, assignments) {
+    const text = this.#words;
+    return [
+      learners ? counted(text.students, learners) : text.no_students,
+      learners || assignments ? counted(text.assignments, assignments) : null,
+    ].filter(Boolean).join(', ');
   }
 
   /** Marks the chosen class in the menu, and names it on the button that opens the menu on a phone. */
@@ -142,6 +159,7 @@ export class HubShell {
     });
     const chosen = this.#classes.get(classId);
     this.change.hidden = !chosen;
+    this.changeTitle.hidden = !chosen;
     this.change.textContent = chosen ? fill(this.#words.change_class, { name: chosen.name }) : '';
   }
 
@@ -178,14 +196,13 @@ export class HubShell {
     else this.#held = kept;
   }
 
-  /** Puts something in the details pane, or empties it. Side by side with the work, focus stays where it is. */
+  /** Puts something in the details pane, or empties it. Beside the work, neither the focus nor the page moves. */
   showDetails(node, title = this.#words.details_title) {
     if (!node) {
       this.detailsTitle.textContent = this.#words.details_title;
       this.detailsBody.replaceChildren(make('p', { className: 'ocs__text' }, this.#words.details_empty));
-      if (this.panes.dataset.pane !== 'details') return;
-      this.panes.dataset.pane = 'work';
-      this.say(); // it may still name who the details were about
+      this.opened.textContent = ''; // it may still name who the details were about
+      if (this.panes.dataset.pane === 'details') this.panes.dataset.pane = 'work';
       return;
     }
     const wasInside = this.details.contains(document.activeElement);
@@ -196,13 +213,15 @@ export class HubShell {
     this.panes.dataset.pane = 'details';
     const covered = this.work.offsetWidth === 0; // the stylesheet shows one pane at a time here
     const lost = wasInside && !this.details.contains(document.activeElement);
-    if ((opened && covered) || lost) this.detailsTitle.focus();
-    else if (!wasInside) this.say(fill(this.#words.details_open, { title }));
+    if (opened && covered) this.#scrollUpTo(this.details); // they start above what was pressed far down a list
+    if ((opened && covered) || lost) this.detailsTitle.focus({ preventScroll: true });
+    else if (!wasInside) this.opened.textContent = fill(this.#words.details_open, { title });
   }
 
   /**
    * Finds a place for focus that went away with something that was replaced or closed: what had it, or what opened the
-   * details, or the ones drawn in their place, or else the pane. Any other focus stays where it is.
+   * details, or the ones drawn in their place, or else the title of what the work pane shows. Any other focus stays where
+   * it is.
    */
   keepFocus() {
     const held = this.#held;
@@ -221,14 +240,30 @@ export class HubShell {
     const { pane, element, tag, name } = kept;
     const again = element.isConnected ? element
       : [...pane.querySelectorAll(tag)].find((candidate) => !candidate.disabled && nameOf(candidate) === name);
-    again?.focus();
+    again?.focus(); // the page scrolls only when it is out of sight
     return Boolean(again) && document.activeElement === again;
   }
 
-  /** The work pane, or the details where they cover it. */
+  /**
+   * Focus on the title of what the work pane shows, without moving the page. An element that doesn't show can't take
+   * the focus: a phone has the class button as the title, and the details can cover all of the work.
+   */
   focusPane() {
-    this.work.focus({ preventScroll: true });
-    if (document.activeElement !== this.work) this.detailsTitle.focus({ preventScroll: true });
+    const title = this.view.querySelector('h2');
+    if (title) title.tabIndex = -1;
+    for (const place of [title, this.change.hidden ? null : this.change, this.work, this.detailsTitle]) {
+      place?.focus({ preventScroll: true });
+      if (place && document.activeElement === place) return;
+    }
+  }
+
+  /** A new tab starts at its top. The page moves only when it is scrolled past that. */
+  toTop() {
+    this.#scrollUpTo(this.#root);
+  }
+
+  #scrollUpTo(element) {
+    if (element.getBoundingClientRect().top < 0) element.scrollIntoView({ block: 'start' });
   }
 
   // --- leaving -------------------------------------------------------------------------------------------------------
@@ -252,8 +287,8 @@ export class HubShell {
     const other = sample === 'teacher' ? 'student' : 'teacher';
     // Whole page loads, not tabs: the real page and the sample never share a page.
     return make('div', { className: 'ocs__banner ocs__banner--warn vr-hub__sample' },
-      make('p', { className: 'ocs__banner-text' }, make('strong', {}, text[`sample_${sample}`])),
-      make('a', { className: 'ocs__btn small', href: `${address}?sample=${other}` }, text[`see_${other}`]),
-      make('a', { className: 'ocs__btn small', href: address }, text.leave_sample));
+      make('p', { className: 'ocs__banner-text' }, ...bothWays('strong', text[`sample_${sample}`], text.sample_short)),
+      make('a', { className: 'ocs__btn small', href: `${address}?sample=${other}` }, ...bothWays('span', text[`see_${other}`], text[`see_${other}_short`])),
+      make('a', { className: 'ocs__btn small', href: address }, ...bothWays('span', text.leave_sample, text.leave_short)));
   }
 }

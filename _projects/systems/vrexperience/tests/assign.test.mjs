@@ -3,9 +3,8 @@
 process.env.TZ = 'America/Los_Angeles'; // read when the first date is shown
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { document, MAP, openHub, refusal, rememberingBackend, rest, STUDENT, words } from './class-page.mjs';
-import { named, same, window } from './helpers.mjs';
-import { HTML } from './progress-fixtures.mjs';
+import { document, MAP, openHub, words } from './class-page.mjs';
+import { same, window } from './helpers.mjs';
 import { details, pane, press, root, work } from './stand-ins.mjs';
 
 const NETWORK = MAP.modules.find(({ id }) => id === 'build_network');
@@ -27,10 +26,11 @@ function counting(page) {
 
 test('from an adventure to assigned takes 2 clicks with the defaults, which are its first new mission for the whole class', async () => {
   const page = await openHub({ hash: '#adventures' });
-  assert.match(cardOf(NETWORK.title), /of 7 students in Sample Period 1 finished/);
+  assert.match(cardOf(NETWORK.title), /of 7 students finished in Sample Period 1/);
   const teacher = counting(page);
   await teacher.click(assignFrom(NETWORK.title));
   assert.match(page.dialog().textContent, /Assign a mission to Sample Period 1/);
+  assert.ok(!page.dialog().textContent.includes(words.shell.sample_dialog), 'this is not the sample');
   const [[first, theirs], ...others] = options(page);
   assert.equal(first, NETWORK.title);
   assert.deepEqual(theirs, NETWORK.missions.map(({ id }) => id), "only this adventure's missions come first");
@@ -47,6 +47,19 @@ test('from an adventure to assigned takes 2 clicks with the defaults, which are 
   assert.equal(window.location.hash, '#adventures', 'the teacher never left the adventures');
   assert.match(page.toast(), /is assigned to Sample Period 1\.$/);
   assert.equal(document.activeElement.getAttribute('aria-label'), assignFrom(NETWORK.title));
+});
+
+test('only Assign opens the dialog. It is in the foot, which lies over the link that covers the card', async () => {
+  const page = await openHub({ hash: '#adventures' });
+  const card = root.querySelectorAll('li').find((one) => one.textContent.startsWith(NETWORK.title));
+  const foot = card.querySelector('.vr-hub__card-foot');
+  assert.deepEqual(card.querySelectorAll('button').map((button) => button.getAttribute('aria-label')), [assignFrom(NETWORK.title)]);
+  assert.ok(foot.contains(card.querySelector('button')) && !card.querySelector('a').contains(foot));
+  foot.click();
+  foot.querySelector('b').click();
+  card.click();
+  same(page.dialog(), null);
+  assert.equal(window.location.hash, '#adventures');
 });
 
 test('choosing another mission of the adventure still takes 4 clicks', async () => {
@@ -66,7 +79,7 @@ test('an adventure is assigned to the class chosen in the menu, and its count is
   await page.press(assignFrom(NETWORK.title));
   await page.submit();
   assert.deepEqual(page.changes(), ['POST /api/vr/classes/2/assignments']);
-  assert.match(cardOf(NETWORK.title), /0 of 4 students in Sample Period 4 finished/);
+  assert.match(cardOf(NETWORK.title), /0 of 4 students finished in Sample Period 4/);
   assert.match(page.menu()[1], /4 students, 3 assignments/);
 });
 
@@ -100,27 +113,59 @@ test('from Students: chosen students, a score, a due date and a note', async () 
     mission_id: 'build_computer.swap_ssd', note: 'Bring your notes', min_score: 80, due_at: '2099-01-04T17:30:00Z', learners: ['sample-ben', 'sample-cleo'],
   });
   assert.match(page.menu()[0], /9 assignments/);
-  assert.match(page.work(), /Bring your notesBen Pretend, Cleo MadeupJan 4, 2099/);
+  assert.match(page.work(), /Bring your notesDue Sun, Jan 4, 2099, 9:30 AMBen Pretend, Cleo Madeup0 of 2 finished/);
   assert.equal(window.location.hash, '#classes/1/sample-ben', 'the student stays open');
   assert.match(page.details(), /Ben Pretend.*Bring your notes/, 'and has the new assignment');
 });
 
-test('from Today: the new assignment is in the list, and its buttons change it and take it away', async () => {
+test('the search in Students stays after a change, and so do its order and the student who is open', async () => {
+  const page = await openHub({ hash: '#classes/1/sample-ben' });
+  const search = page.search(words.students.label);
+  search.value = 'b';
+  search.oninput();
+  root.querySelector('.vr-hub__sort').click(); // from Z to A
+  const names = () => work().querySelector('table').querySelectorAll('a').map((link) => link.textContent);
+  const before = names();
+  assert.ok(before.length > 1 && before.length < 8);
+  await page.press(words.assign.button);
+  await page.submit();
+  same(page.search(words.students.label), search);
+  assert.equal(search.value, 'b');
+  assert.deepEqual(names(), before);
+  assert.match(page.details(), /Ben Pretend/);
+});
+
+test('on a phone the assignments are the mission and its buttons, with the rest under the mission', async () => {
+  await openHub({ hash: '#classes/1' });
+  const table = root.querySelectorAll('table').at(-1);
+  const seen = table.querySelectorAll('th').filter((head) => !head.className.includes('vr-hub__when-wide')).map((head) => head.textContent);
+  assert.deepEqual(seen, [words.assign.columns.mission, words.assign.columns.change]);
+  const [row] = table.querySelectorAll('tr').slice(1);
+  const [mission] = row.querySelectorAll('td');
+  assert.match(mission.querySelector('.vr-hub__when-narrow').textContent, /^Due .*The whole class/);
+  assert.equal(row.querySelectorAll('td').filter((cell) => cell.className === 'vr-hub__when-wide').length, 3);
+});
+
+test('from Today: the new assignment is in the list, and its details change it and take it away', async () => {
   const page = await openHub({ hash: '#today' });
   await page.pickClass('Sample Period 4');
   await page.press(words.assign.button);
   page.field('mission').value = 'setup_pc.unbox';
   await page.submit();
   assert.match(page.work(), /Unbox the PC.*0 of 4 finished/);
-  await page.press('Edit Unbox the PC');
+  assert.ok(!page.has('Edit Unbox the PC'), 'a row only opens the details');
+  await page.press('Unbox the PC');
+  await page.press('Edit Unbox the PC', { within: details() });
   page.field('due').value = '';
   await page.submit();
   assert.deepEqual(page.lastBodyOf('PUT'), { note: '', min_score: 0, due_at: null });
   assert.match(page.work(), /Unbox the PCNo due date/);
+  assert.match(page.details(), /Unbox the PC.*DueNo due date/, 'the details stay open, with what is saved now');
   assert.equal(document.activeElement.getAttribute('aria-label'), 'Edit Unbox the PC', 'the focus is on the new button of the same name');
+  assert.ok(details().contains(document.activeElement));
   await page.press('Delete Unbox the PC');
-  assert.doesNotMatch(page.work(), /Unbox the PC/);
-  same(document.activeElement, work());
+  assert.doesNotMatch(page.work() + page.details(), /Unbox the PC/);
+  same(document.activeElement, work().querySelector('.vr-hub__view').querySelector('h2'), 'the title, as nothing of that name is left');
   assert.equal(page.toast(), 'Unbox the PC is no longer assigned.');
   assert.match(page.menu()[1], /2 assignments/);
 });
@@ -161,13 +206,25 @@ test("the calendar's details have Edit and Delete. They stay open after a change
   page.field('note').value = 'New note';
   await page.submit();
   assert.equal(pane(), 'details');
-  assert.match(page.details(), /NoteNew note/);
+  assert.match(page.details(), /Your noteNew note/);
   assert.equal(document.activeElement.getAttribute('aria-label'), `Edit ${title}`);
   await page.press(`Delete ${title}`, { within: details() });
   assert.equal(pane(), 'work');
   assert.ok(!page.details().includes(title));
   assert.ok(!page.work().includes(title));
-  same(document.activeElement, work());
+  same(document.activeElement, work().querySelector('.vr-hub__view').querySelector('h2'));
+});
+
+test('details that are open belong to their assignment: another class, or another tab, closes them', async () => {
+  const page = await openHub({ hash: '#today' });
+  await page.pickClass('Sample Period 4');
+  await page.press('Swap in an SSD');
+  assert.match(page.details(), /Swap in an SSD/);
+  await page.pickClass('Sample Period 1');
+  assert.doesNotMatch(page.details(), /Swap/);
+  await page.press('Install the RAM');
+  await page.go('#calendar');
+  assert.doesNotMatch(page.details(), /Install the RAM/);
 });
 
 // --- classes ---------------------------------------------------------------------------------------------------------------
@@ -179,7 +236,7 @@ test('a new class is chosen, asks for students, gets them, and the menu counts t
     page.field('name').value = '  Period   9 ';
     await page.submit();
     assert.equal(window.location.hash, after);
-    assert.match(page.menu()[3], /^Period 9.*0 students, 0 assignments/);
+    assert.match(page.menu()[3], /^Period 9.*Empty$/);
     assert.equal(root.querySelector('[aria-pressed="true"]').textContent, page.menu()[3]);
     assert.ok(page.work().includes(words.today.empty_class.title));
     assert.doesNotMatch(page.details(), /Ben/);
@@ -255,134 +312,4 @@ test('nothing sends a teacher to the old site any more', async () => {
   const page = await openHub({ answer: () => ({ classes: [] }) });
   assert.ok(page.has(words.classes.new));
   assert.deepEqual(work().querySelectorAll('a').map((link) => link.href), []);
-});
-
-// --- signing out in the middle ----------------------------------------------------------------------------------------------
-
-const gone = () => {
-  assert.doesNotMatch(root.textContent, /Sample|Period|Ben|Cleo/);
-  same(root.querySelector('dialog'), null);
-  assert.equal(root.querySelectorAll('.ocs__toasts').length, 0);
-  assert.equal(work().querySelectorAll('form').length, 1, 'the sign-in');
-  assert.equal(window.location.hash, '#today');
-};
-
-test('a 401 in the middle of saving clears everything, the dialog too', async () => {
-  const works = rememberingBackend();
-  const page = await openHub({ hash: '#classes/1/sample-ben', answer: (method, ...asked) => (method === 'POST' ? refusal(401, 'Token has expired!') : works(method, ...asked)) });
-  await page.press(words.assign.button);
-  page.field('who').value = 'some';
-  page.choose('sample-ben');
-  await page.submit();
-  gone();
-  const before = page.calls.length;
-  await rest(12);
-  assert.equal(page.calls.length, before, 'nothing is asked for afterwards');
-});
-
-test('signing out takes a dialog off the page at once, before the browser says that it closed', async () => {
-  const page = await openHub({ hash: '#classes/1', answer: rememberingBackend() });
-  await page.press(words.classes.remove);
-  page.dialog().close = () => {}; // its close event comes a moment later
-  named(root, 'button', words.shell.not_you)[0].click();
-  gone();
-  await rest(12);
-});
-
-test('a 401 while the list of accounts loads does the same', async () => {
-  const works = rememberingBackend();
-  const page = await openHub({ hash: '#classes/1', answer: (method, path, body) => (path === '/api/admin/accounts' ? refusal(401, 'No') : works(method, path, body)) });
-  await page.press(words.classes.add);
-  gone();
-});
-
-test('a change on its way when the teacher signs out says nothing and draws nothing after it', async () => {
-  const works = rememberingBackend();
-  const waiting = [];
-  const page = await openHub({
-    hash: '#classes/1',
-    answer: (method, path, body) => {
-      if (path === '/api/authenticate') return {};
-      if (method === 'GET') return works(method, path, body);
-      return new Promise((resolve) => { waiting.push(resolve); });
-    },
-  });
-  await page.press(words.classes.remove);
-  await page.press('Select all that match', { within: page.dialog() });
-  await page.submit();
-  await press(words.shell.not_you);
-  gone();
-  const before = page.calls.length;
-  waiting.forEach((resolve) => resolve({}));
-  await rest(12);
-  gone();
-  assert.equal(page.calls.length, before, 'the other students are not taken out');
-});
-
-// --- who gets the buttons, and what is text ------------------------------------------------------------------------------------
-
-test('a student never gets a button to change anything, nor a request for it', async () => {
-  const works = rememberingBackend();
-  const mine = { id: 1, class_name: 'Period 1', mission_id: 'setup_pc.unbox', title: 'Unbox the PC', note: '', min_score: 0, due_at: '2099-01-04T17:30:00Z',
-    status: 'todo', overdue: false, score: null, best_score: null, played_at: null };
-  const page = await openHub({
-    person: STUDENT,
-    answer: (method, path) => (path === '/api/vr/assignments' ? { assignments: [mine] } : path.endsWith('/progress') ? { modules: [], recent_sessions: [] } : works(method, path)),
-  });
-  const { assign, classes } = words;
-  const theirs = [assign.button, assign.from_adventure, assign.edit, assign.delete, classes.new, classes.add, classes.remove, classes.rename, classes.delete, classes.edit];
-  for (const hash of ['#today', '#calendar', '#adventures', '#students', '#classes/1/sample-ben']) {
-    await page.go(hash);
-    work().querySelectorAll('button').find((button) => button.textContent.startsWith('Unbox'))?.click();
-    const shown = root.querySelectorAll('button,summary').map((element) => element.getAttribute('aria-label') ?? element.textContent);
-    assert.deepEqual(shown.filter((name) => theirs.some((word) => name === word || name.startsWith(`${word} `))), [], hash);
-  }
-  assert.equal(root.querySelectorAll('.ocs__toasts').length, 0);
-  assert.deepEqual(page.changes(), []);
-  assert.deepEqual(page.calls.filter((call) => /classes|admin|section/.test(call)), []);
-});
-
-test('names, titles and notes that look like HTML are text in every dialog, table and message', async () => {
-  const rows = [{ uid: 'x', name: HTML, active: true, results: [{ assignment_id: 8, status: 'todo', overdue: false, score: null, best_score: null, runs: 0 }] }];
-  const assignment = { id: 8, mission_id: 'm.one', title: HTML, note: HTML, min_score: 0, due_at: null, whole_class: false, learners: ['x'] };
-  const answer = (method, path) => {
-    if (path === '/api/vr/classes') return { classes: [{ id: 3, name: HTML, learners: 1, assignments: 1, owner: null }] };
-    if (path === '/api/vr/missions') return { missions: [{ id: 'm.one', title: HTML, module: 'm', module_title: HTML }] };
-    if (path === '/api/admin/accounts') return { accounts: [{ uid: 'y', name: HTML, role: 'User', active: true, sections: [HTML] }] };
-    if (path === '/api/section') return [{ id: 1, abbreviation: HTML, name: HTML }];
-    if (path.endsWith('/results')) return { class: { id: 3, name: HTML }, assignments: [assignment], rows };
-    if (path.endsWith('/learners')) return { added: [], already: [], refused: [{ uid: 'y', reason: HTML }] };
-    return method === 'GET' ? { modules: [], recent_sessions: [] } : {};
-  };
-  const page = await openHub({ hash: '#classes/3', answer, adventures: [{ url: '/preview/a', title: HTML, mission_ids: ['m.one'] }] });
-  const isText = (element) => {
-    assert.ok(element.textContent.includes(HTML) || page.dialog().querySelectorAll('textarea').some(({ value }) => value === HTML));
-    assert.equal(root.querySelectorAll('img').length, 0);
-  };
-  isText(work());
-  for (const open of [words.assign.button, `Edit ${HTML}`, words.classes.rename, words.classes.remove]) {
-    await page.press(open);
-    isText(page.dialog());
-    await page.press('Cancel', { within: page.dialog() });
-  }
-  await page.press(words.classes.add);
-  page.choose('y');
-  await page.submit();
-  assert.ok(page.toast().includes(HTML), 'why somebody was refused');
-  isText(root.querySelector('.ocs__toasts'));
-  await page.go('#adventures');
-  await page.press(assignFrom(HTML));
-  await page.submit();
-  assert.equal(page.toast(), `${HTML} is assigned to ${HTML}.`);
-  isText(root);
-});
-
-test('of the accounts, the hub keeps only what the picker shows', async () => {
-  const { HubData } = await import('../js/hub-data.js');
-  const full = { id: 9, uid: 'ana', name: 'Ana', email: 'ana@example.invalid', role: 'User', active: true, pfp: 'a.png', sections: ['CSP'], actions: { delete: true } };
-  let asked = 0;
-  const data = new HubData({ source: { accounts: async () => { asked += 1; return { accounts: [full], is_admin: true }; }, sections: async () => { throw refusal(500, 'No'); } } });
-  assert.deepEqual(await data.people(), { people: [{ uid: 'ana', name: 'Ana', role: 'User', active: true, sections: ['CSP'] }], sections: {} });
-  await data.people();
-  assert.equal(asked, 2, 'the list is not kept');
 });

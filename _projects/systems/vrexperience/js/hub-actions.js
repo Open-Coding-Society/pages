@@ -22,16 +22,17 @@ export class HubActions {
    * @param {object} options.data HubData
    * @param {object} options.words every word the hub shows
    * @param {Element} options.host where dialogs and messages go
+   * @param {?string} options.sample set in sample mode, which every dialog then says
    * @param {object} options.frame the HubShell, which finds a place for the focus
    * @param {Function} options.reload draws the page again after a change, with fresh answers
    * @param {Function} options.choose (classId, uids) chooses a class, or none, before the page is drawn again. With
    *   `uids`, only when one of them has their details open, which are then closed
    */
-  constructor({ data, words, host, frame, reload, choose }) {
+  constructor({ data, words, host, sample = null, frame, reload, choose }) {
     this.#data = data;
     this.#frame = frame;
     this.#reload = reload;
-    this.#dialogs = new AdminDialogs({ host, words, run: (...change) => this.run(...change) });
+    this.#dialogs = new AdminDialogs({ host, words, note: sample && words.shell.sample_dialog, run: (...change) => this.run(...change) });
     this.#toasts = new AdminToasts({ words, onClose: () => frame.focusPane() });
     host.append(this.#toasts.element);
     this.classes = new ClassEditor({ actions: this, data, words, choose });

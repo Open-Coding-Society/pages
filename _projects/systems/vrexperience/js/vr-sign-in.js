@@ -27,16 +27,17 @@ export class VrSignIn {
     this.#words = words.sign_in;
     this.#source = source;
     this.#onSignedIn = onSignedIn;
-    const { title, about, not_ocs: notOcs, user_id: userId, password, submit } = this.#words;
+    const { title, about, not_ocs: notOcs, user_id: userId, password, submit, help } = this.#words;
     this.#button.textContent = submit;
     // noValidate: an empty field is answered in the hub's own words, below.
-    this.element = make('form', { className: 'ocs__stack', noValidate: true, 'aria-labelledby': 'vrhub-sign-in-title' },
-      make('h2', { id: 'vrhub-sign-in-title' }, title),
+    this.element = make('form', { className: 'ocs__card ocs__stack vr-hub__sign-in', noValidate: true, 'aria-labelledby': 'vrhub-sign-in-title' },
+      make('h2', { id: 'vrhub-sign-in-title', className: 'ocs__section-title' }, title),
       make('p', { id: 'vrhub-sign-in-about', className: 'ocs__text' }, `${about} ${notOcs}`),
       this.#field(this.#uid, userId),
       this.#field(this.#password, password),
       this.#problem,
-      make('div', {}, this.#button));
+      make('div', {}, this.#button),
+      make('p', { className: 'ocs__text' }, help));
     this.element.addEventListener('submit', (event) => {
       event.preventDefault();
       if (!this.#busy) this.#submit();

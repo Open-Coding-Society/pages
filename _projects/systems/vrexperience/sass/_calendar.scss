@@ -7,14 +7,42 @@ $vr-hub-month: 38rem; // seven columns that a mission's title still fits in
 .vr-hub__calendar {
   container: vr-hub-calendar / inline-size;
 
-  // The grammar cuts a name to one line, and here the title is what tells two assignments apart.
+  // The grammar cuts a name to one line, and here the title is what tells two assignments apart. A word breaks only when
+  // it is longer than its line, and then with a hyphen.
   .ocs__bar-name {
     overflow: visible;
     white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+    hyphens: auto;
+  }
+
+  // These open details, so they have an edge before anybody points at them. The grammar's own shows only on hover.
+  .ocs__bar-row {
+    border-color: var(--field-border, var(--ui-border));
+    background: var(--panel);
+  }
+
+  .ocs__bar-list {
+    gap: 0.4rem;
+  }
+
+  .ocs__bar-meta {
+    font-size: 0.8125rem;
+  }
+
+  // Beside a title of two lines a pill would stretch into an empty oval.
+  .ocs__status-pill {
+    align-self: start;
+  }
+
+  h4 {
+    margin: 0;
+    font-size: 1rem;
   }
 }
 
-.vr-hub__calendar-month {
+.vr-hub .vr-hub__calendar-month {
   display: none;
 
   // Seven equal columns, whatever is due.
@@ -24,35 +52,63 @@ $vr-hub-month: 38rem; // seven columns that a mission's title still fits in
 
   .ocs__table th,
   .ocs__table td {
-    padding: 0.4rem 0.25rem;
+    padding: 0.4rem 0.1875rem;
     vertical-align: top;
   }
 
-  // A cell is about 90px wide, so the status goes under the title and may wrap.
+  // A cell is about 100px wide at 1366px, so the status goes under the title and may wrap. "components" fits at 13px.
   .ocs__bar-row {
     grid-template-columns: minmax(0, 1fr);
+    margin-top: 0.25rem;
     padding: 0.3rem 0.25rem;
+  }
+
+  .ocs__bar-name {
+    font-size: 0.8125rem;
+    line-height: 1.4;
   }
 
   .ocs__status-pill {
     justify-self: start;
-    border-radius: $radius-sm;
+    padding: 0.1rem 0.4rem;
+    border-radius: $radius-lg; // round on one line, and no egg on two
     white-space: normal;
   }
-}
 
-.vr-hub__calendar-list h4 {
-  margin: 0;
-  font-size: 1rem;
+  time + .ocs__status-pill {
+    margin-left: 0.3rem;
+  }
+
+  td[aria-current="date"] {
+    box-shadow: inset 0 0 0 2px var(--pref-accent-color);
+  }
+
+  // A day without school: a little darker or lighter than the rest, with the break's name.
+  .vr-hub__calendar-off {
+    background: color-mix(in srgb, var(--pref-text-color) 5%, var(--panel));
+
+    small {
+      display: block;
+      color: var(--text-muted);
+      overflow-wrap: break-word;
+      hyphens: auto;
+    }
+  }
 }
 
 @container vr-hub-calendar (min-width: #{$vr-hub-month}) {
-  .vr-hub__calendar-month {
+  .vr-hub .vr-hub__calendar-month {
     display: block;
   }
 
-  // Two classes: the list is also an ocs__stack, whose display would win or lose by the order of the files.
+  // More weight than the list's ocs__stack, which has a display too.
   .vr-hub .vr-hub__calendar-list {
     display: none;
+  }
+
+  // Two beside each other, so what is overdue doesn't push the month off the screen.
+  .vr-hub .vr-hub__calendar-short .ocs__bar-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

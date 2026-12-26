@@ -1,9 +1,9 @@
 // Stars for the missions a learner has finished, by Unit 4 topic: the rules, then the drawing.
 // The rule and the topics are data/progress_map.yml. The results are GET /api/learners/<uid>/progress, which has every
 // run, and not an assignment's best_score, which only has the runs since it was assigned.
-import { counted, showTime } from './assignment-words.js';
+import { counted, showDay } from './assignment-words.js';
 import { fill, make } from './dom.js';
-import { heading, listTable, siteHref, text } from './progress-parts.js';
+import { listTable, siteHref, text } from './progress-parts.js';
 
 const MOST = 3; // stars for one mission
 
@@ -37,24 +37,23 @@ function lastPlayed(line, progress) {
 }
 
 /**
- * The map with a learner's results on it: [{topic, missions: [{id, title, line, stars, playedAt}], adventures, finished,
+ * The map with a learner's results on it: [{topic, missions: [{id, title, adventure, line, stars, playedAt}], finished,
  * stars, most}]. `topic` is null for the last group, which has missions with no topic and played ones the map doesn't
- * know, so nothing anyone played goes missing. `titles` names those by id.
+ * know, so nothing anyone played goes missing. `titles` names those by id. `adventure` is the post about the mission.
  */
 export function topicGroups(map, progress, titles = {}) {
   const rule = map?.stars ?? null;
   const left = new Map((progress?.modules ?? []).map((line) => [line.module, line]));
-  const groups = new Map([...(map?.topics ?? []), null].map((topic) => [topic, { topic, missions: [], adventures: [] }]));
-  const add = (group, id, title) => {
+  const groups = new Map([...(map?.topics ?? []), null].map((topic) => [topic, { topic, missions: [] }]));
+  const add = (group, id, title, adventure = null) => {
     const line = left.get(id) ?? null;
     left.delete(id);
-    group.missions.push({ id, title, line, stars: starsFor(line, rule), playedAt: line?.completed ? lastPlayed(line, progress) : null });
+    const playedAt = line?.completed ? lastPlayed(line, progress) : null;
+    group.missions.push({ id, title, adventure, line, stars: starsFor(line, rule), playedAt });
   };
   for (const module of map?.modules ?? []) {
     for (const mission of module.missions ?? []) {
-      const group = groups.get(topicOf(map, module, mission));
-      add(group, mission.id, mission.title);
-      if (module.adventure && !group.adventures.includes(module)) group.adventures.push(module);
+      add(groups.get(topicOf(map, module, mission)), mission.id, mission.title, module.adventure);
     }
   }
   for (const id of [...left.keys()]) add(groups.get(null), id, titles[id] ?? id);
@@ -81,10 +80,10 @@ export function mapTotals(groups) {
   };
 }
 
-/** Stars to look at, read out as "2 of 3 stars". */
+/** Stars to look at, read out as "2 of 3 stars". The earned ones are filled as well as coloured. */
 export const starMarks = (stars, words) => make('b', {
   className: 'vr-hub__stars', role: 'img', 'aria-label': fill(words.stars.of, { stars, most: MOST }),
-}, '★'.repeat(stars) + '☆'.repeat(MOST - stars));
+}, make('b', { className: 'vr-hub__stars-won' }, '★'.repeat(stars)), '☆'.repeat(MOST - stars));
 
 /** "3 of 8 missions finished, 7 of 24 stars", without the stars when there is no rule for them. */
 export function totalsText({ finished, missions, stars, most }, words) {
@@ -97,41 +96,51 @@ function missionAbout({ line, playedAt }, words) {
   return [
     line.best_score === null || line.best_score === undefined ? words.stars.no_score : fill(words.stars.best, { score: line.best_score }),
     counted(words.stars.runs, line.sessions_completed),
-    playedAt ? fill(words.stars.last_played, { time: showTime(playedAt) }) : null,
+    playedAt ? fill(words.stars.last_played, { time: showDay(playedAt) }) : null,
   ].filter(Boolean).join(' ');
 }
 
-const missionRow = (mission, words) => [
-  make('div', {}, make('strong', {}, mission.title), make('br'), make('small', {}, missionAbout(mission, words))),
+/** A mission's title, as a link to the adventure about it when there is one. */
+export const missionTitle = (title, adventure, baseurl) => (adventure
+  ? make('a', { href: siteHref(baseurl, adventure) }, make('strong', {}, title)) : make('strong', {}, title));
+
+const missionRow = (mission, words, baseurl) => [
+  make('div', {}, missionTitle(mission.title, mission.adventure, baseurl), text(missionAbout(mission, words))),
   mission.stars === null ? words.stars[mission.line?.completed ? 'yes_finished' : 'not_yet'] : starMarks(mission.stars, words),
 ];
 
-/** Links in a sentence: "Read about these adventures: Build a Computer, Build a Network". */
-const linkLine = (label, links, baseurl) => make('p', { className: 'ocs__text' }, `${label} `,
-  ...links.flatMap(({ title, url }, index) => [index ? ', ' : null, make('a', { href: siteHref(baseurl, url) }, title)]));
-
-function topicSection(group, words, baseurl) {
-  const { topic, missions, adventures, finished } = group;
+/** One topic: its stars, how much of it is finished, its lesson, and its missions folded away. */
+function topicCard(group, { words, baseurl, level }) {
+  const { topic, missions, finished, stars, most } = group;
   const title = topic?.title ?? words.stars.other;
-  const summary = totalsText({ ...group, missions: missions.length }, words);
-  return make('section', { className: 'ocs__stack' },
-    heading('h3', title),
-    topic?.note ? text(topic.note) : null,
-    text(summary),
-    make('progress', { className: 'ocs__progress', max: missions.length, value: finished, 'aria-label': `${title}: ${summary}` }),
-    topic?.lesson ? linkLine(words.stars.lesson, [topic.lesson], baseurl) : null,
-    adventures.length ? linkLine(words.stars.adventures, adventures.map((module) => ({ title: module.title, url: module.adventure })), baseurl) : null,
-    // 30 missions are a lot to scroll past, so a topic nobody has started yet stays folded.
-    make('details', { open: missions.some(({ line }) => line) },
+  const count = { finished, missions: missions.length, stars, most };
+  return make('div', { className: 'ocs__hub-card ocs__stack vr-hub__topic' },
+    make(level, { className: 'ocs__hub-card-title' }, title),
+    make('p', { className: 'vr-hub__topic-count' },
+      stars === null ? null : make('b', { className: 'vr-hub__topic-stars' },
+        make('b', { className: 'vr-hub__stars-won', 'aria-hidden': 'true' }, '★ '), fill(words.stars.of, { stars, most })),
+      ' ', fill(words.stars.done, count)),
+    make('progress', { className: 'ocs__progress', max: missions.length, value: finished, 'aria-label': `${title}: ${totalsText(count, words)}` }),
+    topic?.lesson ? make('p', {}, `${words.stars.lesson} `, make('a', { href: siteHref(baseurl, topic.lesson.url) }, topic.lesson.title)) : null,
+    // 30 missions are a lot to scroll past, so every list starts folded, whatever was played.
+    make('details', {},
       make('summary', {}, counted(words.stars.show, missions.length)),
-      listTable(title, [words.stars.mission, words.stars.stars], missions.map((mission) => missionRow(mission, words)))));
+      topic?.note ? text(topic.note) : null,
+      listTable(title, [words.stars.mission, words.stars.stars], missions.map((mission) => missionRow(mission, words, baseurl)))));
 }
 
-/** The whole map as an element. `groups` is topicGroups(). */
-export function drawStarMap({ groups, words, baseurl = '', rule = null }) {
+const stat = (value, label) => make('div', { className: 'ocs__stat' },
+  make('b', { className: 'ocs__stat-value' }, value), make('small', { className: 'ocs__stat-label' }, label));
+
+/** The whole map as an element. `groups` is topicGroups(). `level` is the topics' heading, under whatever the map is in. */
+export function drawStarMap({ groups, words, baseurl = '', rule = null, level = 'h3' }) {
   if (!groups.length) return text(words.stars.nothing);
-  return make('div', { className: 'ocs__stack ocs__stack--wide' },
-    make('p', {}, make('strong', {}, totalsText(mapTotals(groups), words))),
+  const { finished, missions, stars, most } = mapTotals(groups);
+  const part = (some, all) => fill(words.stars.part, { some, all });
+  return make('div', { className: 'ocs__stack' },
+    make('div', { className: 'ocs__stats vr-hub__totals' },
+      stat(part(finished, missions), words.stars.missions),
+      stars === null ? null : stat(part(stars, most), words.stars.stars)),
     rule ? text(fill(words.stars.rule, rule)) : null,
-    ...groups.map((group) => topicSection(group, words, baseurl)));
+    make('div', { className: 'ocs__hub-grid vr-hub__topics' }, ...groups.map((group) => topicCard(group, { words, baseurl, level }))));
 }

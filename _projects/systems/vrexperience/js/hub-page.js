@@ -1,25 +1,13 @@
 // Runs the hub at /vrexperience/: who is signed in decides the tabs, the address decides which one shows, and the
 // views draw it. The page's starter script passes in the source and the other modules, so nothing here knows whether
 // the answers come from vr-backend or from the sample.
-import { fill, make } from './dom.js';
+import { fill, make, problem } from './dom.js';
 import { AdventuresView } from './adventures-view.js';
 import { HubActions } from './hub-actions.js';
 import { placeFor, readAddress, tabFor, visitorOf, writeAddress } from './hub-router.js';
+import { isMarked, markSignedIn, SignInWatch } from './hub-session.js';
 import { HubShell } from './hub-shell.js';
 import { classHint } from './progress-parts.js';
-
-const SIGNED_IN = 'vr-hub-signed-in';
-
-/**
- * Leaves a mark in this browser that somebody is signed in to VR, or takes it away. It says only that, never who:
- * the OCS calendar reads it, so it asks vr-backend for due dates only when that can work.
- */
-function markSignedIn(on) {
-  try {
-    if (on) window.localStorage.setItem(SIGNED_IN, '1');
-    else window.localStorage.removeItem(SIGNED_IN);
-  } catch (_) { /* this browser blocks site data; the hub works without the mark */ }
-}
 
 /** What _includes/hub_data.html wrote on the page: { words, map, adventures }. map is null until its file exists. */
 export function readHubData(page = document) {
@@ -27,13 +15,26 @@ export function readHubData(page = document) {
   return { words: read('words'), map: read('map'), adventures: read('adventures') };
 }
 
+/**
+ * The school's weeks, for the breaks in the calendar: hub_data.html takes them from the site's own school calendar. null
+ * when they aren't on the page or can't be read. The calendar then has no breaks and is otherwise the same.
+ */
+function readSchool(page = document) {
+  try {
+    return JSON.parse(page.getElementById('vr-hub-school').textContent);
+  } catch (_) {
+    return null;
+  }
+}
+
 class Hub {
   #options;
   #words;
   #shell;
   #data;
+  #watch = null; // notices when the sign-in ends somewhere else; the sample has none
   #visitor = null; // "teacher", "student", "guest" or "out"; null while we ask
-  #trouble = null; // { text, tryAgain } when signing in or out failed; shown in place of the sign-in
+  #trouble = null; // { text, tryAgain, everywhere } when signing in or out failed; shown in place of the sign-in
   #views = new Map(); // the views of whoever is signed in, by tab
   #onScreen = null; // the view in the work pane, the only one that may open details
   #params = null;
@@ -41,6 +42,7 @@ class Hub {
   #actions = null; // what a teacher can change; null for everybody else
   #signIn = null; // the sign-in form's object, kept while signed out so what is typed isn't lost
   #turn = 0; // goes up with every move, so an answer for an earlier one can tell it is late
+  #telling = false; // the server is being told that they sign out
 
   constructor(options) {
     const { root, words, source, HubData, address, sample } = options;
@@ -53,15 +55,22 @@ class Hub {
       onClass: (classId) => this.#pickClass(classId),
       onBack: () => this.#back(),
     });
-    window.addEventListener('hashchange', () => this.#show());
+    window.addEventListener('hashchange', () => this.#move());
+    if (!sample) this.#watch = new SignInWatch({ data: this.#data, onOther: (person) => this.#welcome(person) });
   }
 
-  /** Asks who is signed in and shows their hub. Meanwhile the adventures can be read, unless another tab was asked for. */
+  /**
+   * Asks who is signed in and shows their hub. Meanwhile the adventures can be read, unless another tab was asked for.
+   * Somebody who seems to be signed in is on the way to Today, so the adventures would only jump away under them.
+   */
   async enter(first = false) {
     this.#visitor = null;
     this.#shell.setVisitor(null);
+    const { sample } = this.#options;
+    const marked = !sample && isMarked();
     const { tab } = placeFor(window.location.hash, 'out');
-    if (tab === 'adventures') this.#shell.showWork(this.#options.catalog, tab, { roomy: true });
+    if (!readAddress(window.location.hash) && (sample || marked)) this.#shell.showLoading('today', sample ? undefined : this.#words.shell.checking);
+    else if (tab === 'adventures') this.#shell.showWork(this.#options.catalog, tab, { roomy: true });
     else this.#shell.showLoading(tab, this.#words.shell.checking);
 
     this.#trouble = null;
@@ -71,7 +80,7 @@ class Hub {
     } catch (error) {
       const { errors } = this.#words;
       const text = error.status ? fill(errors.view, { message: error.message }) : errors.offline;
-      if (error.status !== 401) this.#trouble = { text, tryAgain: () => this.enter() };
+      if (error.status !== 401) this.#trouble = { text, tryAgain: () => this.enter(), everywhere: marked };
     }
     await this.#welcome(person, first);
   }
@@ -84,7 +93,7 @@ class Hub {
     this.#shell.setVisitor(this.#visitor, person);
     if (this.#visitor === 'teacher') {
       this.#actions = new HubActions({
-        data: this.#data, words: this.#words, host: this.#options.root, frame: this.#shell,
+        data: this.#data, words: this.#words, host: this.#options.root, sample: this.#options.sample, frame: this.#shell,
         reload: () => this.#reload(), choose: (classId, uids) => this.#choose(classId, uids),
       });
     }
@@ -105,6 +114,7 @@ class Hub {
     this.#shell.remember();
     this.#shell.say();
     const moved = !this.#params || this.#params.tab !== params.tab || this.#params.classId !== params.classId;
+    if (this.#params && this.#params.tab !== params.tab) this.#shell.toTop();
     // After a change, details that are still about something stay open. Their view draws them again, or closes them.
     if (moved || (params.uid === null && !again)) this.#shell.showDetails(null);
     this.#params = params;
@@ -119,7 +129,10 @@ class Hub {
   #showOpen(tab, visitor) {
     const text = this.#words.shell;
     if (tab === 'adventures') {
-      this.#shell.showWork(this.#options.catalog, tab, { roomy: true });
+      const { catalog } = this.#options;
+      // Without this, somebody who was signed in would see the adventures and no word about where their work went.
+      this.#shell.showWork(!this.#trouble?.everywhere ? catalog : make('div', { className: 'ocs__stack' },
+        problem(this.#trouble.text, this.#trouble.tryAgain, this.#words.status.try_again), catalog), tab, { roomy: true });
     } else if (visitor === 'guest') {
       this.#shell.showWork(make('p', { className: 'ocs__callout' }, text.guest), tab);
     } else if (this.#trouble) {
@@ -204,7 +217,7 @@ class Hub {
       adventures: AdventuresView,
     }[tab];
     const view = new View({
-      data: this.#data, words, map, baseurl, catalog, adventures, actions: this.#actions,
+      data: this.#data, words, map, baseurl, catalog, adventures, school: readSchool(), actions: this.#actions,
       go: (hash) => this.#go(hash),
       // A view that was left can still get an answer. It must not open details over another tab.
       showDetails: (node, title) => { if (this.#onScreen === view) this.#shell.showDetails(node, title); },
@@ -215,13 +228,19 @@ class Hub {
 
   // --- moving --------------------------------------------------------------------------------------------------------
 
+  /** To what the address says, while the server is asked whether it is still the same person. */
+  #move() {
+    this.#watch?.check();
+    return this.#show();
+  }
+
   #go(hash) {
     if (hash !== window.location.hash) {
       // From learner to learner is one step for the browser's Back button, not thirty.
       const sameList = this.#params?.uid && readAddress(hash)?.uid;
       window.history[sameList ? 'replaceState' : 'pushState'](null, '', hash);
     }
-    return this.#show();
+    return this.#move();
   }
 
   #replaceAddress(params) {
@@ -230,7 +249,7 @@ class Hub {
 
   #pickClass(classId) {
     this.#data.classId = classId;
-    return this.#params.tab === 'students' ? this.#go(writeAddress({ tab: 'students', classId })) : this.#show();
+    return this.#params.tab === 'students' ? this.#go(writeAddress({ tab: 'students', classId })) : this.#move();
   }
 
   #back() {
@@ -261,18 +280,20 @@ class Hub {
   async #signOut() {
     const { shell: text, errors } = this.#words;
     this.#trouble = null;
+    this.#telling = true;
     const told = this.#data.signOut(); // empties the page at once, through #leave
+    this.#telling = false;
     this.#shell.say(text.signing_out);
     try {
       await told;
       if (this.#visitor !== 'out') return; // somebody has signed in since
+      markSignedIn(false);
       await this.#show(); // the sign-in, where a failed try may still show
       this.#shell.say(text.signed_out);
     } catch (error) {
       // Nothing about them shows, but this browser is still signed in. The next person must know.
-      this.#trouble = { text: fill(errors.sign_out, { message: error.message }), tryAgain: () => this.#signOut() };
+      this.#trouble = { text: fill(errors.sign_out, { message: error.message }), tryAgain: () => this.#signOut(), everywhere: true };
       await this.#show();
-      if (this.#params.tab === 'adventures') this.#shell.say(this.#trouble.text);
     }
   }
 
@@ -285,7 +306,8 @@ class Hub {
     this.#classes = null;
     this.#params = null;
     this.#signIn = null;
-    if (!this.#options.sample) markSignedIn(false);
+    // After "Sign out" the mark goes when the server has answered: other tabs ask who is signed in as soon as it does.
+    if (!this.#options.sample && !this.#telling) markSignedIn(false);
     this.#shell.clear();
     this.#visitor = 'out';
     this.#replaceAddress({ tab: 'today' }); // it may hold a learner's id, and here is where the sign-in shows

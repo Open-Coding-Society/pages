@@ -4,7 +4,7 @@ import { rest, same, words } from './helpers.mjs';
 import { HTML, assignment, everything, later, line, map, progress, result, row, standIn } from './progress-fixtures.mjs';
 import { statusOf } from '../js/assignment-words.js';
 import { assignmentsOf, lastPlayed } from '../js/class-results.js';
-import { LearnerSummary } from '../js/learner-summary.js';
+import { bestEver, LearnerSummary } from '../js/learner-summary.js';
 
 const WORDS = words();
 const ASSIGNMENTS = [
@@ -49,16 +49,56 @@ test('it has two parts with their own titles: this class\'s assignments, and all
 test('a student reads the same summary about themselves', async () => {
   const own = learner({ own: true, className: null });
   const { text } = await open({}, own);
-  assert.match(text(), /The rest of your assignments.*Dated.*Your star map.*Add a switch/);
+  assert.match(text(), /Still to do.*Dated.*1 finished assignment.*Undated.*Your star map.*Add a switch/);
   const nothing = await open({}, { ...own, assignments: [] });
-  assert.doesNotMatch(nothing.text(), /The rest of your assignments/);
+  assert.doesNotMatch(nothing.text(), /Still to do|finished assignment/);
+});
+
+test('a student\'s own rows are short, link to the adventure, and fold what is finished', async () => {
+  const assignments = [
+    { ...assignment(1, { title: 'Low', min_score: 80 }), ...result(1, { status: 'below', score: 60, best_score: 60 }) },
+    { ...assignment(2, { title: 'Any' }), ...result(2) },
+    { ...assignment(4, { title: 'Asked', min_score: 70 }), ...result(4) },
+    { ...assignment(3, { title: 'Finished', min_score: 80 }), ...result(3, { status: 'done', score: 90, best_score: 90 }) },
+  ];
+  const { summary } = await open({ progress: progress() }, learner({ own: true, assignments }), { baseurl: '/pages' });
+  const [left] = summary.element.querySelectorAll('section');
+  assert.match(left.textContent, /Low.*Try again for 80.*Score 60.*Any.*No due date.*Not started.*Asked.*Score needed: 70 or more/);
+  assert.doesNotMatch(left.textContent, /Any score is fine|Score needed: 80|Score too low|Finished/);
+  assert.equal(left.querySelector('a').href, '/pages/vrexperience/adventures/build-a-network');
+  const [done] = summary.element.querySelectorAll('details');
+  assert.equal(done.open, false);
+  assert.match(done.textContent, /^1 finished assignment.*Finished.*Done.*Score 90/);
+  assert.doesNotMatch(done.textContent, /Score needed/);
+  assert.deepEqual(summary.element.querySelectorAll('h2').map(({ textContent }) => textContent), ['Still to do', 'Your star map']);
+});
+
+test('a row says why the star map has a better score, only when it does, and is readable before and without the progress', async () => {
+  const low = { ...assignment(1, { title: 'Low', min_score: 80 }), ...result(1, { status: 'below', score: 60, best_score: 60 }) };
+  const answer = later();
+  const { text } = await open({ progress: answer.promise }, learner({ assignments: [low] }));
+  assert.match(text(), /Low.*Below 80.*Score 60/);
+  assert.doesNotMatch(text(), /Best ever/);
+  answer.resolve(progress([line('net.switch', { best_score: 100 })]));
+  await rest();
+  assert.match(text(), /Low.*Score 60 since it was assigned\. Best ever 100\./);
+
+  const ever = (more, best_score) => bestEver({ ...low, ...more }, progress([line('net.switch', { best_score })]), WORDS);
+  assert.equal(ever({}, 60), '');
+  assert.equal(ever({ best_score: 100 }, 100), '', 'a later run was lower, and the row says both already');
+  assert.equal(ever({ status: 'todo', score: null, best_score: null }, 100), 'Best ever 100, from before it was assigned.');
+  assert.equal(ever({ status: 'done', score: null, best_score: null }, 100), '', 'an old run with no score');
+  assert.equal(ever({ score: 0, best_score: 0 }, 50), 'Score 0 since it was assigned. Best ever 50.');
+  assert.equal(ever({}, null), '');
+  assert.equal(bestEver(low, progress(), WORDS), '');
+  assert.equal(bestEver(low, null, WORDS), '');
 });
 
 test('someone with nothing assigned and nothing played, or a switched-off account, reads as words', async () => {
   const { text } = await open({ progress: progress() }, learner({ assignments: [], active: false }));
   assert.match(text(), /Ana has no assignments in Period 2\. This account is switched off/);
   assert.ok(text().includes(WORDS.summary.nothing_assigned));
-  assert.match(text(), /0 of 3 missions finished, 0 of 9 stars/);
+  assert.match(text(), /0 of 3Missions0 of 9Stars/);
   assert.doesNotMatch(text(), /null|undefined|NaN|\{\w+\}/);
 });
 
@@ -88,7 +128,7 @@ test('missions that can\'t be loaded leave the assignments on the page, and can 
   assert.match(text(), /No answer/);
   summary.element.querySelector('.ocs__banner-action').click();
   await rest();
-  assert.match(text(), /0 of 3 missions finished/);
+  assert.match(text(), /0 of 3Missions/);
 });
 
 test('a late answer for the last learner is not drawn, and clear leaves nothing', async () => {
@@ -102,7 +142,7 @@ test('a late answer for the last learner is not drawn, and clear leaves nothing'
   assert.match(text(), /Best score 22/);
   assert.doesNotMatch(text(), /Best score 11|Ana/);
   summary.clear();
-  assert.equal(everything(summary.element).trim(), 'ocs__stack ocs__stack--wide');
+  assert.equal(everything(summary.element).trim(), 'ocs__stack ocs__stack--wide vr-hub__summary');
 });
 
 test('every status vr-backend sends has words, and one it may add later shows as it is', () => {

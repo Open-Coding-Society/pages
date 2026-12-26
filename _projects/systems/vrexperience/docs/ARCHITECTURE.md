@@ -61,6 +61,7 @@ gets Today. A student id that isn't in the class sends no request.
 | Module | Job |
 |---|---|
 | `hub-page.js` | `startHub`: who is signed in, which view shows, moving and signing out |
+| `hub-session.js` | the mark that somebody is signed in, and `SignInWatch`, which notices when that ends |
 | `hub-router.js` | addresses to params and back, and which tabs a visitor has. Pure functions |
 | `hub-shell.js` | the bar, the sample banner, the class menu, the panes and where focus goes |
 | `hub-data.js` | `HubData`: asks the source once for each thing, keeps the chosen class, and empties itself on sign-out |
@@ -70,7 +71,8 @@ gets Today. A student id that isn't in the class sends no request.
 | `vr-sign-in.js` | the sign-in form |
 | `student-view.js`, `teacher-today.js`, `students-view.js` | Today for each role, and Students |
 | `learner-summary.js`, `star-map.js` | the one summary of a student, used for both roles |
-| `calendar-view.js`, `due-weeks.js` | the month and the dated list |
+| `calendar-view.js`, `due-weeks.js` | the month, the dated list and the school breaks |
+| `assignment-details.js` | one assignment up close, the same from Today and from the calendar, with a teacher's Edit and Delete |
 | `adventures-view.js` | the counts and the Assign button on the adventure cards |
 | `hub-actions.js` | `HubActions`: what every change shares. Only a teacher's page has one |
 | `assignment-editor.js`, `assignments-table.js` | assigning, editing and deleting an assignment, and the table of them in Students |
@@ -106,7 +108,7 @@ sequenceDiagram
 
 - **`HubData` has the only copy.** A change makes it forget the class list and every class's results,
   also when it was refused, so the menu, Today, Students, the calendar and the adventures all ask
-  again. The chosen class, the tab and the open student stay.
+  again. The chosen class, the tab, the search in Students and what is open in the details stay.
 - **A dialog keeps its class.** It saves to the class it was opened in. Going anywhere else, such as
   with the browser's Back button, closes it.
 - **A refused save keeps the dialog open** with the server's reason. Leaving it then loads the page
@@ -129,6 +131,12 @@ its own `progress_map.yml`, not its own pages. The sample source is the second o
   an open dialog and the messages, takes a student's id out of the address, and shows the sign-in. If the server doesn't answer
   the sign-out, the page says the browser may still be signed in. Older addresses stay in the
   browser's history, as on any site; they hold an id, never a name or a score.
+- **Still the same person?** Another tab or the server can end a sign-in, and `HubData` keeps its answers. So the hub
+  asks `/api/id` again on every move to another tab, class or student, when the page becomes visible again, and
+  when `vr-hub-signed-in` goes away in another tab. Nobody waits for the answer. A 401 empties the page, another
+  person gets their own hub, and a server that doesn't answer changes nothing. The same person keeps an open dialog
+  and what is typed in it. The mark goes away only when the server has taken the sign-in away, so another tab that asks
+  then gets the truth.
 - **Text is text.** Names and notes go in as text, never as HTML. The JSON on the page writes `<` as
   `\u003c`.
 - **The list of accounts** is asked for only when a teacher adds students. `HubData` passes on a
@@ -136,7 +144,7 @@ its own `progress_map.yml`, not its own pages. The sample source is the second o
   and keeps none of it.
 - **Sample mode never mixes with the real page.** The starter script picks the source once, and
   leaving the sample is a full page load. The sample sends nothing and stores nothing, so what somebody
-  tries there is gone after a reload.
+  tries there is gone after a reload. The banner says so, and every dialog too, because a dialog lies over the banner.
 - **Late comes from the server.** `overdue` and `late` are vr-backend's words. The hub never compares
   a due date with this computer's clock.
 - **One thing is stored in the browser:** `vr-hub-signed-in`, value `1`, says somebody is signed in to
@@ -147,12 +155,19 @@ its own `progress_map.yml`, not its own pages. The sample source is the second o
 
 From 1200px a teacher has the class menu, the work and the details side by side, like the UI
 Builder's three panes. From 768px the details take the work's place, and on a phone one pane shows at
-a time. Back returns focus to what was pressed. Only `sass/main.scss` knows these widths.
+a time. Back returns focus to what was pressed. Only `sass/_widths.scss` knows these widths.
+A table's columns that only one of them has room for are left out with `display: none`, so nothing is read aloud twice.
 
 The calendar shows a month when its own pane is at least 38rem wide, and a dated list otherwise. At a
 1366px window the work pane is about 44rem.
 
+The school breaks come from the site's own `_data/school_calendar.yml`, which `hub_data.html` reads when the site is
+built. A week between the first and the last that isn't listed there is a break.
+
 ## Tests
+
+Never give a page element to `assert.equal()`. Use `same()` from `tests/helpers.mjs`: when the check fails, Node would
+print the element with the whole page around it.
 
 `tests/*.test.mjs` run with Node and a small stand-in for the page. They cover the addresses, who sees
 what, focus, signing out, sample mode without a request, and each view. `classes-page.test.mjs` and

@@ -14,14 +14,15 @@ class VrExperiencePageTest < Minitest::Test
   ROOT = File.expand_path("../../../..", __dir__)
   PROJECT = File.expand_path("..", __dir__)
   BLOGS = File.join(ROOT, "_projects/systems/blogs/_includes")
-  JSON_SCRIPTS = %w[vr-hub-words vr-hub-map vr-hub-adventures].freeze
+  JSON_SCRIPTS = %w[vr-hub-words vr-hub-map vr-hub-adventures vr-hub-school].freeze
   MAP = File.join(PROJECT, "data/progress_map.yml")
   # DATE_OF_CREATION in _projects/_template/Makefile, which its docs target puts in front of every document's name.
   PUBLISHED_AS = "2026-04-15-vrexperience-".freeze
   MADE_UP = {
     "2026-12-20-first.md" => { "title" => "First </script><b>one", "date" => "2026-12-20 06:00:00 -0800", "vr_adventure" => true,
                                "description" => "A made up adventure.", "permalink" => "/vrexperience/adventures/first",
-                               "mission_ids" => %w[a.one a.two], "unit4_topic" => "4.1" },
+                               "mission_ids" => %w[a.one a.two], "unit4_topic" => "4.1",
+                               "image" => "/images/first.jpg", "image_alt" => "A </script> \"cable\"" },
     "2026-12-21-second.md" => { "title" => "Second", "date" => "2026-12-21 06:00:00 -0800", "vr_adventure" => true,
                                 "permalink" => "/vrexperience/adventures/second" },
     "ARCHITECTURE.md" => { "title" => "Not an adventure", "date" => "2026-12-22 06:00:00 -0800", "permalink" => "/systems/x/" },
@@ -46,11 +47,12 @@ class VrExperiencePageTest < Minitest::Test
   end
 
   # Builds a site holding only what this page uses and yields its folder and the page's HTML.
-  def build(docs: made_up_docs, spring: true, baseurl: "/preview", map: true)
+  def build(docs: made_up_docs, spring: true, baseurl: "/preview", map: true, school: nil)
     Dir.mktmpdir("vrexperience-page-") do |source|
       ProjectPublisher.files(PROJECT, source).each do |from, to|
         copy(from, to) unless from == MAP && !map
       end
+      write(File.join(source, "_data/school_calendar.yml"), school) if school
       docs.each { |name, text| write(File.join(source, "_posts/projects/vrexperience", PUBLISHED_AS + name), text) }
       %w[blog-catalog.html post_list_image_card.html].each { |name| copy(File.join(BLOGS, name), File.join(source, "_includes", name)) }
       write(File.join(source, "_layouts/opencs.html"), "<main>{{ content }}</main>")
@@ -93,6 +95,8 @@ class VrExperiencePageTest < Minitest::Test
         assert_equal ["Second", "First </script><b>one"], adventures.map { |adventure| adventure["title"] }
         assert_equal [[], %w[a.one a.two]], adventures.map { |adventure| adventure["mission_ids"] }
         assert_equal [nil, "4.1"], adventures.map { |adventure| adventure["unit4_topic"] }
+        assert_equal [nil, "/preview/images/first.jpg"], adventures.map { |adventure| adventure["image"] }
+        assert_equal [nil, "A </script> \"cable\""], adventures.map { |adventure| adventure["image_alt"] }
       end
     end
   end
@@ -100,6 +104,14 @@ class VrExperiencePageTest < Minitest::Test
   def test_the_page_builds_with_and_without_the_progress_map
     build(map: false) { |_, page| assert_nil json(page, "vr-hub-map") }
     build { |_, page| assert_equal SafeYAML.load_file(MAP), json(page, "vr-hub-map") } if File.file?(MAP)
+  end
+
+  def test_the_school_weeks_are_on_the_page_and_a_site_without_them_builds
+    build { |_, page| assert_nil json(page, "vr-hub-school") }
+    build(school: "first_day: 2026-08-13\n") { |_, page| assert_nil json(page, "vr-hub-school") }
+    school = File.read(File.join(ROOT, "_data/school_calendar.yml"))
+    listed = SafeYAML.load(school).fetch("weeks").values.map { |week| week.slice("monday", "holidays", "skip_week") }
+    build(school: school) { |_, page| assert_equal({ "weeks" => listed }, json(page, "vr-hub-school")) }
   end
 
   def test_every_adventure_is_a_card_with_its_own_date_and_the_address_the_data_has
@@ -124,6 +136,32 @@ class VrExperiencePageTest < Minitest::Test
       assert_equal 2, catalog.css(".post-list > li").size
       assert_includes catalog.text, "Phones and Chromebooks can't run the game."
       assert_nil page.at_css('a[href*="/login"]'), "nobody is sent to the OCS sign-in"
+    end
+  end
+
+  def test_how_to_play_is_folded_over_the_cards_and_the_sign_in_is_one_line
+    words = SafeYAML.load_file(File.join(PROJECT, "data/hub.yml"))
+    build do |_, page|
+      catalog = page.at_css("#vrHubAdventures")
+      how = catalog.at_css("details")
+      assert_nil how["open"]
+      assert_equal words.dig("how_to_play", "title"), how.at_css("summary").text
+      assert_equal words.dig("how_to_play", "steps"), how.css("li").map(&:text)
+      %w[old_button headset devices].filter_map { |name| words.dig("how_to_play", name) }.each { |text| assert_includes how.text, text }
+      assert_equal "/preview#{words.dig('how_to_play', 'more', 'url')}", how.at_css("a")["href"]
+      invite = catalog.at_css(".vr-hub__invite")
+      assert_equal "Have a VR account? Sign in to see your missions.", invite.text
+      assert_equal "#today", invite.at_css("a")["href"]
+      order = catalog.css("h2, .vr-hub__invite, details, .post-list").map(&:name)
+      assert_equal %w[h2 p details ul], order
+    end
+  end
+
+  def test_a_shortened_address_leads_to_the_adventures
+    build do |site, _page|
+      short = Nokogiri::HTML(File.read(File.join(site, "vrexperience/adventures/index.html")))
+      assert_equal "0; url=/preview/vrexperience/#adventures", short.at_css('meta[http-equiv="refresh"]')["content"]
+      assert_equal "/preview/vrexperience/#adventures", short.at_css("a")["href"]
     end
   end
 
@@ -216,6 +254,8 @@ class VrExperiencePageTest < Minitest::Test
     selectors = css.gsub(%r{/\*.*?\*/}m, "").scan(/([^{};]+)\{/).flatten.map(&:strip).reject { |text| text.start_with?("@") }
     refute_empty selectors
     selectors.flat_map { |text| text.split(",") }.each { |selector| assert_includes selector, ".vr-hub", selector.strip }
+    invite = css.scan(/([^{}]+)\{([^{}]*)\}/).select { |names, _| names.include?(".vr-hub__invite") }.map { |_, rules| rules.strip }
+    assert_equal ["display: none;", "display: block;"], invite, "the sign-in line starts hidden, and shows to who is signed out"
     h1 = css.scan(/([^{}]+)\{([^{}]*)\}/).find { |names, _| names.strip == ".vr-hub__title" }
     assert_match(/display:\s*block/, h1[1], "the title shows although the calendar's sass hides every h1")
   end

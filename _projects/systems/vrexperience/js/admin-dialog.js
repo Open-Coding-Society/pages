@@ -1,5 +1,6 @@
 // The hub's dialogs: they ask for values, save them and say what went wrong.
 import { make } from './dom.js';
+import { pill } from './progress-parts.js';
 
 const TITLE_ID = 'vr-hub-dialog-title';
 
@@ -26,17 +27,22 @@ const labelled = (field, input) => make('div', { className: 'ocs__field' },
   make('label', { className: 'ocs__label', htmlFor: input.id }, field.label), input,
   field.hint ? make('small', { id: `${input.id}-hint` }, field.hint) : null);
 
-/** `host` is the element dialogs open in, and `run` is the one of js/hub-actions.js. */
+/**
+ * `host` is the element dialogs open in, and `run` is the one of js/hub-actions.js. `note` is on every dialog: the sample
+ * says there that it is one, because a dialog lies over the banner that says it.
+ */
 export class AdminDialogs {
   #host;
   #run;
   #words;
+  #note;
   #open = new Set();
 
-  constructor({ host, run, words }) {
+  constructor({ host, run, words, note = null }) {
     this.#host = host;
     this.#run = run;
     this.#words = words.editing;
+    this.#note = note;
   }
 
   /** Closes every open dialog: what it asked about is no longer on screen. Its names go at once, not a moment later. */
@@ -65,7 +71,8 @@ export class AdminDialogs {
       problem,
       make('div', { className: 'ocs__modal-actions' }, close, submit));
     const dialog = make('dialog', { className: `ocs__modal-card${wide ? ' ocs__modal-card--wide' : ''}`, 'aria-labelledby': TITLE_ID },
-      make('div', { className: 'ocs__modal-header' }, make('h3', { className: 'ocs__modal-title ocs__truncate', id: TITLE_ID, title }, title)),
+      make('div', { className: 'ocs__modal-header' }, make('h3', { className: 'ocs__modal-title', id: TITLE_ID }, title),
+        this.#note && pill(this.#note, 'warn')),
       form);
 
     let saving = false;

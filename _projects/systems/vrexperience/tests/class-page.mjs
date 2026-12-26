@@ -123,6 +123,7 @@ export function waysToUse(calls = [], bodies = []) {
 export async function openHub({ hash = '', answer = rememberingBackend(), person = TEACHER, adventures = ADVENTURES, wide = true } = {}) {
   const calls = [];
   const bodies = [];
+  const page = Object.assign(waysToUse(calls, bodies), { person }); // `person` is who the cookie belongs to
   const fetch = async (url, { method, body }) => {
     const path = url.replace('https://vr.test', '');
     const sent = body === undefined ? undefined : JSON.parse(body);
@@ -130,7 +131,8 @@ export async function openHub({ hash = '', answer = rememberingBackend(), person
     bodies.push(sent);
     let said;
     try {
-      said = path === '/api/id' ? person : await answer(method, path, sent);
+      if (path === '/api/id' && !page.person) throw refusal(401, 'Token has expired!');
+      said = path === '/api/id' ? page.person : await answer(method, path, sent);
     } catch (error) {
       said = error;
     }
@@ -141,7 +143,7 @@ export async function openHub({ hash = '', answer = rememberingBackend(), person
   const catalog = catalogOf(adventures);
   await open(createVrSource({ baseUrl: 'https://vr.test', fetchOptions: {}, words, fetch }), { hash, views, map: MAP, adventures, catalog, wide });
   await rest(12);
-  return waysToUse(calls, bodies);
+  return page;
 }
 
 /** Opens sample mode, as the page does: no sign-in form, and no request. */

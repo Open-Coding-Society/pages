@@ -19,6 +19,18 @@ const plain = { type: '', name: '', href: '', htmlFor: '', required: false, chec
 for (const [name, value] of Object.entries({ ...plain, onclick: null, oninput: null, onchange: null, onkeydown: null })) {
   if (!(name in Element)) Object.defineProperty(Element, name, { value, writable: true, configurable: true });
 }
+// When assert.equal on two elements fails, Node prints them with everything they hold. An element leads to its parent and
+// its document, so that is the whole page over and over, and it once took all of a computer's memory. Hidden like this,
+// those two aren't printed, and a failing test says so in a moment.
+const hideLinks = (node) => {
+  for (const name of ['parentNode', 'ownerDocument']) Object.defineProperty(node, name, { value: node[name], writable: true, configurable: true, enumerable: false });
+  return node;
+};
+for (const maker of ['createElement', 'createTextNode', 'createDocumentFragment']) {
+  const create = document[maker].bind(document);
+  document[maker] = (...given) => hideLinks(create(...given));
+}
+[document.documentElement, document.head, document.body].forEach(hideLinks);
 Object.defineProperty(Element, 'isConnected', { configurable: true, get() { return document.contains(this); } });
 const dispatch = FakeEventTarget.prototype.dispatchEvent;
 Element.dispatchEvent = function dispatchEvent(event) {

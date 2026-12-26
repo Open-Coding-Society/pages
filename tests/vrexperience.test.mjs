@@ -1,4 +1,5 @@
 import '../_projects/systems/vrexperience/tests/adventures.test.mjs';
+import '../_projects/systems/vrexperience/tests/assign-safety.test.mjs';
 import '../_projects/systems/vrexperience/tests/assign.test.mjs';
 import '../_projects/systems/vrexperience/tests/calendar.test.mjs';
 import '../_projects/systems/vrexperience/tests/classes-model.test.mjs';

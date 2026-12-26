@@ -17,13 +17,16 @@ mission_ids:
   - build_network.pi_cluster
 unit4_topic: "4.1 The Internet"
 image: /images/projects/vrexperience/build-a-network.jpg
+image_alt: "Four numbered packets leave a network switch along a blue cable, and green lights show which ports are connected"
 categories: [OCS VR]
 author: Aryan Malik
 ---
 
+OCS VR adventure. [Back to all adventures]({{ site.baseurl }}/vrexperience/#adventures).
+
 Pull a cable out while data is moving through it, and watch what happens. In this adventure you build a network one piece at a time, break it on purpose, then make it strong enough to take the hit.
 
-![Three PCs are cabled to a switch with green lights on, and the last cable is on its way to the router]({{ site.baseurl }}/images/projects/vrexperience/build-a-network.jpg)
+![Four numbered packets leave a network switch along a blue cable, and green lights show which ports are connected]({{ site.baseurl }}/images/projects/vrexperience/build-a-network.jpg)
 
 ## What you'll build
 
@@ -55,7 +58,7 @@ About 30 minutes for all nine. The two missions where you share out work take th
 
 All nine are in **Free Play > Computer**. In **Story Mode > IRL** they're Act 4, which opens after the first three acts.
 
-Phones and Chromebooks can't run the game. New to the game? [How to start and sign in]({{ site.baseurl }}/vrexperience/adventures/set-up-a-pc#how-to-play).
+Play on a Windows or Mac laptop. The Quest version is still being tested, and phones and Chromebooks can't run the game. New to the game? [How to start and sign in]({{ site.baseurl }}/vrexperience/adventures/set-up-a-pc#how-to-play).
 
 **A tip for three stars:** in the two missions where you share out work, the last 10 points are for giving every machine an equal share.
 
@@ -64,3 +67,5 @@ Phones and Chromebooks can't run the game. New to the game? [How to start and si
 Why does sending the packets of one message separately work better than sending the whole message in one piece? Think about what happens when one part gets lost.
 
 Moving the packets along the cables is a job for scripts in Godot. If you'd like to try that, begin with our [Godot lessons]({{ site.baseurl }}/godot/).
+
+**Next adventure:** [Build Challenges]({{ site.baseurl }}/vrexperience/adventures/build-challenges), or see [all six]({{ site.baseurl }}/vrexperience/#adventures).

@@ -1,15 +1,19 @@
 // The VR hub (pages/hub.md). It is built from the shared ocs__ grammar; this adds only what the grammar has no class
 // for: the list, work and details panes, the calendar's two shapes (_calendar.scss), headings that sort, and the
-// search and section fields that share a row in a dialog.
+// dialogs on a phone (_dialogs.scss).
 // Everything is scoped under .vr-hub, because project sass is imported site-wide. Ruby Sass 3.7: no min()/max(), no / division.
+// It is imported before the grammar, so a rule that changes the grammar needs more weight than the grammar's own, not as much.
 //
 // js/hub-shell.js writes data-layout ("panes" for a teacher, "one" for everybody else) on .vr-hub, and data-pane
-// (list, work or details) on .vr-hub__panes. Only this file knows at which width panes stand side by side.
+// (list, work or details) on .vr-hub__panes. Only _widths.scss knows at which width panes stand side by side.
 
 // The shared spacing, corner and width scale. It declares variables only, so importing it adds no CSS.
 @import "open-coding/mixins/variables";
 
 $vr-hub-wide: 1200px; // so all three panes fit on a 1366 laptop
+$vr-hub-narrow: $breakpoint-mobile - 0.02px; // the last width with one pane at a time
+$vr-hub-smallest: 0.8125rem; // 13px, the smallest text. The grammar's pills, list headings and <small> go below it
+$vr-hub-touch: 44px; // what a thumb can hit
 
 .vr-hub {
   display: flex;
@@ -17,6 +21,7 @@ $vr-hub-wide: 1200px; // so all three panes fit on a 1366 laptop
   gap: $spacing-sm;
   color: var(--pref-text-color);
   font-family: var(--pref-font-family);
+  scroll-margin-top: $spacing-xxs; // js/hub-shell.js scrolls here when a tab opens
 
   // One column reads better narrow. The page is full width for the teacher's three panes.
   &:not([data-layout="panes"]) {
@@ -24,6 +29,11 @@ $vr-hub-wide: 1200px; // so all three panes fit on a 1366 laptop
     width: 100%;
     max-width: 64rem;
     margin: 0 auto;
+  }
+
+  // Until the hub is drawn (the first script in pages/hub.md). After that the adventures are inside a pane.
+  &[data-waiting] > &__adventures {
+    display: none;
   }
 
   // The grammar's own display rules (ocs__btn, ocs__stack) would beat [hidden].
@@ -76,11 +86,61 @@ $vr-hub-wide: 1200px; // so all three panes fit on a 1366 laptop
     overflow-wrap: anywhere;
   }
 
-  // The sample says it is a sample in any screenshot, however far down the page.
-  &__sample {
-    position: sticky;
-    top: 0.5rem;
-    z-index: 5;
+  // Only for a screen reader. The grammar has no class for that.
+  &__heard {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  // With no news the line takes no room. It stays on the page, because a screen reader only hears news in a line it knows.
+  .vr-hub__status:empty {
+    margin-bottom: -$spacing-sm;
+  }
+
+  // A title, a header row, a card and a table have margins of their own, which add to a stack's gap. The gap is enough.
+  .ocs__stack > .ocs__section-title,
+  .ocs__stack > .ocs__card-header,
+  .ocs__stack > .ocs__card,
+  .ocs__stack .ocs__table {
+    margin-bottom: 0;
+  }
+
+  small,
+  .ocs__status-pill,
+  .ocs__table.ocs__table--list thead th {
+    font-size: $vr-hub-smallest;
+  }
+
+  // Links are under 4.5:1 on the grammar's stripes and hover tint, so rows here have a line between them and no tint.
+  .ocs__table:not(.ocs__table--list) tbody tr:nth-child(n) {
+    background: var(--panel);
+  }
+
+  // Titles and panes that a script gives the focus. The ring keeps clear of the text, and of the panes beside it.
+  [tabindex="-1"]:focus-visible {
+    border-radius: $radius-xxs;
+    outline: 2px solid var(--pref-accent-color);
+    outline-offset: 4px;
+  }
+
+  .ocs__section-title[tabindex="-1"] {
+    align-self: flex-start; // so the ring is as wide as the words
+  }
+
+  .vr-hub__pane,
+  .ocs__section-title {
+    scroll-margin-top: $spacing-sm;
+  }
+
+  // A student's or a mission's name, often two lines in a narrow pane, so smaller than a page's title.
+  .vr-hub__details-title.ocs__section-title--page {
+    font-size: $text-xl;
+    overflow-wrap: anywhere;
   }
 
   &__panes {
@@ -102,8 +162,17 @@ $vr-hub-wide: 1200px; // so all three panes fit on a 1366 laptop
     display: none;
   }
 
-  &__change {
-    margin-bottom: $spacing-sm;
+  // The class button is the page's title on a phone, so it is a heading around a button.
+  .vr-hub__change-title {
+    margin: 0 0 $spacing-xs;
+  }
+
+  .vr-hub__change.ocs__btn.small {
+    height: auto;
+    min-height: $vr-hub-touch;
+    font-size: $text-xl;
+    font-weight: 700;
+    text-align: left;
   }
 
   // The class menu. A picker of small cards, tighter than the grammar's hub grid.
@@ -136,21 +205,37 @@ $vr-hub-wide: 1200px; // so all three panes fit on a 1366 laptop
     white-space: nowrap;
   }
 
-  // The search box and the course section beside each other in a dialog (js/admin-people.js), under each other on a phone.
-  &__row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: $spacing-xs;
+  // What opens details from a table: a student (a link) or a mission (a button). Both look the same. A preset theme boxes
+  // a button and colors its words with !important, so this has to say it too.
+  a.vr-hub__press,
+  button.vr-hub__press {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--pref-accent-color) !important;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
 
-    .ocs__field {
-      flex: 1 1 14rem;
+    &:hover {
+      text-decoration-thickness: 2px;
     }
   }
 
-  // A message lies over the tables, and the shared tone lets them show through in the default theme. This one is solid.
-  .ocs__banner--toast {
-    background-color: color-mix(in srgb, var(--pref-text-color) 5%, var(--panel));
+  .vr-hub__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  // Nothing to look at: a quiet 0 beside the pills, and the row of an account that is switched off.
+  .vr-hub__none,
+  .vr-hub__quiet td {
+    color: var(--text-muted);
+    font-style: normal;
   }
 
   // The student whose details are open. Bold and an arrow, so colour isn't the only sign.
@@ -174,83 +259,27 @@ $vr-hub-wide: 1200px; // so all three panes fit on a 1366 laptop
     cursor: pointer;
   }
 
+  // A faint arrow both ways says that a heading sorts. The second line has an empty name for the arrow, because a screen
+  // reader already hears the order from aria-sort; a browser that doesn't know the syntax keeps the first.
+  &__sort::after {
+    content: "\00a0\2195";
+    content: "\00a0\2195" / "";
+    opacity: 0.6;
+  }
+
   [aria-sort] &__sort::after {
-    content: " \2191";
+    content: "\00a0\2191";
+    content: "\00a0\2191" / "";
+    opacity: 1;
   }
 
   [aria-sort="descending"] &__sort::after {
-    content: " \2193";
+    content: "\00a0\2193";
+    content: "\00a0\2193" / "";
   }
 }
 
-@media (min-width: $breakpoint-mobile) {
-  // The class menu stays beside the work, so the button that opens it goes.
-  .vr-hub[data-layout="panes"] {
-    .vr-hub__panes {
-      grid-template-columns: 13rem minmax(0, 1fr);
-    }
-
-    .vr-hub__panes > .vr-hub__list {
-      display: flex;
-    }
-
-    .vr-hub__panes[data-pane="list"] > .vr-hub__work {
-      display: block; // the menu was open when a phone was turned
-    }
-
-    .vr-hub__change {
-      display: none;
-    }
-
-    // Long lists scroll in their own pane, so the class menu and the details stay beside a long table.
-    .vr-hub__list,
-    .vr-hub__details {
-      position: sticky;
-      top: 4rem; // clear of the sample banner
-      max-height: calc(100dvh - 5rem);
-      overflow: auto;
-      overscroll-behavior: contain;
-      padding: $spacing-sm;
-      border: 1px solid var(--ui-border);
-      border-radius: $radius-lg;
-      background: var(--panel);
-    }
-
-    // While the classes load there is nothing to frame.
-    .vr-hub__list:empty {
-      border-color: transparent;
-      background: none;
-    }
-  }
-}
-
-@media (min-width: $vr-hub-wide) {
-  .vr-hub[data-layout="panes"] {
-    .vr-hub__panes {
-      grid-template-columns: 13rem minmax(0, 1fr) 22rem;
-    }
-
-    .vr-hub__panes > .vr-hub__work {
-      display: block;
-    }
-
-    .vr-hub__panes > .vr-hub__details {
-      display: flex;
-    }
-
-    .vr-hub__back {
-      display: none;
-    }
-
-    // The adventures have no details until something opens them, so the cards get the room.
-    .vr-hub__panes[data-roomy]:not([data-pane="details"]) {
-      grid-template-columns: 13rem minmax(0, 1fr);
-
-      > .vr-hub__details {
-        display: none;
-      }
-    }
-  }
-}
-
+@import "widths";
 @import "calendar";
+@import "dialogs";
+@import "student";
