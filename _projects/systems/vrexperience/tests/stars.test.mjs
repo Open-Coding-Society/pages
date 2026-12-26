@@ -37,17 +37,17 @@ test('stars are read out, each topic links to its lesson and each mission to its
   const links = element.querySelectorAll('a').map(({ href }) => href);
   assert.deepEqual(links, ['/pages/network/stack', ...Array(3).fill('/pages/vrexperience/adventures/build-a-network')]);
   assert.match(element.textContent, /A loose fit\./);
-  assert.deepEqual(element.querySelectorAll('.ocs__stat').map(({ textContent }) => textContent), ['1 of 3Missions', '2 of 9Stars']);
+  assert.deepEqual(element.querySelectorAll('.ocs__readout-item').map(({ textContent }) => textContent), ['Missions1 of 3', 'Stars2 of 9']);
 });
 
 test('each topic is a card with its stars and its bar, and its missions are folded whatever was played', () => {
   const element = draw(map, progress([line('net.switch', { best_score: 85 })]));
-  const [internet, faults] = element.querySelectorAll('.ocs__hub-card');
-  assert.match(internet.textContent, /^4\.1 The Internet★ 2 of 6 stars 1 of 2 finishedLesson: Network Stack2 missions/);
-  assert.match(faults.textContent, /0 of 3 stars 0 of 1 finished1 mission/, 'no lesson, no line');
+  const [internet, faults] = element.querySelector('.ocs__grid--fit').children;
+  assert.match(internet.textContent, /^4\.1 The Internet1 of 2 finished★ 2 of 6 starsLesson: Network Stack2 missions/);
+  assert.match(faults.textContent, /0 of 1 finished☆ 0 of 3 stars1 mission/, 'no lesson, no line');
   assert.equal(internet.querySelector('progress').getAttribute('aria-label'), '4.1 The Internet: 1 of 2 missions finished, 2 of 6 stars');
   assert.deepEqual(element.querySelectorAll('details').map(({ open }) => open), [false, false]);
-  assert.deepEqual(element.querySelectorAll('.vr-hub__stars').map((mark) => mark.querySelector('.vr-hub__stars-won').textContent), ['★★', '', '']);
+  assert.deepEqual(element.querySelectorAll('[role="img"]').map((mark) => mark.querySelector('.ocs__check').textContent), ['★★', '', '']);
   assert.equal(element.querySelectorAll('h3').length, 2);
   assert.equal(draw(map, progress(), { level: 'h4' }).querySelectorAll('h4').length, 2, 'one level down in the details pane');
 });
@@ -95,6 +95,6 @@ test('the real map: all 30 missions under the four topics, with every address as
 
 test('a topic with no stars yet has an empty star, not a filled one', () => {
   const marks = (lines) => drawStarMap({ groups: topicGroups(map, progress(lines)), words: WORDS, rule: map.stars })
-    .querySelectorAll('.vr-hub__topic-stars').map((one) => one.textContent);
+    .querySelectorAll('.ocs__bar-value').map((one) => one.textContent);
   assert.deepEqual(marks([line('net.switch', { best_score: 100 })]), ['★ 3 of 6 stars', '☆ 0 of 3 stars']);
 });
