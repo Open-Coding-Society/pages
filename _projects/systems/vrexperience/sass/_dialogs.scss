@@ -2,6 +2,11 @@
 // messages (js/admin-toasts.js). A long form scrolls inside its dialog, and its title and buttons stay in reach.
 
 .vr-hub {
+  // The site's red is too dark to read on the default theme's panels. Mixed with the text's colour it reads on every theme.
+  .ocs__btn.alert-red {
+    color: color-mix(in srgb, var(--red) 65%, var(--pref-text-color));
+  }
+
   dialog.ocs__modal-card {
     box-sizing: border-box; // the grammar's width and padding together are wider than a phone
     max-height: 90dvh; // a phone's address bar isn't part of the room there is
