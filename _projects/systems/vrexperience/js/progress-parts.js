@@ -7,6 +7,9 @@ import { writeAddress } from './hub-router.js';
 // display: none, so a screen reader doesn't hear the same thing from both.
 export const WIDE = 'vr-hub__when-wide';
 export const NARROW = 'vr-hub__when-narrow';
+// The same for a table that needs the room there is only beside both side panes, on a laptop.
+export const ROOMY = 'vr-hub__when-roomy';
+export const TIGHT = 'vr-hub__when-tight';
 
 export const loading = (words) => make('div', { className: 'ocs__loading', role: 'status', 'aria-label': words.status.loading },
   make('div', { className: 'ocs__spinner' }));

@@ -26,6 +26,8 @@ export class StudentsView {
   #table = null;
   #tableKey = ''; // what its columns are for
   #assignments = null; // the table under it
+  #map;
+  #baseurl;
   #uid = null; // the learner in the details pane
   #summary;
   #previous;
@@ -42,6 +44,8 @@ export class StudentsView {
     this.#go = go;
     this.#showDetails = showDetails;
     this.#actions = actions;
+    this.#map = map;
+    this.#baseurl = baseurl;
     this.#summary = new LearnerSummary({ data, words, map, baseurl });
     const step = (label) => make('button', { type: 'button', className: 'ocs__btn small' }, label);
     this.#previous = step(words.students.previous);
@@ -106,7 +110,8 @@ export class StudentsView {
     }
     this.#fillTable(assignments, rows);
     this.element.replaceChildren(...[
-      make('div', { className: 'ocs__card-header' }, pageTitle(name, { ofClass: true }), this.#actions?.assignments.assignButton()),
+      make('div', { className: 'ocs__card-header' }, pageTitle(name, { ofClass: true }),
+        make('div', { className: 'ocs__links' }, managed && this.#jump(), this.#actions?.assignments.assignButton())),
       text(assignments.length ? `${counted(words.assignments, assignments.length)} ${words.pick}` : words.no_assignments),
       this.#table.element,
       make('p', { className: `ocs__text ${WIDE}` }, words.last_counted_about),
@@ -114,8 +119,18 @@ export class StudentsView {
     ].filter(Boolean));
   }
 
+  /** The assignments are under a whole class of students. */
+  #jump() {
+    return make('button', { type: 'button', className: 'ocs__btn small', onclick: () => {
+      const { title } = this.#assignments;
+      title.tabIndex = -1;
+      title.scrollIntoView({ block: 'start' });
+      title.focus({ preventScroll: true });
+    } }, this.#words.assign.table_title);
+  }
+
   #managed(results) {
-    this.#assignments ??= new AssignmentsTable({ words: this.#words, editor: this.#actions.assignments });
+    this.#assignments ??= new AssignmentsTable({ words: this.#words, editor: this.#actions.assignments, map: this.#map, baseurl: this.#baseurl });
     this.#assignments.show(results);
     return this.#assignments.element;
   }

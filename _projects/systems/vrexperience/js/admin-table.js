@@ -26,7 +26,8 @@ export function sortedRows(rows, column, descending = false) {
  *
  * Each column is {title, text, show, look}: `text(row)` is what searching and sorting read, and `show(row)` makes
  * the cell when it is more than that text. A column with no `text`, like the buttons, doesn't sort. `look` is a class for
- * the column's cells, such as one that leaves it out on a phone, and `rowLook(row)` one for a row.
+ * the column's cells, such as one that leaves it out on a phone, and `rowLook(row)` one for a row. `sort` is the number of
+ * the column it starts in the order of.
  * `label` says what the rows are ("students"). `onDraw` runs after the rows change, for whatever follows their order.
  */
 export class AdminTable {
@@ -43,12 +44,13 @@ export class AdminTable {
   #body = make('tbody');
   #count = make('p', { className: 'ocs__text', role: 'status' });
 
-  constructor({ label, columns, empty, words, onDraw = () => {}, rowLook = () => '' }) {
+  constructor({ label, columns, empty, words, sort = 0, onDraw = () => {}, rowLook = () => '' }) {
     this.#columns = columns;
     this.#empty = empty;
     this.#words = words.table;
     this.#onDraw = onDraw;
     this.#rowLook = rowLook;
+    this.#sort = { index: sort, descending: false };
     this.#search = make('input', { className: 'ocs__input', type: 'search', id: `admin-search-${label}`, oninput: () => this.#draw() });
     this.#headings = columns.map((column, index) => this.#heading(column, index));
     this.element = make('div', { className: 'ocs__stack' },

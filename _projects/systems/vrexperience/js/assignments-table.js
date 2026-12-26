@@ -5,39 +5,47 @@ import { classAssignment } from './assignment-details.js';
 import { neededText, showDue, showTime } from './assignment-words.js';
 import { assignmentCounts } from './class-results.js';
 import { fill, lines, make } from './dom.js';
-import { card, heading, NARROW, pill, WIDE } from './progress-parts.js';
+import { card, heading, pill, ROOMY, TIGHT } from './progress-parts.js';
+import { findMission, missionTitle } from './star-map.js';
 
 const NAMES_MAX = 3;
 
 export class AssignmentsTable {
   #words;
   #say;
+  #map;
+  #baseurl;
   #results = null;
   #table;
 
   /** @param {object} options.editor the AssignmentEditor, for the buttons */
-  constructor({ words, editor }) {
+  constructor({ words, editor, map = null, baseurl = '' }) {
     this.#words = words;
+    this.#map = map;
+    this.#baseurl = baseurl;
     this.#say = words.assign;
     const { columns } = this.#say;
     this.#table = new AdminTable({
       label: this.#say.table,
       empty: this.#say.no_match,
       words,
+      sort: 2, // by due date, as on Today and in the calendar
       columns: [
         { title: columns.mission, text: ({ title, note }) => `${title} ${note}`, show: (assignment) => this.#mission(assignment) },
-        { title: columns.who, look: WIDE, text: (assignment) => this.#forWhom(assignment) },
-        { title: columns.due, look: WIDE, text: ({ due_at: due }) => due ?? '', show: ({ due_at: due }) => showTime(due, words.status.no_due) },
+        { title: columns.who, look: ROOMY, text: (assignment) => this.#forWhom(assignment) },
+        // Without a date it comes last.
+        { title: columns.due, look: ROOMY, text: ({ due_at: due }) => due ?? '9999', show: ({ due_at: due }) => showTime(due, words.status.no_due) },
         {
           title: columns.finished,
-          look: WIDE,
+          look: ROOMY,
           text: ({ id }) => assignmentCounts(id, this.#results.rows).finished,
           show: (assignment) => make('div', { className: 'vr-hub__pills' }, ...this.#finished(assignment)),
         },
         { title: columns.change, show: (assignment) => editor.editButtons(assignment, this.#results) },
       ],
     });
-    this.element = card(heading('h3', this.#say.table_title), this.#table.element);
+    this.title = heading('h3', this.#say.table_title);
+    this.element = card(this.title, this.#table.element);
   }
 
   show(results) {
@@ -51,11 +59,12 @@ export class AssignmentsTable {
     return [pill(status, tone), extra ? make('small', {}, extra) : null].filter(Boolean);
   }
 
-  /** The mission and what is asked. A phone has no room for more columns, so there the rest is under it. */
+  /** The mission and what is asked. Without room for more columns, the rest is under it. */
   #mission(assignment) {
-    const cell = make('div', {}, make('strong', {}, assignment.title), make('br'), make('small', {}, neededText(assignment, this.#words)));
-    if (assignment.note) cell.append(make('br'), make('small', {}, ...lines(assignment.note)));
-    cell.append(make('div', { className: `vr-hub__pills ${NARROW}` }, make('small', {}, showDue(assignment.due_at, this.#words)),
+    const cell = make('div', {},
+      missionTitle(assignment.title, findMission(this.#map, assignment.mission_id)?.module.adventure, this.#baseurl), make('br'), make('small', {}, neededText(assignment, this.#words)));
+    if (assignment.note) cell.append(make('br'), make('small', {}, make('strong', {}, this.#words.summary.note), ' ', ...lines(assignment.note)));
+    cell.append(make('div', { className: `vr-hub__pills ${TIGHT}` }, make('small', {}, showDue(assignment.due_at, this.#words)),
       make('small', {}, this.#forWhom(assignment)), ...this.#finished(assignment)));
     return cell;
   }

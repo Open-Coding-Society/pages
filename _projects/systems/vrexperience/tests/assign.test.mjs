@@ -165,15 +165,32 @@ test('the search in Students stays after a change, and so do its order and the s
   assert.match(page.details(), /Ben Pretend/);
 });
 
-test('on a phone the assignments are the mission and its buttons, with the rest under the mission', async () => {
+test('on a phone and a tablet the assignments are the mission and its buttons, with the rest under the mission', async () => {
   await openHub({ hash: '#classes/1' });
   const table = root.querySelectorAll('table').at(-1);
-  const seen = table.querySelectorAll('th').filter((head) => !head.className.includes('vr-hub__when-wide')).map((head) => head.textContent);
+  const seen = table.querySelectorAll('th').filter((head) => !head.className.includes('vr-hub__when-roomy')).map((head) => head.textContent);
   assert.deepEqual(seen, [words.assign.columns.mission, words.assign.columns.change]);
   const [row] = table.querySelectorAll('tr').slice(1);
   const [mission] = row.querySelectorAll('td');
-  assert.match(mission.querySelector('.vr-hub__when-narrow').textContent, /^Due .*The whole class/);
-  assert.equal(row.querySelectorAll('td').filter((cell) => cell.className === 'vr-hub__when-wide').length, 3);
+  assert.match(mission.querySelector('.vr-hub__when-tight').textContent, /^Due .*The whole class/);
+  assert.equal(row.querySelectorAll('td').filter((cell) => cell.className === 'vr-hub__when-roomy').length, 3);
+});
+
+test('the assignments are in the order they are due, with a named note, and the top of the page leads to them', async () => {
+  const page = await openHub({ hash: '#classes/1' });
+  const table = root.querySelectorAll('table').at(-1);
+  const due = table.querySelectorAll('tr').slice(1).map((tr) => tr.querySelectorAll('td')[2].textContent);
+  assert.equal(due.at(-1), words.status.no_due);
+  const days = due.slice(0, -1).map((text) => {
+    const [, day, year = new Date().getFullYear()] = /(\w{3} \d+)(?:, (\d{4}))?/.exec(text);
+    return Date.parse(`${day}, ${year}`);
+  });
+  assert.ok(days.length > 3 && days.every((day, index) => !index || days[index - 1] <= day), due.join(' | '));
+  assert.match(table.textContent, new RegExp(`${words.summary.note} `));
+  assert.ok(table.querySelectorAll('td')[0].querySelector('a').href, 'a mission leads to its adventure, as in a student\'s details');
+  await page.press(words.assign.table_title);
+  assert.equal(document.activeElement.textContent, words.assign.table_title);
+  assert.equal(document.activeElement.tagName.toLowerCase(), 'h3');
 });
 
 test('from Today: the new assignment is in the list, and its details change it and take it away', async () => {

@@ -39,7 +39,7 @@ export class AssignmentEditor {
     const title = columnTitles(assignments, this.#words)[assignments.indexOf(assignment)];
     return make('div', { className: 'ocs__links' },
       button(this.#say.edit, 'accent', () => this.#edit(assignment, title, results), title),
-      button(this.#say.delete, 'alert-red', (event) => this.#actions.once(event, `assignment/${assignment.id}`, {
+      button(this.#say.delete, '', (event) => this.#actions.once(event, `assignment/${assignment.id}`, {
         question: fill(this.#say.delete_sure, { title: this.#where(title) }),
         work: () => this.#actions.change((source) => source.deleteAssignment(assignment.id)),
         done: fill(this.#say.deleted, { title }),
