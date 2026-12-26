@@ -21,7 +21,7 @@ export class PeoplePicker {
   #rows = [];
   #onChange = () => {};
   #more = make('p', { className: 'ocs__text', role: 'status' }); // what the list leaves out
-  #count = make('p', { className: 'ocs__text', role: 'status' });
+  #count = make('p', { className: 'ocs__text', role: 'status' }); // over the list, so it is in sight from the start
 
   /**
    * @param {object} options
@@ -63,9 +63,9 @@ export class PeoplePicker {
       fields.append(make('div', { className: 'ocs__field' },
         make('label', { className: 'ocs__label', htmlFor: this.#section.id }, words.section), this.#section));
     }
-    body.append(fields, make('div', {}, this.#list), this.#more, make('div', { className: 'ocs__links' },
+    body.append(fields, this.#count, make('div', {}, this.#list), this.#more, make('div', { className: 'ocs__links' },
       make('button', { type: 'button', className: 'ocs__btn', onclick: () => this.#chooseMatches(true) }, words.select_all),
-      make('button', { type: 'button', className: 'ocs__btn', onclick: () => this.#chooseMatches(false) }, words.clear)), this.#count);
+      make('button', { type: 'button', className: 'ocs__btn', onclick: () => this.#chooseMatches(false) }, words.clear)));
     this.#draw();
   }
 
@@ -141,7 +141,8 @@ export class PeoplePicker {
   }
 
   #showCount() {
-    this.#count.textContent = fill(this.#words.selected, { count: this.#chosen.size });
+    const { size: count } = this.#chosen;
+    this.#count.textContent = count ? fill(this.#words.selected, { count }) : this.#words.none_selected;
     this.#onChange();
   }
 }

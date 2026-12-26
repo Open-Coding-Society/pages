@@ -165,6 +165,21 @@ test('the search in Students stays after a change, and so do its order and the s
   assert.match(page.details(), /Ben Pretend/);
 });
 
+test('Edit is plain and Delete red, both small, in Students and in the details', async () => {
+  const page = await openHub({ hash: '#classes/1' });
+  const looks = (within) => within.querySelectorAll('button').filter(({ textContent }) => [words.assign.edit, words.assign.delete].includes(textContent)).slice(0, 2).map(({ className }) => className);
+  assert.deepEqual(looks(work()), ['ocs__btn small', 'ocs__btn small alert-red']);
+  await page.go('#today');
+  work().querySelector('[data-assignment]').click();
+  assert.deepEqual(looks(details()), ['ocs__btn small', 'ocs__btn small alert-red']);
+});
+
+test('the students and the assignments stand on the same kind of card', async () => {
+  await openHub({ hash: '#classes/1' });
+  const cards = work().querySelectorAll('.ocs__band--card').filter((card) => card.querySelector('table'));
+  assert.equal(cards.length, 2);
+});
+
 test('on a phone and a tablet the assignments are the mission and its buttons, with the rest under the mission', async () => {
   await openHub({ hash: '#classes/1' });
   const table = root.querySelectorAll('table').at(-1);

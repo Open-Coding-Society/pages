@@ -193,6 +193,24 @@ test('Escape while a character is being composed is left to the keyboard', async
   assert.ok(page.dialog() !== null, 'the dialog closed');
 });
 
+test('how many students are picked is on the button and over the list, before anything is sent', async () => {
+  const page = await openHub({ hash: '#classes/3', answer: withAccounts(['ada', 'bo', 'cy'].map((uid) => account(uid))) });
+  for (const [tool, label] of [['Add students', 'Add'], ['Remove students', 'Remove']]) {
+    await page.press(tool);
+    const save = page.dialog().querySelectorAll('button').find(({ type }) => type === 'submit');
+    const says = (text) => page.dialog().textContent.indexOf(text);
+    assert.equal(save.textContent, label);
+    assert.ok(says(words.people.none_selected) > 0 && says(words.people.none_selected) < says(page.dialog().querySelector('.ocs__menu').textContent), 'over the list, so it is in sight');
+    await page.press(words.people.select_all, { within: page.dialog() });
+    const { length } = page.dialog().querySelectorAll('.ocs__menu-item');
+    assert.equal(save.textContent, `${label} ${length}`);
+    assert.match(page.dialog().textContent, new RegExp(`${length} selected`));
+    assert.deepEqual(page.changes(), []);
+    await page.press(words.people.clear, { within: page.dialog() });
+    await page.press(words.editing.cancel, { within: page.dialog() });
+  }
+});
+
 test('Escape in a search box clears the search first, and keeps the dialog and who was chosen', async () => {
   const page = await openHub({ hash: '#classes/3', answer: withAccounts(['ada', 'gm'].map((uid) => account(uid))) });
   await page.press('Add students');
