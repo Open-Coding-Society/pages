@@ -1,44 +1,23 @@
-// A table's parts that only a wide window, or only a narrow one, has room for (WIDE, NARROW, ROOMY and TIGHT in
-// js/progress-parts.js), and the calendar's month. What doesn't show goes with display: none, so a screen reader doesn't
-// hear the same thing twice.
-
-@media (max-width: $vr-hub-narrow) {
-  .vr-hub .vr-hub__when-wide {
-    display: none;
-  }
-}
-
-@media (min-width: $breakpoint-mobile) {
-  .vr-hub .vr-hub__when-narrow {
-    display: none;
-  }
-}
-
-@media (max-width: $vr-hub-below-wide) {
-  .vr-hub .vr-hub__when-roomy {
-    display: none;
-  }
-}
-
-@media (min-width: $vr-hub-wide) {
-  .vr-hub .vr-hub__when-tight {
-    display: none;
-  }
-}
+// Two things a table does here: a long name gives way in the narrow details, and the calendar shows a month.
 
 // The details are narrow, so there a long name gives way, and never the score beside it.
 .vr-hub__pane--details td {
   overflow-wrap: anywhere;
 }
 
-// The calendar has a month and a dated list, and shows the month when its own pane fits seven columns, whatever the
-// window. The grammar's boards and lists have no grid of days. The list is the safe default.
+// The month shows when its own pane fits seven columns, whatever the window, and else a dated list, the safe default. The
+// grammar's boards and lists have no grid of days.
 .vr-hub__tables {
   container: vr-hub-tables / inline-size;
 
   // These open details, so they have an edge before anybody points at them (3:1). The grammar's own shows on hover.
   .ocs__bar-row {
     border-color: var(--field-border, color-mix(in srgb, var(--pref-text-color) 45%, var(--panel)));
+  }
+
+  // Rows with an edge would touch in the grammar's 2px.
+  .ocs__bar-list {
+    gap: $spacing-xxs;
   }
 }
 

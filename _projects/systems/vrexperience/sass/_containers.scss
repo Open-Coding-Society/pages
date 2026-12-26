@@ -7,9 +7,10 @@
   padding-left: 2rem;
 }
 
-// That padding is enough. With the container's own as well, a phone would lose a quarter of its width.
+// That is enough. With the container's own padding as well, a phone would lose a quarter of its width, and a student's page
+// would start lower than a teacher's.
 .vr-hub.ocs__container {
-  padding-inline: 0;
+  padding: 0;
 }
 
 // Until the hub is drawn (the first script in pages/hub.md). After that the adventures are inside a pane.

@@ -1,5 +1,5 @@
 // The class menu, the work and the details. ocs__split has two columns and stacks them; here three share the screen, two
-// on a tablet, and one at a time on a phone. Only this file and _tables.scss know the widths.
+// on a tablet, and one at a time on a phone. Only this file knows the widths.
 
 // Of these panes, only the one named in data-pane shows.
 @mixin only-open($panes...) {
@@ -52,6 +52,23 @@
     .vr-hub__pane--list {
       padding: $spacing-xxxs; // room for the ring round a card, which a scrolling box cuts off
     }
+
+    // The bottom of the details fades while there is more to scroll to. At the end this lies in its own empty room.
+    .vr-hub__pane--details {
+      scroll-padding-bottom: 2rem;
+
+      &::after {
+        content: "";
+        position: sticky;
+        bottom: -$spacing-lg; // the band's padding
+        flex: none;
+        height: $spacing-lg;
+        margin-bottom: -1rem;
+        background: var(--panel);
+        box-shadow: 0 -0.5rem 0.5rem var(--panel);
+        pointer-events: none;
+      }
+    }
   }
 }
 
@@ -84,6 +101,21 @@
       > .vr-hub__pane--details {
         display: none;
       }
+    }
+  }
+}
+
+// What only some widths have room for: WIDE, NARROW, ROOMY and TIGHT in js/progress-parts.js. It goes with display: none, so
+// a screen reader doesn't hear the same thing twice.
+@each $name, $query in (
+  wide: "(max-width: #{$vr-hub-narrow})",
+  narrow: "(min-width: #{$breakpoint-mobile})",
+  roomy: "(max-width: #{$vr-hub-below-wide})",
+  tight: "(min-width: #{$vr-hub-wide})"
+) {
+  @media #{$query} {
+    .vr-hub .vr-hub__when-#{$name} {
+      display: none;
     }
   }
 }

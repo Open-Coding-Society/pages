@@ -2,3 +2,8 @@
 .vr-hub .ocs__modal-card [inert] {
   opacity: 0.6;
 }
+
+// The list of students fills its dialog. A menu that opens over a page stops at 30rem.
+.vr-hub .ocs__modal-card .ocs__menu {
+  max-width: none;
+}

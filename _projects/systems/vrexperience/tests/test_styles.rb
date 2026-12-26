@@ -32,7 +32,7 @@ class VrExperienceStylesTest < Minitest::Test
   def shared
     @shared ||= rules(%w[mixins/variables mixins/panel mixins/motion mixins/screen mixins/container mixins/buttons mixins/grid mixins/forms
                          elements/typography/truncate elements/containers/common elements/buttons/api elements/buttons/link elements/grids/main
-                         elements/images/main elements/tables/main elements/modals/main elements/capstone/main elements/folds/main
+                         elements/images/main elements/tables/main elements/modals/main elements/capstone/main elements/folds/main elements/tabs/main
                          elements/progress/main elements/banners/main elements/capstone/status-pills].map { |name| "@import \"open-coding/#{name}\";" }.join("\n"))
   end
 
@@ -64,6 +64,9 @@ class VrExperienceStylesTest < Minitest::Test
     refute_nil value(ours, ".vr-hub .ocs__btn.alert-red", "color"), "the default theme's red is too dark"
     assert_match(/var\(--panel\)\)\z/, value(ours, ".vr-hub .ocs__banner--toast", "background-color").to_s, "a table doesn't show through a message")
     assert_equal "0.6", value(ours, ".vr-hub .ocs__modal-card [inert]", "opacity")
+    assert_equal "none", value(ours, ".vr-hub .ocs__modal-card .ocs__menu", "max-width"), "the students to pick from fill their dialog"
+    assert_equal "nowrap", value(ours, ".vr-hub td > .ocs__links:has(> .ocs__btn)", "flex-wrap"), "Edit and Delete don't make a row taller"
+    assert_equal "0", value(ours, ".vr-hub .ocs__tabs-btn", "padding-inline", PHONE), "four tabs fit in one row of a phone"
     assert_equal "none", value(ours, '.vr-hub [tabindex="-1"]:focus-visible', "outline"), "a title doesn't look like a field"
     assert_match(/2px solid/, value(ours, '.vr-hub[data-keys] [tabindex="-1"]:focus-visible', "outline").to_s, "the keyboard has its ring")
     assert_equal "fixed", value(ours, ".vr-hub .vr-hub__table--month .ocs__table", "table-layout")
@@ -80,11 +83,12 @@ class VrExperienceStylesTest < Minitest::Test
       assert_equal columns, value(ours, name, "grid-template-columns", query).to_s.scan(/minmax\([^)]*\)|\d+rem/).size, "#{name} #{query}"
     end
     assert_equal "none", value(ours, %(#{side} .vr-hub__panes[data-roomy]:not([data-pane="details"]) > .vr-hub__pane--details), "display", WIDE)
+    assert_match(/var\(--panel\)/, value(ours, "#{side} .vr-hub__pane--details::after", "box-shadow", beside).to_s, "the details fade where there is more")
     %w[list details].each do |pane|
       found = %w[position overflow].map { |property| value(ours, "#{side} .vr-hub__pane--#{pane}", property, beside) }
       assert_equal %w[sticky auto], found, "#{pane} stays beside a long table"
     end
-    assert_equal "0", value(ours, ".vr-hub.ocs__container", "padding-inline"), "a phone has no room for two paddings"
+    assert_equal "0", value(ours, ".vr-hub.ocs__container", "padding"), "a phone has no room for two paddings, and every tab starts at one height"
     assert_equal "vr-hub-tables / inline-size", value(ours, ".vr-hub__tables", "container"), "the month goes by its own pane"
     refute_nil value(ours, ".vr-hub__tables .ocs__bar-row", "border-color"), "what opens details has an edge"
     month = ".vr-hub .vr-hub__table--month"
@@ -116,7 +120,7 @@ class VrExperienceStylesTest < Minitest::Test
 
   # The Light and Midnight themes have a 14px root, where these would be smaller than 13px.
   def test_no_text_is_smaller_than_13px
-    ["small", ".ocs__status-pill", ".ocs__table.ocs__table--list thead th", ".ocs__section-title:not(.ocs__section-title--page)", ".ocs__label",
+    ["small", ".ocs__status-pill", ".ocs__table.ocs__table--list thead th", ".ocs__section-title:not(.ocs__section-title--page)", ".ocs__field > small", ".ocs__label",
      ".ocs__bar-meta", ".ocs__menu-hint", ".ocs__readout-item > dt", ".ocs__callout"].each do |name|
       assert_match(/\Amax\(13px, /, value(ours, ".vr-hub #{name}", "font-size").to_s, name)
     end
@@ -130,10 +134,12 @@ class VrExperienceStylesTest < Minitest::Test
     assert_equal "block", value(shared, "h1.ocs__section-title--page", "display"), "the calendar's sass hides every h1"
     assert_equal "0", value(shared, ".ocs__image-frame--cover", "padding", phone), "no edge inside a picture's corners"
     assert_equal "start", value(shared, ".ocs__grid--fit:has(details[open])", "align-items"), "no long empty box beside an open list"
-    assert_match(/auto-fill/, value(shared, ".ocs__grid--fit.cols-2", "grid-template-columns").to_s, "columns by the room, not the window")
+    assert_match(/auto-fill/, value(shared, ".ocs__grid--fit", "grid-template-columns").to_s, "columns by the room, not the window")
     assert_equal "transparent", value(shared, ".ocs__table.ocs__table--list tbody tr:nth-child(even):hover", "background"), "links read on every row"
     assert_equal "24rem", value(shared, ".ocs__bar-list--scroll", "max-height"), "overdue work doesn't push the month off the screen"
     assert_equal "normal", value(shared, ".ocs__status-pill--wrap", "white-space")
+    refute_nil value(shared, '.ocs__tabs-btn[aria-current="page"]', "border-color"), "the open tab shows"
+    assert_equal "8px", value(shared, ".ocs__fold.ocs__band", "padding-block"), "a closed fold is one line, not a tall empty card"
     pinned = ".ocs__modal-card.ocs__modal-card--pinned"
     refute_nil value(shared, pinned, "scroll-padding-block"), "a focused field isn't under the header or the foot"
     assert_equal "0", value(shared, "#{pinned} .ocs__field", "min-width"), "a list box isn't wider than a phone"
