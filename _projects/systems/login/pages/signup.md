@@ -47,12 +47,14 @@ search_exclude: true
           <input type="text" name="signupUid" id="signupUid" required>
         </label>
       </p>
+      {% if site.courses_enabled != false %}
       <p>
         <label>
           SID:
           <input type="text" name="sid" id="sid" required>
         </label>
       </p>
+      {% endif %}
       <p>
         <label>
           Email:
@@ -92,7 +94,7 @@ search_exclude: true
 
     const signupData = {
       uid: document.getElementById("signupUid").value,
-      sid: document.getElementById("sid").value,
+      sid: document.getElementById("sid")?.value ?? '',  // a site without courses doesn't ask for it
       email: document.getElementById("email").value,
       name: document.getElementById("name").value,
       password: document.getElementById("signupPassword").value,
@@ -134,7 +136,9 @@ search_exclude: true
         throw new Error(flaskMessage);
       }
 
-      signupMessage.innerText = "Sign up successful!";
+      signupMessage.innerText = flaskData.active === false
+        ? "Account created! An admin of this site has to approve it before you can use it."
+        : "Sign up successful!";
 
       // Spring write is best-effort so API/MVC path issues do not block signup.
       if (springEnabled) fetch(springURL, springRequest)

@@ -2,12 +2,16 @@
 // SpringSession on a site that also runs Spring, so the page asks the session (usesSpring,
 // createsSpringAccount) and never reads the site's spring setting itself.
 // It is published to assets/js/login/, so the page's starter passes in every shared helper.
+// schoolVerification: a student proves their school email with Google. coursesEnabled: a student gives
+// a student ID and high school. The page leaves out what the site has turned off.
 export function startLoginPage({
     session, pythonURI, javaURI, fetchOptions, GOOGLE_CLIENT_ID, loginReturnPath,
     reverifyNeeded, staffMustVerify, reverify,
     SPRING_PASSWORD_RULES, meetsSpringPasswordRules, attachPasswordChecklist,
-    baseurl, profileEnabled = true,
+    baseurl, profileEnabled = true, coursesEnabled = true, schoolVerification = true,
 }) {
+
+    const NEEDS_APPROVAL = 'An admin of this site has to approve it before you can use it.';
 
     // Capture once so failed attempts and verification steps retain the destination.
     const returnPath = loginReturnPath(window.location.href, document.referrer, baseurl);
@@ -112,7 +116,7 @@ export function startLoginPage({
         }
     }
 
-    function updateOverallStatus(springErrorMessage = '', flaskErrorMessage = '') {
+    function updateOverallStatus(springErrorMessage = '', flaskErrorMessage = '', needsApproval = false) {
         const flaskEl = document.getElementById('flaskStatus');
         const springEl = document.getElementById('springStatus');
         const overallEl = document.getElementById('overallStatus');
@@ -122,19 +126,21 @@ export function startLoginPage({
         const flaskError = flaskEl.classList.contains('error');
         const springError = springEl.classList.contains('error');
 
+        const nextStep = needsApproval ? NEEDS_APPROVAL : 'You can now login.';
+
         overallEl.classList.remove('hidden', 'success', 'partial', 'error');
 
         // A Flask-only site (spring: false in _config.yml), or a guest, creates the account in Flask alone.
         if (!signupCreatesSpringAccount()) {
             overallEl.classList.add(flaskSuccess ? 'success' : 'error');
             overallEl.textContent = flaskSuccess
-                ? '🎉 Account created! You can now login.'
+                ? `🎉 Account created! ${nextStep}`
                 : `❌ Signup failed: ${flaskErrorMessage || 'the account could not be created.'} Please check your details and try again.`;
             return;
         }
         if (flaskSuccess && springSuccess) {
             overallEl.classList.add('success');
-            overallEl.textContent = '🎉 Account created on both backends! You can now login.';
+            overallEl.textContent = `🎉 Account created on both backends! ${nextStep}`;
         } else if (flaskSuccess && springError) {
             overallEl.classList.add('partial');
             // Without a Spring account, DMs, calendar and announcements fail after login,
@@ -183,7 +189,7 @@ export function startLoginPage({
             // keep the markup's own list
         }
     }
-    offerSchools();
+    if (coursesEnabled) offerSchools();
 
     // A guest can sign up only while a Teacher or Admin has the Guest Window open, so the option is
     // offered only then. If Flask cannot be asked, it stays hidden.
@@ -206,14 +212,15 @@ export function startLoginPage({
 
     // A mentor or a guest has no student ID or school, so those fields are hidden and not required.
     // A guest is asked for an email only to keep one account, so it is optional for them.
+    const emailPlaceholder = document.getElementById('signupEmail').placeholder;
     document.getElementById('signupRole').addEventListener('change', function () {
         const noSchool = this.value === 'mentor' || this.value === 'guest';
         const email = document.getElementById('signupEmail');
         email.required = this.value !== 'guest';
-        email.placeholder = this.value === 'guest' ? 'Email (optional, helps you keep one account)' : 'Personal (not school) Email';
+        email.placeholder = this.value === 'guest' ? 'Email (optional, helps you keep one account)' : emailPlaceholder;
         document.getElementById('guest-note').hidden = this.value !== 'guest';
         if (session.usesSpring) document.getElementById('springStatus').style.display = session.createsSpringAccount({ accountType: this.value }) ? '' : 'none';
-        ['signupSid', 'signupSchool'].forEach(id => {
+        if (coursesEnabled) ['signupSid', 'signupSchool'].forEach(id => {
             const field = document.getElementById(id);
             field.required = !noSchool;
             field.closest('.form-group').style.display = noSchool ? 'none' : '';
@@ -237,7 +244,8 @@ export function startLoginPage({
 
         // A mentor or a guest has no student ID or school: do not send what was typed before the role changed.
         const role = document.getElementById("signupRole").value;
-        const hasSchool = role !== 'mentor' && role !== 'guest';
+        const isStudent = role !== 'mentor' && role !== 'guest';
+        const hasSchool = isStudent && coursesEnabled;
 
         // Store form data
         signupFormData = {
@@ -253,11 +261,11 @@ export function startLoginPage({
 
         // A mentor cannot use a school email, so they skip it and wait for a Teacher/Admin
         // to verify the account. A guest needs no verification at all. A student verifies with
-        // Google first.
-        if (signupFormData.accountType === 'mentor' || signupFormData.accountType === 'guest') {
-            signup();
-        } else {
+        // Google first, on a site that asks for it.
+        if (isStudent && schoolVerification) {
             showOAuthVerification();
+        } else {
+            signup();
         }
     }
 
@@ -391,16 +399,24 @@ export function startLoginPage({
                 if (springLock) showSpringLockWarning(springLock);
                 else showSpringLoginWarning();
             };
-            if (reverifyNeeded(flaskBody)) {
+            // Flask lets an account that isn't approved yet sign in, then refuses everything else.
+            if (flaskBody?.user?.active === false) {
+                stayOnPage();
+                showNotice(`Your account isn't approved yet. ${NEEDS_APPROVAL} `, finish);
+                return;
+            }
+            const lapsed = reverifyNeeded(flaskBody);
+            if (lapsed && schoolVerification) {
                 stayOnPage();
                 reverifying = true;
                 afterReverify = finish;
                 document.getElementById('reverify').style.display = 'block';
                 return;
             }
-            if (staffMustVerify(flaskBody)) {
+            if (lapsed || staffMustVerify(flaskBody)) {
                 stayOnPage();
-                showStaffVerifyNotice(finish);
+                // Only a Teacher or Admin can verify a Mentor, or anyone on a site without the Google check.
+                showNotice('Your verification has lapsed. Ask your Teacher or Admin to verify your account. ', finish);
                 return;
             }
             finish();
@@ -421,9 +437,8 @@ export function startLoginPage({
         const why = error.status === 403 && error.body && error.body.message;
         return 'Login error: ' + error.status + (why ? ' - ' + why : '');
     }
-    // A Mentor's verification has lapsed. Only a Teacher or Admin can verify it, and the
-    // account still works, so say so and let them carry on.
-    function showStaffVerifyNotice(finish) {
+    // Signed in, but there is something to know first: say it, with a link to carry on.
+    function showNotice(text, finish) {
         const messageEl = document.getElementById('message');
         const carryOn = springLink(profileEnabled ? `${baseurl}/profile` : `${baseurl}/`, 'Continue');
         carryOn.addEventListener('click', (event) => {
@@ -431,10 +446,7 @@ export function startLoginPage({
             finish();
         });
         messageEl.innerHTML = '';
-        messageEl.append(
-            'Your verification has lapsed. Ask your Teacher or Admin to verify your account. ',
-            carryOn,
-        );
+        messageEl.append(text, carryOn);
     }
     // Flask accepted the login but Spring did not. The navbar would still show the
     // user as signed in, while every Spring feature returns 401, so say so here.
@@ -527,31 +539,22 @@ export function startLoginPage({
         if (signupCreatesSpringAccount()) updateBackendStatus('spring', 'pending');
         document.getElementById('overallStatus').classList.add('hidden');
 
-        const data = signupFormData && Object.keys(signupFormData).length > 0 ? signupFormData : {
-            name: document.getElementById("name").value,
-            uid: document.getElementById("signupUid").value,
-            sid: document.getElementById("signupSid").value,
-            school: document.getElementById("signupSchool").value,
-            email: document.getElementById("signupEmail").value,
-            password: document.getElementById("signupPassword").value,
-        };
-
-        // Never log `data`: it holds the plaintext password and the Google ID token.
+        // Never log signupFormData: it holds the plaintext password and the Google ID token.
 
         try {
             // Flask is the blocking source of truth for auth/signup: the session rejects when it refuses.
-            const { spring } = await session.signUp(data);
+            const { spring, needsApproval } = await session.signUp(signupFormData);
 
             updateBackendStatus('flask', 'success');
             if (!spring) {
-                setTimeout(updateOverallStatus, 500);
+                setTimeout(() => updateOverallStatus('', '', needsApproval), 500);
                 return;
             }
 
             // Spring is best-effort; do not block signup success on this path.
             spring.then(({ created, error }) => {
                 updateBackendStatus('spring', created ? 'success' : 'error');
-                setTimeout(() => updateOverallStatus(error), 500);
+                setTimeout(() => updateOverallStatus(error, '', needsApproval), 500);
             });
         } catch (error) {
             console.error("Flask signup error:", error);

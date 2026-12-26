@@ -39,10 +39,12 @@ function fakeElement() {
   };
 }
 
-function startPage({ session, referrer = '', profileEnabled = true }) {
+// `missing` lists the ids the site's markup leaves out: the browser gives null for them.
+function startPage({ session, referrer = '', profileEnabled = true, missing = [], ...features }) {
   const elements = new Map();
   const ticks = [];
   const clock = { now: 0 };
+  const fetched = [];
   const element = (id) => elements.get(id) ?? elements.set(id, fakeElement()).get(id);
   const link = () => ({ href: '', textContent: '', listeners: {}, addEventListener(type, listener) { this.listeners[type] = listener; } });
   // The page gets a window object of its own, apart from the vm's global, and the tests call the
@@ -50,25 +52,25 @@ function startPage({ session, referrer = '', profileEnabled = true }) {
   const window = { location: { href: LOGIN_URL }, addEventListener() {} };
   const context = vm.createContext({
     // The Login form's button and the sign-up card's button are separate, so a test can watch each.
-    document: { referrer, getElementById: element, querySelector: (selector) => element(selector === '#pythonForm button[type="submit"]' ? 'login-button' : 'signup-button'), createElement: (tag) => (tag === 'a' ? link() : fakeElement()) },
+    document: { referrer, getElementById: (id) => (missing.includes(id) ? null : element(id)), querySelector: (selector) => element(selector === '#pythonForm button[type="submit"]' ? 'login-button' : 'signup-button'), createElement: (tag) => (tag === 'a' ? link() : fakeElement()) },
     window, console: quiet, atob,
     alert: (text) => { throw new Error(`The page alerted: ${text}`); },
     setTimeout: (callback) => { callback(); return 0; }, clearTimeout() {},
     // The lock countdown ticks by hand: page.tick() runs the interval's callback once.
     setInterval: (callback) => { ticks.push(callback); return ticks.length; }, clearInterval(id) { if (id) ticks[id - 1] = null; },
     Date: { now: () => clock.now },
-    fetch: async () => ({ ok: false, status: 404 }), // no Guest Window is open
+    fetch: async (url) => { fetched.push(url); return { ok: false, status: 404 }; }, // no Guest Window is open
   });
   vm.runInContext(source, context);
   context.startLoginPage({
     session, pythonURI: 'http://flask.test', javaURI: 'http://spring.test', fetchOptions: {}, GOOGLE_CLIENT_ID: 'client-id',
     loginReturnPath, reverifyNeeded, staffMustVerify, reverify: async () => ({ ok: true, message: '' }),
     SPRING_PASSWORD_RULES, meetsSpringPasswordRules, attachPasswordChecklist() {},
-    baseurl: '/preview', profileEnabled,
+    baseurl: '/preview', profileEnabled, ...features,
   });
   const settle = () => new Promise((resolve) => setImmediate(resolve));
   return {
-    element, window, settle,
+    element, window, settle, fetched,
     // Moves the page's clock on and runs each live interval once.
     tick(seconds) { clock.now += seconds * 1000; for (const callback of ticks) callback?.(); },
     async signIn() {
@@ -295,4 +297,58 @@ test('a guest sign-up on a Spring site creates only the Flask account', async ()
   assert.equal(page.element('springStatus').style.display, 'none');
   assert.equal(page.element('overallStatus').textContent, '🎉 Account created! You can now login.');
   assert.deepEqual(spring.calls, []);
+});
+
+// An OCS kit: no Google check, and no student ID or high school without courses.
+const GOOGLE_IDS = ['reverify', 'reverify-status', 'oauth-verification', 'oauth-status'];
+const SCHOOL_IDS = ['signupSid', 'signupSchool'];
+const kit = { schoolVerification: false, coursesEnabled: false, missing: [...GOOGLE_IDS, ...SCHOOL_IDS] };
+
+test('on a kit, a student signs up without Google, a student ID or a high school', async () => {
+  const flask = fakeBackend({ 'POST /api/user': { uid: 'adalovelace', active: true } });
+  const page = startPage({ session: new FlaskSession({ flask }), ...kit });
+  await page.signUp('student');
+  assert.equal(page.element('overallStatus').textContent, '🎉 Account created! You can now login.');
+  assert.deepEqual({ ...flask.bodies['POST /api/user'] }, { name: 'Ada Lovelace', uid: 'adalovelace', sid: '', school: '', email: 'ada@example.com', password: 'Secret-Password-1!', accountType: 'student' });
+  assert.deepEqual(page.fetched, ['http://flask.test/api/guest/window'], 'the list of schools is not asked for');
+});
+
+test('a kit with courses still asks for the student ID and high school, but not for Google', async () => {
+  const flask = fakeBackend({ 'POST /api/user': { uid: 'adalovelace' } });
+  const page = startPage({ session: new SpringSession({ flask, spring: springAccepts() }), schoolVerification: false, missing: GOOGLE_IDS });
+  await page.signUp('student');
+  assert.equal(flask.bodies['POST /api/user'].sid, '1234567');
+  assert.equal(flask.bodies['POST /api/user'].school, 'Del Norte');
+  assert.ok(page.fetched.includes('http://flask.test/api/signup-options'));
+});
+
+test('sign-up says when an admin has to approve the account first', async () => {
+  const waiting = () => fakeBackend({ 'POST /api/user': { uid: 'adalovelace', active: false } });
+  const flaskOnly = startPage({ session: new FlaskSession({ flask: waiting() }), ...kit });
+  await flaskOnly.signUp('student');
+  assert.equal(flaskOnly.element('overallStatus').textContent, '🎉 Account created! An admin of this site has to approve it before you can use it.');
+  const both = startPage({ session: new SpringSession({ flask: waiting(), spring: springAccepts() }) });
+  await both.signUp('mentor');
+  assert.equal(both.element('overallStatus').textContent, '🎉 Account created on both backends! An admin of this site has to approve it before you can use it.');
+});
+
+test("someone who logs in before their account is approved is told so, and can continue", async () => {
+  for (const settings of [{}, kit]) {
+    const page = startPage({ session: new FlaskSession({ flask: signedIn({ user: { active: false, verification_required: false } }) }), ...settings });
+    await page.signIn();
+    const message = page.element('message');
+    assert.equal(message.textContent, "Your account isn't approved yet. An admin of this site has to approve it before you can use it. Continue");
+    assert.equal(page.window.location.href, LOGIN_URL);
+    message.children[1].listeners.click({ preventDefault() {} });
+    assert.equal(page.window.location.href, '/preview/profile');
+  }
+});
+
+test('on a kit, a lapsed verification is for staff, since there is no Google button', async () => {
+  const page = startPage({ session: new FlaskSession({ flask: signedIn({ user: { verification_required: true, verified_by_google: true } }) }), ...kit });
+  await page.signIn();
+  const message = page.element('message');
+  assert.equal(message.textContent, 'Your verification has lapsed. Ask your Teacher or Admin to verify your account. Continue');
+  message.children[1].listeners.click({ preventDefault() {} });
+  assert.equal(page.window.location.href, '/preview/profile');
 });

@@ -18,8 +18,9 @@ export class FlaskSession {
     return false;
   }
 
-  // Creates the account in Flask. Resolves { flask: true, spring }, where spring is null here and,
-  // in SpringSession, a promise of Spring's own result, so the page can show Flask's result first.
+  // Creates the account in Flask. Resolves { flask: true, spring, needsApproval }, where spring is
+  // null here and, in SpringSession, a promise of Spring's own result, so the page can show Flask's
+  // result first. needsApproval: Flask made the account inactive until a Teacher or Admin approves it.
   // Rejects with a BackendError whose message is what to show (status 0: Flask is unreachable).
   async signUp(account) {
     let answer;
@@ -32,7 +33,7 @@ export class FlaskSession {
     // Not a JSON object (an error page from a proxy, or "null") is a failure too. Flask answers a
     // created account with 200.
     if (!isObject(answer) || answer.success === false) throw signUpRefused(200, answer);
-    return { flask: true, spring: null };
+    return { flask: true, spring: null, needsApproval: answer.active === false };
   }
 
   // Signs in to Flask. Resolves Flask's answer, which says whether the student must re-verify.

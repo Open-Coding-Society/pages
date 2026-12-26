@@ -7,7 +7,7 @@ show_reading_time: false
 ---
 <br>
 
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+{% if site.school_verification_enabled != false %}<script src="https://accounts.google.com/gsi/client" async defer></script>{% endif %}
 
 <div class="login-container">
     <!-- Python Login Form -->
@@ -25,6 +25,7 @@ show_reading_time: false
                 <button type="submit" class="large primary submit-button">Login</button>
             </p>
             <p id="message" style="color: red;"></p>
+            {% if site.school_verification_enabled != false %}
             <!-- Shown after login when a student's verification has lapsed -->
             <div id="reverify" style="display: none; text-align: center;">
                 <h3>School Email Verification</h3>
@@ -38,14 +39,16 @@ show_reading_time: false
                      data-logo_alignment="left"></div>
                 <p id="reverify-status"></p>
             </div>
+            {% endif %}
             <p style="text-align: center;">
-                <a href="{{site.baseurl}}/support?topic=reset">Forgot your password?</a>
+                {% if site.spring == false %}Forgot your password? Ask the person who runs this site to reset it.{% else %}<a href="{{site.baseurl}}/support?topic=reset">Forgot your password?</a>{% endif %}
             </p>
         </form>
     </div>
     <div class="signup-card">
         <h1 id="signupTitle">Sign Up</h1>
         <hr>
+        {% if site.school_verification_enabled != false %}
         <!-- Google OAuth Section (initially hidden) -->
         <div id="oauth-verification" style="display: none; text-align: center; margin-bottom: 2rem;">
             <h3 style="color: #6366f1; margin-bottom: 1rem;">🎓 School Email Verification</h3>
@@ -73,6 +76,7 @@ show_reading_time: false
             </button>
             <div id="oauth-status" style="margin-top: 1rem;"></div>
         </div>
+        {% endif %}
         <!-- Signup Form -->
         <form id="signupForm" onsubmit="handleSignupSubmit(event);">
             <div class="form-group">
@@ -93,6 +97,7 @@ show_reading_time: false
             <div class="form-group">
                 <input type="text" id="signupUid" placeholder="GitHub ID" required>
             </div>
+            {% if site.courses_enabled != false %}
             <div class="form-group">
                 <input type="text" id="signupSid" placeholder="Student ID" required>
             </div>
@@ -108,8 +113,9 @@ show_reading_time: false
                     <option value="Westview High School">Westview</option>
                 </select>
             </div>
+            {% endif %}
             <div class="form-group">
-                <input type="email" id="signupEmail" placeholder="Personal (not school) Email" required>
+                <input type="email" id="signupEmail" placeholder="{% if site.courses_enabled == false %}Email{% else %}Personal (not school) Email{% endif %}" required>
             </div>
             <div class="form-group">
                 <input type="password" id="signupPassword" placeholder="Password" required>
@@ -154,6 +160,8 @@ show_reading_time: false
         SPRING_PASSWORD_RULES, meetsSpringPasswordRules, attachPasswordChecklist,
         baseurl,
         profileEnabled: {% if site.profile_enabled == false %}false{% else %}true{% endif %},
+        coursesEnabled: {% if site.courses_enabled == false %}false{% else %}true{% endif %},
+        schoolVerification: {% if site.school_verification_enabled == false %}false{% else %}true{% endif %},
     });
 </script>
 
