@@ -9,6 +9,8 @@ const LOADED_FOR = 'vr-hub-loaded-for'; // in this tab only
 // A user ID has no space in it.
 export const NOBODY = 'nobody at all';
 export const REFUSED = 'somebody who is refused';
+const AWAY = 'away, then '; // before the one in the note
+const DOUBT_MS = 30_000;
 const THEME_OWNER = 'sitePreferencesOwner'; // the site's header stores whose theme it is (login/js/navbar-login.js)
 
 /**
@@ -95,14 +97,19 @@ export class SignInWatch {
 
 /**
  * The site's header asks who is signed in once, when the page loads, and keeps that name. So when the hub learns that it is
- * somebody else now, or nobody, it empties itself and the whole page is loaded again.
+ * somebody else now, or nobody, it empties itself and the whole page is loaded again. So it is when the server couldn't say
+ * who is here as the page opened, and now can: nobody knows what the header says then.
  *
- * That can't go round in circles. The tab keeps for whom it was loaded again, and is not loaded twice for the same one,
- * such as when the server keeps changing its mind. The note goes once the new page knows that they are here, or that nobody
- * is. A browser that keeps nothing can't promise this, so there the header stays as it was.
+ * That can't go round in circles. The tab keeps a note for whom it was loaded again, until the first answer on the new page.
+ * When that names somebody else, the server may be changing its mind, so for a moment this page isn't loaded again for the
+ * one in the note. A browser that keeps nothing can't promise this, so there the header stays as it was.
+ *
+ * One case it can't see: somebody who is refused after somebody else who was. The server's refusal doesn't say whom it is about.
  */
 export class HeaderReload {
   #loadedFor = null; // who the server named first, on this page
+  #wasAway = false; // it couldn't say so at first
+  #doubted = null; // { who, until }
   #isOn = false;
 
   /** This page was loaded again because somebody signed out. */
@@ -113,31 +120,39 @@ export class HeaderReload {
    * and then nothing is to be drawn any more. Whoever calls it has emptied the page.
    */
   tell(who) {
+    if (who === null) this.#wasAway = true;
     if (this.#isOn || who === null || who === this.#loadedFor) return this.#isOn;
-    if (this.#loadedFor === null) {
-      this.#loadedFor = who;
-      this.hasSignedOut = this.#isExpected(who) && who === NOBODY;
-      return false;
-    }
-    this.#isOn = this.#isNew(who);
+    const isFirst = this.#loadedFor === null;
+    if (isFirst && !this.#isNews(who)) return false;
+    if (who === this.#doubted?.who && Date.now() < this.#doubted.until) return false;
+    this.#isOn = this.#keepNote(isFirst ? `${AWAY}${who}` : who);
     if (this.#isOn) window.location.reload();
     return this.#isOn;
   }
 
-  #isExpected(who) {
+  /** The first answer on this page. It is news to the header only when the server was away, and the page wasn't just loaded again. */
+  #isNews(who) {
+    const note = this.#takeNote();
+    const expected = note?.replace(AWAY, '');
+    this.#loadedFor = who;
+    this.hasSignedOut = note === NOBODY && who === NOBODY; // not after AWAY: then nobody was seen signing out
+    if (note !== null && expected !== who) this.#doubted = { who: expected, until: Date.now() + DOUBT_MS };
+    return this.#wasAway && note === null;
+  }
+
+  #takeNote() {
     try {
-      if (window.sessionStorage.getItem(LOADED_FOR) !== who) return false;
+      const note = window.sessionStorage.getItem(LOADED_FOR);
       window.sessionStorage.removeItem(LOADED_FOR);
-      return true;
+      return note;
     } catch (_) {
-      return false;
+      return null;
     }
   }
 
-  #isNew(who) {
+  #keepNote(note) {
     try {
-      if (window.sessionStorage.getItem(LOADED_FOR) === who) return false;
-      window.sessionStorage.setItem(LOADED_FOR, who);
+      window.sessionStorage.setItem(LOADED_FOR, note);
       return true;
     } catch (_) {
       return false;

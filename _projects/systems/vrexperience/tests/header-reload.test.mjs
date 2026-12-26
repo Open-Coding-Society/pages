@@ -1,9 +1,9 @@
 // The site's header above the hub keeps the name it had when the page loaded, so the page is loaded again when that is wrong.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { document, window } from './helpers.mjs';
+import { document, rest, window } from './helpers.mjs';
 import {
-  comesBack, kept, logins, open, refused, reloads, root, signsOut, standInSource, status, STUDENT, TEACHER, text, visit, work,
+  comesBack, kept, logins, open, press, refused, reloads, root, signsOut, standInSource, status, stored, STUDENT, TEACHER, text, visit, words, work,
 } from './stand-ins.mjs';
 
 const account = () => root.querySelector('.vr-hub__account').textContent;
@@ -67,4 +67,78 @@ test('a server that keeps changing its mind, or a browser that keeps nothing, ne
   await comesBack();
   assert.equal(reloads.length, 1);
   assert.equal(account(), 'Signed in as Tom Other', 'the hub itself is right all the same');
+});
+
+// --- the note in this tab -------------------------------------------------------------------------------------------------
+
+const TOM = { ...TEACHER, uid: 'tom', name: 'Tom Other' };
+
+test('the note about whom the page was loaded for goes with the first answer, also when that names somebody else', async (t) => {
+  let now = 1_000_000;
+  t.mock.method(Date, 'now', () => now);
+  const source = standInSource(TEACHER);
+  await open(source);
+  const { me } = source;
+  source.me = async () => { source.me = me; return TOM; }; // he was here for one answer, and she is back when the page has loaded
+  await comesBack();
+  assert.equal(reloads.length, 1);
+  assert.equal(account(), 'Signed in as Tess Sample');
+  assert.equal(kept.size, 0);
+  now += 60_000;
+  source.person = TOM;
+  await loadsAgain(comesBack);
+  assert.equal(account(), 'Signed in as Tom Other');
+});
+
+test('a server that says one name to the question and another to the work does not load the page in a loop', async () => {
+  let asks = 0;
+  let refusals = 0;
+  const source = standInSource(null, {
+    me: async () => { asks += 1; return { ...(asks % 2 ? TEACHER : TOM) }; },
+    classes: async () => {
+      refusals += 1;
+      if (refusals > 6) return { classes: [] };
+      throw Object.assign(refused(409), { isSomebodyElse: true });
+    },
+  });
+  await open(source);
+  await rest(100);
+  assert.equal(reloads.length, 1);
+});
+
+// --- the server was away when the page opened -----------------------------------------------------------------------------
+
+test('when nobody could say who is here as the page opened, it is loaded again once somebody can, and only once', async () => {
+  for (const [person, seen] of [[STUDENT, /StudentToday for Ana Sample/], [null, /Log in to OCS/]]) {
+    const tryAgain = async () => { await press(words.status.try_again); await rest(16); };
+    root.replaceChildren();
+    window.listeners = [];
+    document.listeners = [];
+    const source = standInSource(person);
+    const { me } = source;
+    source.me = async () => { throw refused(503); };
+    await open(source, { hash: '#today' });
+    const before = reloads.length;
+    source.me = async () => { source.me = async () => { throw refused(503); }; return me(); }; // and away again as it loads
+    await tryAgain();
+    assert.equal(reloads.length, before + 1);
+    source.me = me;
+    await tryAgain();
+    assert.equal(reloads.length, before + 1, 'this page was loaded for that already');
+    assert.match(work().textContent, seen);
+    assert.equal(status(), '', 'nobody signed out');
+    assert.equal(kept.size, 0);
+  }
+});
+
+test('the mark for the next visit is right when the page loads again: there for somebody else, gone for nobody', async () => {
+  const marks = [];
+  const { reload } = window.location;
+  window.location.reload = () => { marks.push(stored.has('vr-hub-signed-in')); reload(); };
+  const source = standInSource(TEACHER);
+  await open(source);
+  source.person = STUDENT;
+  await comesBack();
+  await signsOut(source);
+  assert.deepEqual(marks, [true, false]);
 });

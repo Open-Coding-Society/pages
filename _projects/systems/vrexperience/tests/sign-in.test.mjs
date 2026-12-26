@@ -197,8 +197,9 @@ test('pressed twice, Try again asks once', async () => {
   if (!button.disabled) button.click(); // a browser doesn't press one that is off
   await rest();
   assert.equal(waiting.length, 1);
+  source.me = async () => ({ ...TEACHER }); // for the page that is loaded again
   waiting[0]({ ...TEACHER });
-  await rest();
+  await rest(16);
   assert.equal(log.shown.filter(([kind]) => kind === 'TeacherToday').length, 1);
 });
 
