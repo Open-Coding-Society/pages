@@ -1,0 +1,5 @@
+// A message lies over the tables, and in the default theme the shared tone (--panel-mid) lets them show through. This one
+// is solid.
+.vr-hub .ocs__banner--toast {
+  background-color: color-mix(in srgb, var(--pref-text-color) 5%, var(--panel));
+}

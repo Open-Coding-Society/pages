@@ -1,0 +1,4 @@
+// While a question waits for its answer in a dialog, its fields rest (inert, in js/admin-dialog.js), and look it.
+.vr-hub .ocs__modal-card [inert] {
+  opacity: 0.6;
+}

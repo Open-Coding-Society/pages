@@ -1,0 +1,4 @@
+// The site's red is too dark to read on the default theme's panels. Mixed with the text's colour it reads on every theme.
+.vr-hub .ocs__btn.alert-red {
+  color: color-mix(in srgb, var(--red) 65%, var(--pref-text-color));
+}

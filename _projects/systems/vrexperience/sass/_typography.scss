@@ -1,0 +1,30 @@
+// The Light and Midnight themes have a 14px root, where the grammar's small sizes come to 10px and 11px. Nothing here is
+// under 13px.
+.vr-hub {
+  small,
+  .ocs__status-pill,
+  .ocs__table.ocs__table--list thead th,
+  .ocs__section-title:not(.ocs__section-title--page),
+  .ocs__label,
+  .ocs__bar-meta,
+  .ocs__menu-hint,
+  .ocs__readout-item > dt {
+    font-size: unquote("max(13px, 0.8125rem)");
+  }
+
+  .ocs__callout {
+    font-size: unquote("max(13px, 0.9rem)");
+  }
+
+  // A script gives titles and panes the focus. js/hub-shell.js writes data-keys when Tab is pressed: a browser also draws
+  // this ring after typing in a field, and then a title looks like one.
+  [tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+
+  &[data-keys] [tabindex="-1"]:focus-visible {
+    border-radius: $radius-xxs;
+    outline: 2px solid var(--pref-accent-color);
+    outline-offset: 4px;
+  }
+}

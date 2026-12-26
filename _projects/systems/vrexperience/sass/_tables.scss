@@ -1,0 +1,94 @@
+// A table's parts that only a wide window, or only a narrow one, has room for (WIDE, NARROW, ROOMY and TIGHT in
+// js/progress-parts.js), and the calendar's month. What doesn't show goes with display: none, so a screen reader doesn't
+// hear the same thing twice.
+
+@media (max-width: $vr-hub-narrow) {
+  .vr-hub .vr-hub__when-wide {
+    display: none;
+  }
+}
+
+@media (min-width: $breakpoint-mobile) {
+  .vr-hub .vr-hub__when-narrow {
+    display: none;
+  }
+}
+
+@media (max-width: $vr-hub-below-wide) {
+  .vr-hub .vr-hub__when-roomy {
+    display: none;
+  }
+}
+
+@media (min-width: $vr-hub-wide) {
+  .vr-hub .vr-hub__when-tight {
+    display: none;
+  }
+}
+
+// The details are narrow, so there a long name gives way, and never the score beside it.
+.vr-hub__pane--details td {
+  overflow-wrap: anywhere;
+}
+
+// The calendar has a month and a dated list, and shows the month when its own pane fits seven columns, whatever the
+// window. The grammar's boards and lists have no grid of days. The list is the safe default.
+.vr-hub__tables {
+  container: vr-hub-tables / inline-size;
+
+  // These open details, so they have an edge before anybody points at them (3:1). The grammar's own shows on hover.
+  .ocs__bar-row {
+    border-color: var(--field-border, color-mix(in srgb, var(--pref-text-color) 45%, var(--panel)));
+  }
+}
+
+.vr-hub .vr-hub__table--month {
+  display: none;
+
+  // Seven equal columns, whatever is due.
+  .ocs__table {
+    table-layout: fixed;
+  }
+
+  .ocs__table th,
+  .ocs__table td {
+    padding: 0.4rem 0.1875rem;
+    vertical-align: top;
+    hyphens: auto;
+  }
+
+  // No stripes and no hover tint: they would look like days without school.
+  .ocs__table tbody tr:nth-child(n) {
+    background: var(--panel);
+  }
+
+  td.vr-hub__cell--off {
+    background: color-mix(in srgb, var(--pref-text-color) 5%, var(--panel));
+  }
+
+  td[aria-current="date"] {
+    box-shadow: inset 0 0 0 2px var(--pref-accent-color);
+  }
+
+  // A cell is about 100px wide at 1366px, so the status goes under the title. "components" fits at 13px.
+  .ocs__bar-row {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    padding: 0.3rem 0.25rem;
+    font-size: unquote("max(13px, 0.8125rem)");
+  }
+
+  .ocs__status-pill {
+    padding: 0.1rem 0.25rem; // "17 overdue" fits on one line
+  }
+}
+
+@container vr-hub-tables (min-width: 38rem) {
+  .vr-hub .vr-hub__table--month {
+    display: block;
+  }
+
+  .vr-hub .vr-hub__table--days {
+    display: none;
+  }
+}
