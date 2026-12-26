@@ -217,7 +217,7 @@ test('when the server says so only after those three seconds, their hub comes ba
   await rest();
   assert.doesNotMatch(root.textContent, /Sample|Period/);
   assert.equal(stored.get('vr-hub-signed-in'), '1', 'somebody may have signed in again in the other tab');
-  waiting.forEach((resolve) => resolve(TEACHER));
+  waiting.forEach((resolve) => resolve({ ...TEACHER })); // each answer is its own, as from a server
   await rest();
   assert.match(root.querySelector('.vr-hub__account').textContent, /Tess Sample/);
   assert.equal(window.location.hash, '#today', 'but no student is open');
