@@ -278,7 +278,9 @@ Common layout classes:
 - `ocs__grid-cell--header`, `--accent`, `--muted`, `--wide`, `--edge`: cell modifiers (`--edge`
   holds a board's now edge along the cell's start; see Board)
 - `ocs__stack`: a vertical stack with a 1rem gap between its children, so they
-  need no margins; `ocs__stack--wide` uses the 1.5rem gap between cards. A call's panel slot (a
+  need no margins; `ocs__stack--wide` uses the 1.5rem gap between cards and `ocs__stack--tight`
+  0.75rem, for a narrow column. Add `ocs__stack--flush` when the children bring margins of their
+  own, like `ocs__card` and `ocs__section-title`: it drops them, so the gap is the only space. A call's panel slot (a
   stack with `data-call-slot`) whose panels are all `hidden` takes no room, so an idle panel adds no
   gap above the call.
   Children stretch to the full width, so put buttons in an `ocs__links` row.

@@ -36,10 +36,21 @@
   &--wide {
     gap: 1.5rem;
   }
+
+  // For a narrow column, such as the list beside the work.
+  &--tight {
+    gap: 0.75rem;
+  }
 }
 
 // A call's panel slot (data-call-slot) whose panels all hide themselves takes no room, so an idle panel
 // (the ship panel between moments) adds no gap above the call. The stack's display beats [hidden].
 .ocs__stack[data-call-slot]:not(:has(> :not([hidden]))) {
   display: none;
+}
+
+// The gap is the only space: children that bring margins of their own (a card, a section title) drop them. Two
+// classes, so it outranks an element's own margin whichever loads last. A dialog keeps the margins that center it.
+.ocs__stack.ocs__stack--flush > :not(dialog) {
+  margin-block: 0;
 }
