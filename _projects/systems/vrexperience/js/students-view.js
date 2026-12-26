@@ -1,16 +1,23 @@
 // Students: the chosen class as a table to search and sort, and one learner's summary in the details pane, with
 // Previous and Next in the order the table shows.
 import { AdminTable } from './admin-table.js';
-import { counted, scoreText, showDue, showTime, statusOf } from './assignment-words.js';
-import { assignmentsOf, chosenClass, lastPlayed, learnerCounts } from './class-results.js';
+import { counted, scoreText, showDay, showDue, statusOf } from './assignment-words.js';
+import { assignmentsOf, chosenClass, inactiveCount, lastPlayed, learnerCounts } from './class-results.js';
 import { fill, make, problem } from './dom.js';
 import { SignedOutError } from './hub-data.js';
 import { writeAddress } from './hub-router.js';
 import { LearnerSummary } from './learner-summary.js';
-import { classHint, heading, learnerLink, loading, resultCell, text } from './progress-parts.js';
+import {
+  classHint, countPill, learnerLink, loading, needPills, pageTitle, pill, resultCell, text, trying,
+} from './progress-parts.js';
 
 // With more assignments than this, a column for each would scroll sideways between the side panes on a 1366 laptop.
 const COLUMNS_MAX = 3;
+
+// Which columns a phone has room for is sass/main.scss's to say. It takes the others away with display: none, so a
+// screen reader doesn't hear the same count from two columns either.
+const WIDE = 'vr-hub__when-wide';
+const NARROW = 'vr-hub__when-narrow';
 
 /** Each assignment's column title: the mission, with the due date, then a number, when the title isn't enough. */
 export function columnTitles(assignments, words) {
@@ -72,7 +79,7 @@ export class StudentsView {
       this.#choose(uid);
     } catch (error) {
       if (turn !== this.#turn || error instanceof SignedOutError) return;
-      this.#empty(problem(error.message, () => this.show({ classId, uid }), this.#words.status.try_again));
+      this.#empty(problem(error.message, trying(this.element, () => this.show({ classId, uid })), this.#words.status.try_again));
     }
   }
 
@@ -97,59 +104,90 @@ export class StudentsView {
     this.#results = results;
     if (!rows.length) {
       this.#table = null;
-      this.element.replaceChildren(heading('h2', name), classHint(this.#words.today.empty_class, this.#words));
+      this.element.replaceChildren(pageTitle(name, { ofClass: true }), classHint(this.#words.today.empty_class, this.#words));
       return;
     }
     this.#table = new AdminTable({
       label: words.label,
       empty: words.no_match,
       words: this.#words,
-      columns: [
-        // Two learners can have one name, so searching reads the user id too, and it shows when it is needed.
-        { title: words.student, text: (row) => `${row.name} ${row.uid}`, show: (row) => this.#name(row) },
-        ...(assignments.length > COLUMNS_MAX ? this.#countColumns() : this.#assignmentColumns(assignments)),
-        { title: words.last_played, text: (row) => lastPlayed(row) ?? '', show: (row) => showTime(lastPlayed(row), words.never) },
-      ],
+      columns: this.#columns(assignments),
+      rowLook: (row) => (row.active === false ? 'vr-hub__quiet' : ''),
       onDraw: () => this.#follow(),
     });
     this.#table.show(rows);
-    this.element.replaceChildren(
-      heading('h2', name),
+    const inactive = inactiveCount(rows);
+    this.element.replaceChildren(...[
+      pageTitle(name, { ofClass: true }),
       text(assignments.length ? `${counted(words.assignments, assignments.length)} ${words.pick}` : words.no_assignments),
       this.#table.element,
-      text(words.last_played_about),
-    );
+      assignments.length && inactive ? text(counted(this.#words.today.not_counted, inactive)) : null,
+      make('p', { className: `ocs__text ${WIDE}` }, words.last_played_about),
+    ].filter(Boolean));
+  }
+
+  /** The columns for a class with these assignments. The name is on every screen; see WIDE and NARROW for the rest. */
+  #columns(assignments) {
+    const words = this.#words.students;
+    const many = assignments.length > COLUMNS_MAX;
+    return [
+      // Two learners can have one name, so searching reads the user id too, and it shows when it is needed.
+      { title: words.student, text: (row) => `${row.name} ${row.uid}`, show: (row) => this.#name(row) },
+      ...(assignments.length ? [{ ...this.#finishedColumn(), look: many ? '' : NARROW }, this.#needsColumn()] : []),
+      ...(many ? this.#countColumns() : this.#assignmentColumns(assignments)),
+      { title: words.last_played, look: WIDE, text: (row) => lastPlayed(row) ?? '', show: (row) => showDay(lastPlayed(row), words.never) },
+    ];
   }
 
   #assignmentColumns(assignments) {
     const titles = columnTitles(assignments, this.#words);
     const { not_assigned: notAssigned } = this.#words.students;
     const resultOf = (row, id) => row.results.find((result) => result.assignment_id === id);
-    return assignments.map(({ id }, index) => ({
+    return assignments.map(({ id, min_score: needed }, index) => ({
       title: titles[index],
+      look: WIDE,
       text: (row) => {
         const result = resultOf(row, id);
-        return result ? `${statusOf(result, this.#words).text} ${scoreText(result, this.#words)}` : notAssigned;
+        return result ? `${statusOf(result, this.#words, { needed }).text} ${scoreText(result, this.#words)}` : notAssigned;
       },
       show: (row) => {
         const result = resultOf(row, id);
-        return result ? resultCell(result, this.#words) : notAssigned;
+        return result ? resultCell(result, this.#words, { needed }) : notAssigned;
       },
     }));
   }
 
+  #finishedColumn() {
+    const words = this.#words.students;
+    return {
+      title: words.finished,
+      text: (row) => learnerCounts(row.results).finished,
+      show: (row) => (row.results.length ? fill(words.finished_count, learnerCounts(row.results)) : words.not_assigned),
+    };
+  }
+
+  /** A phone's one cell for everything that is late or too low. */
+  #needsColumn() {
+    const words = this.#words.students;
+    const pills = (row) => needPills(learnerCounts(row.results), this.#words, { calm: row.active === false });
+    return {
+      title: words.needs,
+      look: NARROW,
+      text: (row) => learnerCounts(row.results).overdue + learnerCounts(row.results).low,
+      show: (row) => (pills(row).length ? make('div', { className: 'vr-hub__pills' }, ...pills(row))
+        : make('em', { className: 'vr-hub__none' }, words.needs_nothing)),
+    };
+  }
+
   #countColumns() {
     const words = this.#words.students;
-    const counts = (row) => learnerCounts(row.results);
-    return [
-      {
-        title: words.finished,
-        text: (row) => counts(row).finished,
-        show: (row) => (row.results.length ? fill(words.finished_count, counts(row)) : words.not_assigned),
-      },
-      { title: words.overdue, text: (row) => counts(row).overdue },
-      { title: words.low, text: (row) => counts(row).low },
-    ];
+    const column = (title, name, tone) => ({
+      title,
+      look: WIDE,
+      text: (row) => learnerCounts(row.results)[name],
+      show: (row) => countPill(learnerCounts(row.results)[name], row.active === false ? 'neutral' : tone),
+    });
+    return [column(words.overdue, 'overdue', 'bad'), column(words.low, 'low', 'warn')];
   }
 
   #name(row) {
@@ -166,7 +204,7 @@ export class StudentsView {
     const isShared = rows.filter(({ name }) => name === row.name).length > 1;
     return make('div', {}, link,
       ...(isShared ? [make('br'), make('small', {}, row.uid)] : []),
-      ...(row.active === false ? [' ', make('b', { className: 'ocs__status-pill ocs__status-pill--neutral' }, this.#words.students.inactive)] : []));
+      ...(row.active === false ? [' ', pill(this.#words.students.inactive, 'neutral')] : []));
   }
 
   // --- the learner ---------------------------------------------------------------------------------------------------
