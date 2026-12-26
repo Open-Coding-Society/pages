@@ -16,9 +16,9 @@ tests.
 | `/vrexperience/?sample=student` | the student view with made up people. Nothing is sent |
 | `/vrexperience/` | the real page, with the VR sign-in |
 
-It is registered without a tag, so the default `make dev` leaves the page out (it still builds the
-adventure posts, because it publishes every system's `docs/`). Use `make dev systems/vrexperience`
-or a full `make`.
+It is tagged `dev` in `_projects/.makeprojects`, so a plain `make dev` builds it. It has to: `make dev`
+publishes every system's `docs/`, and the adventure posts need the hub's pictures and page. To build
+only this kit again after a change, run `make -C _projects/systems/vrexperience build docs`.
 
 On `localhost` the page asks `http://localhost:8587`. That is the port OCS Flask uses too, so run
 [vr-backend](https://github.com/Open-Coding-Society/vr-backend) there **instead of** Flask, and open
