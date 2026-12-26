@@ -60,7 +60,7 @@ how_to_play:
   title: How to play
   steps:
     - "Use a Windows or Mac laptop that has the game. Students: ask your teacher which one."
-    - Sign in to the game with your OCS VR user ID and password.
+    - Sign in to the game with your OCS VR user ID and password. This site needs only your OCS account. The game still asks for the older OCS VR account for now, and its next version uses the OCS account too. # drop all after the first sentence when the game is out
     - Open Assigned in the menu and pick your mission. It's there when your teacher has assigned one. Free Play works for everyone, at any time.
   headset: There's also a version for the Quest headset. We're still testing it.
   # The section of the first adventure that explains it all: setting up, signing in and stars.
