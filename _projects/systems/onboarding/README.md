@@ -7,14 +7,15 @@ declares its own gate in `js/onboarding-data.js`: Identity Forge uses its
 moving-cookie gate, Toolchain Trail uses a Snake gate, and Wayfinding World uses
 a signpost maze gate.
 AI Review Challenge and Assessment Observatory open directly
-until they have their own gates. Game Workbench and UI Builder also open directly
-in the same tab. Gates are navigation aids, not skill assessments or security
-boundaries.
+until they have their own gates. Game Workbench, UI Builder and OCS VR (its hub at
+`/vrexperience/`) also open directly in the same tab. Gates are navigation aids,
+not skill assessments or security boundaries.
 
 ## Front page
 
 `/onboarding/` starts with **Start your course**, then groups the cards into
-**Play** (games) and **Build** (challenges marked `direct`). Course menus come
+**Play** (games) and **Build** (challenges marked `direct`, which say **Open
+builder** unless they set their own `action`). Course menus come
 from `onboarding_menus` under `course:` in `_projects/systems/courses/data/<course>.yml`.
 CSSE has them first; another course joins by adding its own list, with no code
 change. Each menu names a challenge that has a gate. Winning that gate opens the

@@ -12,8 +12,8 @@ show_reading_time: false
 Onboarding uses an OCS card grid and the shared page viewer, with a GameRunner
 for the selected GameEngine and CS Pathway challenge, without an iframe. Card definitions come from Onboarding's
 JavaScript; guest unlocks live in browser storage and signed-in unlocks in the
-Flask game profile through Profile's backend. Game Workbench and UI Builder open
-directly without a gate, occupying the full page.
+Flask game profile through Profile's backend. Game Workbench, UI Builder and
+the OCS VR hub open directly without a gate, occupying the full page.
 
 ## Course menus
 

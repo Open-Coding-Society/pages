@@ -35,7 +35,7 @@ function setup() {
 }
 
 test('builders open directly while games use the viewer', () => {
-  assert.equal(new Set(CHALLENGES.map(item => item.id)).size, 8);
+  assert.equal(new Set(CHALLENGES.map(item => item.id)).size, 9);
   assert.equal(CHALLENGES.find(item => item.id === 'journey-checkin').gate, undefined);
   assert.equal(CHALLENGES.find(item => item.id === 'identity-forge').gate, 'identity-cookie');
   assert.equal(CHALLENGES.find(item => item.id === 'toolchain-trail').gate, 'toolchain-snake');
@@ -43,6 +43,8 @@ test('builders open directly while games use the viewer', () => {
   assert.equal(CHALLENGES.find(item => item.id === 'mission-tools').gate, undefined);
   assert.equal(viewerPath('ui-builder', '/pages'), '/pages/ui-builder/');
   assert.equal(viewerPath('game-workbench', '/pages'), '/pages/gamebuilder/v2/');
+  assert.equal(viewerPath('ocs-vr', '/pages'), '/pages/vrexperience/');
+  assert.equal(CHALLENGES.filter(item => item.direct).at(-1).id, 'ocs-vr');
   assert.equal(viewerPath('identity-forge', '/pages'), '/pages/onboarding/view/?onboarding_view=1&challenge=identity-forge');
 });
 
@@ -54,6 +56,8 @@ test('card labels say "unlock" only for games with a gate', () => {
   assert.equal(label('mission-tools'), 'Open game');
   assert.equal(label('journey-checkin'), 'Open game');
   assert.equal(label('ui-builder'), 'Open builder');
+  assert.equal(label('game-workbench'), 'Open builder');
+  assert.equal(label('ocs-vr'), 'Open hub');
 });
 
 test('cards use distinct available illustrations rather than game backgrounds', () => {
