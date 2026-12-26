@@ -290,12 +290,13 @@
   }
 }
 
-// Beside the text the picture is as tall as the text. Above it, it is a banner, so the due date and the button are on a
-// phone's first screen.
+// Above the text the picture is smaller, so the due date and the button are on a phone's first screen. It keeps its shape:
+// a flatter one would cut words that are in the picture.
 @media (max-width: $breakpoint-mobile) {
   .vr-hub {
     .vr-hub__picture {
-      aspect-ratio: 5 / 2; // a little off the top and the bottom, and nothing off the sides
+      justify-self: center;
+      width: min(100%, 16rem);
     }
 
     .vr-hub__student,
