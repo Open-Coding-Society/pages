@@ -173,6 +173,7 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | Element | Reuses |
 | --- | --- |
 | `ocs__card`, `ocs__pager-link` | `surface` |
+| `ocs__btn--link` | `ocs__btn` for its tone, focus ring and disabled look, without the box |
 | `ocs__hub-card` | `surface`; `accent-tint` when hovered or chosen; with `aria-disabled="true"` a dashed edge, a quiet title and no lift |
 | `ocs__nav-card` | `surface`; `accent-tint` when hovered or `is-active`; `kicker` for its kicker and call to action |
 | `ocs__nav-card--compact` | the whole nav card, tighter, with an accent edge |
@@ -218,13 +219,23 @@ Start a new element from these. See [`mixins/README.md`](mixins/README.md).
 Common button classes:
 
 - `ocs__btn`: base button/link treatment
-- `ocs__links`, `ocs__links--wide`: button groups
+- `ocs__links`, `ocs__links--wide`: button groups; `ocs__links--tight` is a 0.25rem gap for pills
+  or small buttons that read as one thing
+- `ocs__btn--link`: a button that reads as a link, for an action inside a sentence or a table's cell
 - `pill`: rounded pill shape
 - `accent`: preference accent color
 - `fill`: filled state; `accent fill` is a solid accent with page-colored text
 - `alert-green`, `alert-yellow`, `alert-red`: semantic tones
 - `small`, `medium`, `large`: button-scoped sizes
 - `ocs__btn--icon`, `ocs__btn-icon`: icon buttons
+
+```html
+<p>Two answers are missing. <button type="button" class="ocs__btn ocs__btn--link">Show them</button></p>
+```
+
+`ocs__btn--link` takes the size and weight of the words around it, wraps with them and keeps
+the button's tone (`alert-red` for a delete). `aria-current="true"` underlines the open one
+heavily. Don't add a size class (`small`): it would draw the box again.
 
 Keyboard focus shows a 2px accent ring on every `ocs__btn`; a mouse click
 doesn't. Inside a call (`[data-call]`), a room display (`[data-screen]`) or an

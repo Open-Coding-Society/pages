@@ -5,7 +5,7 @@
 // - .ocs__btn-icon
 // - .ocs__links
 // - .ocs__links--wide
-
+// - .ocs__links--tight
 // Shared OCS lesson link/button utilities
 // Keep these in elements/buttons so pages can reuse them without page-specific form files.
 .ocs__links {
@@ -15,6 +15,11 @@
 
 .ocs__links--wide {
     gap: 1rem;
+}
+
+// Pills or small buttons that read as one thing, such as a result and why, or a toolbar's icons.
+.ocs__links--tight {
+    gap: 0.25rem;
 }
 
 .ocs__btn {
