@@ -177,9 +177,11 @@ its own `progress_map.yml`, not its own pages. The sample source is the second o
   person or role gets their own hub, and somebody who signed in elsewhere gets theirs. The same person keeps an open dialog and
   what is typed in it.
 - **The site's header follows.** It asks who is signed in only when the page loads. So when the hub learns that it is
-  somebody else now, or nobody, it empties itself and loads the page again (`HeaderReload`). The tab keeps for whom, and
-  never loads twice for the same one, so a server that changes its mind can't make a loop. A server that can't say who is here,
-  a request that fails, a new role and the sample never load the page again.
+  somebody else now, or nobody, it empties itself and loads the page again (`HeaderReload`). It does the same once when the
+  server couldn't say who is here as the page opened, and then can. The tab keeps for whom until the first answer on the new
+  page. When that names somebody else, this page isn't loaded for the first one again for half a minute, so a server that
+  changes its mind can't make a loop. A server that can't say who is here, a request that fails, a new role and the sample never
+  load the page again.
 - **A change can't go out for the wrong person.** The question before it stops nearly all of them, and `X-VR-Person` the
   rest. A batch of students stops at the request where that happens.
 - **A server that can't say who it is** changes nothing on the page for five minutes, and no change is sent. Then `HubCover`
@@ -202,7 +204,7 @@ its own `progress_map.yml`, not its own pages. The sample source is the second o
 - **One thing is stored in the browser:** `vr-hub-signed-in`, value `1`, says that somebody was signed in here last time.
   It holds no name and no token, and goes when nobody is. The page waits for Today with it, where it would otherwise
   show the adventures for a moment. While the page is loaded again for somebody else, this tab also keeps their user ID
-  (`vr-hub-loaded-for`), and drops it when the new page knows that they are here.
+  (`vr-hub-loaded-for`), and drops it with the first answer on the new page.
 
 ### Known limits
 
@@ -210,6 +212,8 @@ None of them saves anything wrong.
 
 - **Two windows side by side.** After somebody signs out in one, their name can stay in the other for up to a minute, until
   that window is used or asks by itself. `/logout` stores nothing that would tell it sooner.
+- **Two refused people in a row.** A 403 doesn't say whom it is about. When the first one signed out and the second one signed
+  in without the page noticing, the header keeps the first name until the page is loaded again.
 - **No answer after a sign-out in another tab.** The page keeps what it shows until vr-backend answers, for about five
   minutes at most while it is in sight.
 
