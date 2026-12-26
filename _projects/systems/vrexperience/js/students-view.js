@@ -31,6 +31,7 @@ export class StudentsView {
   #turn = 0;
   #results = null; // the class on the page
   #table = null;
+  #tableKey = ''; // what its columns are for
   #uid = null; // the learner in the details pane
   #summary;
   #previous;
@@ -102,21 +103,38 @@ export class StudentsView {
       this.element.replaceChildren(pageTitle(name, { ofClass: true }), classHint(this.#words.today.empty_class, this.#words));
       return;
     }
-    this.#table = new AdminTable({
-      label: words.label,
-      empty: words.no_match,
-      words: this.#words,
-      columns: this.#columns(assignments),
-      rowLook: (row) => (row.active === false ? 'vr-hub__quiet' : ''),
-      onDraw: () => this.#follow(),
-    });
-    this.#table.show(rows);
+    this.#fillTable(assignments, rows);
     this.element.replaceChildren(...[
       pageTitle(name, { ofClass: true }),
       text(assignments.length ? `${counted(words.assignments, assignments.length)} ${words.pick}` : words.no_assignments),
       this.#table.element,
       make('p', { className: `ocs__text ${WIDE}` }, words.last_counted_about),
     ].filter(Boolean));
+  }
+
+  /**
+   * New results come while a teacher goes through the class, so the table stays, with its search and its order. When its
+   * columns change, the new table takes both over. Another class starts with a new one.
+   */
+  #fillTable(assignments, rows) {
+    const { label, no_match: empty } = this.#words.students;
+    // The columns are for one mission each, or count them all. The first ones also know what score each asks for.
+    const key = JSON.stringify(assignments.length > COLUMNS_MAX
+      || assignments.map(({ id, title, due_at: due, min_score: needed }) => [id, title, due, needed]));
+    if (!this.#table || key !== this.#tableKey) {
+      const before = this.#table;
+      this.#tableKey = key;
+      this.#table = new AdminTable({
+        label,
+        empty,
+        words: this.#words,
+        columns: this.#columns(assignments),
+        rowLook: (row) => (row.active === false ? 'vr-hub__quiet' : ''),
+        onDraw: () => this.#follow(),
+      });
+      if (before) this.#table.takeOver(before);
+    }
+    this.#table.show(rows);
   }
 
   /** The columns for a class with these assignments. The name is on every screen; see WIDE and NARROW for the rest. */
