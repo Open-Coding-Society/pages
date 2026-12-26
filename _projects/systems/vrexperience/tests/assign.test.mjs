@@ -333,7 +333,7 @@ test('taking out the student who is open closes their details, and leaves anothe
     await page.press(words.classes.remove);
     page.choose(uid);
     await page.submit();
-    await page.press(words.classes.remove_save, { within: page.dialog() }); // yes to the question
+    await page.press(page.yes().textContent, { within: page.dialog() }); // yes to the question
   };
   await takeOut('sample-cleo');
   assert.equal(window.location.hash, '#classes/1/sample-ben');

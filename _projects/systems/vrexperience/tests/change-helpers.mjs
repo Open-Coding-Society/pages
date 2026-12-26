@@ -38,7 +38,7 @@ export const openRemove = async (page, ...uids) => {
 /** Remove, and yes to the question that names who. */
 export const remove = async (page, options) => {
   await page.submit();
-  if (page.has(words.classes.remove_save)) await page.press(words.classes.remove_save, { within: page.dialog(), ...options });
+  if (page.yes()) await page.press(page.yes().textContent, { within: page.dialog(), ...options });
 };
 
 /** The ways to leave a dialog. */

@@ -181,3 +181,11 @@ test('adding students says who was added, who was in already and who was refused
     '0 students are added. 1 already in the class. Not added: c (This account is not active).',
   );
 });
+
+test('a new due date is a week away, or the first school day after a break', () => {
+  const breaks = [{ from: '2026-12-21', to: '2027-01-01', name: null }];
+  const due = (...now) => { const at = dueInAWeek(new Date(...now), breaks); return [at.getFullYear(), at.getMonth() + 1, at.getDate(), at.getHours(), at.getMinutes()]; };
+  assert.deepEqual(due(2026, 11, 10), [2026, 12, 17, 23, 59]);
+  assert.deepEqual(due(2026, 11, 25), [2027, 1, 4, 23, 59], 'not New Year\'s Day, nor the weekend after it');
+  assert.deepEqual(due(2026, 11, 12), [2026, 12, 19, 23, 59], 'a weekend is fine by itself');
+});

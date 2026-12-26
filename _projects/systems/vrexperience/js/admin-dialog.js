@@ -49,13 +49,13 @@ class Dialog {
   #isMoved = false; // it is over because the visitor went somewhere else
 
   constructor({ options, words, note, run, onEnd }) {
-    const { title, text, fields = [], saveLabel = words.save, wide = false } = options;
+    const { title, text, fields = [], wide = false, look = 'accent fill' } = options;
     this.#options = { ...options, fields };
     this.#words = words;
     this.#run = run;
     this.#onEnd = onEnd;
     this.#controls = fields.map((field) => field.control ?? control(field, () => this.#allow()));
-    this.#submit = make('button', { type: 'submit', className: 'ocs__btn medium accent fill' }, saveLabel);
+    this.#submit = make('button', { type: 'submit', className: `ocs__btn medium ${look}` });
     this.#cancel = this.#button(words.cancel, () => this.leave());
     this.#buttons.append(this.#cancel, this.#submit);
     this.#fields = make('div', { className: 'ocs__stack' }, text ? make('p', { className: 'ocs__text' }, text) : null,
@@ -65,6 +65,7 @@ class Dialog {
     this.element = make('dialog', { className: `ocs__modal-card${wide ? ' ocs__modal-card--wide' : ''}`, 'aria-labelledby': TITLE_ID },
       make('div', { className: 'ocs__modal-header' }, make('h3', { className: 'ocs__modal-title', id: TITLE_ID }, title), note && pill(note, 'warn')),
       form);
+    fields.forEach(({ control }) => control?.listen?.(() => this.#allow()));
     this.#atFirst = JSON.stringify(this.#values());
     this.#allow();
 
@@ -109,6 +110,13 @@ class Dialog {
 
   #allow() {
     this.#submit.disabled = this.#saving || !this.#isReady();
+    this.#submit.textContent = this.#saveLabel();
+  }
+
+  /** What the button says now. In a long form the number of students that are chosen is out of sight. */
+  #saveLabel() {
+    const { saveLabel = this.#words.save } = this.#options;
+    return typeof saveLabel === 'function' ? saveLabel(this.#values()) : saveLabel;
   }
 
   #escape(event) {
@@ -144,7 +152,7 @@ class Dialog {
 
   #send() {
     if (this.#saving || this.#back || !this.#isReady()) return;
-    const { question, saveLabel } = this.#options;
+    const { question } = this.#options;
     const values = this.#values();
     const key = JSON.stringify(values);
     const text = key === this.#agreed ? null : question?.(values);
@@ -152,7 +160,7 @@ class Dialog {
       this.#save(values);
       return;
     }
-    this.#ask({ text, no: this.#words.go_back, yes: saveLabel, look: 'alert-red', onYes: () => {
+    this.#ask({ text, no: this.#words.go_back, yes: this.#saveLabel(), look: 'alert-red', onYes: () => {
       this.#agreed = key; // trying again after a failure isn't another question
       this.#save(values);
     } });
@@ -229,7 +237,7 @@ export class AdminDialogs {
 
   /**
    * Opens a dialog and resolves when it is gone, with true when it was saved. Its options:
-   * - title, text, saveLabel, wide
+   * - title, text, wide, look (classes for the save button) and saveLabel, or a function that makes it from the values
    * - fields: {name, label, hint, value, required, type, min, max, maxLength, lines, options, onChange} for each. An option
    *   can be a group of them: {label, options}. A list box on an option with the value '' has nothing chosen yet, and
    *   the dialog can't be saved then. A field can bring its own `control`, with an `element` and a `value`.

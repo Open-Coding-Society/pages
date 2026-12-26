@@ -83,6 +83,17 @@
     min-width: 0;
   }
 
+  dialog .ocs__menu {
+    width: 100%; // as wide as the dialog, so more of a long name shows
+    max-width: none;
+  }
+
+  // A button that waits for the server is off, and stays where the keyboard is.
+  .ocs__btn[aria-disabled="true"] {
+    opacity: 0.6;
+    cursor: default;
+  }
+
   .ocs__menu-hint {
     font-size: $vr-hub-smallest;
   }

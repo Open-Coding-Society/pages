@@ -82,12 +82,12 @@ test('a list of accounts that comes after the teacher went on opens no dialog', 
     hash: '#classes/3', answer: backend((method, path) => (path === '/api/admin/accounts' ? new Promise((resolve) => { finish = resolve; }) : undefined)),
   });
   const button = await page.press('Add students');
-  assert.equal(button.disabled, true, "a second click can't open it twice");
+  assert.equal(button.getAttribute('aria-disabled'), 'true', "a second click can't open it twice");
   await page.go('#today');
   finish({ accounts: [account('ada')] });
   await rest(12);
   closed(page);
-  assert.equal(button.disabled, false);
+  assert.equal(button.getAttribute('aria-disabled'), null);
 });
 
 /** A class whose one assignment is gone as soon as somebody tries to change it. */
@@ -138,7 +138,7 @@ test('two assignments of one mission have buttons that say which is which', asyn
   const page = await openHub({ hash: '#classes/3', answer: backend(undefined, { 3: results(3, { assignments: twice }) }) });
   window.confirm = (text) => { asked.push(text); return true; };
   await page.press('Delete Unbox the PC (No due date)');
-  assert.match(asked[0], /^Delete the assignment Unbox the PC \(No due date\)\?/);
+  assert.match(asked[0], /^Delete the assignment Unbox the PC \(No due date\) in Class 3\?/);
   assert.deepEqual(page.changes(), ['DELETE /api/vr/assignments/8']);
 });
 
@@ -282,7 +282,7 @@ test('trying again after taking out a part of the students failed takes out only
   await page.press('Remove students');
   await page.press('Select all that match', { within: page.dialog() });
   await page.submit();
-  await page.press('Remove', { within: page.dialog() });
+  await page.press('Remove 3', { within: page.dialog() });
   assert.match(page.dialog().textContent, /It broke/);
   await page.submit();
   const path = '/api/vr/classes/3/learners';

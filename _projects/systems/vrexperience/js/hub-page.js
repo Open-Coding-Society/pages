@@ -118,7 +118,7 @@ class Hub {
     if (this.#visitor === 'teacher') {
       this.#actions = new HubActions({
         data: this.#data, words: this.#words, host: this.#options.root, sample: this.#options.sample, frame: this.#shell,
-        reload: () => this.#reload(), choose: (classId, uids) => this.#choose(classId, uids), settled: () => this.#fresh?.settle(),
+        reload: () => this.#reload(), choose: (classId, uids) => this.#choose(classId, uids), settled: () => this.#fresh?.settle(), school: readSchool(),
       });
     }
     await this.#show({ first });

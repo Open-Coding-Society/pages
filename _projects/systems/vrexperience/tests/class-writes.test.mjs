@@ -102,8 +102,8 @@ test('a second press opens one dialog, also with the button that was drawn again
   const page = await openHub({ hash: '#classes/1', answer: (method, path, body) => (path === '/api/vr/missions'
     ? new Promise((resolve) => { waiting.push(() => resolve(works(method, path, body))); }) : works(method, path, body)) });
   const button = await page.press(words.assign.button);
-  assert.equal(button.disabled, true);
-  button.disabled = false; // as the new one is
+  assert.equal(button.getAttribute('aria-disabled'), 'true');
+  button.removeAttribute('aria-disabled'); // as the new one is
   await page.press(words.assign.button);
   waiting.forEach((answer) => answer());
   await rest(12);

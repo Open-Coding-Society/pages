@@ -1,9 +1,11 @@
 // The rules for changing classes and assignments, with no DOM and no requests. Every word comes in from data/hub.yml.
 import { counted, fromField, toField } from './assignment-words.js';
 import { fill } from './dom.js';
+import { breakOn, localDay } from './due-weeks.js';
 
 const STAFF_OR_GUEST = ['Admin', 'Teacher', 'Guest'];
 const DAYS_TO_PLAY = 7;
+const LONGEST_BREAK = 120; // days. The summer is longer in no school calendar
 const NAMES_MAX = 5; // in a question
 
 /**
@@ -33,9 +35,17 @@ export function firstMission(groups, assignments, adventure = null) {
   return ids.find((id) => !given.has(id)) ?? ids[0] ?? '';
 }
 
-/** The due date to start with: the end of the day a week from now, on the teacher's own clock. */
-export function dueInAWeek(now = new Date()) {
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + DAYS_TO_PLAY, 23, 59);
+/**
+ * The due date to start with: the end of the day a week from now, on the teacher's own clock. When that is in a break, the
+ * first school day after it.
+ */
+export function dueInAWeek(now = new Date(), breaks = []) {
+  const inDays = (count) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + count, 23, 59);
+  const isOff = (date) => Boolean(breakOn(breaks, localDay(date)));
+  if (!isOff(inDays(DAYS_TO_PLAY))) return inDays(DAYS_TO_PLAY);
+  let days = DAYS_TO_PLAY;
+  while (days < LONGEST_BREAK && (isOff(inDays(days)) || [0, 6].includes(inDays(days).getDay()))) days += 1;
+  return inDays(days);
 }
 
 /** The accounts that can join a class: active, not staff, not a guest and not in it yet. vr-backend checks again. */

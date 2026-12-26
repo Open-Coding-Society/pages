@@ -412,6 +412,7 @@ assign:
   some: Only some students
   nobody_yet: Nobody is in this class yet. Students you add later get this too.
   save: Assign
+  save_some: "Assign to {count}"
   assigned: "{title} is assigned to {name}."
   past_due: That due date has already passed.
   choose_one: Choose at least one student, or give it to the whole class.
@@ -419,7 +420,7 @@ assign:
   edit_title: "Edit {title}"
   saved: "{title} is saved."
   unchanged: "{title} is as it was. You changed nothing."
-  in_class: "{title} in {name}" # another teacher's, for an Admin
+  in_class: "{title} in {name}"
   delete: Delete
   delete_sure: "Delete the assignment {title}? Students stop seeing it. You can't undo this. The scores stay in each student's own progress, but if you assign it again, everyone starts from Not started."
   deleted: "{title} is no longer assigned."

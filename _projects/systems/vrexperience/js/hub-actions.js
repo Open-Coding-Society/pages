@@ -7,6 +7,7 @@ import { AssignmentEditor } from './assignment-editor.js';
 import { ClassEditor } from './class-editor.js';
 import { mayBeSaved } from './classes-model.js';
 import { SignedOutError } from './hub-data.js';
+import { schoolBreaks } from './due-weeks.js';
 import { SourceError } from './source-error.js';
 
 export class HubActions {
@@ -32,9 +33,10 @@ export class HubActions {
    * @param {Function} options.reload draws the page again after a change, with fresh answers
    * @param {Function} options.choose (classId, uids) chooses a class, or none, before the page is drawn again. With
    *   `uids`, only when one of them has their details open, which are then closed
+   * @param {?object} [options.school] the school's weeks, for the breaks
    * @param {Function} [options.settled] a dialog closed and nothing was saved: what waited behind it can be drawn
    */
-  constructor({ data, words, host, sample = null, frame, reload, choose, settled = () => {} }) {
+  constructor({ data, words, host, sample = null, frame, reload, choose, settled = () => {}, school = null }) {
     this.#data = data;
     this.#words = words.editing;
     this.#settled = settled;
@@ -44,7 +46,7 @@ export class HubActions {
     this.#toasts = new AdminToasts({ words, onClose: () => frame.focusPane() });
     host.append(this.#toasts.element);
     this.classes = new ClassEditor({ actions: this, data, words, choose });
-    this.assignments = new AssignmentEditor({ actions: this, data, words });
+    this.assignments = new AssignmentEditor({ actions: this, data, words, breaks: schoolBreaks(school) });
   }
 
   /** One request that changes something. */
@@ -105,12 +107,12 @@ export class HubActions {
     if (this.#doing.has(key) || !window.confirm(question)) return;
     this.#doing.add(key);
     this.#frame.remember();
-    asked.disabled = true;
+    asked.setAttribute('aria-disabled', 'true'); // off, and it keeps the focus
     try {
       await this.run(work, done);
     } finally {
       this.#doing.delete(key);
-      asked.disabled = false;
+      asked.removeAttribute('aria-disabled');
     }
   }
 
@@ -150,7 +152,7 @@ export class HubActions {
     const stillHere = () => !this.#stopped && place === this.#place;
     this.#fetching = mine;
     this.#frame.remember();
-    asked.disabled = true;
+    asked.setAttribute('aria-disabled', 'true'); // off, and it keeps the focus
     try {
       const answer = await get();
       return stillHere() ? answer : null;
@@ -159,7 +161,7 @@ export class HubActions {
       return null;
     } finally {
       if (this.#fetching === mine) this.#fetching = null;
-      asked.disabled = false;
+      asked.removeAttribute('aria-disabled');
       if (stillHere()) this.#frame.keepFocus(); // some browsers take it from a button that is off
     }
   }
@@ -167,6 +169,7 @@ export class HubActions {
   /** Opens a dialog (js/admin-dialog.js). When what opened it is gone by the end, the focus gets another place. */
   async open(options) {
     this.#frame.remember();
+    this.#toasts.clear({ news: true }); // it would lie beside a dialog that is about something else
     const wasSaved = await this.#dialogs.open(options);
     if (this.#stopped) return;
     this.#frame.keepFocus();

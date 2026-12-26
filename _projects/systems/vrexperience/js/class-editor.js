@@ -178,7 +178,7 @@ export class ClassEditor {
       title: fill(this.#say.add_title, { name }),
       wide: true,
       fields: [{ name: 'uids', control: picker }],
-      saveLabel: this.#say.add_save,
+      saveLabel: ({ uids }) => this.#counted(this.#say.add_save, uids),
       save: parts.save,
       // Who was left out, and why, stays until it has been read.
       saved: (values, about) => this.#actions.run(() => {}, about(text()), { stays: answer.refused.length > 0 || parts.done < parts.total }),
@@ -203,7 +203,8 @@ export class ClassEditor {
       text: this.#say.remove_about,
       wide: true,
       fields: [{ name: 'uids', control: picker }],
-      saveLabel: this.#say.remove_save,
+      look: 'alert-red', // not like Add
+      saveLabel: ({ uids }) => this.#counted(this.#say.remove_save, uids),
       // A search hides people who are chosen all the same, so the question names them.
       question: ({ uids }) => (uids.length
         ? counted(this.#say.remove_sure, uids.length, { names: namesText(found.rows, uids, this.#words), name: label }) : null),
@@ -218,6 +219,9 @@ export class ClassEditor {
       },
     });
   }
+
+  /** "Add 7", or "Add" while nobody is chosen. */
+  #counted(label, { length }) { return length ? `${label} ${length}` : label; }
 
   /** The details of a student who is no longer in the class don't stay open. */
   #forget(id, uids) {

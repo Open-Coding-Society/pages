@@ -13,9 +13,12 @@ export class AssignmentEditor {
   #data;
   #words;
   #say;
+  #breaks;
 
-  constructor({ actions, data, words }) {
+  /** `breaks` are the school's (js/due-weeks.js schoolBreaks): work isn't due on a day without school unless a teacher says so. */
+  constructor({ actions, data, words, breaks = [] }) {
     this.#actions = actions;
+    this.#breaks = breaks;
     this.#data = data;
     this.#words = words;
     this.#say = words.assign;
@@ -46,10 +49,10 @@ export class AssignmentEditor {
       }), title));
   }
 
-  /** An assignment's title, with its class when that is another teacher's. */
-  #where(title, { class: { id } }) {
-    const { isOwn, label, classId } = this.#actions.classes;
-    return isOwn || classId !== id ? title : fill(this.#say.in_class, { title, name: label });
+  /** An assignment's title with its class, and with that class's teacher when it is another one. */
+  #where(title, { class: { id, name } }) {
+    const { label, classId } = this.#actions.classes;
+    return fill(this.#say.in_class, { title, name: classId === id ? label : name });
   }
 
   async #assign(event, adventure = null) {
@@ -72,9 +75,9 @@ export class AssignmentEditor {
       wide: true,
       fields: [
         { name: 'mission', label: this.#say.mission, value: first, options: first ? groups : [{ value: '', label: this.#say.choose_mission }, ...groups] },
-        ...this.#fields(rows, { due_at: dueInAWeek() }),
+        ...this.#fields(rows, { due_at: dueInAWeek(new Date(), this.#breaks) }),
       ],
-      saveLabel: this.#say.save,
+      saveLabel: ({ who, learners }) => (who === 'some' && learners.length ? fill(this.#say.save_some, { count: learners.length }) : this.#say.save),
       save: (values) => add({ mission_id: values.mission, ...assignmentFrom(values, this.#words) }),
       saved: ({ mission }) => this.#actions.run(() => {}, fill(this.#say.assigned, { title: titles.get(mission), name })),
     });

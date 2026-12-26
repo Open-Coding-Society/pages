@@ -45,7 +45,7 @@ test('the sample asks the same questions and says the same as the real page', as
   page.choose('sample-ben');
   await page.submit();
   assert.match(page.dialog().textContent, /Remove Ben Pretend from Sample Period 1\?/);
-  await page.press(words.classes.remove_save, { within: page.dialog() });
+  await page.press(page.yes().textContent, { within: page.dialog() });
   assert.equal(page.toast(), '1 student is no longer in Sample Period 1.');
   await page.press('Edit Install the RAM');
   await page.submit();

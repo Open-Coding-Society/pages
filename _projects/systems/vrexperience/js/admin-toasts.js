@@ -33,8 +33,11 @@ export class AdminToasts {
     if (!stays) this.#clearing = setTimeout(() => this.clear(), STAYS_MS);
   }
 
-  clear() {
+  /** Takes away what is shown, or with `news` only what would go by itself soon. */
+  clear({ news = false } = {}) {
+    if (news && !this.#clearing) return;
     clearTimeout(this.#clearing);
+    this.#clearing = null;
     const hadFocus = this.element.contains(document.activeElement);
     this.#news.replaceChildren();
     this.#errors.replaceChildren();

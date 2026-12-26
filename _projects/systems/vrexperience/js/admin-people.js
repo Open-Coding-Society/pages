@@ -19,6 +19,7 @@ export class PeoplePicker {
   #section = null;
   #list;
   #rows = [];
+  #onChange = () => {};
   #more = make('p', { className: 'ocs__text', role: 'status' }); // what the list leaves out
   #count = make('p', { className: 'ocs__text', role: 'status' });
 
@@ -67,6 +68,9 @@ export class PeoplePicker {
       make('button', { type: 'button', className: 'ocs__btn small', onclick: () => this.#chooseMatches(false) }, words.clear)), this.#count);
     this.#draw();
   }
+
+  /** `change` runs whenever somebody is chosen or left out. */
+  listen(change) { this.#onChange = change; }
 
   /** The chosen uids, in the list's order. */
   get value() {
@@ -138,5 +142,6 @@ export class PeoplePicker {
 
   #showCount() {
     this.#count.textContent = fill(this.#words.selected, { count: this.#chosen.size });
+    this.#onChange();
   }
 }

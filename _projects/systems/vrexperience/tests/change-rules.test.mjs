@@ -183,7 +183,7 @@ test('M5: Remove names who first, also the ones a search hides, and going back k
   await page.press('Select all that match', { within: page.dialog() });
   await page.submit();
   assert.equal(reason(page), 'Remove Cleo Madeup from Sample Period 1?');
-  await page.press(words.classes.remove_save, { within: page.dialog() });
+  await page.press(page.yes().textContent, { within: page.dialog() });
   assert.deepEqual(page.changes(), [`DELETE ${LEARNERS}/sample-cleo`]);
 });
 
@@ -201,13 +201,13 @@ test('M6: a second Delete does nothing while the first is on its way, also after
     let asked = 0;
     window.confirm = () => { asked += 1; return true; };
     const button = await page.press(name);
-    assert.equal(button.disabled, true, name);
-    button.disabled = false; // as the new one is that is drawn in its place
+    assert.equal(button.getAttribute('aria-disabled'), 'true', name);
+    button.removeAttribute('aria-disabled'); // as the new one is that is drawn in its place
     await page.press(name);
     assert.deepEqual([asked, sent(page, 'DELETE')], [1, 1], name);
     await server.next();
     assert.equal(page.alert(), '');
-    assert.equal(button.disabled, false);
+    assert.equal(button.getAttribute('aria-disabled'), null);
   }
 });
 
@@ -263,4 +263,32 @@ test('M12: Cancel and Escape ask before typed work is dropped, and only then', a
   }
   assert.equal(root.querySelectorAll('dialog').length, 0);
   assert.deepEqual(page.changes(), []);
+});
+
+test('the button says how many are chosen, and Remove does not look like Add', async () => {
+  const page = await openHub({ hash: '#classes/1' });
+  const save = () => page.dialog().querySelectorAll('button').find(({ type }) => type === 'submit');
+  await openRemove(page, 'sample-ben', 'sample-cleo');
+  assert.equal(save().textContent, 'Remove 2');
+  assert.match(save().className, /alert-red/);
+  page.choose('sample-cleo');
+  assert.equal(save().textContent, 'Remove 1');
+  page.choose('sample-ben');
+  assert.equal(save().textContent, 'Remove');
+  await page.press(cancel, { within: page.dialog() });
+  await page.press(words.assign.button);
+  assert.equal(save().textContent, 'Assign');
+  page.field('who').value = 'some';
+  page.field('who').onchange();
+  page.choose('sample-ben');
+  assert.equal(save().textContent, 'Assign to 1');
+});
+
+test('old news goes when a dialog opens, and what has to be read stays', async () => {
+  const page = await openHub({ hash: '#today' });
+  await page.press(words.assign.button);
+  await page.submit();
+  assert.match(page.toast(), /is assigned/);
+  await page.press(words.assign.button);
+  assert.equal(page.toast(), '');
 });

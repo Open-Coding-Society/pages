@@ -115,6 +115,8 @@ export function waysToUse(calls = [], bodies = []) {
       if (wait) await rest(12);
     },
     choose(uid) { dialog().querySelectorAll('.ocs__menu-item').find((row) => row.textContent.includes(uid)).click(); },
+    /** The red answer to a question in place of the buttons, such as "Remove 3", or undefined without a question. */
+    yes: () => dialog()?.querySelectorAll('button').find((button) => button.type === 'button' && button.className.includes('alert-red')),
     pickClass: async (name) => { root.querySelectorAll('.ocs__hub-card').find((card) => card.textContent.startsWith(name)).click(); await rest(12); },
   };
 }
