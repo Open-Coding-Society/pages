@@ -4,6 +4,7 @@ import { sameAccount } from './hub-router.js';
 
 const SIGNED_IN = 'vr-hub-signed-in';
 const OLD_MS = 60_000; // after this long, a move asks again for what it shows
+const NEWS_MS = 3000; // names don't wait longer than this for the server after another tab signed out
 
 /**
  * Leaves a mark in this browser that somebody is signed in to VR, or takes it away. It says only that, never who:
@@ -42,6 +43,7 @@ export class SignInWatch {
   #onLost;
   #checking = false;
   #checkAgain = false;
+  #news = null; // the timer that runs from such news until the server has answered
 
   constructor({ data, onOther, onLost, onSignIn, onReturn }) {
     this.#data = data;
@@ -55,9 +57,17 @@ export class SignInWatch {
     window.addEventListener('pageshow', ({ persisted }) => { if (persisted) back(); });
     window.addEventListener('storage', ({ key, newValue }) => {
       const gone = key === null || (key === SIGNED_IN && newValue === null); // no key: everything was emptied
-      if (gone) this.check({ now: true });
+      if (gone) this.#hear();
       else if (key === SIGNED_IN) onSignIn();
     });
+  }
+
+  /** Another tab signed out. The server is asked whether that is so, and when it hangs, the other tab is believed. */
+  #hear() {
+    const uid = this.#data.person?.uid;
+    clearTimeout(this.#news);
+    if (uid !== undefined) this.#news = setTimeout(() => { if (this.#data.person?.uid === uid) this.#onLost(); }, NEWS_MS);
+    this.check({ now: true });
   }
 
   /**
@@ -81,6 +91,7 @@ export class SignInWatch {
         // A 401, a 403 or another person's answer empties the page before this goes on.
         const person = await this.#data.load({ fresh: true }).catch(() => null);
         if (person && !sameAccount(person, before)) this.#onOther(person); // their hub loads while the next question can go out
+        if (told) clearTimeout(this.#news);
         if (!person && told && this.#data.person) this.#onLost();
         told = true; // another round only starts for such news
       } while (this.#checkAgain);
@@ -100,7 +111,7 @@ export class FreshAnswers {
   #isBusy;
   #redraw;
   #asking = false;
-  #askAgain = false;
+  #wanted = Infinity; // how old an answer may be, for whoever asked last or asked for more
   #waiting = false; // there is something new to draw
 
   /**
@@ -129,24 +140,22 @@ export class FreshAnswers {
   /** The page was just drawn with the newest answers, by whoever did it. */
   drawn() { this.#waiting = false; }
 
-  /** One at a time. A move meanwhile can need other answers, so it is looked at afterwards. */
+  /** One at a time. Somebody who moves or comes back meanwhile can need other or newer answers, so then it asks again. */
   async #ask(olderThan) {
-    if (this.#asking) {
-      this.#askAgain = true;
-      return;
-    }
+    this.#wanted = Math.min(this.#wanted, olderThan);
+    if (this.#asking) return;
     this.#asking = true;
     try {
-      let age = olderThan;
-      do {
-        this.#askAgain = false;
+      while (this.#wanted < Infinity) {
+        const age = this.#wanted;
+        this.#wanted = Infinity;
         if (await this.#data.refresh({ uid: this.#learner() ?? undefined, olderThan: age })) this.#waiting = true;
         // Busy: it stays waiting, and the next move or return draws it.
         if (this.#waiting && !this.#isBusy()) await this.#draw();
-        age = OLD_MS;
-      } while (this.#askAgain);
+      }
     } finally {
       this.#asking = false;
+      this.#wanted = Infinity;
     }
   }
 

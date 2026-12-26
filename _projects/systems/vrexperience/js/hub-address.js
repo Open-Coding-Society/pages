@@ -1,6 +1,7 @@
 // The hub's address in the browser, and what its history keeps. An address can hold a student's id, and the next person at
-// a shared computer can press Back and Forward. So at most one is in this tab's history, the one on screen, and none
-// after they sign out. A page can't take anything out of the browser's own History list, or out of other tabs.
+// a shared computer can press Back and Forward. So of a visit to the hub at most one is in this tab's history, the one on
+// screen, and none after they sign out. One from before another page was opened stays: a page can't reach it, nor the browser's own
+// History list or other tabs. It leads to the sign-in, and holds an id, never a name or a score.
 import { readAddress, writeAddress } from './hub-router.js';
 
 export class HubAddress {

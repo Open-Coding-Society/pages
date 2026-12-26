@@ -357,3 +357,24 @@ test('a refresh that fails keeps everything, one 401 ends the sign-in, and a cla
   assert.equal(await ended, false);
   assert.deepEqual([data.person, seen.signedOut], [null, 1]);
 });
+
+test('a refresh changes nothing when the server could not say who is here, and works again when it can', async () => {
+  const { data, calls } = await signedIn();
+  const first = data.classes();
+  calls.shift().resolve({ classes: ['mine'] });
+  await first;
+  const check = data.load({ fresh: true }).catch(() => null);
+  const refreshed = data.refresh();
+  calls.shift().reject(refusal(0));
+  await check;
+  assert.equal(await refreshed, false);
+  assert.equal(calls.length, 0, 'the next answer could be for somebody else');
+  assert.equal(await data.refresh(), false, 'nor later, until somebody is known');
+  const known = data.load({ fresh: true });
+  const after = data.refresh();
+  calls.shift().resolve({ ...TEACHER });
+  await known;
+  await rest();
+  calls.shift().resolve({ classes: ['new'] });
+  assert.equal(await after, true);
+});

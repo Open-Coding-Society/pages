@@ -171,6 +171,23 @@ test('signing out in another tab empties this one at once', async () => {
   nothingLeft();
 });
 
+test('signing out in another tab empties this one after three seconds when the server hangs', async (t) => {
+  const source = standInSource(TEACHER);
+  await open(source, { hash: '#classes/3/ana' });
+  const timers = [];
+  t.mock.method(globalThis, 'setTimeout', (run, after) => { timers.push([run, after]); return timers.length; });
+  source.me = () => new Promise(() => {});
+  document.dispatchEvent({ type: 'visibilitychange' }); // a question that is on its way already
+  window.dispatchEvent({ type: 'storage', key: 'vr-hub-signed-in', newValue: null });
+  t.mock.restoreAll();
+  const [run, after] = timers.at(-1) ?? [() => {}];
+  assert.equal(after, 3000);
+  assert.match(root.textContent, /Ana Sample/);
+  run();
+  await rest();
+  assert.doesNotMatch(root.textContent, /Sample|Period/);
+});
+
 test('the mark goes only when the server has taken the sign-in away, so another tab that asks then gets the truth', async () => {
   let answer;
   const source = standInSource(TEACHER, { signOut: () => new Promise((resolve) => { answer = resolve; }) });

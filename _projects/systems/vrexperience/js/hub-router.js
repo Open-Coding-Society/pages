@@ -66,7 +66,7 @@ export function placeFor(hash, visitor) {
 export function visitorOf(person) {
   if (!person) return 'out';
   if (person.is_teacher || person.is_admin) return 'teacher';
-  return person.limited || person.role === 'Guest' ? 'guest' : 'student';
+  return person.role === 'Guest' ? 'guest' : 'student';
 }
 
 /** The kind of visitor who was signed in and came for this address, when the server doesn't answer. */
