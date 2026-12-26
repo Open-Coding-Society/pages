@@ -20,6 +20,17 @@ Other systems' modules are imported here and passed in.
 {%- assign hub_adventures = site.posts | where: "vr_adventure", true | where_exp: "post", "post.hide != true" -%}
 {% include projects/vrexperience/hub_data.html %}
 <div class="vr-hub" id="vrHub" data-start-failed="{{ hub_words.errors.start | escape }}">
+  {%- comment -%}
+  Somebody who is signed in, or who opens the sample, is on the way to Today. The adventures below would show for a
+  moment and then jump away, so they wait out of sight until js/hub-page.js draws the hub.
+  {%- endcomment %}
+  <script>
+    try {
+      if (!location.hash && (localStorage.getItem('vr-hub-signed-in') || /[?&]sample=(teacher|student)/.test(location.search))) {
+        document.getElementById('vrHub').dataset.waiting = 'true';
+      }
+    } catch (_) { /* this browser blocks site data; the adventures show at once */ }
+  </script>
   <h1 class="vr-hub__title">{{ hub_words.shell.title | escape }}</h1>
   <noscript><div class="ocs__callout">{{ hub_words.errors.no_js | escape }}</div></noscript>
   <div class="ocs__stack vr-hub__adventures" id="vrHubAdventures">
@@ -87,6 +98,7 @@ Other systems' modules are imported here and passed in.
     });
   } catch (error) {
     console.error('VR hub: it could not start', error);
+    delete root.dataset.waiting; // the adventures can be read without the rest
     const box = document.createElement('div');
     box.className = 'ocs__callout';
     box.setAttribute('role', 'alert');

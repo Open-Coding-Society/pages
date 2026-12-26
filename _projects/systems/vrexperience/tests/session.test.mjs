@@ -7,7 +7,7 @@ import { createSampleSource } from '../js/sample-source.js';
 import { StudentToday } from '../js/student-view.js';
 import { StudentsView } from '../js/students-view.js';
 import { TeacherToday } from '../js/teacher-today.js';
-import { document, named, rest, window } from './helpers.mjs';
+import { document, named, rest, same, window } from './helpers.mjs';
 import {
   current, log, open, press, refused, root, standInSource, status, stored, STUDENT, tabs, TEACHER, text, visit, words, work,
 } from './stand-ins.mjs';
@@ -27,7 +27,7 @@ test('after signing in, the hub shows the tab that was asked for and focus is in
   await signIn('ana');
   assert.deepEqual(log.shown.map(([kind]) => kind), ['CalendarView']);
   assert.equal(current(), 'Calendar');
-  assert.equal(document.activeElement, work());
+  same(document.activeElement, work());
   assert.equal(work().querySelectorAll('form').length, 0);
 });
 
@@ -114,6 +114,203 @@ test('the hub works in a browser that blocks site data', async () => {
   } finally {
     Object.defineProperty(window, 'localStorage', { configurable: true, writable: true, value: undefined });
   }
+});
+
+// --- the sign-in ended or changed somewhere else -------------------------------------------------------------------------
+
+const asked = (source) => source.calls.filter((call) => call === 'me').length;
+const fires = async (target, type, more = {}) => { target.dispatchEvent({ type, ...more }); await rest(); };
+/** The mark for the OCS calendar goes away in another tab, which only tells this one. */
+const outElsewhere = () => fires(window, 'storage', { key: 'vr-hub-signed-in', newValue: null });
+
+test('when the sign-in has ended, every move empties the page, though nothing it draws needs a request', async () => {
+  const moves = {
+    'another tab': () => visit('#calendar'),
+    'another class': async () => { root.querySelectorAll('.ocs__hub-card')[1].click(); await rest(); },
+    'another student': async () => { log.views.StudentsView.options.go('#classes/3/ben'); await rest(); },
+  };
+  for (const [name, move] of Object.entries(moves)) {
+    root.replaceChildren();
+    const source = standInSource(TEACHER);
+    await open(source, { hash: '#classes/3/ana' });
+    assert.match(root.textContent, /Ana Sample/, name);
+    source.person = null; // the cookie is gone
+    await move();
+    nothingLeft();
+  }
+});
+
+test('coming back to the page asks again: from another window, and out of the back and forward cache', async () => {
+  for (const [target, type, more, asks] of [
+    [document, 'visibilitychange', {}, true], [window, 'pageshow', { persisted: true }, true], [window, 'pageshow', { persisted: false }, false],
+  ]) {
+    root.replaceChildren();
+    const source = standInSource(TEACHER);
+    await open(source, { hash: '#classes/3/ana' });
+    source.person = null;
+    await fires(target, type, more);
+    if (asks) nothingLeft();
+    else assert.match(root.textContent, /Ana Sample/);
+  }
+  const hidden = standInSource(TEACHER);
+  await open(hidden);
+  document.visibilityState = 'hidden';
+  await fires(document, 'visibilitychange');
+  document.visibilityState = 'visible';
+  assert.equal(asked(hidden), 1, 'a page that goes out of sight asks nothing');
+});
+
+test('signing out in another tab empties this one at once', async () => {
+  const source = standInSource(TEACHER);
+  await open(source, { hash: '#classes/3/ana' });
+  await fires(window, 'storage', { key: 'something-else', newValue: null });
+  await fires(window, 'storage', { key: 'vr-hub-signed-in', newValue: '1' });
+  assert.equal(asked(source), 1);
+  source.person = null;
+  await outElsewhere();
+  nothingLeft();
+});
+
+test('the mark goes only when the server has taken the sign-in away, so another tab that asks then gets the truth', async () => {
+  let answer;
+  const source = standInSource(TEACHER, { signOut: () => new Promise((resolve) => { answer = resolve; }) });
+  await open(source);
+  await press(text.not_you);
+  assert.doesNotMatch(root.textContent, /Sample|Period/, 'the page is empty at once');
+  assert.equal(stored.size, 1);
+  answer();
+  await rest();
+  assert.equal(stored.size, 0);
+});
+
+test('somebody else has signed in: the first person is gone, and the new one gets their own hub', async () => {
+  const source = standInSource(TEACHER);
+  await open(source, { hash: '#classes/3/ana' });
+  source.person = { ...STUDENT, uid: 'bo', name: 'Bo Other' };
+  await visit('#adventures');
+  assert.deepEqual(log.cleared, ['StudentsView']);
+  assert.doesNotMatch(root.textContent, /Tess|Ana Sample|Period/);
+  assert.match(root.querySelector('.vr-hub__account').textContent, /Bo Other/);
+  assert.deepEqual(tabs(), ['Today', 'Calendar', 'Adventures']);
+  assert.deepEqual(log.shown.at(-1), ['StudentToday', { tab: 'today', classId: null, uid: null }]);
+});
+
+test('a server that is slow or down changes nothing and says nothing, and the page does not wait for it', async () => {
+  const source = standInSource(TEACHER);
+  await open(source, { hash: '#classes/3/ana' });
+  source.me = async () => { throw refused(0); };
+  await visit('#calendar');
+  await fires(document, 'visibilitychange');
+  assert.equal(current(), 'Calendar');
+  assert.match(work().textContent, /CalendarView for Tess Sample/);
+  assert.equal(root.querySelectorAll('.ocs__banner--bad').length + status().length, 0);
+  source.me = () => new Promise(() => {});
+  await visit('#today');
+  assert.match(work().textContent, /TeacherToday for Tess Sample/);
+});
+
+test('the same person keeps what is open and half typed', async () => {
+  const source = standInSource(TEACHER);
+  await open(source, { hash: '#classes/3/ana' });
+  const field = document.createElement('input');
+  field.value = 'half';
+  log.views.StudentsView.element.append(field);
+  field.focus();
+  const drawn = log.shown.length;
+  await fires(document, 'visibilitychange');
+  await outElsewhere();
+  assert.equal(asked(source), 3);
+  assert.ok(field.isConnected);
+  same(document.activeElement, field);
+  assert.equal(log.shown.length, drawn);
+});
+
+test('one question at a time, and news that comes meanwhile is asked about after it, once', async () => {
+  const source = standInSource(TEACHER);
+  await open(source);
+  const waiting = [];
+  source.me = () => new Promise((resolve) => { waiting.push(resolve); });
+  await visit('#calendar');
+  await visit('#students');
+  await fires(document, 'visibilitychange');
+  assert.equal(waiting.length, 1);
+  await outElsewhere();
+  await outElsewhere();
+  assert.equal(waiting.length, 1);
+  waiting[0](TEACHER);
+  await rest();
+  assert.equal(waiting.length, 2);
+  waiting[1](TEACHER);
+  await rest();
+  assert.equal(waiting.length, 2, 'and it ends there');
+});
+
+test('signed out, or in the sample, nobody is asked about', async () => {
+  const out = standInSource(null);
+  await open(out);
+  await visit('#today');
+  await outElsewhere();
+  assert.equal(asked(out), 1);
+  window.listeners = [];
+  root.replaceChildren();
+  const sample = { ...standInSource(TEACHER), kind: 'sample' };
+  await open(sample, { sample: 'teacher', SignIn: undefined });
+  await visit('#calendar');
+  await fires(document, 'visibilitychange');
+  await outElsewhere();
+  assert.equal(asked(sample), 1);
+});
+
+// --- before we know who it is --------------------------------------------------------------------------------------------
+
+/** The hub while the server has not answered yet. */
+async function waitingHub({ marked = false, answers = {}, ...options } = {}) {
+  if (marked) stored.set('vr-hub-signed-in', '1');
+  let answer;
+  const source = standInSource(TEACHER, { me: () => new Promise((resolve, reject) => { answer = { resolve, reject }; }), ...answers });
+  const opening = open(source, options);
+  await rest();
+  return { source, answer: async (how, value) => { answer[how](value); await opening; await rest(); } };
+}
+
+test('with the mark, an address without a tab waits for Today and never shows the adventures first', async () => {
+  const hub = await waitingHub({ marked: true });
+  assert.match(work().textContent, new RegExp(text.checking.slice(0, 20)));
+  assert.doesNotMatch(work().textContent, /Build a network/);
+  await hub.answer('resolve', TEACHER);
+  assert.equal(current(), 'Today');
+});
+
+test('without the mark, or when they were asked for, the adventures show at once', async () => {
+  await waitingHub();
+  assert.match(work().textContent, /Build a network/);
+  root.replaceChildren();
+  await waitingHub({ marked: true, hash: '#adventures' });
+  assert.match(work().textContent, /Build a network/);
+});
+
+test('the sample goes straight to Today', async () => {
+  await waitingHub({ sample: 'teacher', SignIn: undefined });
+  assert.doesNotMatch(work().textContent, /Build a network/);
+});
+
+test('when the server is down, somebody who was signed in reads why over the adventures, and can try again', async () => {
+  const hub = await waitingHub({ marked: true });
+  await hub.answer('reject', refused(0));
+  assert.equal(current(), 'Adventures');
+  assert.match(work().textContent, new RegExp(`${words.errors.offline}.*Build a network`));
+  assert.equal(stored.get('vr-hub-signed-in'), '1');
+  hub.source.me = async () => TEACHER;
+  await press('Try again');
+  assert.equal(current(), 'Today');
+  await visit('#adventures');
+  assert.doesNotMatch(work().textContent, new RegExp(words.errors.offline));
+
+  root.replaceChildren();
+  stored.clear();
+  const stranger = await waitingHub();
+  await stranger.answer('reject', refused(0));
+  assert.doesNotMatch(work().textContent, new RegExp(words.errors.offline), 'a visitor who never signed in only came to read');
 });
 
 // --- sample mode -------------------------------------------------------------------------------------------------------
