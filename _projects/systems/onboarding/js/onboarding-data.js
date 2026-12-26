@@ -7,7 +7,7 @@ export const CHALLENGES = [
   { id: 'journey-checkin', title: 'Journey Check-in', description: 'Show the Journey Keeper how far you came, answer two questions and submit your journey for AI grading.', image: '/images/toolkit-nav-buttons/submissions.png', checkIn: true, instructions: 'Walk with WASD to the Journey Keeper and press E. Your record and two questions appear under the game.' },
   { id: 'game-workbench', title: 'Game Workbench', description: 'Build a game world, configure its characters and explore the code.', image: '/images/projects/onboarding/game-workbench.svg', url: '/gamebuilder/v2/', direct: true },
   { id: 'ui-builder', title: 'UI Builder', description: 'Design a page from blocks and bring your project to life.', image: '/images/tools/github_pages.png', url: '/ui-builder/', direct: true },
-  { id: 'ocs-vr', title: 'OCS VR', description: 'Build computers and networks in virtual reality, and see your missions and scores.', image: '/images/projects/onboarding/ocs-vr.jpg', url: '/vrexperience/', direct: true, action: 'Open hub' },
+  { id: 'ocs-vr', title: 'OCS VR', description: 'Build computers and networks in virtual reality, and see your missions and scores.', image: '/images/projects/onboarding/ocs-vr.svg', url: '/vrexperience/', direct: true, action: 'Open hub' },
 ];
 
 export function challengeById(id) {
