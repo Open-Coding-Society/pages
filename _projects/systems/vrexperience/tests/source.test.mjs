@@ -93,18 +93,37 @@ test('nothing is logged, not even when a sign-in fails', async () => {
   assert.deepEqual(logged, []);
 });
 
+const NOBODY = reply(401, { message: 'Authentication required. No session or token found.' });
+/** A server that says yes to a sign-out, and then this about who is still there. */
+const afterwards = (who) => source((_url, { method }) => (method === 'DELETE' ? reply(200, 'Token invalidated successfully') : who));
+
 test('signing out takes a text answer, counts a 401 as done, and reports anything else', async () => {
-  const { vr, requests } = source(() => reply(200, 'Token invalidated successfully'));
+  const { vr, requests } = afterwards(NOBODY);
   assert.equal(await vr.signOut(), undefined);
-  assert.equal(requests[0].method, 'DELETE');
-  assert.equal(requests[0].url, 'https://vr.example/api/authenticate');
+  assert.deepEqual(requests.map(({ method, url }) => [method, url]), [
+    ['DELETE', 'https://vr.example/api/authenticate'], ['GET', 'https://vr.example/api/id'],
+  ]);
   assert.equal(await source(() => reply(401, { message: 'Token has expired!' })).vr.signOut(), undefined);
   await refused(source(() => reply(500, { message: 'Failed to invalidate token' })).vr.signOut(), 500, 'Failed to invalidate token');
   await refused(source(() => { throw new TypeError('Failed to fetch'); }).vr.signOut(), 0, SAY.no_answer);
 });
 
+test('a sign-out is done only when the server no longer knows anybody in this browser', async () => {
+  await refused(afterwards(reply(200, { uid: 'tess' })).vr.signOut(), 200, SAY.still_signed_in);
+  await refused(afterwards(reply(200, '<html>Accept the terms</html>')).vr.signOut(), 200, SAY.unreadable);
+  await refused(afterwards(reply(502, '')).vr.signOut(), 502, SAY.refused.replace('{status}', '502'));
+  await refused(afterwards(reply(403, { message: 'This account has expired.' })).vr.signOut(), 403, 'This account has expired.');
+});
+
+test('only the sign-out goes on when its tab is closed', async () => {
+  const { vr, requests } = afterwards(NOBODY);
+  await vr.signOut();
+  await vr.me().catch(() => {});
+  assert.deepEqual(requests.map(({ keepalive }) => Boolean(keepalive)), [true, false, false]);
+});
+
 test('a sign-in right after a sign-out waits for it, so the new cookie is not the one taken away', async () => {
-  for (const end of [reply(200, 'done'), reply(500, 'broken')]) {
+  for (const [end, checks] of [[reply(200, 'done'), ['GET']], [reply(500, 'broken'), []]]) {
     let finish;
     const { vr, requests } = source((url, { method }) => (method === 'DELETE' ? new Promise((resolve) => { finish = () => resolve(end); }) : reply(200, {})));
     const out = vr.signOut().catch(() => {});
@@ -114,7 +133,7 @@ test('a sign-in right after a sign-out waits for it, so the new cookie is not th
     assert.deepEqual(requests.map((request) => request.method), ['DELETE']);
     finish();
     await Promise.all([out, into, who]);
-    assert.deepEqual(requests.map((request) => request.method), ['DELETE', 'POST', 'GET']);
+    assert.deepEqual(requests.map((request) => request.method), ['DELETE', ...checks, 'POST', 'GET']);
   }
 });
 

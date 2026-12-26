@@ -209,6 +209,29 @@ test('a server that is slow or down changes nothing and says nothing, and the pa
   assert.match(work().textContent, /TeacherToday for Tess Sample/);
 });
 
+test('signing out in another tab empties this one also when the server cannot be asked', async () => {
+  const source = standInSource(TEACHER);
+  await open(source, { hash: '#classes/3/ana' });
+  source.me = async () => { throw refused(0); };
+  await outElsewhere();
+  assert.doesNotMatch(root.textContent, /Sample|Period/);
+  assert.match(work().textContent, new RegExp(words.errors.offline));
+  assert.deepEqual([window.location.hash, status(), stored.size], ['#today', '', 0]);
+  source.me = async () => { throw refused(401); };
+  await press('Try again');
+  nothingLeft();
+});
+
+test('a teacher whose role was taken away loses the class at once, and gets the hub of a student', async () => {
+  const source = standInSource(TEACHER);
+  await open(source, { hash: '#classes/3/ana' });
+  source.person = { ...TEACHER, role: 'User', is_teacher: false };
+  await visit('#calendar');
+  assert.ok(log.cleared.includes('StudentsView'));
+  assert.deepEqual(tabs(), ['Today', 'Calendar', 'Adventures']);
+  assert.doesNotMatch(root.textContent, /Ana Sample|Period/);
+});
+
 test('the same person keeps what is open and half typed', async () => {
   const source = standInSource(TEACHER);
   await open(source, { hash: '#classes/3/ana' });
@@ -294,16 +317,19 @@ test('the sample goes straight to Today', async () => {
   assert.doesNotMatch(work().textContent, /Build a network/);
 });
 
-test('when the server is down, somebody who was signed in reads why over the adventures, and can try again', async () => {
+test('when the server is down, somebody who was signed in reads why under the tab they came for, and can try again', async () => {
   const hub = await waitingHub({ marked: true });
   await hub.answer('reject', refused(0));
-  assert.equal(current(), 'Adventures');
+  assert.deepEqual([current(), tabs()], ['Today', ['Today', 'Calendar', 'Adventures']]);
+  assert.match(work().textContent, new RegExp(words.errors.offline));
+  assert.deepEqual(work().querySelectorAll('a').map(({ href }) => href), ['#adventures']);
+  await visit('#adventures');
   assert.match(work().textContent, new RegExp(`${words.errors.offline}.*Build a network`));
   assert.equal(stored.get('vr-hub-signed-in'), '1');
   hub.source.me = async () => TEACHER;
   await press('Try again');
-  assert.equal(current(), 'Today');
-  await visit('#adventures');
+  assert.equal(current(), 'Adventures');
+  assert.match(root.querySelector('.vr-hub__account').textContent, /Tess Sample/);
   assert.doesNotMatch(work().textContent, new RegExp(words.errors.offline));
 
   root.replaceChildren();
@@ -311,6 +337,19 @@ test('when the server is down, somebody who was signed in reads why over the adv
   const stranger = await waitingHub();
   await stranger.answer('reject', refused(0));
   assert.doesNotMatch(work().textContent, new RegExp(words.errors.offline), 'a visitor who never signed in only came to read');
+});
+
+test('with the server down, a teacher keeps the Students tab, and focus goes to the message and not to the whole pane', async () => {
+  const hub = await waitingHub({ marked: true, hash: '#classes/3/ana' });
+  await hub.answer('reject', refused(0));
+  assert.deepEqual([current(), tabs(), window.location.hash], ['Students', ['Today', 'Students', 'Calendar', 'Adventures'], '#classes/3']);
+  hub.source.me = async () => { throw refused(0); };
+  await press('Try again');
+  same(document.activeElement, work().querySelector('.ocs__banner--bad'));
+  await visit('#adventures');
+  document.activeElement = document.body;
+  await visit('#adventures');
+  same(document.activeElement, work().querySelector('.ocs__banner--bad'));
 });
 
 // --- sample mode -------------------------------------------------------------------------------------------------------
