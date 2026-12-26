@@ -36,7 +36,7 @@ export function buildShell({ doc = globalThis.document, registry, say, caps = {}
   const realInput = el(doc, 'input', { type: 'checkbox', class: 'ocs__toggle-input', id: 'ui-real-data', 'aria-describedby': 'ui-real-data-help' });
   const realData = el(doc, 'div', { class: 'ui-builder-wrap', hidden: true },
     el(doc, 'label', { class: 'ocs__toggle', title: say('real_data_help') }, realInput, el(doc, 'span', { class: 'ocs__toggle-track', 'aria-hidden': 'true' }), el(doc, 'span', { class: 'ocs__toggle-label' }, say('real_data'))),
-    el(doc, 'small', { id: 'ui-real-data-help', class: 'ui-builder-visually-hidden' }, say('real_data_help')));
+    el(doc, 'small', { id: 'ui-real-data-help', class: 'ocs__sr-only' }, say('real_data_help')));
   const outlineToggle = el(doc, 'button', { type: 'button', class: 'ocs__btn ocs__btn--icon small ui-builder-pane-toggle', 'aria-expanded': 'false', 'aria-controls': 'ui-outline' }, icon(doc, 'fa-list'), say('outline_toggle'));
   const inspectorToggle = el(doc, 'button', { type: 'button', class: 'ocs__btn ocs__btn--icon small ui-builder-pane-toggle', 'aria-expanded': 'false', 'aria-controls': 'ui-inspector' }, icon(doc, 'fa-sliders'), say('inspector_toggle'));
   const preview = el(doc, 'a', { class: 'ocs__btn ocs__btn--icon small', href: '#', target: '_blank', rel: 'noopener' }, icon(doc, 'fa-eye'), say('preview_draft'));
