@@ -378,3 +378,37 @@ test('a refresh changes nothing when the server could not say who is here, and w
   calls.shift().resolve({ classes: ['new'] });
   assert.equal(await after, true);
 });
+
+test('after a check that got no answer, what was never asked for waits until it is known who is here', async () => {
+  const { data, calls, names } = await signedIn();
+  const check = data.load({ fresh: true }).catch(() => null);
+  calls.shift().reject(refusal(0));
+  await check;
+  const [mine, classes] = [data.mine(), data.classes()];
+  await rest();
+  assert.deepEqual(names(), ['me'], 'asked once more, by both together');
+  calls.shift().reject(refusal(0));
+  await assert.rejects(mine, { status: 0 });
+  await assert.rejects(classes, { status: 0 });
+  assert.equal(calls.length, 0, 'the work could be somebody else\'s');
+  const again = data.mine();
+  await rest();
+  calls.shift().resolve({ ...TEACHER });
+  await rest();
+  assert.deepEqual(names(), ['mine']);
+  calls.shift().resolve({ assignments: [] });
+  assert.deepEqual(await again, { assignments: [] });
+});
+
+test('and when it is somebody else by then, the first one gets nothing', async () => {
+  const { data, calls, names, seen } = await signedIn();
+  const check = data.load({ fresh: true }).catch(() => null);
+  calls.shift().reject(refusal(0));
+  await check;
+  const mine = data.mine();
+  await rest();
+  calls.shift().resolve({ uid: 'ben', is_teacher: false });
+  await assert.rejects(mine, SignedOutError);
+  assert.deepEqual(names(), []);
+  assert.equal(seen.signedOut, 1);
+});

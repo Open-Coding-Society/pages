@@ -92,7 +92,8 @@ export class SignInWatch {
         const person = await this.#data.load({ fresh: true }).catch(() => null);
         if (person && !sameAccount(person, before)) this.#onOther(person); // their hub loads while the next question can go out
         if (told) clearTimeout(this.#news);
-        if (!person && told && this.#data.person) this.#onLost();
+        // Not when the page has started again meanwhile: this answer is to a question from before that.
+        if (!person && told && this.#data.person === before) this.#onLost();
         told = true; // another round only starts for such news
       } while (this.#checkAgain);
     } finally {

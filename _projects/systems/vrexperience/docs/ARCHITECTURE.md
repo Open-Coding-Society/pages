@@ -102,7 +102,7 @@ its own `progress_map.yml`, not its own pages. The sample source is the second o
   asks `/api/id` again on every move to another tab, class or student, when the page becomes visible again, and
   when `vr-hub-signed-in` goes away in another tab. The page stays as it is meanwhile, and nothing else is asked for until the answer is here. A 401 empties the page, another
   person or role gets their own hub, and a server that doesn't answer changes nothing, except when another tab has
-  signed out: then the page empties too, after three seconds at most.
+  signed out: then the page empties too, after three seconds at most, and starts again when the server answers.
 - **Still the same work?** When the page becomes visible again, and on a move after a minute, the hub asks again for
   what it shows. It is drawn again only when an answer is really different, and what was open, searched and scrolled
   to stays.

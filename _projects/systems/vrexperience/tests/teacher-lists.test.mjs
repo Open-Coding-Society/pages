@@ -128,3 +128,13 @@ test('another class starts with its own table', async () => {
   await rest();
   assert.equal(page.view.element.querySelector('input').value, '');
 });
+
+test('a changed score or due date is in the table too', async () => {
+  let results = classResults(3, 'Period 2', [assignment(1, { min_score: 80 })], [row('a', 'Ada', [result(1, { status: 'below', score: 60, best_score: 60 })])]);
+  const page = await students({ results: () => results });
+  assert.match(page.view.element.textContent, /Below 80/);
+  results = { ...results, assignments: [{ ...results.assignments[0], min_score: 70 }] };
+  page.view.show({ classId: 3 });
+  await rest();
+  assert.match(page.view.element.textContent, /Below 70/);
+});

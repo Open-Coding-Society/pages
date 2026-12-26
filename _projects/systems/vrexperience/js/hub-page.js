@@ -245,11 +245,14 @@ class Hub {
 
   // --- is it still true? ---------------------------------------------------------------------------------------------
 
-  /** Another tab signed out, and the server can't be asked. The other tab knows best, so nothing stays here. */
+  /**
+   * Another tab signed out, and the server doesn't say so yet. The other tab knows best, so nothing stays here, and the hub
+   * starts again. The mark is that tab's to change: somebody may have signed in there meanwhile.
+   */
   #lose() {
     this.#data.clear();
-    this.#trouble = { text: this.#words.errors.offline, tryAgain: () => this.enter(), everywhere: false };
-    this.#leave();
+    this.#leave(null, { isCertain: false });
+    this.enter();
   }
 
   /** Somebody signed in from another tab, so this one starts again. Not while its own sign-in is on its way. */
@@ -340,7 +343,7 @@ class Hub {
   }
 
   /** After signing out, or when vr-backend no longer knows the visitor or refuses them: nothing about them stays on the page. */
-  #leave(refusal = null) {
+  #leave(refusal = null, { isCertain = true } = {}) {
     this.#reason = refusal && fill(this.#words.sign_in.refused, { message: refusal.message });
     this.#views.forEach((view) => view.clear());
     this.#views.clear();
@@ -348,7 +351,7 @@ class Hub {
     this.#params = null;
     this.#signIn = null;
     // After "Sign out" the mark goes when the server has answered: other tabs ask who is signed in as soon as it does.
-    if (!this.#options.sample && !this.#telling) markSignedIn(false);
+    if (!this.#options.sample && !this.#telling && isCertain) markSignedIn(false);
     this.#shell.clear();
     this.#visitor = 'out';
     this.#address.forget(); // it may hold a learner's id. Today is where the sign-in shows
