@@ -1,11 +1,11 @@
 // What the hub knows while somebody is signed in. The views ask here and not at the source, so an answer is asked for
-// once, and signing out has one place to empty.
+// once, and when they sign out there is one place to empty.
 import { sameAccount } from './hub-router.js';
 
 /** Nobody is signed in any more, or not the person who asked. Views ignore it. Its status is the server's 401. */
 export class SignedOutError extends Error {
   constructor(options) {
-    super('Nobody is signed in to VR', options);
+    super('Nobody is signed in to OCS', options);
     this.name = 'SignedOutError';
     this.status = 401;
   }
@@ -45,7 +45,7 @@ export class HubData {
    * @param {object} options
    * @param {object} options.source js/vr-source.js or js/sample-source.js
    * @param {Function} [options.onSignedOut] called once when a sign-in ends, after everything is emptied. With the
-   *   server's 403 when it still knows the account but refuses it, such as one that has expired
+   *   server's 403 when they are signed in and it refuses them, such as an account that was switched off
    * @param {Function} [options.onOther] called after that with the person who is signed in instead, or with the same one when
    *   they have another role now
    */
@@ -216,16 +216,6 @@ export class HubData {
     this.#unsure = null;
     this.#person = null;
     this.#classId = null;
-  }
-
-  /**
-   * Empties everything at once, then waits for the server. Rejects when the server couldn't be told: the browser is
-   * then still signed in, though nothing is shown, and signOut() can be called again.
-   */
-  async signOut() {
-    const told = this.#source.signOut?.(); // the sample has nobody to sign out
-    this.#end();
-    await told;
   }
 
   async #checkInClass(uid) {

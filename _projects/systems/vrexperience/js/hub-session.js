@@ -1,13 +1,13 @@
-// Whether somebody is signed in to VR in this browser: the mark that says so, and the watch that notices when it ends.
+// Who is signed in to OCS in this browser can change at any time, on another page or in another tab: SignInWatch notices.
 // And whether what the page shows about them is still true: FreshAnswers.
 
 const SIGNED_IN = 'vr-hub-signed-in';
 const OLD_MS = 60_000; // after this long, a move asks again for what it shows
-const NEWS_MS = 3000; // names don't wait longer than this for the server after another tab signed out
+const LOOK_MS = 60_000; // how often a page that is only looked at asks who is signed in
 
 /**
- * Leaves a mark in this browser that somebody is signed in to VR, or takes it away. It says only that, never who:
- * the OCS calendar reads it, so it asks vr-backend for due dates only when that can work.
+ * Remembers in this browser whether somebody was signed in, and never who. It is only a guess for the next visit: the
+ * page then waits for their hub, and doesn't show the adventures for a moment first.
  */
 export function markSignedIn(on) {
   try {
@@ -16,7 +16,7 @@ export function markSignedIn(on) {
   } catch (_) { /* this browser blocks site data; the hub works without the mark */ }
 }
 
-/** Whether that mark is there: somebody was signed in the last time this browser was told. */
+/** Whether that mark is there. */
 export function isMarked() {
   try {
     return window.localStorage.getItem(SIGNED_IN) !== null;
@@ -26,74 +26,46 @@ export function isMarked() {
 }
 
 /**
- * The sign-in can end or change somewhere else: in another tab, or on the server. HubData keeps its answers, so nothing
- * else would tell. The watch asks when the page comes back into sight and when the mark goes away in another tab, and
- * js/hub-page.js calls check() on every move. The sample has nobody signed in, so it has no watch.
+ * Signing in and out happens on OCS's own pages, and HubData keeps its answers, so nothing else would tell. The watch asks
+ * when the page or its window is used again, and once a minute while it is in sight. js/hub-page.js calls check() on every
+ * move too. The sample has nobody signed in, so it has no watch.
  *
  * HubData empties the page itself when nobody is signed in any more, or somebody else. The watch is told what to do when:
- * - onLost(): another tab signed out, and the server can't say whether that is so. What is on the page has to go.
- * - onSignIn(): somebody signed in from another tab.
+ * - onSignIn(person): nobody was signed in here, and now somebody is.
  * - onReturn(): the page is in sight again, after the server was asked who is signed in.
+ * - onRestore(): the browser's Back button brought the page back as it was left, with whoever was signed in then.
  */
 export class SignInWatch {
   #data;
-  #onLost;
+  #onSignIn;
   #checking = false;
-  #checkAgain = false;
-  #news = null; // the timer that runs from such news until the server has answered
 
-  constructor({ data, onLost, onSignIn, onReturn }) {
+  constructor({ data, onSignIn, onReturn, onRestore }) {
     this.#data = data;
-    this.#onLost = onLost;
-    const back = () => {
+    this.#onSignIn = onSignIn;
+    const isSeen = () => document.visibilityState === 'visible';
+    document.addEventListener('visibilitychange', () => {
+      if (!isSeen()) return;
       this.check();
       onReturn();
-    };
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') back(); });
-    window.addEventListener('pageshow', ({ persisted }) => { if (persisted) back(); });
-    window.addEventListener('storage', ({ key, newValue }) => {
-      const gone = key === null || (key === SIGNED_IN && newValue === null); // no key: everything was emptied
-      if (gone) this.#hear();
-      else if (key === SIGNED_IN) onSignIn();
     });
-  }
-
-  /** Another tab signed out. The server is asked whether that is so, and when it hangs, the other tab is believed. */
-  #hear() {
-    const uid = this.#data.person?.uid;
-    clearTimeout(this.#news);
-    if (uid !== undefined) this.#news = setTimeout(() => { if (this.#data.person?.uid === uid) this.#onLost(); }, NEWS_MS);
-    this.check({ now: true });
+    window.addEventListener('focus', () => this.check()); // two windows side by side are both in sight all the time
+    window.addEventListener('pageshow', ({ persisted }) => { if (persisted) onRestore(); });
+    setInterval(() => { if (isSeen() && data.person) this.check(); }, LOOK_MS);
   }
 
   /**
    * Asks the server who is signed in, without anybody waiting for it, one question at a time. The same person notices
-   * nothing, so a dialog or a half typed form stays, and neither does somebody whose server doesn't answer. `now` is
-   * for news that they signed out: a question already on its way may be too early for it, and without an answer the news
-   * is believed.
+   * nothing, so a dialog or a half typed form stays, and neither does somebody whose server doesn't answer.
    */
-  async check({ now = false } = {}) {
-    if (this.#checking) {
-      this.#checkAgain ||= now;
-      return;
-    }
+  async check() {
+    if (this.#checking) return;
     this.#checking = true;
-    let told = now;
-    try {
-      do {
-        this.#checkAgain = false;
-        const before = this.#data.person;
-        if (!before) return;
-        // A 401, a 403 or another person's answer empties the page before this goes on.
-        const person = await this.#data.load({ fresh: true }).catch(() => null);
-        if (told) clearTimeout(this.#news);
-        // Not when the page has started again meanwhile: this answer is to a question from before that.
-        if (!person && told && this.#data.person === before) this.#onLost();
-        told = true; // another round only starts for such news
-      } while (this.#checkAgain);
-    } finally {
-      this.#checking = false;
-    }
+    const before = this.#data.person;
+    // A 401, a 403 or another person's answer empties the page before this goes on.
+    const person = await this.#data.load({ fresh: true }).catch(() => null);
+    this.#checking = false;
+    if (person && !before) this.#onSignIn(person);
   }
 }
 

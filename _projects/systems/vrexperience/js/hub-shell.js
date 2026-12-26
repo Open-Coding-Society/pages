@@ -27,16 +27,15 @@ export class HubShell {
    * @param {Element} options.root the page's .vr-hub element; what it held is replaced
    * @param {string} options.address the hub's own page, for the sample banner's links
    * @param {?string} options.sample "teacher" or "student" in sample mode
-   * @param {Function} options.onSignOut called when "Not you? Sign out" is pressed
    * @param {Function} options.onClass called with the id of the class picked
    * @param {Function} options.onBack called when Back is pressed in the details pane
    * @param {Function} [options.onListClosed] called when a phone's class menu closes and no class was chosen
    */
-  constructor({ root, words, address, sample = null, onSignOut, onClass, onBack, onListClosed = () => {} }) {
+  constructor({ root, words, address, sample = null, onClass, onBack, onListClosed = () => {} }) {
     this.#root = root;
     this.#words = words.shell;
     this.#tryAgain = words.status.try_again;
-    this.#options = { address, sample, onSignOut, onClass, onBack };
+    this.#options = { address, sample, onClass, onBack };
     const text = this.#words;
 
     this.tabs = make('ul', { className: 'ocs__tabs-list' });
@@ -88,15 +87,9 @@ export class HubShell {
     const text = this.#words;
     this.#sideBySide(visitor === 'teacher');
     this.tabs.replaceChildren(...(TABS[visitor] ?? []).map((tab) => make('li', {},
-      make('a', { className: 'ocs__tabs-btn', href: `#${tab}`, 'data-tab': tab },
-        visitor === 'out' && tab === 'today' ? text.tabs.sign_in : text.tabs[tab]))));
-    this.account.replaceChildren();
-    if (!person) return;
-    this.account.append(make('p', { className: 'ocs__text' }, fill(text.signed_in_as, { name: person.name })));
-    if (this.#options.sample) return; // nobody is signed in, so there is nobody to sign out
-    this.account.append(make('button', {
-      type: 'button', className: 'ocs__btn small', onclick: () => this.#options.onSignOut(),
-    }, text.not_you));
+      make('a', { className: 'ocs__tabs-btn', href: `#${tab}`, 'data-tab': tab }, text.tabs[tab]))));
+    // The name, never the user ID: vr-backend's can be another one than their OCS user ID.
+    this.account.replaceChildren(...(person ? [make('p', { className: 'ocs__text' }, fill(text.signed_in_as, { name: person.name }))] : []));
   }
 
   /** News in one line under the bar, read out by a screen reader. Empty text removes it. */

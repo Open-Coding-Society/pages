@@ -17,7 +17,7 @@ const TEACHER = { uid: 'teach', is_teacher: true };
 function slowSource() {
   const calls = [];
   const ask = (name) => (...about) => new Promise((resolve, reject) => { calls.push({ name, about, resolve, reject }); });
-  const source = Object.fromEntries(['me', 'catalog', 'mine', 'classes', 'classResults', 'progress', 'signOut'].map((name) => [name, ask(name)]));
+  const source = Object.fromEntries(['me', 'catalog', 'mine', 'classes', 'classResults', 'progress'].map((name) => [name, ask(name)]));
   return { source, calls, names: () => calls.map((call) => call.name) };
 }
 
@@ -31,6 +31,13 @@ async function signedIn(person = TEACHER) {
   await loading;
   calls.length = 0;
   return { data, calls, seen, names: () => calls.map((call) => call.name) };
+}
+
+/** They signed out of OCS on another page, and the hub asks who is there. */
+async function ends(data, calls) {
+  const checked = data.load({ fresh: true });
+  calls.at(-1).reject(refusal(401));
+  await assert.rejects(checked, SignedOutError);
 }
 
 test('load finds out who is signed in', async () => {
@@ -167,35 +174,20 @@ test('two 401s at once say it once', async () => {
   assert.equal(seen.signedOut, 1);
 });
 
-test('signing out empties the page at once, also when the server cannot be told', async () => {
-  const { data, calls, seen } = await signedIn();
-  const loading = data.mine();
-  const out = data.signOut();
-  assert.deepEqual([data.person, seen.signedOut, seen.emptied], [null, 1, true]);
-  calls[0].resolve('late');
-  await assert.rejects(loading, SignedOutError);
-  calls[1].reject(refusal(0));
-  await assert.rejects(out, { status: 0 });
-  const again = data.signOut();
-  calls[2].resolve();
-  await again;
-  assert.equal(seen.signedOut, 1);
-});
-
 test('a learner whose class was loading at the sign-out is never asked for', async () => {
   const { data, calls, names } = await signedIn();
   data.classId = 3;
   const asked = data.progress('ana');
-  data.signOut();
+  await ends(data, calls);
   calls[0].resolve(rowsOf('ana'));
   await assert.rejects(asked, SignedOutError);
-  assert.deepEqual(names(), ['classResults', 'signOut']);
+  assert.deepEqual(names(), ['classResults', 'me']);
 });
 
 test("somebody else signing in right after gets nothing of the last person's", async () => {
   const { data, calls, seen } = await signedIn({ uid: 'ana' });
   const old = [data.mine(), data.catalog()];
-  data.signOut();
+  await ends(data, calls);
   const loading = data.load();
   calls[3].resolve({ uid: 'ben' });
   await loading;
@@ -207,7 +199,7 @@ test("somebody else signing in right after gets nothing of the last person's", a
   calls[4].resolve('work of ben');
   assert.equal(await own, 'work of ben');
   assert.equal(seen.signedOut, 1);
-  data.signOut();
+  await ends(data, calls);
   assert.equal(seen.signedOut, 2, 'once for each sign-in');
 });
 
@@ -238,14 +230,6 @@ test('another person found by a fresh load takes the place of the last one', asy
   assert.deepEqual([data.person.uid, seen.signedOut], ['ben', 1]);
   data.mine();
   assert.equal(calls.length, 3, "Ana's work is gone");
-});
-
-test('a source with no signOut, like the sample, can still be left', async () => {
-  let signedOut = 0;
-  const data = new HubData({ source: { me: async () => ({ uid: 'x' }) }, onSignedOut: () => { signedOut += 1; } });
-  await data.load();
-  await data.signOut();
-  assert.deepEqual([data.person, signedOut], [null, 1]);
 });
 
 test('a 403 about the account itself ends the sign-in and says why. From another route it is an ordinary error', async () => {

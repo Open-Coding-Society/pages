@@ -5,9 +5,9 @@ import test from 'node:test';
 import { document, openHub, refusal, rememberingBackend, rest, STUDENT, TEACHER, words } from './class-page.mjs';
 import { named, same, window } from './helpers.mjs';
 import { HTML } from './progress-fixtures.mjs';
-import { press, root, work } from './stand-ins.mjs';
-import { make } from '../js/dom.js';
+import { fires, logins, root, work } from './stand-ins.mjs';
 
+const comesBack = async () => { document.dispatchEvent({ type: 'visibilitychange' }); await rest(12); };
 const assignFrom = (title) => `Assign a mission from ${title}`;
 
 // --- signing out in the middle ----------------------------------------------------------------------------------------------
@@ -16,7 +16,7 @@ const gone = () => {
   assert.doesNotMatch(root.textContent, /Sample|Period|Ben|Cleo/);
   same(root.querySelector('dialog'), null);
   assert.equal(root.querySelectorAll('.ocs__toasts').length, 0);
-  assert.equal(work().querySelectorAll('form').length, 1, 'the sign-in');
+  assert.deepEqual(logins(), ['/preview/login']);
   assert.equal(window.location.hash, '#today');
 };
 
@@ -33,13 +33,13 @@ test('a 401 in the middle of saving clears everything, the dialog too', async ()
   assert.equal(page.calls.length, before, 'nothing is asked for afterwards');
 });
 
-test('signing out takes a dialog off the page at once, before the browser says that it closed', async () => {
+test('the end of a sign-in takes a dialog off the page at once, before the browser says that it closed', async () => {
   const page = await openHub({ hash: '#classes/1', answer: rememberingBackend() });
   await page.press(words.classes.remove);
   page.dialog().close = () => {}; // its close event comes a moment later
-  named(root, 'button', words.shell.not_you)[0].click();
+  page.person = null;
+  await comesBack();
   gone();
-  await rest(12);
 });
 
 test('a 401 while the list of accounts loads does the same', async () => {
@@ -55,7 +55,6 @@ test('a change on its way when the teacher signs out says nothing and draws noth
   const page = await openHub({
     hash: '#classes/1',
     answer: (method, path, body) => {
-      if (path === '/api/authenticate') return {};
       if (method === 'GET') return works(method, path, body);
       return new Promise((resolve) => { waiting.push(resolve); });
     },
@@ -63,7 +62,8 @@ test('a change on its way when the teacher signs out says nothing and draws noth
   await page.press(words.classes.remove);
   await page.press('Select all that match', { within: page.dialog() });
   await page.submit();
-  await press(words.shell.not_you);
+  page.person = null;
+  await comesBack();
   gone();
   const before = page.calls.length;
   waiting.forEach((resolve) => resolve({}));
@@ -142,8 +142,6 @@ test('of the accounts, the hub keeps only what the picker shows', async () => {
 
 // --- the sign-in is asked about while a dialog is open --------------------------------------------------------------------
 
-const comesBack = async () => { document.dispatchEvent({ type: 'visibilitychange' }); await rest(12); };
-
 test('the same person keeps an open dialog and what is typed in it, and an ended sign-in takes it away', async () => {
   const works = rememberingBackend();
   let ended = false;
@@ -173,7 +171,7 @@ test('somebody else has signed in: the first teacher\'s dialog goes, and the new
   await comesBack();
   same(page.dialog(), null);
   assert.equal(window.location.hash, '#today');
-  assert.match(root.textContent, /VR account: Tom Other/);
+  assert.match(root.textContent, /Signed in as Tom Other/);
   assert.equal(root.querySelectorAll('.ocs__toasts').length, 1, 'the messages of the first teacher are gone');
   await page.press(words.classes.rename);
   page.field('name').value = 'Renamed';
@@ -181,19 +179,48 @@ test('somebody else has signed in: the first teacher\'s dialog goes, and the new
   assert.match(page.menu()[0], /^Renamed/);
 });
 
-test('S7: Try again pressed twice makes one hub, so a sign-out elsewhere closes its dialog and nothing is sent for the next person', async () => {
-  const button = make('button', { type: 'button' }, words.status.try_again); // the one in pages/hub.md
-  const page = await openHub({ hash: '#adventures', person: null, extra: make('p', { className: 'vr-hub__invite-down' }, button) });
-  page.person = { ...TEACHER, uid: 'sample-teacher' };
-  button.click();
-  button.click();
+test('S7: two starts at once make one hub, so a sign-out elsewhere closes its dialog and nothing is sent for the next person', async () => {
+  let isDown = true;
+  const page = await openHub({ hash: '#adventures', answer: rememberingBackend(), who: () => (isDown ? refusal(503, 'Later') : undefined) });
+  isDown = false;
+  const [again] = named(root, 'button', words.status.try_again);
+  again.click();
+  again.click();
+  await fires(window, 'pageshow', { persisted: true });
   await rest(12);
-  // Without another move: the buttons on the adventures belong to the first start.
+  assert.equal(root.querySelectorAll('.ocs__toasts').length, 1);
   await page.press(root.querySelectorAll('button').map((one) => one.getAttribute('aria-label') ?? '').find((name) => name.startsWith('Assign a mission from')));
   assert.ok(page.dialog());
   page.person = null;
-  window.dispatchEvent({ type: 'storage', key: 'vr-hub-signed-in', newValue: null });
+  await fires(window, 'focus');
   await rest(12);
-  same(root.querySelector('dialog'), null);
+  gone();
   assert.equal(page.changes().length, 0);
+});
+
+test('a change that is pressed right after somebody else signed in in another window is never sent', async () => {
+  const page = await openHub({ hash: '#classes/1' });
+  await page.press(words.classes.rename);
+  page.field('name').value = 'Renamed';
+  page.person = { ...TEACHER, uid: 'tom', name: 'Tom Other' };
+  window.dispatchEvent({ type: 'focus' }); // a browser says so before the press that brings the window to the front
+  await page.submit();
+  assert.deepEqual(page.changes(), []);
+  same(page.dialog(), null);
+  assert.match(root.textContent, /Signed in as Tom Other/);
+});
+
+test('a change waits until the server can say who is here, and is not sent when it can not', async () => {
+  let isDown = false;
+  const page = await openHub({ hash: '#classes/1', who: () => (isDown ? refusal(503, 'Later') : undefined) });
+  await page.press(words.classes.rename);
+  page.field('name').value = 'Renamed';
+  isDown = true;
+  await fires(window, 'focus');
+  await page.submit();
+  assert.deepEqual(page.changes(), []);
+  assert.equal(page.field('name').value, 'Renamed', 'what they typed is still there');
+  isDown = false;
+  await page.submit();
+  assert.equal(page.changes().length, 1);
 });

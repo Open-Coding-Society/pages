@@ -89,7 +89,7 @@ export function waysToUse(calls = [], bodies = []) {
   const dialog = () => root.querySelector('dialog');
   return {
     calls,
-    changes: () => calls.filter((call) => !call.startsWith('GET') && !call.includes('/api/authenticate')),
+    changes: () => calls.filter((call) => !call.startsWith('GET')),
     /** What the last request with this method sent. */
     lastBodyOf: (method) => bodies[calls.findLastIndex((call) => call.startsWith(method))],
     text: () => root.textContent,
@@ -124,9 +124,10 @@ export function waysToUse(calls = [], bodies = []) {
 /**
  * Opens the hub at `hash`. `answer(method, path, body)` is what vr-backend says: a value, an Error to refuse with
  * (status 0 is no answer at all), or text that isn't JSON.
+ * `who()` is what `/api/id` says, when that isn't the page's `person`.
  * `calls` has every request as "METHOD /path".
  */
-export async function openHub({ hash = '', answer = rememberingBackend(), person = OWNER, adventures = ADVENTURES, wide = true, extra = null } = {}) {
+export async function openHub({ hash = '', answer = rememberingBackend(), person = OWNER, who = null, adventures = ADVENTURES, wide = true } = {}) {
   const calls = [];
   const bodies = [];
   const page = Object.assign(waysToUse(calls, bodies), { person }); // `person` is who the cookie belongs to
@@ -137,9 +138,8 @@ export async function openHub({ hash = '', answer = rememberingBackend(), person
     bodies.push(sent);
     let said;
     try {
-      if (path === '/api/id' && !page.person) throw refusal(401, 'Token has expired!');
-      if (path === '/api/authenticate' && method === 'DELETE') page.person = null;
-      said = path === '/api/id' ? page.person : await answer(method, path, sent);
+      if (path === '/api/id' && !page.person) throw refusal(401, 'Authentication required.');
+      said = path === '/api/id' ? (who?.() ?? page.person) : await answer(method, path, sent);
     } catch (error) {
       said = error;
     }
@@ -150,17 +150,16 @@ export async function openHub({ hash = '', answer = rememberingBackend(), person
   };
   window.confirm = () => true;
   const catalog = catalogOf(adventures);
-  if (extra) catalog.append(extra);
   await open(createVrSource({ baseUrl: 'https://vr.test', fetchOptions: {}, words, fetch }), { hash, views, map: MAP, adventures, catalog, wide });
   await rest(12);
   return page;
 }
 
-/** Opens sample mode, as the page does: no sign-in form, and no request. */
+/** Opens sample mode, as the page does: no request. */
 export async function openSample({ hash = '', role = 'teacher', now = new Date() } = {}) {
   window.confirm = () => true;
   await open(createSampleSource({ role, map: MAP, now }), {
-    hash, views, map: MAP, adventures: ADVENTURES, catalog: catalogOf(ADVENTURES), sample: role, SignIn: undefined,
+    hash, views, map: MAP, adventures: ADVENTURES, catalog: catalogOf(ADVENTURES), sample: role,
   });
   await rest(12);
   return waysToUse();

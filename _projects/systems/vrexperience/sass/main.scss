@@ -168,9 +168,8 @@ $vr-hub-edge: var(--field-border, color-mix(in srgb, var(--pref-text-color) 45%,
     scroll-margin-top: $spacing-sm;
   }
 
-  // The other tabs' titles are the grammar's page title. These two are drawn by pages/hub.md and js/vr-sign-in.js.
-  .vr-hub__adventures > h2.ocs__section-title,
-  .vr-hub__sign-in > h2.ocs__section-title {
+  // The other tabs' titles are the grammar's page title. This one is drawn by pages/hub.md.
+  .vr-hub__adventures > h2.ocs__section-title {
     font-size: $text-xxl;
     font-weight: 800;
     letter-spacing: -0.01em;

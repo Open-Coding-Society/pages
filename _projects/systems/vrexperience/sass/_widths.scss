@@ -35,7 +35,7 @@
       flex-wrap: nowrap;
       justify-content: space-between;
       gap: 0.5rem;
-      margin-top: 0.4rem; // the button is clear of the tabs' line
+      margin-top: 0.4rem;
       font-size: $vr-hub-smallest;
     }
 
@@ -43,12 +43,6 @@
     .vr-hub__account .ocs__text {
       min-width: 0;
       line-height: 1.4;
-    }
-
-    .vr-hub__account .ocs__btn.small {
-      flex: none;
-      padding: 0 0.5rem;
-      font-size: $vr-hub-smallest;
     }
 
     // The button that changes the class has its name.
