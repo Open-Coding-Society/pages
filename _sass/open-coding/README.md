@@ -492,7 +492,8 @@ Preferences page's theme name label use it.
 ```
 
 - `ocs__tabs`, `ocs__tabs-list`: the tab bar and its bottom border
-- `ocs__tabs-btn`: an individual tab; add `active` for the selected one
+- `ocs__tabs-btn`: an individual tab; add `active` for the selected one. Tabs that are links to a
+  page or an address, in a `<nav>`, mark the open one with `aria-current="page"` instead
 - `ocs__tabs-underline`: optional sliding indicator under the active tab
 - `ocs__tabs-panels`, `ocs__tabs-panel`: the swapped content area
 - Inside a call (`[data-call]`), and anywhere a tab is a `<button>`, the tabs keep their underline under a theme
