@@ -81,7 +81,7 @@ test('the last column is the newest run that counts, and never Not yet for someb
   const rows = [row('a', 'Ada', [done(1)]), row('b', 'Bo', [result(1, { status: 'started' })]), row('c', 'Cy', [result(1)])];
   const counted = await students({ results: classResults(3, 'Period 2', [assignment(1)], rows) });
   assert.deepEqual(['Ada', 'Bo', 'Cy'].map((name) => cell(counted.view, name).replace(', 2026', '')), ['Dec 1', 'Started', 'Not yet']);
-  assert.match(counted.view.element.textContent, /Last counted run is the newest run that counts/);
+  assert.match(counted.view.element.textContent, /Last scored is the newest run that counts/);
 });
 
 test('sorting and searching leave the page where it was', async () => {

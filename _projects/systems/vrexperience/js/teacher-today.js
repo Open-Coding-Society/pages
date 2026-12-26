@@ -138,10 +138,11 @@ export class TeacherToday {
       learnerLink(classId, row), pills(...needPills({ overdue, low }, this.#words)),
     ]));
     const more = [...table.querySelectorAll('tr')].slice(1 + LOOK_FIRST);
+    const isLong = more.length > 1; // a button to show one more row would take that row's place
     return card(
       make('div', { className: 'ocs__card-header' }, heading('h3', words.needs_look), text(counted(words.students, found.length))),
       table,
-      more.length ? showAll({
+      isLong ? showAll({
         count: found.length,
         words: this.#words,
         open: this.#allOf === classId,

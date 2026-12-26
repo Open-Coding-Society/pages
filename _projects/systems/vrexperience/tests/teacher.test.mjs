@@ -41,7 +41,7 @@ test('a mission is a button that opens the same details as the calendar', async 
   await calendar.show();
   calendar.element.querySelectorAll('button').find((button) => button.textContent.startsWith('Sooner one')).click();
   assert.equal(pane.textContent, calendarPane.textContent);
-  assert.match(pane.textContent, /2 overdue 1 of 4 finished.*80 or more.*Who is finished.*Ben.*Overdue.*Below 80.*Di.*Overdue.*Ana.*Below 80.*40.*Cy.*Done90/);
+  assert.match(pane.textContent, /2 overdue 1 of 4 finished.*80 or more.*Who is finished: 1 of 4.*Ben.*Overdue.*Below 80.*Di.*Overdue.*Ana.*Below 80.*40.*Cy.*Done90/);
   assert.equal(cards()['Past due'].length, view.element.querySelectorAll('button').length - 1);
   view.clear();
   assert.equal(pane.textContent, '', 'signing out empties the details too');
@@ -68,7 +68,7 @@ test('a phone shows three columns, and no count is in two columns at the same wi
     const cells = view.element.querySelectorAll('tr')[1].querySelectorAll('td').map((cell) => cell.className);
     assert.deepEqual(cells, looks(view).map(([, look]) => look), 'a cell comes and goes with its heading');
   }
-  assert.deepEqual(looks(many.view), [['Student', ''], ['Finished', ''], ['Needs', NARROW], ['Overdue', WIDE], ['Score too low', WIDE], ['Last counted run', WIDE]]);
+  assert.deepEqual(looks(many.view), [['Student', ''], ['Finished', ''], ['Needs', NARROW], ['Overdue', WIDE], ['Score too low', WIDE], ['Last scored', WIDE]]);
 });
 
 test('a teacher reads which score was missed', async () => {
@@ -122,7 +122,7 @@ test('nobody to look at, nothing left to do, no classes, an empty class and noth
 test('the table has a cell for each of a few assignments, and counts when there are many', async () => {
   const few = await students();
   const cells = (view) => view.element.querySelectorAll('tr')[2].querySelectorAll('td').map((cell) => cell.textContent);
-  assert.match(few.view.element.querySelectorAll('th').map((head) => head.textContent).join('|'), /Student\|Finished\|Needs\|Later one\|Sooner one\|Undated one\|Last counted run/);
+  assert.match(few.view.element.querySelectorAll('th').map((head) => head.textContent).join('|'), /Student\|Finished\|Needs\|Later one\|Sooner one\|Undated one\|Last scored/);
   assert.match(cells(few.view)[4], /OverdueBelow 80/);
   assert.equal(cells(few.view)[6], WORDS.students.never);
 

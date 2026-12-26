@@ -116,7 +116,8 @@ export class LearnerSummary {
     const title = this.#words.summary.own_left;
     const table = this.#table(title, assignments, true);
     const more = [...table.querySelectorAll('tr')].slice(1 + LEFT_FIRST);
-    return card(heading('h2', title), table, more.length ? showAll({
+    const isLong = more.length > 1; // a button to show one more row would take that row's place
+    return card(heading('h2', title), table, isLong ? showAll({
       count: assignments.length,
       words: this.#words,
       open: this.#allLeft,

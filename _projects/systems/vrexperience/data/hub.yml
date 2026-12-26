@@ -48,6 +48,7 @@ adventures:
   # An adventure is a post about a group of missions. A mission is one level of the game.
   lead: Each adventure is about one group of missions in the game. Read it before you play, so you know what to do and why.
   sign_in: { ask: Have a VR account?, link: Sign in to see your missions. }
+  sign_in_down: Signing in doesn't work right now, because we can't reach the VR server. You can read every adventure. # instead of it
   picture: "A picture of the game, from the adventure {title}" # read out for a post without an image_alt
   missions: { one: 1 mission, many: "{count} missions" }
   empty: No adventures are here yet. Check back soon.
@@ -61,7 +62,7 @@ adventures:
 how_to_play:
   title: How to play
   steps:
-    - Use a Windows or Mac laptop that has the game. Ask your teacher which one.
+    - "Use a Windows or Mac laptop that has the game. Students: ask your teacher which one."
     - Sign in to the game with your OCS VR user ID and password.
     - Open Assigned in the menu and pick your mission. It's there when your teacher has assigned one. Free Play works for everyone, at any time.
   # Delete this one line when the game's button says "OCS VR account". Nothing else needs to change.
@@ -197,8 +198,8 @@ students:
   label: students # what the search box says it searches
   student: Student
   # The server sends the run that counts for each assignment, which can be older than the newest one.
-  last_counted: Last counted run
-  last_counted_about: Last counted run is the newest run that counts for this class's assignments. Playing a finished mission again doesn't change it.
+  last_counted: Last scored
+  last_counted_about: Last scored is the newest run that counts for this class's assignments. Playing a finished mission again doesn't change it.
   started: Started
   never: Not yet
   not_assigned: Not assigned
@@ -313,4 +314,5 @@ calendar:
   at_least: "{score} or more"
   no_score: No score yet
   who: Who is finished
+  who_count: "Who is finished: {finished} of {given}"
   student: Student

@@ -124,10 +124,10 @@ export class AssignmentDetails {
       make('tbody', {}, ...rows.map(([name, ...value]) => make('tr', {}, make('th', { scope: 'row' }, name), make('td', {}, ...value))))));
   }
 
-  #who({ learners, inactive, min_score: needed }) {
+  #who({ learners, counts, inactive, min_score: needed }) {
     if (!learners?.length) return null;
-    const { who, student, facts } = this.#words.calendar;
-    return make('section', { className: 'ocs__stack' }, heading('h3', who),
+    const { who, who_count: whoCount, student, facts } = this.#words.calendar;
+    return make('section', { className: 'ocs__stack' }, heading('h3', fill(whoCount, counts)),
       listTable(who, [student, facts.status, facts.score], learners.map(({ classId, row, result }) => [
         learnerLink(classId, row), statusPills(result, this.#words, { needed }), scoreText(result, this.#words),
       ])),
