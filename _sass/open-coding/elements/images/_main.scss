@@ -41,6 +41,10 @@ img.ocs__image-frame {
         padding: $spacing-xxs;
     }
 
+    // Again, after the padding above: a cover fills its frame on a phone too.
+    .ocs__image-frame--cover {
+        padding: 0;
+    }
     .ocs__image-frame--thumbnail {
         width: 4.5rem;
         height: 4.5rem;

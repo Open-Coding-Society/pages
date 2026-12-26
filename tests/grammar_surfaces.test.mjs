@@ -169,3 +169,10 @@ test('a fitting grid goes by its own width, and an open card doesn\'t stretch th
   assert.match(css, /\.ocs__grid--fit \{[^}]*minmax\(min\(14rem, 100%\), 1fr\)/, 'a column never outgrows a phone');
   assert.match(css, /\.ocs__grid--fit\.cols-2 \{[^}]*minmax\(min\(100%, max\(18rem, calc\(50% - 15px\)\)\), 1fr\)/);
 });
+
+test('a cover picture fills its frame on a phone too', () => {
+  const images = read('_sass/open-coding/elements/images/_main.scss');
+  const phone = images.slice(images.indexOf('@media (max-width: $breakpoint-mobile)'));
+  const cover = phone.search(/\.ocs__image-frame--cover \{\s*padding: 0;\s*\}/);
+  assert.ok(cover > phone.search(/\.ocs__image-frame \{\s*padding: \$spacing-xxs;/), 'after the plain frame\'s phone padding');
+});
