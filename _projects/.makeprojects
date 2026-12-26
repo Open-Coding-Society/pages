@@ -70,7 +70,7 @@ systems/scraper:business
 systems/messages:dev,business,education
 systems/calls:dev,business
 systems/ui-builder:website,business,education
-systems/vrexperience:dev
+systems/vrexperience
 systems/lesson-feedback:dev,education
 systems/help-desk:dev,education
 systems/test-project
