@@ -432,6 +432,17 @@ See [`elements/typography`](elements/typography). The course sidebar's lesson
 rows and the phone menu use both classes. The sidebar's week titles use
 `ocs__truncate` alone: their space is too narrow to wrap without breaking words.
 
+### Screen reader text
+
+```html
+<button class="ocs__btn" type="button">Edit <span class="ocs__sr-only">Week 4 quiz</span></button>
+<p class="ocs__sr-only" role="status">3 results</p>
+```
+
+`ocs__sr-only`: words only a screen reader gets, such as what a short button acts on, or
+news in a `role="status"` line. Use `hidden` instead for what nobody should get. See
+[`elements/typography`](elements/typography).
+
 ### Tabs
 
 ```html

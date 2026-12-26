@@ -134,3 +134,15 @@ test('a hub grid can hold three cards across, and a phone still gets one column'
   assert.ok(cards.lastIndexOf('@media (max-width: 600px)') > three, 'the phone rule comes after it');
   assert.match(read('_sass/open-coding/README.md'), /`ocs__hub-grid--three` puts three cards/);
 });
+
+test('screen reader text takes no room and is still read out', async () => {
+  const { OcsGrammar } = await import('./support/ocs_grammar.mjs');
+  const hidden = OcsGrammar.block(OcsGrammar.rules(OcsGrammar.folder('typography')), /^\.ocs__sr-only\s*\{/m);
+  assert.match(hidden, /position: absolute;/);
+  assert.match(hidden, /width: 1px;\s*height: 1px;/);
+  assert.match(hidden, /clip-path: inset\(50%\);/);
+  assert.doesNotMatch(hidden, /display: none|visibility: hidden/, 'either would silence it');
+  assert.match(OcsGrammar.section('Screen reader text'), /`ocs__sr-only`/);
+  const css = OcsGrammar.compile();
+  if (css) assert.ok(css.includes('.ocs__sr-only {'));
+});
