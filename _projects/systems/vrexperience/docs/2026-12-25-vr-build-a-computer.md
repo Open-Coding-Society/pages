@@ -25,7 +25,7 @@ OCS VR adventure. [Back to all adventures]({{ site.baseurl }}/vrexperience/#adve
 
 A PC beeps three times and shows no picture. Another one got as hot as 95 °C. By the end of this adventure you can fix both, and build a new one from parts you picked yourself.
 
-![A motherboard is carried over an open PC case, on its way to the blue tray where it fits]({{ site.baseurl }}/images/projects/vrexperience/build-a-computer.jpg)
+![A CPU is carried to its socket on a motherboard that already has a stick of memory in it]({{ site.baseurl }}/images/projects/vrexperience/build-a-computer.jpg)
 
 There are nine missions, about 30 minutes in all. You don't have to do them in one go, because the game remembers which ones you've finished.
 
