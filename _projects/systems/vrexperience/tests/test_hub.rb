@@ -137,6 +137,7 @@ class VrExperiencePageTest < Minitest::Test
       assert_equal "OCS VR", hub.at_css("h1").text
       catalog = hub.at_css("#vrHubAdventures")
       assert_equal 2, cards(catalog).size
+      assert_includes catalog.at_css(".ocs__grid")["class"].split, "cols-3", "six adventures are two full rows on a laptop"
       assert_includes catalog.text, "Phones and Chromebooks can't run the game."
       assert_empty page.css('form, input, a[href*="/login"]'), "the hub adds the link when it knows that nobody is signed in"
     end
