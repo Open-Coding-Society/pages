@@ -25,7 +25,7 @@ OCS VR adventure. [Back to all adventures]({{ site.baseurl }}/vrexperience/#adve
 
 Pull a cable out while data is moving through it, and watch what happens. In this adventure you build a network one piece at a time, break it on purpose, then make it strong enough to take the hit.
 
-![Three PCs are cabled to a switch with green lights on, and the last cable is on its way to the router]({{ site.baseurl }}/images/projects/vrexperience/build-a-network.jpg)
+![Four numbered packets leave a network switch along a blue cable, and green lights show which ports are connected]({{ site.baseurl }}/images/projects/vrexperience/build-a-network.jpg)
 
 ## What you'll build
 
