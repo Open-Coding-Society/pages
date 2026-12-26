@@ -3,7 +3,7 @@ import { scoreText, statusesOf } from './assignment-words.js';
 import { fill, make } from './dom.js';
 import { writeAddress } from './hub-router.js';
 
-// Classes for what only a wide window or only a phone has room for. sass/_widths.scss takes the other one away with
+// Classes for what only a wide window or only a phone has room for. sass/_tables.scss takes the other one away with
 // display: none, so a screen reader doesn't hear the same thing from both.
 export const WIDE = 'vr-hub__when-wide';
 export const NARROW = 'vr-hub__when-narrow';
@@ -20,22 +20,32 @@ export const heading = (level, title) => make(level, { className: 'ocs__section-
 
 /** A view's own title. On a phone a class's name is hidden here, because the button that changes the class has it. */
 export const pageTitle = (title, { ofClass = false } = {}) => make('h2', {
-  className: `ocs__section-title ocs__section-title--page${ofClass ? ' vr-hub__class-title' : ''}`,
+  className: `ocs__section-title ocs__section-title--page${ofClass ? ` ${WIDE}` : ''}`,
 }, title);
 
-export const card = (...children) => make('section', { className: 'ocs__card ocs__stack' }, ...children);
+/** Even space between its children, whatever margins they bring. */
+export const STACK = 'ocs__stack ocs__stack--flush';
+/** A framed panel. The accent colour of a link reads on it in every theme, which it doesn't on an ocs__callout. */
+export const PANEL = 'ocs__band ocs__band--card';
 
-/** `tone` is good, warn, bad or neutral. The words always say it too, so the colour is never the only sign. */
-export const pill = (words, tone) => make('b', { className: `ocs__status-pill ocs__status-pill--${tone}` }, words);
+export const card = (...children) => make('section', { className: `${STACK} ${PANEL}` }, ...children);
+
+/**
+ * `tone` is good, warn, bad or neutral. The words always say it too, so the colour is never the only sign. `wrap` is for
+ * a phrase, or a place narrower than a few words. In a grid or a stack a pill needs a box round it, or it is stretched.
+ */
+export const pill = (words, tone, { wrap = false } = {}) => make('b', {
+  className: `ocs__status-pill ocs__status-pill--${tone}${wrap ? ' ocs__status-pill--wrap' : ''}`,
+}, words);
 
 /** Pills beside each other, or under each other where there is no room. One pill never breaks in two. */
-export const pills = (...each) => make('div', { className: 'vr-hub__pills' }, ...each);
+export const pills = (...each) => make('div', { className: 'ocs__links ocs__links--tight' }, ...each);
 
 /** `options` are statusesOf's: the score that is `needed`, and `own` for the student who reads it. */
 export const statusPills = (result, words, options) => pills(...statusesOf(result, words, options).map(({ text: said, pill: tone }) => pill(said, tone)));
 
 /** A number of late or low results: a pill, or a quiet 0, so that what needs a look stands out. */
-export const countPill = (count, tone) => (count ? pill(String(count), tone) : make('em', { className: 'vr-hub__none' }, '0'));
+export const countPill = (count, tone) => (count ? pill(String(count), tone) : make('em', { className: 'ocs__text' }, '0'));
 
 /** Why somebody needs a look, as pills. `calm` is for an account that is switched off: nothing waits for them. */
 export function needPills({ overdue, low }, words, { calm = false } = {}) {
@@ -51,18 +61,18 @@ export function resultCell(result, words, options) {
   return make('div', {}, statusPills(result, words, options), score ? make('div', { className: 'vr-hub__result-score' }, fill(words.status.score, { score })) : null);
 }
 
-/** A small table that fits a phone and the details pane. `label` names it, each row is a list of cells, and `looks` has a class for a row that needs one. */
-export const listTable = (label, headings, rows, looks = []) => make('div', { className: 'ocs__table-wrap' },
+/** A small table that fits a phone and the details pane. `label` names it, and each row is a list of cells. */
+export const listTable = (label, headings, rows) => make('div', { className: 'ocs__table-wrap' },
   make('table', { className: 'ocs__table ocs__table--list', 'aria-label': label },
     make('thead', {}, make('tr', {}, ...headings.map((title) => make('th', { scope: 'col' }, title)))),
-    make('tbody', {}, ...rows.map((cells, index) => make('tr', { className: looks[index] ?? '' }, ...cells.map((cell) => make('td', {}, cell)))))));
+    make('tbody', {}, ...rows.map((cells) => make('tr', {}, ...cells.map((cell) => make('td', {}, cell)))))));
 
 /** An address in our own files: a path on this site gets the site's baseurl, and is otherwise kept exactly. */
 export const siteHref = (baseurl, url) => (url.startsWith('/') ? `${baseurl}${url}` : url);
 
 /** A learner's name, as a link to their summary. */
 export const learnerLink = (classId, { uid, name }, properties = {}) => make('a', {
-  className: 'vr-hub__press', href: writeAddress({ tab: 'students', classId, uid }), ...properties,
+  className: 'ocs__btn ocs__btn--link', href: writeAddress({ tab: 'students', classId, uid }), ...properties,
 }, name);
 
 /**
@@ -78,7 +88,7 @@ export const unfold = (element, names) => element.querySelectorAll('details').fo
  * that a view can keep it when it is drawn again, and `look` is a class for the button's row.
  */
 export function showAll({ count, words, open = false, fold, onChange, look = '' }) {
-  const button = make('button', { type: 'button', className: 'ocs__btn small' });
+  const button = make('button', { type: 'button', className: 'ocs__btn' });
   const set = (isOpen) => {
     fold(!isOpen);
     button.setAttribute('aria-expanded', String(isOpen));
