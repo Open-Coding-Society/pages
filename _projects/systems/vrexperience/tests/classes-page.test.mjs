@@ -110,9 +110,11 @@ test('a refused change loads the class again and says why', async () => {
 test('a refused save says why in the dialog, and leaving the dialog loads the class again', async () => {
   const page = await openHub({ hash: '#classes/3', answer: vanishing('PUT') });
   await page.press('Edit Unbox the PC');
+  page.field('note').value = 'New note';
   await page.submit();
-  assert.match(page.dialog().textContent, /No assignment with that id/);
+  assert.match(page.dialog().querySelector('.vr-hub__dialog-foot').textContent, /^No assignment with that id/, 'beside the buttons');
   await page.press('Cancel', { within: page.dialog() });
+  await page.press(words.editing.drop, { within: page.dialog() });
   assert.equal(page.toast(), 'No assignment with that id');
   assert.ok(page.work().includes(NOTHING));
 });
@@ -202,7 +204,7 @@ test('Escape in a search box clears the search first, and keeps the dialog and w
   assert.equal(page.dialog().querySelectorAll('.ocs__menu-item').length, 2);
   assert.match(page.dialog().textContent, /1 selected/);
   escape();
-  closed(page);
+  assert.ok(page.dialog().textContent.includes(words.editing.unsaved), 'now it asks, because somebody is chosen');
 });
 
 test('an error is an alert that stays until it is closed, and the list is open before the text is added', async () => {
@@ -280,6 +282,7 @@ test('trying again after taking out a part of the students failed takes out only
   await page.press('Remove students');
   await page.press('Select all that match', { within: page.dialog() });
   await page.submit();
+  await page.press('Remove', { within: page.dialog() });
   assert.match(page.dialog().textContent, /It broke/);
   await page.submit();
   const path = '/api/vr/classes/3/learners';
@@ -295,7 +298,7 @@ test('an assignment nobody has any more can still have its note edited', async (
   await page.submit();
   closed(page);
   assert.deepEqual(page.changes(), ['PUT /api/vr/assignments/8']);
-  assert.deepEqual(page.lastBodyOf('PUT'), { note: 'New note', min_score: 70 }, "who has it isn't sent, because that didn't change");
+  assert.deepEqual(page.lastBodyOf('PUT'), { note: 'New note' }, "who has it and the score aren't sent, because they didn't change");
   assert.equal(page.toast(), 'Unbox the PC is saved.');
 });
 

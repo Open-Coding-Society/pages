@@ -6,6 +6,7 @@ import { sortedRows } from '../js/admin-table.js';
 import { fromField, scoreText, showTime, statusesOf, toField } from '../js/assignment-words.js';
 import { columnTitles } from '../js/class-results.js';
 import { addedText, assignmentFrom, canJoin, dueInAWeek, firstMission, missionGroups } from '../js/classes-model.js';
+import { localDay } from '../js/due-weeks.js';
 import { words as readWords } from './helpers.mjs';
 
 const words = readWords();
@@ -36,7 +37,35 @@ test('the mission to start with is the first the class does not have yet', () =>
   assert.equal(firstMission(groups, []), 'setup_pc.unbox');
   assert.equal(firstMission(groups, [{ mission_id: 'setup_pc.unbox' }]), 'setup_pc.power_on');
   assert.equal(firstMission(groups, MISSIONS.map(({ id }) => ({ mission_id: id }))), 'setup_pc.unbox');
-  assert.equal(firstMission([], []), undefined);
+  assert.equal(firstMission([], []), '');
+});
+
+test("from an adventure it is always one of the adventure's own, or nothing", () => {
+  const adventure = { title: 'Set up', mission_ids: ['setup_pc.unbox', 'setup_pc.power_on'] };
+  const groups = missionGroups(MISSIONS, adventure);
+  const given = (...ids) => ids.map((id) => ({ mission_id: id }));
+  assert.equal(firstMission(groups, given('setup_pc.unbox'), adventure), 'setup_pc.power_on');
+  assert.equal(firstMission(groups, given('setup_pc.unbox', 'setup_pc.power_on'), adventure), 'setup_pc.unbox');
+  assert.equal(firstMission(groups, [], { title: 'New', mission_ids: ['not.there'] }), '');
+});
+
+test('11:59 PM is the end of that minute, and every other time is what the field says', () => {
+  process.env.TZ = 'America/Los_Angeles';
+  const due = (field) => assignmentFrom({ ...FORM, due: field }, words, { now: 0 }).due_at;
+  assert.equal(due('2027-01-15T23:59'), '2027-01-16T07:59:59Z');
+  assert.equal(due('2027-01-15T23:58'), '2027-01-16T07:58:00Z');
+  assert.equal(due('2027-01-15T11:59'), '2027-01-15T19:59:00Z');
+  // It reads as that day, as one from before does, and an edit that leaves it alone doesn't send it.
+  for (const time of ['2027-01-16T07:59:59Z', '2027-01-16T07:59:00Z']) {
+    assert.equal(showTime(time, '', new Date('2027-01-02T12:00:00Z')), 'Fri, Jan 15');
+    assert.equal(localDay(time), '2027-01-15');
+    assert.equal(toField(time), '2027-01-15T23:59');
+    assert.deepEqual(assignmentFrom({ ...FORM, due: toField(time) }, words, { was: { note: 'Before the lab', min_score: 70, due_at: time, whole_class: true, learners: [] } }), {});
+  }
+});
+
+test('a note from a table has its tabs as spaces, because the server refuses a tab', () => {
+  assert.equal(assignmentFrom({ ...FORM, note: '\tBring\theadphones\nand water' }, words).note, 'Bring headphones\nand water');
 });
 
 test('the due date to start with is the end of the day in a week, also over a clock change', () => {

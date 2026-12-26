@@ -120,7 +120,8 @@ export function waysToUse(calls = [], bodies = []) {
 }
 
 /**
- * Opens the hub at `hash`. `answer(method, path, body)` is what vr-backend says: a value, or an Error to refuse with.
+ * Opens the hub at `hash`. `answer(method, path, body)` is what vr-backend says: a value, an Error to refuse with
+ * (status 0 is no answer at all), or text that isn't JSON.
  * `calls` has every request as "METHOD /path".
  */
 export async function openHub({ hash = '', answer = rememberingBackend(), person = OWNER, adventures = ADVENTURES, wide = true } = {}) {
@@ -140,7 +141,9 @@ export async function openHub({ hash = '', answer = rememberingBackend(), person
     } catch (error) {
       said = error;
     }
-    const reply = (status, value) => ({ ok: status < 400, status, text: async () => JSON.stringify(value) });
+    if (said?.status === 0) throw new TypeError('Failed to fetch'); // no answer came
+    // Text is an answer that isn't the server's, such as a Wi-Fi sign-in page.
+    const reply = (status, value) => ({ ok: status < 400, status, text: async () => (typeof value === 'string' ? value : JSON.stringify(value)) });
     return said instanceof Error ? reply(said.status, { message: said.message }) : reply(200, said ?? {});
   };
   window.confirm = () => true;

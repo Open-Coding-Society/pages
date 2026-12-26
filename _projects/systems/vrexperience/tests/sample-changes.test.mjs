@@ -38,6 +38,25 @@ test('sample mode assigns and edits classes without one request or anything stor
   assert.equal(stored.size, 0);
 });
 
+test('the sample asks the same questions and says the same as the real page', async (t) => {
+  t.mock.method(globalThis, 'fetch', () => { throw new Error('sample mode sent a request'); });
+  const page = await openSample({ hash: '#classes/1' });
+  await page.press(words.classes.remove);
+  page.choose('sample-ben');
+  await page.submit();
+  assert.match(page.dialog().textContent, /Remove Ben Pretend from Sample Period 1\?/);
+  await page.press(words.classes.remove_save, { within: page.dialog() });
+  assert.equal(page.toast(), '1 student is no longer in Sample Period 1.');
+  await page.press('Edit Install the RAM');
+  await page.submit();
+  assert.equal(page.toast(), 'Install the RAM is as it was. You changed nothing.');
+  await page.press(words.assign.button);
+  page.field('note').value = 'Half a note';
+  await page.press(words.editing.cancel, { within: page.dialog() });
+  assert.ok(page.dialog().textContent.includes(words.editing.unsaved));
+  assert.equal(globalThis.fetch.mock.callCount(), 0);
+});
+
 test('the sample refuses a student every change, and answers changes in the shapes of the server', async () => {
   const student = createSampleSource({ role: 'student', map: MAP });
   for (const change of [student.addClass('Mine'), student.renameClass(1, 'Mine'), student.deleteClass(1), student.addLearners(1, ['sample-ada']),

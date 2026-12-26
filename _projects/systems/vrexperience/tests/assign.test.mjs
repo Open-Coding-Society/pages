@@ -3,7 +3,7 @@
 process.env.TZ = 'America/Los_Angeles'; // read when the first date is shown
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { document, MAP, openHub, TEACHER, words } from './class-page.mjs';
+import { document, MAP, openHub, rememberingBackend, TEACHER, words } from './class-page.mjs';
 import { same, window } from './helpers.mjs';
 import { details, pane, press, root, work } from './stand-ins.mjs';
 
@@ -60,6 +60,36 @@ test('only Assign opens the dialog. It is in the foot, which lies over the link 
   card.click();
   same(page.dialog(), null);
   assert.equal(window.location.hash, '#adventures');
+});
+
+test("a class that has the whole adventure starts on one of its missions, never on another adventure's", async () => {
+  const works = rememberingBackend();
+  for (const { id } of NETWORK.missions) {
+    await works('POST', '/api/vr/classes/2/assignments', { mission_id: id });
+  }
+  const page = await openHub({ hash: '#adventures', answer: works });
+  await page.pickClass('Sample Period 4');
+  await page.press(assignFrom(NETWORK.title));
+  await page.submit();
+  assert.equal(page.lastBodyOf('POST').mission_id, NETWORK.missions[0].id);
+});
+
+test('an adventure whose missions the server does not have starts on none, and Assign waits for a choice', async () => {
+  const adventure = { url: '/preview/new', title: 'Brand new', mission_ids: ['brand_new.one'] };
+  const page = await openHub({ hash: '#adventures', adventures: [adventure] });
+  await page.press(assignFrom('Brand new'));
+  const mission = page.field('mission');
+  const assign = page.dialog().querySelectorAll('button').find(({ type }) => type === 'submit');
+  assert.equal(mission.value, '');
+  assert.equal(mission.querySelector('option').textContent, 'Choose a mission');
+  assert.equal(assign.disabled, true);
+  await page.submit();
+  assert.deepEqual(page.changes(), []);
+  mission.value = 'setup_pc.unbox';
+  mission.onchange();
+  assert.equal(assign.disabled, false);
+  await page.submit();
+  assert.equal(page.lastBodyOf('POST').mission_id, 'setup_pc.unbox');
 });
 
 test('choosing another mission of the adventure still takes 4 clicks', async () => {
@@ -158,7 +188,7 @@ test('from Today: the new assignment is in the list, and its details change it a
   await page.press('Edit Unbox the PC', { within: details() });
   page.field('due').value = '';
   await page.submit();
-  assert.deepEqual(page.lastBodyOf('PUT'), { note: '', min_score: 0, due_at: null });
+  assert.deepEqual(page.lastBodyOf('PUT'), { due_at: null }, 'only what changed');
   assert.match(page.work(), /Unbox the PCNo due date/);
   assert.match(page.details(), /Unbox the PC.*DueNo due date/, 'the details stay open, with what is saved now');
   assert.equal(document.activeElement.getAttribute('aria-label'), 'Edit Unbox the PC', 'the focus is on the new button of the same name');
@@ -286,6 +316,7 @@ test('taking out the student who is open closes their details, and leaves anothe
     await page.press(words.classes.remove);
     page.choose(uid);
     await page.submit();
+    await page.press(words.classes.remove_save, { within: page.dialog() }); // yes to the question
   };
   await takeOut('sample-cleo');
   assert.equal(window.location.hash, '#classes/1/sample-ben');
