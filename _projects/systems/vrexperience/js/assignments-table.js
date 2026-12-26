@@ -5,7 +5,7 @@ import { classAssignment } from './assignment-details.js';
 import { neededText, showDue, showTime } from './assignment-words.js';
 import { assignmentCounts } from './class-results.js';
 import { fill, lines, make } from './dom.js';
-import { card, heading, pill, ROOMY, TIGHT } from './progress-parts.js';
+import { card, heading, pill, pills, ROOMY, TIGHT } from './progress-parts.js';
 import { findMission, missionTitle } from './star-map.js';
 
 const NAMES_MAX = 3;
@@ -39,7 +39,7 @@ export class AssignmentsTable {
           title: columns.finished,
           look: ROOMY,
           text: ({ id }) => assignmentCounts(id, this.#results.rows).finished,
-          show: (assignment) => make('div', { className: 'vr-hub__pills' }, ...this.#finished(assignment)),
+          show: (assignment) => pills(...this.#finished(assignment)),
         },
         { title: columns.change, show: (assignment) => editor.editButtons(assignment, this.#results) },
       ],
@@ -64,7 +64,7 @@ export class AssignmentsTable {
     const cell = make('div', {},
       missionTitle(assignment.title, findMission(this.#map, assignment.mission_id)?.module.adventure, this.#baseurl), make('br'), make('small', {}, neededText(assignment, this.#words)));
     if (assignment.note) cell.append(make('br'), make('small', {}, make('strong', {}, this.#words.summary.note), ' ', ...lines(assignment.note)));
-    cell.append(make('div', { className: `vr-hub__pills ${TIGHT}` }, make('small', {}, showDue(assignment.due_at, this.#words)),
+    cell.append(make('div', { className: `ocs__links ocs__links--tight ${TIGHT}` }, make('small', {}, showDue(assignment.due_at, this.#words)),
       make('small', {}, this.#forWhom(assignment)), ...this.#finished(assignment)));
     return cell;
   }
