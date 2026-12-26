@@ -266,13 +266,14 @@ See [`elements/buttons`](elements/buttons) and [`buttons.md`](../../_projects/le
 ```
 
 ```html
-<div class="ocs__grid ocs__grid--fit cols-2">
+<div class="ocs__grid ocs__grid--fit">
   <div class="ocs__band ocs__band--card">Unit 1</div>
   <div class="ocs__band ocs__band--card">Unit 2</div>
 </div>
 ```
 
 Common layout classes:
+
 - `ocs__container`: reusable page-width container; `ocs__container--fill` drops
   its 900px cap and padding for a page inside a layout that already pads its
   content, like the sidebar layout's Profile page.
@@ -282,18 +283,19 @@ Common layout classes:
 - `ocs__grid--strip`: one row of tiles that scrolls sideways, as under a speaker's large tile. It lays out its
   children alone (use it instead of `--card` or `--col2`) and doesn't snap, so tiles joining in front never scroll
   the row.
-- `ocs__grid--fit`: as many columns as the grid itself has room for, each at least 14rem, so it fits a
-  narrow pane of a wide window. It lays out children of any kind and draws nothing around them;
-  `cols-2` makes it two across at most. While a `<details>` in it is open, the cards beside it
-  keep their own height.
+- `ocs__grid--fit`: two columns, or one where the grid itself has no room for two of 18rem. Use it in a
+  pane, a split or a dialog: `ocs__grid--col2` goes by the window, so in a narrow pane of a wide
+  window it squeezes two in, and `ocs__grid--card` keeps adding 200px columns. While a `<details>`
+  in it is open, the child beside it keeps its own height.
 - `cols-2`, `cols-3`, `cols-4`: standard-grid column counts
 - `ocs__grid-cell--header`, `--accent`, `--muted`, `--wide`, `--edge`: cell modifiers (`--edge`
   holds a board's now edge along the cell's start; see Board)
 - `ocs__stack`: a vertical stack with a 1rem gap between its children, so they
   need no margins; `ocs__stack--wide` uses the 1.5rem gap between cards and `ocs__stack--tight`
   0.75rem, for a narrow column. Add `ocs__stack--flush` when the children bring margins of their
-  own, like `ocs__card` and `ocs__section-title`: it drops them, so the gap is the only space. A call's panel slot (a
-  stack with `data-call-slot`) whose panels are all `hidden` takes no room, so an idle panel adds no
+  own: `ocs__card` and `ocs__section-title` do, for pages that have no stack, and so do plain headings and
+  paragraphs. In a plain stack that margin adds to the gap; a flush one drops it, so the page
+  needs no rule to undo it. A call's panel slot (a stack with `data-call-slot`) whose panels are all `hidden` takes no room, so an idle panel adds no
   gap above the call.
   Children stretch to the full width, so put buttons in an `ocs__links` row.
 - `ocs__split`: two equal columns; `ocs__split ocs__split--aside` makes the first
@@ -474,7 +476,8 @@ rows and the phone menu use both classes. The sidebar's week titles use
 
 `ocs__sr-only`: words only a screen reader gets, such as what a short button acts on, or
 news in a `role="status"` line. Use `hidden` instead for what nobody should get. See
-[`elements/typography`](elements/typography).
+[`elements/typography`](elements/typography). The UI Builder's note about real data and the
+Preferences page's theme name label use it.
 
 ### Tabs
 
@@ -491,7 +494,8 @@ news in a `role="status"` line. Use `hidden` instead for what nobody should get.
 ```
 
 - `ocs__tabs`, `ocs__tabs-list`: the tab bar and its bottom border
-- `ocs__tabs-btn`: an individual tab; add `active` for the selected one
+- `ocs__tabs-btn`: an individual tab; add `active` for the selected one. Tabs that are links to a
+  page or an address, in a `<nav>`, mark the open one with `aria-current="page"` instead
 - `ocs__tabs-underline`: optional sliding indicator under the active tab
 - `ocs__tabs-panels`, `ocs__tabs-panel`: the swapped content area
 - Inside a call (`[data-call]`), and anywhere a tab is a `<button>`, the tabs keep their underline under a theme
@@ -725,6 +729,7 @@ card, or add `ocs__band ocs__band--card` as here. Add `open` for one that starts
 panel that floats over the page, use a popover. See [`elements/folds`](elements/folds).
 
 ### Nav cards
+
 ```html
 <div class="ocs__stack">
   <a class="ocs__nav-card" href="/csh/week-4/">

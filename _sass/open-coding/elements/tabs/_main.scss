@@ -120,3 +120,10 @@ button.ocs__tabs-btn:hover {
 button.ocs__tabs-btn[aria-selected="true"] {
   border-bottom-color: var(--pref-accent-color);
 }
+
+// Tabs that are links to a page or an address mark the one that is open with aria-current="page", drawn as the
+// selected tab is. Last, so a call's rule above, which clears the underline, doesn't hide it.
+.ocs__tabs-btn[aria-current="page"] {
+  color: var(--pref-accent-color);
+  border-color: var(--pref-accent-color);
+}
