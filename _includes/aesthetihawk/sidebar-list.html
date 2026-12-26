@@ -1,18 +1,14 @@
 {% assign excluded_ids = include.exclude | default: "" | split: "," %}
 <ul class="flex flex-col py-4 space-y-1">
   {% for section in include.data %}
-    {% if section.section and section.section != "" %}
-      <li class="px-5">
-        <div class="flex flex-row items-center h-8">
-          <div class="text-sm font-light tracking-wide text-neutral-500">{{ section.section }}</div>
-        </div>
-      </li>
-    {% endif %}
-
     {% assign current = page.active_tab | default: "" | strip %}
+    {% capture section_items %}
     {% for item in section.items %}
       {% assign item_id = item.id | strip %}
-      {% unless excluded_ids contains item_id %}
+      {%- comment -%} An optional item is left out on a site without its page, such as an OCS kit. {%- endcomment %}
+      {% assign item_page = true %}
+      {% if item.optional %}{% assign item_page = site.pages | where: "url", item.url | first %}{% endif %}
+      {% unless item_page == nil or excluded_ids contains item_id %}
       <li>
         <a id="{{ include.id_prefix }}sidebar-{{ include.prefix }}{{ item_id }}" href="{{ site.baseurl }}{{ item.url }}"
            class="nav-item relative flex flex-row items-center h-11 focus:outline-none pr-6 border-l-4
@@ -43,5 +39,15 @@
       </li>
       {% endunless %}
     {% endfor %}
+    {% endcapture %}
+    {% assign section_items = section_items | strip %}
+    {% if section.section and section.section != "" and section_items != "" %}
+      <li class="px-5">
+        <div class="flex flex-row items-center h-8">
+          <div class="text-sm font-light tracking-wide text-neutral-500">{{ section.section }}</div>
+        </div>
+      </li>
+    {% endif %}
+    {{ section_items }}
   {% endfor %}
 </ul>

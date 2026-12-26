@@ -86,3 +86,8 @@ test('a Flask-only site leaves the Spring steps out of the setup list', () => {
     assert.deepEqual(setupSteps(progress, { usesSpring: false }).map(s => s.key), ['classes', 'persona']);
     assert.deepEqual(setupSteps(progress, { usesSpring: true }).map(s => s.key), ['classes', 'persona', 'face', 'github']);
 });
+
+test('a site without courses, personas or Spring has nothing to set up', () => {
+    assert.deepEqual(setupSteps({}, { usesSpring: false, coursesEnabled: false, personasEnabled: false }), []);
+    assert.deepEqual(setupSteps({}, { usesSpring: false, personasEnabled: false }).map(s => s.key), ['classes']);
+});

@@ -256,3 +256,19 @@ test('createProfile picks SpringProfile only with a spring backend', () => {
     assert.ok(withSpring instanceof SpringProfile);
     assert.equal(withSpring.usesSpring, true);
 });
+
+test('changePassword says when the new password saved but signing in again failed', async () => {
+    let signIns = 0;
+    network({
+        ...FLASK_ANSWERS,
+        [`POST ${FLASK}/api/authenticate`]: async () => (++signIns === 1 ? { body: { user: {} } } : { status: 500 }),
+        [`PUT ${FLASK}/api/user`]: { body: ID_ANSWER },
+    });
+    assert.deepEqual(await profileOn(false).changePassword('old', 'new'), { signedIn: false });
+});
+
+test('with Spring, changePassword sends nothing, since both backends keep the password', async () => {
+    const requests = network(FLASK_ANSWERS);
+    await assert.rejects(profileOn(true).changePassword('old', 'new'), /\/support/);
+    assert.deepEqual(requests, []);
+});

@@ -27,6 +27,21 @@ export class FlaskProfile {
         if (refused) throw new Error("Flask didn't accept it", { cause: refused });
     }
 
+    // Checks the current password, saves the new one, and signs this browser in again: Flask ends
+    // every sign-in when the password changes. signedIn is false when only that last step failed.
+    async changePassword(current, next) {
+        const { uid } = await this.loadAccount();
+        const signIn = (password) => this.flask.request('/api/authenticate', { method: 'POST', body: { uid, password } });
+        try {
+            await signIn(current);
+        } catch (error) {
+            if (error.status === 401) throw new Error("that isn't your current password", { cause: error });
+            throw failure(error, messageOf);
+        }
+        await ask(this.flask, '/api/user', { method: 'PUT', body: { password: next } }, messageOf);
+        return { signedIn: !(await refusal(signIn(next))) };
+    }
+
     async classes() {
         return classList(await ask(this.flask, '/api/user/class'));
     }
@@ -126,6 +141,11 @@ export class SpringProfile extends FlaskProfile {
         ]);
         if (flaskRefused) throw flaskRefused;
         if (springRefused) throw new Error("Spring didn't accept it", { cause: springRefused });
+    }
+
+    // Spring keeps its own copy of the password, so changing Flask's alone would split the two.
+    async changePassword() {
+        throw new Error('reset the password on /support instead');
     }
 
     async addClass(code) {
