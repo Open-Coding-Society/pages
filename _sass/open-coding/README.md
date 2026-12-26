@@ -273,6 +273,7 @@ See [`elements/buttons`](elements/buttons) and [`buttons.md`](../../_projects/le
 ```
 
 Common layout classes:
+
 - `ocs__container`: reusable page-width container; `ocs__container--fill` drops
   its 900px cap and padding for a page inside a layout that already pads its
   content, like the sidebar layout's Profile page.
@@ -727,6 +728,7 @@ card, or add `ocs__band ocs__band--card` as here. Add `open` for one that starts
 panel that floats over the page, use a popover. See [`elements/folds`](elements/folds).
 
 ### Nav cards
+
 ```html
 <div class="ocs__stack">
   <a class="ocs__nav-card" href="/csh/week-4/">
