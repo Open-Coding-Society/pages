@@ -116,8 +116,8 @@ test('a week that is not listed is a break without a name, and weeks off in a ro
   const breaks = schoolBreaks(weeks('2026-11-16', '2026-11-30', '2026-12-07', '2026-12-14', '2027-01-04'));
   assert.deepEqual(breaks, [{ from: '2026-11-23', to: '2026-11-27', name: null }, { from: '2026-12-21', to: '2027-01-01', name: null }]);
   assert.equal(breakOn(breaks, '2026-12-20'), undefined, 'the Sunday before is an ordinary weekend');
-  for (const day of ['2026-12-21', '2026-12-26', '2027-01-01']) assert.equal(breakOn(breaks, day), breaks[1], day);
-  assert.equal(breakOn(breaks, '2027-01-02'), undefined);
+  for (const day of ['2026-12-21', '2026-12-25', '2026-12-28', '2027-01-01']) assert.equal(breakOn(breaks, day), breaks[1], day);
+  for (const day of ['2026-12-26', '2026-12-27', '2027-01-02']) assert.equal(breakOn(breaks, day), undefined, `${day} is a weekend like any other`);
 });
 
 test('a holiday is its Monday, and a skipped week is off', () => {

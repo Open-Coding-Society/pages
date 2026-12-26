@@ -98,8 +98,11 @@ export function schoolBreaks(school) {
   return breaks;
 }
 
-/** The break a day is in, or undefined. */
-export const breakOn = (breaks, day) => breaks.find(({ from, to }) => from <= day && day <= to);
+/** The break a day is in, or undefined. A weekend never has school, so it is an ordinary weekend in a break too. */
+export function breakOn(breaks, day) {
+  const isWeekend = [0, 6].includes(dayDate(day).getUTCDay());
+  return isWeekend ? undefined : breaks.find(({ from, to }) => from <= day && day <= to);
+}
 
 /** The breaks to name in the list of days `ahead`: from the one that is on `today` to the last that starts before that list ends. */
 export const breaksAhead = (breaks, ahead, today) => breaks.filter(({ from, to }) => to >= today && from <= (ahead.at(-1)?.day ?? today));

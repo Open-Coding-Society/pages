@@ -43,11 +43,11 @@ export class CalendarView {
   #monthPart;
 
   /** `school` has the school weeks (js/due-weeks.js schoolBreaks), or is null. `now` is there for the tests; the page leaves it out. */
-  constructor({ data, words, showDetails, school = null, now = () => new Date() }) {
+  constructor({ data, words, map = null, baseurl = '', showDetails, school = null, now = () => new Date() }) {
     this.#data = data;
     this.#words = words;
     this.#say = words.calendar;
-    this.#details = new AssignmentDetails({ words, showDetails });
+    this.#details = new AssignmentDetails({ words, showDetails, map, baseurl });
     this.#breaks = schoolBreaks(school);
     this.#now = now;
     this.#monthPart = this.#makeMonth();
@@ -59,12 +59,14 @@ export class CalendarView {
     const { person, classId: chosen } = this.#data;
     const teacher = Boolean(person?.is_teacher || person?.is_admin);
     const classId = teacher ? chosen ?? null : null;
+    this.#details.hold();
     this.#reset();
     const turn = this.#turn;
     if (classId !== this.#classId) this.#month = null; // the same class keeps the month that was being looked at
     this.#classId = classId;
     if (teacher && classId === null) {
       this.#notice.replaceChildren(text(this.#say.no_class));
+      this.#details.again();
       return;
     }
     this.#notice.replaceChildren(loading(this.#words));
@@ -72,7 +74,9 @@ export class CalendarView {
     try {
       answer = await (teacher ? this.#data.results(classId) : this.#data.mine());
     } catch (error) {
-      if (turn === this.#turn && !(error instanceof SignedOutError)) this.#fail(error);
+      if (turn !== this.#turn || error instanceof SignedOutError) return;
+      this.#fail(error);
+      this.#details.clear();
       return;
     }
     if (turn !== this.#turn) return; // another class was chosen, or the person signed out, while this was on its way
@@ -85,15 +89,17 @@ export class CalendarView {
       this.#items.length && inactive ? text(counted(this.#words.today.not_counted, inactive)) : null,
     ].filter(Boolean));
     this.#draw();
+    this.#details.again(this.#items);
   }
 
   clear() {
+    this.#details.clear();
     this.#reset();
     this.#classId = undefined;
     this.#month = null;
   }
 
-  /** Takes everything about a person or a class off the page, the open details too, and drops answers still on their way. */
+  /** Takes everything about a person or a class off the view, and drops answers still on their way. */
   #reset() {
     this.#turn += 1;
     this.#items = [];
@@ -103,7 +109,6 @@ export class CalendarView {
     this.#body.replaceChildren();
     this.#weeks.replaceChildren();
     this.#monthTitle.textContent = '';
-    this.#details.clear();
   }
 
   #nameTitle(title, ofClass = false) {
@@ -212,11 +217,12 @@ export class CalendarView {
 
   /**
    * Assignments as buttons. `when(item)` is what the place it stands in doesn't say yet: the time, or the whole date.
-   * `brief` is for a day of the month, where a cell has room for "2/7 done" and not for a sentence.
+   * `brief` is for a day of the month. A cell is too narrow for a class's count in a pill, so there it is plain text,
+   * which can wrap, and only what is overdue is a pill.
    */
   #rows(items, when, { brief = false } = {}) {
     return make('ul', { className: 'ocs__bar-list' }, ...items.map((item) => {
-      const { status, extra } = (brief && item.brief) || item;
+      const plain = brief && item.counts && !item.overdue;
       return make('li', {}, make('button', {
         type: 'button',
         className: 'ocs__bar-row',
@@ -225,8 +231,8 @@ export class CalendarView {
         onclick: () => this.#details.open(item),
       },
       make('strong', { className: 'ocs__bar-name' }, item.title),
-      pill(status, item.tone),
-      make('em', { className: 'ocs__bar-meta' }, [when(item), extra].filter(Boolean).join(', '))));
+      plain ? null : pill(item.status, item.tone),
+      make('em', { className: 'ocs__bar-meta' }, [when(item), plain ? item.status : item.extra].filter(Boolean).join(', '))));
     }));
   }
 }

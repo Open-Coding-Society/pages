@@ -1,23 +1,18 @@
 // Students: the chosen class as a table to search and sort, and one learner's summary in the details pane, with
 // Previous and Next in the order the table shows.
 import { AdminTable } from './admin-table.js';
-import { counted, scoreText, showDay, showDue, statusOf } from './assignment-words.js';
-import { assignmentsOf, chosenClass, inactiveCount, lastPlayed, learnerCounts } from './class-results.js';
+import { counted, scoreText, showDay, showDue, statusesOf } from './assignment-words.js';
+import { assignmentsOf, chosenClass, lastCounted, learnerCounts } from './class-results.js';
 import { fill, make, problem } from './dom.js';
 import { SignedOutError } from './hub-data.js';
 import { writeAddress } from './hub-router.js';
 import { LearnerSummary } from './learner-summary.js';
 import {
-  classHint, countPill, learnerLink, loading, needPills, pageTitle, pill, resultCell, text, trying,
+  classHint, countPill, learnerLink, loading, NARROW, needPills, pageTitle, pill, pills, resultCell, text, trying, WIDE,
 } from './progress-parts.js';
 
 // With more assignments than this, a column for each would scroll sideways between the side panes on a 1366 laptop.
 const COLUMNS_MAX = 3;
-
-// Which columns a phone has room for is sass/main.scss's to say. It takes the others away with display: none, so a
-// screen reader doesn't hear the same count from two columns either.
-const WIDE = 'vr-hub__when-wide';
-const NARROW = 'vr-hub__when-narrow';
 
 /** Each assignment's column title: the mission, with the due date, then a number, when the title isn't enough. */
 export function columnTitles(assignments, words) {
@@ -116,13 +111,11 @@ export class StudentsView {
       onDraw: () => this.#follow(),
     });
     this.#table.show(rows);
-    const inactive = inactiveCount(rows);
     this.element.replaceChildren(...[
       pageTitle(name, { ofClass: true }),
       text(assignments.length ? `${counted(words.assignments, assignments.length)} ${words.pick}` : words.no_assignments),
       this.#table.element,
-      assignments.length && inactive ? text(counted(this.#words.today.not_counted, inactive)) : null,
-      make('p', { className: `ocs__text ${WIDE}` }, words.last_played_about),
+      make('p', { className: `ocs__text ${WIDE}` }, words.last_counted_about),
     ].filter(Boolean));
   }
 
@@ -135,7 +128,13 @@ export class StudentsView {
       { title: words.student, text: (row) => `${row.name} ${row.uid}`, show: (row) => this.#name(row) },
       ...(assignments.length ? [{ ...this.#finishedColumn(), look: many ? '' : NARROW }, this.#needsColumn()] : []),
       ...(many ? this.#countColumns() : this.#assignmentColumns(assignments)),
-      { title: words.last_played, look: WIDE, text: (row) => lastPlayed(row) ?? '', show: (row) => showDay(lastPlayed(row), words.never) },
+      {
+        title: words.last_counted,
+        look: WIDE,
+        text: (row) => lastCounted(row) ?? '',
+        // A mission somebody opened and never finished has no run to date, but they have played.
+        show: (row) => showDay(lastCounted(row), row.results.some(({ status }) => status === 'started') ? words.started : words.never),
+      },
     ];
   }
 
@@ -148,7 +147,7 @@ export class StudentsView {
       look: WIDE,
       text: (row) => {
         const result = resultOf(row, id);
-        return result ? `${statusOf(result, this.#words, { needed }).text} ${scoreText(result, this.#words)}` : notAssigned;
+        return result ? `${statusesOf(result, this.#words, { needed }).map((one) => one.text).join(' ')} ${scoreText(result, this.#words)}` : notAssigned;
       },
       show: (row) => {
         const result = resultOf(row, id);
@@ -169,12 +168,12 @@ export class StudentsView {
   /** A phone's one cell for everything that is late or too low. */
   #needsColumn() {
     const words = this.#words.students;
-    const pills = (row) => needPills(learnerCounts(row.results), this.#words, { calm: row.active === false });
+    const why = (row) => needPills(learnerCounts(row.results), this.#words, { calm: row.active === false });
     return {
       title: words.needs,
       look: NARROW,
       text: (row) => learnerCounts(row.results).overdue + learnerCounts(row.results).low,
-      show: (row) => (pills(row).length ? make('div', { className: 'vr-hub__pills' }, ...pills(row))
+      show: (row) => (why(row).length ? pills(...why(row))
         : make('em', { className: 'vr-hub__none' }, words.needs_nothing)),
     };
   }

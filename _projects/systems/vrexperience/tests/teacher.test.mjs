@@ -2,62 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { document, named, rest, same, words } from './helpers.mjs';
 import { HTML, assignment, classResults, everything, later, line, map, progress, result, row, standIn } from './progress-fixtures.mjs';
+import { WORDS, over, done, low, PERIOD_2, PERIOD_5, resultsOf, today, students } from './teacher-page.mjs';
 import { assignmentCounts, needsLook } from '../js/class-results.js';
 import { CalendarView } from '../js/calendar-view.js';
-import { StudentsView, columnTitles } from '../js/students-view.js';
-import { TeacherToday } from '../js/teacher-today.js';
-
-const WORDS = words();
-const CLASSES = { classes: [{ id: 3, name: 'Period 2' }, { id: 4, name: 'Period 5' }] };
-const over = (id, status = 'todo') => result(id, { status, overdue: true });
-const done = (id, score = 90) => result(id, { status: 'done', score, best_score: score, runs: 1, played_at: '2026-12-01T18:00:00Z' });
-const low = (id) => result(id, { status: 'below', score: 40, best_score: 40, runs: 1, played_at: '2026-12-03T18:00:00Z' });
-
-const PERIOD_2 = classResults(3, 'Period 2', [
-  assignment(1, { title: 'Later one', due_at: '2027-02-01T07:59:00Z' }),
-  assignment(2, { title: 'Sooner one', due_at: '2027-01-05T07:59:00Z', min_score: 80 }),
-  assignment(3, { title: 'Undated one' }),
-], [
-  row('u-ana', 'Ana', [done(1), low(2), result(3)]),
-  row('u-ben', 'Ben', [over(1), over(2, 'below'), result(3)]),
-  row('u-cy', 'Cy', [done(1), done(2), done(3)]),
-  row('u-di', 'Di', [result(1), over(2), done(3)]),
-]);
-const PERIOD_5 = classResults(4, 'Period 5', [], [row('u-eve', 'Eve')]);
-const resultsOf = (id) => ({ 3: PERIOD_2, 4: PERIOD_5 }[id]);
-
-async function today(answers) {
-  const data = standIn({ classes: CLASSES, results: resultsOf, ...answers });
-  const pane = document.createElement('div');
-  const opened = [];
-  const view = new TeacherToday({ data, words: WORDS, map, showDetails: (node, title) => { opened.push(title ?? null); pane.replaceChildren(...(node ? [node] : [])); } });
-  document.body.replaceChildren(view.element, pane);
-  view.show({ tab: 'today' });
-  await rest();
-  /** Each card's title with its rows, without the headings. */
-  const cards = () => Object.fromEntries(view.element.querySelectorAll('section').map((part) => [
-    part.querySelector('h3')?.textContent, part.querySelectorAll('tr').slice(1).map((tr) => tr.textContent)]));
-  return { data, view, pane, opened, cards, text: () => view.element.textContent };
-}
-
-/** Students as the shell has it: go() changes the address and shows the view again, and the details have a pane. */
-async function students(answers = {}, params = { classId: 3 }) {
-  const data = standIn({ classes: CLASSES, results: resultsOf, progress: (uid) => progress([line('net.switch', { best_score: uid.length })]), ...answers });
-  const pane = document.createElement('div');
-  const state = { went: [], title: null };
-  const view = new StudentsView({
-    data, words: WORDS, map,
-    go: (hash) => { state.went.push(hash); const [, classId, uid] = hash.split('/'); return view.show({ classId: Number(classId), uid: decodeURIComponent(uid) }); },
-    showDetails: (node, title) => { state.title = title ?? null; pane.replaceChildren(...(node ? [node] : [])); },
-  });
-  document.body.replaceChildren(view.element, pane);
-  view.show(params);
-  await rest();
-  const names = () => view.element.querySelectorAll('a').map((link) => link.textContent);
-  const step = async (label) => { pane.querySelectorAll('button').find((button) => button.textContent === label).click(); await rest(); };
-  const search = async (words) => { const box = view.element.querySelector('input'); box.value = words; box.oninput(); await rest(); };
-  return { data, view, pane, state, names, step, search };
-}
+import { columnTitles } from '../js/students-view.js';
 
 test('who needs a look comes first, then what is coming up, then what the server calls overdue', async () => {
   const { data, cards } = await today();
@@ -93,7 +41,7 @@ test('a mission is a button that opens the same details as the calendar', async 
   await calendar.show();
   calendar.element.querySelectorAll('button').find((button) => button.textContent.startsWith('Sooner one')).click();
   assert.equal(pane.textContent, calendarPane.textContent);
-  assert.match(pane.textContent, /2 overdue 1 of 4 finished.*80 or more.*Who is finished.*Ana.*Below 80.*40.*Ben.*Overdue, score too low/);
+  assert.match(pane.textContent, /2 overdue 1 of 4 finished.*80 or more.*Who is finished.*Ben.*Overdue.*Below 80.*Di.*Overdue.*Ana.*Below 80.*40.*Cy.*Done90/);
   assert.equal(cards()['Past due'].length, view.element.querySelectorAll('button').length - 1);
   view.clear();
   assert.equal(pane.textContent, '', 'signing out empties the details too');
@@ -103,7 +51,7 @@ test('an inactive student is said to be left out, and has no pill that calls for
   const results = classResults(3, 'Period 2', [1, 2, 3, 4].map((id) => assignment(id)), [row('a', 'A', [done(1)]), row('off', 'Off', [over(1), over(2)], false)]);
   assert.match((await today({ results })).text(), /1 inactive student isn't counted/);
   const { view } = await students({ results });
-  assert.match(view.element.textContent, /1 inactive student isn't counted/);
+  assert.doesNotMatch(view.element.textContent, /isn't counted/, 'the table shows and counts them');
   const [active, off] = view.element.querySelectorAll('tr').slice(1);
   assert.equal(off.className, 'vr-hub__quiet');
   assert.equal(off.querySelectorAll('.ocs__status-pill--bad').length, 0);
@@ -120,7 +68,7 @@ test('a phone shows three columns, and no count is in two columns at the same wi
     const cells = view.element.querySelectorAll('tr')[1].querySelectorAll('td').map((cell) => cell.className);
     assert.deepEqual(cells, looks(view).map(([, look]) => look), 'a cell comes and goes with its heading');
   }
-  assert.deepEqual(looks(many.view), [['Student', ''], ['Finished', ''], ['Needs', NARROW], ['Overdue', WIDE], ['Score too low', WIDE], ['Last played', WIDE]]);
+  assert.deepEqual(looks(many.view), [['Student', ''], ['Finished', ''], ['Needs', NARROW], ['Overdue', WIDE], ['Score too low', WIDE], ['Last counted run', WIDE]]);
 });
 
 test('a teacher reads which score was missed', async () => {
@@ -174,8 +122,8 @@ test('nobody to look at, nothing left to do, no classes, an empty class and noth
 test('the table has a cell for each of a few assignments, and counts when there are many', async () => {
   const few = await students();
   const cells = (view) => view.element.querySelectorAll('tr')[2].querySelectorAll('td').map((cell) => cell.textContent);
-  assert.match(few.view.element.querySelectorAll('th').map((head) => head.textContent).join('|'), /Student\|Finished\|Needs\|Later one\|Sooner one\|Undated one\|Last played/);
-  assert.match(cells(few.view)[4], /Overdue, score too low/);
+  assert.match(few.view.element.querySelectorAll('th').map((head) => head.textContent).join('|'), /Student\|Finished\|Needs\|Later one\|Sooner one\|Undated one\|Last counted run/);
+  assert.match(cells(few.view)[4], /OverdueBelow 80/);
   assert.equal(cells(few.view)[6], WORDS.students.never);
 
   const ids = [1, 2, 3, 4, 5, 6];
