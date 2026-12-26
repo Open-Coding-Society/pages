@@ -1,5 +1,6 @@
 // Shared by the hub's tests: the words from the YAML, read with Ruby's parser as Jekyll does, and a stand-in page.
 // The page is Messages' fake DOM with what the hub needs on top: handler properties, dialogs, focus and connection.
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { FakeEventTarget, fakeEvent, installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
@@ -38,3 +39,14 @@ export async function rest(turns = 6) {
 
 /** Every element in `root` whose own name is `name`: its aria-label, or else its text. */
 export const named = (root, tag, name) => root.querySelectorAll(tag).filter((element) => (element.getAttribute('aria-label') ?? element.textContent) === name);
+
+const called = (element) => (element?.tagName ? `<${element.tagName.toLowerCase()}> "${element.textContent.slice(0, 60)}"` : String(element));
+
+/**
+ * Checks that two elements are one and the same, or that there is none. Never use assert.equal() for this: when it
+ * fails, Node prints both elements with everything they lead to, which is the whole page over and over, until the
+ * computer has no memory left.
+ */
+export function same(actual, expected, message = 'not the same element') {
+  assert.ok(actual === expected, `${message}: ${called(actual)} instead of ${called(expected)}`);
+}

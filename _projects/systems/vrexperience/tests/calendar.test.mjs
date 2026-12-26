@@ -1,7 +1,7 @@
 process.env.TZ = 'America/Los_Angeles'; // read when the first date is shown, so it also holds for the modules below
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { document, named, rest, words } from './helpers.mjs';
+import { document, named, rest, same, words } from './helpers.mjs';
 import { CalendarView } from '../js/calendar-view.js';
 import { SignedOutError } from '../js/hub-data.js';
 
@@ -134,9 +134,9 @@ test('with the keyboard: buttons with names, the focus stays, and the new month 
   const next = named(page.view.element, 'button', 'Next month')[0];
   next.focus();
   next.click();
-  assert.equal(document.activeElement, next);
+  same(document.activeElement, next);
   assert.ok(next.isConnected);
-  assert.equal(page.month().querySelector('h3'), heading, 'the same heading, so its change is announced');
+  same(page.month().querySelector('h3'), heading, 'the same heading, so its change is announced');
   assert.equal(heading.textContent, 'February 2027');
   page.press('Previous month');
   const [item] = page.cell('2027-01-10').querySelectorAll('button');
@@ -219,7 +219,7 @@ test('what can’t be loaded says so, and Try again loads it without losing the 
   await rest();
   assert.match(page.view.element.textContent, /Install RAM/);
   assert.doesNotMatch(page.view.element.textContent, /resting/);
-  assert.equal(document.activeElement, page.view.element.querySelector('h2'));
+  same(document.activeElement, page.view.element.querySelector('h2'));
 });
 
 test('signed out in the middle is the shell’s to show, and no class asks for one', async () => {

@@ -7,7 +7,7 @@ import { createSampleSource } from '../js/sample-source.js';
 import { StudentToday } from '../js/student-view.js';
 import { StudentsView } from '../js/students-view.js';
 import { TeacherToday } from '../js/teacher-today.js';
-import { document, named, rest, window } from './helpers.mjs';
+import { document, named, rest, same, window } from './helpers.mjs';
 import {
   current, log, open, press, refused, root, standInSource, status, stored, STUDENT, tabs, TEACHER, text, visit, words, work,
 } from './stand-ins.mjs';
@@ -27,7 +27,7 @@ test('after signing in, the hub shows the tab that was asked for and focus is in
   await signIn('ana');
   assert.deepEqual(log.shown.map(([kind]) => kind), ['CalendarView']);
   assert.equal(current(), 'Calendar');
-  assert.equal(document.activeElement, work());
+  same(document.activeElement, work());
   assert.equal(work().querySelectorAll('form').length, 0);
 });
 

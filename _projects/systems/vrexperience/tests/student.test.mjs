@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { named, rest, words } from './helpers.mjs';
+import { named, rest, same, words } from './helpers.mjs';
 import { HTML, assigned, everything, later, line, map, progress, realMap, standIn } from './progress-fixtures.mjs';
 import { showDue } from '../js/assignment-words.js';
 import { StudentToday, inOrder, missionToTry, nextAssignment } from '../js/student-view.js';
@@ -94,7 +94,7 @@ test('a mission nobody tried yet is offered when nothing is assigned, or all of 
 test('names, notes and titles that look like HTML are shown as text', async () => {
   const { view, text } = await open({ person: { uid: 'kai', name: HTML }, mine: { assignments: [assigned(1, { note: HTML }), assigned(2, { title: HTML, note: HTML })] } });
   assert.equal(text().split(HTML).length - 1, 4);
-  assert.equal(view.element.querySelector('img'), null);
+  same(view.element.querySelector('img'), null);
 });
 
 test('the work still shows when the star map can\'t be loaded, and each can be tried again', async () => {

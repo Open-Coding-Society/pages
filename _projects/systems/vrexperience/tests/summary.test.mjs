@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rest, words } from './helpers.mjs';
+import { rest, same, words } from './helpers.mjs';
 import { HTML, assignment, everything, later, line, map, progress, result, row, standIn } from './progress-fixtures.mjs';
 import { statusOf } from '../js/assignment-words.js';
 import { assignmentsOf, lastPlayed } from '../js/class-results.js';
@@ -78,7 +78,7 @@ test('the mission list is only asked for when a played mission has no title, and
 test('a name, a note and a title that look like HTML are shown as text', async () => {
   const { summary, text } = await open({}, learner({ name: HTML, assignments: [{ ...assignment(1, { title: HTML, note: HTML }), ...result(1) }] }));
   assert.ok(text().split(HTML).length - 1 >= 4);
-  assert.equal(summary.element.querySelector('img'), null);
+  same(summary.element.querySelector('img'), null);
 });
 
 test('missions that can\'t be loaded leave the assignments on the page, and can be tried again', async () => {

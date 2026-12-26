@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { document, rest, words } from './helpers.mjs';
+import { document, rest, same, words } from './helpers.mjs';
 import { HTML, assignment, classResults, everything, later, line, map, progress, result, row, standIn } from './progress-fixtures.mjs';
 import { assignmentCounts, columnTitles, needsLook } from '../js/class-results.js';
 import { StudentsView } from '../js/students-view.js';
@@ -148,7 +148,7 @@ test('Previous and Next go by name in the table\'s order, also after sorting and
   next.focus();
   await step('Next');
   assert.equal(state.title, 'Ben');
-  assert.equal(document.activeElement, next, 'focus stays on Next');
+  same(document.activeElement, next, 'focus stays on Next');
   assert.ok(next.isConnected);
   view.element.querySelector('.vr-hub__sort').click(); // Di, Cy, Ben, Ana
   assert.equal(next.getAttribute('aria-label'), 'Next: Ana');
@@ -187,7 +187,7 @@ test('names and notes that look like HTML are shown as text', async () => {
   const { view: home } = await today({ results });
   for (const element of [view.element, pane, home.element]) {
     assert.ok(element.textContent.includes(HTML));
-    assert.equal(element.querySelector('img'), null);
+    same(element.querySelector('img'), null);
   }
   assert.match(view.element.textContent, /onerror=alert\(1\)>x/, 'two learners with one name also show their user ids');
 });

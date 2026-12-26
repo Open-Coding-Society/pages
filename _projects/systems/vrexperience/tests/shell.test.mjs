@@ -1,7 +1,7 @@
 // The frame with stand-in views: who sees what, the chosen class, moving about and focus.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { document, named, rest } from './helpers.mjs';
+import { document, named, rest, same } from './helpers.mjs';
 import {
   CLASSES, current, details, errors, GUEST, log, moved, open, pane, press, refused, root, standInSource, status, STUDENT, tabs, TEACHER, text,
   visit, words, work,
@@ -144,16 +144,16 @@ test('focus stays on a tab that was pressed, and goes to the work when what was 
   const tab = root.querySelector('[data-tab="calendar"]');
   tab.focus();
   await visit('#calendar');
-  assert.equal(document.activeElement, tab);
+  same(document.activeElement, tab);
   const [link] = named(work(), 'a', 'See the calendar');
   link.focus();
   await visit('#adventures');
-  assert.equal(document.activeElement, work());
+  same(document.activeElement, work());
 });
 
 test('opening the page does not take the focus', async () => {
   await open(standInSource(STUDENT));
-  assert.equal(document.activeElement, document.body);
+  same(document.activeElement, document.body);
 });
 
 test('where one pane fits, details take the work\'s place, and Back puts focus on what opened them', async () => {
@@ -161,17 +161,17 @@ test('where one pane fits, details take the work\'s place, and Back puts focus o
   const opener = await press('Open Ana');
   assert.equal(pane(), 'details');
   assert.match(details().textContent, /About Ana Sample/);
-  assert.equal(document.activeElement, details().querySelector('h2'));
+  same(document.activeElement, details().querySelector('h2'));
   await press(text.back);
   assert.equal(pane(), 'work');
-  assert.equal(document.activeElement, opener);
+  same(document.activeElement, opener);
   assert.doesNotMatch(details().textContent, /Ana/);
 });
 
 test('beside the work, details open without moving the focus, and are announced', async () => {
   await open(standInSource(TEACHER));
   const opener = await press('Open Ana');
-  assert.equal(document.activeElement, opener);
+  same(document.activeElement, opener);
   assert.equal(status(), 'Showing details: Ana Sample');
 });
 
@@ -183,7 +183,7 @@ test('Back from a learner\'s address goes to the class, with focus on the new bu
   await press(text.back);
   assert.equal(window.location.hash, '#classes/3');
   assert.equal(pane(), 'work');
-  assert.equal(document.activeElement, named(work(), 'button', 'Open Ana')[0]);
+  same(document.activeElement, named(work(), 'button', 'Open Ana')[0]);
 });
 
 test('from learner to learner the focus stays on Next and the browser\'s Back needs one step', async () => {
@@ -194,7 +194,7 @@ test('from learner to learner the focus stays on Next and the browser\'s Back ne
   next.focus();
   await go('#classes/3/ben');
   assert.deepEqual(moved, [['push', '#classes/3/ana'], ['replace', '#classes/3/ben']]);
-  assert.equal(document.activeElement, next);
+  same(document.activeElement, next);
   assert.equal(pane(), 'details');
 });
 
@@ -206,7 +206,7 @@ test('on a phone the class menu opens in place of the work, and choosing puts fo
   root.querySelectorAll('.ocs__hub-card')[1].click();
   await rest();
   assert.equal(pane(), 'work');
-  assert.equal(document.activeElement, change);
+  same(document.activeElement, change);
   assert.equal(change.textContent, 'Class: Period 5. Change or edit');
 });
 

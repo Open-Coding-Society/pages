@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AdminToasts } from '../js/admin-toasts.js';
 import { document, openHub, refusal, rest, words } from './class-page.mjs';
-import { window } from './helpers.mjs';
+import { same, window } from './helpers.mjs';
 import { root, work } from './stand-ins.mjs';
 
 const MISSIONS = [{ id: 'setup_pc.unbox', title: 'Unbox the PC', module: 'setup_pc', module_title: 'Set up a PC' }];
@@ -219,7 +219,7 @@ test('an error is an alert that stays until it is closed, and the list is open b
   assert.equal(page.alert(), 'No');
   await page.press('Close this message');
   assert.deepEqual([page.alert(), region.popoverOpen], ['', false]);
-  assert.equal(document.activeElement, work());
+  same(document.activeElement, work());
 });
 
 test('news is no alert, and leaves by itself with the focus kept only when its close button had it', (t) => {

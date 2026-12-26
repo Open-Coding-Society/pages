@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { words } from './helpers.mjs';
+import { same, words } from './helpers.mjs';
 import { HTML, line, map, progress, realMap } from './progress-fixtures.mjs';
 import { drawStarMap, findMission, mapTotals, starsFor, topicGroups } from '../js/star-map.js';
 
@@ -51,7 +51,7 @@ test('without a map, and for a mission the map does not know, what was played st
   const known = drawStarMap({ groups: topicGroups(map, answer, { 'old.mission': HTML }), words: WORDS, rule: map.stars });
   assert.ok(known.textContent.includes(WORDS.stars.other));
   assert.ok(known.textContent.includes(HTML), 'a title is shown as text');
-  assert.equal(known.querySelector('img'), null);
+  same(known.querySelector('img'), null);
   assert.equal(draw(null, progress()).textContent, WORDS.stars.nothing);
 });
 

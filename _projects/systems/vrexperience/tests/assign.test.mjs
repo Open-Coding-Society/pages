@@ -4,7 +4,7 @@ process.env.TZ = 'America/Los_Angeles'; // read when the first date is shown
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { document, MAP, openHub, refusal, rememberingBackend, rest, STUDENT, words } from './class-page.mjs';
-import { named, window } from './helpers.mjs';
+import { named, same, window } from './helpers.mjs';
 import { HTML } from './progress-fixtures.mjs';
 import { details, pane, press, root, work } from './stand-ins.mjs';
 
@@ -120,7 +120,7 @@ test('from Today: the new assignment is in the list, and its buttons change it a
   assert.equal(document.activeElement.getAttribute('aria-label'), 'Edit Unbox the PC', 'the focus is on the new button of the same name');
   await page.press('Delete Unbox the PC');
   assert.doesNotMatch(page.work(), /Unbox the PC/);
-  assert.equal(document.activeElement, work());
+  same(document.activeElement, work());
   assert.equal(page.toast(), 'Unbox the PC is no longer assigned.');
   assert.match(page.menu()[1], /2 assignments/);
 });
@@ -167,7 +167,7 @@ test("the calendar's details have Edit and Delete. They stay open after a change
   assert.equal(pane(), 'work');
   assert.ok(!page.details().includes(title));
   assert.ok(!page.work().includes(title));
-  assert.equal(document.activeElement, work());
+  same(document.activeElement, work());
 });
 
 // --- classes ---------------------------------------------------------------------------------------------------------------
@@ -261,7 +261,7 @@ test('nothing sends a teacher to the old site any more', async () => {
 
 const gone = () => {
   assert.doesNotMatch(root.textContent, /Sample|Period|Ben|Cleo/);
-  assert.equal(root.querySelector('dialog'), null);
+  same(root.querySelector('dialog'), null);
   assert.equal(root.querySelectorAll('.ocs__toasts').length, 0);
   assert.equal(work().querySelectorAll('form').length, 1, 'the sign-in');
   assert.equal(window.location.hash, '#today');

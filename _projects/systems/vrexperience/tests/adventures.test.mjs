@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AdventuresView, missionsDone, studentsDone } from '../js/adventures-view.js';
 import { make } from '../js/dom.js';
-import { document, rest, words as readWords } from './helpers.mjs';
+import { document, rest, same, words as readWords } from './helpers.mjs';
 
 const words = readWords();
 const student = { uid: 'ana', name: 'Ana Sample', role: 'User' };
@@ -87,7 +87,7 @@ test('when the counts fail the cards stay, and Try again puts the counts on', as
   assert.equal(cards()[0], 'One');
   works = true;
   element.querySelector('button').click();
-  assert.equal(document.activeElement, element);
+  same(document.activeElement, element);
   await rest();
   assert.ok(!element.textContent.includes(words.adventures.counts_failed));
   assert.equal(cards()[0], 'OneYou finished 1 of 2 missions');
