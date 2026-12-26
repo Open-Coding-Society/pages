@@ -108,6 +108,7 @@ For detailed module documentation, see [ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Only when both accounts have the same user ID (capitals don't matter): Spring's `/api/person/get` says who is at the calendar, vr-backend's `/api/id` who is signed in to VR. Otherwise nothing shows and nothing is said, because on a shared computer the dates could be the last person's. Someone whose two user IDs differ sees their VR dates only in the hub
 - vr-backend is asked only when the hub left `vr-hub-signed-in` = `1` in this browser; without it the page sends nothing and is unchanged. It isn't asked either when nobody is signed in to OCS. A 401 or 403 removes the mark
 - The dates go at once, and are loaded again for whoever is here, when the mark changes in another tab, the browser brings the page back from its memory, Spring refuses a request, or the page reads its OCS events again. An answer to an earlier load is dropped
+- The page doesn't notice when somebody else signs in to OCS in another tab: the last person's OCS events stay until a reload, and so do their VR dates
 - The dates arrive after the OCS events, or not at all when vr-backend is down or slow; the calendar never waits for them
 - Read only: they are kept apart from Spring's events, a click opens the hub, and choosing a source, type or group leaves them out
 - [VrDueDates.js](js/VrDueDates.js); test: `node --test tests/calendar_vr_due_dates.test.mjs`
