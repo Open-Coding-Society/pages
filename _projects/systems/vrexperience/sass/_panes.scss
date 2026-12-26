@@ -39,22 +39,15 @@
       grid-template-columns: 14rem minmax(0, 1fr);
     }
 
-    // Long lists scroll in their own pane, so the class menu and the details stay beside a long table.
-    .vr-hub__pane--list,
+    // The details scroll in their own pane, so they are in sight wherever in a long table a student is pressed. The bottom
+    // fades while there is more to scroll to; at the end the fade lies in its own empty room. The class menu grows with
+    // the page.
     .vr-hub__pane--details {
       position: sticky;
       top: $spacing-sm;
       max-height: calc(100dvh - #{2 * $spacing-sm});
       overflow: auto;
       overscroll-behavior: contain;
-    }
-
-    .vr-hub__pane--list {
-      padding: $spacing-xxxs; // room for the ring round a card, which a scrolling box cuts off
-    }
-
-    // The bottom of the details fades while there is more to scroll to. At the end this lies in its own empty room.
-    .vr-hub__pane--details {
       scroll-padding-bottom: 2rem;
 
       &::after {

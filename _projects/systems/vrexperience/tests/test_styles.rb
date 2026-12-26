@@ -84,10 +84,10 @@ class VrExperienceStylesTest < Minitest::Test
     end
     assert_equal "none", value(ours, %(#{side} .vr-hub__panes[data-roomy]:not([data-pane="details"]) > .vr-hub__pane--details), "display", WIDE)
     assert_match(/var\(--panel\)/, value(ours, "#{side} .vr-hub__pane--details::after", "box-shadow", beside).to_s, "the details fade where there is more")
-    %w[list details].each do |pane|
-      found = %w[position overflow].map { |property| value(ours, "#{side} .vr-hub__pane--#{pane}", property, beside) }
-      assert_equal %w[sticky auto], found, "#{pane} stays beside a long table"
-    end
+    found = %w[position overflow].map { |property| value(ours, "#{side} .vr-hub__pane--details", property, beside) }
+    assert_equal %w[sticky auto], found, "the details stay beside a long table"
+    menu = ours.select { |_, names, _| names.any? { |name| name.end_with?(".vr-hub__pane--list") } }.map { |rule| rule.last.keys }.flatten
+    assert_equal %w[display], menu.uniq, "the class menu grows with the page, so Edit class isn't cut off"
     assert_equal "0", value(ours, ".vr-hub.ocs__container", "padding"), "a phone has no room for two paddings, and every tab starts at one height"
     assert_equal "vr-hub-tables / inline-size", value(ours, ".vr-hub__tables", "container"), "the month goes by its own pane"
     refute_nil value(ours, ".vr-hub__tables .ocs__bar-row", "border-color"), "what opens details has an edge"
