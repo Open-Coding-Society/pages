@@ -1,9 +1,6 @@
 // What a student's Today, the star map, the sign-in and the adventure cards need that the grammar has no class for.
 // Everything is scoped under .vr-hub, as in main.scss, which also gives these rules more weight than the grammar's.
 
-$vr-hub-smallest: 0.8125rem; // 13px. The grammar's pills, table headings and stat labels are smaller than people can read on a phone
-$vr-hub-small: 0.875rem; // 14px, for due dates and everything else under a title
-
 .vr-hub {
   // Titles, cards and paragraphs bring margins that add to a stack's gap. The gap is enough.
   .vr-hub__student > *,
@@ -17,20 +14,11 @@ $vr-hub-small: 0.875rem; // 14px, for due dates and everything else under a titl
     margin: 0;
   }
 
-  .vr-hub__student,
-  .vr-hub__summary,
-  .vr-hub__card-foot {
-    // The words may wrap in a narrow table, and a round end on two lines looks like an egg.
-    .ocs__status-pill {
-      border-radius: $radius-md;
-      font-size: $vr-hub-smallest;
-      white-space: normal;
-    }
-
-    // "Not started" has to look like a pill too.
-    .ocs__status-pill--neutral {
-      border-color: var(--field-border, var(--ui-border));
-    }
+  // The count on a card can be a sentence, so it may wrap, and a round end on two lines looks like an egg. Every other
+  // pill is a word or two and stays on one line; js/progress-parts.js statusPills() gives "Overdue" and why a pill each.
+  .vr-hub__card-foot .ocs__status-pill {
+    border-radius: $radius-md;
+    white-space: normal;
   }
 
   // The accent is under 4.5:1 on a callout's grey, so links in cards read as text and are underlined. A preset theme
@@ -48,6 +36,11 @@ $vr-hub-small: 0.875rem; // 14px, for due dates and everything else under a titl
       text-decoration-color: var(--pref-accent-color);
       text-decoration-thickness: 2px;
     }
+  }
+
+  // A teacher's details are on the panel itself, where the accent reads, so links are the same blue as in the tables.
+  .vr-hub__details .vr-hub__summary a:not(.ocs__btn) {
+    color: var(--pref-accent-color) !important;
   }
 
   // --- the next mission ----------------------------------------------------------------------------------------------
@@ -79,8 +72,11 @@ $vr-hub-small: 0.875rem; // 14px, for due dates and everything else under a titl
     }
   }
 
+  // The pictures are 16 by 9, so the frame is too, whatever the height of the text beside it: nothing is cut at the sides.
   // The grammar pads frames on a phone, covers too, which would leave a border inside the picture's corners.
   .vr-hub__picture {
+    align-self: start;
+    aspect-ratio: 16 / 9;
     padding: 0;
   }
 
@@ -109,8 +105,16 @@ $vr-hub-small: 0.875rem; // 14px, for due dates and everything else under a titl
   // so its columns go by the room there is: one there and on a phone, two in a student's column.
   .vr-hub__topics {
     grid-template-columns: repeat(auto-fill, minmax(unquote("min(21rem, 100%)"), 1fr));
-    align-items: start;
     gap: 1rem;
+
+    // Cards in a row are equally tall. With a list open, the card beside it would be one long empty box.
+    &:has(details[open]) {
+      align-items: start;
+    }
+  }
+
+  .vr-hub__topic > details {
+    margin-top: auto; // level with the one beside it
   }
 
   .vr-hub__topic {
@@ -196,7 +200,8 @@ $vr-hub-small: 0.875rem; // 14px, for due dates and everything else under a titl
     display: none;
   }
 
-  &:has(.vr-hub__account:empty):has(.vr-hub__tabs [data-tab="today"]) .vr-hub__invite {
+  // Not while the page says that the server doesn't answer, because then signing in can't work.
+  &:has(.vr-hub__account:empty):has(.vr-hub__tabs [data-tab="today"]):not(:has(.ocs__banner--bad)) .vr-hub__invite {
     display: block;
   }
 
@@ -266,10 +271,17 @@ $vr-hub-small: 0.875rem; // 14px, for due dates and everything else under a titl
     font-size: $vr-hub-small;
   }
 
-  // What is in the foot can be pressed, so it lies over the link that covers the card.
+  // The foot lies over the link that covers the card, so that a button in it can be pressed. A press on the rest of it
+  // goes through to the link.
   .vr-hub__adventures .vr-hub__card-foot {
     position: relative;
     z-index: 1;
+    pointer-events: none;
+
+    a,
+    button {
+      pointer-events: auto;
+    }
   }
 
   // The visitor's own count says how many missions there are.
@@ -283,29 +295,52 @@ $vr-hub-small: 0.875rem; // 14px, for due dates and everything else under a titl
 @media (max-width: $breakpoint-mobile) {
   .vr-hub {
     .vr-hub__picture {
-      aspect-ratio: 2 / 1;
+      aspect-ratio: 5 / 2; // a little off the top and the bottom, and nothing off the sides
     }
 
     .vr-hub__student,
     .vr-hub__summary {
-      gap: 1rem;
+      gap: 0.75rem;
     }
 
     .vr-hub__board,
     .vr-hub__summary > .ocs__card {
-      padding: 1rem;
+      padding: 0.75rem;
     }
 
     .vr-hub__board > .ocs__split {
-      gap: 1rem;
+      gap: 0.75rem;
     }
 
+    // What to do next and How to play fit on a phone's first screen, so the lines here are closer together.
     .vr-hub__mission {
-      gap: 0.6rem;
+      gap: 0.5rem;
     }
 
     .vr-hub__mission .ocs__section-title--page {
-      font-size: 1.625rem;
+      font-size: 1.5rem;
     }
+
+    .vr-hub__mission .ocs__text,
+    .vr-hub__mission .ocs__links {
+      line-height: 1.45;
+    }
+
+    .vr-hub__mission .ocs__callout {
+      padding: 0.6rem 0.75rem;
+    }
+
+    // The stars and how to get the next one stay beside each other.
+    .vr-hub__mission-stars .ocs__links {
+      flex-wrap: nowrap;
+      font-size: $vr-hub-small;
+    }
+  }
+}
+
+// Beside the class menu on a tablet the work is about 30rem wide: room for two cards when they are a little narrower.
+@media (min-width: $breakpoint-mobile) and (max-width: $vr-hub-wide - 0.02px) {
+  .vr-hub .vr-hub__adventures .post-list {
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
   }
 }

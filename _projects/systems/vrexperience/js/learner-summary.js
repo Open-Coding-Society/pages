@@ -4,8 +4,11 @@ import { counted, isFinished, neededText, showDue } from './assignment-words.js'
 import { learnerCounts } from './class-results.js';
 import { fill, lines, make, problem } from './dom.js';
 import { SignedOutError } from './hub-data.js';
-import { card, heading, listTable, loading, resultCell, text } from './progress-parts.js';
+import { card, heading, listTable, loading, NARROW, openFolds, resultCell, showAll, text, unfold, WIDE } from './progress-parts.js';
 import { drawStarMap, findMission, missionTitle, topicGroups } from './star-map.js';
+
+// A student's phone shows this many of what is left to do, and the rest when they ask. A wider page shows them all.
+const LEFT_FIRST = 3;
 
 /**
  * Why the star map can have a better score than an assignment: an assignment counts only the runs since it was
@@ -25,7 +28,10 @@ export class LearnerSummary {
   #map;
   #baseurl;
   #turn = 0; // goes up when somebody else is shown, so an answer for the last one is dropped
-  #places = []; // [assignment, element]: where its row says what bestEver() finds, once the progress is here
+  #places = []; // [assignment, element, cell]: where its row says what bestEver() finds, once the progress is here
+  #uid = null; // whose summary it is
+  #folds = []; // which parts were open before it was drawn again
+  #allLeft = false; // "Show all" was pressed
 
   element = make('div', { className: 'ocs__stack ocs__stack--wide vr-hub__summary' });
 
@@ -48,17 +54,25 @@ export class LearnerSummary {
   show(learner) {
     this.#turn += 1;
     this.#places = [];
+    // Drawn again for the same learner, what was open stays open. While the star map loads, its part of that waits.
+    this.#folds = learner.uid === this.#uid ? [...new Set([...this.#folds, ...openFolds(this.element)])] : [];
+    if (learner.uid !== this.#uid) this.#allLeft = false;
+    this.#uid = learner.uid;
     const missions = make('div', {}, loading(this.#words));
     this.element.replaceChildren(...[
       ...(learner.own ? this.#ownAssigned(learner) : [this.#lead(learner), this.#assigned(learner)]),
       this.#allMissions(learner, missions),
     ].filter(Boolean));
+    unfold(this.element, this.#folds);
     return this.#fill(missions, learner, this.#turn);
   }
 
   clear() {
     this.#turn += 1;
     this.#places = [];
+    this.#uid = null;
+    this.#folds = [];
+    this.#allLeft = false;
     this.element.replaceChildren();
   }
 
@@ -87,29 +101,44 @@ export class LearnerSummary {
     const [left, done] = [assignments.filter((one) => !isFinished(one)), assignments.filter(isFinished)];
     const finished = counted(words.own_finished, done.length);
     return [
-      left.length ? card(heading('h2', words.own_left), this.#table(words.own_left, left, true)) : null,
-      done.length ? make('details', { className: 'ocs__callout vr-hub__fold' }, make('summary', {}, finished), this.#table(finished, done, true)) : null,
+      left.length ? this.#left(left) : null,
+      done.length ? make('details', { className: 'ocs__callout vr-hub__fold', 'data-fold': 'finished' }, make('summary', {}, finished), this.#table(finished, done, true)) : null,
     ];
+  }
+
+  /** On a phone only the first few show, so the star map isn't far away. The stylesheet decides where that is. */
+  #left(assignments) {
+    const title = this.#words.summary.own_left;
+    const table = this.#table(title, assignments, true);
+    const more = [...table.querySelectorAll('tr')].slice(1 + LEFT_FIRST);
+    return card(heading('h2', title), table, more.length ? showAll({
+      count: assignments.length,
+      words: this.#words,
+      open: this.#allLeft,
+      fold: (shut) => more.forEach((row) => row.classList.toggle(WIDE, shut)),
+      onChange: (open) => { this.#allLeft = open; },
+      look: NARROW,
+    }) : null);
   }
 
   #table(title, assignments, own = false) {
     const words = this.#words.summary;
-    return listTable(title, [words.mission, words.result], assignments.map((assignment) => [
-      this.#assignment(assignment, own),
-      resultCell(assignment, this.#words, { own }),
-    ]));
+    return listTable(title, [words.mission, words.result], assignments.map((assignment) => {
+      const place = make('div', {});
+      const cell = resultCell(assignment, this.#words, { own });
+      this.#places.push([assignment, place, cell]);
+      return [this.#assignment(assignment, own, place), cell];
+    }));
   }
 
-  #assignment(assignment, own) {
+  #assignment(assignment, own, place) {
     // The student's own rows are short: only a score that is still asked for, unless "Try again for 80" says it already.
     const said = assignment.status === 'below' && !assignment.overdue;
     const needed = !own || (assignment.min_score && !isFinished(assignment) && !said) ? neededText(assignment, this.#words) : null;
     const facts = [showDue(assignment.due_at, this.#words), needed, assignment.class_name].filter(Boolean);
-    const place = make('div', {});
-    this.#places.push([assignment, place]);
     return make('div', {},
       missionTitle(assignment.title, findMission(this.#map, assignment.mission_id)?.module.adventure, this.#baseurl),
-      assignment.note ? make('p', { className: 'ocs__text' }, ...lines(assignment.note)) : null,
+      assignment.note ? make('p', { className: 'ocs__text' }, make('strong', {}, own ? this.#words.today.note : this.#words.summary.note), ' ', ...lines(assignment.note)) : null,
       ...facts.map(text),
       place);
   }
@@ -135,14 +164,20 @@ export class LearnerSummary {
         this.#fill(place, learner, turn);
       }, this.#words.status.try_again);
     }
-    if (turn === this.#turn) place.replaceChildren(drawn);
+    if (turn !== this.#turn) return;
+    place.replaceChildren(drawn);
+    unfold(place, this.#folds);
+    this.#folds = [];
   }
 
-  /** Says so on each row whose learner did better before it was assigned. */
+  /** Says so on each row whose learner did better before it was assigned. The same score isn't said again beside it. */
   #compare(progress) {
-    this.#places.forEach(([assignment, place]) => {
+    this.#places.forEach(([assignment, place, cell]) => {
       const about = bestEver(assignment, progress, this.#words);
-      if (about) place.replaceChildren(text(about));
+      if (!about) return;
+      place.replaceChildren(text(about));
+      const { score, best_score: best } = assignment;
+      if (score === (best ?? score)) cell.querySelector('.vr-hub__result-score')?.remove();
     });
   }
 
