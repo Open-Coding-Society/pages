@@ -208,6 +208,15 @@ class CapstonePostsTest < Minitest::Test
     assert html.at_css("[data-team-calendar]")
   end
 
+  def test_the_ocs_vr_progress_page_leads_to_the_hub_without_a_sign_in
+    site = build_site("/preview")
+    path = "_projects/systems/capstone/posts/2026-2027/2026-12-03-ocsvr-progress.md"
+    assert_equal "/capstone/ocsvr/progress/", SafeYAML.load(File.read(File.join(ROOT, path)).split("---", 3)[1])["permalink"]
+    html = render(site, path)
+    assert_empty html.css("form, input, script")
+    assert_equal ["/preview/vrexperience/"], html.css("a").map { |link| link["href"] }
+  end
+
   def test_internal_capstones_show_shared_sections_before_project_details
     projects = {
       "2026-2027/2026-08-27-communication-system-capstone.md" => "https://github.com/orgs/UGRC-CSA/projects/1",
