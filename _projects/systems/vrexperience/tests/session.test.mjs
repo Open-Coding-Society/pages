@@ -10,7 +10,7 @@ import { StudentsView } from '../js/students-view.js';
 import { TeacherToday } from '../js/teacher-today.js';
 import { document, rest, same, window } from './helpers.mjs';
 import {
-  comesBack, current, fires, log, minutes, nothingLeft, open, press, refused, root, signsOut, standInSource, status, stored, STUDENT, tabs, TEACHER,
+  comesBack, current, fires, log, minutes, nothingLeft, open, refused, root, signsOut, standInSource, status, stored, STUDENT, tabs, TEACHER,
   text, visit, words, work,
 } from './stand-ins.mjs';
 

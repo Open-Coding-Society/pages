@@ -7,7 +7,7 @@ import { StudentsView } from '../js/students-view.js';
 import { TeacherToday } from '../js/teacher-today.js';
 import { document, named, rest, same } from './helpers.mjs';
 import {
-  CLASSES, current, details, errors, GUEST, log, logins, moved, open, pane, press, refused, root, standInSource, status, STUDENT, tabs, TEACHER, text,
+  CLASSES, details, GUEST, log, logins, moved, open, pane, press, refused, root, standInSource, status, STUDENT, tabs, TEACHER, text,
   visit, words, work,
 } from './stand-ins.mjs';
 
