@@ -32,6 +32,7 @@ const comparable = (answer) => JSON.stringify(answer, (name, value) => (name ===
 export class HubData {
   #source;
   #onSignedOut;
+  #onOther;
   #person = null;
   #classId = null;
   #answers = new Map(); // key -> the promise every caller gets
@@ -45,9 +46,12 @@ export class HubData {
    * @param {object} options.source js/vr-source.js or js/sample-source.js
    * @param {Function} [options.onSignedOut] called once when a sign-in ends, after everything is emptied. With the
    *   server's 403 when it still knows the account but refuses it, such as one that has expired
+   * @param {Function} [options.onOther] called after that with the person who is signed in instead, or with the same one when
+   *   they have another role now
    */
-  constructor({ source, onSignedOut = () => {} }) {
+  constructor({ source, onSignedOut = () => {}, onOther = () => {} }) {
     this.#source = source;
+    this.#onOther = onOther;
     this.#onSignedOut = onSignedOut;
   }
 
@@ -67,8 +71,10 @@ export class HubData {
     const before = this.#person;
     const asked = this.#ask('person', () => this.#source.me(), options, (person) => {
       // Another tab can sign in as somebody else, and a role can be taken away. What was kept isn't for them then.
-      if (this.#person && !sameAccount(this.#person, person)) this.#end();
+      const isOther = this.#person && !sameAccount(this.#person, person);
+      if (isOther) this.#end();
       this.#person = person;
+      if (isOther) this.#onOther(person);
     }).catch((error) => {
       if (before && error.status === 403) this.#end(error);
       throw error;

@@ -138,3 +138,10 @@ test('a changed score or due date is in the table too', async () => {
   await rest();
   assert.match(page.view.element.textContent, /Below 70/);
 });
+
+test('a button never hides just one row', async () => {
+  const late = (count) => classResults(3, 'Period 2', [assignment(1)], Array.from({ length: count }, (_, index) => row(`s${index}`, `S ${index}`, [over(1)])));
+  const buttons = async (count) => (await today({ results: late(count) })).view.element.querySelectorAll('button').map((button) => button.textContent).filter((text) => text.startsWith('Show all'));
+  assert.deepEqual(await buttons(6), []);
+  assert.deepEqual(await buttons(7), ['Show all 7']);
+});

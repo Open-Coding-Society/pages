@@ -1,6 +1,5 @@
 // Whether somebody is signed in to VR in this browser: the mark that says so, and the watch that notices when it ends.
 // And whether what the page shows about them is still true: FreshAnswers.
-import { sameAccount } from './hub-router.js';
 
 const SIGNED_IN = 'vr-hub-signed-in';
 const OLD_MS = 60_000; // after this long, a move asks again for what it shows
@@ -31,23 +30,20 @@ export function isMarked() {
  * else would tell. The watch asks when the page comes back into sight and when the mark goes away in another tab, and
  * js/hub-page.js calls check() on every move. The sample has nobody signed in, so it has no watch.
  *
- * HubData empties the page itself when nobody is signed in any more, or somebody else. The watch is told what to do then:
- * - onOther(person): it is somebody else now, or the same person with another role.
+ * HubData empties the page itself when nobody is signed in any more, or somebody else. The watch is told what to do when:
  * - onLost(): another tab signed out, and the server can't say whether that is so. What is on the page has to go.
  * - onSignIn(): somebody signed in from another tab.
  * - onReturn(): the page is in sight again, after the server was asked who is signed in.
  */
 export class SignInWatch {
   #data;
-  #onOther;
   #onLost;
   #checking = false;
   #checkAgain = false;
   #news = null; // the timer that runs from such news until the server has answered
 
-  constructor({ data, onOther, onLost, onSignIn, onReturn }) {
+  constructor({ data, onLost, onSignIn, onReturn }) {
     this.#data = data;
-    this.#onOther = onOther;
     this.#onLost = onLost;
     const back = () => {
       this.check();
@@ -90,7 +86,6 @@ export class SignInWatch {
         if (!before) return;
         // A 401, a 403 or another person's answer empties the page before this goes on.
         const person = await this.#data.load({ fresh: true }).catch(() => null);
-        if (person && !sameAccount(person, before)) this.#onOther(person); // their hub loads while the next question can go out
         if (told) clearTimeout(this.#news);
         // Not when the page has started again meanwhile: this answer is to a question from before that.
         if (!person && told && this.#data.person === before) this.#onLost();

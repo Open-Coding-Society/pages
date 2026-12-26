@@ -61,6 +61,7 @@ gets Today. A student id that isn't in the class sends no request.
 | Module | Job |
 |---|---|
 | `hub-page.js` | `startHub`: who is signed in, which view shows, moving and signing out |
+| `page-data.js` | reads the JSON that Jekyll wrote on the page |
 | `hub-session.js` | the mark that somebody is signed in, `SignInWatch`, which notices when that ends, and `FreshAnswers`, which asks again for what is on screen |
 | `hub-address.js` | the address and the browser's history |
 | `hub-router.js` | addresses to params and back, which tabs a visitor has, and which class they start on. Pure functions |

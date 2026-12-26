@@ -7,26 +7,9 @@ import { HubAddress } from './hub-address.js';
 import { placeFor, readAddress, startClass, tabFor, visitorDown, visitorOf, writeAddress } from './hub-router.js';
 import { FreshAnswers, isMarked, markSignedIn, SignInWatch } from './hub-session.js';
 import { HubShell } from './hub-shell.js';
+import { readSchool } from './page-data.js';
 import { classHint } from './progress-parts.js';
 import { SourceError } from './source-error.js';
-
-/** What _includes/hub_data.html wrote on the page: { words, map, adventures }. map is null until its file exists. */
-export function readHubData(page = document) {
-  const read = (name) => JSON.parse(page.getElementById(`vr-hub-${name}`).textContent);
-  return { words: read('words'), map: read('map'), adventures: read('adventures') };
-}
-
-/**
- * The school's weeks, for the breaks in the calendar: hub_data.html takes them from the site's own school calendar. null
- * when they aren't on the page or can't be read. The calendar then has no breaks and is otherwise the same.
- */
-function readSchool(page = document) {
-  try {
-    return JSON.parse(page.getElementById('vr-hub-school').textContent);
-  } catch (_) {
-    return null;
-  }
-}
 
 class Hub {
   #options;
@@ -46,12 +29,13 @@ class Hub {
   #signIn = null; // the sign-in form's object, kept while signed out so what is typed isn't lost
   #turn = 0; // goes up with every move, so an answer for an earlier one can tell it is late
   #telling = false; // the server is being told that they sign out
+  #hasNews = false; // somebody signed in from another tab while this one was asking who is here
 
   constructor(options) {
     const { root, words, source, HubData, address, sample } = options;
     this.#options = options;
     this.#words = words;
-    this.#data = new HubData({ source, onSignedOut: (refusal) => this.#leave(refusal) });
+    this.#data = new HubData({ source, onSignedOut: (refusal) => this.#leave(refusal), onOther: (person) => this.#welcome(person) });
     this.#shell = new HubShell({
       root, words, address, sample,
       onSignOut: () => this.#signOut(),
@@ -60,6 +44,8 @@ class Hub {
       onListClosed: () => this.#fresh?.settle(),
     });
     window.addEventListener('hashchange', () => this.#move());
+    // pages/hub.md has this button, for who reads the adventures while the server is down.
+    options.catalog.querySelector('.vr-hub__invite-down')?.querySelector('button').addEventListener('click', () => this.enter());
     this.#address = new HubAddress({ root, go: (hash) => this.#go(hash) });
     if (sample) return;
     this.#fresh = new FreshAnswers({
@@ -67,8 +53,7 @@ class Hub {
       redraw: (idle) => this.#show({ again: true, first: idle }),
     });
     this.#watch = new SignInWatch({
-      data: this.#data, onOther: (person) => this.#welcome(person), onLost: () => this.#lose(),
-      onSignIn: () => this.#join(), onReturn: () => this.#fresh.returned(),
+      data: this.#data, onLost: () => this.#lose(), onSignIn: () => this.#join(), onReturn: () => this.#fresh.returned(),
     });
   }
 
@@ -88,6 +73,7 @@ class Hub {
 
     this.#trouble = null;
     this.#reason = null;
+    this.#hasNews = false;
     let person = null;
     try {
       person = await this.#data.load();
@@ -99,7 +85,8 @@ class Hub {
         if (!readAddress(window.location.hash)) this.#address.show({ tab: 'today' }); // where the sign-in is
       } else if (error.status !== 401) this.#trouble = { text, tryAgain: () => this.enter(), everywhere: marked };
     }
-    await this.#welcome(person, first);
+    if (!person && this.#hasNews) await this.enter(first);
+    else await this.#welcome(person, first);
   }
 
   /** Shows the hub to this person, or to somebody who is signed out or whose server doesn't answer. */
@@ -257,6 +244,7 @@ class Hub {
 
   /** Somebody signed in from another tab, so this one starts again. Not while its own sign-in is on its way. */
   #join() {
+    if (this.#visitor === null) this.#hasNews = true;
     if (this.#visitor !== 'out' || this.#signIn?.busy) return;
     if (!readAddress(window.location.hash)) this.#address.show({ tab: 'adventures' }); // somebody may be reading them
     this.enter();
@@ -356,7 +344,7 @@ class Hub {
     this.#visitor = 'out';
     this.#address.forget(); // it may hold a learner's id. Today is where the sign-in shows
     this.#show();
-    if (!this.#reason && !this.#trouble) this.#shell.say(this.#words.shell.signed_out);
+    if (isCertain && !this.#reason && !this.#trouble) this.#shell.say(this.#words.shell.signed_out);
   }
 }
 
