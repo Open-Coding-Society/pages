@@ -60,7 +60,11 @@ Only a teacher sees these buttons.
 | add or remove students, rename or delete the class | **Edit class** under the class menu |
 
 A new assignment starts with the first mission the class doesn't have yet, for the whole class, any
-score, due at the end of the day in a week. All of it can be changed in the dialog.
+score, due at the end of the day in a week. From an adventure, that is always one of its own missions.
+All of it can be changed in the dialog.
+
+Deleting an assignment is for good. The scores stay in each student's own progress, but the server counts
+only what is played after an assignment was made, so assigning it again starts everyone from Not started.
 
 VR accounts, course sections and personas are managed on the VR team's own site, not here.
 

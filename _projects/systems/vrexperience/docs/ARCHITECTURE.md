@@ -111,10 +111,17 @@ sequenceDiagram
   also when it was refused, so the menu, Today, Students, the calendar and the adventures all ask
   again. The chosen class, the tab, the search in Students and what is open in the details stay.
 - **A dialog keeps its class.** It saves to the class it was opened in. Going anywhere else, such as
-  with the browser's Back button, closes it.
-- **A refused save keeps the dialog open** with the server's reason. Leaving it then loads the page
-  behind it again, which may be out of date. When only a part of the students was added or taken out,
-  trying again sends the rest.
+  with the browser's Back button, closes it. Cancel and Escape ask first when something was filled in.
+- **A refused save keeps the dialog open** with the server's reason beside its buttons. Leaving it then
+  loads the page behind it again, which may be out of date.
+- **Nothing is made twice.** vr-backend can't tell a second try from a second assignment. So when the answer to
+  a new class or assignment is lost, `HubActions.maker()` looks in the list for a new row with the values
+  that were sent, right away and again before it sends anything once more.
+- **Many students go in parts:** a hundred in a request when adding, one when removing. Closing the
+  dialog stops it before the next request, and the message says how many were changed. After a part
+  failed, trying again sends the rest.
+- **An edit sends only what changed,** so what somebody else saved meanwhile stays.
+- **What waits behind a dialog** (`FreshAnswers`) is drawn when it closes.
 - **Focus** goes back to the button that was pressed, or to the new one of the same name.
 - A change that is still on its way when somebody signs out draws nothing and says nothing after it.
 
