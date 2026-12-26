@@ -56,6 +56,28 @@ function crowd(answers) {
 }
 const added = (uids) => ({ added: uids, already: [], refused: [] });
 
+test('N2: Back leads to the other class, also when the open student was just taken out and the next one failed', async () => {
+  const works = rememberingBackend();
+  const page = await openHub({ hash: '#classes/1/sample-ben', answer: (method, path, body) => (method === 'DELETE' && path.endsWith('cleo') ? refusal(403, 'Not now') : works(method, path, body)) });
+  await openRemove(page, 'sample-ben', 'sample-cleo');
+  await remove(page);
+  assert.match(page.dialog().textContent, /Not now/);
+  await page.go('#classes/2');
+  assert.equal(window.location.hash, '#classes/2');
+  assert.match(page.work(), /^Sample Period 4/);
+});
+
+test('N1: after a refusal it is known that the rest are not in the class, and after a lost answer it is not', async () => {
+  for (const [failure, end] of [[refusal(400, 'No'), 'The rest are not in the class yet.'], [refusal(0, 'No answer'), 'Look in the class for the rest.']]) {
+    const page = await openHub({ hash: '#classes/1', answer: crowd([added, failure]) });
+    await page.press(words.classes.add);
+    await page.press('Select all that match', { within: page.dialog() });
+    await page.submit();
+    await page.go('#classes/2');
+    assert.ok(page.toast().endsWith(`Added 100 of 150. ${end}`), page.toast());
+  }
+});
+
 test('Cancel stops adding before the next hundred', async () => {
   let finish;
   const page = await openHub({ hash: '#classes/1', answer: crowd([(uids) => new Promise((resolve) => { finish = () => resolve(added(uids)); }), added]) });
@@ -79,7 +101,7 @@ test('a part that worked is told after the next one failed and the teacher leave
   assert.match(page.dialog().textContent, /It broke/);
   await page.press(cancel, { within: page.dialog() });
   if (page.dialog()) await page.press(words.editing.drop, { within: page.dialog() });
-  assert.equal(page.toast(), 'Added 99 of 150. Not added: s0 (This account is not active). The rest are not in the class yet.');
+  assert.equal(page.toast(), 'Added 99 of 150. Not added: s0 (This account is not active). Look in the class for the rest.');
 });
 
 // --- the smaller ones --------------------------------------------------------------------------------------------------

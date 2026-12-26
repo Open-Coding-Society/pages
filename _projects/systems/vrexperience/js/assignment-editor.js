@@ -3,7 +3,7 @@
 import { PeoplePicker } from './admin-people.js';
 import { toField } from './assignment-words.js';
 import { columnTitles } from './class-results.js';
-import { assignmentFrom, dueInAWeek, firstMission, madeAssignment, missionGroups } from './classes-model.js';
+import { assignmentFrom, classLabel, dueInAWeek, firstMission, madeAssignment, missionGroups } from './classes-model.js';
 import { button, fill, make } from './dom.js';
 
 const NOTE_MAX = 280;
@@ -40,24 +40,25 @@ export class AssignmentEditor {
     return make('div', { className: 'ocs__links' },
       button(this.#say.edit, 'accent', () => this.#edit(assignment, title, results), title),
       button(this.#say.delete, '', (event) => this.#actions.once(event, `assignment/${assignment.id}`, {
-        question: fill(this.#say.delete_sure, { title: this.#where(title) }),
+        question: fill(this.#say.delete_sure, { title: this.#where(title, results) }),
         work: () => this.#actions.change((source) => source.deleteAssignment(assignment.id)),
         done: fill(this.#say.deleted, { title }),
       }), title));
   }
 
   /** An assignment's title, with its class when that is another teacher's. */
-  #where(title) {
-    const { isOwn, label } = this.#actions.classes;
-    return isOwn ? title : fill(this.#say.in_class, { title, name: label });
+  #where(title, { class: { id } }) {
+    const { isOwn, label, classId } = this.#actions.classes;
+    return isOwn || classId !== id ? title : fill(this.#say.in_class, { title, name: label });
   }
 
   async #assign(event, adventure = null) {
     const { classId } = this.#data; // the class the dialog is about, whatever is chosen later
-    const { label } = this.#actions.classes;
-    const found = await this.#actions.fetch(event, () => Promise.all([this.#data.catalog(), this.#data.results(classId)]));
+    const found = await this.#actions.fetch(event, () => Promise.all([this.#data.catalog(), this.#data.results(classId), this.#data.classes()]));
     if (!found) return;
-    const [{ missions }, { class: { name }, assignments, rows }] = found;
+    const [{ missions }, { class: { name }, assignments, rows }, { classes }] = found;
+    // Its name comes from the list, not from the class tools: they are for the class on the page, which can still be the last one.
+    const label = classLabel(classes.find(({ id }) => id === classId) ?? { name }, this.#data.person.uid, this.#words);
     const groups = missionGroups(missions, adventure);
     const titles = new Map(missions.map(({ id, title }) => [id, title]));
     const first = firstMission(groups, assignments, adventure);
@@ -78,12 +79,12 @@ export class AssignmentEditor {
     });
   }
 
-  #edit(assignment, title, { rows }) {
+  #edit(assignment, title, results) {
     let changes;
     return this.#actions.open({
-      title: fill(this.#say.edit_title, { title: this.#where(title) }),
+      title: fill(this.#say.edit_title, { title: this.#where(title, results) }),
       wide: true,
-      fields: this.#fields(rows, assignment),
+      fields: this.#fields(results.rows, assignment),
       save: async (values) => {
         changes = assignmentFrom(values, this.#words, { was: assignment });
         if (Object.keys(changes).length) await this.#actions.change((source) => source.editAssignment(assignment.id, changes));

@@ -167,7 +167,7 @@ class Dialog {
       await save(values, { isOpen: () => !this.#isOver });
       this.#refusal = null; // saving loads the page behind it again anyway
       this.#end(true);
-      saved?.(values, (message) => this.#about(message));
+      saved?.(values, (message) => this.#about(message), this.#isMoved);
     } catch (error) {
       this.#reason.textContent = error.message;
       if (error.status !== undefined) this.#refusal = error; // it came from a request, not from a check in the dialog
@@ -198,7 +198,7 @@ class Dialog {
     const error = this.#refusal;
     this.#refusal = null;
     if (!error) return;
-    const done = this.#options.left?.(); // a part was saved before it was refused
+    const done = this.#options.left?.(this.#isMoved); // a part was saved before it was refused
     if (done) this.#run(() => {}, this.#about(done), { stays: true });
     else if (isNews || !this.#isMoved) this.#run(() => { throw new Error(this.#about(error.message)); });
   }
@@ -236,9 +236,9 @@ export class AdminDialogs {
    * - question(values): what to ask before saving, or null.
    * - save(values, {isOpen}): runs on submit. When it fails, the dialog stays open and shows the reason. One that sends
    *   several requests stops when isOpen() is false.
-   * - saved(values, about): runs once it has closed. about(message) says what a message is about when the visitor went
-   *   somewhere else meanwhile.
-   * - left(): what to say when it is left after a refusal, if a part of it was saved. Otherwise the reason is said.
+   * - saved(values, about, isMoved): runs once it has closed. about(message) says what a message is about when the visitor
+   *   went somewhere else meanwhile, which isMoved says too.
+   * - left(isMoved): what to say when it is left after a refusal, if a part of it was saved. Otherwise the reason is said.
    */
   open(options) {
     return new Promise((resolve) => {

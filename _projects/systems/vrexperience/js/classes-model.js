@@ -105,21 +105,25 @@ export function namesText(people, uids, { classes: words }) {
   return names.length > NAMES_MAX ? fill(words.and_more, { names: first, count: names.length - NAMES_MAX }) : first;
 }
 
-/** How many students are out of the class. `total` is how many it was for, when it stopped before all of them. */
-export function removedText(count, { classes: words }, { name, total = count }) {
-  return count < total ? fill(words.removed_some, { count, total }) : counted(words.removed, count, { name });
+/** After it stopped partway: whether the rest are in the class. When the last answer was lost, nobody can say. */
+const restText = ({ isUnsure }, known, words) => (isUnsure ? words.rest_unsure : known);
+
+/** How many students are out of the class. `parts` ({done, total, isUnsure}) says whether it stopped before all of them. */
+export function removedText(count, { classes: words }, { name, parts = {} }) {
+  if (!(count < parts.total)) return counted(words.removed, count, { name });
+  return `${fill(words.removed_some, { count, total: parts.total })} ${restText(parts, words.removed_rest, words)}`;
 }
 
 /**
- * What vr-backend said about the students it was asked to add, in one message. `total` is how many were chosen, when it
+ * What vr-backend said about the students it was asked to add, in one message. `parts` ({total, isUnsure}) is there when it
  * stopped before all of them.
  */
-export function addedText({ added, already, refused }, { classes: words }, total = null) {
+export function addedText({ added, already, refused }, { classes: words }, parts = null) {
   const reasons = refused.map(({ uid, reason }) => fill(words.refused_one, { uid, reason: reason.replace(/\.$/, '') }));
   return [
-    total === null ? counted(words.added, added.length) : fill(words.added_some, { count: added.length, total }),
+    parts ? fill(words.added_some, { count: added.length, total: parts.total }) : counted(words.added, added.length),
     already.length ? fill(words.already, { count: already.length }) : null,
     reasons.length ? fill(words.refused, { list: reasons.join(', ') }) : null,
-    total === null ? null : words.added_rest,
+    parts ? restText(parts, words.added_rest, words) : null,
   ].filter(Boolean).join(' ');
 }

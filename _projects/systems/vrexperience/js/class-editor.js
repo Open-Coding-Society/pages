@@ -21,6 +21,9 @@ class Parts {
   /** How many it was for, the last time it was saved. */
   total = 0;
 
+  /** The last answer was lost, so some of the rest may be done too. */
+  isUnsure = false;
+
   constructor({ size, send, nobody }) {
     this.#size = size;
     this.#send = send;
@@ -35,7 +38,13 @@ class Parts {
     const left = uids.filter((uid) => !this.#sent.has(uid));
     while (left.length && isOpen()) {
       const some = left.splice(0, this.#size);
-      await this.#send(some);
+      this.isUnsure = false;
+      try {
+        await this.#send(some);
+      } catch (error) {
+        this.isUnsure = mayBeSaved(error);
+        throw error;
+      }
       some.forEach((uid) => this.#sent.add(uid));
     }
   };
@@ -75,6 +84,8 @@ export class ClassEditor {
 
   /** The chosen class's name for a title or a question, with its teacher's when it isn't the reader's own. */
   get label() { return classLabel(this.#class, this.#data.person.uid, this.#words); }
+
+  get classId() { return this.#class.id; }
 
   get isOwn() { return this.label === this.#class.name; }
 
@@ -162,7 +173,7 @@ export class ClassEditor {
       answer.added.push(...part.added);
       answer.refused.push(...part.refused);
     } });
-    const text = () => addedText(answer, this.#words, parts.done < parts.total ? parts.total : null);
+    const text = () => addedText(answer, this.#words, parts.done < parts.total ? parts : null);
     await this.#actions.open({
       title: fill(this.#say.add_title, { name }),
       wide: true,
@@ -186,7 +197,7 @@ export class ClassEditor {
       await this.#takeOut(id, uid);
       removed.push(uid);
     } });
-    const text = () => removedText(removed.length, this.#words, { name, total: parts.total });
+    const text = () => removedText(removed.length, this.#words, { name, parts });
     await this.#actions.open({
       title: fill(this.#say.remove_title, { name: label }),
       text: this.#say.remove_about,
@@ -197,12 +208,12 @@ export class ClassEditor {
       question: ({ uids }) => (uids.length
         ? counted(this.#say.remove_sure, uids.length, { names: namesText(found.rows, uids, this.#words), name: label }) : null),
       save: parts.save,
-      saved: (values, about) => {
-        this.#forget(id, removed);
+      saved: (values, about, isMoved) => {
+        if (!isMoved) this.#forget(id, removed);
         this.#actions.run(() => {}, about(text()), { stays: parts.done < parts.total });
       },
-      left: () => {
-        this.#forget(id, removed);
+      left: (isMoved) => {
+        if (!isMoved) this.#forget(id, removed); // else the address is another place's already
         return parts.done ? text() : null;
       },
     });

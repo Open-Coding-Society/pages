@@ -4,8 +4,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { AssignmentEditor } from '../js/assignment-editor.js';
 import { ClassEditor } from '../js/class-editor.js';
+import { HubActions } from '../js/hub-actions.js';
+import { SignedOutError } from '../js/hub-data.js';
 import { openHub, refusal, rememberingBackend, rest, words } from './class-page.mjs';
-import { fakeEvent, same, window } from './helpers.mjs';
+import { document, fakeEvent, same, window } from './helpers.mjs';
 import { root, work } from './stand-ins.mjs';
 
 const OPEN = { isOpen: () => true };
@@ -28,6 +30,7 @@ function editors({ people = [], rows = [] } = {}) {
     person: { uid: 'tess' },
     people: async () => ({ people, sections: {} }),
     results: async (id) => ({ class: { id, name: `Class ${id}` }, assignments: [], rows }),
+    classes: async () => ({ classes: [3, 4, 5].map((id) => ({ id, name: `Class ${id}` })) }),
     catalog: async () => ({ missions: [{ id: 'm.one', title: 'One', module: 'm', module_title: 'M' }] }),
   };
   const actions = {
@@ -175,4 +178,59 @@ test('a refusal that comes after the dialog was closed says what it is about whe
   await rest(12);
   assert.equal(page.alert(), 'Rename Sample Period 1: Not like that');
   assert.ok(work().textContent.length > 10);
+});
+
+/** A server whose list of classes waits, from when the test says so. */
+function slowList() {
+  const works = rememberingBackend();
+  const held = [];
+  const server = { isSlow: false, held };
+  server.answer = async (method, path, body) => {
+    if (server.isSlow && method === 'GET' && path === '/api/vr/classes') await new Promise((resolve) => { held.push(resolve); });
+    return works(method, path, body);
+  };
+  server.goOn = async () => { server.isSlow = false; held.splice(0).forEach((resolve) => resolve()); await rest(12); };
+  return server;
+}
+
+test('S6: a class that was just chosen is the one the dialog names and the mission goes to', async () => {
+  const server = slowList();
+  const page = await openHub({ hash: '#today', answer: server.answer });
+  server.isSlow = true;
+  await page.press(words.assign.button);
+  await page.submit(); // saved in Period 1, so the list is asked for again
+  await page.pickClass('Sample Period 4');
+  await page.press(words.assign.button);
+  await server.goOn();
+  const title = page.dialog().querySelector('h3').textContent;
+  await page.submit();
+  assert.equal(title, 'Assign a mission to Sample Period 4');
+  assert.match(page.changes().at(-1), /^POST \/api\/vr\/classes\/2\/assignments/);
+});
+
+test('S6: so is a class that was just made', async () => {
+  const server = slowList();
+  const page = await openHub({ hash: '#today', answer: server.answer });
+  await page.press(words.classes.new);
+  page.field('name').value = 'Period 9';
+  server.isSlow = true;
+  await page.submit();
+  await page.press(words.assign.button, { within: work() });
+  await server.goOn();
+  const title = page.dialog().querySelector('h3').textContent;
+  await page.submit();
+  assert.equal(title, 'Assign a mission to Period 9');
+  assert.match(page.changes().at(-1), /^POST \/api\/vr\/classes\/4\/assignments/);
+});
+
+test('after a sign-out a change that is asked for sends nothing', async () => {
+  const sent = [];
+  const actions = new HubActions({
+    data: { change: async () => { sent.push('change'); } }, words, host: document.createElement('div'), reload: async () => { sent.push('reload'); }, choose: () => {},
+    frame: { remember() {}, keepFocus() {}, focusPane() {} },
+  });
+  actions.stop();
+  await assert.rejects(actions.change(() => {}), SignedOutError);
+  await actions.run(() => { sent.push('work'); }, 'Done.');
+  assert.deepEqual(sent, []);
 });

@@ -375,6 +375,7 @@ classes:
   # It stopped before everybody was added.
   added_some: "Added {count} of {total}."
   added_rest: The rest are not in the class yet.
+  rest_unsure: Look in the class for the rest. # the last answer was lost, so some of them may be done too
   remove: Remove students
   remove_title: "Remove students from {name}"
   remove_about: Their scores stay. If you add them again, their results for whole-class assignments come back.
@@ -386,7 +387,8 @@ classes:
   removed:
     one: "1 student is no longer in {name}."
     many: "{count} students are no longer in {name}."
-  removed_some: "Removed {count} of {total}. The rest are still in the class."
+  removed_some: "Removed {count} of {total}."
+  removed_rest: The rest are still in the class.
   nobody: Nobody is in this class yet.
   delete: Delete class
   delete_sure: "Delete {name} and its assignments? Students stop seeing them. Their scores stay in their own progress, but you can't bring the class back."
