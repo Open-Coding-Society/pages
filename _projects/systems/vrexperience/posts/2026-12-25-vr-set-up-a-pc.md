@@ -42,11 +42,11 @@ This part is the same for every OCS VR adventure.
 
 1. **Find a computer.** You need a Windows or Mac laptop with a mouse. For now the game opens in Godot 4.7.2, so ask your teacher which computer has it. Phones and Chromebooks can't run it.
 2. **Start the game.** Press **F5**, or the Play button at the top right of Godot.
-3. **Sign in.** Choose **Sign in to your OCS VR account** and type your OCS VR user ID and password. Your normal OCS login is a different account. Then choose **Play**, and your scores go to your teacher.
+3. **Sign in.** Choose **Sign in** and type the user ID and password of your OCS account, the same ones you use on this site. Then choose **Play**, and your scores go to your teacher.
 4. **Pick a mission.** **Free Play** lets you choose any mission. **Story Mode** unlocks them one at a time.
 5. **Move things.** Press on a part with the mouse, drag it to its place and let go.
 
-**No VR account?** Ask your teacher for one, or choose **Play locally**. Your teacher won't get this score.
+**No OCS account yet?** [Log in or sign up]({{ site.baseurl }}/login) on this site first, or choose **Play locally**. Your teacher won't get a score you play that way.
 
 **On a shared laptop,** the first screen may still show the last student's name. If you see someone else's name, open it and sign out first.
 
