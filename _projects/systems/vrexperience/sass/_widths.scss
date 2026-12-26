@@ -4,7 +4,7 @@
 // One pane at a time.
 @media (max-width: $vr-hub-narrow) {
   .vr-hub {
-    // Title, four tabs in one row, and the account in one line. The tabs share the row, so they fit from 345px up.
+    // Title, four tabs in one row, and the account under them. The tabs share the row, so they fit from 345px up.
     .vr-hub__bar {
       gap: 0;
       padding: 0.4rem 0.75rem;
@@ -35,34 +35,20 @@
       flex-wrap: nowrap;
       justify-content: space-between;
       gap: 0.5rem;
+      margin-top: 0.4rem; // the button is clear of the tabs' line
       font-size: $vr-hub-smallest;
     }
 
+    // Whose account it is matters most on a shared computer, so a long name wraps and isn't cut.
     .vr-hub__account .ocs__text {
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      line-height: 1.4;
     }
 
     .vr-hub__account .ocs__btn.small {
       flex: none;
       padding: 0 0.5rem;
       font-size: $vr-hub-smallest;
-    }
-
-    .ocs__btn.small,
-    .ocs__input,
-    .vr-hub__sort.vr-hub__sort,
-    .vr-hub__press.vr-hub__press {
-      min-height: $vr-hub-touch;
-    }
-
-    // Tall for a thumb without making its row taller.
-    .vr-hub__press.vr-hub__press {
-      display: inline-flex;
-      align-items: center;
-      margin: -0.6rem 0;
     }
 
     // The button that changes the class has its name.
@@ -170,8 +156,35 @@
   }
 }
 
-// The sample says it is a sample. With room for it, on every screenful. Below that it is one line that scrolls away with
-// the page, because there it would cover the headings and Back.
+// Phones and tablets, where people use their fingers.
+@media (max-width: $vr-hub-wide - 0.02px) {
+  .vr-hub {
+    .ocs__btn.small,
+    .ocs__input,
+    .vr-hub__sort.vr-hub__sort {
+      min-height: $vr-hub-touch;
+    }
+
+    // A name in a table can be pressed a little above and below its words. That takes no room, so nothing moves or
+    // overlaps, whether the name is on one line or on three.
+    .vr-hub__press.vr-hub__press {
+      display: inline-block;
+      position: relative;
+
+      &::after {
+        content: "";
+        position: absolute;
+        top: -12px;
+        right: 0;
+        bottom: -12px;
+        left: 0;
+      }
+    }
+  }
+}
+
+// The sample says it is a sample at the top of every tab, in one line where there is no room for more. It scrolls away
+// with the page: lying over it, it would cover a name, a button or what the keyboard just moved to.
 @media (max-width: $vr-hub-wide - 0.02px) {
   .vr-hub {
     .vr-hub__long {
@@ -204,33 +217,7 @@
 }
 
 @media (min-width: $vr-hub-wide) {
-  .vr-hub {
-    .vr-hub__short {
-      display: none;
-    }
-
-    .vr-hub__sample {
-      position: sticky;
-      top: $spacing-xxs;
-      z-index: 5;
-    }
-
-    // It is 48px tall when it is one line, so 4rem is clear of it. What the keyboard moves to stops below it too.
-    .vr-hub__sample ~ .vr-hub__panes {
-      .vr-hub__list,
-      .vr-hub__details {
-        top: 4rem;
-        max-height: calc(100dvh - 5rem);
-      }
-
-      .vr-hub__pane,
-      .ocs__section-title,
-      a,
-      button,
-      input,
-      summary {
-        scroll-margin-top: 4.5rem;
-      }
-    }
+  .vr-hub .vr-hub__short {
+    display: none;
   }
 }

@@ -8,6 +8,9 @@ import { TABS } from './hub-router.js';
 /** The same words long and short. The stylesheet shows one of them, so only that one is read aloud. */
 const bothWays = (tag, long, short) => [make(tag, { className: 'vr-hub__long' }, long), make(tag, { className: 'vr-hub__short' }, short)];
 
+/** Period 2 before Period 10. */
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+
 const nameOf = (element) => element.getAttribute('aria-label') ?? element.textContent;
 
 export class HubShell {
@@ -40,7 +43,9 @@ export class HubShell {
     this.status = make('p', { className: 'ocs__text vr-hub__status', role: 'status' });
     // Which details opened. The pane's title shows it, so this is only for a screen reader.
     this.opened = make('p', { className: 'vr-hub__heard', role: 'status' });
-    this.list = make('div', { className: 'vr-hub__pane vr-hub__list ocs__stack' });
+    this.list = make('div', {
+      className: 'vr-hub__pane vr-hub__list ocs__stack', onkeydown: ({ key }) => { if (key === 'Escape') this.#closeList(); },
+    });
     this.menu = make('div', { className: 'vr-hub__classes', role: 'group', 'aria-label': text.classes_title });
     this.change = make('button', {
       type: 'button', className: 'ocs__btn small vr-hub__change', hidden: true, onclick: () => this.#openList(),
@@ -57,6 +62,10 @@ export class HubShell {
       this.detailsTitle, this.detailsBody);
     this.panes = make('div', { className: 'vr-hub__panes' }, this.list, this.work, this.details);
     this.panes.dataset.pane = 'work';
+    // A script moves the focus to titles. The stylesheet draws a ring round one only for somebody who uses the keyboard:
+    // a browser also draws it after typing in a field, and then the title looks like a field.
+    document.addEventListener('keydown', ({ key }) => { if (key === 'Tab') root.dataset.keys = 'true'; });
+    document.addEventListener('pointerdown', () => { delete root.dataset.keys; });
 
     root.replaceChildren(...[
       sample ? this.#sampleBanner() : null,
@@ -115,7 +124,9 @@ export class HubShell {
   }
 
   showProblem(tab, text, tryAgain) {
-    this.showWork(problem(text, tryAgain, this.#tryAgain), tab);
+    // With nothing else to show, the way to what still works.
+    this.showWork(make('div', { className: 'ocs__stack' }, problem(text, tryAgain, this.#tryAgain),
+      make('div', { className: 'ocs__links' }, make('a', { className: 'ocs__btn', href: '#adventures' }, this.#words.read_adventures))), tab);
   }
 
   // --- the class menu ------------------------------------------------------------------------------------------------
@@ -127,7 +138,7 @@ export class HubShell {
   showClasses(classes, person, tools) {
     const text = this.#words;
     this.#sideBySide(classes.length > 0);
-    this.#classes = new Map(classes.map(({ id, name, owner, learners, assignments }) => {
+    this.#classes = new Map([...classes].sort(byName).map(({ id, name, owner, learners, assignments }) => {
       // A class keeps its button, so one that has the focus still has it when only the counts changed.
       const button = this.#classes.get(id)?.button ?? make('button', { type: 'button', className: 'ocs__hub-card', onclick: () => this.#pick(id) });
       button.replaceChildren(...[
@@ -173,10 +184,16 @@ export class HubShell {
     this.list.querySelector('[aria-pressed="true"]')?.focus();
   }
 
-  #pick(classId) {
-    const fromList = this.panes.dataset.pane === 'list';
+  /** Where the menu is open in place of the work, on a phone, that goes back to the work and to the button that opened it. */
+  #closeList() {
+    if (this.panes.dataset.pane !== 'list') return;
     this.panes.dataset.pane = 'work';
-    if (fromList) this.change.focus(); // the menu just closed on a phone
+    this.change.focus();
+  }
+
+  #pick(classId) {
+    this.#closeList();
+    this.panes.dataset.pane = 'work';
     this.#options.onClass(classId);
   }
 
@@ -245,11 +262,12 @@ export class HubShell {
   }
 
   /**
-   * Focus on the title of what the work pane shows, without moving the page. An element that doesn't show can't take
-   * the focus: a phone has the class button as the title, and the details can cover all of the work.
+   * Focus on the title of what the work pane shows, or on the problem in its place, without moving the page. An element
+   * that doesn't show can't take the focus: a phone has the class button as the title, and the details can cover all of
+   * the work.
    */
   focusPane() {
-    const title = this.view.querySelector('h2');
+    const title = this.view.querySelector('h2, .ocs__banner--bad'); // whichever comes first
     if (title) title.tabIndex = -1;
     for (const place of [title, this.change.hidden ? null : this.change, this.work, this.detailsTitle]) {
       place?.focus({ preventScroll: true });

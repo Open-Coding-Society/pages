@@ -47,11 +47,11 @@ export class CalendarView {
    * `actions` is js/hub-actions.js, only for a teacher. `school` has the school weeks (js/due-weeks.js schoolBreaks), or is
    * null. `now` is there for the tests; the page leaves it out.
    */
-  constructor({ data, words, showDetails, actions = null, school = null, now = () => new Date() }) {
+  constructor({ data, words, map = null, baseurl = '', showDetails, actions = null, school = null, now = () => new Date() }) {
     this.#data = data;
     this.#words = words;
     this.#say = words.calendar;
-    this.#details = new AssignmentDetails({ words, showDetails, actions });
+    this.#details = new AssignmentDetails({ words, showDetails, map, baseurl, actions });
     this.#breaks = schoolBreaks(school);
     this.#now = now;
     this.#monthPart = this.#makeMonth();
@@ -221,11 +221,12 @@ export class CalendarView {
 
   /**
    * Assignments as buttons. `when(item)` is what the place it stands in doesn't say yet: the time, or the whole date.
-   * `brief` is for a day of the month, where a cell has room for "2/7 done" and not for a sentence.
+   * `brief` is for a day of the month. A cell is too narrow for a class's count in a pill, so there it is plain text,
+   * which can wrap, and only what is overdue is a pill.
    */
   #rows(items, when, { brief = false } = {}) {
     return make('ul', { className: 'ocs__bar-list' }, ...items.map((item) => {
-      const { status, extra } = (brief && item.brief) || item;
+      const plain = brief && item.counts && !item.overdue;
       return make('li', {}, make('button', {
         type: 'button',
         className: 'ocs__bar-row',
@@ -234,8 +235,8 @@ export class CalendarView {
         onclick: () => this.#details.open(item),
       },
       make('strong', { className: 'ocs__bar-name' }, item.title),
-      pill(status, item.tone),
-      make('em', { className: 'ocs__bar-meta' }, [when(item), extra].filter(Boolean).join(', '))));
+      plain ? null : pill(item.status, item.tone),
+      make('em', { className: 'ocs__bar-meta' }, [when(item), plain ? item.status : item.extra].filter(Boolean).join(', '))));
     }));
   }
 }

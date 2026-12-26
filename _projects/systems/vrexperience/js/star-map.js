@@ -118,12 +118,12 @@ function topicCard(group, { words, baseurl, level }) {
     make(level, { className: 'ocs__hub-card-title' }, title),
     make('p', { className: 'vr-hub__topic-count' },
       stars === null ? null : make('b', { className: 'vr-hub__topic-stars' },
-        make('b', { className: 'vr-hub__stars-won', 'aria-hidden': 'true' }, '★ '), fill(words.stars.of, { stars, most })),
+        make('b', { className: stars ? 'vr-hub__stars-won' : 'vr-hub__none', 'aria-hidden': 'true' }, stars ? '★ ' : '☆ '), fill(words.stars.of, { stars, most })),
       ' ', fill(words.stars.done, count)),
     make('progress', { className: 'ocs__progress', max: missions.length, value: finished, 'aria-label': `${title}: ${totalsText(count, words)}` }),
     topic?.lesson ? make('p', {}, `${words.stars.lesson} `, make('a', { href: siteHref(baseurl, topic.lesson.url) }, topic.lesson.title)) : null,
     // 30 missions are a lot to scroll past, so every list starts folded, whatever was played.
-    make('details', {},
+    make('details', { 'data-fold': topic?.id ?? 'other' },
       make('summary', {}, counted(words.stars.show, missions.length)),
       topic?.note ? text(topic.note) : null,
       listTable(title, [words.stars.mission, words.stars.stars], missions.map((mission) => missionRow(mission, words, baseurl)))));

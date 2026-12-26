@@ -5,14 +5,17 @@ import { fill } from './dom.js';
 const PILLS = Object.freeze({ todo: 'neutral', started: 'neutral', below: 'warn', done: 'good', late: 'warn' });
 
 /**
- * {text, pill} for a result from vr-backend. Unfinished work past its due date says so first. `needed` is the score the
- * assignment asks for, which a class's results don't have beside them. `own` words it for the student who reads it.
+ * [{text, pill}] for a result from vr-backend, what matters most first. Unfinished work past its due date is "Overdue",
+ * and then how far it got, unless it wasn't started. `needed` is the score the assignment asks for, which a class's
+ * results don't have beside them. `own` words it for the student who reads it.
  */
-export function statusOf({ status, overdue, min_score: asked }, words, { needed = asked, own = false } = {}) {
-  const { statuses, overdue: past, below } = words.status;
-  if (overdue) return { text: past[status] ?? past.todo, pill: 'bad' };
-  if (status === 'below' && needed) return { text: fill(own ? below.own : below.class, { score: needed }), pill: PILLS.below };
-  return { text: statuses[status] ?? String(status), pill: PILLS[status] ?? 'neutral' };
+export function statusesOf({ status, overdue, min_score: asked }, words, { needed = asked, own = false } = {}) {
+  const { statuses, overdue: late, below } = words.status;
+  const reached = status === 'below' && needed
+    ? { text: fill(own ? below.own : below.class, { score: needed }), pill: PILLS.below }
+    : { text: statuses[status] ?? String(status), pill: PILLS[status] ?? 'neutral' };
+  if (!overdue) return [reached];
+  return [{ text: late, pill: 'bad' }, ...(status === 'todo' ? [] : [reached])];
 }
 
 export const isFinished = ({ status }) => status === 'done' || status === 'late';

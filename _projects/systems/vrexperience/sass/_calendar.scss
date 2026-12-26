@@ -19,7 +19,7 @@ $vr-hub-month: 38rem; // seven columns that a mission's title still fits in
 
   // These open details, so they have an edge before anybody points at them. The grammar's own shows only on hover.
   .ocs__bar-row {
-    border-color: var(--field-border, var(--ui-border));
+    border-color: $vr-hub-edge;
     background: var(--panel);
   }
 
@@ -28,7 +28,7 @@ $vr-hub-month: 38rem; // seven columns that a mission's title still fits in
   }
 
   .ocs__bar-meta {
-    font-size: 0.8125rem;
+    font-size: $vr-hub-smallest;
   }
 
   // Beside a title of two lines a pill would stretch into an empty oval.
@@ -56,7 +56,7 @@ $vr-hub-month: 38rem; // seven columns that a mission's title still fits in
     vertical-align: top;
   }
 
-  // A cell is about 100px wide at 1366px, so the status goes under the title and may wrap. "components" fits at 13px.
+  // A cell is about 100px wide at 1366px, so the status goes under the title. "components" fits at 13px.
   .ocs__bar-row {
     grid-template-columns: minmax(0, 1fr);
     margin-top: 0.25rem;
@@ -64,15 +64,13 @@ $vr-hub-month: 38rem; // seven columns that a mission's title still fits in
   }
 
   .ocs__bar-name {
-    font-size: 0.8125rem;
+    font-size: $vr-hub-smallest;
     line-height: 1.4;
   }
 
   .ocs__status-pill {
     justify-self: start;
-    padding: 0.1rem 0.4rem;
-    border-radius: $radius-lg; // round on one line, and no egg on two
-    white-space: normal;
+    padding: 0.1rem 0.25rem; // "17 overdue" fits on one line
   }
 
   time + .ocs__status-pill {

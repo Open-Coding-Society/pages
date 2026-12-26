@@ -16,8 +16,7 @@ class VrExperiencePageTest < Minitest::Test
   BLOGS = File.join(ROOT, "_projects/systems/blogs/_includes")
   JSON_SCRIPTS = %w[vr-hub-words vr-hub-map vr-hub-adventures vr-hub-school].freeze
   MAP = File.join(PROJECT, "data/progress_map.yml")
-  # DATE_OF_CREATION in _projects/_template/Makefile, which its docs target puts in front of every document's name.
-  PUBLISHED_AS = "2026-04-15-vrexperience-".freeze
+  POSTS = File.join(PROJECT, "posts")
   MADE_UP = {
     "2026-12-20-first.md" => { "title" => "First </script><b>one", "date" => "2026-12-20 06:00:00 -0800", "vr_adventure" => true,
                                "description" => "A made up adventure.", "permalink" => "/vrexperience/adventures/first",
@@ -25,7 +24,7 @@ class VrExperiencePageTest < Minitest::Test
                                "image" => "/images/first.jpg", "image_alt" => "A </script> \"cable\"" },
     "2026-12-21-second.md" => { "title" => "Second", "date" => "2026-12-21 06:00:00 -0800", "vr_adventure" => true,
                                 "permalink" => "/vrexperience/adventures/second" },
-    "ARCHITECTURE.md" => { "title" => "Not an adventure", "date" => "2026-12-22 06:00:00 -0800", "permalink" => "/systems/x/" },
+    "2026-12-22-other.md" => { "title" => "Not an adventure", "date" => "2026-12-22 06:00:00 -0800", "permalink" => "/systems/x/" },
   }.freeze
 
   def copy(from, to)
@@ -38,22 +37,22 @@ class VrExperiencePageTest < Minitest::Test
     File.write(path, text)
   end
 
-  def real_docs
-    Dir.glob(File.join(PROJECT, "docs/*.md")).to_h { |file| [File.basename(file), File.read(file)] }
+  def real_posts
+    Dir.glob(File.join(POSTS, "*.md")).to_h { |file| [File.basename(file), File.read(file)] }
   end
 
-  def made_up_docs
+  def made_up_posts
     MADE_UP.transform_values { |front| "#{front.merge('layout' => 'post').to_yaml}---\nText.\n" }
   end
 
   # Builds a site holding only what this page uses and yields its folder and the page's HTML.
-  def build(docs: made_up_docs, spring: true, baseurl: "/preview", map: true, school: nil)
+  def build(posts: made_up_posts, spring: true, baseurl: "/preview", map: true, school: nil)
     Dir.mktmpdir("vrexperience-page-") do |source|
       ProjectPublisher.files(PROJECT, source).each do |from, to|
-        copy(from, to) unless from == MAP && !map
+        copy(from, to) unless (from == MAP && !map) || from.start_with?(POSTS)
       end
       write(File.join(source, "_data/school_calendar.yml"), school) if school
-      docs.each { |name, text| write(File.join(source, "_posts/projects/vrexperience", PUBLISHED_AS + name), text) }
+      posts.each { |name, text| write(File.join(source, "_posts/projects/vrexperience/posts", name), text) }
       %w[blog-catalog.html post_list_image_card.html].each { |name| copy(File.join(BLOGS, name), File.join(source, "_includes", name)) }
       write(File.join(source, "_layouts/opencs.html"), "<main>{{ content }}</main>")
       write(File.join(source, "_layouts/post.html"), "{{ content }}")
@@ -166,7 +165,7 @@ class VrExperiencePageTest < Minitest::Test
   end
 
   def test_no_adventures_yet_is_said_in_our_own_words
-    build(docs: {}) do |_, page|
+    build(posts: {}) do |_, page|
       empty = SafeYAML.load_file(File.join(PROJECT, "data/hub.yml")).dig("adventures", "empty")
       assert_includes page.at_css("#vrHubAdventures").text, empty
       refute_includes page.text, "No documentation is available"
@@ -260,16 +259,31 @@ class VrExperiencePageTest < Minitest::Test
     assert_match(/display:\s*block/, h1[1], "the title shows although the calendar's sass hides every h1")
   end
 
-  # The other chat's posts, when they are here.
+  # What the pictures of the page showed once, and no other test can see.
+  def test_the_styles_keep_what_the_reviews_asked_for
+    sass = File.join(PROJECT, "sass")
+    css = Sass::Engine.new(File.read(File.join(sass, "main.scss")), syntax: :scss, load_paths: [sass, File.join(ROOT, "_sass")]).render.gsub(%r{/\*.*?\*/}m, "")
+    rules = css.scan(/([^{}]+)\{([^{}]*)\}/).map { |names, body| [names.strip, body] }
+    of = ->(part) { rules.select { |names, _| names.include?(part) }.map(&:last).join }
+    assert_match(/align-self:\s*start/, of.(".vr-hub__picture"), "the picture isn't stretched to the text beside it")
+    assert_match(%r{aspect-ratio:\s*16\s*/\s*9}, of.(".vr-hub__picture"))
+    refute_match(/margin[^;]*:\s*[^;]*-/, of.(".vr-hub__press"), "a name on two lines would lie over the date under it")
+    refute_match(/sticky|fixed/, of.(".vr-hub__sample"), "the banner covers nothing while the page scrolls")
+    assert_match(/pointer-events:\s*none/, of.(".vr-hub__card-foot"), "a press beside the button opens the card")
+    # The Light and Midnight themes have a 14px root.
+    sizes = css.scan(/font-size:\s*([0-9.]+)rem/).flatten.map(&:to_f)
+    assert_operator sizes.min * 14, :>=, 13, "no text is smaller than 13px in any theme"
+  end
+
   def test_the_real_adventures_match_the_progress_map
-    adventures = real_docs.filter_map { |name, text| [name, SafeYAML.load(text[/\A---\n(.*?)\n---\n/m, 1])] if text.include?("vr_adventure:") }.to_h
-    skip "no adventure posts yet" if adventures.empty?
+    adventures = real_posts.filter_map { |name, text| [name, SafeYAML.load(text[/\A---\n(.*?)\n---\n/m, 1])] if text.include?("vr_adventure:") }.to_h
+    refute_empty adventures
     modules = SafeYAML.load_file(MAP).fetch("modules")
     known = modules.flat_map { |entry| entry.fetch("missions").map { |mission| mission.fetch("id") } }
     adventures.each do |name, front|
       assert_equal true, front["vr_adventure"], name
       assert_match(%r{\A/vrexperience/adventures/[a-z0-9-]+\z}, front["permalink"], name)
-      assert front["date"], "#{name} has its own date; without one it would be published as Apr 15, 2026"
+      assert front["date"], "#{name} has its own date and time"
       refute_empty front.fetch("mission_ids"), name
       assert_empty front["mission_ids"] - known, "#{name} has missions the map doesn't"
       next unless front["image"]
@@ -280,7 +294,7 @@ class VrExperiencePageTest < Minitest::Test
     assert_equal used.uniq, used, "a mission is in one adventure"
     assert_empty known - used, "every mission is in an adventure"
     assert_equal modules.map { |entry| entry["adventure"] }.compact.sort, adventures.values.map { |front| front["permalink"] }.sort
-    build(docs: real_docs) do |_, page|
+    build(posts: real_posts) do |_, page|
       dates = adventures.values.to_h { |front| ["/preview#{front['permalink']}", Time.parse(front["date"].to_s).strftime("%b %-d, %Y")] }
       assert_equal dates, cards(page).to_h { |card| card.values_at("url", "date") }
     end

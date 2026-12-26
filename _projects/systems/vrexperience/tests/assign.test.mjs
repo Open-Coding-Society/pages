@@ -236,8 +236,9 @@ test('a new class is chosen, asks for students, gets them, and the menu counts t
     page.field('name').value = '  Period   9 ';
     await page.submit();
     assert.equal(window.location.hash, after);
-    assert.match(page.menu()[3], /^Period 9.*Empty$/);
-    assert.equal(root.querySelector('[aria-pressed="true"]').textContent, page.menu()[3]);
+    const made = () => page.menu().find((line) => line.startsWith('Period 9')); // the menu is by name
+    assert.match(made(), /Empty$/);
+    assert.equal(root.querySelector('[aria-pressed="true"]').textContent, made());
     assert.ok(page.work().includes(words.today.empty_class.title));
     assert.doesNotMatch(page.details(), /Ben/);
 
@@ -250,7 +251,7 @@ test('a new class is chosen, asks for students, gets them, and the menu counts t
     await page.submit();
     assert.deepEqual(page.lastBodyOf('POST').uids.sort(), ['sample-gus', 'sample-ivo', 'sample-june', 'sample-kit']);
     assert.equal(page.toast(), '4 students are added.');
-    assert.match(page.menu()[3], /4 students/);
+    assert.match(made(), /4 students/);
     assert.ok(page.work().includes(words.today.no_assignments.title) || page.work().includes('Kit Nobody'));
   }
 });

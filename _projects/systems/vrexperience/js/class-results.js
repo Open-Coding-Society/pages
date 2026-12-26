@@ -45,8 +45,11 @@ export function needsLook(rows) {
     .sort((a, b) => (b.overdue + b.low) - (a.overdue + a.low) || b.overdue - a.overdue || a.row.name.localeCompare(b.row.name));
 }
 
-/** When a learner last played something this class was assigned, or null. */
-export function lastPlayed(row) {
+/**
+ * When a learner's newest run that counts was, for what this class was assigned, or null. `played_at` is the run that
+ * counts for an assignment, which can be older than the newest one, so this isn't when they last played.
+ */
+export function lastCounted(row) {
   const times = row.results.map((result) => result.played_at).filter(Boolean);
   return times.reduce((latest, time) => (Date.parse(time) > Date.parse(latest) ? time : latest), times[0] ?? null);
 }

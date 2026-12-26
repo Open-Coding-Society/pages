@@ -6,7 +6,7 @@ import { dueOrder } from './class-results.js';
 import { fill, lines, make, problem } from './dom.js';
 import { SignedOutError } from './hub-data.js';
 import { bestEver, LearnerSummary } from './learner-summary.js';
-import { loading, siteHref, statusPill, text } from './progress-parts.js';
+import { loading, siteHref, statusPills, text, trying } from './progress-parts.js';
 import { findMission, starMarks, starsFor } from './star-map.js';
 
 /** Unfinished work first: overdue, then the soonest due, then no due date. Finished work after it. */
@@ -38,6 +38,7 @@ export class StudentToday {
   #baseurl;
   #adventures;
   #summary;
+  #how;
   #turn = 0;
 
   element = make('div', { className: 'ocs__stack ocs__stack--wide vr-hub__student' });
@@ -50,6 +51,7 @@ export class StudentToday {
     this.#baseurl = baseurl;
     this.#adventures = adventures;
     this.#summary = new LearnerSummary({ data, words, map, baseurl });
+    this.#how = this.#howToPlay(); // one element, so it stays open when Today is drawn again
   }
 
   async show() {
@@ -64,7 +66,7 @@ export class StudentToday {
       const { uid, name } = this.#data.person;
       const stars = make('div', { className: 'vr-hub__mission-stars' }); // keeps its height, so nothing moves when they come
       const board = make('div', {}, next ? this.#assigned(next, name, stars) : loading(this.#words));
-      this.element.replaceChildren(board, this.#howToPlay(), this.#summary.element);
+      this.element.replaceChildren(board, this.#how, this.#summary.element);
       this.#summary.show({ uid, name, own: true, assignments: work.filter((assignment) => assignment !== next) });
       const progress = await this.#progress(uid);
       if (turn !== this.#turn) return;
@@ -72,7 +74,7 @@ export class StudentToday {
       else board.replaceChildren(this.#nothingToDo(name, work.length > 0, progress));
     } catch (error) {
       if (turn !== this.#turn || error instanceof SignedOutError) return;
-      this.element.replaceChildren(problem(error.message, () => this.show(), this.#words.status.try_again));
+      this.element.replaceChildren(problem(error.message, trying(this.element, () => this.show()), this.#words.status.try_again));
     }
   }
 
@@ -117,12 +119,12 @@ export class StudentToday {
   #assigned(assignment, name, stars) {
     const words = this.#words.today;
     return this.#board(fill(words.next, { name }), assignment.title, assignment.mission_id,
-      make('div', { className: 'ocs__links' }, statusPill(assignment, this.#words, { own: true }), make('strong', {}, showDue(assignment.due_at, this.#words))),
+      make('div', { className: 'ocs__links' }, statusPills(assignment, this.#words, { own: true }), make('strong', {}, showDue(assignment.due_at, this.#words))),
       ...this.#lines(neededText(assignment, this.#words), assignment.class_name),
       stars,
+      this.#links(assignment.mission_id), // before what can be long, so a phone's first screen has it
       ...this.#lines(this.#encouragement(assignment)),
-      assignment.note ? make('div', { className: 'ocs__callout' }, make('strong', {}, words.note), make('br'), ...lines(assignment.note)) : null,
-      this.#links(assignment.mission_id));
+      assignment.note ? make('div', { className: 'ocs__callout' }, make('strong', {}, words.note), ' ', ...lines(assignment.note)) : null);
   }
 
   /** A paragraph for each of these that says something. */

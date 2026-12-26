@@ -1,5 +1,5 @@
 // The pieces of page that Today, Students, the calendar and a learner's summary share.
-import { scoreText, statusOf } from './assignment-words.js';
+import { scoreText, statusesOf } from './assignment-words.js';
 import { fill, make } from './dom.js';
 import { writeAddress } from './hub-router.js';
 
@@ -25,11 +25,11 @@ export const card = (...children) => make('section', { className: 'ocs__card ocs
 /** `tone` is good, warn, bad or neutral. The words always say it too, so the colour is never the only sign. */
 export const pill = (words, tone) => make('b', { className: `ocs__status-pill ocs__status-pill--${tone}` }, words);
 
-/** `options` are statusOf's: the score that is `needed`, and `own` for the student who reads it. */
-export function statusPill(result, words, options) {
-  const { text: status, pill: tone } = statusOf(result, words, options);
-  return pill(status, tone);
-}
+/** Pills beside each other, or under each other where there is no room. One pill never breaks in two. */
+export const pills = (...each) => make('div', { className: 'vr-hub__pills' }, ...each);
+
+/** `options` are statusesOf's: the score that is `needed`, and `own` for the student who reads it. */
+export const statusPills = (result, words, options) => pills(...statusesOf(result, words, options).map(({ text: said, pill: tone }) => pill(said, tone)));
 
 /** A number of late or low results: a pill, or a quiet 0, so that what needs a look stands out. */
 export const countPill = (count, tone) => (count ? pill(String(count), tone) : make('em', { className: 'vr-hub__none' }, '0'));
@@ -45,14 +45,14 @@ export function needPills({ overdue, low }, words, { calm = false } = {}) {
 /** A result in a table's cell: its status, and its score once there is one. */
 export function resultCell(result, words, options) {
   const score = scoreText(result, words);
-  return make('div', {}, statusPill(result, words, options), ...(score ? [make('br'), fill(words.status.score, { score })] : []));
+  return make('div', {}, statusPills(result, words, options), score ? make('div', { className: 'vr-hub__result-score' }, fill(words.status.score, { score })) : null);
 }
 
-/** A small table that fits a phone and the details pane. `label` names it, and each row is a list of cells. */
-export const listTable = (label, headings, rows) => make('div', { className: 'ocs__table-wrap' },
+/** A small table that fits a phone and the details pane. `label` names it, each row is a list of cells, and `looks` has a class for a row that needs one. */
+export const listTable = (label, headings, rows, looks = []) => make('div', { className: 'ocs__table-wrap' },
   make('table', { className: 'ocs__table ocs__table--list', 'aria-label': label },
     make('thead', {}, make('tr', {}, ...headings.map((title) => make('th', { scope: 'col' }, title)))),
-    make('tbody', {}, ...rows.map((cells) => make('tr', {}, ...cells.map((cell) => make('td', {}, cell)))))));
+    make('tbody', {}, ...rows.map((cells, index) => make('tr', { className: looks[index] ?? '' }, ...cells.map((cell) => make('td', {}, cell)))))));
 
 /** An address in our own files: a path on this site gets the site's baseurl, and is otherwise kept exactly. */
 export const siteHref = (baseurl, url) => (url.startsWith('/') ? `${baseurl}${url}` : url);
@@ -61,6 +61,34 @@ export const siteHref = (baseurl, url) => (url.startsWith('/') ? `${baseurl}${ur
 export const learnerLink = (classId, { uid, name }, properties = {}) => make('a', {
   className: 'vr-hub__press', href: writeAddress({ tab: 'students', classId, uid }), ...properties,
 }, name);
+
+/**
+ * Which folded parts (details with a data-fold name) are open in something, and the same ones opened after it is drawn
+ * again. New results shouldn't fold what somebody is reading.
+ */
+export const openFolds = (element) => [...element.querySelectorAll('details')].filter(({ open }) => open).map(({ dataset }) => dataset.fold);
+export const unfold = (element, names) => element.querySelectorAll('details').forEach((fold) => { if (names.includes(fold.dataset.fold)) fold.open = true; });
+
+/**
+ * "Show all 21" for a list that starts short. The button stays the same one while it opens and closes the rest, so it
+ * keeps the focus, and it says which it is. `fold(shut)` hides the rest or shows it, `onChange(open)` hears the choice so
+ * that a view can keep it when it is drawn again, and `look` is a class for the button's row.
+ */
+export function showAll({ count, words, open = false, fold, onChange, look = '' }) {
+  const button = make('button', { type: 'button', className: 'ocs__btn small' });
+  const set = (isOpen) => {
+    fold(!isOpen);
+    button.setAttribute('aria-expanded', String(isOpen));
+    button.textContent = isOpen ? words.today.show_fewer : fill(words.today.show_all, { count });
+  };
+  button.onclick = () => {
+    const isOpen = button.getAttribute('aria-expanded') !== 'true';
+    set(isOpen);
+    onChange(isOpen);
+  };
+  set(open);
+  return make('div', { className: `ocs__links ${look}`.trim() }, button);
+}
 
 /** For a "Try again" button inside `view`: it goes away when it is pressed, so the focus waits on the view's title. */
 export const trying = (view, again) => () => {

@@ -92,3 +92,9 @@ test('the real map: all 30 missions under the four topics, with every address as
   for (const { adventure } of real.modules) assert.ok(links.includes(adventure), adventure);
   assert.doesNotMatch(element.textContent, /\{\w+\}|undefined|null/);
 });
+
+test('a topic with no stars yet has an empty star, not a filled one', () => {
+  const marks = (lines) => drawStarMap({ groups: topicGroups(map, progress(lines)), words: WORDS, rule: map.stars })
+    .querySelectorAll('.vr-hub__topic-stars').map((one) => one.textContent);
+  assert.deepEqual(marks([line('net.switch', { best_score: 100 })]), ['★ 3 of 6 stars', '☆ 0 of 3 stars']);
+});

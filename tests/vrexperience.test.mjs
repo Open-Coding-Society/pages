@@ -16,4 +16,5 @@ import '../_projects/systems/vrexperience/tests/source.test.mjs';
 import '../_projects/systems/vrexperience/tests/stars.test.mjs';
 import '../_projects/systems/vrexperience/tests/student.test.mjs';
 import '../_projects/systems/vrexperience/tests/summary.test.mjs';
+import '../_projects/systems/vrexperience/tests/teacher-lists.test.mjs';
 import '../_projects/systems/vrexperience/tests/teacher.test.mjs';

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { matchingPeople } from '../js/admin-people.js';
 import { sortedRows } from '../js/admin-table.js';
-import { fromField, scoreText, showTime, statusOf, toField } from '../js/assignment-words.js';
+import { fromField, scoreText, showTime, statusesOf, toField } from '../js/assignment-words.js';
 import { columnTitles } from '../js/class-results.js';
 import { addedText, assignmentFrom, canJoin, dueInAWeek, firstMission, missionGroups } from '../js/classes-model.js';
 import { words as readWords } from './helpers.mjs';
@@ -130,11 +130,11 @@ test('a due date survives the field, in any time zone and across a clock change'
 });
 
 test('a result says its status and score in words', () => {
-  assert.deepEqual(statusOf({ status: 'done', overdue: false }, words), { text: 'Done', pill: 'good' });
-  assert.deepEqual(statusOf({ status: 'late', overdue: false }, words), { text: 'Done late', pill: 'warn' });
-  assert.deepEqual(statusOf({ status: 'todo', overdue: true }, words), { text: 'Overdue', pill: 'bad' });
-  assert.deepEqual(statusOf({ status: 'below', overdue: true }, words), { text: 'Overdue, score too low', pill: 'bad' });
-  assert.equal(statusOf({ status: 'something new' }, words).text, 'something new');
+  assert.deepEqual(statusesOf({ status: 'done', overdue: false }, words), [{ text: 'Done', pill: 'good' }]);
+  assert.deepEqual(statusesOf({ status: 'late', overdue: false }, words), [{ text: 'Done late', pill: 'warn' }]);
+  assert.deepEqual(statusesOf({ status: 'todo', overdue: true }, words), [{ text: 'Overdue', pill: 'bad' }]);
+  assert.deepEqual(statusesOf({ status: 'below', overdue: true, min_score: 80 }, words).map(({ text }) => text), ['Overdue', 'Below 80']);
+  assert.equal(statusesOf({ status: 'something new' }, words)[0].text, 'something new');
   assert.equal(scoreText({ score: 70, best_score: 100 }, words), '70 (best 100)');
   assert.equal(scoreText({ score: 0, best_score: 0 }, words), '0');
   assert.equal(scoreText({ score: null, best_score: null }, words), '');

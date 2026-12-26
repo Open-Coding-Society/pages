@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rest, same, words } from './helpers.mjs';
 import { HTML, assignment, everything, later, line, map, progress, result, row, standIn } from './progress-fixtures.mjs';
-import { statusOf } from '../js/assignment-words.js';
-import { assignmentsOf, lastPlayed } from '../js/class-results.js';
+import { showTime, statusesOf } from '../js/assignment-words.js';
+import { assignmentsOf, lastCounted } from '../js/class-results.js';
 import { bestEver, LearnerSummary } from '../js/learner-summary.js';
 
 const WORDS = words();
@@ -29,8 +29,8 @@ async function open(answers, who = learner(), options = {}) {
 test('a learner\'s assignments are the ones they have, each with its result, the soonest due first', () => {
   const found = assignmentsOf(ANA, ASSIGNMENTS);
   assert.deepEqual(found.map(({ title, status }) => [title, status]), [['Dated', 'below'], ['Undated', 'done']]);
-  assert.equal(lastPlayed(ANA), '2026-12-04T18:00:00Z');
-  assert.equal(lastPlayed(row('b', 'B', [result(1)])), null);
+  assert.equal(lastCounted(ANA), '2026-12-04T18:00:00Z');
+  assert.equal(lastCounted(row('b', 'B', [result(1)])), null);
 });
 
 test('it has two parts with their own titles: this class\'s assignments, and all missions', async () => {
@@ -38,7 +38,7 @@ test('it has two parts with their own titles: this class\'s assignments, and all
   assert.match(text(), /Ana finished 1 of 2 assignments in Period 2\. 1 is overdue\./);
   const [assigned, all] = summary.element.querySelectorAll('section');
   assert.match(assigned.textContent, /Assigned in Period 2/);
-  assert.match(assigned.textContent, /Dated.*Read first\..*Score needed: 80 or more.*Overdue, score too low.*Score 40/);
+  assert.match(assigned.textContent, /Dated.*Read first\..*Score needed: 80 or more.*Score 40 since.*Overdue.*Below 80/);
   assert.match(assigned.textContent, /Undated.*No due date.*Any score is fine.*Done.*Score 60 \(best 75\)/);
   assert.match(all.textContent, /All missions/);
   assert.match(all.textContent, /assigned or not/);
@@ -147,8 +147,70 @@ test('a late answer for the last learner is not drawn, and clear leaves nothing'
 
 test('every status vr-backend sends has words, and one it may add later shows as it is', () => {
   for (const status of ['todo', 'started', 'below', 'done', 'late']) {
-    assert.notEqual(statusOf({ status, overdue: false }, WORDS).text, status);
+    const [{ text }, ...more] = statusesOf({ status, overdue: false }, WORDS);
+    assert.notEqual(text, status);
+    assert.equal(more.length, 0);
   }
-  for (const status of ['todo', 'started', 'below']) assert.match(statusOf({ status, overdue: true }, WORDS).text, /^Overdue/);
-  assert.deepEqual(statusOf({ status: 'new', overdue: false }, WORDS), { text: 'new', pill: 'neutral' });
+  const late = (status, options) => statusesOf({ status, overdue: true, min_score: 80 }, WORDS, options).map(({ text, pill }) => [text, pill]);
+  assert.deepEqual(late('todo'), [['Overdue', 'bad']]);
+  assert.deepEqual(late('started'), [['Overdue', 'bad'], ['Started', 'neutral']]);
+  assert.deepEqual(late('below'), [['Overdue', 'bad'], ['Below 80', 'warn']]);
+  assert.deepEqual(late('below', { own: true })[1], ['Try again for 80', 'warn']);
+  assert.deepEqual(statusesOf({ status: 'new', overdue: false }, WORDS), [{ text: 'new', pill: 'neutral' }]);
+});
+
+test('a time is left out only for the end of the day, and 11:30 PM is not that', () => {
+  const at = (hour, minute) => showTime(new Date(2026, 11, 26, hour, minute), '', new Date(2026, 11, 25));
+  assert.equal(at(23, 59), 'Sat, Dec 26');
+  assert.match(at(23, 30), /11:30/);
+  assert.match(at(23, 58), /11:58/);
+});
+
+test('a teacher\'s note says whose it is, to the teacher and to the student', async () => {
+  const forTeacher = await open();
+  assert.match(forTeacher.text(), /Your note: Read first\./);
+  const own = await open({}, learner({ own: true }));
+  assert.match(own.text(), /From your teacher: Read first\./);
+});
+
+test('the score is said once: not under the pill when the sentence about the best one has it', async () => {
+  const scored = (more) => learner({ assignments: [{ ...assignment(1, { title: 'RAM', min_score: 80 }), ...result(1, { status: 'below', score: 60, best_score: 60, runs: 1, ...more }) }] });
+  const better = { progress: progress([line('net.switch', { best_score: 100 })]) };
+  const said = async (more, answers) => (await open(answers, scored(more))).summary.element.querySelector('section').textContent;
+  assert.equal((await said({}, better)).split('Score 60').length - 1, 1);
+  assert.match(await said({}, { progress: progress() }), /Below 80Score 60/, 'without a better one it stays');
+  assert.match(await said({ best_score: 72 }, better), /Score 60 \(best 72\).*|Score 72 since/, 'two different scores are both said');
+});
+
+test('drawn again for the same learner, what was open stays open. Another learner starts folded', async () => {
+  const done = learner({ own: true, assignments: [{ ...assignment(1), ...result(1, { status: 'done', score: 90, best_score: 90 }) }] });
+  const { summary } = await open({}, done);
+  const folds = () => summary.element.querySelectorAll('details').filter(({ open: isOpen }) => isOpen).map(({ dataset }) => dataset.fold);
+  assert.deepEqual(folds(), []);
+  summary.element.querySelectorAll('details').filter(({ dataset }) => ['finished', 'internet'].includes(dataset.fold)).forEach((fold) => { fold.open = true; });
+  summary.show(done);
+  summary.show(done); // again before the star map came
+  await rest();
+  assert.deepEqual(folds(), ['finished', 'internet']);
+  summary.show({ ...done, uid: 'ben' });
+  await rest();
+  assert.deepEqual(folds(), []);
+});
+
+test('a phone shows three of what is left, and Show all the rest, which stays after a redraw. A wide page has them all', async () => {
+  const work = (count) => learner({ own: true, assignments: Array.from({ length: count }, (_, at) => ({ ...assignment(at + 1), ...result(at + 1) })) });
+  const { summary } = await open({}, work(5));
+  const lines = () => summary.element.querySelector('table').querySelectorAll('tr').slice(1).map((tr) => tr.className === 'vr-hub__when-wide');
+  const button = () => summary.element.querySelectorAll('button').find((one) => one.getAttribute('aria-expanded'));
+  assert.deepEqual(lines(), [false, false, false, true, true], 'folded only where the stylesheet has no room');
+  assert.equal(button().textContent, 'Show all 5');
+  assert.equal(button().parentNode.className, 'ocs__links vr-hub__when-narrow', 'and there the button is, too');
+  button().click();
+  assert.deepEqual([lines(), button().getAttribute('aria-expanded')], [[false, false, false, false, false], 'true']);
+  summary.show(work(5));
+  await rest();
+  assert.ok(lines().every((hidden) => !hidden));
+  summary.show(work(3));
+  await rest();
+  assert.equal(button(), undefined);
 });

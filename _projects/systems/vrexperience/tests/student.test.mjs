@@ -224,3 +224,18 @@ test('a sign-in that ended shows no error here: the page shows the sign-in', asy
   const { text } = await open({ mine: () => { throw new SignedOutError(); } });
   assert.equal(text(), '');
 });
+
+test('the button comes before what can be long, so a phone\'s first screen has it', async () => {
+  const { view } = await open({ mine: { assignments: [assigned(1, { overdue: true, note: 'Plug in the power strip last.' })] } }, { adventures: ADVENTURES });
+  const board = next(view);
+  const at = (words) => { assert.ok(board.includes(words), words); return board.indexOf(words); };
+  assert.ok(at(WORDS.today.read_adventure) < at(WORDS.today.still_open) && at(WORDS.today.still_open) < at('Plug in the power strip last.'));
+});
+
+test('how to play stays open when Today is drawn again', async () => {
+  const { view } = await open({ mine: { assignments: [assigned(1)] } });
+  view.element.children[1].open = true;
+  await view.show();
+  assert.equal(view.element.children[1].open, true);
+  assert.equal(view.element.children[1].tagName, 'DETAILS');
+});
