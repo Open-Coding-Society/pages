@@ -19,6 +19,15 @@ $vr-hub-touch: 44px; // what a thumb can hit
 // An edge that shows (3:1). A preset theme has one for fields; the default theme has none, so it is mixed here.
 $vr-hub-edge: var(--field-border, color-mix(in srgb, var(--pref-text-color) 45%, var(--panel)));
 
+// The site gives a page with full_width its width in Capstone's styles, which `make dev` and the smaller versions of the
+// site don't have.
+.page-content:has(.vr-hub) > .wrapper {
+  width: 100%;
+  max-width: none;
+  padding-right: 2rem;
+  padding-left: 2rem;
+}
+
 .vr-hub {
   display: flex;
   flex-direction: column;
