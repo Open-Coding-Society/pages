@@ -1,7 +1,8 @@
 // Sample mode's source: the same methods and the same answers as js/vr-source.js, worked out here from invented people
-// (js/sample-data.js). It sends nothing and stores nothing. The rules are vr-backend's own, so the pages of one learner
-// always agree with each other: model/vr_assignment.py (result_of, class_results, learner_assignments) and
-// model/training.py (progress).
+// (js/sample-data.js). It sends nothing and stores nothing: a change (js/sample-changes.js) is gone after a reload. The
+// rules are vr-backend's own, so the pages of one learner always agree with each other: model/vr_assignment.py (result_of,
+// class_results, learner_assignments) and model/training.py (progress).
+import { sampleChanges } from './sample-changes.js';
 import { sampleRows } from './sample-data.js';
 import { SourceError } from './source-error.js';
 
@@ -101,7 +102,8 @@ function accountOf({ id, uid, name, role, active }, now) {
 export function createSampleSource({ role, map, now: time = new Date() }) {
   if (role !== 'teacher' && role !== 'student') throw new RangeError(`There is no sample for "${role}"`);
   const now = new Date(Math.floor(new Date(time).getTime() / 1000) * 1000); // whole seconds, as the server has them
-  const { accounts, classes, assignments, sessions, missions, signedIn } = sampleRows(map, now);
+  const rows = sampleRows(map, now);
+  const { accounts, classes, assignments, sessions, missions, signedIn } = rows;
   const account = (uid) => accounts.find((one) => one.uid === uid);
   const me = account(signedIn[role]);
 
@@ -114,6 +116,30 @@ export function createSampleSource({ role, map, now: time = new Date() }) {
   );
   const staffOnly = () => {
     if (role !== 'teacher') throw new SourceError('Insufficient permissions. Required roles: Teacher, Admin', 403);
+  };
+  const learnersOf = (one) => one.learners.map(account).sort((a, b) => byCode(a.name.toLowerCase(), b.name.toLowerCase()) || byCode(a.uid, b.uid));
+  /** An assignment as VRAssignment.read() has it, in a class with these learners. */
+  const readAssignment = (assignment, learners) => ({
+    id: assignment.id,
+    mission_id: assignment.mission_id,
+    title: titleOf(assignment.mission_id),
+    note: assignment.note,
+    min_score: assignment.min_score,
+    due_at: iso(assignment.due_at),
+    whole_class: assignment.whole_class,
+    learners: assignment.whole_class ? [] : learners.filter(({ uid }) => assignment.learners.includes(uid)).map(({ uid }) => uid),
+    created_at: iso(assignment.created_at),
+  });
+  /** A class as VRClass.read() has it, which is what a change answers with. */
+  const readClass = (one) => {
+    const learners = learnersOf(one);
+    return {
+      id: one.id,
+      name: one.name,
+      owner: person(account(one.owner)),
+      learners: learners.map((learner) => ({ ...person(learner), active: learner.active })),
+      assignments: assignmentsOf(one.id).map((assignment) => readAssignment(assignment, learners)),
+    };
   };
 
   return {
@@ -164,21 +190,11 @@ export function createSampleSource({ role, map, now: time = new Date() }) {
       staffOnly();
       const found = classes.find((one) => String(one.id) === String(classId));
       if (!found) throw new SourceError('No class with that id', 404);
-      const learners = found.learners.map(account).sort((a, b) => byCode(a.name.toLowerCase(), b.name.toLowerCase()) || byCode(a.uid, b.uid));
+      const learners = learnersOf(found);
       const given = assignmentsOf(found.id);
       return {
         class: { id: found.id, name: found.name },
-        assignments: given.map((assignment) => ({
-          id: assignment.id,
-          mission_id: assignment.mission_id,
-          title: titleOf(assignment.mission_id),
-          note: assignment.note,
-          min_score: assignment.min_score,
-          due_at: iso(assignment.due_at),
-          whole_class: assignment.whole_class,
-          learners: learners.filter(({ uid }) => assignment.learners.includes(uid)).map(({ uid }) => uid),
-          created_at: iso(assignment.created_at),
-        })),
+        assignments: given.map((assignment) => readAssignment(assignment, learners)),
         rows: learners.map((learner) => ({
           ...person(learner),
           active: learner.active,
@@ -193,5 +209,7 @@ export function createSampleSource({ role, map, now: time = new Date() }) {
       if (!learner) throw new SourceError(`No learner with the id ${uid}`, 404);
       return progressOf(learner, sessions.filter((session) => session.uid === uid));
     },
+
+    ...sampleChanges({ rows, me, now, staffOnly, learnersOf, readAssignment, readClass }),
   };
 }

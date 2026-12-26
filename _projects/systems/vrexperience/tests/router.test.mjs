@@ -290,7 +290,7 @@ test('new answers wait while a dialog or the class menu of a phone is open', asy
   await comesBack();
   assert.equal(log.shown.length, drawn);
   dialog.open = false;
-  await press('Period 2 (change)');
+  await press('Period 2 (change or edit)');
   await comesBack();
   assert.equal(log.shown.length, drawn);
   assert.equal(root.querySelector('.vr-hub__panes').dataset.pane, 'list');
@@ -304,7 +304,7 @@ test('what waited for the class menu of a phone is drawn when Escape closes it',
   const { source } = counted({ classes: () => ({ classes: CLASSES.map((one) => ({ ...one, learners })) }) });
   source.person = TEACHER;
   await open(source, { wide: false });
-  await press('Period 2 (change)');
+  await press('Period 2 (change or edit)');
   learners = 7;
   await comesBack();
   root.querySelector('.vr-hub__list').dispatchEvent({ type: 'keydown', key: 'Escape' });

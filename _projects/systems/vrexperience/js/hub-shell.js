@@ -136,9 +136,9 @@ export class HubShell {
 
   /**
    * Fills the list pane, again after each change. `person` is who is signed in: an Admin sees other teachers' classes,
-   * so those say whose.
+   * so those say whose. `tools` goes under the menu: the buttons that make and edit a class.
    */
-  showClasses(classes, person) {
+  showClasses(classes, person, tools) {
     const text = this.#words;
     this.#sideBySide(classes.length > 0);
     this.#classes = new Map([...classes].sort(byName).map(({ id, name, owner, learners, assignments }) => {
@@ -153,7 +153,7 @@ export class HubShell {
     }));
     this.menu.replaceChildren(...[...this.#classes.values()].map(({ button }) => button));
     if (!classes.length) this.list.replaceChildren();
-    else if (!this.menu.isConnected) this.list.replaceChildren(make('h2', { className: 'ocs__section-title' }, text.classes_title), this.menu);
+    else if (!tools.isConnected) this.list.replaceChildren(make('h2', { className: 'ocs__section-title' }, text.classes_title), this.menu, tools);
   }
 
   /** "8 students, 2 assignments". A class with nobody in it says so, and counts only what there is. */

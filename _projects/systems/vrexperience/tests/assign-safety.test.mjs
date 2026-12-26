@@ -1,0 +1,199 @@
+// What must never go wrong while a teacher changes something: nothing stays when a sign-in ends, a student has no button,
+// and names, titles and notes are text.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { document, openHub, refusal, rememberingBackend, rest, STUDENT, TEACHER, words } from './class-page.mjs';
+import { named, same, window } from './helpers.mjs';
+import { HTML } from './progress-fixtures.mjs';
+import { press, root, work } from './stand-ins.mjs';
+import { make } from '../js/dom.js';
+
+const assignFrom = (title) => `Assign a mission from ${title}`;
+
+// --- signing out in the middle ----------------------------------------------------------------------------------------------
+
+const gone = () => {
+  assert.doesNotMatch(root.textContent, /Sample|Period|Ben|Cleo/);
+  same(root.querySelector('dialog'), null);
+  assert.equal(root.querySelectorAll('.ocs__toasts').length, 0);
+  assert.equal(work().querySelectorAll('form').length, 1, 'the sign-in');
+  assert.equal(window.location.hash, '#today');
+};
+
+test('a 401 in the middle of saving clears everything, the dialog too', async () => {
+  const works = rememberingBackend();
+  const page = await openHub({ hash: '#classes/1/sample-ben', answer: (method, ...asked) => (method === 'POST' ? refusal(401, 'Token has expired!') : works(method, ...asked)) });
+  await page.press(words.assign.button);
+  page.field('who').value = 'some';
+  page.choose('sample-ben');
+  await page.submit();
+  gone();
+  const before = page.calls.length;
+  await rest(12);
+  assert.equal(page.calls.length, before, 'nothing is asked for afterwards');
+});
+
+test('signing out takes a dialog off the page at once, before the browser says that it closed', async () => {
+  const page = await openHub({ hash: '#classes/1', answer: rememberingBackend() });
+  await page.press(words.classes.remove);
+  page.dialog().close = () => {}; // its close event comes a moment later
+  named(root, 'button', words.shell.not_you)[0].click();
+  gone();
+  await rest(12);
+});
+
+test('a 401 while the list of accounts loads does the same', async () => {
+  const works = rememberingBackend();
+  const page = await openHub({ hash: '#classes/1', answer: (method, path, body) => (path === '/api/admin/accounts' ? refusal(401, 'No') : works(method, path, body)) });
+  await page.press(words.classes.add);
+  gone();
+});
+
+test('a change on its way when the teacher signs out says nothing and draws nothing after it', async () => {
+  const works = rememberingBackend();
+  const waiting = [];
+  const page = await openHub({
+    hash: '#classes/1',
+    answer: (method, path, body) => {
+      if (path === '/api/authenticate') return {};
+      if (method === 'GET') return works(method, path, body);
+      return new Promise((resolve) => { waiting.push(resolve); });
+    },
+  });
+  await page.press(words.classes.remove);
+  await page.press('Select all that match', { within: page.dialog() });
+  await page.submit();
+  await press(words.shell.not_you);
+  gone();
+  const before = page.calls.length;
+  waiting.forEach((resolve) => resolve({}));
+  await rest(12);
+  gone();
+  assert.equal(page.calls.length, before, 'the other students are not taken out');
+});
+
+// --- who gets the buttons, and what is text ------------------------------------------------------------------------------------
+
+test('a student never gets a button to change anything, nor a request for it', async () => {
+  const works = rememberingBackend();
+  const mine = { id: 1, class_name: 'Period 1', mission_id: 'setup_pc.unbox', title: 'Unbox the PC', note: '', min_score: 0, due_at: '2099-01-04T17:30:00Z',
+    status: 'todo', overdue: false, score: null, best_score: null, played_at: null };
+  const page = await openHub({
+    person: STUDENT,
+    answer: (method, path) => (path === '/api/vr/assignments' ? { assignments: [mine] } : path.endsWith('/progress') ? { modules: [], recent_sessions: [] } : works(method, path)),
+  });
+  const { assign, classes } = words;
+  const theirs = [assign.button, assign.from_adventure, assign.edit, assign.delete, classes.new, classes.add, classes.remove, classes.rename, classes.delete, classes.edit];
+  for (const hash of ['#today', '#calendar', '#adventures', '#students', '#classes/1/sample-ben']) {
+    await page.go(hash);
+    work().querySelectorAll('button').find((button) => button.textContent.startsWith('Unbox'))?.click();
+    const shown = root.querySelectorAll('button,summary').map((element) => element.getAttribute('aria-label') ?? element.textContent);
+    assert.deepEqual(shown.filter((name) => theirs.some((word) => name === word || name.startsWith(`${word} `))), [], hash);
+  }
+  assert.equal(root.querySelectorAll('.ocs__toasts').length, 0);
+  assert.deepEqual(page.changes(), []);
+  assert.deepEqual(page.calls.filter((call) => /classes|admin|section/.test(call)), []);
+});
+
+test('names, titles and notes that look like HTML are text in every dialog, table and message', async () => {
+  const rows = [{ uid: 'x', name: HTML, active: true, results: [{ assignment_id: 8, status: 'todo', overdue: false, score: null, best_score: null, runs: 0 }] }];
+  const assignment = { id: 8, mission_id: 'm.one', title: HTML, note: HTML, min_score: 0, due_at: null, whole_class: false, learners: ['x'] };
+  const answer = (method, path) => {
+    if (path === '/api/vr/classes') return { classes: [{ id: 3, name: HTML, learners: 1, assignments: 1, owner: null }] };
+    if (path === '/api/vr/missions') return { missions: [{ id: 'm.one', title: HTML, module: 'm', module_title: HTML }] };
+    if (path === '/api/admin/accounts') return { accounts: [{ uid: 'y', name: HTML, role: 'User', active: true, sections: [HTML] }] };
+    if (path === '/api/section') return [{ id: 1, abbreviation: HTML, name: HTML }];
+    if (path.endsWith('/results')) return { class: { id: 3, name: HTML }, assignments: [assignment], rows };
+    if (path.endsWith('/learners')) return { added: [], already: [], refused: [{ uid: 'y', reason: HTML }] };
+    return method === 'GET' ? { modules: [], recent_sessions: [] } : {};
+  };
+  const page = await openHub({ hash: '#classes/3', answer, adventures: [{ url: '/preview/a', title: HTML, mission_ids: ['m.one'] }] });
+  const isText = (element) => {
+    assert.ok(element.textContent.includes(HTML) || page.dialog().querySelectorAll('textarea').some(({ value }) => value === HTML));
+    assert.equal(root.querySelectorAll('img').length, 0);
+  };
+  isText(work());
+  for (const open of [words.assign.button, `Edit ${HTML}`, words.classes.rename, words.classes.remove]) {
+    await page.press(open);
+    isText(page.dialog());
+    await page.press('Cancel', { within: page.dialog() });
+  }
+  await page.press(words.classes.add);
+  page.choose('y');
+  await page.submit();
+  assert.ok(page.toast().includes(HTML), 'why somebody was refused');
+  isText(root.querySelector('.ocs__toasts'));
+  await page.go('#adventures');
+  await page.press(assignFrom(HTML));
+  await page.submit();
+  assert.equal(page.toast(), `${HTML} is assigned to ${HTML}.`);
+  isText(root);
+});
+
+test('of the accounts, the hub keeps only what the picker shows', async () => {
+  const { HubData } = await import('../js/hub-data.js');
+  const full = { id: 9, uid: 'ana', name: 'Ana', email: 'ana@example.invalid', role: 'User', active: true, pfp: 'a.png', sections: ['CSP'], actions: { delete: true } };
+  let asked = 0;
+  const data = new HubData({ source: { accounts: async () => { asked += 1; return { accounts: [full], is_admin: true }; }, sections: async () => { throw refusal(500, 'No'); } } });
+  assert.deepEqual(await data.people(), { people: [{ uid: 'ana', name: 'Ana', role: 'User', active: true, sections: ['CSP'] }], sections: {} });
+  await data.people();
+  assert.equal(asked, 2, 'the list is not kept');
+});
+
+// --- the sign-in is asked about while a dialog is open --------------------------------------------------------------------
+
+const comesBack = async () => { document.dispatchEvent({ type: 'visibilitychange' }); await rest(12); };
+
+test('the same person keeps an open dialog and what is typed in it, and an ended sign-in takes it away', async () => {
+  const works = rememberingBackend();
+  let ended = false;
+  const page = await openHub({ hash: '#classes/1', answer: (...asked) => (ended ? refusal(401, 'No') : works(...asked)) });
+  await page.press(words.assign.button);
+  page.field('note').value = 'Half a note';
+  const dialog = page.dialog();
+  const asked = page.calls.filter((call) => call === 'GET /api/id').length;
+  await comesBack();
+  assert.equal(page.calls.filter((call) => call === 'GET /api/id').length, asked + 1);
+  same(page.dialog(), dialog);
+  assert.equal(page.field('note').value, 'Half a note');
+  await page.submit();
+  assert.match(page.toast(), /is assigned to Sample Period 1/);
+
+  await page.press(words.assign.button);
+  ended = true;
+  page.person = null;
+  await comesBack();
+  gone();
+});
+
+test('somebody else has signed in: the first teacher\'s dialog goes, and the new one has buttons that work', async () => {
+  const page = await openHub({ hash: '#classes/1' });
+  await page.press(words.classes.rename);
+  page.person = { ...TEACHER, uid: 'tom', name: 'Tom Other' };
+  await comesBack();
+  same(page.dialog(), null);
+  assert.equal(window.location.hash, '#today');
+  assert.match(root.textContent, /VR account: Tom Other/);
+  assert.equal(root.querySelectorAll('.ocs__toasts').length, 1, 'the messages of the first teacher are gone');
+  await page.press(words.classes.rename);
+  page.field('name').value = 'Renamed';
+  await page.submit();
+  assert.match(page.menu()[0], /^Renamed/);
+});
+
+test('S7: Try again pressed twice makes one hub, so a sign-out elsewhere closes its dialog and nothing is sent for the next person', async () => {
+  const button = make('button', { type: 'button' }, words.status.try_again); // the one in pages/hub.md
+  const page = await openHub({ hash: '#adventures', person: null, extra: make('p', { className: 'vr-hub__invite-down' }, button) });
+  page.person = { ...TEACHER, uid: 'sample-teacher' };
+  button.click();
+  button.click();
+  await rest(12);
+  // Without another move: the buttons on the adventures belong to the first start.
+  await page.press(root.querySelectorAll('button').map((one) => one.getAttribute('aria-label') ?? '').find((name) => name.startsWith('Assign a mission from')));
+  assert.ok(page.dialog());
+  page.person = null;
+  window.dispatchEvent({ type: 'storage', key: 'vr-hub-signed-in', newValue: null });
+  await rest(12);
+  same(root.querySelector('dialog'), null);
+  assert.equal(page.changes().length, 0);
+});

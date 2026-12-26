@@ -1,5 +1,5 @@
 // One assignment up close, in the details pane. Today and the calendar open the same details from here, so a mission
-// says the same wherever it is pressed. An "item" is an assignment with what this reader sees of it.
+// says the same wherever it is pressed, and a teacher changes it there. An "item" is an assignment with what this reader sees of it.
 //
 // Overdue and late come from the server's `overdue` and `status`, never from the clock.
 import { counted, isFinished, scoreText, showTime, statusesOf } from './assignment-words.js';
@@ -16,7 +16,8 @@ function urgency({ result }) {
 }
 
 /** An item for a teacher: {status, tone, extra} say how the class is doing. */
-export function classAssignment(assignment, { class: { id, name }, rows }, words) {
+export function classAssignment(assignment, results, words) {
+  const { class: { id, name }, rows } = results;
   const say = words.calendar;
   const counts = assignmentCounts(assignment.id, rows);
   const { given, finished, left, overdue } = counts;
@@ -24,6 +25,7 @@ export function classAssignment(assignment, { class: { id, name }, rows }, words
   const done = given ? fill(say.finished, { finished, given }) : say.nobody;
   return {
     ...assignment,
+    results, // the class as the server sent it, for the buttons that change the assignment
     counts,
     class_name: name,
     learners: rows.map((row) => ({ classId: id, row, result: row.results.find((result) => result.assignment_id === assignment.id) }))
@@ -47,23 +49,26 @@ export function ownAssignment(assignment, words) {
 export class AssignmentDetails {
   #words;
   #showDetails;
+  #actions;
   #map;
   #baseurl;
   #element = null; // what is in the pane, while it is ours
   #openId = null; // the assignment it is about
   #held = null; // the one to open again when the view has its new answers
 
-  constructor({ words, showDetails, map = null, baseurl = '' }) {
+  /** `actions` is js/hub-actions.js, only for a teacher: with it, the details have the buttons that change the assignment. */
+  constructor({ words, showDetails, map = null, baseurl = '', actions = null }) {
     this.#words = words;
     this.#showDetails = showDetails;
     this.#map = map;
     this.#baseurl = baseurl;
+    this.#actions = actions;
   }
 
   /** Opens an item. The pane's own title says which mission it is. */
   open(item) {
     this.#openId = item.id;
-    this.#element = make('div', { className: 'ocs__stack' }, this.#facts(item), this.#next(item), this.#who(item));
+    this.#element = make('div', { className: 'ocs__stack' }, this.#facts(item), this.#next(item) ?? this.#buttons(item), this.#who(item));
     this.#showDetails(this.#element, item.title);
   }
 
@@ -99,6 +104,11 @@ export class AssignmentDetails {
     this.#element?.replaceChildren();
     this.#element = null;
     this.#openId = null;
+  }
+
+  #buttons({ id, results }) {
+    if (!this.#actions) return null;
+    return this.#actions.assignments.editButtons(results.assignments.find((assignment) => assignment.id === id), results);
   }
 
   /** What a student does with it: read the adventure, as on Today. */

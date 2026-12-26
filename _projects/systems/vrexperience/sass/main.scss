@@ -1,5 +1,6 @@
 // The VR hub (pages/hub.md). It is built from the shared ocs__ grammar; this adds only what the grammar has no class
-// for: the list, work and details panes, the calendar's two shapes (_calendar.scss), and headings that sort.
+// for: the list, work and details panes, the calendar's two shapes (_calendar.scss), headings that sort, and the
+// dialogs on a phone (_dialogs.scss).
 // Everything is scoped under .vr-hub, because project sass is imported site-wide. Ruby Sass 3.7: no min()/max(), no / division.
 // It is imported before the grammar, so a rule that changes the grammar needs more weight than the grammar's own, not as much.
 //
@@ -343,4 +344,5 @@ $vr-hub-edge: var(--field-border, color-mix(in srgb, var(--pref-text-color) 45%,
 
 @import "widths";
 @import "calendar";
+@import "dialogs";
 @import "student";

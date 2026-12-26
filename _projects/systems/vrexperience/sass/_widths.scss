@@ -159,6 +159,10 @@
 // Phones and tablets, where people use their fingers.
 @media (max-width: $vr-hub-wide - 0.02px) {
   .vr-hub {
+    .vr-hub__when-roomy {
+      display: none;
+    }
+
     .ocs__btn.small,
     .ocs__btn.medium,
     .ocs__input,
@@ -181,6 +185,17 @@
         left: 0;
       }
     }
+  }
+}
+
+@media (min-width: $vr-hub-wide) {
+  .vr-hub .vr-hub__when-tight {
+    display: none;
+  }
+
+  // Edit and Delete beside each other, so a row isn't twice as tall for them.
+  .vr-hub td > .ocs__links {
+    flex-wrap: nowrap;
   }
 }
 

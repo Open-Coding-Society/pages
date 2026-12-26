@@ -1,5 +1,6 @@
 // A teacher's Today for the chosen class: who needs a look, what is coming up and what is past due. A student is one
-// click from their summary, and a mission is one click from who finished it.
+// click from their summary, and a mission is one click from who finished it and the buttons that change it. With
+// `actions` (js/hub-actions.js), missions are assigned here too.
 import { AssignmentDetails, classAssignment } from './assignment-details.js';
 import { counted, showDue } from './assignment-words.js';
 import { chosenClass, dueOrder, inactiveCount, needsLook } from './class-results.js';
@@ -16,6 +17,7 @@ const LOOK_FIRST = 5;
 export class TeacherToday {
   #data;
   #words;
+  #actions;
   #details;
   #now;
   #allOf = null; // the class whose whole "Needs a look" is open. It stays open when the same class is drawn again
@@ -23,12 +25,13 @@ export class TeacherToday {
 
   element = make('div', { className: 'ocs__stack ocs__stack--wide' });
 
-  /** `now` is there for the tests; the page leaves it out. */
-  constructor({ data, words, showDetails, now = () => new Date() }) {
+  /** `actions` is js/hub-actions.js, which the page passes for a teacher. `now` is there for the tests; the page leaves it out. */
+  constructor({ data, words, showDetails, actions = null, now = () => new Date() }) {
     this.#data = data;
     this.#words = words;
+    this.#actions = actions;
     this.#now = now;
-    this.#details = new AssignmentDetails({ words, showDetails });
+    this.#details = new AssignmentDetails({ words, showDetails, actions });
   }
 
   async show() {
@@ -41,7 +44,7 @@ export class TeacherToday {
       if (turn !== this.#turn) return;
       const chosen = chosenClass(classes, this.#data.classId);
       if (!chosen) {
-        this.element.replaceChildren(classHint(this.#words.today.no_class, this.#words));
+        this.element.replaceChildren(classHint(this.#words.today.no_class, this.#actions?.classes.newButton()));
         this.#details.again();
         return;
       }
@@ -67,7 +70,7 @@ export class TeacherToday {
     const words = this.#words.today;
     const title = pageTitle(name, { ofClass: true });
     if (!rows.length) {
-      this.element.replaceChildren(title, classHint(words.empty_class, this.#words));
+      this.element.replaceChildren(title, classHint(words.empty_class, this.#actions?.classes.addButton()));
       this.#details.again();
       return;
     }
@@ -76,11 +79,13 @@ export class TeacherToday {
     const items = [...assignments].sort((a, b) => dueOrder(a) - dueOrder(b)).map((assignment) => classAssignment(assignment, results, this.#words));
     this.element.replaceChildren(...[
       make('div', { className: 'ocs__card-header' }, title,
-        make('a', { className: 'ocs__btn small', href: writeAddress({ tab: 'students', classId: id }) }, words.all_students)),
+        make('div', { className: 'ocs__links' },
+          make('a', { className: 'ocs__btn small', href: writeAddress({ tab: 'students', classId: id }) }, words.all_students),
+          assignments.length ? this.#actions?.assignments.assignButton() : null)), // else the hint below has the button
       look.length ? this.#needsLook(id, look) : null, // who to talk to comes before anything else
       ...this.#due(items),
-      assignments.length && !look.length ? text(words.nobody_needs_look) : null,
-      assignments.length && inactive ? text(counted(words.not_counted, inactive)) : null,
+      items.length && !look.length ? text(words.nobody_needs_look) : null,
+      items.length && inactive ? text(counted(words.not_counted, inactive)) : null,
     ].filter(Boolean));
     this.#mark(this.#details.again(items));
   }
@@ -99,7 +104,7 @@ export class TeacherToday {
   // nobody has the mission: then there is nobody who could be late, and an old date isn't coming up either.
   #due(items) {
     const words = this.#words.today;
-    if (!items.length) return [classHint(words.no_assignments, this.#words)];
+    if (!items.length) return [classHint(words.no_assignments, this.#actions?.assignments.assignButton())];
     const isPast = ({ overdue, counts, due_at: due }) => overdue || (!counts.given && Boolean(due) && Date.parse(due) < this.#now().getTime());
     const open = items.filter(({ finished }) => !finished);
     const done = items.length - open.length;

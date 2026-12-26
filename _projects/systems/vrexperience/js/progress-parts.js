@@ -7,6 +7,9 @@ import { writeAddress } from './hub-router.js';
 // display: none, so a screen reader doesn't hear the same thing from both.
 export const WIDE = 'vr-hub__when-wide';
 export const NARROW = 'vr-hub__when-narrow';
+// The same for a table that needs the room there is only beside both side panes, on a laptop.
+export const ROOMY = 'vr-hub__when-roomy';
+export const TIGHT = 'vr-hub__when-tight';
 
 export const loading = (words) => make('div', { className: 'ocs__loading', role: 'status', 'aria-label': words.status.loading },
   make('div', { className: 'ocs__spinner' }));
@@ -100,6 +103,6 @@ export const trying = (view, again) => () => {
   again();
 };
 
-/** What to show instead of a class: what is missing, what to do about it, and where. */
-export const classHint = ({ title, about }, words) => card(heading('h2', title), text(about),
-  make('div', { className: 'ocs__links' }, make('a', { className: 'ocs__btn accent', href: words.shell.no_classes_url }, words.today.open_classes)));
+/** What to show instead of a class: what is missing, what to do about it, and the button that does it. */
+export const classHint = ({ title, about }, action = null) => card(heading('h2', title), text(about),
+  action && make('div', { className: 'ocs__links' }, action));

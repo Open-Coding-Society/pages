@@ -102,7 +102,7 @@ export class HubData {
   async #certain() {
     if (!this.#checking) this.load({ fresh: true }).catch(() => {}); // it goes on in #checking, for everybody who waits
     const error = await this.#checking;
-    if (error) throw error;
+    if (error) throw Object.assign(error, { isUnsent: true }); // a change that wasn't sent can't have been saved
   }
 
   catalog(options) { return this.#ask('catalog', () => this.#source.catalog(), options); }
@@ -128,6 +128,37 @@ export class HubData {
       if (visit !== this.#visit) throw new SignedOutError();
       return ask();
     });
+  }
+
+  /**
+   * One change: `send(source)` makes the request. Afterwards the classes and their results are asked for again, also
+   * when the change was refused, because what was kept may be out of date then too.
+   */
+  async change(send) {
+    try {
+      return await this.#send(() => send(this.#source));
+    } finally {
+      [...this.#answers.keys()].filter((key) => key === 'classes' || key.startsWith('results/'))
+        .forEach((key) => this.#answers.delete(key));
+    }
+  }
+
+  /**
+   * Whom a teacher can pick from: {people: [{uid, name, role, active, sections}], sections: {abbreviation: name}}.
+   * The server says more about an account, such as its email. That is dropped here, and nothing of it is kept.
+   */
+  async people() {
+    const [{ accounts }, sections] = await Promise.all([
+      this.#send(() => this.#source.accounts()),
+      this.#send(() => this.#source.sections()).catch((error) => {
+        if (error instanceof SignedOutError) throw error;
+        return []; // without their names, the course sections show as their short names
+      }),
+    ]);
+    return {
+      people: accounts.map(({ uid, name, role, active, sections: own }) => ({ uid, name, role, active, sections: own ?? [] })),
+      sections: Object.fromEntries(sections.map(({ abbreviation, name }) => [abbreviation, name])),
+    };
   }
 
   /**

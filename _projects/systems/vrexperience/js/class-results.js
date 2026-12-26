@@ -1,6 +1,6 @@
 // The rules for reading one class's results (GET /api/vr/classes/<id>/results), with no DOM and no requests.
 // Overdue always comes from vr-backend's own flag. The computer's clock is never asked.
-import { isFinished } from './assignment-words.js';
+import { isFinished, showDue } from './assignment-words.js';
 
 /** An assignment's due date as a number to sort by. One with no due date comes after every other. */
 export const dueOrder = ({ due_at: due }) => (due ? Date.parse(due) : Number.MAX_SAFE_INTEGER);
@@ -60,4 +60,13 @@ export function assignmentsOf(row, assignments) {
   return assignments.filter(({ id }) => byId.has(id))
     .map((assignment) => ({ ...assignment, ...byId.get(assignment.id) }))
     .sort((a, b) => dueOrder(a) - dueOrder(b));
+}
+
+/** Each assignment's title, for a column or a button: the mission, with the due date, then a number, when the title isn't enough. */
+export function columnTitles(assignments, words) {
+  const isRepeated = (title, titles) => titles.filter((other) => other === title).length > 1;
+  const names = assignments.map(({ title }) => title);
+  const dated = names.map((name, index) => (isRepeated(name, names) ? `${name} (${showDue(assignments[index].due_at, words)})` : name));
+  return dated.map((name, index) => (isRepeated(name, dated)
+    ? `${name}, ${dated.slice(0, index + 1).filter((other) => other === name).length}` : name));
 }

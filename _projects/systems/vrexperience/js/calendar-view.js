@@ -1,6 +1,7 @@
 // The Calendar tab, for both roles: what is overdue first, then a month on wide screens or a dated list on phones, then
-// what has no due date. School breaks have their name on their days. The month and the list are both on the page and CSS hides one of them with display: none,
-// so only one is seen, read aloud and reached with the keyboard, and turning a phone needs no redraw.
+// what has no due date. School breaks have their name on their days. The month and the list are both on the page and CSS
+// hides one of them with display: none, so only one is seen, read aloud and reached with the keyboard, and turning a
+// phone needs no redraw.
 //
 // Overdue and late come from the server's `overdue` and `status`. The clock is only used to mark today.
 import { AssignmentDetails, classAssignment, ownAssignment } from './assignment-details.js';
@@ -42,12 +43,15 @@ export class CalendarView {
   #weeks = make('tbody');
   #monthPart;
 
-  /** `school` has the school weeks (js/due-weeks.js schoolBreaks), or is null. `now` is there for the tests; the page leaves it out. */
-  constructor({ data, words, map = null, baseurl = '', showDetails, school = null, now = () => new Date() }) {
+  /**
+   * `actions` is js/hub-actions.js, only for a teacher. `school` has the school weeks (js/due-weeks.js schoolBreaks), or is
+   * null. `now` is there for the tests; the page leaves it out.
+   */
+  constructor({ data, words, map = null, baseurl = '', showDetails, actions = null, school = null, now = () => new Date() }) {
     this.#data = data;
     this.#words = words;
     this.#say = words.calendar;
-    this.#details = new AssignmentDetails({ words, showDetails, map, baseurl });
+    this.#details = new AssignmentDetails({ words, showDetails, map, baseurl, actions });
     this.#breaks = schoolBreaks(school);
     this.#now = now;
     this.#monthPart = this.#makeMonth();
