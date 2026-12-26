@@ -214,3 +214,21 @@ test('a phone shows three of what is left, and Show all the rest, which stays af
   await rest();
   assert.equal(button(), undefined);
 });
+
+test('drawn again for the same learner, the old star map stays until the new one is here', async () => {
+  let answer;
+  const progressOf = () => new Promise((resolve) => { answer = resolve; });
+  const { summary } = await open({ progress: progressOf });
+  const cards = () => summary.element.querySelectorAll('.vr-hub__topic').length;
+  answer(progress([line('net.switch', { best_score: 85 })]));
+  await rest();
+  const drawn = cards();
+  assert.ok(drawn > 0);
+  summary.show(learner());
+  assert.equal(cards(), drawn, 'the page keeps its height');
+  answer(progress([line('net.switch', { best_score: 100 })]));
+  await rest();
+  assert.equal(cards(), drawn);
+  summary.show(learner({ uid: 'ben', name: 'Ben' }));
+  assert.equal(cards(), 0, 'somebody else never starts with it');
+});

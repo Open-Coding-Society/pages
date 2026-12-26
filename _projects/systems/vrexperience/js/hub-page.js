@@ -59,6 +59,7 @@ class Hub {
       onSignOut: () => this.#signOut(),
       onClass: (classId) => this.#pickClass(classId),
       onBack: () => this.#back(),
+      onListClosed: () => this.#fresh?.settle(),
     });
     window.addEventListener('hashchange', () => this.#move());
     this.#address = new HubAddress({ root, go: (hash) => this.#go(hash) });

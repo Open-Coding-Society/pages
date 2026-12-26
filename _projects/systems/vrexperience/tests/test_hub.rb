@@ -269,6 +269,7 @@ class VrExperiencePageTest < Minitest::Test
     assert_match(%r{aspect-ratio:\s*16\s*/\s*9}, of.(".vr-hub__picture"))
     refute_match(/margin[^;]*:\s*[^;]*-/, of.(".vr-hub__press"), "a name on two lines would lie over the date under it")
     refute_match(/sticky|fixed/, of.(".vr-hub__sample"), "the banner covers nothing while the page scrolls")
+    assert_match(/max-width:\s*none/, of.(".page-content:has(.vr-hub) > .wrapper"), "wide without another system's styles")
     assert_match(/pointer-events:\s*none/, of.(".vr-hub__card-foot"), "a press beside the button opens the card")
     # The Light and Midnight themes have a 14px root.
     sizes = css.scan(/font-size:\s*([0-9.]+)rem/).flatten.map(&:to_f)

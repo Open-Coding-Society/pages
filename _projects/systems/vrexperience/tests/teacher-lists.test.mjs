@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { document, named, rest, same, window, words } from './helpers.mjs';
 import { assignment, classResults, line, map, result, row } from './progress-fixtures.mjs';
-import { WORDS, over, done, today, students } from './teacher-page.mjs';
+import { WORDS, over, done, PERIOD_2, today, students } from './teacher-page.mjs';
 
 // --- a big class -------------------------------------------------------------------------------------------------------
 
@@ -95,4 +95,36 @@ test('sorting and searching leave the page where it was', async () => {
     Object.assign(window, { scrollX: 0, scrollY: 0, scrollTo: before });
   }
   assert.deepEqual(went, [[3, 640], [3, 640]]);
+});
+
+test('new results keep the search, the order and Next, also when something was assigned meanwhile', async () => {
+  let results = PERIOD_2;
+  const page = await students({ results: () => results }, { classId: 3, uid: 'u-di' });
+  const names = () => page.names().filter((name) => /^(Ana|Ben|Cy|Di)$/.test(name));
+  const again = async (next) => { results = next; page.view.show({ classId: 3, uid: 'u-di' }); await rest(); };
+  page.view.element.querySelector('.vr-hub__sort').click(); // Z to A
+  assert.deepEqual(names(), ['Di', 'Cy', 'Ben', 'Ana']);
+  const box = page.view.element.querySelector('input');
+  const finished = PERIOD_2.rows.map((one) => (one.uid === 'u-ben' ? { ...one, results: [done(1), done(2), done(3)] } : one));
+  await again({ ...PERIOD_2, rows: finished });
+  assert.deepEqual(names(), ['Di', 'Cy', 'Ben', 'Ana']);
+  same(page.view.element.querySelector('input'), box, 'the same field, with what is typed in it');
+  assert.match(page.view.element.querySelectorAll('tr').find((tr) => tr.textContent.startsWith('Ben')).textContent, /3 of 3/, 'and the new results');
+  await page.search('i');
+  assert.deepEqual(names(), ['Di']);
+  await again({ ...PERIOD_2, rows: finished, assignments: [...PERIOD_2.assignments, assignment(4, { title: 'Another' })] });
+  assert.equal(page.view.element.querySelector('input').value, 'i');
+  assert.deepEqual(names(), ['Di']);
+  await page.search('');
+  assert.deepEqual(names(), ['Di', 'Cy', 'Ben', 'Ana']);
+  await page.step(WORDS.students.next);
+  assert.equal(page.state.title, 'Cy', 'Next follows the order on the page');
+});
+
+test('another class starts with its own table', async () => {
+  const page = await students();
+  await page.search('ana');
+  page.view.show({ classId: 4 });
+  await rest();
+  assert.equal(page.view.element.querySelector('input').value, '');
 });

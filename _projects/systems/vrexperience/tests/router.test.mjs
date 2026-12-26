@@ -299,6 +299,52 @@ test('new answers wait while a dialog or the class menu of a phone is open', asy
   assert.match(root.querySelector('.ocs__hub-card').textContent, /7 students/);
 });
 
+test('what waited for the class menu of a phone is drawn when Escape closes it', async () => {
+  let learners = 2;
+  const { source } = counted({ classes: () => ({ classes: CLASSES.map((one) => ({ ...one, learners })) }) });
+  source.person = TEACHER;
+  await open(source, { wide: false });
+  await press('Period 2 (change or edit)');
+  learners = 7;
+  await comesBack();
+  root.querySelector('.vr-hub__list').dispatchEvent({ type: 'keydown', key: 'Escape' });
+  await rest();
+  assert.match(root.querySelector('.ocs__hub-card').textContent, /7 students/);
+});
+
+test('somebody who comes back twice while a slow server answers sees what happened in between', async () => {
+  let learners = 2;
+  const { source } = counted({ classes: () => ({ classes: CLASSES.map((one) => ({ ...one, learners })) }) });
+  source.person = TEACHER;
+  await open(source);
+  const [quick, waiting] = [source.classes, []];
+  source.classes = async () => { const old = await quick(); await new Promise((resolve) => { waiting.push(resolve); }); return old; };
+  await comesBack();
+  learners = 7;
+  await comesBack();
+  waiting.shift()();
+  await rest();
+  waiting.shift()?.();
+  await rest();
+  assert.match(root.querySelector('.ocs__hub-card').textContent, /7 students/);
+});
+
+test('new answers leave the page where it was', async () => {
+  let learners = 2;
+  const { source } = counted({ classes: () => ({ classes: CLASSES.map((one) => ({ ...one, learners })) }) });
+  source.person = TEACHER;
+  await open(source);
+  const [before, went] = [window.scrollTo, []];
+  Object.assign(window, { scrollX: 0, scrollY: 480, scrollTo: (...place) => went.push(place) });
+  try {
+    learners = 7;
+    await comesBack();
+  } finally {
+    Object.assign(window, { scrollX: 0, scrollY: 0, scrollTo: before });
+  }
+  assert.deepEqual(went.at(-1), [0, 480]);
+});
+
 test('the sample and somebody who is signed out ask for nothing again', async () => {
   const { source, counts } = counted({ classes: () => ({ classes: CLASSES }) });
   source.person = TEACHER;

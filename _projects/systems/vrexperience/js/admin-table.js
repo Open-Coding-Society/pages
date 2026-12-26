@@ -70,6 +70,14 @@ export class AdminTable {
     this.#draw();
   }
 
+  /** Goes on where another table stopped: what is searched for, and the order when this one has that column too. */
+  takeOver(other) {
+    this.#search.value = other.#search.value;
+    const { index, descending } = other.#sort;
+    const same = this.#columns.findIndex(({ title }) => title === other.#columns[index].title);
+    if (same >= 0) this.#sort = { index: same, descending };
+  }
+
   #heading(column, index) {
     const look = { scope: 'col', className: column.look ?? '' };
     if (!column.text) return make('th', look, column.title);

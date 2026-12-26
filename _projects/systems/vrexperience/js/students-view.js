@@ -24,7 +24,7 @@ export class StudentsView {
   #turn = 0;
   #results = null; // the class on the page
   #table = null;
-  #tableKey = ''; // what the table's columns are for
+  #tableKey = ''; // what its columns are for
   #assignments = null; // the table under it
   #uid = null; // the learner in the details pane
   #summary;
@@ -120,13 +120,17 @@ export class StudentsView {
     return this.#assignments.element;
   }
 
-  /** The table is kept while its columns are the same, so its search and its order stay after a change. */
+  /**
+   * New results come while a teacher goes through the class, so the table stays, with its search and its order. When its
+   * columns change, the new table takes both over. Another class starts with a new one.
+   */
   #fillTable(assignments, rows) {
     const { label, no_match: empty } = this.#words.students;
     // The columns are for one mission each, or count them all. The first ones also know what score each asks for.
     const key = JSON.stringify(assignments.length > COLUMNS_MAX
       || assignments.map(({ id, title, due_at: due, min_score: needed }) => [id, title, due, needed]));
     if (!this.#table || key !== this.#tableKey) {
+      const before = this.#table;
       this.#tableKey = key;
       this.#table = new AdminTable({
         label,
@@ -136,11 +140,12 @@ export class StudentsView {
         rowLook: (row) => (row.active === false ? 'vr-hub__quiet' : ''),
         onDraw: () => this.#follow(),
       });
+      if (before) this.#table.takeOver(before);
     }
     this.#table.show(rows);
   }
 
-  /** The columns for a class with these assignments. The name is on every screen; WIDE and NARROW say where the rest are. */
+  /** The columns for a class with these assignments. The name is on every screen; see WIDE and NARROW for the rest. */
   #columns(assignments) {
     const words = this.#words.students;
     const many = assignments.length > COLUMNS_MAX;

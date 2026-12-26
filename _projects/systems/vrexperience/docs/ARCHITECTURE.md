@@ -138,16 +138,18 @@ its own `progress_map.yml`, not its own pages. The sample source is the second o
 - **Shared computers.** Signing out, or any 401, empties `HubData`, clears every view, the class menu,
   an open dialog and the messages, takes a student's id out of the address, and shows the sign-in. Then the hub asks
   `/api/id` once more: only when the server knows nobody any more does it say that they are signed out.
-- **History.** At most one student's address is in this tab's history, and none after signing out. A page
-  can't clean the browser's own History list. It can hold an id, never a name or a score. The site's tracker
-  gets the page's address without the part after the `#`.
+- **History.** Of one visit to the hub, at most one student's address is in this tab's history, and none after
+  signing out. Older ones can be left when another page was opened in between, and in the browser's own History list,
+  which a page can't clean. They lead to the sign-in, and hold an id, never a name or a score. The site's tracker gets
+  the page's address without the part after the `#`.
 - **An account the server refuses,** such as one that has expired, gets a 403 from `/api/id`. The sign-in form
   shows with the server's reason, so the next person can sign in. A 403 from any other route is an ordinary error.
 - **Still the same person?** Another tab or the server can end a sign-in, and `HubData` keeps its answers. So the hub
   asks `/api/id` again on every move to another tab, class or student, when the page becomes visible again, and
   when `vr-hub-signed-in` goes away in another tab. The page stays as it is meanwhile, and nothing else is asked for until the answer is here. A 401 empties the page, another
   person or role gets their own hub, and a server that doesn't answer changes nothing, except when another tab has
-  signed out: then the page empties too. The same person keeps an open dialog and what is typed in it.
+  signed out: then the page empties too, after three seconds at most. The same person keeps an open dialog and what is
+  typed in it.
 - **Still the same work?** When the page becomes visible again, and on a move after a minute, the hub asks again for
   what it shows. It is drawn again only when an answer is really different, and what was open, searched and scrolled
   to stays. An open dialog is never drawn over.

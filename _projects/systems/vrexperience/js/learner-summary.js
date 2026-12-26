@@ -32,6 +32,7 @@ export class LearnerSummary {
   #uid = null; // whose summary it is
   #folds = []; // which parts were open before it was drawn again
   #allLeft = false; // "Show all" was pressed
+  #missions = null; // where their star map is
 
   element = make('div', { className: 'ocs__stack ocs__stack--wide vr-hub__summary' });
 
@@ -55,10 +56,13 @@ export class LearnerSummary {
     this.#turn += 1;
     this.#places = [];
     // Drawn again for the same learner, what was open stays open. While the star map loads, its part of that waits.
-    this.#folds = learner.uid === this.#uid ? [...new Set([...this.#folds, ...openFolds(this.element)])] : [];
-    if (learner.uid !== this.#uid) this.#allLeft = false;
+    // The old map stays until the new one is here, so the page doesn't get shorter under somebody who reads it.
+    const again = learner.uid === this.#uid;
+    this.#folds = again ? [...new Set([...this.#folds, ...openFolds(this.element)])] : [];
+    if (!again) this.#allLeft = false;
     this.#uid = learner.uid;
-    const missions = make('div', {}, loading(this.#words));
+    if (!again) this.#missions = make('div', {}, loading(this.#words));
+    const missions = this.#missions;
     this.element.replaceChildren(...[
       ...(learner.own ? this.#ownAssigned(learner) : [this.#lead(learner), this.#assigned(learner)]),
       this.#allMissions(learner, missions),
@@ -73,6 +77,7 @@ export class LearnerSummary {
     this.#uid = null;
     this.#folds = [];
     this.#allLeft = false;
+    this.#missions = null;
     this.element.replaceChildren();
   }
 

@@ -37,6 +37,7 @@ export class HubData {
   #answers = new Map(); // key -> the promise every caller gets
   #arrived = new Map(); // key -> { answer: that promise, found, at }, once it is here. `at` is when it was asked for
   #checking = null; // settles when the server has said whether this is still the same person
+  #unsure = false; // the last time it was asked that, no answer came
   #visit = 0; // goes up when everything is emptied: an answer asked for in an earlier visit belongs to nobody
 
   /**
@@ -78,7 +79,11 @@ export class HubData {
 
   /** Until this answer is here, nothing else is asked: it could be somebody else's work, shown under the last one's name. */
   #hold(asked) {
-    const checking = asked.then(() => {}, () => {}).then(() => { if (this.#checking === checking) this.#checking = null; });
+    const checking = asked.then(() => false, () => true).then((unsure) => {
+      if (this.#checking !== checking) return;
+      this.#checking = null;
+      this.#unsure = unsure;
+    });
     this.#checking = checking;
   }
 
@@ -143,9 +148,12 @@ export class HubData {
    * results, your own work, and the progress of `uid`, or else your own. The kept answers change together, when all the new ones
    * are here, so nobody waits for this or sees half of it. True when one of them is really different.
    *
-   * A refresh that doesn't work keeps what there was, and says nothing. A 401 ends the sign-in, as it does anywhere.
+   * A refresh that doesn't work keeps what there was, and says nothing. A 401 ends the sign-in, as it does anywhere. When
+   * the server couldn't say who is here, nothing is asked: the answers could be somebody else's.
    */
   async refresh({ uid = this.#person?.uid, olderThan = 0 } = {}) {
+    if (this.#checking) await this.#checking;
+    if (this.#unsure || !this.#person) return false;
     const classId = this.#classId;
     const at = Date.now();
     const asked = [
@@ -187,6 +195,7 @@ export class HubData {
     this.#answers.clear();
     this.#arrived.clear();
     this.#checking = null;
+    this.#unsure = false;
     this.#person = null;
     this.#classId = null;
   }
