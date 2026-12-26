@@ -768,6 +768,8 @@ theme's yellow (`--priority-p2`) for `--warn` and its red (`--priority-p0`) for
 
 - `ocs__status-pill--live`: leads with a dot in the accent that fills in as the pill goes
   live (240ms; a fade under reduced motion). Pair it with `--good`.
+- `ocs__status-pill--wrap`: for a phrase, such as `Needs a second reviewer before Friday`. A pill keeps
+  its words on one line; this one wraps when they don't fit.
 - `ocs__status-pill--waiting`: leads with an empty ring in the warn tone. Pair it with `--warn`.
   A pill that changes from one state to another in place crosses its tint and ring over 200ms,
   with reduced motion too (it moves nothing).
