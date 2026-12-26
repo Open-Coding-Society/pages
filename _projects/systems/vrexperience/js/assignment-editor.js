@@ -40,9 +40,9 @@ export class AssignmentEditor {
     // The same mission can be assigned twice, so a button says which one, as the columns in Students do.
     const { assignments } = results;
     const title = columnTitles(assignments, this.#words)[assignments.indexOf(assignment)];
-    return make('div', { className: 'ocs__links ocs__links--tight' },
-      button(this.#say.edit, 'small', () => this.#edit(assignment, title, results), title),
-      button(this.#say.delete, 'small alert-red', (event) => this.#actions.once(event, `assignment/${assignment.id}`, {
+    return make('div', { className: 'ocs__links' },
+      button(this.#say.edit, '', () => this.#edit(assignment, title, results), title),
+      button(this.#say.delete, 'alert-red', (event) => this.#actions.once(event, `assignment/${assignment.id}`, {
         question: fill(this.#say.delete_sure, { title: this.#where(title, results) }),
         work: () => this.#actions.change((source) => source.deleteAssignment(assignment.id)),
         done: fill(this.#say.deleted, { title }),

@@ -165,13 +165,14 @@ test('the search in Students stays after a change, and so do its order and the s
   assert.match(page.details(), /Ben Pretend/);
 });
 
-test('Edit is plain and Delete red, both small, in Students and in the details', async () => {
+test('Edit is plain and Delete red, both as tall as every other button, in Students and in the details', async () => {
   const page = await openHub({ hash: '#classes/1' });
   const looks = (within) => within.querySelectorAll('button').filter(({ textContent }) => [words.assign.edit, words.assign.delete].includes(textContent)).slice(0, 2).map(({ className }) => className);
-  assert.deepEqual(looks(work()), ['ocs__btn small', 'ocs__btn small alert-red']);
+  const wanted = ['ocs__btn', 'ocs__btn alert-red']; // 44px tall on a phone, where a small one is 28px
+  assert.deepEqual(looks(work()), wanted);
   await page.go('#today');
   work().querySelector('[data-assignment]').click();
-  assert.deepEqual(looks(details()), ['ocs__btn small', 'ocs__btn small alert-red']);
+  assert.deepEqual(looks(details()), wanted);
 });
 
 test('the students and the assignments stand on the same kind of card', async () => {
