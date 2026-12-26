@@ -36,7 +36,8 @@ export class HubShell {
     this.#options = { address, sample, onClass, onBack };
     const text = this.#words;
 
-    this.tabs = make('nav', { className: 'ocs__links', 'aria-label': text.tabs_label });
+    this.tabs = make('ul', { className: 'ocs__tabs-list' });
+    this.nav = make('nav', { className: 'ocs__tabs', 'aria-label': text.tabs_label }, this.tabs);
     this.account = make('div', { className: 'ocs__links vr-hub__account' });
     this.status = make('p', { className: 'ocs__text vr-hub__status', role: 'status' });
     // Which details opened. The pane's title shows it, so this is only for a screen reader.
@@ -48,10 +49,11 @@ export class HubShell {
     });
     this.menu = make('div', { className: 'ocs__stack ocs__stack--tight', role: 'group', 'aria-label': text.classes_title });
     this.change = make('button', {
-      type: 'button', className: 'ocs__btn ocs__btn--link', hidden: true, onclick: () => this.#openList(),
+      type: 'button', className: 'ocs__btn', hidden: true, onclick: () => this.#openList(),
     });
-    // On a phone this is the page's title too: "Period 1 (change)". The view leaves its own out there.
-    this.changeTitle = make('h2', { className: `ocs__section-title ocs__section-title--page ${NARROW}`, hidden: true }, this.change);
+    // On a phone, where the menu isn't beside the work. The class's name is the page's title there, and the view leaves its own out.
+    this.className = make('h2', { className: 'ocs__section-title ocs__section-title--page' });
+    this.changeTitle = make('div', { className: `ocs__card-header ${NARROW}`, hidden: true }, this.className, this.change);
     this.view = make('div', { className: 'vr-hub__view' });
     this.work = make('section', { className: 'vr-hub__pane vr-hub__pane--work', tabIndex: -1 }, this.changeTitle, this.view);
     this.detailsTitle = make('h2', { className: 'ocs__section-title ocs__section-title--page', tabIndex: -1 }, text.details_title);
@@ -71,7 +73,7 @@ export class HubShell {
       sample ? this.#sampleBanner() : null,
       make('div', { className: 'ocs__card-header' },
         make('h1', { className: 'ocs__section-title ocs__section-title--page' }, text.title),
-        this.tabs, this.account),
+        this.nav, this.account),
       this.status,
       this.opened,
       this.panes,
@@ -83,8 +85,10 @@ export class HubShell {
   setVisitor(visitor, person = null) {
     const text = this.#words;
     this.#sideBySide(visitor === 'teacher');
-    this.tabs.replaceChildren(...(TABS[visitor] ?? []).map((tab) => (
-      make('a', { className: 'ocs__btn pill', href: `#${tab}`, 'data-tab': tab }, text.tabs[tab]))));
+    const tabs = TABS[visitor] ?? [];
+    this.nav.hidden = tabs.length < 2; // one tab leads nowhere
+    this.tabs.replaceChildren(...(this.nav.hidden ? [] : tabs).map((tab) => make('li', {},
+      make('a', { className: 'ocs__tabs-btn', href: `#${tab}`, 'data-tab': tab }, text.tabs[tab]))));
     // The name, never the user ID: vr-backend's can be another one than their OCS user ID.
     this.account.replaceChildren(...(person ? [make('p', { className: 'ocs__text' }, fill(text.signed_in_as, { name: person.name }))] : []));
   }
@@ -97,7 +101,6 @@ export class HubShell {
   /** Puts a view in the work pane under this tab. roomy: this tab has no details until something opens them. */
   showWork(element, tab, { label = this.#words.tabs[tab], roomy = false } = {}) {
     this.tabs.querySelectorAll('a').forEach((link) => {
-      ['accent', 'fill'].forEach((look) => link.classList.toggle(look, link.dataset.tab === tab));
       if (link.dataset.tab === tab) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
@@ -156,7 +159,7 @@ export class HubShell {
     ].filter(Boolean).join(', ');
   }
 
-  /** Marks the chosen class in the menu, and names it on the button that opens the menu on a phone. */
+  /** Marks the chosen class in the menu, and names it beside the button that opens the menu on a phone. */
   markClass(classId) {
     this.#classes.forEach(({ button }, id) => {
       button.setAttribute('aria-pressed', id === classId);
@@ -165,7 +168,8 @@ export class HubShell {
     const chosen = this.#classes.get(classId);
     this.change.hidden = !chosen;
     this.changeTitle.hidden = !chosen;
-    this.change.textContent = chosen ? fill(this.#words.change_class, { name: chosen.name }) : '';
+    this.className.textContent = chosen?.name ?? '';
+    this.change.textContent = chosen ? this.#words.change_class : '';
   }
 
   /** Teachers get list, work and details beside each other. Everyone else has one column, with details in its place. */
