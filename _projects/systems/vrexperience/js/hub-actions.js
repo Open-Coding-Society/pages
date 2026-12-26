@@ -83,12 +83,13 @@ export class HubActions {
         if (found && JSON.stringify(sent) !== JSON.stringify(lost)) throw new SourceError(this.#words.saved_before);
         if (found) return found;
       }
+      const before = lost;
       lost = sent;
       try {
         return await this.change((source) => send(sent, source));
       } catch (error) {
         if (!mayBeSaved(error)) {
-          lost = null;
+          lost = before; // an earlier one can still turn out to be saved
           throw error;
         }
         const found = await look();

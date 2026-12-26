@@ -393,6 +393,34 @@ test('a visitor who reads the adventures while the server is down can try again 
   assert.equal(current(), 'Adventures');
 });
 
+test('pressed twice, that button starts the hub once, and says meanwhile that it is asking', async () => {
+  const button = make('button', { type: 'button' }, words.status.try_again);
+  const source = standInSource(null, { me: async () => { throw refused(0); } });
+  await open(source, { catalog: make('div', {}, make('p', { className: 'vr-hub__invite-down' }, button)) });
+  const waiting = [];
+  source.me = () => new Promise((resolve) => { waiting.push(resolve); });
+  button.click();
+  assert.equal(button.getAttribute('aria-disabled'), 'true');
+  assert.equal(button.textContent, words.status.loading);
+  button.click();
+  await rest();
+  assert.equal(waiting.length, 1);
+  waiting[0]({ ...TEACHER });
+  await rest();
+  assert.equal(log.shown.filter(([kind]) => kind === 'TeacherToday').length, 1);
+  assert.equal(button.getAttribute('aria-disabled'), null);
+  assert.equal(button.textContent, words.status.try_again);
+});
+
+test('starting again while the hub is starting leaves the first start behind', async () => {
+  const source = standInSource(TEACHER);
+  const hub = await open(source);
+  const drawn = log.shown.length;
+  await Promise.all([hub.enter(), hub.enter()]);
+  await rest();
+  assert.equal(log.shown.length, drawn + 1);
+});
+
 test('with the mark, an address without a tab waits for Today and never shows the adventures first', async () => {
   const hub = await waitingHub({ marked: true });
   assert.match(work().textContent, new RegExp(text.checking.slice(0, 20)));

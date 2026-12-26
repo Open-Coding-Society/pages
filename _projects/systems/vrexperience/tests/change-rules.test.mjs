@@ -301,3 +301,15 @@ test('N5: after a part failed, the button counts only who is left', async () => 
   assert.match(page.dialog().textContent, /Not now/);
   assert.equal(page.dialog().querySelectorAll('button').find(({ type }) => type === 'submit').textContent, 'Remove 1');
 });
+
+test('N9: the question names the same students as the button counts', async () => {
+  const works = rememberingBackend();
+  const page = await openHub({ hash: '#classes/1', answer: (method, path, body) => (method === 'DELETE' && path.endsWith('cleo') ? refusal(403, 'Not now') : works(method, path, body)) });
+  await openRemove(page, 'sample-ben', 'sample-cleo');
+  await remove(page);
+  page.choose('sample-dot');
+  await page.submit();
+  assert.match(reason(page), /^Remove 2 students from Sample Period 1\?/);
+  assert.doesNotMatch(reason(page), /Ben/);
+  assert.equal(page.yes().textContent, 'Remove 2');
+});

@@ -126,7 +126,7 @@ export function waysToUse(calls = [], bodies = []) {
  * (status 0 is no answer at all), or text that isn't JSON.
  * `calls` has every request as "METHOD /path".
  */
-export async function openHub({ hash = '', answer = rememberingBackend(), person = OWNER, adventures = ADVENTURES, wide = true } = {}) {
+export async function openHub({ hash = '', answer = rememberingBackend(), person = OWNER, adventures = ADVENTURES, wide = true, extra = null } = {}) {
   const calls = [];
   const bodies = [];
   const page = Object.assign(waysToUse(calls, bodies), { person }); // `person` is who the cookie belongs to
@@ -150,6 +150,7 @@ export async function openHub({ hash = '', answer = rememberingBackend(), person
   };
   window.confirm = () => true;
   const catalog = catalogOf(adventures);
+  if (extra) catalog.append(extra);
   await open(createVrSource({ baseUrl: 'https://vr.test', fetchOptions: {}, words, fetch }), { hash, views, map: MAP, adventures, catalog, wide });
   await rest(12);
   return page;

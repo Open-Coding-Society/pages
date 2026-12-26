@@ -209,8 +209,10 @@ export class ClassEditor {
       look: 'alert-red', // not like Add
       saveLabel: ({ uids }) => this.#counted(this.#say.remove_save, parts.left(uids)),
       // A search hides people who are chosen all the same, so the question names them.
-      question: ({ uids }) => (uids.length
-        ? counted(this.#say.remove_sure, uids.length, { names: namesText(found.rows, uids, this.#words), name: label }) : null),
+      question: ({ uids: chosen }) => {
+        const uids = parts.left(chosen);
+        return uids.length ? counted(this.#say.remove_sure, uids.length, { names: namesText(found.rows, uids, this.#words), name: label }) : null;
+      },
       save: parts.save,
       saved: (values, about, isMoved) => {
         if (!isMoved) this.#forget(id, removed);

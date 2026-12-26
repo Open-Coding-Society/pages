@@ -6,6 +6,7 @@ import { document, openHub, refusal, rememberingBackend, rest, STUDENT, TEACHER,
 import { named, same, window } from './helpers.mjs';
 import { HTML } from './progress-fixtures.mjs';
 import { press, root, work } from './stand-ins.mjs';
+import { make } from '../js/dom.js';
 
 const assignFrom = (title) => `Assign a mission from ${title}`;
 
@@ -178,4 +179,21 @@ test('somebody else has signed in: the first teacher\'s dialog goes, and the new
   page.field('name').value = 'Renamed';
   await page.submit();
   assert.match(page.menu()[0], /^Renamed/);
+});
+
+test('S7: Try again pressed twice makes one hub, so a sign-out elsewhere closes its dialog and nothing is sent for the next person', async () => {
+  const button = make('button', { type: 'button' }, words.status.try_again); // the one in pages/hub.md
+  const page = await openHub({ hash: '#adventures', person: null, extra: make('p', { className: 'vr-hub__invite-down' }, button) });
+  page.person = { ...TEACHER, uid: 'sample-teacher' };
+  button.click();
+  button.click();
+  await rest(12);
+  // Without another move: the buttons on the adventures belong to the first start.
+  await page.press(root.querySelectorAll('button').map((one) => one.getAttribute('aria-label') ?? '').find((name) => name.startsWith('Assign a mission from')));
+  assert.ok(page.dialog());
+  page.person = null;
+  window.dispatchEvent({ type: 'storage', key: 'vr-hub-signed-in', newValue: null });
+  await rest(12);
+  same(root.querySelector('dialog'), null);
+  assert.equal(page.changes().length, 0);
 });

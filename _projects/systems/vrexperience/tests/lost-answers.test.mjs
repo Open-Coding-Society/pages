@@ -169,3 +169,18 @@ test('N7: when nothing was sent, because the server could not say who is here, n
   assert.equal(sent(page, 'POST'), 1);
   assert.match(page.toast(), /is assigned/);
 });
+
+test('N8: a refusal in between does not make the page forget a try whose answer was lost', async () => {
+  const works = rememberingBackend();
+  let late = null;
+  const answers = [(...asked) => { late = () => works(...asked); return NO_ANSWER; }, () => refusal(429, 'Too many requests')];
+  const page = await openHub({ hash: '#classes/1', answer: (method, path, body) => (method === 'POST' && answers.length ? answers.shift()(method, path, body) : works(method, path, body)) });
+  await page.press(words.assign.button);
+  await page.submit();
+  await page.submit();
+  assert.match(reason(page), /Too many requests/);
+  await late(); // the first one is saved only now
+  await page.submit();
+  assert.equal(sent(page, 'POST'), 2, 'and not a third time');
+  assert.match(page.toast(), /is assigned/);
+});

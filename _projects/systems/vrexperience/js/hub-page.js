@@ -30,6 +30,7 @@ class Hub {
   #actions = null; // what a teacher can change; null for everybody else
   #signIn = null; // the sign-in form's object, kept while signed out so what is typed isn't lost
   #turn = 0; // goes up with every move, so an answer for an earlier one can tell it is late
+  #start = 0; // the same for every enter(): only the last one may build the hub, or there would be two
   #telling = false; // the server is being told that they sign out
   #hasNews = false; // somebody signed in from another tab while this one was asking who is here
 
@@ -47,7 +48,8 @@ class Hub {
     });
     window.addEventListener('hashchange', () => this.#move());
     // pages/hub.md has this button, for who reads the adventures while the server is down.
-    options.catalog.querySelector('.vr-hub__invite-down')?.querySelector('button').addEventListener('click', () => this.enter());
+    const again = options.catalog.querySelector('.vr-hub__invite-down')?.querySelector('button');
+    again?.addEventListener('click', () => this.#enterBy(again));
     this.#address = new HubAddress({ root, go: (hash) => this.#go(hash) });
     if (sample) return;
     this.#fresh = new FreshAnswers({
@@ -64,6 +66,8 @@ class Hub {
    * Somebody who seems to be signed in is on the way to Today, so the adventures would only jump away under them.
    */
   async enter(first = false) {
+    this.#start += 1;
+    const start = this.#start;
     this.#visitor = null;
     this.#shell.setVisitor(null);
     const { sample } = this.#options;
@@ -79,7 +83,9 @@ class Hub {
     let person = null;
     try {
       person = await this.#data.load();
+      if (start !== this.#start) return;
     } catch (error) {
+      if (start !== this.#start) return;
       const { errors, sign_in: say } = this.#words;
       const text = error.status ? fill(errors.view, { message: error.message }) : errors.offline;
       if (error.status === 403) {
@@ -89,6 +95,17 @@ class Hub {
     }
     if (!person && this.#hasNews) await this.enter(first);
     else await this.#welcome(person, first);
+  }
+
+  /** From a button that stays on the page: it is off, and says so, until the server has answered. */
+  async #enterBy(button) {
+    if (this.#visitor === null) return;
+    const { loading, try_again: tryAgain } = this.#words.status;
+    button.setAttribute('aria-disabled', 'true'); // and not disabled, which would lose the keyboard's place
+    button.textContent = loading;
+    await this.enter();
+    button.removeAttribute('aria-disabled');
+    button.textContent = tryAgain;
   }
 
   /** Shows the hub to this person, or to somebody who is signed out or whose server doesn't answer. */
