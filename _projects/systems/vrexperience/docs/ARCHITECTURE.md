@@ -35,7 +35,7 @@ flowchart LR
 | Teacher or Admin | Today, Students, Calendar, Adventures, with the class menu and the details beside the work, and the buttons that assign missions and edit classes |
 | Student | Today, Calendar, Adventures, in one column |
 | Guest account | Adventures, and a sentence that says guests have no missions |
-| Not signed in (401) | Adventures, and one line with a link to `/login` |
+| Not signed in (401) | Adventures without a row of tabs, and over them a banner with **Log in**, which leads to `/login`, and a sample of a class |
 | Refused (403) | Adventures, and the server's reason |
 | Can't be checked (503, or no answer) | Adventures, and Try again |
 
@@ -176,10 +176,14 @@ its own `progress_map.yml`, not its own pages. The sample source is the second o
   else is asked for or sent until the answer is here. A 401 or 403 empties the page, another
   person or role gets their own hub, and somebody who signed in elsewhere gets theirs. The same person keeps an open dialog and
   what is typed in it.
+- **The site's header follows.** It asks who is signed in only when the page loads. So when the hub learns that it is
+  somebody else now, or nobody, it empties itself and loads the page again (`HeaderReload`). The tab keeps for whom, and
+  never loads twice for the same one, so a server that changes its mind can't make a loop. A server that can't say who is here,
+  a request that fails, a new role and the sample never load the page again.
 - **A change can't go out for the wrong person.** The question before it stops nearly all of them, and `X-VR-Person` the
   rest. A batch of students stops at the request where that happens.
 - **A server that can't say who it is** changes nothing on the page for five minutes, and no change is sent. Then `HubCover`
-  covers the page and an open dialog, with Try again. Nothing is erased, so typed work is there again after the next answer.
+  covers the page, with Try again. With a dialog open that is in the dialog, which lies over the page. Nothing is erased, so typed work is there again after the next answer.
 - **The Back button** can bring the whole page back as it was before `/logout`. It is emptied at once and starts again. The same
   person gets the same address.
 - **Still the same work?** When the page becomes visible again, and on a move after a minute, the hub asks again for
@@ -197,7 +201,8 @@ its own `progress_map.yml`, not its own pages. The sample source is the second o
   a due date with this computer's clock.
 - **One thing is stored in the browser:** `vr-hub-signed-in`, value `1`, says that somebody was signed in here last time.
   It holds no name and no token, and goes when nobody is. The page waits for Today with it, where it would otherwise
-  show the adventures for a moment.
+  show the adventures for a moment. While the page is loaded again for somebody else, this tab also keeps their user ID
+  (`vr-hub-loaded-for`), and drops it when the new page knows that they are here.
 
 ### Known limits
 
@@ -212,7 +217,7 @@ None of them saves anything wrong.
 
 From 1200px a teacher has the class menu, the work and the details side by side, like the UI
 Builder's three panes. From 768px the details take the work's place, and on a phone one pane shows at
-a time. Back returns focus to what was pressed. Only `sass/_panes.scss` and `sass/_tables.scss` know these widths.
+a time. Back returns focus to what was pressed. Only `sass/_panes.scss` knows these widths.
 A table's columns that only one of them has room for are left out with `display: none`, so nothing is read aloud twice.
 
 The calendar shows a month when its own pane is at least 38rem wide, and a dated list otherwise. At a
@@ -224,16 +229,19 @@ built. A week between the first and the last that isn't listed there is a break.
 ## Styling
 
 The page is built from the shared [`ocs__` grammar](https://github.com/Open-Coding-Society/pages/blob/main/_sass/open-coding/README.md):
-stacks, bands, buttons, tables, folds, grids and dialogs. `sass/` holds only what the grammar can't do, about 270 lines, and each file
+stacks, bands, buttons, tables, folds, grids and dialogs. `sass/` holds only what the grammar can't do, about 300 lines, and each file
 is named for the element it changes.
 
 | File | What it adds |
 |---|---|
 | `_containers.scss` | the page's full width, and what stays out of sight: the adventures while the hub starts, and everything under the cover |
-| `_panes.scss` | three panes, two, or one at a time |
-| `_tables.scss` | a table's parts for a wide or a narrow window, and the calendar's month |
+| `_panes.scss` | three panes, two, or one at a time, and what only some widths have room for |
+| `_tables.scss` | the calendar's month, and a long name in the narrow details |
+| `_tabs.scss` | four tabs in one row of a phone |
 | `_typography.scss` | no text under 13px in any theme, and the ring round a title that has the focus |
-| `_buttons.scss`, `_banners.scss`, `_modals.scss` | one rule each: a red that reads, a solid message, and fields that rest while a question waits |
+| `_buttons.scss` | a red that reads on the default theme's panels, and Edit and Delete side by side |
+| `_banners.scss` | a solid message: the shared one lets the tables under it show through |
+| `_modals.scss` | fields that rest while a question waits, and a list of students as wide as its dialog |
 
 To change how something looks, change its `ocs__` classes in `js/` or `pages/hub.md` first. A rule that another page could use belongs in the
 grammar. Four classes have no rule: `vr-hub__account`, `vr-hub__status` and `vr-hub__view` are names for the tests, and
@@ -241,6 +249,9 @@ grammar. Four classes have no rule: `vr-hub__account`, `vr-hub__status` and `vr-
 
 Long or typed words, such as a mission's title, go in an `ocs__btn--link`, because a plain `ocs__btn` has a fixed height. A pill
 beside a long title goes in a box of its own, or it stretches.
+
+The small text, the red and the message are faults of the shared elements. They are mended here because a change there reaches
+every page. When the grammar mends them, these rules go.
 
 ## Tests
 
