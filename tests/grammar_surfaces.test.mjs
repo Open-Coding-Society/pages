@@ -157,3 +157,15 @@ test('a page title can be the h1, which the site\'s bare h1 rules would hide and
   const css = OcsGrammar.compile();
   if (css) assert.ok(css.includes('h1.ocs__section-title--page {'));
 });
+
+test('a fitting grid goes by its own width, and an open card doesn\'t stretch the one beside it', async () => {
+  const { OcsGrammar } = await import('./support/ocs_grammar.mjs');
+  const fit = OcsGrammar.block(OcsGrammar.rules(OcsGrammar.folder('grids')), /^\.ocs__grid--fit\s*\{/m);
+  assert.doesNotMatch(fit, /@media/, 'by the grid\'s room, not the window\'s');
+  assert.match(fit, /&:has\(details\[open\]\)\s*\{\s*align-items: start;/);
+  assert.match(OcsGrammar.section('Layout and containers'), /`ocs__grid--fit`/);
+  const css = OcsGrammar.compile();
+  if (!css) return;
+  assert.match(css, /\.ocs__grid--fit \{[^}]*minmax\(min\(14rem, 100%\), 1fr\)/, 'a column never outgrows a phone');
+  assert.match(css, /\.ocs__grid--fit\.cols-2 \{[^}]*minmax\(min\(100%, max\(18rem, calc\(50% - 15px\)\)\), 1fr\)/);
+});
