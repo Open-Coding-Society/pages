@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CalendarView } from '../js/calendar-view.js';
-import { readHubData } from '../js/hub-page.js';
+import { make } from '../js/dom.js';
+import { readHubData } from '../js/page-data.js';
 import { createSampleSource } from '../js/sample-source.js';
 import { StudentToday } from '../js/student-view.js';
 import { StudentsView } from '../js/students-view.js';
@@ -223,6 +224,37 @@ test('when the server says so only after those three seconds, their hub comes ba
   assert.equal(window.location.hash, '#today', 'but no student is open');
 });
 
+test('when Try again finds somebody else signed in, it is their hub that opens', async () => {
+  const source = standInSource(TEACHER, { classes: async () => { throw refused(0); } }); // so Today still has to ask
+  await open(source, { hash: '#adventures' });
+  source.me = async () => { throw refused(0); };
+  await visit('#today');
+  await press('Try again');
+  source.me = async () => ({ ...STUDENT });
+  await press('Try again');
+  assert.match(root.querySelector('.vr-hub__account').textContent, /Ana Sample/);
+  assert.deepEqual(tabs(), ['Today', 'Calendar', 'Adventures']);
+  assert.equal(stored.get('vr-hub-signed-in'), '1');
+  assert.doesNotMatch(root.textContent, /Tess|Period/);
+});
+
+test('a sign-in in another tab is not missed while this page asks, and nobody is called signed out before it is known', async (t) => {
+  const source = standInSource(TEACHER);
+  await open(source);
+  const timer = newsTimer(t);
+  const waiting = [];
+  source.me = () => new Promise((resolve, reject) => { waiting.push({ resolve, reject }); });
+  await outElsewhere();
+  timer.run();
+  await rest();
+  assert.equal(status(), '');
+  await fires(window, 'storage', { key: 'vr-hub-signed-in', newValue: '1' });
+  source.me = async () => ({ ...STUDENT });
+  waiting.forEach(({ reject }) => reject(refused(401))); // asked before that sign-in
+  await rest();
+  assert.match(root.querySelector('.vr-hub__account').textContent, /Ana Sample/);
+});
+
 test('the mark goes only when the server has taken the sign-in away, so another tab that asks then gets the truth', async () => {
   let answer;
   const source = standInSource(TEACHER, { signOut: () => new Promise((resolve) => { answer = resolve; }) });
@@ -348,6 +380,18 @@ async function waitingHub({ marked = false, answers = {}, ...options } = {}) {
   await rest();
   return { source, answer: async (how, value) => { answer[how](value); await opening; await rest(); } };
 }
+
+test('a visitor who reads the adventures while the server is down can try again from there', async () => {
+  const button = make('button', { type: 'button' }, words.status.try_again); // as pages/hub.md has it in the line about signing in
+  const source = standInSource(null, { me: async () => { throw refused(0); } });
+  await open(source, { catalog: make('div', {}, make('p', { className: 'vr-hub__invite-down' }, button)) });
+  assert.equal(root.dataset.down, 'true');
+  source.me = async () => { throw refused(401); };
+  button.click();
+  await rest();
+  assert.equal(root.dataset.down, undefined);
+  assert.equal(current(), 'Adventures');
+});
 
 test('with the mark, an address without a tab waits for Today and never shows the adventures first', async () => {
   const hub = await waitingHub({ marked: true });

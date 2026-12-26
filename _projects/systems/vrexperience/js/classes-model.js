@@ -41,10 +41,11 @@ export function firstMission(groups, assignments, adventure = null) {
  */
 export function dueInAWeek(now = new Date(), breaks = []) {
   const inDays = (count) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + count, 23, 59);
-  const isOff = (date) => Boolean(breakOn(breaks, localDay(date)));
-  if (!isOff(inDays(DAYS_TO_PLAY))) return inDays(DAYS_TO_PLAY);
+  // Saturday and Sunday are in a break when the Friday before them is.
+  const afterFriday = (count) => ({ 6: 1, 0: 2 }[inDays(count).getDay()] ?? 0);
+  const isOff = (count) => Boolean(breakOn(breaks, localDay(inDays(count - afterFriday(count)))));
   let days = DAYS_TO_PLAY;
-  while (days < LONGEST_BREAK && (isOff(inDays(days)) || [0, 6].includes(inDays(days).getDay()))) days += 1;
+  if (isOff(days)) while (days < LONGEST_BREAK && (isOff(days) || afterFriday(days))) days += 1;
   return inDays(days);
 }
 
@@ -84,8 +85,11 @@ export function assignmentFrom(values, words, { now = Date.now(), was = null } =
   return { ...given, learners: uids };
 }
 
-/** True when a request failed in a way that doesn't say whether it was done: no answer, a server error, or one we can't read. */
-export const mayBeSaved = ({ status }) => status !== undefined && (status < 400 || status >= 500);
+/**
+ * True when a request failed in a way that doesn't say whether it was done: no answer, a server error, or one we can't read.
+ * Not when it was never sent (js/hub-data.js #certain).
+ */
+export const mayBeSaved = ({ status, isUnsent = false }) => !isUnsent && status !== undefined && (status < 400 || status >= 500);
 
 const sameTime = (one, other) => (one && other ? Date.parse(one) === Date.parse(other) : !one === !other);
 

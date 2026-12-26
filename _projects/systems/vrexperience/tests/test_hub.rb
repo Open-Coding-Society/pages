@@ -254,7 +254,7 @@ class VrExperiencePageTest < Minitest::Test
     refute_empty selectors
     selectors.flat_map { |text| text.split(",") }.each { |selector| assert_includes selector, ".vr-hub", selector.strip }
     invite = css.scan(/([^{}]+)\{([^{}]*)\}/).select { |names, _| names.include?(".vr-hub__invite") }.map { |_, rules| rules.strip }
-    assert_equal ["display: none;", "display: block;"], invite, "the sign-in line starts hidden, and shows to who is signed out"
+    assert_equal ["display: none;", "display: block;", "display: none;"], invite, "both lines start hidden, one shows to who is signed out, and none beside a problem"
     h1 = css.scan(/([^{}]+)\{([^{}]*)\}/).find { |names, _| names.strip == ".vr-hub__title" }
     assert_match(/display:\s*block/, h1[1], "the title shows although the calendar's sass hides every h1")
   end
@@ -269,6 +269,7 @@ class VrExperiencePageTest < Minitest::Test
     assert_match(%r{aspect-ratio:\s*16\s*/\s*9}, of.(".vr-hub__picture"))
     refute_match(/margin[^;]*:\s*[^;]*-/, of.(".vr-hub__press"), "a name on two lines would lie over the date under it")
     refute_match(/sticky|fixed/, of.(".vr-hub__sample"), "the banner covers nothing while the page scrolls")
+    assert_match(/display:\s*none/, of.("[data-down]:has(.ocs__banner--bad) .vr-hub__invite-down"), "a problem isn't told twice")
     assert_match(/max-width:\s*none/, of.(".page-content:has(.vr-hub) > .wrapper"), "wide without another system's styles")
     assert_match(/pointer-events:\s*none/, of.(".vr-hub__card-foot"), "a press beside the button opens the card")
     # The Light and Midnight themes have a 14px root.

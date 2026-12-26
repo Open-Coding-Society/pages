@@ -292,3 +292,12 @@ test('old news goes when a dialog opens, and what has to be read stays', async (
   await page.press(words.assign.button);
   assert.equal(page.toast(), '');
 });
+
+test('N5: after a part failed, the button counts only who is left', async () => {
+  const works = rememberingBackend();
+  const page = await openHub({ hash: '#classes/1', answer: (method, path, body) => (method === 'DELETE' && path.endsWith('cleo') ? refusal(403, 'Not now') : works(method, path, body)) });
+  await openRemove(page, 'sample-ben', 'sample-cleo');
+  await remove(page);
+  assert.match(page.dialog().textContent, /Not now/);
+  assert.equal(page.dialog().querySelectorAll('button').find(({ type }) => type === 'submit').textContent, 'Remove 1');
+});

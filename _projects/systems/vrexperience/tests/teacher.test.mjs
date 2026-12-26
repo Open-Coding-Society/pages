@@ -54,7 +54,7 @@ test('an inactive student is said to be left out, and has no pill that calls for
   const [active, off] = view.element.querySelectorAll('tr').slice(1);
   assert.equal(off.className, 'vr-hub__quiet');
   assert.equal(off.querySelectorAll('.ocs__status-pill--bad').length, 0);
-  assert.equal(active.querySelectorAll('.vr-hub__none').map((none) => none.textContent).join(), 'Nothing,0,0', 'nothing to look at is quiet');
+  assert.equal(active.querySelectorAll('.vr-hub__none').map((none) => none.textContent).join(), 'Nothing now,0,0', 'nothing to look at is quiet');
 });
 
 test('a phone shows three columns, and no count is in two columns at the same width', async () => {

@@ -96,7 +96,7 @@ sign_in:
   wrong: That user ID and password don't match a VR account. Check both and try again.
   not_kept: Your password is right, but this browser is blocking the cookie that keeps you signed in. Allow cookies for this page, or use another browser, and try again.
   # Over the form. {message} is the server's reason, such as "This account has expired."
-  refused: "The VR server refused this browser. {message} Sign in with another account, or ask your teacher."
+  refused: "{message} Sign in with another account, or ask your teacher."
   still_held: "This browser still holds the last sign-in, because the server refuses that account. {message} Signing in with another account replaces it."
   somebody_else: This browser is still signed in to VR as somebody else, so nothing is shown here. Close every window of this browser, open this page again and sign in. If you see this again, tell your teacher.
   unexpected: You are signed in, but this page couldn't start. Reload the page.
@@ -209,7 +209,7 @@ students:
   overdue: Overdue
   low: Score too low
   needs: Needs # a phone's one column for what is overdue or too low
-  needs_nothing: Nothing
+  needs_nothing: Nothing now
   inactive: Inactive
   assignments:
     one: 1 assignment.

@@ -3,7 +3,7 @@
 process.env.TZ = 'America/Los_Angeles'; // read when the first date is shown
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { losing, NO_ANSWER, reason, sent, waiting, ways } from './change-helpers.mjs';
+import { comesBack, losing, NO_ANSWER, reason, sent, waiting, ways } from './change-helpers.mjs';
 import { openHub, refusal, rememberingBackend, rest, TEACHER, words } from './class-page.mjs';
 import { same } from './helpers.mjs';
 
@@ -152,4 +152,20 @@ test('it looks in the class of the dialog, also after the teacher went to anothe
   assert.equal(page.calls.at(-1).startsWith('GET /api/vr/classes'), true);
   assert.ok(page.calls.slice(page.calls.indexOf('POST /api/vr/classes/1/assignments')).includes('GET /api/vr/classes/1/results'));
   assert.match(page.alert(), /^Assign a mission to Sample Period 1: /, 'over another class, it says what this is about');
+});
+
+test('N7: when nothing was sent, because the server could not say who is here, nothing may have been saved', async () => {
+  const page = await openHub({ hash: '#today' });
+  await page.press(words.assign.button);
+  const { person } = page;
+  Object.defineProperty(page, 'person', { get() { throw refusal(0, 'We cannot reach the VR server'); }, configurable: true });
+  await comesBack();
+  await page.submit();
+  assert.equal(sent(page, 'POST'), 0);
+  assert.doesNotMatch(reason(page), /may already have been saved/);
+  assert.match(reason(page), /reach the VR server/);
+  Object.defineProperty(page, 'person', { value: person, writable: true, configurable: true });
+  await page.submit();
+  assert.equal(sent(page, 'POST'), 1);
+  assert.match(page.toast(), /is assigned/);
 });

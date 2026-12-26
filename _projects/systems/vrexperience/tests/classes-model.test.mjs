@@ -188,4 +188,5 @@ test('a new due date is a week away, or the first school day after a break', () 
   assert.deepEqual(due(2026, 11, 10), [2026, 12, 17, 23, 59]);
   assert.deepEqual(due(2026, 11, 25), [2027, 1, 4, 23, 59], 'not New Year\'s Day, nor the weekend after it');
   assert.deepEqual(due(2026, 11, 12), [2026, 12, 19, 23, 59], 'a weekend is fine by itself');
+  assert.deepEqual(due(2026, 11, 19), [2027, 1, 4, 23, 59], 'but not one inside a break');
 });

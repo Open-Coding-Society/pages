@@ -204,8 +204,13 @@
   // While the server doesn't answer (data-down, js/hub-page.js) signing in can't work, so the other line shows, unless the
   // page says so already.
   &:not([data-down]):has(.vr-hub__account:empty):has(.vr-hub__tabs [data-tab="today"]) .vr-hub__invite,
-  &[data-down]:not(:has(.ocs__banner--bad)) .vr-hub__invite-down {
+  &[data-down] .vr-hub__invite-down {
     display: block;
+  }
+
+  // Apart, because the site's old Sass drops a :has() inside a :not() without a word.
+  &[data-down]:has(.ocs__banner--bad) .vr-hub__invite-down {
+    display: none;
   }
 
   // --- the adventure cards -------------------------------------------------------------------------------------------

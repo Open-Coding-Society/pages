@@ -32,10 +32,13 @@ class Parts {
 
   get done() { return this.#sent.size; }
 
+  /** Which of these aren't done yet. */
+  left(uids) { return uids.filter((uid) => !this.#sent.has(uid)); }
+
   save = async ({ uids }, { isOpen }) => {
     if (!uids.length) throw new Error(this.#nobody);
     this.total = new Set([...this.#sent, ...uids]).size;
-    const left = uids.filter((uid) => !this.#sent.has(uid));
+    const left = this.left(uids);
     while (left.length && isOpen()) {
       const some = left.splice(0, this.#size);
       try {
@@ -178,7 +181,7 @@ export class ClassEditor {
       title: fill(this.#say.add_title, { name }),
       wide: true,
       fields: [{ name: 'uids', control: picker }],
-      saveLabel: ({ uids }) => this.#counted(this.#say.add_save, uids),
+      saveLabel: ({ uids }) => this.#counted(this.#say.add_save, parts.left(uids)),
       save: parts.save,
       // Who was left out, and why, stays until it has been read.
       saved: (values, about) => this.#actions.run(() => {}, about(text()), { stays: answer.refused.length > 0 || parts.done < parts.total }),
@@ -204,7 +207,7 @@ export class ClassEditor {
       wide: true,
       fields: [{ name: 'uids', control: picker }],
       look: 'alert-red', // not like Add
-      saveLabel: ({ uids }) => this.#counted(this.#say.remove_save, uids),
+      saveLabel: ({ uids }) => this.#counted(this.#say.remove_save, parts.left(uids)),
       // A search hides people who are chosen all the same, so the question names them.
       question: ({ uids }) => (uids.length
         ? counted(this.#say.remove_sure, uids.length, { names: namesText(found.rows, uids, this.#words), name: label }) : null),

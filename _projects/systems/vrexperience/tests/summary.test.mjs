@@ -232,3 +232,10 @@ test('drawn again for the same learner, the old star map stays until the new one
   summary.show(learner({ uid: 'ben', name: 'Ben' }));
   assert.equal(cards(), 0, 'somebody else never starts with it');
 });
+
+test('nor does it in what a student still has to do', async () => {
+  const buttons = async (count) => (await open({}, learner({ own: true, assignments: Array.from({ length: count }, (_, index) => ({ ...ASSIGNMENTS[0], ...result(index + 1), id: index + 1 })) })))
+    .summary.element.querySelectorAll('button').map((button) => button.textContent);
+  assert.deepEqual(await buttons(4), []);
+  assert.deepEqual(await buttons(5), ['Show all 5']);
+});
