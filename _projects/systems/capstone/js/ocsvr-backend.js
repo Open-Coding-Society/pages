@@ -76,5 +76,13 @@ export function createVrBackend({
     return false;
   }
 
+  // Back can show the page as it was before somebody signed out, without asking the server.
+  window.addEventListener?.('pageshow', ({ persisted }) => {
+    if (!persisted) return;
+    person = null;
+    clear();
+    window.location.reload();
+  });
+
   return { request, isOver, open, isGuest: () => Boolean(person?.limited) };
 }

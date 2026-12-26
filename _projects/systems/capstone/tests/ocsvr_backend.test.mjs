@@ -128,3 +128,26 @@ test('on localhost it asks vr-backend beside OCS Flask, as the OCS VR page does'
   }
   assert.deepEqual(asked, ['http://localhost:8650/api/id', 'http://localhost:8650/api/id', 'https://vr-backend.opencodingsociety.com/api/id']);
 });
+
+test('a page that Back brings back is emptied, and loaded again', () => {
+  const { document } = installFakeDom();
+  const kept = globalThis.window;
+  const heard = {};
+  let cleared = 0;
+  let loaded = 0;
+  globalThis.window = {
+    addEventListener: (name, listener) => { heard[name] = listener; },
+    location: { hostname: 'localhost', reload: () => { loaded += 1; } },
+  };
+  try {
+    createVrBackend({
+      fetchOptions, baseurl: '', container: document.createElement('div'), tool: 'the tool', saved: 'builds', clear: () => { cleared += 1; },
+    });
+    heard.pageshow({ persisted: false });
+    assert.deepEqual([cleared, loaded], [0, 0]);
+    heard.pageshow({ persisted: true });
+    assert.deepEqual([cleared, loaded], [1, 1]);
+  } finally {
+    globalThis.window = kept;
+  }
+});
