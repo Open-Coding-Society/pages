@@ -4,6 +4,7 @@ import { fill } from './dom.js';
 
 const STAFF_OR_GUEST = ['Admin', 'Teacher', 'Guest'];
 const DAYS_TO_PLAY = 7;
+const NAMES_MAX = 5; // in a question
 
 /**
  * The missions as a list box's groups, one for each part of the game, in the game's order. With an `adventure`
@@ -21,11 +22,15 @@ export function missionGroups(missions, adventure = null) {
   return [...groups.values()];
 }
 
-/** The mission to start with: the first one the class doesn't have yet, or else the first. */
-export function firstMission(groups, assignments) {
+/**
+ * The mission to start with: the first one the class doesn't have yet, or else the first. From an `adventure` it is one of
+ * that adventure's, or '' when the server has none of them: another adventure's would be assigned by mistake.
+ */
+export function firstMission(groups, assignments, adventure = null) {
   const given = new Set(assignments.map(({ mission_id: id }) => id));
-  const ids = groups.flatMap(({ options }) => options.map(({ value }) => value));
-  return ids.find((id) => !given.has(id)) ?? ids[0];
+  const ids = groups.flatMap(({ options }) => options.map(({ value }) => value))
+    .filter((id) => !adventure || adventure.mission_ids.includes(id));
+  return ids.find((id) => !given.has(id)) ?? ids[0] ?? '';
 }
 
 /** The due date to start with: the end of the day a week from now, on the teacher's own clock. */
@@ -45,14 +50,22 @@ function sameLearners(one, other) {
   return one.length === other.length && one.every((uid) => other.includes(uid));
 }
 
+/** The field has no seconds. The end of the day is its last one, or a mission finished in that minute would be late. */
+const dueFrom = (field) => fromField(field.endsWith('T23:59') ? `${field}:59` : field);
+
 /**
  * An assignment's form as vr-backend takes it, or an Error that says what to fix. For an edit, `was` is the assignment
- * as it is now: a due date and students that weren't changed are left out, so they stay exactly as they are.
+ * as the dialog opened with it. What wasn't changed is left out: it stays exactly as it is, also when somebody else has
+ * changed it meanwhile.
  */
 export function assignmentFrom(values, words, { now = Date.now(), was = null } = {}) {
-  const given = { note: values.note.trim(), min_score: values.minScore === '' ? 0 : Number(values.minScore) };
+  const given = {};
+  const note = values.note.replace(/\t/g, ' ').trim(); // the server refuses a tab, which comes with text from a table
+  const needed = values.minScore === '' ? 0 : Number(values.minScore);
+  if (!was || note !== was.note) given.note = note;
+  if (!was || needed !== was.min_score) given.min_score = needed;
   if (!was || values.due !== toField(was.due_at)) {
-    given.due_at = fromField(values.due);
+    given.due_at = dueFrom(values.due);
     if (given.due_at && Date.parse(given.due_at) <= now) throw new Error(words.assign.past_due);
   }
   const uids = values.who === 'some' ? values.learners : null;
@@ -61,12 +74,52 @@ export function assignmentFrom(values, words, { now = Date.now(), was = null } =
   return { ...given, learners: uids };
 }
 
-/** What vr-backend said about the students it was asked to add, in one message. */
-export function addedText({ added, already, refused }, { classes: words }) {
+/** True when a request failed in a way that doesn't say whether it was done: no answer, a server error, or one we can't read. */
+export const mayBeSaved = ({ status }) => status !== undefined && (status < 400 || status >= 500);
+
+const sameTime = (one, other) => (one && other ? Date.parse(one) === Date.parse(other) : !one === !other);
+
+/** The assignment that was made from `sent`: one with those values whose id wasn't among `known`. */
+export function madeAssignment(assignments, known, sent) {
+  return assignments.find((row) => !known.has(row.id) && row.mission_id === sent.mission_id && row.note === sent.note
+    && row.min_score === sent.min_score && sameTime(row.due_at, sent.due_at)
+    && sameLearners(sent.learners, row.whole_class ? null : row.learners));
+}
+
+/** The class that was made with this name. An Admin's list has everybody's, so it has to be their own. */
+export function madeClass(classes, known, name, uid) {
+  const tidy = name.split(/\s+/).filter(Boolean).join(' '); // as the server keeps it
+  return classes.find((row) => !known.has(row.id) && row.name === tidy && row.owner?.uid === uid);
+}
+
+/** A class's name, with its teacher's when it isn't the reader's own: two teachers can both have a "Period 1". */
+export function classLabel({ name, owner }, uid, { classes: words }) {
+  return owner && owner.uid !== uid ? fill(words.whose, { name, owner: owner.name }) : name;
+}
+
+/** Who is chosen, for a question: the first few names, and how many more. */
+export function namesText(people, uids, { classes: words }) {
+  const isShared = (name) => people.filter((person) => person.name === name).length > 1;
+  const names = people.filter(({ uid }) => uids.includes(uid)).map(({ uid, name }) => (isShared(name) ? `${name} (${uid})` : name));
+  const first = names.slice(0, NAMES_MAX).join(', ');
+  return names.length > NAMES_MAX ? fill(words.and_more, { names: first, count: names.length - NAMES_MAX }) : first;
+}
+
+/** How many students are out of the class. `total` is how many it was for, when it stopped before all of them. */
+export function removedText(count, { classes: words }, { name, total = count }) {
+  return count < total ? fill(words.removed_some, { count, total }) : counted(words.removed, count, { name });
+}
+
+/**
+ * What vr-backend said about the students it was asked to add, in one message. `total` is how many were chosen, when it
+ * stopped before all of them.
+ */
+export function addedText({ added, already, refused }, { classes: words }, total = null) {
   const reasons = refused.map(({ uid, reason }) => fill(words.refused_one, { uid, reason: reason.replace(/\.$/, '') }));
   return [
-    counted(words.added, added.length),
+    total === null ? counted(words.added, added.length) : fill(words.added_some, { count: added.length, total }),
     already.length ? fill(words.already, { count: already.length }) : null,
     reasons.length ? fill(words.refused, { list: reasons.join(', ') }) : null,
+    total === null ? null : words.added_rest,
   ].filter(Boolean).join(' ');
 }

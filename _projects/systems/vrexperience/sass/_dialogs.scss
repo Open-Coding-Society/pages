@@ -31,13 +31,34 @@
     white-space: normal;
   }
 
-  .ocs__modal-actions {
+  // The buttons, and over them why something wasn't saved, or a question. On a phone the form is longer than the screen.
+  .vr-hub__dialog-foot {
     position: sticky;
     bottom: 0;
     z-index: 1;
-    margin-top: 0;
-    padding: 0.75rem 0 1rem;
+    padding: 0 0 1rem;
     background: var(--panel);
+
+    > [role="alert"] {
+      margin: 0;
+      max-height: 30dvh; // a long reason scrolls by itself, so the fields don't disappear behind it
+      overflow-y: auto;
+      overflow-wrap: anywhere;
+    }
+
+    > [role="alert"]:not(:empty) {
+      padding-top: 0.75rem;
+    }
+  }
+
+  .ocs__modal-actions {
+    margin-top: 0;
+    padding-top: 0.75rem;
+  }
+
+  // While a question waits for its answer.
+  dialog [inert] {
+    opacity: 0.6;
   }
 
   // What the keyboard moves to stops between the two.

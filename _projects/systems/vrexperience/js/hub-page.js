@@ -117,7 +117,7 @@ class Hub {
     if (this.#visitor === 'teacher') {
       this.#actions = new HubActions({
         data: this.#data, words: this.#words, host: this.#options.root, sample: this.#options.sample, frame: this.#shell,
-        reload: () => this.#reload(), choose: (classId, uids) => this.#choose(classId, uids),
+        reload: () => this.#reload(), choose: (classId, uids) => this.#choose(classId, uids), settled: () => this.#fresh?.settle(),
       });
     }
     await this.#show({ first });
@@ -195,14 +195,13 @@ class Hub {
   /** The params with the class to show, or null when there is none, which the work pane then says. */
   async #withClass(tab, params, turn) {
     const quiet = tab === 'adventures';
-    const { shell: text, errors } = this.#words;
     if (!this.#classes && !quiet) this.#shell.showLoading(tab);
     let classes;
     try {
       ({ classes } = await this.#data.classes()); // kept there, and asked for again after a change
     } catch (error) {
       if (turn === this.#turn && !quiet) {
-        this.#shell.showProblem(tab, fill(errors.classes, { message: error.message }), () => this.#show());
+        this.#shell.showProblem(tab, fill(this.#words.errors.classes, { message: error.message }), () => this.#show());
       }
       return null;
     }
@@ -220,16 +219,14 @@ class Hub {
     }
     const wanted = params.classId ?? this.#data.classId;
     const chosen = classes.find(({ id }) => id === wanted) ?? startClass(classes, this.#data.person.uid);
-    const known = chosen.id === wanted;
     this.#data.classId = chosen.id;
     this.#shell.markClass(chosen.id);
     this.#actions.classes.show(chosen); // its tools change this class, so it is never another one than the work shows
-    if (known || params.classId === null) return { ...params, classId: this.#data.classId };
-    const place = { ...params, classId: this.#data.classId, uid: null };
-    this.#address.show(place);
-    this.#params = place;
-    this.#shell.say(text.unknown_class);
-    return place;
+    if (wanted !== null && chosen.id !== wanted) this.#shell.say(this.#words.shell.unknown_class);
+    if (chosen.id === wanted || params.classId === null) return { ...params, classId: chosen.id };
+    this.#params = { ...params, classId: chosen.id, uid: null };
+    this.#address.show(this.#params);
+    return this.#params;
   }
 
   #viewFor(tab) {

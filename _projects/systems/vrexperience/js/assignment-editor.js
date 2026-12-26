@@ -3,7 +3,7 @@
 import { PeoplePicker } from './admin-people.js';
 import { toField } from './assignment-words.js';
 import { columnTitles } from './class-results.js';
-import { assignmentFrom, dueInAWeek, firstMission, missionGroups } from './classes-model.js';
+import { assignmentFrom, dueInAWeek, firstMission, madeAssignment, missionGroups } from './classes-model.js';
 import { button, fill, make } from './dom.js';
 
 const NOTE_MAX = 280;
@@ -39,46 +39,56 @@ export class AssignmentEditor {
     const title = columnTitles(assignments, this.#words)[assignments.indexOf(assignment)];
     return make('div', { className: 'ocs__links' },
       button(this.#say.edit, 'accent', () => this.#edit(assignment, title, results), title),
-      button(this.#say.delete, 'alert-red', () => {
-        if (!window.confirm(fill(this.#say.delete_sure, { title }))) return;
-        this.#actions.run(() => this.#actions.change((source) => source.deleteAssignment(assignment.id)), fill(this.#say.deleted, { title }));
-      }, title));
+      button(this.#say.delete, 'alert-red', (event) => this.#actions.once(event, `assignment/${assignment.id}`, {
+        question: fill(this.#say.delete_sure, { title: this.#where(title) }),
+        work: () => this.#actions.change((source) => source.deleteAssignment(assignment.id)),
+        done: fill(this.#say.deleted, { title }),
+      }), title));
+  }
+
+  /** An assignment's title, with its class when that is another teacher's. */
+  #where(title) {
+    const { isOwn, label } = this.#actions.classes;
+    return isOwn ? title : fill(this.#say.in_class, { title, name: label });
   }
 
   async #assign(event, adventure = null) {
     const { classId } = this.#data; // the class the dialog is about, whatever is chosen later
+    const { label } = this.#actions.classes;
     const found = await this.#actions.fetch(event, () => Promise.all([this.#data.catalog(), this.#data.results(classId)]));
     if (!found) return;
     const [{ missions }, { class: { name }, assignments, rows }] = found;
     const groups = missionGroups(missions, adventure);
     const titles = new Map(missions.map(({ id, title }) => [id, title]));
+    const first = firstMission(groups, assignments, adventure);
+    const known = new Set(assignments.map(({ id }) => id));
+    const add = this.#actions.maker((assignment, source) => source.addAssignment(classId, assignment),
+      async (assignment) => madeAssignment((await this.#data.results(classId, { fresh: true })).assignments, known, assignment));
     await this.#actions.open({
-      title: fill(this.#say.title, { name }),
+      title: fill(this.#say.title, { name: label }),
       text: rows.length ? null : this.#say.nobody_yet,
       wide: true,
       fields: [
-        { name: 'mission', label: this.#say.mission, options: groups, value: firstMission(groups, assignments) },
+        { name: 'mission', label: this.#say.mission, value: first, options: first ? groups : [{ value: '', label: this.#say.choose_mission }, ...groups] },
         ...this.#fields(rows, { due_at: dueInAWeek() }),
       ],
       saveLabel: this.#say.save,
-      save: (values) => {
-        const assignment = { mission_id: values.mission, ...assignmentFrom(values, this.#words) };
-        return this.#actions.change((source) => source.addAssignment(classId, assignment));
-      },
+      save: (values) => add({ mission_id: values.mission, ...assignmentFrom(values, this.#words) }),
       saved: ({ mission }) => this.#actions.run(() => {}, fill(this.#say.assigned, { title: titles.get(mission), name })),
     });
   }
 
   #edit(assignment, title, { rows }) {
+    let changes;
     return this.#actions.open({
-      title: fill(this.#say.edit_title, { title }),
+      title: fill(this.#say.edit_title, { title: this.#where(title) }),
       wide: true,
       fields: this.#fields(rows, assignment),
-      save: (values) => {
-        const changes = assignmentFrom(values, this.#words, { was: assignment });
-        return this.#actions.change((source) => source.editAssignment(assignment.id, changes));
+      save: async (values) => {
+        changes = assignmentFrom(values, this.#words, { was: assignment });
+        if (Object.keys(changes).length) await this.#actions.change((source) => source.editAssignment(assignment.id, changes));
       },
-      saved: () => this.#actions.run(() => {}, fill(this.#say.saved, { title })),
+      saved: () => this.#actions.run(() => {}, fill(Object.keys(changes).length ? this.#say.saved : this.#say.unchanged, { title })),
     });
   }
 

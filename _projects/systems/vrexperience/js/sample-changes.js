@@ -42,7 +42,7 @@ export function sampleChanges({ rows, me, now, staffOnly, learnersOf, readAssign
   function readFields(body, { learners: inClass }) {
     const fields = {};
     if ('note' in body) fields.note = String(body.note ?? '').trim();
-    if (fields.note?.length > 280) refuse('The note must be plain text of at most 280 characters');
+    if (fields.note?.length > 280 || /[^\P{Cc}\n]/u.test(fields.note ?? '')) refuse('The note must be plain text of at most 280 characters');
     if ('min_score' in body) fields.min_score = body.min_score ?? 0;
     if ('min_score' in body && !(Number.isInteger(fields.min_score) && fields.min_score >= 0 && fields.min_score <= 100)) {
       refuse('The score needed must be a whole number from 0 to 100');

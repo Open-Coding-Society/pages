@@ -1,7 +1,7 @@
 // Sample mode's source: the same methods and the same answers as js/vr-source.js, worked out here from invented people
-// (js/sample-data.js). It sends nothing and stores nothing: a change (js/sample-changes.js) is gone after a reload. The rules are vr-backend's own, so the pages of one learner
-// always agree with each other: model/vr_assignment.py (result_of, class_results, learner_assignments) and
-// model/training.py (progress).
+// (js/sample-data.js). It sends nothing and stores nothing: a change (js/sample-changes.js) is gone after a reload. The
+// rules are vr-backend's own, so the pages of one learner always agree with each other: model/vr_assignment.py (result_of,
+// class_results, learner_assignments) and model/training.py (progress).
 import { sampleChanges } from './sample-changes.js';
 import { sampleRows } from './sample-data.js';
 import { SourceError } from './source-error.js';

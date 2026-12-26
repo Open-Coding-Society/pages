@@ -2,11 +2,44 @@
 // request whose class it is. A dialog keeps the class it was opened for, whatever is chosen before it is saved.
 import { PeoplePicker } from './admin-people.js';
 import { counted } from './assignment-words.js';
-import { addedText, canJoin } from './classes-model.js';
+import { addedText, canJoin, classLabel, madeClass, mayBeSaved, namesText, removedText } from './classes-model.js';
 import { button, fill, make } from './dom.js';
 
 const UIDS_AT_ONCE = 100; // the most students vr-backend adds in one request
 const NAME_MAX = 80;
+
+/**
+ * The save() of a dialog about many students: it sends the chosen ones `size` at a time, and stops when the dialog is
+ * closed. After a part failed, trying again sends the rest.
+ */
+class Parts {
+  #size;
+  #send;
+  #nobody;
+  #sent = new Set();
+
+  /** How many it was for, the last time it was saved. */
+  total = 0;
+
+  constructor({ size, send, nobody }) {
+    this.#size = size;
+    this.#send = send;
+    this.#nobody = nobody;
+  }
+
+  get done() { return this.#sent.size; }
+
+  save = async ({ uids }, { isOpen }) => {
+    if (!uids.length) throw new Error(this.#nobody);
+    this.total = new Set([...this.#sent, ...uids]).size;
+    const left = uids.filter((uid) => !this.#sent.has(uid));
+    while (left.length && isOpen()) {
+      const some = left.splice(0, this.#size);
+      await this.#send(some);
+      some.forEach((uid) => this.#sent.add(uid));
+    }
+  };
+}
 
 export class ClassEditor {
   #actions;
@@ -14,7 +47,7 @@ export class ClassEditor {
   #words;
   #say;
   #choose;
-  #class = null; // the chosen class, {id, name}
+  #class = null; // the chosen class, {id, name, owner}
   #tools;
 
   constructor({ actions, data, words, choose }) {
@@ -28,7 +61,7 @@ export class ClassEditor {
       this.addButton(''),
       button(say.remove, '', (event) => this.#removeStudents(event)),
       button(say.rename, '', () => this.#rename()),
-      button(say.delete, 'alert-red', () => this.#delete()));
+      button(say.delete, 'alert-red', (event) => this.#delete(event)));
     /** What goes under the class menu. It stays the same element, so it stays open while the classes change. */
     this.element = make('div', { className: 'ocs__stack' }, this.newButton(''),
       make('details', {}, make('summary', {}, say.edit), this.#tools));
@@ -40,8 +73,13 @@ export class ClassEditor {
     this.#tools.setAttribute('aria-label', fill(this.#say.edit_about, { name: vrClass.name }));
   }
 
+  /** The chosen class's name for a title or a question, with its teacher's when it isn't the reader's own. */
+  get label() { return classLabel(this.#class, this.#data.person.uid, this.#words); }
+
+  get isOwn() { return this.label === this.#class.name; }
+
   newButton(look = 'accent fill') {
-    return button(this.#say.new, look, () => this.#make());
+    return button(this.#say.new, look, (event) => this.#make(event));
   }
 
   addButton(look = 'accent fill') {
@@ -52,13 +90,22 @@ export class ClassEditor {
     return { name: 'name', label: this.#say.name, value, required: true, maxLength: NAME_MAX };
   }
 
-  #make() {
+  async #make(event) {
+    const listed = await this.#actions.fetch(event, () => this.#data.classes());
+    if (!listed) return;
+    const known = new Set(listed.classes.map(({ id }) => id));
+    const { uid } = this.#data.person;
+    const add = this.#actions.maker((name, source) => source.addClass(name),
+      async (name) => madeClass((await this.#data.classes({ fresh: true })).classes, known, name, uid));
     let made;
-    return this.#actions.open({
+    await this.#actions.open({
       title: this.#say.new,
       fields: [this.#nameField()],
       saveLabel: this.#say.make,
-      save: async ({ name }) => { made = (await this.#actions.change((source) => source.addClass(name))).class; },
+      save: async ({ name }) => {
+        const { class: answered, found } = await add(name);
+        made = found ?? answered;
+      },
       saved: () => {
         this.#choose(made.id);
         this.#actions.run(() => {}, fill(this.#say.made, { name: made.name }));
@@ -69,24 +116,28 @@ export class ClassEditor {
   #rename() {
     const { id, name: was } = this.#class;
     return this.#actions.open({
-      title: fill(this.#say.rename_title, { name: was }),
+      title: fill(this.#say.rename_title, { name: this.label }),
       fields: [this.#nameField(was)],
       save: ({ name }) => this.#actions.change((source) => source.renameClass(id, name)),
       saved: ({ name }) => this.#actions.run(() => {}, fill(this.#say.renamed, { name: name.trim() })),
     });
   }
 
-  #delete() {
+  #delete(event) {
     const { id, name } = this.#class;
-    if (!window.confirm(fill(this.#say.delete_sure, { name }))) return;
-    this.#actions.run(async () => {
-      await this.#actions.change((source) => source.deleteClass(id));
-      if (this.#data.classId === id) this.#choose(null); // the address doesn't lead to a class that is gone
-    }, fill(this.#say.deleted, { name }));
+    this.#actions.once(event, `class/${id}`, {
+      question: fill(this.#say.delete_sure, { name: this.label }),
+      work: async () => {
+        await this.#actions.change((source) => source.deleteClass(id));
+        if (this.#data.classId === id) this.#choose(null); // the address doesn't lead to a class that is gone
+      },
+      done: fill(this.#say.deleted, { name }),
+    });
   }
 
   async #addStudents(event) {
-    const { id, name } = this.#class;
+    const { id } = this.#class;
+    const name = this.label;
     const found = await this.#actions.fetch(event, () => Promise.all([this.#data.people(), this.#data.results(id)]));
     if (!found) return;
     const [{ people, sections }, { rows }] = found;
@@ -98,54 +149,81 @@ export class ClassEditor {
       words: this.#words,
     });
     const answer = { added: [], already: [], refused: [] };
+    const unsure = new Set(); // sent before, and the answer was lost
+    const parts = new Parts({ size: UIDS_AT_ONCE, nobody: this.#say.choose_one, send: async (uids) => {
+      let part;
+      try {
+        part = await this.#actions.change((source) => source.addLearners(id, uids));
+      } catch (error) {
+        if (mayBeSaved(error)) uids.forEach((uid) => unsure.add(uid));
+        throw error;
+      }
+      part.already.forEach((uid) => answer[unsure.has(uid) ? 'added' : 'already'].push(uid));
+      answer.added.push(...part.added);
+      answer.refused.push(...part.refused);
+    } });
+    const text = () => addedText(answer, this.#words, parts.done < parts.total ? parts.total : null);
     await this.#actions.open({
       title: fill(this.#say.add_title, { name }),
       wide: true,
       fields: [{ name: 'uids', control: picker }],
       saveLabel: this.#say.add_save,
-      save: this.#inParts(UIDS_AT_ONCE, async (uids) => {
-        const part = await this.#actions.change((source) => source.addLearners(id, uids));
-        Object.keys(answer).forEach((key) => answer[key].push(...part[key]));
-      }),
+      save: parts.save,
       // Who was left out, and why, stays until it has been read.
-      saved: () => this.#actions.run(() => {}, addedText(answer, this.#words), { stays: answer.refused.length > 0 }),
+      saved: (values, about) => this.#actions.run(() => {}, about(text()), { stays: answer.refused.length > 0 || parts.done < parts.total }),
+      left: () => (parts.done ? text() : null),
     });
   }
 
   async #removeStudents(event) {
     const { id, name } = this.#class;
+    const label = this.label;
     const found = await this.#actions.fetch(event, () => this.#data.results(id));
     if (!found) return;
     const picker = new PeoplePicker({ name: 'vr-hub-leave', people: found.rows, empty: this.#say.nobody, words: this.#words });
     const removed = [];
+    const parts = new Parts({ size: 1, nobody: this.#say.choose_one, send: async ([uid]) => {
+      await this.#takeOut(id, uid);
+      removed.push(uid);
+    } });
+    const text = () => removedText(removed.length, this.#words, { name, total: parts.total });
     await this.#actions.open({
-      title: fill(this.#say.remove_title, { name }),
+      title: fill(this.#say.remove_title, { name: label }),
       text: this.#say.remove_about,
       wide: true,
       fields: [{ name: 'uids', control: picker }],
       saveLabel: this.#say.remove_save,
-      save: this.#inParts(1, async ([uid]) => {
-        await this.#actions.change((source) => source.removeLearner(id, uid));
-        removed.push(uid);
-      }),
-      saved: () => {
-        if (this.#data.classId === id) this.#choose(id, removed);
-        this.#actions.run(() => {}, counted(this.#say.removed, removed.length, { name }));
+      // A search hides people who are chosen all the same, so the question names them.
+      question: ({ uids }) => (uids.length
+        ? counted(this.#say.remove_sure, uids.length, { names: namesText(found.rows, uids, this.#words), name: label }) : null),
+      save: parts.save,
+      saved: (values, about) => {
+        this.#forget(id, removed);
+        this.#actions.run(() => {}, about(text()), { stays: parts.done < parts.total });
+      },
+      left: () => {
+        this.#forget(id, removed);
+        return parts.done ? text() : null;
       },
     });
   }
 
-  /** A dialog's save() that sends the chosen uids `size` at a time. After a part failed, trying again sends the rest. */
-  #inParts(size, send) {
-    const sent = new Set();
-    return async ({ uids }) => {
-      if (!uids.length) throw new Error(this.#say.choose_one);
-      const left = uids.filter((uid) => !sent.has(uid));
-      while (left.length) {
-        const some = left.splice(0, size);
-        await send(some);
-        some.forEach((uid) => sent.add(uid));
-      }
-    };
+  /** The details of a student who is no longer in the class don't stay open. */
+  #forget(id, uids) {
+    if (this.#data.classId === id) this.#choose(id, uids);
+  }
+
+  /**
+   * Somebody who is out already, such as by a try whose answer was lost, is as good as taken out now and doesn't stop the
+   * others. The server says 404 for that, and for a class that is gone too, which does.
+   */
+  async #takeOut(id, uid) {
+    try {
+      await this.#actions.change((source) => source.removeLearner(id, uid));
+    } catch (error) {
+      if (error.status !== 404) throw error;
+      const now = await this.#data.results(id, { fresh: true }).catch(() => null);
+      if (!now || now.rows.some((row) => row.uid === uid)) throw error;
+    }
   }
 }

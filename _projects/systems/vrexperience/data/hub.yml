@@ -325,6 +325,15 @@ editing:
   close: Close
   this_message: this message
   messages: Messages
+  # Before Cancel or Escape drops what was typed. The two answers take the place of the buttons.
+  unsaved: What you filled in isn't saved yet.
+  keep: Keep editing
+  drop: Close without saving
+  go_back: Go back # the other answer to a question about saving
+  about: "{title}: {message}" # a message that comes when the teacher is somewhere else by now
+  # The server didn't answer, so nobody knows whether it was saved, and the list can't be loaded to look.
+  maybe_saved: It may already have been saved. Check the list before you try again.
+  saved_before: It was already saved the way you sent it first. Close this, then change it from the list.
 
 # Choosing students in a dialog (js/admin-people.js).
 people:
@@ -342,6 +351,7 @@ people:
 classes:
   edit: Edit class
   edit_about: "Edit {name}"
+  whose: "{name} ({owner}'s class)" # another teacher's, for an Admin
   new: New class
   name: Class name
   make: Make the class
@@ -360,13 +370,21 @@ classes:
   already: "{count} already in the class."
   refused: "Not added: {list}."
   refused_one: "{uid} ({reason})"
+  # It stopped before everybody was added.
+  added_some: "Added {count} of {total}."
+  added_rest: The rest are not in the class yet.
   remove: Remove students
   remove_title: "Remove students from {name}"
-  remove_about: Their scores stay. If you add them again, their results come back.
+  remove_about: Their scores stay. If you add them again, their results for whole-class assignments come back.
   remove_save: Remove
+  remove_sure:
+    one: "Remove {names} from {name}?"
+    many: "Remove {count} students from {name}? {names}."
+  and_more: "{names} and {count} more"
   removed:
     one: "1 student is no longer in {name}."
     many: "{count} students are no longer in {name}."
+  removed_some: "Removed {count} of {total}. The rest are still in the class."
   nobody: Nobody is in this class yet.
   delete: Delete class
   delete_sure: "Delete {name} and its assignments? Students stop seeing them. Their scores stay in their own progress, but you can't bring the class back."
@@ -380,6 +398,7 @@ assign:
   from_adventure_about: "a mission from {title}"
   title: "Assign a mission to {name}"
   mission: Mission
+  choose_mission: Choose a mission
   due: Due (optional, in your time zone)
   score: Score needed, 0 to 100
   score_hint: 0 means any score is fine.
@@ -395,8 +414,10 @@ assign:
   edit: Edit
   edit_title: "Edit {title}"
   saved: "{title} is saved."
+  unchanged: "{title} is as it was. You changed nothing."
+  in_class: "{title} in {name}" # another teacher's, for an Admin
   delete: Delete
-  delete_sure: "Delete the assignment {title}? Students stop seeing it. Their scores stay in their own progress."
+  delete_sure: "Delete the assignment {title}? Students stop seeing it. You can't undo this. The scores stay in each student's own progress, but if you assign it again, everyone starts from Not started."
   deleted: "{title} is no longer assigned."
   table: assignments # what the search box says it searches
   table_title: Assignments

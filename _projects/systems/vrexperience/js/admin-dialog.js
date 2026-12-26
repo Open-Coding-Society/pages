@@ -1,10 +1,11 @@
 // The hub's dialogs: they ask for values, save them and say what went wrong.
-import { make } from './dom.js';
+import { fill, make } from './dom.js';
 import { pill } from './progress-parts.js';
 
 const TITLE_ID = 'vr-hub-dialog-title';
 
-function control(field) {
+/** `onChoice` runs after another option is chosen: a list box can start with nothing chosen, and then there is nothing to save. */
+function control(field, onChoice) {
   const id = `vr-hub-field-${field.name}`;
   const shared = {
     id, name: field.name, required: Boolean(field.required), className: 'ocs__input', 'aria-describedby': field.hint ? `${id}-hint` : null,
@@ -13,7 +14,7 @@ function control(field) {
     ? make('optgroup', { label: option.label }, ...option.options.map(choice))
     : make('option', { value: option.value }, option.label));
   if (field.options) {
-    const select = make('select', { ...shared, onchange: () => field.onChange?.(select.value) }, ...field.options.map(choice));
+    const select = make('select', { ...shared, onchange: () => { field.onChange?.(select.value); onChoice(); } }, ...field.options.map(choice));
     select.value = field.value ?? select.value;
     return select;
   }
@@ -26,6 +27,182 @@ function control(field) {
 const labelled = (field, input) => make('div', { className: 'ocs__field' },
   make('label', { className: 'ocs__label', htmlFor: input.id }, field.label), input,
   field.hint ? make('small', { id: `${input.id}-hint` }, field.hint) : null);
+
+/** One open dialog. AdminDialogs.open() says what `options` are, and `onEnd(wasSaved)` runs when it is gone. */
+class Dialog {
+  #options;
+  #words;
+  #run;
+  #onEnd;
+  #controls;
+  #atFirst; // what the fields said when it opened
+  #fields;
+  #reason = make('p', { className: 'ocs__text', role: 'alert' });
+  #buttons = make('div', { className: 'ocs__modal-actions' });
+  #cancel;
+  #submit;
+  #back = null; // takes away the question that is in place of the buttons
+  #agreed = null; // the values whose question was answered with yes
+  #saving = false;
+  #refusal = null; // the server's last refusal, until the page behind has been told
+  #isOver = false;
+  #isMoved = false; // it is over because the visitor went somewhere else
+
+  constructor({ options, words, note, run, onEnd }) {
+    const { title, text, fields = [], saveLabel = words.save, wide = false } = options;
+    this.#options = { ...options, fields };
+    this.#words = words;
+    this.#run = run;
+    this.#onEnd = onEnd;
+    this.#controls = fields.map((field) => field.control ?? control(field, () => this.#allow()));
+    this.#submit = make('button', { type: 'submit', className: 'ocs__btn medium accent fill' }, saveLabel);
+    this.#cancel = this.#button(words.cancel, () => this.leave());
+    this.#buttons.append(this.#cancel, this.#submit);
+    this.#fields = make('div', { className: 'ocs__stack' }, text ? make('p', { className: 'ocs__text' }, text) : null,
+      ...fields.map((field, index) => (field.control ? field.control.element : labelled(field, this.#controls[index]))));
+    // The reason stands with the buttons, which stay in sight: under a long form nobody would see why nothing happened.
+    const form = make('form', { className: 'ocs__stack' }, this.#fields, make('div', { className: 'vr-hub__dialog-foot' }, this.#reason, this.#buttons));
+    this.element = make('dialog', { className: `ocs__modal-card${wide ? ' ocs__modal-card--wide' : ''}`, 'aria-labelledby': TITLE_ID },
+      make('div', { className: 'ocs__modal-header' }, make('h3', { className: 'ocs__modal-title', id: TITLE_ID }, title), note && pill(note, 'warn')),
+      form);
+    this.#atFirst = JSON.stringify(this.#values());
+    this.#allow();
+
+    // Here, before a shortcut of the whole site can take the key.
+    this.element.addEventListener('keydown', (event) => this.#escape(event), { capture: true });
+    this.element.addEventListener('cancel', (event) => { // the Back gesture of a phone
+      event.preventDefault();
+      this.leave();
+    });
+    this.element.addEventListener('close', () => this.#end());
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      this.#send();
+    });
+  }
+
+  /** Cancel, or Escape. Typed work isn't dropped without a word. A save on its way stops before its next request. */
+  leave() {
+    if (this.#back) this.#back();
+    else if (this.#saving || JSON.stringify(this.#values()) === this.#atFirst) this.#end();
+    else this.#ask({ text: this.#words.unsaved, no: this.#words.keep, yes: this.#words.drop, onYes: () => this.#end() });
+  }
+
+  /** What it asked about is no longer on screen. The reason of a refusal was about that too, so it doesn't come along. */
+  moved() {
+    this.#isMoved = true;
+    this.#end();
+  }
+
+  #button(text, onClick, look = '') {
+    return make('button', { type: 'button', className: `ocs__btn medium ${look}`.trim(), onclick: onClick }, text);
+  }
+
+  #values() {
+    return Object.fromEntries(this.#controls.map((element, index) => [this.#options.fields[index].name, element.value]));
+  }
+
+  /** False while a list box has nothing chosen. */
+  #isReady() {
+    return !this.#options.fields.some(({ options }, index) => options && this.#controls[index].value === '');
+  }
+
+  #allow() {
+    this.#submit.disabled = this.#saving || !this.#isReady();
+  }
+
+  #escape(event) {
+    if (event.key !== 'Escape' || event.isComposing) return; // while composing, Escape belongs to the keyboard
+    event.preventDefault();
+    event.stopPropagation();
+    const { target } = event;
+    if (target?.type === 'search' && target.value && !this.#back) { // first the search, and what was chosen stays
+      target.value = '';
+      target.oninput?.();
+    } else this.leave();
+  }
+
+  /** A question in place of the buttons. The fields rest meanwhile, so the answer is about what the question says. */
+  #ask({ text, no, yes, onYes, look = '' }) {
+    const was = document.activeElement;
+    this.#back = () => {
+      this.#back = null;
+      this.#reason.textContent = '';
+      this.#fields.inert = false;
+      this.#buttons.replaceChildren(this.#cancel, this.#submit);
+      was?.focus();
+    };
+    this.#reason.textContent = text;
+    this.#fields.inert = true;
+    const stay = this.#button(no, () => this.#back());
+    this.#buttons.replaceChildren(stay, this.#button(yes, () => {
+      this.#back();
+      onYes();
+    }, look));
+    stay.focus();
+  }
+
+  #send() {
+    if (this.#saving || this.#back || !this.#isReady()) return;
+    const { question, saveLabel } = this.#options;
+    const values = this.#values();
+    const key = JSON.stringify(values);
+    const text = key === this.#agreed ? null : question?.(values);
+    if (!text) {
+      this.#save(values);
+      return;
+    }
+    this.#ask({ text, no: this.#words.go_back, yes: saveLabel, look: 'alert-red', onYes: () => {
+      this.#agreed = key; // trying again after a failure isn't another question
+      this.#save(values);
+    } });
+  }
+
+  async #save(values) {
+    const { save, saved } = this.#options;
+    this.#saving = true;
+    this.#allow();
+    this.#reason.textContent = '';
+    try {
+      await save(values, { isOpen: () => !this.#isOver });
+      this.#refusal = null; // saving loads the page behind it again anyway
+      this.#end(true);
+      saved?.(values, (message) => this.#about(message));
+    } catch (error) {
+      this.#reason.textContent = error.message;
+      if (error.status !== undefined) this.#refusal = error; // it came from a request, not from a check in the dialog
+      if (this.#isOver) this.#tellPage(true); // left while it was saving
+    } finally {
+      this.#saving = false;
+      this.#allow();
+    }
+  }
+
+  /** Its names go at once: a browser says a moment later that a dialog closed. */
+  #end(wasSaved = false) {
+    if (this.#isOver) return;
+    this.#isOver = true;
+    this.element.close();
+    this.element.remove();
+    if (!this.#saving) this.#tellPage();
+    this.#onEnd(wasSaved);
+  }
+
+  /** Over another place, a message says what it is about. */
+  #about(message) {
+    return this.#isMoved ? fill(this.#words.about, { title: this.#options.title, message }) : message;
+  }
+
+  /** After a refusal the page behind may be out of date. `isNews`: the reason hasn't been seen, because the dialog had gone. */
+  #tellPage(isNews = false) {
+    const error = this.#refusal;
+    this.#refusal = null;
+    if (!error) return;
+    const done = this.#options.left?.(); // a part was saved before it was refused
+    if (done) this.#run(() => {}, this.#about(done), { stays: true });
+    else if (isNews || !this.#isMoved) this.#run(() => { throw new Error(this.#about(error.message)); });
+  }
+}
 
 /**
  * `host` is the element dialogs open in, and `run` is the one of js/hub-actions.js. `note` is on every dialog: the sample
@@ -45,87 +222,36 @@ export class AdminDialogs {
     this.#note = note;
   }
 
-  /** Closes every open dialog: what it asked about is no longer on screen. Its names go at once, not a moment later. */
+  /** Closes every open dialog, because the visitor went somewhere else. */
   closeAll() {
-    [...this.#open].forEach((dialog) => {
-      dialog.close();
-      dialog.remove();
-    });
+    [...this.#open].forEach((dialog) => dialog.moved());
   }
 
   /**
-   * Opens a dialog with one field for each of `fields` ({name, label, hint, value, required, type, min, max, maxLength,
-   * lines, options, onChange}) and resolves when it closes. An option can be a group of them: {label, options}. A
-   * field can bring its own `control` instead, with an `element` and a `value`. `save(values)` runs on submit: the
-   * dialog stays open and shows the reason when that fails. `saved(values)` runs once it has closed. When the server
-   * refused a save and the dialog is then left, the page behind it is loaded again, because it may be out of date.
+   * Opens a dialog and resolves when it is gone, with true when it was saved. Its options:
+   * - title, text, saveLabel, wide
+   * - fields: {name, label, hint, value, required, type, min, max, maxLength, lines, options, onChange} for each. An option
+   *   can be a group of them: {label, options}. A list box on an option with the value '' has nothing chosen yet, and
+   *   the dialog can't be saved then. A field can bring its own `control`, with an `element` and a `value`.
+   * - question(values): what to ask before saving, or null.
+   * - save(values, {isOpen}): runs on submit. When it fails, the dialog stays open and shows the reason. One that sends
+   *   several requests stops when isOpen() is false.
+   * - saved(values, about): runs once it has closed. about(message) says what a message is about when the visitor went
+   *   somewhere else meanwhile.
+   * - left(): what to say when it is left after a refusal, if a part of it was saved. Otherwise the reason is said.
    */
-  open({ title, text, fields = [], saveLabel = this.#words.save, save, saved, wide = false }) {
-    const problem = make('p', { className: 'ocs__text', role: 'alert' });
-    const controls = fields.map((field) => field.control ?? control(field));
-    const submit = make('button', { type: 'submit', className: 'ocs__btn medium accent fill' }, saveLabel);
-    const close = make('button', { type: 'button', className: 'ocs__btn medium' }, this.#words.cancel);
-    const form = make('form', { className: 'ocs__stack' },
-      text ? make('p', { className: 'ocs__text' }, text) : null,
-      ...fields.map((field, index) => (field.control ? field.control.element : labelled(field, controls[index]))),
-      problem,
-      make('div', { className: 'ocs__modal-actions' }, close, submit));
-    const dialog = make('dialog', { className: `ocs__modal-card${wide ? ' ocs__modal-card--wide' : ''}`, 'aria-labelledby': TITLE_ID },
-      make('div', { className: 'ocs__modal-header' }, make('h3', { className: 'ocs__modal-title', id: TITLE_ID }, title),
-        this.#note && pill(this.#note, 'warn')),
-      form);
-
-    let saving = false;
-    let refusal = null; // the server's last refusal, until the page behind has been told
-    const tellPage = () => {
-      const error = refusal;
-      refusal = null;
-      if (error) this.#run(() => { throw error; });
-    };
-
+  open(options) {
     return new Promise((resolve) => {
-      close.addEventListener('click', () => dialog.close());
-      // Here, before a shortcut of the whole site can take the key.
-      dialog.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape' || event.isComposing) return; // while composing, Escape belongs to the keyboard
-        event.preventDefault();
-        event.stopPropagation();
-        const { target } = event;
-        if (target?.type === 'search' && target.value) { // first the search, and what was chosen stays
-          target.value = '';
-          target.oninput?.();
-        } else dialog.close();
-      }, { capture: true });
-      dialog.addEventListener('close', () => {
-        this.#open.delete(dialog);
-        dialog.remove();
-        if (!saving) tellPage();
-        resolve();
+      const dialog = new Dialog({
+        options, words: this.#words, note: this.#note, run: this.#run,
+        onEnd: (wasSaved) => {
+          this.#open.delete(dialog);
+          resolve(wasSaved);
+        },
       });
-      form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        if (saving) return;
-        submit.disabled = true;
-        problem.textContent = '';
-        saving = true;
-        try {
-          const values = Object.fromEntries(controls.map((element, index) => [fields[index].name, element.value]));
-          await save(values);
-          refusal = null; // saving loads the page behind it again anyway
-          dialog.close();
-          saved?.(values);
-        } catch (error) {
-          problem.textContent = error.message;
-          if (error.status !== undefined) refusal = error; // it came from a request, not from a check in the dialog
-          if (!dialog.isConnected) tellPage(); // left while it was saving
-        } finally {
-          saving = false;
-          submit.disabled = false;
-        }
-      });
-      this.#host.append(dialog);
+      this.#host.append(dialog.element);
       this.#open.add(dialog);
-      dialog.showModal();
+      dialog.element.showModal();
     });
   }
 }
