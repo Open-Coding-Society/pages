@@ -183,6 +183,7 @@ Elements are built from a few shared pieces, so each one adds only what is its o
 | `ocs__menu` | `surface` with a stronger ring; `kicker` for headings; `accent-tint` without a ring on the highlighted item; `.ocs__truncate` for names and hints |
 | `ocs__badge`, `ocs__status`, `ocs__progress` | `$radius-pill` |
 | `ocs__popover-panel` | `overlay-panel` |
+| `ocs__fold` | `$radius-xxs` for its focus ring; its surface is the card or `ocs__band--card` around it |
 | `ocs__bar-row`, `ocs__bar-name` | `accent-tint` on a row that opens something; `.ocs__truncate` for the name |
 | `ocs__screen`, `ocs__screen-layer` | `screen-type` for its type and its parts' sizes; `screen-focus`; the motion keyframes for a takeover's wipe and `ocs__sweep` |
 | `ocs__takeover` | `screen-type`; its band is the live banner's look (`$status-tones` live over the page, with the now edge) |
@@ -685,8 +686,21 @@ Closing on Escape or a click elsewhere, and keeping one open at a time, is the p
 See [`elements/popovers`](elements/popovers). The Teacher Dashboard's Units & lessons and
 Advanced filters are popovers.
 
-### Nav cards
+### Fold
 
+```html
+<details class="ocs__fold ocs__band ocs__band--card">
+  <summary>Finished work (12)</summary>
+  <ul>…</ul>
+</details>
+```
+
+`ocs__fold`: a part that starts closed, such as a game's rules, finished work or a long list,
+on a native `<details>`, so it opens without a script. It draws no surface: put it inside a
+card, or add `ocs__band ocs__band--card` as here. Add `open` for one that starts open. For a
+panel that floats over the page, use a popover. See [`elements/folds`](elements/folds).
+
+### Nav cards
 ```html
 <div class="ocs__stack">
   <a class="ocs__nav-card" href="/csh/week-4/">
