@@ -474,7 +474,8 @@ rows and the phone menu use both classes. The sidebar's week titles use
 
 `ocs__sr-only`: words only a screen reader gets, such as what a short button acts on, or
 news in a `role="status"` line. Use `hidden` instead for what nobody should get. See
-[`elements/typography`](elements/typography).
+[`elements/typography`](elements/typography). The UI Builder's note about real data and the
+Preferences page's theme name label use it.
 
 ### Tabs
 
