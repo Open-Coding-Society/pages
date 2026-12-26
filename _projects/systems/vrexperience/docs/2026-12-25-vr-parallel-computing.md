@@ -10,6 +10,7 @@ mission_ids:
   - cloud_parallel.split_job
 unit4_topic: "4.3 Parallel and Distributed Computing"
 image: /images/projects/vrexperience/parallel-computing.jpg
+image_alt: "Job blocks are being shared out over four servers, and a bar shows that splitting the work takes less time"
 categories: [OCS VR]
 author: Aryan Malik
 ---

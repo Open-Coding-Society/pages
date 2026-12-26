@@ -17,6 +17,7 @@ mission_ids:
   - build_computer.cooler_paste
 unit4_topic: "Computing devices"
 image: /images/projects/vrexperience/build-a-computer.jpg
+image_alt: "A CPU is carried to its socket on a motherboard that already has a stick of memory in it"
 categories: [OCS VR]
 author: Aryan Malik
 ---
