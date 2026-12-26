@@ -12,7 +12,7 @@ mission_ids:
   - setup_pc.go_online
 unit4_topic: "Computing devices"
 image: /images/projects/vrexperience/set-up-a-pc.jpg
-image_alt: "An HDMI cable runs from the back of a PC tower to a monitor, and its plug is about to go into the monitor's port"
+image_alt: "The back of a PC with one cable plugged in and an HDMI plug on its way to its port"
 categories: [OCS VR]
 author: Aryan Malik
 ---
@@ -21,7 +21,7 @@ OCS VR adventure. [Back to all adventures]({{ site.baseurl }}/vrexperience/#adve
 
 There's a box on your desk with a new PC in it. Take everything out, find the right port for every cable, press the power button and watch it start.
 
-![An HDMI cable runs from the back of a PC tower to a monitor, and its plug is about to go into the monitor's port]({{ site.baseurl }}/images/projects/vrexperience/set-up-a-pc.jpg)
+![The back of a PC with one cable plugged in and an HDMI plug on its way to its port]({{ site.baseurl }}/images/projects/vrexperience/set-up-a-pc.jpg)
 
 This is the best place to start if you've never played. The first mission shows you how to move things, and nothing you do here can break a real computer.
 
