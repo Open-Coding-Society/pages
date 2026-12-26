@@ -23,3 +23,8 @@ test('it keeps the browser\'s own marker, and the README shows it on a native de
   assert.doesNotMatch(rules, /list-style|details-marker/);
   assert.match(OcsGrammar.example(OcsGrammar.section('Fold')), /<details class="ocs__fold[^>]*>\s*<summary>/);
 });
+
+test('on its own band a closed fold is one line: the summary has the room to press already', () => {
+  assert.match(block(rules, /^\.ocs__fold\.ocs__band\s*\{/m), /padding-block: \$spacing-xxs;/);
+  assert.match(OcsGrammar.compile(), /\.ocs__fold\.ocs__band \{\s*padding-block: 8px;/);
+});

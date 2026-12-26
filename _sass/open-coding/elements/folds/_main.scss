@@ -21,3 +21,8 @@
 .ocs__fold[open] > summary {
   margin-bottom: 0.5rem;
 }
+
+// On its own band the summary has the room to press already, so a closed fold is one line and not a tall, empty card.
+.ocs__fold.ocs__band {
+  padding-block: $spacing-xxs;
+}

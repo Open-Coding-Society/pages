@@ -725,7 +725,7 @@ Advanced filters are popovers.
 
 `ocs__fold`: a part that starts closed, such as a game's rules, finished work or a long list,
 on a native `<details>`, so it opens without a script. It draws no surface: put it inside a
-card, or add `ocs__band ocs__band--card` as here. Add `open` for one that starts open. For a
+card, or add `ocs__band ocs__band--card` as here, which then keeps a closed fold one line tall. Add `open` for one that starts open. For a
 panel that floats over the page, use a popover. See [`elements/folds`](elements/folds).
 
 ### Nav cards
