@@ -14,7 +14,7 @@ class VrExperiencePageTest < Minitest::Test
   ROOT = File.expand_path("../../../..", __dir__)
   PROJECT = File.expand_path("..", __dir__)
   BLOGS = File.join(ROOT, "_projects/systems/blogs/_includes")
-  JSON_SCRIPTS = %w[vr-hub-words vr-hub-map vr-hub-adventures].freeze
+  JSON_SCRIPTS = %w[vr-hub-words vr-hub-map vr-hub-adventures vr-hub-school].freeze
   MAP = File.join(PROJECT, "data/progress_map.yml")
   # DATE_OF_CREATION in _projects/_template/Makefile, which its docs target puts in front of every document's name.
   PUBLISHED_AS = "2026-04-15-vrexperience-".freeze
@@ -47,11 +47,12 @@ class VrExperiencePageTest < Minitest::Test
   end
 
   # Builds a site holding only what this page uses and yields its folder and the page's HTML.
-  def build(docs: made_up_docs, spring: true, baseurl: "/preview", map: true)
+  def build(docs: made_up_docs, spring: true, baseurl: "/preview", map: true, school: nil)
     Dir.mktmpdir("vrexperience-page-") do |source|
       ProjectPublisher.files(PROJECT, source).each do |from, to|
         copy(from, to) unless from == MAP && !map
       end
+      write(File.join(source, "_data/school_calendar.yml"), school) if school
       docs.each { |name, text| write(File.join(source, "_posts/projects/vrexperience", PUBLISHED_AS + name), text) }
       %w[blog-catalog.html post_list_image_card.html].each { |name| copy(File.join(BLOGS, name), File.join(source, "_includes", name)) }
       write(File.join(source, "_layouts/opencs.html"), "<main>{{ content }}</main>")
@@ -103,6 +104,14 @@ class VrExperiencePageTest < Minitest::Test
   def test_the_page_builds_with_and_without_the_progress_map
     build(map: false) { |_, page| assert_nil json(page, "vr-hub-map") }
     build { |_, page| assert_equal SafeYAML.load_file(MAP), json(page, "vr-hub-map") } if File.file?(MAP)
+  end
+
+  def test_the_school_weeks_are_on_the_page_and_a_site_without_them_builds
+    build { |_, page| assert_nil json(page, "vr-hub-school") }
+    build(school: "first_day: 2026-08-13\n") { |_, page| assert_nil json(page, "vr-hub-school") }
+    school = File.read(File.join(ROOT, "_data/school_calendar.yml"))
+    listed = SafeYAML.load(school).fetch("weeks").values.map { |week| week.slice("monday", "holidays", "skip_week") }
+    build(school: school) { |_, page| assert_equal({ "weeks" => listed }, json(page, "vr-hub-school")) }
   end
 
   def test_every_adventure_is_a_card_with_its_own_date_and_the_address_the_data_has
