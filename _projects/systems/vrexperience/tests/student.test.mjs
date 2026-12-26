@@ -89,6 +89,16 @@ test('the board has the picture of the mission\'s own adventure, its title as th
   }
 });
 
+test('the stars come late and under the buttons, so nothing moves under a finger, and the picture keeps its own shape', async () => {
+  const mission = assigned(1, { title: 'Add a switch' });
+  const { view } = await open({ mine: { assignments: [mission] }, progress: progress([line('net.switch', { best_score: 85 })]) }, { adventures: ADVENTURES });
+  const [about, picture] = view.element.querySelector('.ocs__split').children;
+  const at = (selector) => about.children.findIndex((part) => part.querySelector(selector));
+  assert.ok(at('.ocs__btn') >= 0 && at('.ocs__btn') < at('b[role="img"]'));
+  assert.equal(picture.className, '', 'the split stretches this box and not the frame in it');
+  assert.ok(picture.children[0].className.includes('ocs__image-frame--cover'));
+});
+
 test('a mission in no adventure gets the first picture, and a picture with no words of its own says where it is from', async () => {
   const unknown = await open({ mine: { assignments: [assigned(1, { mission_id: 'new.one' })] } }, { adventures: ADVENTURES });
   assert.deepEqual(pictures(unknown.view), [['/pages/images/other.jpg', 'A picture of the game, from the adventure Another one']]);
@@ -174,7 +184,7 @@ test('the work still shows when the star map can\'t be loaded, and each can be t
   works = true;
   view.element.querySelector('.ocs__banner-action').click();
   await rest();
-  assert.match(text(), /1 of 3Missions/);
+  assert.match(text(), /Missions1 of 3/);
 
   let tries = 0;
   const mine = () => { tries += 1; if (tries === 1) throw new Error('No answer'); return { assignments: [assigned(1)] }; };
@@ -190,7 +200,7 @@ test('clear leaves nothing of the person, and an answer that comes after it is d
   const { view } = await open({ mine: { assignments: [mission, assigned(2, { status: 'done', score: 93, best_score: 93 })] }, progress: progress([line('net.switch')]) });
   assert.match(everything(view.element), /Kai/);
   view.clear();
-  assert.equal(everything(view.element).trim(), 'ocs__stack ocs__stack--wide vr-hub__student');
+  assert.equal(everything(view.element).trim(), 'ocs__stack ocs__stack--flush ocs__stack--wide');
 
   const mine = later();
   const slow = await open({ mine: mine.promise });
