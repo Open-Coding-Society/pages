@@ -42,13 +42,13 @@ const CLASSES = [
 
 // made: days ago. due: [days from today, hour, minute], a day found by dueDays() below, or null.
 const ASSIGNMENTS = [
-  { id: 1, class_id: 1, mission_id: UNBOX, made: 28, due: [-21, 23, 59], note: 'Start here if the headset is new to you.' },
+  { id: 1, class_id: 1, mission_id: UNBOX, made: 28, due: [-21, 23, 59], note: 'Start here if the game is new to you.' },
   { id: 2, class_id: 1, mission_id: CABLES, made: 28, due: [-10, 23, 59], min_score: 80 },
   { id: 3, class_id: 1, mission_id: POWER, made: 14, due: [-2, 23, 59], min_score: 70, note: 'Plug in the power strip last.' },
   { id: 4, class_id: 1, mission_id: RAM, made: 5, due: ['sunday', 23, 59], min_score: 80 },
   { id: 5, class_id: 1, mission_id: PARTS, made: 5, due: ['thursday', 15, 0] },
   { id: 6, class_id: 1, mission_id: TWO_PCS, made: 5, due: ['thursday', 23, 59], min_score: 70 },
-  { id: 7, class_id: 1, mission_id: PACKETS, made: 5, due: ['break', 23, 59], min_score: 80, note: 'For the break.\nPlay it at home if you have a headset.' },
+  { id: 7, class_id: 1, mission_id: PACKETS, made: 5, due: ['break', 23, 59], min_score: 80, note: 'For the break.\nPlay it at home if you have a laptop for it.' },
   { id: 8, class_id: 1, mission_id: FOLLOW, made: 5, due: null, note: 'Extra practice, whenever you like.' },
   { id: 9, class_id: 2, mission_id: SSD, made: 12, due: [-4, 23, 59], min_score: 80, learners: ['gus', 'ivo'] },
   { id: 10, class_id: 2, mission_id: REROUTE, made: 5, due: [8, 23, 59], learners: ['june'] },

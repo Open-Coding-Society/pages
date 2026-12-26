@@ -4,28 +4,43 @@ import { fill } from './dom.js';
 
 const PILLS = Object.freeze({ todo: 'neutral', started: 'neutral', below: 'warn', done: 'good', late: 'warn' });
 
-/** {text, pill} for a result from vr-backend. Unfinished work past its due date says so first. */
-export function statusOf({ status, overdue }, words) {
-  const { statuses, overdue: past } = words.status;
+/**
+ * {text, pill} for a result from vr-backend. Unfinished work past its due date says so first. `needed` is the score the
+ * assignment asks for, which a class's results don't have beside them. `own` words it for the student who reads it.
+ */
+export function statusOf({ status, overdue, min_score: asked }, words, { needed = asked, own = false } = {}) {
+  const { statuses, overdue: past, below } = words.status;
   if (overdue) return { text: past[status] ?? past.todo, pill: 'bad' };
+  if (status === 'below' && needed) return { text: fill(own ? below.own : below.class, { score: needed }), pill: PILLS.below };
   return { text: statuses[status] ?? String(status), pill: PILLS[status] ?? 'neutral' };
 }
 
 export const isFinished = ({ status }) => status === 'done' || status === 'late';
 
-/** A time from vr-backend (UTC) in the reader's own time zone, or `none` when there isn't one. */
-export function showTime(time, none = '') {
-  return time ? new Date(time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : none;
+/** The end of a day is what a due date means when no time was chosen, so that time isn't worth saying. */
+export const isDayEnd = (at) => at.getHours() === 23 && at.getMinutes() === 59;
+
+/**
+ * A time from vr-backend (UTC) as the reader's own day: "Sat, Dec 26". It has the time only when that isn't 11:59 PM,
+ * and the year only when it isn't this one. `none` is what to say when there is no time.
+ */
+export function showTime(time, none = '', now = new Date()) {
+  if (!time) return none;
+  const at = new Date(time);
+  const year = at.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' };
+  const clock = isDayEnd(at) ? {} : { hour: 'numeric', minute: '2-digit' };
+  return at.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', ...year, ...clock });
 }
 
-/** A due date with its day of the week, which is how people plan, or the words for having none. */
-export function showDue(time, words) {
-  if (!time) return words.status.no_due;
-  const at = new Date(time).toLocaleString(undefined, {
-    weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
-  });
-  return fill(words.status.due, { due: at });
+/** The day alone, for a table's narrow column: "Dec 22". */
+export function showDay(time, none = '', now = new Date()) {
+  if (!time) return none;
+  const at = new Date(time);
+  return at.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(at.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) });
 }
+
+/** "Due Sat, Dec 26", or the words for having no due date. */
+export const showDue = (time, words) => (time ? fill(words.status.due, { due: showTime(time) }) : words.status.no_due);
 
 /** A datetime-local field's value for a time from vr-backend: the reader's own date and clock time. */
 export function toField(time) {
