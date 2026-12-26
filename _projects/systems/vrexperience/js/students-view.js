@@ -9,7 +9,7 @@ import { SignedOutError } from './hub-data.js';
 import { writeAddress } from './hub-router.js';
 import { LearnerSummary } from './learner-summary.js';
 import {
-  classHint, countPill, learnerLink, loading, NARROW, needPills, pageTitle, pill, pills, resultCell, text, trying, WIDE,
+  classHint, countPill, learnerLink, loading, NARROW, needPills, pageTitle, pill, pills, resultCell, STACK, text, trying, WIDE,
 } from './progress-parts.js';
 
 // With more assignments than this, a column for each would scroll sideways between the side panes on a 1366 laptop.
@@ -35,7 +35,7 @@ export class StudentsView {
   #position = make('p', { className: 'ocs__text' });
   #details;
 
-  element = make('div', { className: 'ocs__stack' });
+  element = make('div', { className: STACK });
 
   /** `actions` is js/hub-actions.js: with it, the class and its assignments can be changed. */
   constructor({ data, words, map = null, baseurl = '', go, showDetails, actions = null }) {
@@ -47,11 +47,11 @@ export class StudentsView {
     this.#map = map;
     this.#baseurl = baseurl;
     this.#summary = new LearnerSummary({ data, words, map, baseurl });
-    const step = (label) => make('button', { type: 'button', className: 'ocs__btn small' }, label);
+    const step = (label) => make('button', { type: 'button', className: 'ocs__btn' }, label);
     this.#previous = step(words.students.previous);
     this.#next = step(words.students.next);
     // One element for every learner, so focus stays on Next while going through the class.
-    this.#details = make('div', { className: 'ocs__stack' },
+    this.#details = make('div', { className: STACK },
       make('div', { className: 'ocs__links' }, this.#previous, this.#next, this.#position), this.#summary.element);
   }
 
@@ -121,7 +121,7 @@ export class StudentsView {
 
   /** The assignments are under a whole class of students. */
   #jump() {
-    return make('button', { type: 'button', className: 'ocs__btn small', onclick: () => {
+    return make('button', { type: 'button', className: 'ocs__btn', onclick: () => {
       const { title } = this.#assignments;
       title.tabIndex = -1;
       title.scrollIntoView({ block: 'start' });
@@ -152,7 +152,6 @@ export class StudentsView {
         empty,
         words: this.#words,
         columns: this.#columns(assignments),
-        rowLook: (row) => (row.active === false ? 'vr-hub__quiet' : ''),
         onDraw: () => this.#follow(),
       });
       if (before) this.#table.takeOver(before);
@@ -215,7 +214,7 @@ export class StudentsView {
       look: NARROW,
       text: (row) => learnerCounts(row.results).overdue + learnerCounts(row.results).low,
       show: (row) => (why(row).length ? pills(...why(row))
-        : make('em', { className: 'vr-hub__none' }, words.needs_nothing)),
+        : make('em', { className: 'ocs__text' }, words.needs_nothing)),
     };
   }
 

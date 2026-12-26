@@ -67,13 +67,13 @@ test('the open mission is marked beside its details, also when the list is drawn
   assert.deepEqual(marked(), []);
 });
 
-test('a mission nobody has is past due when its date is, in grey', async () => {
+test('a mission nobody has is past due when its date is, and has no bar', async () => {
   const results = classResults(3, 'Period 2', [
     assignment(1, { title: 'Old', due_at: '2026-10-31T07:59:00Z' }), assignment(2, { title: 'New', due_at: '2027-10-31T07:59:00Z' }), assignment(3, { title: 'Undated' }),
   ], [row('a', 'A', []), row('off', 'Off', [over(1)], false)]);
   const { view, cards } = await today({ results }, { now: () => new Date('2026-12-25T18:00:00Z') });
   assert.deepEqual(Object.entries(cards()).map(([title, lines]) => [title, lines.map((line) => /^(Old|New|Undated)/.exec(line)[1])]), [['Coming up', ['New', 'Undated']], ['Past due', ['Old']]]);
-  assert.ok(view.element.querySelectorAll('tr').filter((tr) => tr.textContent.includes(WORDS.today.nobody_has_it)).every((tr) => tr.className === 'vr-hub__quiet'));
+  assert.ok(view.element.querySelectorAll('tr').filter((tr) => tr.textContent.includes(WORDS.today.nobody_has_it)).every((tr) => !tr.querySelector('progress')));
 });
 
 test('the last column is the newest run that counts, and never Not yet for somebody who started', async () => {
@@ -89,7 +89,7 @@ test('sorting and searching leave the page where it was', async () => {
   const [before, went] = [window.scrollTo, []];
   Object.assign(window, { scrollX: 3, scrollY: 640, scrollTo: (...place) => went.push(place) });
   try {
-    view.element.querySelector('.vr-hub__sort').click();
+    view.element.querySelector('.ocs__table-sort').click();
     await search('ana');
   } finally {
     Object.assign(window, { scrollX: 0, scrollY: 0, scrollTo: before });
@@ -102,7 +102,7 @@ test('new results keep the search, the order and Next, also when something was a
   const page = await students({ results: () => results }, { classId: 3, uid: 'u-di' });
   const names = () => page.names().filter((name) => /^(Ana|Ben|Cy|Di)$/.test(name));
   const again = async (next) => { results = next; page.view.show({ classId: 3, uid: 'u-di' }); await rest(); };
-  page.view.element.querySelector('.vr-hub__sort').click(); // Z to A
+  page.view.element.querySelector('.ocs__table-sort').click(); // Z to A
   assert.deepEqual(names(), ['Di', 'Cy', 'Ben', 'Ana']);
   const box = page.view.element.querySelector('input');
   const finished = PERIOD_2.rows.map((one) => (one.uid === 'u-ben' ? { ...one, results: [done(1), done(2), done(3)] } : one));

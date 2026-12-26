@@ -52,9 +52,9 @@ test('an inactive student is said to be left out, and has no pill that calls for
   const { view } = await students({ results });
   assert.doesNotMatch(view.element.textContent, /isn't counted/, 'the table shows and counts them');
   const [active, off] = view.element.querySelectorAll('tr').slice(1);
-  assert.equal(off.className, 'vr-hub__quiet');
+  assert.ok(off.querySelector('td').textContent.includes(WORDS.students.inactive), 'said in words');
   assert.equal(off.querySelectorAll('.ocs__status-pill--bad').length, 0);
-  assert.equal(active.querySelectorAll('.vr-hub__none').map((none) => none.textContent).join(), 'Nothing now,0,0', 'nothing to look at is quiet');
+  assert.equal(active.querySelectorAll('em').map((none) => none.textContent).join(), 'Nothing now,0,0', 'nothing to look at is quiet');
 });
 
 test('a phone shows three columns, and no count is in two columns at the same width', async () => {
@@ -138,7 +138,7 @@ test('the same mission assigned twice has columns that can be told apart', () =>
 test('sorting and searching: headings turn the order round, and the search reads names and user ids', async () => {
   const { view, names, search } = await students();
   assert.deepEqual(names(), ['Ana', 'Ben', 'Cy', 'Di']);
-  const heading = view.element.querySelector('.vr-hub__sort');
+  const heading = view.element.querySelector('.ocs__table-sort');
   heading.click();
   assert.deepEqual(names(), ['Di', 'Cy', 'Ben', 'Ana']);
   assert.equal(heading.parentNode.getAttribute('aria-sort'), 'descending');
@@ -162,7 +162,7 @@ test('Previous and Next go by name in the table\'s order, also after sorting and
   assert.equal(state.title, 'Ben');
   same(document.activeElement, next, 'focus stays on Next');
   assert.ok(next.isConnected);
-  view.element.querySelector('.vr-hub__sort').click(); // Di, Cy, Ben, Ana
+  view.element.querySelector('.ocs__table-sort').click(); // Di, Cy, Ben, Ana
   assert.equal(next.getAttribute('aria-label'), 'Next: Ana');
   await step('Previous');
   assert.equal(state.title, 'Cy');
@@ -239,7 +239,7 @@ test('clear leaves no name, score or date, in the page or in the details', async
   assert.equal(state.title, null);
   const { view: home } = await today();
   home.clear();
-  assert.equal(everything(home.element).trim(), 'ocs__stack ocs__stack--wide');
+  assert.equal(everything(home.element).trim(), 'ocs__stack ocs__stack--flush ocs__stack--wide');
 
   const slow = later();
   const waiting = await today({ results: () => slow.promise });
