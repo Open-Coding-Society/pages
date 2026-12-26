@@ -4,7 +4,8 @@
 which mission to play next, their due dates and their stars. A teacher sees what is due, who
 needs a look, who finished each mission and any student's progress, assigns missions and edits classes without leaving the
 page. Everyone can read the adventures, signed in or not.
-The VR account decides which view shows.
+The hub goes by the OCS account the visitor is already signed in with, and whether they are a teacher decides which view
+shows. There is no sign-in form here: the site's own `/login` and `/logout` do that.
 
 See [the architecture](docs/ARCHITECTURE.md) for how it fits together, the safety rules and the
 tests.
@@ -15,14 +16,16 @@ tests.
 |---|---|
 | `/vrexperience/?sample=teacher` | the teacher view with made up people. Assigning and editing work, nothing is sent, and a reload undoes it |
 | `/vrexperience/?sample=student` | the student view with made up people. Nothing is sent |
-| `/vrexperience/` | the real page, with the VR sign-in |
+| `/vrexperience/` | the real page: your own hub when you are signed in to OCS, else the adventures and a link to `/login` |
 
 It is registered without a tag, so the small default `make dev` leaves it out, posts included. Use
 `make dev systems/vrexperience` or a full `make`.
 
-On `localhost` the page asks `http://localhost:8587`. That is the port OCS Flask uses too, so run
-[vr-backend](https://github.com/Open-Coding-Society/vr-backend) there **instead of** Flask, and open
-the site on `localhost`, not `127.0.0.1`: the sign-in cookie belongs to the host name.
+On `localhost` the page needs two servers side by side: OCS Flask at `http://localhost:8587`, where you sign in, and
+[vr-backend](https://github.com/Open-Coding-Society/vr-backend) at `http://localhost:8650`, the port its
+`docker-compose.yml` gives it. Start vr-backend with `OCS_AUTH_URL` set to the address where it can reach that Flask, or it
+asks the real OCS site and answers that nobody is signed in. Open the site on `localhost`, not `127.0.0.1`: the sign-in
+cookie belongs to the host name.
 
 ## Add an adventure
 
@@ -66,7 +69,7 @@ All of it can be changed in the dialog.
 Deleting an assignment is for good. The scores stay in each student's own progress, but the server counts
 only what is played after an assignment was made, so assigning it again starts everyone from Not started.
 
-VR accounts, course sections and personas are managed on the VR team's own site, not here.
+Course sections and personas are managed on the VR team's own site, not here.
 
 ## Files
 
