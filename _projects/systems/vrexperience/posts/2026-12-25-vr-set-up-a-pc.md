@@ -46,6 +46,8 @@ This part is the same for every OCS VR adventure.
 4. **Pick a mission.** **Free Play** lets you choose any mission. **Story Mode** unlocks them one at a time.
 5. **Move things.** Press on a part with the mouse, drag it to its place and let go.
 
+**Two accounts, for now.** This site needs only your OCS account. The game still asks for the older OCS VR account for now, and its next version uses the OCS account too.
+
 **No VR account?** Ask your teacher for one, or choose **Play locally**. Your teacher won't get this score.
 
 **On a shared laptop,** the first screen may still show the last student's name. If you see someone else's name, open it and sign out first.
