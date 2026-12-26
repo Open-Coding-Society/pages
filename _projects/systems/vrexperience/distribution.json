@@ -1,0 +1,6 @@
+{
+  "standard": true,
+  "files": [
+    { "source": "posts", "destination": "_posts/projects/vrexperience/posts" }
+  ]
+}

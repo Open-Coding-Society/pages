@@ -1,0 +1,362 @@
+// What a student's Today, the star map, the sign-in and the adventure cards need that the grammar has no class for.
+// Everything is scoped under .vr-hub, as in main.scss, which also gives these rules more weight than the grammar's.
+
+.vr-hub {
+  // Titles, cards and paragraphs bring margins that add to a stack's gap. The gap is enough.
+  .vr-hub__student > *,
+  .vr-hub__summary > *,
+  .vr-hub__summary .ocs__stack > *,
+  .vr-hub__adventures > *,
+  .vr-hub__sign-in > *,
+  .vr-hub__mission > *,
+  .vr-hub__board,
+  .vr-hub__board > .ocs__split {
+    margin: 0;
+  }
+
+  // The count on a card can be a sentence, so it may wrap, and a round end on two lines looks like an egg. Every other
+  // pill is a word or two and stays on one line; js/progress-parts.js statusPills() gives "Overdue" and why a pill each.
+  .vr-hub__card-foot .ocs__status-pill {
+    border-radius: $radius-md;
+    white-space: normal;
+  }
+
+  // The accent is under 4.5:1 on a callout's grey, so links in cards read as text and are underlined. A preset theme
+  // colors every link with !important, so this has to say it too. Buttons keep the grammar's look.
+  .vr-hub__student,
+  .vr-hub__summary,
+  .vr-hub__fold {
+    a:not(.ocs__btn) {
+      color: var(--pref-text-color) !important;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    a:not(.ocs__btn):hover {
+      text-decoration-color: var(--pref-accent-color);
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  // A teacher's details are on the panel itself, where the accent reads, so links are the same blue as in the tables.
+  .vr-hub__details .vr-hub__summary a:not(.ocs__btn) {
+    color: var(--pref-accent-color) !important;
+  }
+
+  // --- the next mission ----------------------------------------------------------------------------------------------
+
+  .vr-hub__mission {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.75rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  // The one title the page is about, so it is larger than the grammar's page title.
+  .vr-hub__mission .ocs__section-title--page {
+    font-size: 2rem;
+  }
+
+  .vr-hub__mission .ocs__links {
+    align-items: center;
+  }
+
+  // The stars come after the rest of the mission. Their place is kept, so the button doesn't move under a finger.
+  .vr-hub__mission-stars {
+    min-height: 1.75rem;
+
+    > * {
+      margin: 0;
+    }
+  }
+
+  // The pictures are 16 by 9, so the frame is too, whatever the height of the text beside it: nothing is cut at the sides.
+  // The grammar pads frames on a phone, covers too, which would leave a border inside the picture's corners.
+  .vr-hub__picture {
+    align-self: start;
+    aspect-ratio: 16 / 9;
+    padding: 0;
+  }
+
+  // --- stars ---------------------------------------------------------------------------------------------------------
+
+  .vr-hub__stars {
+    color: var(--text-muted);
+    font-size: 1.375rem;
+    line-height: 1.2;
+  }
+
+  .vr-hub__stars-won {
+    color: var(--pref-accent-color);
+  }
+
+  // Two totals side by side, also on a phone, where the grammar stacks them.
+  .vr-hub__totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vr-hub__totals .ocs__stat-label {
+    font-size: $vr-hub-smallest;
+  }
+
+  // The grammar's grid goes by the window. This map is also in a teacher's details pane, 22rem wide in a wide window,
+  // so its columns go by the room there is: one there and on a phone, two in a student's column.
+  .vr-hub__topics {
+    grid-template-columns: repeat(auto-fill, minmax(unquote("min(21rem, 100%)"), 1fr));
+    gap: 1rem;
+
+    // Cards in a row are equally tall. With a list open, the card beside it would be one long empty box.
+    &:has(details[open]) {
+      align-items: start;
+    }
+  }
+
+  .vr-hub__topic > details {
+    margin-top: auto; // level with the one beside it
+  }
+
+  .vr-hub__topic {
+    gap: 0.6rem;
+    display: flex; // the grammar's hub card is a block, and this one is a stack
+    min-width: 0;
+    padding: 1rem;
+
+    // The card itself opens nothing, so it doesn't answer the pointer as the grammar's links do.
+    &:hover {
+      border-color: var(--ui-border);
+      background: var(--panel);
+      transform: none;
+    }
+  }
+
+  .vr-hub__topic-count {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+  }
+
+  .vr-hub__topic-stars {
+    color: var(--pref-text-color);
+    font-size: 1.25rem;
+  }
+
+  // --- the tables of missions ----------------------------------------------------------------------------------------
+
+  .vr-hub__summary {
+    .ocs__table td {
+      font-size: $vr-hub-small;
+      overflow-wrap: anywhere;
+    }
+
+    .ocs__table th {
+      font-size: $vr-hub-smallest;
+    }
+
+    .ocs__table .ocs__text {
+      line-height: 1.5;
+    }
+  }
+
+  // --- what is folded: how to play, and finished work ------------------------------------------------------------------
+
+  .vr-hub__fold {
+    padding: 0.5rem 1rem;
+
+    > * + * {
+      margin-top: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    > .ocs__text {
+      font-size: inherit;
+    }
+  }
+
+  // Tall enough for a thumb.
+  .vr-hub__fold > summary,
+  .vr-hub__topic summary {
+    padding: 0.35rem 0;
+    color: var(--pref-text-color);
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  // --- signing in ----------------------------------------------------------------------------------------------------
+
+  .vr-hub__sign-in {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 28rem;
+    margin: 0 auto;
+  }
+
+  // Only for somebody who is signed out: the bar has the tab that leads to the sign-in, and no account. While we ask
+  // who it is there are no tabs yet, and a guest has an account.
+  .vr-hub__invite,
+  .vr-hub__invite-down {
+    display: none;
+  }
+
+  // While the server doesn't answer (data-down, js/hub-page.js) signing in can't work, so the other line shows, unless the
+  // page says so already.
+  &:not([data-down]):has(.vr-hub__account:empty):has(.vr-hub__tabs [data-tab="today"]) .vr-hub__invite,
+  &[data-down] .vr-hub__invite-down {
+    display: block;
+  }
+
+  // Apart, because the site's old Sass drops a :has() inside a :not() without a word.
+  &[data-down]:has(.ocs__banner--bad) .vr-hub__invite-down {
+    display: none;
+  }
+
+  // --- the adventure cards -------------------------------------------------------------------------------------------
+
+  // The shared catalog (the blogs system) lists posts one under the other. Here they are cards to choose from, three
+  // across in a student's 64rem column and in a teacher's work pane at 1366px.
+  .vr-hub__adventures .post-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(unquote("min(18rem, 100%)"), 1fr));
+    gap: 1.25rem;
+    margin: 0;
+    padding: 0;
+    font-size: 1rem;
+  }
+
+  .vr-hub__adventures .post-list > li {
+    position: relative; // for the link that covers the card, below
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 1rem;
+  }
+
+  .vr-hub__adventures .image-preview {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  .vr-hub__adventures h3 {
+    margin: 0.75rem 0 0.35rem;
+  }
+
+  .vr-hub__adventures .post-link {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.3;
+
+    // The picture opens the adventure too.
+    &::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+    }
+  }
+
+  .vr-hub__adventures .post-meta-description {
+    margin: 0;
+    font-size: $vr-hub-small;
+  }
+
+  // The day a post was written looks like a due date here.
+  .vr-hub__adventures .post-meta {
+    display: none;
+  }
+
+  // The counts are at the bottom, level with each other whatever the length of the texts, and in line with them.
+  .vr-hub__adventures .vr-hub__card-foot,
+  .vr-hub__adventures .vr-hub__card-missions {
+    margin-top: auto;
+    padding: 0;
+    font-size: $vr-hub-small;
+  }
+
+  // The foot lies over the link that covers the card, so that a button in it can be pressed. A press on the rest of it
+  // goes through to the link.
+  .vr-hub__adventures .vr-hub__card-foot {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+
+    a,
+    button {
+      pointer-events: auto;
+    }
+  }
+
+  // The visitor's own count says how many missions there are.
+  .vr-hub__adventures li:has(.vr-hub__card-foot) > .vr-hub__card-missions {
+    display: none;
+  }
+}
+
+// Above the text the picture is smaller, so the due date and the button are on a phone's first screen. It keeps its shape:
+// a flatter one would cut words that are in the picture.
+@media (max-width: $breakpoint-mobile) {
+  .vr-hub {
+    .vr-hub__picture {
+      justify-self: center;
+      width: min(100%, 16rem);
+    }
+
+    .vr-hub__student,
+    .vr-hub__summary {
+      gap: 0.75rem;
+    }
+
+    // A tablet has room for the picture beside the text.
+    @media (min-width: 40rem) {
+      .vr-hub__board > .ocs__split {
+        grid-template-columns: 16rem minmax(0, 1fr);
+      }
+    }
+
+    .vr-hub__board,
+    .vr-hub__summary > .ocs__card {
+      padding: 0.75rem;
+    }
+
+    .vr-hub__board > .ocs__split {
+      gap: 0.75rem;
+    }
+
+    // What to do next and How to play fit on a phone's first screen, so the lines here are closer together.
+    .vr-hub__mission {
+      gap: 0.5rem;
+    }
+
+    .vr-hub__mission .ocs__section-title--page {
+      font-size: 1.5rem;
+    }
+
+    .vr-hub__mission .ocs__text,
+    .vr-hub__mission .ocs__links {
+      line-height: 1.45;
+    }
+
+    .vr-hub__mission .ocs__callout {
+      padding: 0.6rem 0.75rem;
+    }
+
+    // The stars and how to get the next one stay beside each other.
+    .vr-hub__mission-stars .ocs__links {
+      flex-wrap: nowrap;
+      font-size: $vr-hub-small;
+    }
+  }
+}
+
+// Beside the class menu on a tablet the work is about 30rem wide: room for two cards when they are a little narrower.
+@media (min-width: $breakpoint-mobile) and (max-width: $vr-hub-wide - 0.02px) {
+  .vr-hub .vr-hub__adventures .post-list {
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  }
+}

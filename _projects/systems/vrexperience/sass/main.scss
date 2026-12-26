@@ -1,0 +1,346 @@
+// The VR hub (pages/hub.md). It is built from the shared ocs__ grammar; this adds only what the grammar has no class
+// for: the list, work and details panes, the calendar's two shapes (_calendar.scss), and headings that sort.
+// Everything is scoped under .vr-hub, because project sass is imported site-wide. Ruby Sass 3.7: no min()/max(), no / division.
+// It is imported before the grammar, so a rule that changes the grammar needs more weight than the grammar's own, not as much.
+//
+// js/hub-shell.js writes data-layout ("panes" for a teacher, "one" for everybody else) on .vr-hub, and data-pane
+// (list, work or details) on .vr-hub__panes. Only _widths.scss knows at which width panes stand side by side.
+
+// The shared spacing, corner and width scale. It declares variables only, so importing it adds no CSS.
+@import "open-coding/mixins/variables";
+
+$vr-hub-wide: 1200px; // so all three panes fit on a 1366 laptop
+$vr-hub-narrow: $breakpoint-mobile - 0.02px; // the last width with one pane at a time
+// The smallest text, and what is one step up. The Light and Midnight themes have a 14px root, where rem alone would be
+// smaller than 13px. The grammar's pills, list headings, section titles, labels and <small> go below it.
+$vr-hub-smallest: unquote("max(13px, 0.8125rem)");
+$vr-hub-small: unquote("max(13px, 0.875rem)");
+$vr-hub-touch: 44px; // what a thumb can hit
+// An edge that shows (3:1). A preset theme has one for fields; the default theme has none, so it is mixed here.
+$vr-hub-edge: var(--field-border, color-mix(in srgb, var(--pref-text-color) 45%, var(--panel)));
+
+// The site gives a page with full_width its width in Capstone's styles, which `make dev` and the smaller versions of the
+// site don't have.
+.page-content:has(.vr-hub) > .wrapper {
+  width: 100%;
+  max-width: none;
+  padding-right: 2rem;
+  padding-left: 2rem;
+}
+
+.vr-hub {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+  color: var(--pref-text-color);
+  font-family: var(--pref-font-family);
+  scroll-margin-top: $spacing-xxs; // js/hub-shell.js scrolls here when a tab opens
+
+  // One column reads better narrow. The page is full width for the teacher's three panes.
+  &:not([data-layout="panes"]) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 64rem;
+    margin: 0 auto;
+  }
+
+  // Until the hub is drawn (the first script in pages/hub.md). After that the adventures are inside a pane.
+  &[data-waiting] > &__adventures {
+    display: none;
+  }
+
+  // The grammar's own display rules (ocs__btn, ocs__stack) would beat [hidden].
+  [hidden] {
+    display: none !important;
+  }
+
+  // The calendar system's sass hides every h1 on the site.
+  &__title {
+    display: block;
+    margin: 0;
+    color: var(--pref-text-color);
+    font-size: 1.5rem;
+  }
+
+  // Title, tabs and account in one row that wraps; ocs__links can't spread its groups apart.
+  &__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--ui-border);
+    border-radius: $radius-lg;
+    background: var(--panel);
+  }
+
+  // The bar has its own edge, so the tabs don't draw a second line. They take the row's free space.
+  &__bar &__tabs {
+    flex: 1 1 auto;
+    border-bottom: 0;
+  }
+
+  // The tabs are links to addresses, so the current one has aria-current. The grammar marks aria-selected only.
+  &__tabs .ocs__tabs-btn {
+    padding: 0.6rem 0.75rem;
+  }
+
+  &__tabs .ocs__tabs-btn[aria-current="page"] {
+    border-bottom-color: var(--pref-accent-color);
+    color: var(--pref-text-color);
+    font-weight: 700;
+  }
+
+  &__account {
+    align-items: center;
+    // A long name wraps instead of widening a phone's page.
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  // Only for a screen reader. The grammar has no class for that.
+  &__heard {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  // With no news the line takes no room. It stays on the page, because a screen reader only hears news in a line it knows.
+  .vr-hub__status:empty {
+    margin-bottom: -$spacing-sm;
+  }
+
+  // A title, a header row, a card and a table have margins of their own, which add to a stack's gap. The gap is enough.
+  .ocs__stack > .ocs__section-title,
+  .ocs__stack > .ocs__card-header,
+  .ocs__stack > .ocs__card,
+  .ocs__stack .ocs__table {
+    margin-bottom: 0;
+  }
+
+  small,
+  .ocs__status-pill,
+  .ocs__table.ocs__table--list thead th {
+    font-size: $vr-hub-smallest;
+  }
+
+  .ocs__section-title:not(.ocs__section-title--page),
+  .ocs__label,
+  .ocs__callout {
+    font-size: $vr-hub-small;
+  }
+
+  // Links are under 4.5:1 on the grammar's stripes and hover tint, so rows here have a line between them and no tint.
+  .ocs__table:not(.ocs__table--list) tbody tr:nth-child(n) {
+    background: var(--panel);
+  }
+
+  // "Not started" has to look like a pill too: the grammar's edge for it barely shows.
+  .ocs__status-pill--neutral {
+    border-color: $vr-hub-edge;
+  }
+
+  // Titles and panes that a script gives the focus. js/hub-shell.js writes data-keys when Tab is pressed: a browser also
+  // draws this ring after typing in a field, and then a title looks like one.
+  [tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+
+  // The ring keeps clear of the text, and of the panes beside it.
+  &[data-keys] [tabindex="-1"]:focus-visible {
+    border-radius: $radius-xxs;
+    outline: 2px solid var(--pref-accent-color);
+    outline-offset: 4px;
+  }
+
+  .ocs__section-title[tabindex="-1"] {
+    align-self: flex-start; // so the ring is as wide as the words
+  }
+
+  .vr-hub__pane,
+  .ocs__section-title {
+    scroll-margin-top: $spacing-sm;
+  }
+
+  // The other tabs' titles are the grammar's page title. These two are drawn by pages/hub.md and js/vr-sign-in.js.
+  .vr-hub__adventures > h2.ocs__section-title,
+  .vr-hub__sign-in > h2.ocs__section-title {
+    font-size: $text-xxl;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    text-transform: none;
+  }
+
+  // A student's or a mission's name, often two lines in a narrow pane, so smaller than a page's title.
+  .vr-hub__details-title.ocs__section-title--page {
+    font-size: $text-xl;
+    overflow-wrap: anywhere;
+  }
+
+  &__panes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: $spacing-sm;
+  }
+
+  &__pane {
+    box-sizing: border-box;
+    min-width: 0; // a wide table scrolls in its own ocs__table-wrap, not the page
+  }
+
+  // One pane at a time. The media queries below bring the others back where they fit.
+  &__panes:not([data-pane="list"]) > &__list,
+  &__panes:not([data-pane="work"]) > &__work,
+  &__panes:not([data-pane="details"]) > &__details {
+    display: none;
+  }
+
+  // The class button is the page's title on a phone, so it is a heading around a button.
+  .vr-hub__change-title {
+    margin: 0 0 $spacing-xs;
+  }
+
+  .vr-hub__change.ocs__btn.small {
+    height: auto;
+    min-height: $vr-hub-touch;
+    font-size: $text-xl;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  // The class menu. A picker of small cards, tighter than the grammar's hub grid.
+  &__classes {
+    display: grid;
+    gap: $spacing-xxs;
+
+    .ocs__hub-card {
+      padding: 0.6rem 0.75rem;
+    }
+
+    .ocs__hub-card-title {
+      margin: 0;
+      font-size: 1rem;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__card-foot {
+    padding: 0 1rem 1rem;
+  }
+
+  // The count can be a sentence, and the grammar keeps a pill on one line, which a phone has no room for.
+  &__card-foot .ocs__status-pill {
+    white-space: normal;
+  }
+
+  // Three stars are one mark (js/star-map.js), so they don't break over two lines.
+  &__stars {
+    white-space: nowrap;
+  }
+
+  // What opens details from a table: a student (a link) or a mission (a button). Both look the same. A preset theme boxes
+  // a button and colors its words with !important, so this has to say it too.
+  a.vr-hub__press,
+  button.vr-hub__press {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--pref-accent-color) !important;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere; // a long name gives way, and never the score beside it
+    cursor: pointer;
+
+    &:hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  // The work has more room than the details, so there a name breaks inside a word only when it doesn't fit at all.
+  .vr-hub__work td .vr-hub__press {
+    overflow-wrap: break-word;
+  }
+
+  // The facts about an assignment. The names are short, so the column is only as wide as they are.
+  .vr-hub__facts th {
+    width: 1%;
+    white-space: nowrap;
+  }
+
+  td .ocs__progress {
+    margin-top: 0.4rem; // clear of the pill over it
+  }
+
+  .vr-hub__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  // The details are narrow, so there a second pill goes under the first and leaves the room to the names and the scores.
+  .vr-hub__details td .vr-hub__pills {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  // Nothing to look at: a quiet 0 beside the pills, and the row of an account that is switched off.
+  .vr-hub__none,
+  .vr-hub__quiet td {
+    color: var(--text-muted);
+    font-style: normal;
+  }
+
+  // The student or the mission whose details are open. Bold and an arrow, so colour isn't the only sign.
+  .vr-hub__press[aria-current="true"].vr-hub__press {
+    font-weight: 800;
+
+    &::before {
+      content: "\25B8  ";
+    }
+  }
+
+  // A heading that sorts (js/admin-table.js) is a real button that looks like the heading. The doubled class
+  // outranks the theme presets' rule for plain buttons.
+  th &__sort.vr-hub__sort {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    cursor: pointer;
+  }
+
+  // A faint arrow both ways says that a heading sorts. The second line has an empty name for the arrow, because a screen
+  // reader already hears the order from aria-sort; a browser that doesn't know the syntax keeps the first.
+  &__sort::after {
+    content: "\00a0\2195";
+    content: "\00a0\2195" / "";
+    opacity: 0.6;
+  }
+
+  [aria-sort] &__sort::after {
+    content: "\00a0\2191";
+    content: "\00a0\2191" / "";
+    opacity: 1;
+  }
+
+  [aria-sort="descending"] &__sort::after {
+    content: "\00a0\2193";
+    content: "\00a0\2193" / "";
+  }
+}
+
+@import "widths";
+@import "calendar";
+@import "student";
