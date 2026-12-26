@@ -112,7 +112,9 @@ test('a refused save says why in the dialog, and leaving the dialog loads the cl
   await page.press('Edit Unbox the PC');
   page.field('note').value = 'New note';
   await page.submit();
-  assert.match(page.dialog().querySelector('.vr-hub__dialog-foot').textContent, /^No assignment with that id/, 'beside the buttons');
+  const foot = page.dialog().querySelector('form').children.at(-1);
+  assert.equal(foot.className, 'ocs__modal-foot', 'the form ends in it, so it stays in sight');
+  assert.match(foot.textContent, /^No assignment with that id/, 'beside the buttons');
   await page.press('Cancel', { within: page.dialog() });
   await page.press(words.editing.drop, { within: page.dialog() });
   assert.equal(page.toast(), 'No assignment with that id');

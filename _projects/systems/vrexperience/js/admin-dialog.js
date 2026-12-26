@@ -55,14 +55,15 @@ class Dialog {
     this.#run = run;
     this.#onEnd = onEnd;
     this.#controls = fields.map((field) => field.control ?? control(field, () => this.#allow()));
-    this.#submit = make('button', { type: 'submit', className: `ocs__btn medium ${look}` });
+    this.#submit = make('button', { type: 'submit', className: `ocs__btn ${look}` });
     this.#cancel = this.#button(words.cancel, () => this.leave());
     this.#buttons.append(this.#cancel, this.#submit);
     this.#fields = make('div', { className: 'ocs__stack' }, text ? make('p', { className: 'ocs__text' }, text) : null,
       ...fields.map((field, index) => (field.control ? field.control.element : labelled(field, this.#controls[index]))));
-    // The reason stands with the buttons, which stay in sight: under a long form nobody would see why nothing happened.
-    const form = make('form', { className: 'ocs__stack' }, this.#fields, make('div', { className: 'vr-hub__dialog-foot' }, this.#reason, this.#buttons));
-    this.element = make('dialog', { className: `ocs__modal-card${wide ? ' ocs__modal-card--wide' : ''}`, 'aria-labelledby': TITLE_ID },
+    // The foot comes last in the form: it stays in sight there. The reason stands in it with the buttons, because
+    // under a long form nobody would see why nothing happened.
+    const form = make('form', { className: 'ocs__stack' }, this.#fields, make('div', { className: 'ocs__modal-foot' }, this.#reason, this.#buttons));
+    this.element = make('dialog', { className: `ocs__modal-card ocs__modal-card--pinned${wide ? ' ocs__modal-card--wide' : ''}`, 'aria-labelledby': TITLE_ID },
       make('div', { className: 'ocs__modal-header' }, make('h3', { className: 'ocs__modal-title', id: TITLE_ID }, title), note && pill(note, 'warn')),
       form);
     fields.forEach(({ control }) => control?.listen?.(() => this.#allow()));
@@ -96,7 +97,7 @@ class Dialog {
   }
 
   #button(text, onClick, look = '') {
-    return make('button', { type: 'button', className: `ocs__btn medium ${look}`.trim(), onclick: onClick }, text);
+    return make('button', { type: 'button', className: `ocs__btn ${look}`.trim(), onclick: onClick }, text);
   }
 
   #values() {

@@ -53,9 +53,9 @@ export class PeoplePicker {
       body.append(make('p', { className: 'ocs__text' }, empty));
       return;
     }
-    const fields = make('div', { className: 'vr-hub__row' },
-      make('div', { className: 'ocs__field' }, make('label', { className: 'ocs__label', htmlFor: this.#search.id }, words.search), this.#search));
     const sections = [...new Set(people.flatMap((person) => person.sections ?? []))].sort();
+    const fields = make('div', { className: sections.length ? 'ocs__grid--col2' : '' },
+      make('div', { className: 'ocs__field' }, make('label', { className: 'ocs__label', htmlFor: this.#search.id }, words.search), this.#search));
     if (sections.length) {
       this.#section = make('select', { className: 'ocs__input', id: `${name}-section`, onchange: () => this.#draw() },
         make('option', { value: '' }, words.every_section),
@@ -64,8 +64,8 @@ export class PeoplePicker {
         make('label', { className: 'ocs__label', htmlFor: this.#section.id }, words.section), this.#section));
     }
     body.append(fields, make('div', {}, this.#list), this.#more, make('div', { className: 'ocs__links' },
-      make('button', { type: 'button', className: 'ocs__btn small', onclick: () => this.#chooseMatches(true) }, words.select_all),
-      make('button', { type: 'button', className: 'ocs__btn small', onclick: () => this.#chooseMatches(false) }, words.clear)), this.#count);
+      make('button', { type: 'button', className: 'ocs__btn', onclick: () => this.#chooseMatches(true) }, words.select_all),
+      make('button', { type: 'button', className: 'ocs__btn', onclick: () => this.#chooseMatches(false) }, words.clear)), this.#count);
     this.#draw();
   }
 
