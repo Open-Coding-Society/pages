@@ -1,9 +1,9 @@
 // The pieces of page that Today, Students, the calendar and a learner's summary share.
-import { scoreText, statusesOf } from './assignment-words.js';
+import { counted, scoreText, statusesOf } from './assignment-words.js';
 import { fill, make } from './dom.js';
 import { writeAddress } from './hub-router.js';
 
-// Classes for what only a wide window or only a phone has room for. sass/_tables.scss takes the other one away with
+// Classes for what only a wide window or only a phone has room for. sass/_panes.scss takes the other one away with
 // display: none, so a screen reader doesn't hear the same thing from both.
 export const WIDE = 'vr-hub__when-wide';
 export const NARROW = 'vr-hub__when-narrow';
@@ -51,7 +51,7 @@ export const countPill = (count, tone) => (count ? pill(String(count), tone) : m
 export function needPills({ overdue, low }, words, { calm = false } = {}) {
   return [
     overdue ? pill(fill(words.today.overdue, { count: overdue }), calm ? 'neutral' : 'bad') : null,
-    low ? pill(fill(words.today.low, { count: low }), calm ? 'neutral' : 'warn') : null,
+    low ? pill(counted(words.today.low, low), calm ? 'neutral' : 'warn') : null,
   ].filter(Boolean);
 }
 

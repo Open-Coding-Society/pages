@@ -9,7 +9,7 @@ import { SignedOutError } from './hub-data.js';
 import { writeAddress } from './hub-router.js';
 import { LearnerSummary } from './learner-summary.js';
 import {
-  classHint, countPill, learnerLink, loading, NARROW, needPills, pageTitle, pill, pills, resultCell, STACK, text, trying, WIDE,
+  card, classHint, countPill, learnerLink, loading, needPills, pageTitle, pill, pills, resultCell, ROOMY, STACK, text, TIGHT, trying, WIDE,
 } from './progress-parts.js';
 
 // With more assignments than this, a column for each would scroll sideways between the side panes on a 1366 laptop.
@@ -113,8 +113,7 @@ export class StudentsView {
       make('div', { className: 'ocs__card-header' }, pageTitle(name, { ofClass: true }),
         make('div', { className: 'ocs__links' }, managed && this.#jump(), this.#actions?.assignments.assignButton())),
       text(assignments.length ? `${counted(words.assignments, assignments.length)} ${words.pick}` : words.no_assignments),
-      this.#table.element,
-      make('p', { className: `ocs__text ${WIDE}` }, words.last_counted_about),
+      card(this.#table.element, make('p', { className: `ocs__text ${WIDE}` }, words.last_counted_about)),
       managed,
     ].filter(Boolean));
   }
@@ -159,14 +158,14 @@ export class StudentsView {
     this.#table.show(rows);
   }
 
-  /** The columns for a class with these assignments. The name is on every screen; see WIDE and NARROW for the rest. */
+  /** The columns for a class with these assignments. The name is on every screen; see WIDE, ROOMY and TIGHT for the rest. */
   #columns(assignments) {
     const words = this.#words.students;
     const many = assignments.length > COLUMNS_MAX;
     return [
       // Two learners can have one name, so searching reads the user id too, and it shows when it is needed.
       { title: words.student, text: (row) => `${row.name} ${row.uid}`, show: (row) => this.#name(row) },
-      ...(assignments.length ? [{ ...this.#finishedColumn(), look: many ? '' : NARROW }, this.#needsColumn()] : []),
+      ...(assignments.length ? [{ ...this.#finishedColumn(), look: many ? '' : TIGHT }, this.#needsColumn()] : []),
       ...(many ? this.#countColumns() : this.#assignmentColumns(assignments)),
       {
         title: words.last_counted,
@@ -184,7 +183,7 @@ export class StudentsView {
     const resultOf = (row, id) => row.results.find((result) => result.assignment_id === id);
     return assignments.map(({ id, min_score: needed }, index) => ({
       title: titles[index],
-      look: WIDE,
+      look: ROOMY,
       text: (row) => {
         const result = resultOf(row, id);
         return result ? `${statusesOf(result, this.#words, { needed }).map((one) => one.text).join(' ')} ${scoreText(result, this.#words)}` : notAssigned;
@@ -205,13 +204,13 @@ export class StudentsView {
     };
   }
 
-  /** A phone's one cell for everything that is late or too low. */
+  /** One cell for everything that is late or too low, where there is no room for a column each. */
   #needsColumn() {
     const words = this.#words.students;
     const why = (row) => needPills(learnerCounts(row.results), this.#words, { calm: row.active === false });
     return {
       title: words.needs,
-      look: NARROW,
+      look: TIGHT,
       text: (row) => learnerCounts(row.results).overdue + learnerCounts(row.results).low,
       show: (row) => (why(row).length ? pills(...why(row))
         : make('em', { className: 'ocs__text' }, words.needs_nothing)),
@@ -222,7 +221,7 @@ export class StudentsView {
     const words = this.#words.students;
     const column = (title, name, tone) => ({
       title,
-      look: WIDE,
+      look: ROOMY,
       text: (row) => learnerCounts(row.results)[name],
       show: (row) => countPill(learnerCounts(row.results)[name], row.active === false ? 'neutral' : tone),
     });

@@ -12,7 +12,7 @@ import {
   addMonths, breakOn, breaksAhead, datedList, dayDate, localDay, monthOf, monthWeeks, openingMonth, schoolBreaks, splitByDue,
 } from './due-weeks.js';
 import { SignedOutError } from './hub-data.js';
-import { heading, loading, pageTitle, pill, STACK, text, trying, WIDE } from './progress-parts.js';
+import { card, heading, loading, pageTitle, pill, STACK, text, trying, WIDE } from './progress-parts.js';
 
 const MONTH_ID = 'vr-hub-calendar-month';
 
@@ -187,7 +187,7 @@ export class CalendarView {
   }
 
   #section(title, parts) {
-    return parts.length ? make('section', { className: STACK }, heading('h3', title), ...parts) : null;
+    return parts.length ? card(heading('h3', title), ...parts) : null;
   }
 
   /** From today on. A break has its own line, in front of the first thing due in it. */

@@ -44,7 +44,7 @@ Other systems' modules are imported here and passed in.
       <p><a href="{{ hub_words.how_to_play.more.url | relative_url }}">{{ hub_words.how_to_play.more.title | escape }}</a></p>
     </details>
     {%- if hub_adventures.size > 0 %}
-    <div class="ocs__grid ocs__grid--card ocs__grid--fit">
+    <div class="ocs__grid ocs__grid--card">
       {%- for adventure in hub_adventures %}
       <article class="ocs__grid-cell ocs__stack ocs__stack--tight ocs__stack--flush">
         {%- if adventure.image %}

@@ -327,3 +327,12 @@ test('drawn again in the same place, the open details show the new answer', asyn
   await page.view.show({});
   assert.equal(page.pane.textContent, '', 'and it closes when the assignment is gone');
 });
+
+test('every list stands on a card, as the lists of the other tabs do', async () => {
+  const page = await open({ own: [
+    mine(1, 'Late', '2026-12-20T18:00:00Z', { overdue: true }), mine(2, 'Soon', '2026-12-28T18:00:00Z'), mine(3, 'Any day', null),
+  ] });
+  const lists = page.view.element.querySelectorAll('.ocs__bar-list').filter((list) => !list.closest('td'));
+  assert.equal(lists.length, 3);
+  assert.ok(lists.every((list) => list.closest('.ocs__band--card')));
+});

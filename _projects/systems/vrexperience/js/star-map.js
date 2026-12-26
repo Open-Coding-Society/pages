@@ -141,5 +141,5 @@ export function drawStarMap({ groups, words, baseurl = '', rule = null, level = 
       stat(part(finished, missions), words.stars.missions),
       stars === null ? null : stat(part(stars, most), words.stars.stars)),
     rule ? text(fill(words.stars.rule, rule)) : null,
-    make('div', { className: 'ocs__grid ocs__grid--fit cols-2' }, ...groups.map((group) => topicCard(group, { words, baseurl, level }))));
+    make('div', { className: 'ocs__grid ocs__grid--fit' }, ...groups.map((group) => topicCard(group, { words, baseurl, level }))));
 }
