@@ -286,8 +286,9 @@ test("while the server is asked who it is, nobody's work is asked for, so it nev
   await visit('#today');
   assert.deepEqual(mine, []);
   assert.match(root.querySelector('.vr-hub__account').textContent, /Ana Sample/);
+  source.me = async () => source.person; // for the page that is loaded again
   hold.answer();
-  await rest();
+  await rest(16);
   assert.deepEqual(mine, ['bob']);
   assert.match(root.querySelector('.vr-hub__account').textContent, /Bob Other/);
 });

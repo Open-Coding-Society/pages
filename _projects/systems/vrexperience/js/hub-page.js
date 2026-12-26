@@ -7,7 +7,7 @@ import { HubActions } from './hub-actions.js';
 import { HubAddress, loginLeavesSample } from './hub-address.js';
 import { HubCover } from './hub-cover.js';
 import { placeFor, readAddress, sameAccount, startClass, tabFor, visitorOf, writeAddress } from './hub-router.js';
-import { FreshAnswers, isMarked, markSignedIn, SignInWatch } from './hub-session.js';
+import { FreshAnswers, HeaderReload, isMarked, markSignedIn, NOBODY, REFUSED, SignInWatch } from './hub-session.js';
 import { HubShell } from './hub-shell.js';
 import { readSchool } from './page-data.js';
 import { classHint } from './progress-parts.js';
@@ -19,6 +19,7 @@ class Hub {
   #address;
   #data;
   #watch = null; // notices when the sign-in ends somewhere else; the sample has none
+  #header = null; // the site's, above the hub; the sample leaves it alone
   #fresh = null; // asks again for what is on screen; the sample never changes
   #visitor = null; // a name in hub-router.js TABS; null while we ask
   #trouble = null; // the error, when the server refuses who is signed in (403) or can't say who it is. Not for a 401
@@ -36,7 +37,7 @@ class Hub {
     const { root, words, source, HubData, address, baseurl, sample } = options;
     this.#options = options;
     this.#words = words;
-    this.#data = new HubData({ source, onSignedOut: (refusal) => this.#leave(refusal), onOther: (person) => this.#welcome(person) });
+    this.#data = new HubData({ source, onSignedOut: (refusal, other) => this.#leave(refusal, other), onOther: (person) => this.#welcome(person) });
     this.#shell = new HubShell({
       root, words, address, sample,
       onClass: (classId) => this.#pickClass(classId),
@@ -49,6 +50,7 @@ class Hub {
       loginLeavesSample({ baseurl, address });
       return;
     }
+    this.#header = new HeaderReload();
     this.#fresh = new FreshAnswers({
       data: this.#data, learner: () => this.#params?.uid ?? null, isBusy: () => this.#isBusy(),
       redraw: (idle) => this.#show({ again: true, first: idle }),
@@ -103,6 +105,7 @@ class Hub {
     this.#visitor = visitorOf(person);
     // A server that can't tell hasn't said that anybody signed out, so the mark stays as it was.
     if (!this.#options.sample && (!this.#trouble || this.#trouble.status === 403)) markSignedIn(Boolean(person));
+    if (this.#loadsAgain(person)) return;
     this.#shell.setVisitor(this.#visitor, person);
     if (this.#visitor === 'teacher') {
       this.#actions = new HubActions({
@@ -111,6 +114,20 @@ class Hub {
       });
     }
     await this.#show({ first });
+    if (this.#visitor === 'out' && !this.#trouble && this.#header?.hasSignedOut) this.#shell.say(this.#words.shell.signed_out);
+  }
+
+  /**
+   * Whether the page is being loaded again, because the site's header is still about somebody else. A server that couldn't
+   * tell who is here (a 503, no answer) has no news. Nothing about anybody is on the page by now.
+   */
+  #loadsAgain(person) {
+    const who = person?.uid ?? (this.#trouble ? null : NOBODY);
+    if (!this.#header?.tell(this.#trouble?.status === 403 ? REFUSED : who)) return false;
+    this.#visitor = null;
+    this.#shell.setVisitor(null);
+    this.#shell.showLoading('today', this.#words.shell.checking);
+    return true;
   }
 
   /** Shows what the address says. `first`: the focus stays where it is. `again`: the same place, after a change. */
@@ -159,7 +176,12 @@ class Hub {
    */
   #whyOut() {
     const { sign_in: say, status } = this.#words;
-    if (!this.#trouble) return make('p', { className: 'ocs__text' }, say.ask, ' ', make('a', { href: `${this.#options.baseurl}/login` }, say.link));
+    const { baseurl, address } = this.#options;
+    if (!this.#trouble) {
+      return make('div', { className: 'ocs__banner' }, make('p', { className: 'ocs__banner-text' }, say.ask),
+        make('div', { className: 'ocs__links' }, make('a', { className: 'ocs__btn accent fill', href: `${baseurl}/login` }, say.link),
+          make('a', { className: 'ocs__btn', href: `${address}?sample=teacher` }, say.sample)));
+    }
     if (this.#trouble.status !== 403) return problem(say.unknown, () => this.enter(), status.try_again);
     return make('div', { className: 'ocs__banner ocs__banner--bad', role: 'status' },
       make('p', { className: 'ocs__banner-text' }, fill(say.refused, { message: this.#trouble.message })));
@@ -317,8 +339,11 @@ class Hub {
 
   // --- the end of a sign-in ------------------------------------------------------------------------------------------
 
-  /** vr-backend no longer knows the visitor, refuses them, or says that it is somebody else: nothing about them stays. */
-  #leave(refusal = null) {
+  /**
+   * vr-backend no longer knows the visitor, refuses them, or says that it is somebody else: nothing about them stays. `other` is
+   * who is here instead, when it said so.
+   */
+  #leave(refusal = null, other = null) {
     if (refusal?.isSomebodyElse) {
       this.#restart(refusal);
       return;
@@ -326,9 +351,10 @@ class Hub {
     this.#empty();
     this.#last = null;
     this.#trouble = refusal;
-    if (!this.#options.sample) markSignedIn(false);
-    this.#visitor = 'out';
+    if (!this.#options.sample) markSignedIn(Boolean(other));
     this.#address.forget(); // it may hold a learner's id
+    if (this.#loadsAgain(other)) return;
+    this.#visitor = 'out';
     this.#show();
     if (!refusal) this.#shell.say(this.#words.shell.signed_out);
   }

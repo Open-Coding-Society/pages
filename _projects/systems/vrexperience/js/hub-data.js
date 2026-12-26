@@ -46,7 +46,7 @@ export class HubData {
    * @param {object} options.source js/vr-source.js or js/sample-source.js
    * @param {Function} [options.onSignedOut] called once when a sign-in ends, after everything is emptied. With the
    *   server's 403 when they are signed in and it refuses them, such as an account that was switched off, or with its error
-   *   when it says that somebody else is signed in now
+   *   when it says that somebody else is signed in now. The second argument is the person who is here instead, when that is known
    * @param {Function} [options.onOther] called after that with the person who is signed in instead, or with the same one when
    *   they have another role now
    */
@@ -73,7 +73,7 @@ export class HubData {
     const asked = this.#ask('person', () => this.#source.me(), options, (person) => {
       // Another tab can sign in as somebody else, and a role can be taken away. What was kept isn't for them then.
       const isOther = this.#person && !sameAccount(this.#person, person);
-      if (isOther) this.#end();
+      if (isOther) this.#end(undefined, person);
       this.#person = person;
       this.#source.expect?.(person.uid); // the sample has no server to tell
       if (isOther) this.#onOther(person);
@@ -233,10 +233,10 @@ export class HubData {
     if (!rows.some((row) => row.uid === uid)) throw new NotInClassError(uid);
   }
 
-  #end(refusal) {
+  #end(refusal, other) {
     const wasSignedIn = this.#person !== null;
     this.clear();
-    if (wasSignedIn) this.#onSignedOut(refusal);
+    if (wasSignedIn) this.#onSignedOut(refusal, other);
   }
 
   /** The answer kept under `key`, or a new one. `arrived` sees a new one before anybody else does. */

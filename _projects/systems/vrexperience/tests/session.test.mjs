@@ -33,9 +33,9 @@ test('signing out of OCS in another tab takes every name, class and address off 
 test('a 401 in the middle does the same', async () => {
   const source = standInSource(TEACHER);
   await open(source, { hash: '#classes/3/ana' });
-  source.classResults = async () => { throw refused(401); };
+  source.classResults = async () => { source.person = null; throw refused(401); };
   await log.views.StudentsView.options.data.results(4).catch(() => {});
-  await rest();
+  await rest(16);
   nothingLeft();
 });
 
@@ -95,8 +95,9 @@ test('the Back button, after signing out in this tab: the last person is gone be
     source.me = () => new Promise((_resolve, reject) => { say = () => reject(refused(answer)); });
     window.dispatchEvent({ type: 'pageshow', persisted: true });
     assert.doesNotMatch(root.textContent, /Sample|Period/);
+    if (answer === 401) source.me = async () => { throw refused(401); }; // for the page that is loaded again
     say();
-    await rest();
+    await rest(16);
     assert.doesNotMatch(root.textContent, /Sample|Period/);
     assert.equal(window.location.hash, '#today', 'and no student is in the address');
     later();
@@ -211,10 +212,11 @@ test('one question at a time, and coming back meanwhile is asked about after it,
   waiting[0].resolve({ ...TEACHER }); // from before they signed out
   await rest();
   assert.equal(waiting.length, 2);
+  source.me = async () => { waiting.push(null); throw refused(401); };
   waiting[1].reject(refused(401));
-  await rest();
+  await rest(16);
   nothingLeft();
-  assert.equal(waiting.length, 2, 'and it ends there');
+  assert.equal(waiting.length, 3, 'the page that is loaded again asks once, and it ends there');
 });
 
 test('news from another tab of the site is asked about at once: the mark went, or the header knows another person', async () => {
@@ -262,10 +264,10 @@ test('after five minutes without an answer the names are covered, and nothing ty
   assert.equal(covers().length, 0, 'a short failure changes nothing');
   await minute();
   assert.deepEqual([root.querySelector('.vr-hub__account'), work(), field].map(isSeen), [false, false, false]);
-  assert.equal(covers().length, 2, 'a dialog lies over the page, so it has the message too');
+  assert.equal(covers().length, 1, 'said once, in the dialog, which lies over the page');
   assert.ok(covers().every(isSeen) && isSeen(dialog));
   await minute();
-  assert.equal(covers().length, 2);
+  assert.equal(covers().length, 1);
   same(document.activeElement, dialog.querySelector('button'));
 
   source.me = async () => ({ ...TEACHER });
@@ -281,8 +283,10 @@ test('after five minutes without an answer the names are covered, and nothing ty
 
   source.me = async () => { throw refused(503); };
   for (let count = 0; count < 6; count += 1) await minute();
-  assert.equal(covers().length, 2);
-  dialog.remove();
+  dialog.remove(); // such as with Escape
+  dialog.dispatchEvent({ type: 'close' });
+  assert.equal(covers().length, 1, 'the page under it says it now');
+  assert.ok(covers().every(isSeen) && !isSeen(work()));
   source.me = async () => { throw refused(401); };
   await comesBack();
   nothingLeft();
