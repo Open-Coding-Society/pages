@@ -63,10 +63,10 @@ export class StudentToday {
       if (turn !== this.#turn) return;
       const work = inOrder(withoutOnlyClass(assignments));
       const next = nextAssignment(work);
-      const { uid, name, uid_taken: uidTaken } = this.#data.person;
+      const { uid, name } = this.#data.person;
       const stars = make('div', { className: 'vr-hub__mission-stars' }); // keeps its height, so nothing moves when they come
       const board = make('div', {}, next ? this.#assigned(next, name, stars) : loading(this.#words));
-      this.element.replaceChildren(board, this.#how, ...this.#lines(uidTaken ? this.#words.today.uid_taken : null), this.#summary.element);
+      this.element.replaceChildren(board, this.#how, this.#summary.element);
       this.#summary.show({ uid, name, own: true, assignments: work.filter((assignment) => assignment !== next) });
       const progress = await this.#progress(uid);
       if (turn !== this.#turn) return;

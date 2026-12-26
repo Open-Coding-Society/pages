@@ -224,3 +224,75 @@ test('a change waits until the server can say who is here, and is not sent when 
   await page.submit();
   assert.equal(page.changes().length, 1);
 });
+
+const TOM = { ...TEACHER, uid: 'tom', name: 'Tom Other' };
+
+test('an old answer about who is here does not let a change go out for the next person', async () => {
+  let slow = null;
+  let isSlow = false;
+  const page = await openHub({ hash: '#classes/1', who: () => {
+    if (!isSlow) return undefined;
+    isSlow = false;
+    const then = page.person;
+    return new Promise((resolve) => { slow = () => resolve(then); });
+  } });
+  await page.press(words.classes.new);
+  page.field('name').value = 'Made by whom';
+  isSlow = true;
+  await fires(window, 'focus'); // asked while the first teacher was signed in
+  page.person = TOM;
+  await page.submit();
+  slow();
+  await rest(12);
+  assert.deepEqual(page.changes(), []);
+  same(page.dialog(), null);
+  assert.match(root.textContent, /Signed in as Tom Other/);
+});
+
+test('a batch stops at the request where somebody else is signed in, and their own hub opens', async () => {
+  const works = rememberingBackend();
+  let removed = 0;
+  const page = await openHub({ hash: '#classes/1', answer: (method, path, body) => {
+    if (method === 'DELETE' && (removed += 1) === 2) page.person = TOM;
+    return works(method, path, body);
+  } });
+  await page.press(words.classes.remove);
+  await page.press('Select all that match', { within: page.dialog() });
+  await page.submit();
+  await page.yes()?.click();
+  await rest(30);
+  assert.equal(removed, 2);
+  same(page.dialog(), null);
+  assert.match(root.textContent, /Signed in as Tom Other/);
+  assert.equal(window.location.hash, '#today');
+});
+
+test('when only the answer to a change says that somebody else is here, the page starts again for them', async () => {
+  let changed = false;
+  const page = await openHub({ hash: '#classes/1', who: () => { // it changes in the moment between the question and the change
+    if (!changed) return undefined;
+    changed = false;
+    const then = page.person;
+    page.person = TOM;
+    return then;
+  } });
+  await page.press(words.classes.rename);
+  page.field('name').value = 'Renamed';
+  changed = true;
+  await page.submit();
+  await rest(12);
+  assert.deepEqual(page.changes(), []);
+  same(page.dialog(), null);
+  assert.equal(root.querySelectorAll('.ocs__toasts').length, 1);
+  assert.match(root.textContent, /Signed in as Tom Other/);
+  assert.doesNotMatch(root.textContent, /signed out/i);
+});
+
+test('a server that goes on saying so about the same person is asked once more, and then by them', async () => {
+  let asked = 0;
+  const page = await openHub({ answer: () => { asked += 1; return Object.assign(refusal(409, 'Somebody else is signed in now.'), { changed_person: true }); } });
+  await rest(30);
+  assert.ok(asked < 5, `${asked} requests`);
+  assert.ok(work().textContent.startsWith(words.sign_in.unknown));
+  assert.equal(page.calls.filter((call) => call === 'GET /api/id').length, 2);
+});

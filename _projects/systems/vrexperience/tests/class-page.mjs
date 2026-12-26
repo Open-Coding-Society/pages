@@ -131,7 +131,7 @@ export async function openHub({ hash = '', answer = rememberingBackend(), person
   const calls = [];
   const bodies = [];
   const page = Object.assign(waysToUse(calls, bodies), { person }); // `person` is who the cookie belongs to
-  const fetch = async (url, { method, body }) => {
+  const fetch = async (url, { method, body, headers = {} }) => {
     const path = url.replace('https://vr.test', '');
     const sent = body === undefined ? undefined : JSON.parse(body);
     calls.push(`${method} ${path}`);
@@ -139,6 +139,12 @@ export async function openHub({ hash = '', answer = rememberingBackend(), person
     let said;
     try {
       if (path === '/api/id' && !page.person) throw refusal(401, 'Authentication required.');
+      const expected = headers['X-VR-Person'];
+      if (expected !== undefined && decodeURIComponent(expected) !== page.person?.uid) {
+        calls.pop(); // refused before anything is read or done
+        bodies.pop();
+        throw Object.assign(refusal(409, 'Somebody else is signed in now.'), { changed_person: true });
+      }
       said = path === '/api/id' ? (who?.() ?? page.person) : await answer(method, path, sent);
     } catch (error) {
       said = error;
@@ -146,7 +152,7 @@ export async function openHub({ hash = '', answer = rememberingBackend(), person
     if (said?.status === 0) throw new TypeError('Failed to fetch'); // no answer came
     // Text is an answer that isn't the server's, such as a Wi-Fi sign-in page.
     const reply = (status, value) => ({ ok: status < 400, status, text: async () => (typeof value === 'string' ? value : JSON.stringify(value)) });
-    return said instanceof Error ? reply(said.status, { message: said.message }) : reply(200, said ?? {});
+    return said instanceof Error ? reply(said.status, { message: said.message, changed_person: said.changed_person }) : reply(200, said ?? {});
   };
   window.confirm = () => true;
   const catalog = catalogOf(adventures);

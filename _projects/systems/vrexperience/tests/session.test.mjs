@@ -2,6 +2,7 @@
 // knows. And sample mode.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { addLoginReturn, loginReturnPath } from '../../../../assets/js/api/login-return.js';
 import { CalendarView } from '../js/calendar-view.js';
 import { readHubData } from '../js/page-data.js';
 import { createSampleSource } from '../js/sample-source.js';
@@ -198,19 +199,94 @@ test('the same person keeps what is open and half typed', async () => {
   assert.equal(log.shown.length, drawn);
 });
 
-test('one question at a time', async () => {
+test('one question at a time, and coming back meanwhile is asked about after it, once', async () => {
   const source = standInSource(TEACHER);
-  await open(source);
+  await open(source, { hash: '#classes/3/ana' });
   const waiting = [];
-  source.me = () => new Promise((resolve) => { waiting.push(resolve); });
-  await visit('#calendar');
-  await visit('#students');
+  source.me = () => new Promise((resolve, reject) => { waiting.push({ resolve, reject }); });
+  minutes.at(-1)();
   await comesBack();
   await fires(window, 'focus');
   assert.equal(waiting.length, 1);
-  waiting[0](TEACHER);
+  waiting[0].resolve({ ...TEACHER }); // from before they signed out
   await rest();
-  assert.equal(waiting.length, 1);
+  assert.equal(waiting.length, 2);
+  waiting[1].reject(refused(401));
+  await rest();
+  nothingLeft();
+  assert.equal(waiting.length, 2, 'and it ends there');
+});
+
+test('news from another tab of the site is asked about at once: the mark went, or the header knows another person', async () => {
+  for (const [key, asks] of [['vr-hub-signed-in', true], ['sitePreferencesOwner', true], [null, true], ['a-draft', false]]) {
+    root.replaceChildren();
+    window.listeners = [];
+    const source = standInSource(TEACHER);
+    await open(source);
+    await fires(window, 'storage', { key });
+    assert.equal(asked(source), asks ? 2 : 1, String(key));
+  }
+});
+
+test('nobody signed in: a minute asks nothing, and coming back does', async () => {
+  const source = standInSource(null);
+  await open(source);
+  minutes.at(-1)();
+  await rest();
+  assert.equal(asked(source), 1);
+  await comesBack();
+  assert.equal(asked(source), 2);
+});
+
+// --- the server is down for long ------------------------------------------------------------------------------------------
+
+test('after five minutes without an answer the names are covered, and nothing typed is lost', async (t) => {
+  let now = 1_000_000;
+  t.mock.method(Date, 'now', () => now);
+  const source = standInSource(TEACHER);
+  await open(source, { hash: '#classes/3/ana' });
+  const dialog = document.createElement('dialog');
+  const field = document.createElement('input');
+  field.value = 'half';
+  dialog.append(field);
+  dialog.open = true;
+  const resting = document.createElement('p');
+  resting.hidden = true; // the page had it out of sight itself
+  root.append(dialog, resting);
+  field.focus();
+  const isSeen = (element) => { for (let at = element; at; at = at.parentNode) if (at.hidden) return false; return true; };
+  const covers = () => root.querySelectorAll('.ocs__banner--bad').filter((one) => one.textContent.startsWith(words.sign_in.covered));
+  const minute = async () => { now += 60_000; minutes.at(-1)(); await rest(); };
+  source.me = async () => { throw refused(503); };
+  for (let count = 0; count < 5; count += 1) await minute();
+  assert.equal(covers().length, 0, 'a short failure changes nothing');
+  await minute();
+  assert.deepEqual([root.querySelector('.vr-hub__account'), work(), field].map(isSeen), [false, false, false]);
+  assert.equal(covers().length, 2, 'a dialog lies over the page, so it has the message too');
+  assert.ok(covers().every(isSeen) && isSeen(dialog));
+  await minute();
+  assert.equal(covers().length, 2);
+  same(document.activeElement, dialog.querySelector('button'));
+
+  source.me = async () => ({ ...TEACHER });
+  const asks = source.calls.filter((call) => call === 'classes').length;
+  dialog.querySelector('button').click();
+  await rest();
+  assert.equal(source.calls.filter((call) => call === 'classes').length, asks + 1, 'what it shows is minutes old');
+  assert.ok(!isSeen(resting));
+  assert.equal(covers().length, 0);
+  assert.ok(isSeen(field) && isSeen(work()));
+  assert.equal(field.value, 'half');
+  same(document.activeElement, field);
+
+  source.me = async () => { throw refused(503); };
+  for (let count = 0; count < 6; count += 1) await minute();
+  assert.equal(covers().length, 2);
+  dialog.remove();
+  source.me = async () => { throw refused(401); };
+  await comesBack();
+  nothingLeft();
+  assert.ok(isSeen(work()));
 });
 
 test('the sample asks about nobody', async () => {
@@ -262,6 +338,26 @@ test('anybody else, and whoever asked for them, sees the adventures at once', as
   assert.match(work().textContent, /Build a network/);
 });
 
+test('an address with a tab says that the sign-in is being checked, and so does a first visit over the adventures', async () => {
+  await waitingHub({ hash: '#calendar' });
+  assert.equal(work().textContent, text.checking);
+  root.replaceChildren();
+  const hub = await waitingHub();
+  assert.equal(status(), text.checking);
+  await hub.answer('reject', refused(401));
+  assert.equal(status(), '');
+});
+
+test('somebody who is found while the page still starts gets one hub', async () => {
+  const hub = await waitingHub();
+  const first = hub.answer;
+  hub.source.me = async () => ({ ...TEACHER });
+  await comesBack();
+  await first('resolve', { ...TEACHER });
+  assert.equal(log.shown.length, 1);
+  assert.equal(root.querySelectorAll('.ocs__toasts').length, 1);
+});
+
 test('the sample goes straight to Today', async () => {
   await waitingHub({ sample: 'teacher' });
   assert.doesNotMatch(work().textContent, /Build a network/);
@@ -299,6 +395,20 @@ test('a sample says so on every tab, links to the other one and the real page, a
     assert.deepEqual(banner.querySelectorAll('a').map((link) => link.href), ['/preview/vrexperience/?sample=student', '/preview/vrexperience/']);
   }
   assert.deepEqual([...stored], [['vr-hub-signed-in', '1']]);
+});
+
+test('Login in the header of a sample leads back to the real page, not to the sample', async () => {
+  const origin = 'https://pages.example';
+  await open(standInSource(TEACHER), { sample: 'student' });
+  Object.assign(window.location, { href: `${origin}/preview/vrexperience/?sample=student#today` });
+  const press = (href) => {
+    const link = { href };
+    window.dispatchEvent({ type: 'click', target: { closest: () => link } });
+    addLoginReturn(link, window.location.href, '/preview'); // the header's own turn comes after it
+    return link.href;
+  };
+  assert.equal(loginReturnPath(press(`${origin}/preview/login`), '', '/preview'), '/preview/vrexperience/');
+  assert.equal(press(`${origin}/preview/profile`), `${origin}/preview/profile`);
 });
 
 test('the real page has no sample banner', async () => {

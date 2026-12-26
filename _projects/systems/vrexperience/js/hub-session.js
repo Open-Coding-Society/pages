@@ -4,6 +4,8 @@
 const SIGNED_IN = 'vr-hub-signed-in';
 const OLD_MS = 60_000; // after this long, a move asks again for what it shows
 const LOOK_MS = 60_000; // how often a page that is only looked at asks who is signed in
+const COVER_MS = 5 * 60_000; // names don't stay in sight longer than this while the server can't say whose page it is
+const THEME_OWNER = 'sitePreferencesOwner'; // the site's header stores whose theme it is (login/js/navbar-login.js)
 
 /**
  * Remembers in this browser whether somebody was signed in, and never who. It is only a guess for the next visit: the
@@ -31,18 +33,23 @@ export function isMarked() {
  * move too. The sample has nobody signed in, so it has no watch.
  *
  * HubData empties the page itself when nobody is signed in any more, or somebody else. The watch is told what to do when:
- * - onSignIn(person): nobody was signed in here, and now somebody is.
+ * - onPerson(person): the server says who is signed in. The page may have had nobody until now.
+ * - onUnsure(): it couldn't say so for five minutes, and again each time after that.
  * - onReturn(): the page is in sight again, after the server was asked who is signed in.
  * - onRestore(): the browser's Back button brought the page back as it was left, with whoever was signed in then.
  */
 export class SignInWatch {
   #data;
-  #onSignIn;
+  #onPerson;
+  #onUnsure;
+  #unsureSince = null;
   #checking = false;
+  #checkAgain = false;
 
-  constructor({ data, onSignIn, onReturn, onRestore }) {
+  constructor({ data, onPerson, onUnsure, onReturn, onRestore }) {
     this.#data = data;
-    this.#onSignIn = onSignIn;
+    this.#onPerson = onPerson;
+    this.#onUnsure = onUnsure;
     const isSeen = () => document.visibilityState === 'visible';
     document.addEventListener('visibilitychange', () => {
       if (!isSeen()) return;
@@ -50,22 +57,35 @@ export class SignInWatch {
       onReturn();
     });
     window.addEventListener('focus', () => this.check()); // two windows side by side are both in sight all the time
+    // Another tab tells: a hub that found nobody, or a header that found another person. No key: everything was emptied.
+    window.addEventListener('storage', ({ key }) => { if ([SIGNED_IN, THEME_OWNER, null].includes(key)) this.check(); });
     window.addEventListener('pageshow', ({ persisted }) => { if (persisted) onRestore(); });
     setInterval(() => { if (isSeen() && data.person) this.check(); }, LOOK_MS);
   }
 
   /**
-   * Asks the server who is signed in, without anybody waiting for it, one question at a time. The same person notices
-   * nothing, so a dialog or a half typed form stays, and neither does somebody whose server doesn't answer.
+   * Asks the server who is signed in, without anybody waiting for it, one question at a time. Whoever wants to know
+   * meanwhile may know of something newer, so it asks once more. The same person notices nothing, so a dialog or a half
+   * typed form stays, and neither does somebody whose server doesn't answer for a while.
    */
   async check() {
+    this.#checkAgain = this.#checking;
     if (this.#checking) return;
     this.#checking = true;
-    const before = this.#data.person;
-    // A 401, a 403 or another person's answer empties the page before this goes on.
-    const person = await this.#data.load({ fresh: true }).catch(() => null);
+    do {
+      this.#checkAgain = false;
+      const before = this.#data.person;
+      // A 401, a 403 or another person's answer empties the page before this goes on.
+      const person = await this.#data.load({ fresh: true }).catch(() => null);
+      if (person) this.#onPerson(person);
+      this.#wait(!person && before !== null && this.#data.person === before);
+    } while (this.#checkAgain);
     this.#checking = false;
-    if (person && !before) this.#onSignIn(person);
+  }
+
+  #wait(isUnsure) {
+    this.#unsureSince = isUnsure ? this.#unsureSince ?? Date.now() : null;
+    if (isUnsure && Date.now() - this.#unsureSince >= COVER_MS) this.#onUnsure();
   }
 }
 

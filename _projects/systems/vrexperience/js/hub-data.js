@@ -45,7 +45,8 @@ export class HubData {
    * @param {object} options
    * @param {object} options.source js/vr-source.js or js/sample-source.js
    * @param {Function} [options.onSignedOut] called once when a sign-in ends, after everything is emptied. With the
-   *   server's 403 when they are signed in and it refuses them, such as an account that was switched off
+   *   server's 403 when they are signed in and it refuses them, such as an account that was switched off, or with its error
+   *   when it says that somebody else is signed in now
    * @param {Function} [options.onOther] called after that with the person who is signed in instead, or with the same one when
    *   they have another role now
    */
@@ -74,6 +75,7 @@ export class HubData {
       const isOther = this.#person && !sameAccount(this.#person, person);
       if (isOther) this.#end();
       this.#person = person;
+      this.#source.expect?.(person.uid); // the sample has no server to tell
       if (isOther) this.#onOther(person);
     }).catch((error) => {
       if (before && error.status === 403) this.#end(error);
@@ -136,6 +138,7 @@ export class HubData {
    */
   async change(send) {
     try {
+      if (this.#person) this.load({ fresh: true }).catch(() => {}); // #send waits for this answer, not for an older one
       return await this.#send(() => send(this.#source));
     } finally {
       [...this.#answers.keys()].filter((key) => key === 'classes' || key.startsWith('results/'))
@@ -215,6 +218,7 @@ export class HubData {
     this.#checking = null;
     this.#unsure = null;
     this.#person = null;
+    this.#source.expect?.(null);
     this.#classId = null;
   }
 
@@ -264,9 +268,9 @@ export class HubData {
       return found;
     }, (error) => {
       if (visit !== this.#visit) throw new SignedOutError({ cause: error });
-      if (error.status !== 401) throw error;
+      if (error.status !== 401 && !error.isSomebodyElse) throw error;
       // One asked before the sign-in says nothing about the person who has signed in since.
-      if (signedIn) this.#end();
+      if (signedIn) this.#end(error.isSomebodyElse ? error : undefined);
       throw new SignedOutError({ cause: error });
     });
   }

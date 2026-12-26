@@ -4,7 +4,8 @@
 import { fill, make, problem } from './dom.js';
 import { AdventuresView } from './adventures-view.js';
 import { HubActions } from './hub-actions.js';
-import { HubAddress } from './hub-address.js';
+import { HubAddress, loginLeavesSample } from './hub-address.js';
+import { HubCover } from './hub-cover.js';
 import { placeFor, readAddress, sameAccount, startClass, tabFor, visitorOf, writeAddress } from './hub-router.js';
 import { FreshAnswers, isMarked, markSignedIn, SignInWatch } from './hub-session.js';
 import { HubShell } from './hub-shell.js';
@@ -21,6 +22,8 @@ class Hub {
   #fresh = null; // asks again for what is on screen; the sample never changes
   #visitor = null; // a name in hub-router.js TABS; null while we ask
   #trouble = null; // the error, when the server refuses who is signed in (403) or can't say who it is. Not for a 401
+  #last = null; // who the page was for, until enter() has compared them with who is there now
+  #cover = null; // over the names while nobody can say for long whose they are; the sample has none
   #views = new Map(); // the views of whoever is signed in, by tab
   #onScreen = null; // the view in the work pane, the only one that may open details
   #params = null;
@@ -30,7 +33,7 @@ class Hub {
   #start = 0; // the same for every enter(): only the last one may build the hub, or there would be two
 
   constructor(options) {
-    const { root, words, source, HubData, address, sample } = options;
+    const { root, words, source, HubData, address, baseurl, sample } = options;
     this.#options = options;
     this.#words = words;
     this.#data = new HubData({ source, onSignedOut: (refusal) => this.#leave(refusal), onOther: (person) => this.#welcome(person) });
@@ -42,32 +45,42 @@ class Hub {
     });
     window.addEventListener('hashchange', () => this.#move());
     this.#address = new HubAddress({ root, go: (hash) => this.#go(hash) });
-    if (sample) return;
+    if (sample) {
+      loginLeavesSample({ baseurl, address });
+      return;
+    }
     this.#fresh = new FreshAnswers({
       data: this.#data, learner: () => this.#params?.uid ?? null, isBusy: () => this.#isBusy(),
       redraw: (idle) => this.#show({ again: true, first: idle }),
     });
     this.#watch = new SignInWatch({
-      data: this.#data, onSignIn: (person) => this.#join(person), onReturn: () => this.#fresh.returned(), onRestore: () => this.#restore(),
+      data: this.#data, onPerson: (person) => this.#join(person), onUnsure: () => this.#cover.show(),
+      onReturn: () => this.#fresh.returned(), onRestore: () => this.#restart(),
     });
+    this.#cover = new HubCover({ root, text: words.sign_in.covered, label: words.status.try_again, tryAgain: () => this.#watch.check() });
   }
 
   /**
    * Asks who is signed in and shows their hub. Meanwhile the adventures can be read, unless another tab was asked for.
    * Somebody who seems to be signed in is on the way to Today, so the adventures would only jump away under them.
-   * `last` is who the page was for until now: their student leaves the address, unless it is still them.
+   * `doubt` is the server's answer that somebody else is here than the page was for. When it then names the same person
+   * again, it contradicts itself, and only Try again goes on.
    */
-  async enter(first = false, last = null) {
+  async enter(first = false, doubt = null) {
     this.#start += 1;
     const start = this.#start;
+    const last = this.#last;
+    this.#last = null;
     this.#visitor = null;
     this.#trouble = null;
     this.#shell.setVisitor(null);
     const { sample, catalog } = this.#options;
     const { tab } = placeFor(window.location.hash, 'out');
     if (!readAddress(window.location.hash) && (sample || isMarked())) this.#shell.showLoading('today', sample ? undefined : this.#words.shell.checking);
-    else if (tab === 'adventures') this.#shell.showWork(catalog, tab, { roomy: true });
-    else this.#shell.showLoading(tab, this.#words.shell.checking);
+    else if (tab === 'adventures') {
+      this.#shell.showWork(catalog, tab, { roomy: true });
+      this.#shell.say(this.#words.shell.checking);
+    } else this.#shell.showLoading(tab, this.#words.shell.checking);
 
     let person = null;
     let trouble = null;
@@ -77,14 +90,16 @@ class Hub {
       if (error.status !== 401) trouble = error;
     }
     if (start !== this.#start) return;
-    if (last && !(person && sameAccount(last, person))) this.#address.forget();
-    this.#trouble = trouble;
-    await this.#welcome(person, first);
+    const isSame = Boolean(last && person && sameAccount(last, person));
+    if (last && !isSame) this.#address.forget(); // it may hold a learner's id
+    this.#trouble = isSame && doubt ? doubt : trouble;
+    await this.#welcome(this.#trouble ? null : person, first);
   }
 
   /** Shows the hub to this person, or to somebody the server doesn't name. */
   async #welcome(person, first = false) {
     if (person) this.#trouble = null;
+    this.#last = person;
     this.#visitor = visitorOf(person);
     // A server that can't tell hasn't said that anybody signed out, so the mark stays as it was.
     if (!this.#options.sample && (!this.#trouble || this.#trouble.status === 403)) markSignedIn(Boolean(person));
@@ -111,7 +126,7 @@ class Hub {
     // An address that led somewhere else, or that named a learner to someone signed out, isn't kept.
     if (window.location.hash) this.#address.show(params);
     this.#shell.remember();
-    this.#shell.say();
+    this.#shell.say(this.#uidTaken(tab));
     const moved = !this.#params || this.#params.tab !== params.tab || this.#params.classId !== params.classId;
     if (this.#params && this.#params.tab !== params.tab) this.#shell.toTop();
     // After a change, details that are still about something stay open. Their view draws them again, or closes them.
@@ -122,6 +137,12 @@ class Hub {
     if (visitor === 'teacher' || visitor === 'student') await this.#showView(tab, params, turn);
     else this.#showOpen(tab, visitor);
     if (turn === this.#turn && !first) this.#shell.keepFocus();
+  }
+
+  /** One line for somebody who got another user ID, because theirs was taken: what they had before isn't in this account. */
+  #uidTaken(tab) {
+    if (!this.#data.person?.uid_taken || !(tab === 'today' || tab === 'students')) return '';
+    return this.#words.today.uid_taken[this.#visitor];
   }
 
   /** What anybody can see: the adventures, and over them how to get to the rest or why there is nothing. */
@@ -228,16 +249,19 @@ class Hub {
    * The browser kept the whole page while another one was open, such as the one that signs out. So it starts again, as if
    * it had just been opened, and what it showed is gone before anybody sees it.
    */
-  #restore() {
-    const last = this.#data.person;
+  #restart(doubt = null) {
     this.#data.clear();
     this.#empty();
-    return this.enter(false, last);
+    return this.enter(false, doubt);
   }
 
-  /** Somebody signed in on another page while this one had nobody. */
+  /** The server says who is here. That is news when the page shows nobody, or when it is covered. */
   #join(person) {
-    if (this.#visitor !== 'out') return; // it is starting, and finds them itself
+    if (this.#cover.isOn) {
+      this.#cover.clear();
+      this.#fresh.returned();
+    }
+    if (this.#visitor !== 'out') return; // it is their hub already, or it is starting and finds them itself
     if (!readAddress(window.location.hash)) this.#address.show({ tab: 'adventures' }); // somebody may be reading them
     this.#welcome(person);
   }
@@ -293,9 +317,14 @@ class Hub {
 
   // --- the end of a sign-in ------------------------------------------------------------------------------------------
 
-  /** vr-backend no longer knows the visitor, or refuses them: nothing about them stays on the page. */
+  /** vr-backend no longer knows the visitor, refuses them, or says that it is somebody else: nothing about them stays. */
   #leave(refusal = null) {
+    if (refusal?.isSomebodyElse) {
+      this.#restart(refusal);
+      return;
+    }
     this.#empty();
+    this.#last = null;
     this.#trouble = refusal;
     if (!this.#options.sample) markSignedIn(false);
     this.#visitor = 'out';
@@ -314,6 +343,7 @@ class Hub {
     this.#classes = null;
     this.#params = null;
     this.#onScreen = null;
+    this.#cover?.clear();
     this.#shell.clear();
   }
 }

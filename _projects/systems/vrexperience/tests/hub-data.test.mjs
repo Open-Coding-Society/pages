@@ -203,6 +203,19 @@ test("somebody else signing in right after gets nothing of the last person's", a
   assert.equal(seen.signedOut, 2, 'once for each sign-in');
 });
 
+test('the source always knows whom the page is for', async () => {
+  const told = [];
+  let person = TEACHER;
+  const data = new HubData({ source: { me: async () => person ?? Promise.reject(refusal(401)), expect: (uid) => { told.push(uid); } } });
+  await data.load();
+  person = { uid: 'ben' };
+  await data.load({ fresh: true });
+  assert.deepEqual(told, ['teach', null, 'ben']);
+  person = null;
+  await data.load({ fresh: true }).catch(() => {});
+  assert.equal(told.at(-1), null);
+});
+
 test('nobody signed in: load says so and onSignedOut stays quiet', async () => {
   const { source, calls } = slowSource();
   let signedOut = 0;

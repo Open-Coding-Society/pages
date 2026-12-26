@@ -60,7 +60,7 @@ how_to_play:
   title: How to play
   steps:
     - "Use a Windows or Mac laptop that has the game. Students: ask your teacher which one."
-    - Sign in to the game with your OCS account, the same user ID and password as on this site.
+    - Sign in to the game with your OCS VR user ID and password.
     - Open Assigned in the menu and pick your mission. It's there when your teacher has assigned one. Free Play works for everyone, at any time.
   headset: There's also a version for the Quest headset. We're still testing it.
   # The section of the first adventure that explains it all: setting up, signing in and stars.
@@ -81,6 +81,8 @@ sign_in:
   # Signed in to OCS, but the VR server refuses them. {message} is its reason. They must not be sent to /login.
   refused: "{message} You can still read the adventures."
   unknown: We can't check your OCS sign-in right now. You can still read the adventures.
+  # Over the whole page when that goes on for minutes, because the names may be somebody else's.
+  covered: We couldn't check your OCS sign-in for a few minutes, so this page is covered. What you typed is still here.
   # Shown only when the server didn't say what was wrong itself.
   problems:
     no_answer: We can't reach the VR server right now. Check your connection and try again.
@@ -113,9 +115,12 @@ table:
   showing: "Showing {shown} of {total}"
 
 today:
-  # Student
   # Only when /api/id says uid_taken: somebody on the VR server had their user ID already, so they got another one there.
-  uid_taken: Did you play OCS VR before? Ask your teacher to join your old scores to this account.
+  # A teacher sees it over Students too.
+  uid_taken:
+    student: Did you play OCS VR before? Ask your teacher to join your old scores to this account.
+    teacher: Did you have OCS VR classes before? An Admin of OCS VR can join them to this account.
+  # Student
   next: "Next up for {name}"
   note: "From your teacher:"
   still_open: The due date has passed, but you can still play it and your score still counts.
@@ -172,7 +177,7 @@ today:
     about: You don't have a class yet. Make one, add your students, then assign a mission.
   empty_class:
     title: Add your students
-    about: Nobody is in this class yet. Students show up in the list after they open this page or the game once with their OCS account.
+    about: Nobody is in this class yet. Students show up in the list after they open this page once, signed in to OCS.
   no_assignments:
     title: Assign the first mission
     about: Nothing is assigned to this class yet. Pick a mission, and it shows up here and in the game.

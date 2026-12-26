@@ -108,8 +108,8 @@ test('how to play is folded under the board, laptop first', async () => {
   const how = view.element.children[1];
   assert.equal(how.tagName, 'DETAILS');
   assert.equal(how.open, false);
-  assert.match(how.textContent, /^How to play.*Windows or Mac laptop.*with your OCS account.*Free Play works for everyone.*Quest headset\. We're still testing it.*Phones and Chromebooks can't run the game/);
-  assert.doesNotMatch(how.textContent, /VR account|undefined/);
+  assert.match(how.textContent, /^How to play.*Windows or Mac laptop.*OCS VR user ID.*Free Play works for everyone.*Quest headset\. We're still testing it.*Phones and Chromebooks can't run the game/);
+  assert.doesNotMatch(how.textContent, /OCS account|undefined/);
   assert.equal(how.querySelector('a').href, `/pages${WORDS.how_to_play.more.url}`);
 });
 
@@ -215,20 +215,6 @@ test('clear leaves nothing of the person, and an answer that comes after it is d
   await rest();
   assert.equal(playing.text(), '');
   assert.doesNotMatch(board.textContent, /★|Best ever/);
-});
-
-test('somebody whose user ID was taken reads one quiet line about older scores, and nobody else does', async () => {
-  const line = WORDS.today.uid_taken;
-  assert.match(line ?? '', /ask your teacher/i);
-  for (const [taken, times] of [[true, 1], [false, 0], [undefined, 0]]) {
-    const { view, text } = await open({ mine: { assignments: [] }, person: { uid: 'ana-ocs', name: 'Ana', uid_taken: taken } });
-    await view.show();
-    await rest();
-    assert.equal(text().split(line).length - 1, times);
-    assert.doesNotMatch(text(), /ana-ocs/);
-    view.clear();
-    assert.equal(text(), '');
-  }
 });
 
 test('a sign-in that ended shows no error here: the page shows the sign-in', async () => {

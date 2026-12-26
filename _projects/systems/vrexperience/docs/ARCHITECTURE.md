@@ -64,8 +64,10 @@ sequenceDiagram
 - **403** means that they are signed in and refused. They aren't sent to `/login`, because they would come straight back.
 - **503** or no answer means that nobody knows. The hub never says "signed out" then.
 - **The user ID** in the answer is the one vr-backend uses, and can be another one than their OCS user ID. The hub shows the
-  name. When somebody on the VR server had it already, the answer says `uid_taken`, and a student's Today has one line: their
-  teacher can ask for older scores to be joined.
+  name. When somebody on the VR server had it already, the answer says `uid_taken`, and one line on Today says how to get older
+  scores or classes joined. A teacher has it over Students too.
+- **`X-VR-Person`** says on every other request whom the page is for. When the cookie belongs to somebody else by then,
+  vr-backend does nothing and answers 409 with `changed_person`. The hub empties the page and asks again who is here.
 
 ## Addresses
 
@@ -88,7 +90,8 @@ gets Today. A student id that isn't in the class sends no request.
 | `hub-page.js` | `startHub`: who is signed in, which view shows, moving, and emptying the page when they leave |
 | `page-data.js` | reads the JSON that Jekyll wrote on the page |
 | `hub-session.js` | `SignInWatch`, which notices when somebody signs in or out elsewhere, the mark that somebody was signed in, and `FreshAnswers`, which asks again for what is on screen |
-| `hub-address.js` | the address and the browser's history |
+| `hub-cover.js` | `HubCover`: covers names while nobody can say for long who is signed in |
+| `hub-address.js` | the address, the browser's history, and the way from a sample's Login to the real page |
 | `hub-router.js` | addresses to params and back, which tabs a visitor has, and which class they start on. Pure functions |
 | `hub-shell.js` | the bar, the sample banner, the class menu, the panes and where focus goes |
 | `hub-data.js` | `HubData`: keeps each answer, asks again when told to, keeps the chosen class, and empties itself on sign-out |
@@ -167,11 +170,16 @@ its own `progress_map.yml`, not its own pages. The sample source is the second o
   which a page can't clean. Signed out they show the adventures, and they hold an id, never a name or a score. The site's tracker gets
   the page's address without the part after the `#`.
 - **Still the same person?** They sign in and out on other pages, and `HubData` keeps its answers. So the hub
-  asks `/api/id` again on every move to another tab, class or student, when the page or its window is used again, and once a
-  minute while it is in sight. The page stays as it is meanwhile, and nothing else is asked for or sent until the answer is
-  here, so a change can't go out for the wrong person. A 401 or 403 empties the page, another
-  person or role gets their own hub, and somebody who signed in elsewhere gets theirs. A server that doesn't answer changes
-  nothing on the page, but nothing is sent either. The same person keeps an open dialog and what is typed in it.
+  asks `/api/id` again on every move to another tab, class or student, when the page or its window is used again, when another
+  tab of the site stores that somebody else is here, once a minute while it is in sight, and before each change. Somebody who
+  comes back while a question is on its way gets another one after it. The page stays as it is meanwhile, and nothing
+  else is asked for or sent until the answer is here. A 401 or 403 empties the page, another
+  person or role gets their own hub, and somebody who signed in elsewhere gets theirs. The same person keeps an open dialog and
+  what is typed in it.
+- **A change can't go out for the wrong person.** The question before it stops nearly all of them, and `X-VR-Person` the
+  rest. A batch of students stops at the request where that happens.
+- **A server that can't say who it is** changes nothing on the page for five minutes, and no change is sent. Then `HubCover`
+  covers the page and an open dialog, with Try again. Nothing is erased, so typed work is there again after the next answer.
 - **The Back button** can bring the whole page back as it was before `/logout`. It is emptied at once and starts again. The same
   person gets the same address.
 - **Still the same work?** When the page becomes visible again, and on a move after a minute, the hub asks again for
@@ -196,11 +204,9 @@ its own `progress_map.yml`, not its own pages. The sample source is the second o
 None of them saves anything wrong.
 
 - **Two windows side by side.** After somebody signs out in one, their name can stay in the other for up to a minute, until
-  that window is used or asks by itself.
-- **No answer after a sign-out in another tab.** While vr-backend can't tell who is signed in, a page that was open keeps what
-  it shows. It empties with the first answer.
-- **Try again after only the work failed** doesn't ask first who is signed in. When somebody else signed in meanwhile and
-  no tab noticed, their work shows under the earlier name until the next move, return or minute.
+  that window is used or asks by itself. `/logout` stores nothing that would tell it sooner.
+- **No answer after a sign-out in another tab.** The page keeps what it shows until vr-backend answers, for about five
+  minutes at most while it is in sight.
 
 ## Layout
 

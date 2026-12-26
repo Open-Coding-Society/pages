@@ -4,6 +4,18 @@
 // History list or other tabs. Signed out it shows the adventures, and it holds an id, never a name or a score.
 import { readAddress, writeAddress } from './hub-router.js';
 
+/** In the sample, the header's Login would lead back to the sample. This sends them to `address`, the real page, before it. */
+export function loginLeavesSample({ baseurl, address }) {
+  window.addEventListener('click', ({ target }) => {
+    const link = target?.closest?.('a[href]');
+    if (!link) return;
+    const login = new URL(link.href, window.location.href);
+    if (login.pathname !== `${baseurl}/login`) return;
+    login.searchParams.set('returnTo', address);
+    link.href = login.href;
+  }, true);
+}
+
 export class HubAddress {
   #go;
   #named = false; // a student's address was shown in this tab, so Forward can lead to one

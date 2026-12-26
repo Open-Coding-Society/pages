@@ -30,12 +30,12 @@ const refused = (promise, status, message) => assert.rejects(promise, (error) =>
 });
 
 test('every method reads its own route and gives the JSON back unchanged', async () => {
-  const { vr, requests } = source((url) => reply(200, { from: url }));
+  const { vr, requests } = source((url) => reply(200, { from: url, uid: 'x' }));
   const calls = [
     [vr.me(), '/api/id'], [vr.catalog(), '/api/vr/missions'], [vr.mine(), '/api/vr/assignments'],
     [vr.classes(), '/api/vr/classes'], [vr.classResults(3), '/api/vr/classes/3/results'], [vr.progress('ana'), '/api/learners/ana/progress'],
   ];
-  for (const [answer, path] of calls) assert.deepEqual(await answer, { from: `https://vr.example${path}` });
+  for (const [answer, path] of calls) assert.deepEqual(await answer, { from: `https://vr.example${path}`, uid: 'x' });
   for (const request of requests) {
     assert.equal(request.method, 'GET');
     assert.equal(request.credentials, 'include');
@@ -44,6 +44,30 @@ test('every method reads its own route and gives the JSON back unchanged', async
     assert.equal('body' in request, false);
   }
   assert.equal(vr.kind, 'vr');
+});
+
+test('every request but the question who is here says whom the page is for, as an address may hold it', async () => {
+  const { vr, requests } = source(() => reply(200, { uid: 'x' }));
+  await vr.classes();
+  vr.expect('josé b/2');
+  await Promise.all([vr.me(), vr.classes(), vr.addClass('One'), vr.deleteAssignment(8)]);
+  vr.expect(null);
+  await vr.classes();
+  assert.deepEqual(requests.map(({ headers }) => headers['X-VR-Person']), [undefined, undefined, ...Array(3).fill('jos%C3%A9%20b%2F2'), undefined]);
+});
+
+test('an answer about who is here needs a user ID, and a refusal needs a reason, or nothing is known', async () => {
+  await refused(source(() => reply(200, {})).vr.me(), 200, SAY.unreadable);
+  await refused(source(() => reply(403, { message: 'Switched off.' })).vr.me(), 403, 'Switched off.');
+  await refused(source(() => reply(403, '<html>Forbidden</html>')).vr.me(), 0, SAY.refused.replace('{status}', '403'));
+  await refused(source(() => reply(403, '')).vr.classes(), 403, SAY.refused.replace('{status}', '403'));
+});
+
+test('only the server can say that somebody else is signed in now', async () => {
+  const said = async (status, body) => (await source(() => reply(status, body)).vr.classes().catch((error) => error)).isSomebodyElse;
+  assert.equal(await said(409, { message: 'Somebody else is signed in now.', changed_person: true }), true);
+  assert.equal(await said(409, { message: 'That name is taken.' }), false);
+  assert.equal(await said(500, { changed_person: true }), false);
 });
 
 test('a uid is encoded, so it cannot change the route', async () => {
@@ -109,5 +133,6 @@ test('a server that never answers is given up on, and says so', async (t) => {
   const hanging = (_url, { signal }) => new Promise((_resolve, reject) => { if (signal.aborted) reject(signal.reason); });
   const source = createVrSource({ baseUrl: 'http://vr.test', fetchOptions, words: words(), fetch: hanging });
   await assert.rejects(source.me(), (error) => error.status === 0 && error.message === words().sign_in.problems.no_answer);
-  assert.deepEqual(limits, [20000]);
+  await assert.rejects(source.classes(), { status: 0 });
+  assert.deepEqual(limits, [8000, 20000], 'who it is takes a short time or none');
 });

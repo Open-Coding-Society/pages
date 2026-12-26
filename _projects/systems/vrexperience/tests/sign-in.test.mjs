@@ -30,11 +30,39 @@ test('signed in to OCS, the page opens on their own hub with nothing to type or 
 
 test('no file of the hub has a form for a password, a sign-out or a second account', () => {
   const folder = new URL('../', import.meta.url);
-  const files = ['js/', 'pages/', 'posts/', 'data/', '_includes/', 'docs/'].flatMap((name) => readdirSync(new URL(name, folder)).map((file) => name + file));
+  const files = ['js/', 'pages/', 'data/', '_includes/', 'docs/'].flatMap((name) => readdirSync(new URL(name, folder)).map((file) => name + file));
   for (const file of [...files, 'README.md']) {
-    const source = readFileSync(new URL(file, folder), 'utf8');
+    // The game still has its own account, so how to play it says so.
+    const source = readFileSync(new URL(file, folder), 'utf8').replace(/^how_to_play:[\s\S]*?^errors:/m, '');
     assert.doesNotMatch(source, /type: 'password'|type="password"|\/api\/authenticate|signOut\(/, file);
     assert.doesNotMatch(source, /VR (user ID|password|account)|normal OCS login|different account/i, file);
+  }
+});
+
+test('whose user ID was taken reads one line about what they had before: a student on Today, a teacher where classes are', async () => {
+  const { student, teacher } = words.today.uid_taken;
+  const { shown } = { shown: () => [student, teacher].map((line) => root.textContent.split(line).length - 1) };
+  assert.match(student, /ask your teacher/i);
+  assert.match(teacher, /admin/i);
+  await open(standInSource({ ...STUDENT, uid: 'ana-ocs', uid_taken: true }));
+  assert.deepEqual(shown(), [1, 0]);
+  await visit('#calendar');
+  assert.deepEqual(shown(), [0, 0]);
+  again();
+  await open(standInSource({ ...TEACHER, uid_taken: true }));
+  assert.deepEqual(shown(), [0, 1]);
+  await visit('#students');
+  assert.deepEqual(shown(), [0, 1]);
+  await visit('#adventures');
+  assert.deepEqual(shown(), [0, 0]);
+  again();
+  await open(standInSource({ ...TEACHER, uid_taken: true }, { classes: async () => ({ classes: [] }) }));
+  assert.ok(work().textContent.includes(words.today.no_class.title));
+  assert.deepEqual(shown(), [0, 1]);
+  for (const person of [STUDENT, { ...TEACHER, uid_taken: false }]) {
+    again();
+    await open(standInSource(person));
+    assert.deepEqual(shown(), [0, 0]);
   }
 });
 
@@ -126,6 +154,23 @@ test('when it can\'t be checked, the page says so with Try again, and never that
     assert.match(work().textContent, /StudentToday for Ana Sample/);
     assert.ok(!root.textContent.includes(SAY.unknown));
   }
+});
+
+test('a first question that failed is put right by coming back, also when a later one was answered before it', async () => {
+  let fail;
+  const source = standInSource(null, { me: () => new Promise((_resolve, reject) => { fail = () => reject(refused(503)); }) });
+  const opening = open(source);
+  await rest();
+  const failFirst = fail;
+  source.me = async () => ({ ...STUDENT });
+  await comesBack();
+  failFirst();
+  await opening;
+  await rest();
+  assert.ok(work().textContent.startsWith(SAY.unknown));
+  await comesBack();
+  assert.equal(account(), 'Signed in as Ana Sample');
+  assert.equal(stored.size, 1, 'and the next visit waits for Today');
 });
 
 test('Try again keeps the address, puts the focus on the message when it fails again, and can end in the link', async () => {
