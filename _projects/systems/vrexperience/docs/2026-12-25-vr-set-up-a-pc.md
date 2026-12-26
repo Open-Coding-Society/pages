@@ -12,6 +12,7 @@ mission_ids:
   - setup_pc.go_online
 unit4_topic: "Computing devices"
 image: /images/projects/vrexperience/set-up-a-pc.jpg
+image_alt: "An HDMI cable runs from the back of a PC tower to a monitor, and its plug is about to go into the monitor's port"
 categories: [OCS VR]
 author: Aryan Malik
 ---

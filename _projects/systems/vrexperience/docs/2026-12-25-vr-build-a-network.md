@@ -17,6 +17,7 @@ mission_ids:
   - build_network.pi_cluster
 unit4_topic: "4.1 The Internet"
 image: /images/projects/vrexperience/build-a-network.jpg
+image_alt: "Four numbered packets leave a network switch along a blue cable, and green lights show which ports are connected"
 categories: [OCS VR]
 author: Aryan Malik
 ---

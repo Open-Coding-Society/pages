@@ -11,6 +11,7 @@ mission_ids:
   - build_challenges.cheapest
 unit4_topic: "Computing devices"
 image: /images/projects/vrexperience/build-challenges.jpg
+image_alt: "A finished PC build runs a game at 60 fps on its monitor, next to spare parts with their prices"
 categories: [OCS VR]
 author: Aryan Malik
 ---

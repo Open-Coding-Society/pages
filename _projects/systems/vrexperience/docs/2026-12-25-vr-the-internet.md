@@ -11,6 +11,7 @@ mission_ids:
   - cloud_internet.routing
 unit4_topic: "4.1 The Internet"
 image: /images/projects/vrexperience/the-internet.jpg
+image_alt: "Numbered packets go around a broken link, through Router C, to reach the server"
 categories: [OCS VR]
 author: Aryan Malik
 ---
