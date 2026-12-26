@@ -46,10 +46,11 @@ categories: [OCS VR]
 ---
 ```
 
-- `date` is on the card. The newest adventure is first, so its time decides the order within a day.
+- The newest adventure is first, so the time in `date` decides the order within a day. The card doesn't show it.
 - `mission_ids` are the game's own ids, the ones in `data/progress_map.yml`. The hub counts them for
   whoever is signed in. `tests/test_hub.rb` checks that each exists and is in one adventure.
-- Pictures go in `images/` and come from the game.
+- Pictures go in `images/`, are 16 by 9 and come from the game.
+- `hide: true` keeps an adventure off the hub.
 
 ## Assign missions and edit classes
 
@@ -81,7 +82,7 @@ Course sections and personas are managed on the VR team's own site, not here.
 | `data/hub.yml` | every word the hub shows |
 | `data/progress_map.yml` | which mission fits which Unit 4 topic, and what a star needs |
 | `js/` | the modules, listed in the architecture |
-| `sass/` | the panes at each width, the calendar's two shapes, dialogs on a phone and the student's side. Everything else is the `ocs__` grammar |
+| `sass/` | what the shared `ocs__` grammar has no class for, one small file for each element. See the architecture before you add to it |
 | `posts/` | the adventures, one post each |
 | `docs/` | the architecture |
 

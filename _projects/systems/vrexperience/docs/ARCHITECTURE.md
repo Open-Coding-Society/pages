@@ -17,7 +17,7 @@ the server the game reports to. The hub stores no scores and no names.
 
 ```mermaid
 flowchart LR
-  Posts["posts/"] -->|"blog catalog"| Page["/vrexperience/"]
+  Posts["posts/"] -->|"a card each"| Page["/vrexperience/"]
   Words["data/hub.yml, progress_map.yml"] -->|"hub_data.html"| Page
   Page -->|"starts"| Hub["hub-page.js"]
   Hub -->|"asks"| Data["HubData"]
@@ -212,7 +212,7 @@ None of them saves anything wrong.
 
 From 1200px a teacher has the class menu, the work and the details side by side, like the UI
 Builder's three panes. From 768px the details take the work's place, and on a phone one pane shows at
-a time. Back returns focus to what was pressed. Only `sass/_widths.scss` knows these widths.
+a time. Back returns focus to what was pressed. Only `sass/_panes.scss` and `sass/_tables.scss` know these widths.
 A table's columns that only one of them has room for are left out with `display: none`, so nothing is read aloud twice.
 
 The calendar shows a month when its own pane is at least 38rem wide, and a dated list otherwise. At a
@@ -220,6 +220,27 @@ The calendar shows a month when its own pane is at least 38rem wide, and a dated
 
 The school breaks come from the site's own `_data/school_calendar.yml`, which `hub_data.html` reads when the site is
 built. A week between the first and the last that isn't listed there is a break.
+
+## Styling
+
+The page is built from the shared [`ocs__` grammar](https://github.com/Open-Coding-Society/pages/blob/main/_sass/open-coding/README.md):
+stacks, bands, buttons, tables, folds, grids and dialogs. `sass/` holds only what the grammar can't do, about 270 lines, and each file
+is named for the element it changes.
+
+| File | What it adds |
+|---|---|
+| `_containers.scss` | the page's full width, and what stays out of sight: the adventures while the hub starts, and everything under the cover |
+| `_panes.scss` | three panes, two, or one at a time |
+| `_tables.scss` | a table's parts for a wide or a narrow window, and the calendar's month |
+| `_typography.scss` | no text under 13px in any theme, and the ring round a title that has the focus |
+| `_buttons.scss`, `_banners.scss`, `_modals.scss` | one rule each: a red that reads, a solid message, and fields that rest while a question waits |
+
+To change how something looks, change its `ocs__` classes in `js/` or `pages/hub.md` first. A rule that another page could use belongs in the
+grammar. Four classes have no rule: `vr-hub__account`, `vr-hub__status` and `vr-hub__view` are names for the tests, and
+`vr-hub__result-score` is one that `learner-summary.js` looks for.
+
+Long or typed words, such as a mission's title, go in an `ocs__btn--link`, because a plain `ocs__btn` has a fixed height. A pill
+beside a long title goes in a box of its own, or it stretches.
 
 ## Tests
 
@@ -229,5 +250,6 @@ print the element with the whole page around it.
 `tests/*.test.mjs` run with Node and a small stand-in for the page. They cover the addresses, who sees
 what, focus, each answer about who is signed in, signing out elsewhere, sample mode without a request, and each view. `classes-page.test.mjs` and
 `assign.test.mjs` press a teacher's buttons on the real page with a stand-in for the server. `tests/test_hub.rb` builds the
-page with Jekyll and checks its data, its imports, that every adventure is a card with its own date,
-and that its missions are in the progress map.
+page with Jekyll and checks its data, its imports, that every adventure is a card, the newest first,
+and that its missions are in the progress map. `tests/test_styles.rb` checks the rules, here and in the shared grammar, that
+fix something somebody once found wrong in a browser.
