@@ -78,6 +78,16 @@ test('N1: after a refusal it is known that the rest are not in the class, and af
   }
 });
 
+test('N3: a refusal after a lost answer does not make it certain that the rest are not in the class', async () => {
+  const page = await openHub({ hash: '#classes/1', answer: crowd([added, refusal(0, 'No answer'), refusal(429, 'Too many requests')]) });
+  await page.press(words.classes.add);
+  await page.press('Select all that match', { within: page.dialog() });
+  await page.submit();
+  await page.submit();
+  await page.go('#classes/2');
+  assert.ok(page.toast().endsWith('Added 100 of 150. Look in the class for the rest.'), page.toast());
+});
+
 test('Cancel stops adding before the next hundred', async () => {
   let finish;
   const page = await openHub({ hash: '#classes/1', answer: crowd([(uids) => new Promise((resolve) => { finish = () => resolve(added(uids)); }), added]) });

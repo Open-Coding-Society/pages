@@ -21,7 +21,7 @@ class Parts {
   /** How many it was for, the last time it was saved. */
   total = 0;
 
-  /** The last answer was lost, so some of the rest may be done too. */
+  /** An answer was lost, so some of the rest may be done too, until the same ones get a good answer. */
   isUnsure = false;
 
   constructor({ size, send, nobody }) {
@@ -38,11 +38,11 @@ class Parts {
     const left = uids.filter((uid) => !this.#sent.has(uid));
     while (left.length && isOpen()) {
       const some = left.splice(0, this.#size);
-      this.isUnsure = false;
       try {
         await this.#send(some);
+        this.isUnsure = false;
       } catch (error) {
-        this.isUnsure = mayBeSaved(error);
+        this.isUnsure ||= mayBeSaved(error);
         throw error;
       }
       some.forEach((uid) => this.#sent.add(uid));

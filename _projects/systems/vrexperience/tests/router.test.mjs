@@ -329,6 +329,21 @@ test('somebody who comes back twice while a slow server answers sees what happen
   assert.match(root.querySelector('.ocs__hub-card').textContent, /7 students/);
 });
 
+test('a move does not take back what somebody who came back asked for', async () => {
+  let learners = 2;
+  const { source } = counted({ classes: () => ({ classes: CLASSES.map((one) => ({ ...one, learners })) }) });
+  source.person = TEACHER;
+  await open(source);
+  const [quick, waiting] = [source.classes, []];
+  source.classes = async () => { const old = await quick(); await new Promise((resolve) => { waiting.push(resolve); }); return old; };
+  await comesBack();
+  learners = 7;
+  await comesBack();
+  await go('#calendar');
+  for (let turn = 0; turn < 3; turn += 1) { waiting.shift()?.(); await rest(); }
+  assert.match(root.querySelector('.ocs__hub-card').textContent, /7 students/);
+});
+
 test('new answers leave the page where it was', async () => {
   let learners = 2;
   const { source } = counted({ classes: () => ({ classes: CLASSES.map((one) => ({ ...one, learners })) }) });

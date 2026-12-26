@@ -54,6 +54,7 @@ export class AssignmentEditor {
 
   async #assign(event, adventure = null) {
     const { classId } = this.#data; // the class the dialog is about, whatever is chosen later
+    if (classId === null) return; // one was just deleted, and the page is about to show another
     const found = await this.#actions.fetch(event, () => Promise.all([this.#data.catalog(), this.#data.results(classId), this.#data.classes()]));
     if (!found) return;
     const [{ missions }, { class: { name }, assignments, rows }, { classes }] = found;

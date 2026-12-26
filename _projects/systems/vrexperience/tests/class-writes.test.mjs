@@ -234,3 +234,12 @@ test('after a sign-out a change that is asked for sends nothing', async () => {
   await actions.run(() => { sent.push('work'); }, 'Done.');
   assert.deepEqual(sent, []);
 });
+
+test('N4: Assign does nothing while no class is chosen, such as right after one was deleted', async () => {
+  const page = editors();
+  const button = page.actions.assignments.assignButton();
+  page.choose(null);
+  await page.press(button);
+  assert.equal(page.dialog(), null);
+  assert.deepEqual(page.sent, []);
+});

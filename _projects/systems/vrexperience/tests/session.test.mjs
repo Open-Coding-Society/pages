@@ -188,6 +188,41 @@ test('signing out in another tab empties this one after three seconds when the s
   assert.doesNotMatch(root.textContent, /Sample|Period/);
 });
 
+/** The three-second timer after such news, for the test to run, and whether it was stopped. */
+function newsTimer(t) {
+  const timer = { run: null, isStopped: false };
+  const { setTimeout: wait, clearTimeout: stop } = globalThis;
+  t.mock.method(globalThis, 'setTimeout', (run, after, ...more) => (after === 3000 ? Object.assign(timer, { run, isStopped: false }) : wait(run, after, ...more)));
+  t.mock.method(globalThis, 'clearTimeout', (id) => { if (id === timer) timer.isStopped = true; else stop(id); });
+  return timer;
+}
+
+test('when the server says at once that they are still signed in, that timer stops and nothing is lost', async (t) => {
+  const source = standInSource(TEACHER);
+  await open(source, { hash: '#classes/3/ana' });
+  const timer = newsTimer(t);
+  await outElsewhere();
+  assert.ok(timer.run && timer.isStopped);
+  assert.match(root.textContent, /Ana Sample/);
+});
+
+test('when the server says so only after those three seconds, their hub comes back, and the mark is never touched', async (t) => {
+  const source = standInSource(TEACHER);
+  await open(source, { hash: '#classes/3/ana' });
+  const timer = newsTimer(t);
+  const waiting = [];
+  source.me = () => new Promise((resolve) => { waiting.push(resolve); });
+  await outElsewhere();
+  timer.run();
+  await rest();
+  assert.doesNotMatch(root.textContent, /Sample|Period/);
+  assert.equal(stored.get('vr-hub-signed-in'), '1', 'somebody may have signed in again in the other tab');
+  waiting.forEach((resolve) => resolve({ ...TEACHER })); // each answer is its own, as from a server
+  await rest();
+  assert.match(root.querySelector('.vr-hub__account').textContent, /Tess Sample/);
+  assert.equal(window.location.hash, '#today', 'but no student is open');
+});
+
 test('the mark goes only when the server has taken the sign-in away, so another tab that asks then gets the truth', async () => {
   let answer;
   const source = standInSource(TEACHER, { signOut: () => new Promise((resolve) => { answer = resolve; }) });
@@ -230,6 +265,7 @@ test('signing out in another tab empties this one also when the server cannot be
   const source = standInSource(TEACHER);
   await open(source, { hash: '#classes/3/ana' });
   source.me = async () => { throw refused(0); };
+  stored.clear(); // by the other tab
   await outElsewhere();
   assert.doesNotMatch(root.textContent, /Sample|Period/);
   assert.match(work().textContent, new RegExp(words.errors.offline));

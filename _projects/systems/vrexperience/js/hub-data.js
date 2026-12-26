@@ -36,8 +36,8 @@ export class HubData {
   #classId = null;
   #answers = new Map(); // key -> the promise every caller gets
   #arrived = new Map(); // key -> { answer: that promise, found, at }, once it is here. `at` is when it was asked for
-  #checking = null; // settles when the server has said whether this is still the same person
-  #unsure = false; // the last time it was asked that, no answer came
+  #checking = null; // while the server is asked whether this is still the same person. Settles with the error, or null
+  #unsure = null; // the error, when the last time it was asked that no answer came
   #visit = 0; // goes up when everything is emptied: an answer asked for in an earlier visit belongs to nobody
 
   /**
@@ -77,14 +77,26 @@ export class HubData {
     return asked;
   }
 
-  /** Until this answer is here, nothing else is asked: it could be somebody else's work, shown under the last one's name. */
+  /** Until this answer is here, #certain() lets nothing else be asked. */
   #hold(asked) {
-    const checking = asked.then(() => false, () => true).then((unsure) => {
-      if (this.#checking !== checking) return;
-      this.#checking = null;
-      this.#unsure = unsure;
+    const checking = asked.then(() => null, (error) => error).then((unsure) => {
+      if (this.#checking === checking) {
+        this.#checking = null;
+        this.#unsure = unsure;
+      }
+      return unsure;
     });
     this.#checking = checking;
+  }
+
+  /**
+   * Settles when it is certain who is here, before anything is asked for: it could be somebody else's work, shown under the
+   * last one's name. Without an answer to that, nothing is asked. The next try asks again who it is.
+   */
+  async #certain() {
+    if (!this.#checking) this.load({ fresh: true }).catch(() => {}); // it goes on in #checking, for everybody who waits
+    const error = await this.#checking;
+    if (error) throw error;
   }
 
   catalog(options) { return this.#ask('catalog', () => this.#source.catalog(), options); }
@@ -195,7 +207,7 @@ export class HubData {
     this.#answers.clear();
     this.#arrived.clear();
     this.#checking = null;
-    this.#unsure = false;
+    this.#unsure = null;
     this.#person = null;
     this.#classId = null;
   }
@@ -234,7 +246,7 @@ export class HubData {
     const answer = this.#send(request, (found) => {
       arrived(found);
       if (this.#answers.get(key) === answer) this.#arrived.set(key, { answer, found, at });
-    }).catch((error) => {
+    }, { isCheck: key === 'person' }).catch((error) => {
       if (this.#answers.get(key) === answer) this.#answers.delete(key); // so the next call tries again
       throw error;
     });
@@ -242,15 +254,15 @@ export class HubData {
     return answer;
   }
 
-  /** One request for whoever is signed in now. It rejects with a SignedOutError when they aren't any more. */
-  #send(request, arrived = () => {}) {
+  /** One request for whoever is signed in now. It rejects with a SignedOutError when they aren't any more. `isCheck`: it asks who that is. */
+  #send(request, arrived = () => {}, { isCheck = false } = {}) {
     const visit = this.#visit;
     const signedIn = this.#person !== null;
     const allowed = () => {
       if (visit !== this.#visit) throw new SignedOutError();
       return request();
     };
-    return new Promise((resolve) => { resolve(this.#checking ? this.#checking.then(allowed) : request()); }).then((found) => {
+    return new Promise((resolve) => { resolve(!isCheck && (this.#checking || this.#unsure) ? this.#certain().then(allowed) : request()); }).then((found) => {
       if (visit !== this.#visit) throw new SignedOutError();
       arrived(found);
       return found;
