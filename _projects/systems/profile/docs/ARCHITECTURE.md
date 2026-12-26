@@ -29,8 +29,9 @@ hosted directly in the shared `opencsplus` layout. The page holds:
 - one starter script that imports the shared helpers with the `site.baseurl` path,
   builds the profile with `createProfile(createBackends({ pythonURI, javaURI,
   fetchOptions, springEnabled }))` (see Profile classes below), and calls
-  `initProfilePage({ profile, coursesEnabled })`, with `coursesEnabled` derived from
-  `site.courses_enabled` (enabled unless explicitly false).
+  `initProfilePage({ profile, coursesEnabled, personasEnabled })`, with the last two from
+  `site.courses_enabled` and `site.personas_enabled` (enabled unless explicitly false). A
+  Flask-only site also passes `passwordRules`, Login's password rules, for the Password card.
 
 The shared sidebar reads `data/profile_sidebar.yml` by default, including on
 toolkit pages, and appends `data/mentor_sidebar.yml` for mentor view. Both
@@ -53,6 +54,7 @@ and Spring course-group synchronization are not started. Existing values remain 
 |---|---|---|
 | `profile-page.js` | Starts the others; the top card and its setup checklist | `profile.usesSpring` |
 | `profile-account.js` | The Account form | `loadAccount`, and `saveField` for each changed field |
+| `profile-password.js` | The Password card, on a Flask-only site | `changePassword` |
 | `profile-classes.js` | The course list, Add class and Remove | `classes`, `addClass`, `removeClass`, and `syncCourseGroups` on load |
 | `profile-personas.js` | The persona summary and picker cards | `personas`, `chosenPersonas`, `choosePersona` |
 | `profile-skills.js` | The skill check-in (four 1–6 ratings) | `saveSkillSnapshot` |
@@ -78,6 +80,7 @@ and `createProfile` picks `SpringProfile` only when there is a Spring backend.
 | `usesSpring` | `false` | `true` |
 | `loadAccount()` | `GET /api/id`; keeps the five fields the form shows; rejects when nobody is signed in | |
 | `saveField(key, value)` | `PUT /api/user`; rejects with "Flask didn't accept it" | `POST /api/person/update`, sent with Flask's; "Spring didn't accept it" when only Spring refused |
+| `changePassword(current, next)` | `POST /api/authenticate` with the current password, `PUT /api/user`, then `POST /api/authenticate` with the new one; `signedIn` is `false` when only the last failed | rejects without sending anything: both backends keep the password, so it is reset on `/support` |
 | `classes()` | `GET /api/user/class` | |
 | `addClass(code)`, `removeClass(code)` | `POST /api/user/class`; resolves `{ classes, groupsError: null }` | then `syncCourseGroups`; when that fails, the classes stay saved and `groupsError` is Spring's error or "Failed to update course group membership" |
 | `syncCourseGroups(classes)` | no request | `PUT /api/groups/class-memberships` |
@@ -99,6 +102,7 @@ Each part saves on its own, so no single Save button covers the whole page:
 
 - Account's Save covers name, User ID and email, plus student ID and high school when
   courses are enabled.
+- On a Flask-only site, Change password saves on its own.
 - Adding or removing a course, picking a persona, saving a check-in, registering
   a face and saving a Gist token each save right away.
 - Gemini and Groq keys also save independently, including from Gist and Account saves.
