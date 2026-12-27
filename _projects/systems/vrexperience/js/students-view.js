@@ -9,7 +9,7 @@ import { SignedOutError } from './hub-data.js';
 import { writeAddress } from './hub-router.js';
 import { LearnerSummary } from './learner-summary.js';
 import {
-  classHint, countPill, learnerLink, loading, NARROW, needPills, pageTitle, pill, pills, resultCell, text, trying, WIDE,
+  card, classHint, countPill, learnerLink, loading, NARROW, needPills, pageTitle, pill, pills, resultCell, ROOMY, STACK, text, TIGHT, trying, WIDE,
 } from './progress-parts.js';
 
 // With more assignments than this, a column for each would scroll sideways between the side panes on a 1366 laptop.
@@ -35,7 +35,7 @@ export class StudentsView {
   #position = make('p', { className: 'ocs__text' });
   #details;
 
-  element = make('div', { className: 'ocs__stack' });
+  element = make('div', { className: STACK });
 
   /** `actions` is js/hub-actions.js: with it, the class and its assignments can be changed. */
   constructor({ data, words, map = null, baseurl = '', go, showDetails, actions = null }) {
@@ -47,11 +47,11 @@ export class StudentsView {
     this.#map = map;
     this.#baseurl = baseurl;
     this.#summary = new LearnerSummary({ data, words, map, baseurl });
-    const step = (label) => make('button', { type: 'button', className: 'ocs__btn small' }, label);
+    const step = (label) => make('button', { type: 'button', className: 'ocs__btn' }, label);
     this.#previous = step(words.students.previous);
     this.#next = step(words.students.next);
     // One element for every learner, so focus stays on Next while going through the class.
-    this.#details = make('div', { className: 'ocs__stack' },
+    this.#details = make('div', { className: STACK },
       make('div', { className: 'ocs__links' }, this.#previous, this.#next, this.#position), this.#summary.element);
   }
 
@@ -113,15 +113,14 @@ export class StudentsView {
       make('div', { className: 'ocs__card-header' }, pageTitle(name, { ofClass: true }),
         make('div', { className: 'ocs__links' }, managed && this.#jump(), this.#actions?.assignments.assignButton())),
       text(assignments.length ? `${counted(words.assignments, assignments.length)} ${words.pick}` : words.no_assignments),
-      this.#table.element,
-      make('p', { className: `ocs__text ${WIDE}` }, words.last_counted_about),
+      card(this.#table.element, make('p', { className: `ocs__text ${WIDE}` }, words.last_counted_about)),
       managed,
     ].filter(Boolean));
   }
 
   /** The assignments are under a whole class of students. */
   #jump() {
-    return make('button', { type: 'button', className: 'ocs__btn small', onclick: () => {
+    return make('button', { type: 'button', className: 'ocs__btn', onclick: () => {
       const { title } = this.#assignments;
       title.tabIndex = -1;
       title.scrollIntoView({ block: 'start' });
@@ -152,7 +151,6 @@ export class StudentsView {
         empty,
         words: this.#words,
         columns: this.#columns(assignments),
-        rowLook: (row) => (row.active === false ? 'vr-hub__quiet' : ''),
         onDraw: () => this.#follow(),
       });
       if (before) this.#table.takeOver(before);
@@ -160,14 +158,14 @@ export class StudentsView {
     this.#table.show(rows);
   }
 
-  /** The columns for a class with these assignments. The name is on every screen; see WIDE and NARROW for the rest. */
+  /** The columns for a class with these assignments. The name is on every screen; see WIDE, NARROW, ROOMY and TIGHT for the rest. */
   #columns(assignments) {
     const words = this.#words.students;
     const many = assignments.length > COLUMNS_MAX;
     return [
       // Two learners can have one name, so searching reads the user id too, and it shows when it is needed.
       { title: words.student, text: (row) => `${row.name} ${row.uid}`, show: (row) => this.#name(row) },
-      ...(assignments.length ? [{ ...this.#finishedColumn(), look: many ? '' : NARROW }, this.#needsColumn()] : []),
+      ...(assignments.length ? [{ ...this.#finishedColumn(), look: many ? WIDE : `${WIDE} ${TIGHT}` }, this.#needsColumn()] : []),
       ...(many ? this.#countColumns() : this.#assignmentColumns(assignments)),
       {
         title: words.last_counted,
@@ -185,7 +183,7 @@ export class StudentsView {
     const resultOf = (row, id) => row.results.find((result) => result.assignment_id === id);
     return assignments.map(({ id, min_score: needed }, index) => ({
       title: titles[index],
-      look: WIDE,
+      look: ROOMY,
       text: (row) => {
         const result = resultOf(row, id);
         return result ? `${statusesOf(result, this.#words, { needed }).map((one) => one.text).join(' ')} ${scoreText(result, this.#words)}` : notAssigned;
@@ -206,16 +204,16 @@ export class StudentsView {
     };
   }
 
-  /** A phone's one cell for everything that is late or too low. */
+  /** One cell for everything that is late or too low, where there is no room for a column each. */
   #needsColumn() {
     const words = this.#words.students;
     const why = (row) => needPills(learnerCounts(row.results), this.#words, { calm: row.active === false });
     return {
       title: words.needs,
-      look: NARROW,
+      look: TIGHT,
       text: (row) => learnerCounts(row.results).overdue + learnerCounts(row.results).low,
       show: (row) => (why(row).length ? pills(...why(row))
-        : make('em', { className: 'vr-hub__none' }, words.needs_nothing)),
+        : make('em', { className: 'ocs__text' }, words.needs_nothing)),
     };
   }
 
@@ -223,7 +221,7 @@ export class StudentsView {
     const words = this.#words.students;
     const column = (title, name, tone) => ({
       title,
-      look: WIDE,
+      look: ROOMY,
       text: (row) => learnerCounts(row.results)[name],
       show: (row) => countPill(learnerCounts(row.results)[name], row.active === false ? 'neutral' : tone),
     });
@@ -244,6 +242,8 @@ export class StudentsView {
     const isShared = rows.filter(({ name }) => name === row.name).length > 1;
     return make('div', {}, link,
       ...(isShared ? [make('br'), make('small', {}, row.uid)] : []),
+      // A phone has no room for a column of it.
+      row.results.length ? make('div', { className: NARROW }, make('small', {}, fill(this.#words.today.finished_count, learnerCounts(row.results)))) : null,
       ...(row.active === false ? [' ', pill(this.#words.students.inactive, 'neutral')] : []));
   }
 

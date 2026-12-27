@@ -4,7 +4,7 @@ import { counted, isFinished, neededText, showDue } from './assignment-words.js'
 import { learnerCounts } from './class-results.js';
 import { fill, lines, make, problem } from './dom.js';
 import { SignedOutError } from './hub-data.js';
-import { card, heading, listTable, loading, NARROW, openFolds, resultCell, showAll, text, unfold, WIDE } from './progress-parts.js';
+import { card, heading, listTable, loading, NARROW, openFolds, PANEL, resultCell, showAll, STACK, text, unfold, WIDE } from './progress-parts.js';
 import { drawStarMap, findMission, missionTitle, topicGroups } from './star-map.js';
 
 // A student's phone shows this many of what is left to do, and the rest when they ask. A wider page shows them all.
@@ -34,7 +34,7 @@ export class LearnerSummary {
   #allLeft = false; // "Show all" was pressed
   #missions = null; // where their star map is
 
-  element = make('div', { className: 'ocs__stack ocs__stack--wide vr-hub__summary' });
+  element = make('div', { className: `${STACK} ocs__stack--wide` });
 
   constructor({ data, words, map = null, baseurl = '' }) {
     this.#data = data;
@@ -96,7 +96,7 @@ export class LearnerSummary {
   #assigned({ className, assignments }) {
     const words = this.#words.summary;
     const title = fill(words.assigned, { class: className });
-    return make('section', { className: 'ocs__stack' }, heading('h3', title),
+    return make('section', { className: STACK }, heading('h3', title),
       assignments.length ? this.#table(title, assignments) : text(words.nothing_assigned));
   }
 
@@ -107,7 +107,7 @@ export class LearnerSummary {
     const finished = counted(words.own_finished, done.length);
     return [
       left.length ? this.#left(left) : null,
-      done.length ? make('details', { className: 'ocs__callout vr-hub__fold', 'data-fold': 'finished' }, make('summary', {}, finished), this.#table(finished, done, true)) : null,
+      done.length ? make('details', { className: `ocs__fold ${PANEL}`, 'data-fold': 'finished' }, make('summary', {}, finished), this.#table(finished, done, true)) : null,
     ];
   }
 
@@ -151,7 +151,7 @@ export class LearnerSummary {
 
   #allMissions({ own, name }, missions) {
     const words = this.#words.summary;
-    return make('section', { className: 'ocs__stack' }, heading(own ? 'h2' : 'h3', own ? words.own_all : words.all),
+    return make('section', { className: STACK }, heading(own ? 'h2' : 'h3', own ? words.own_all : words.all),
       text(own ? words.own_all_about : fill(words.all_about, { name })), missions);
   }
 

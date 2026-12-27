@@ -98,7 +98,7 @@ test('someone with nothing assigned and nothing played, or a switched-off accoun
   const { text } = await open({ progress: progress() }, learner({ assignments: [], active: false }));
   assert.match(text(), /Ana has no assignments in Period 2\. This account is switched off/);
   assert.ok(text().includes(WORDS.summary.nothing_assigned));
-  assert.match(text(), /0 of 3Missions0 of 9Stars/);
+  assert.match(text(), /Missions0 of 3Stars0 of 9/);
   assert.doesNotMatch(text(), /null|undefined|NaN|\{\w+\}/);
 });
 
@@ -128,7 +128,7 @@ test('missions that can\'t be loaded leave the assignments on the page, and can 
   assert.match(text(), /No answer/);
   summary.element.querySelector('.ocs__banner-action').click();
   await rest();
-  assert.match(text(), /0 of 3Missions/);
+  assert.match(text(), /Missions0 of 3/);
 });
 
 test('a late answer for the last learner is not drawn, and clear leaves nothing', async () => {
@@ -142,7 +142,7 @@ test('a late answer for the last learner is not drawn, and clear leaves nothing'
   assert.match(text(), /Best score 22/);
   assert.doesNotMatch(text(), /Best score 11|Ana/);
   summary.clear();
-  assert.equal(everything(summary.element).trim(), 'ocs__stack ocs__stack--wide vr-hub__summary');
+  assert.equal(everything(summary.element).trim(), 'ocs__stack ocs__stack--flush ocs__stack--wide');
 });
 
 test('every status vr-backend sends has words, and one it may add later shows as it is', () => {
@@ -219,7 +219,7 @@ test('drawn again for the same learner, the old star map stays until the new one
   let answer;
   const progressOf = () => new Promise((resolve) => { answer = resolve; });
   const { summary } = await open({ progress: progressOf });
-  const cards = () => summary.element.querySelectorAll('.vr-hub__topic').length;
+  const cards = () => summary.element.querySelector('.ocs__grid--fit')?.children.length ?? 0;
   answer(progress([line('net.switch', { best_score: 85 })]));
   await rest();
   const drawn = cards();

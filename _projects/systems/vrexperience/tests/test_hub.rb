@@ -3,17 +3,16 @@ require "fileutils"
 require "jekyll"
 require "json"
 require "nokogiri"
-require "sass"
 require "tmpdir"
 require_relative "../../../../scripts/publish_project"
 
 # The hub page (/vrexperience/) built by Jekyll from its sources, published the way distribution.json and the project
 # Makefile publish them, with spring on and off and with a baseurl. It checks the page's data, its script's imports,
-# that every adventure post is listed with its own date, and that nothing is left unpublished.
+# that every adventure post is a card, the newest first, and that nothing is left unpublished. test_styles.rb
+# checks the styling.
 class VrExperiencePageTest < Minitest::Test
   ROOT = File.expand_path("../../../..", __dir__)
   PROJECT = File.expand_path("..", __dir__)
-  BLOGS = File.join(ROOT, "_projects/systems/blogs/_includes")
   JSON_SCRIPTS = %w[vr-hub-words vr-hub-map vr-hub-adventures vr-hub-school].freeze
   MAP = File.join(PROJECT, "data/progress_map.yml")
   POSTS = File.join(PROJECT, "posts")
@@ -25,6 +24,8 @@ class VrExperiencePageTest < Minitest::Test
     "2026-12-21-second.md" => { "title" => "Second", "date" => "2026-12-21 06:00:00 -0800", "vr_adventure" => true,
                                 "permalink" => "/vrexperience/adventures/second" },
     "2026-12-22-other.md" => { "title" => "Not an adventure", "date" => "2026-12-22 06:00:00 -0800", "permalink" => "/systems/x/" },
+    "2026-12-23-hidden.md" => { "title" => "Hidden", "date" => "2026-12-23 06:00:00 -0800", "vr_adventure" => true, "hide" => true,
+                                "permalink" => "/vrexperience/adventures/hidden" },
   }.freeze
 
   def copy(from, to)
@@ -53,7 +54,6 @@ class VrExperiencePageTest < Minitest::Test
       end
       write(File.join(source, "_data/school_calendar.yml"), school) if school
       posts.each { |name, text| write(File.join(source, "_posts/projects/vrexperience/posts", name), text) }
-      %w[blog-catalog.html post_list_image_card.html].each { |name| copy(File.join(BLOGS, name), File.join(source, "_includes", name)) }
       write(File.join(source, "_layouts/opencs.html"), "<main>{{ content }}</main>")
       write(File.join(source, "_layouts/post.html"), "{{ content }}")
       # Absolute folders: run from the repository, Jekyll would otherwise read its real _layouts.
@@ -74,8 +74,8 @@ class VrExperiencePageTest < Minitest::Test
   end
 
   def cards(page)
-    page.css(".post-list > li").map do |card|
-      { "url" => card.at_css("a.post-link")["href"], "title" => card.at_css("a.post-link").text.strip, "date" => card.at_css(".post-meta").text.strip }
+    page.css(".ocs__grid > .ocs__grid-cell").map do |card|
+      { "url" => card.at_css("h3 > a")["href"], "title" => card.at_css("h3 > a").text }
     end
   end
 
@@ -113,15 +113,19 @@ class VrExperiencePageTest < Minitest::Test
     build(school: school) { |_, page| assert_equal({ "weeks" => listed }, json(page, "vr-hub-school")) }
   end
 
-  def test_every_adventure_is_a_card_with_its_own_date_and_the_address_the_data_has
+  def test_every_adventure_is_a_card_with_the_newest_first_and_the_address_the_data_has
     ["/preview", ""].each do |baseurl|
       build(baseurl: baseurl) do |site, page|
         assert_equal [
-          { "url" => "#{baseurl}/vrexperience/adventures/second", "title" => "Second", "date" => "Dec 21, 2026" },
-          { "url" => "#{baseurl}/vrexperience/adventures/first", "title" => "First </script><b>one", "date" => "Dec 20, 2026" },
+          { "url" => "#{baseurl}/vrexperience/adventures/second", "title" => "Second" },
+          { "url" => "#{baseurl}/vrexperience/adventures/first", "title" => "First </script><b>one" },
         ], cards(page)
         assert_equal cards(page).map { |card| card["url"] }, json(page, "vr-hub-adventures").map { |adventure| adventure["url"] }
         assert File.file?(File.join(site, "vrexperience/adventures/first.html")), "the card leads to a page"
+        refute_match(/Dec 2\d/, page.at_css(".ocs__grid").text, "the day a post was written looks like a due date")
+        picture = page.at_css(".ocs__grid-cell > a")
+        assert_equal ["#{baseurl}/vrexperience/adventures/first", "-1", "true"], %w[href tabindex aria-hidden].map { |name| picture[name] }, "one link is enough for a keyboard"
+        assert_equal ["#{baseurl}/images/first.jpg", ""], picture.at_css(".ocs__image-frame--cover > img").to_h.values_at("src", "alt")
       end
     end
   end
@@ -132,13 +136,14 @@ class VrExperiencePageTest < Minitest::Test
       assert hub.at_css("noscript")
       assert_equal "OCS VR", hub.at_css("h1").text
       catalog = hub.at_css("#vrHubAdventures")
-      assert_equal 2, catalog.css(".post-list > li").size
+      assert_equal 2, cards(catalog).size
+      assert_includes catalog.at_css(".ocs__grid")["class"].split, "cols-3", "six adventures are two full rows on a laptop"
       assert_includes catalog.text, "Phones and Chromebooks can't run the game."
-      assert_nil page.at_css('a[href*="/login"]'), "nobody is sent to the OCS sign-in"
+      assert_empty page.css('form, input, a[href*="/login"]'), "the hub adds the link when it knows that nobody is signed in"
     end
   end
 
-  def test_how_to_play_is_folded_over_the_cards_and_the_sign_in_is_one_line
+  def test_how_to_play_is_folded_over_the_cards
     words = SafeYAML.load_file(File.join(PROJECT, "data/hub.yml"))
     build do |_, page|
       catalog = page.at_css("#vrHubAdventures")
@@ -148,11 +153,7 @@ class VrExperiencePageTest < Minitest::Test
       assert_equal words.dig("how_to_play", "steps"), how.css("li").map(&:text)
       %w[headset devices].filter_map { |name| words.dig("how_to_play", name) }.each { |text| assert_includes how.text, text }
       assert_equal "/preview#{words.dig('how_to_play', 'more', 'url')}", how.at_css("a")["href"]
-      invite = catalog.at_css(".vr-hub__invite")
-      assert_equal "Have a VR account? Sign in to see your missions.", invite.text
-      assert_equal "#today", invite.at_css("a")["href"]
-      order = catalog.css("h2, .vr-hub__invite, details, .post-list").map(&:name)
-      assert_equal %w[h2 p details ul], order
+      assert_equal %w[h2 details div], catalog.css("h2, details, .ocs__grid").map(&:name)
     end
   end
 
@@ -168,7 +169,6 @@ class VrExperiencePageTest < Minitest::Test
     build(posts: {}) do |_, page|
       empty = SafeYAML.load_file(File.join(PROJECT, "data/hub.yml")).dig("adventures", "empty")
       assert_includes page.at_css("#vrHubAdventures").text, empty
-      refute_includes page.text, "No documentation is available"
       assert_equal [], json(page, "vr-hub-adventures")
     end
   end
@@ -232,8 +232,8 @@ class VrExperiencePageTest < Minitest::Test
   def test_the_sample_is_chosen_before_anything_that_talks_to_the_server_loads
     script = File.read(File.join(PROJECT, "pages/hub.md"))
     source = script[/async function source\(.*?\n  }\n/m]
-    sample, real = source.split("return { source: createSampleSource", 2)
-    %w[config.js vr-source.js vr-sign-in.js].each do |name|
+    sample, real = source.split("return createSampleSource", 2)
+    %w[config.js vr-source.js].each do |name|
       refute_includes sample, name
       assert_includes real, name
       assert_equal 1, script.scan("/#{name}'").size, "#{name} loads in one place"
@@ -242,39 +242,9 @@ class VrExperiencePageTest < Minitest::Test
 
   def test_the_front_matter
     front = SafeYAML.load(File.read(File.join(PROJECT, "pages/hub.md"))[/\A---\n(.*?)\n---\n/m, 1])
-    assert_equal ["opencs", "/vrexperience/", "vr_adventure"], front.values_at("layout", "permalink", "post_filter")
+    assert_equal ["opencs", "/vrexperience/"], front.values_at("layout", "permalink")
     assert_equal [true, true], front.values_at("full_width", "regenerate")
     assert front.values_at("title", "description").none? { |text| text.to_s.empty? }
-  end
-
-  def test_the_styles_compile_and_stay_inside_the_hub
-    sass = File.join(PROJECT, "sass")
-    css = Sass::Engine.new(File.read(File.join(sass, "main.scss")), syntax: :scss, load_paths: [sass, File.join(ROOT, "_sass")]).render
-    selectors = css.gsub(%r{/\*.*?\*/}m, "").scan(/([^{};]+)\{/).flatten.map(&:strip).reject { |text| text.start_with?("@") }
-    refute_empty selectors
-    selectors.flat_map { |text| text.split(",") }.each { |selector| assert_includes selector, ".vr-hub", selector.strip }
-    invite = css.scan(/([^{}]+)\{([^{}]*)\}/).select { |names, _| names.include?(".vr-hub__invite") }.map { |_, rules| rules.strip }
-    assert_equal ["display: none;", "display: block;", "display: none;"], invite, "both lines start hidden, one shows to who is signed out, and none beside a problem"
-    h1 = css.scan(/([^{}]+)\{([^{}]*)\}/).find { |names, _| names.strip == ".vr-hub__title" }
-    assert_match(/display:\s*block/, h1[1], "the title shows although the calendar's sass hides every h1")
-  end
-
-  # What the pictures of the page showed once, and no other test can see.
-  def test_the_styles_keep_what_the_reviews_asked_for
-    sass = File.join(PROJECT, "sass")
-    css = Sass::Engine.new(File.read(File.join(sass, "main.scss")), syntax: :scss, load_paths: [sass, File.join(ROOT, "_sass")]).render.gsub(%r{/\*.*?\*/}m, "")
-    rules = css.scan(/([^{}]+)\{([^{}]*)\}/).map { |names, body| [names.strip, body] }
-    of = ->(part) { rules.select { |names, _| names.include?(part) }.map(&:last).join }
-    assert_match(/align-self:\s*start/, of.(".vr-hub__picture"), "the picture isn't stretched to the text beside it")
-    assert_match(%r{aspect-ratio:\s*16\s*/\s*9}, of.(".vr-hub__picture"))
-    refute_match(/margin[^;]*:\s*[^;]*-/, of.(".vr-hub__press"), "a name on two lines would lie over the date under it")
-    refute_match(/sticky|fixed/, of.(".vr-hub__sample"), "the banner covers nothing while the page scrolls")
-    assert_match(/display:\s*none/, of.("[data-down]:has(.ocs__banner--bad) .vr-hub__invite-down"), "a problem isn't told twice")
-    assert_match(/max-width:\s*none/, of.(".page-content:has(.vr-hub) > .wrapper"), "wide without another system's styles")
-    assert_match(/pointer-events:\s*none/, of.(".vr-hub__card-foot"), "a press beside the button opens the card")
-    # The Light and Midnight themes have a 14px root.
-    sizes = css.scan(/font-size:\s*([0-9.]+)rem/).flatten.map(&:to_f)
-    assert_operator sizes.min * 14, :>=, 13, "no text is smaller than 13px in any theme"
   end
 
   def test_the_real_adventures_match_the_progress_map
@@ -297,8 +267,8 @@ class VrExperiencePageTest < Minitest::Test
     assert_empty known - used, "every mission is in an adventure"
     assert_equal modules.map { |entry| entry["adventure"] }.compact.sort, adventures.values.map { |front| front["permalink"] }.sort
     build(posts: real_posts) do |_, page|
-      dates = adventures.values.to_h { |front| ["/preview#{front['permalink']}", Time.parse(front["date"].to_s).strftime("%b %-d, %Y")] }
-      assert_equal dates, cards(page).to_h { |card| card.values_at("url", "date") }
+      newest = adventures.values.sort_by { |front| Time.parse(front["date"].to_s) }.reverse
+      assert_equal newest.map { |front| "/preview#{front['permalink']}" }, cards(page).map { |card| card["url"] }
     end
   end
 

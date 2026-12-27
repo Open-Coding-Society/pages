@@ -112,7 +112,9 @@ test('a refused save says why in the dialog, and leaving the dialog loads the cl
   await page.press('Edit Unbox the PC');
   page.field('note').value = 'New note';
   await page.submit();
-  assert.match(page.dialog().querySelector('.vr-hub__dialog-foot').textContent, /^No assignment with that id/, 'beside the buttons');
+  const foot = page.dialog().querySelector('form').children.at(-1);
+  assert.equal(foot.className, 'ocs__modal-foot', 'the form ends in it, so it stays in sight');
+  assert.match(foot.textContent, /^No assignment with that id/, 'beside the buttons');
   await page.press('Cancel', { within: page.dialog() });
   await page.press(words.editing.drop, { within: page.dialog() });
   assert.equal(page.toast(), 'No assignment with that id');
@@ -189,6 +191,24 @@ test('Escape while a character is being composed is left to the keyboard', async
   await openAssign(page);
   page.dialog().dispatchEvent({ type: 'keydown', key: 'Escape', isComposing: true, preventDefault() {}, stopPropagation() {} });
   assert.ok(page.dialog() !== null, 'the dialog closed');
+});
+
+test('how many students are picked is on the button and over the list, before anything is sent', async () => {
+  const page = await openHub({ hash: '#classes/3', answer: withAccounts(['ada', 'bo', 'cy'].map((uid) => account(uid))) });
+  for (const [tool, label] of [['Add students', 'Add'], ['Remove students', 'Remove']]) {
+    await page.press(tool);
+    const save = page.dialog().querySelectorAll('button').find(({ type }) => type === 'submit');
+    const says = (text) => page.dialog().textContent.indexOf(text);
+    assert.equal(save.textContent, label);
+    assert.ok(says(words.people.none_selected) > 0 && says(words.people.none_selected) < says(page.dialog().querySelector('.ocs__menu').textContent), 'over the list, so it is in sight');
+    await page.press(words.people.select_all, { within: page.dialog() });
+    const { length } = page.dialog().querySelectorAll('.ocs__menu-item');
+    assert.equal(save.textContent, `${label} ${length}`);
+    assert.match(page.dialog().textContent, new RegExp(`${length} selected`));
+    assert.deepEqual(page.changes(), []);
+    await page.press(words.people.clear, { within: page.dialog() });
+    await page.press(words.editing.cancel, { within: page.dialog() });
+  }
 });
 
 test('Escape in a search box clears the search first, and keeps the dialog and who was chosen', async () => {

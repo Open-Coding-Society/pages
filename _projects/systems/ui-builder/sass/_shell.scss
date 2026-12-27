@@ -51,16 +51,6 @@
   font-size: 0.8125rem;
 }
 
-// The grammar has no visually-hidden helper; this text is for screen readers only.
-.ui-builder-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 // Outline, canvas and inspector side by side from 1440px; below that the toggles open the
 // side panes beside the canvas, and on a phone everything stacks in reading order.
 .ui-builder-body {

@@ -1,0 +1,48 @@
+// A dialog with a long form: its header and its foot (why it wasn't saved, then the actions) stay in reach while the
+// fields scroll between them. For dialog.ocs__modal-card with an ocs__modal-header, then a <form> that ends in an
+// ocs__modal-foot. The card gives its padding to the two, so nothing shows past the edges of what is pinned, and the
+// scroll padding keeps a field the keyboard reaches clear of both.
+.ocs__modal-card.ocs__modal-card--pinned {
+  box-sizing: border-box;
+  max-height: 90dvh;
+  padding: 0;
+  scroll-padding-block: 5.5rem;
+
+  > form,
+  > .ocs__modal-header {
+    padding-inline: $spacing-lg;
+  }
+
+  > .ocs__modal-header {
+    position: sticky;
+    top: 0;
+    z-index: $z-base;
+    padding-top: 1rem;
+    background: var(--panel);
+  }
+
+  .ocs__modal-title {
+    overflow-wrap: anywhere;
+  }
+
+  // A long choice in a <select> would otherwise make its field wider than a phone's dialog.
+  .ocs__field {
+    min-width: 0;
+  }
+}
+
+.ocs__modal-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: $z-base;
+  padding-bottom: 1rem;
+  background: var(--panel);
+
+  // A long reason scrolls by itself, so the fields don't disappear behind it.
+  > [role="alert"] {
+    max-height: 30dvh;
+    margin: 0;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+  }
+}

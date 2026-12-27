@@ -7,7 +7,7 @@ import { StudentsView } from '../js/students-view.js';
 import { TeacherToday } from '../js/teacher-today.js';
 import { document, named, rest, same } from './helpers.mjs';
 import {
-  CLASSES, current, details, errors, GUEST, log, moved, open, pane, press, refused, root, standInSource, status, STUDENT, tabs, TEACHER, text,
+  CLASSES, current, details, GUEST, log, logins, moved, open, pane, press, refused, root, standInSource, status, STUDENT, tabs, TEACHER, text,
   visit, words, work,
 } from './stand-ins.mjs';
 
@@ -20,38 +20,27 @@ test('a failing test about two elements says so at once, and does not print the 
 });
 
 /** What only a screen reader gets. */
-const heard = () => root.querySelector('.vr-hub__heard').textContent;
+const heard = () => root.querySelector('.ocs__sr-only').textContent;
 
 // --- who sees what -----------------------------------------------------------------------------------------------------
-
-test('signed out, Adventures can be read and the rest shows the VR sign-in', async () => {
-  await open(standInSource(null));
-  assert.deepEqual(tabs(), ['Adventures', 'Sign in']);
-  assert.equal(current(), 'Adventures');
-  assert.match(work().textContent, /Build a network/);
-  assert.equal(work().querySelectorAll('form').length, 0);
-  for (const address of ['#today', '#calendar', '#classes/3']) {
-    await visit(address);
-    assert.equal(work().querySelectorAll('form').length, 1, address);
-    assert.match(work().textContent, /This is the account you use in the game/);
-    assert.equal(current(), 'Sign in');
-  }
-  assert.deepEqual(log.shown, []);
-});
 
 test('a teacher gets four tabs and the class menu, a student three tabs and one column', async () => {
   await open(standInSource(TEACHER));
   assert.deepEqual(tabs(), ['Today', 'Students', 'Calendar', 'Adventures']);
   assert.deepEqual(log.shown, [['TeacherToday', { tab: 'today', classId: 3, uid: null }]]);
   assert.equal(root.dataset.layout, 'panes');
-  assert.match(root.querySelector('.vr-hub__list').textContent, /Period 2.*2 students, 1 assignment.*Period 5.*Tom Sample.*9 students, 0 assignments/);
+  assert.ok(root.classList.contains('ocs__container--fill'), 'three panes need the width');
+  await visit('#calendar');
+  assert.equal(current(), 'Calendar');
+  assert.match(root.querySelector('.vr-hub__pane--list').textContent, /Period 2.*2 students, 1 assignment.*Period 5.*Tom Sample.*9 students, 0 assignments/);
 
   log.shown = [];
   await open(standInSource(STUDENT));
   assert.deepEqual(tabs(), ['Today', 'Calendar', 'Adventures']);
   assert.deepEqual(log.shown.map(([kind]) => kind), ['StudentToday']);
   assert.equal(root.dataset.layout, 'one');
-  assert.equal(root.querySelector('.vr-hub__list').textContent, '');
+  assert.ok(!root.classList.contains('ocs__container--fill'));
+  assert.equal(root.querySelector('.vr-hub__pane--list').textContent, '');
 });
 
 test('an Admin is shown the teacher view', async () => {
@@ -59,22 +48,23 @@ test('an Admin is shown the teacher view', async () => {
   assert.equal(log.shown[0][0], 'TeacherToday');
 });
 
-test('a guest gets a plain sentence, the adventures and a way out, and nothing is asked for them', async () => {
+test('a guest gets a plain sentence and the adventures, and nothing is asked for them', async () => {
   const source = standInSource(GUEST);
   await open(source);
   assert.deepEqual(tabs(), ['Today', 'Adventures']);
   assert.equal(work().textContent, text.guest);
   await visit('#adventures');
   assert.match(work().textContent, /Build a network/);
-  assert.equal(named(root, 'button', text.not_you).length, 1);
+  assert.deepEqual(logins(), [], 'they are signed in, so the link would not help');
   assert.deepEqual([...new Set(source.calls)], ['me']);
 });
 
-test('the VR name and the way to sign out are there on every tab', async () => {
-  await open(standInSource(TEACHER));
+test('the name of whoever is signed in is on every tab, never their user ID, and signing out is left to the site', async () => {
+  await open(standInSource({ ...TEACHER, uid: 'tess-ocs' }));
   for (const address of ['#today', '#students', '#calendar', '#adventures']) {
     await visit(address);
-    assert.match(root.querySelector('.vr-hub__account').textContent, /Tess Sample.*Not you\? Sign out/);
+    assert.equal(root.querySelector('.vr-hub__account').textContent, 'Signed in as Tess Sample');
+    assert.doesNotMatch(root.textContent, /tess-ocs/);
   }
 });
 
@@ -88,17 +78,6 @@ test('a student who opens a teacher address gets Today, and the address says so'
   await open(standInSource(STUDENT), { hash: '#classes/3/ben' });
   assert.deepEqual(log.shown, [['StudentToday', { tab: 'today', classId: null, uid: null }]]);
   assert.equal(window.location.hash, '#today');
-});
-
-test('when the server does not answer, the adventures stay and the sign-in tab says why', async () => {
-  const source = standInSource(null, { me: async () => { throw refused(0); } });
-  await open(source);
-  assert.match(work().textContent, /Build a network/);
-  await visit('#today');
-  assert.match(work().textContent, new RegExp(errors.offline));
-  source.me = async () => STUDENT;
-  await press('Try again');
-  assert.equal(log.shown[0][0], 'StudentToday');
 });
 
 // --- the chosen class --------------------------------------------------------------------------------------------------
@@ -218,14 +197,14 @@ test('from learner to learner the focus stays on Next and the browser\'s Back ne
 
 test('on a phone the class menu opens in place of the work, and choosing puts focus back on its button', async () => {
   await open(standInSource(TEACHER), { wide: false });
-  const change = await press('Period 2 (change or edit)');
+  const change = await press(text.change_class);
   assert.equal(pane(), 'list');
   assert.equal(document.activeElement.getAttribute('aria-pressed'), 'true');
   root.querySelectorAll('.ocs__hub-card')[1].click();
   await rest();
   assert.equal(pane(), 'work');
   same(document.activeElement, change);
-  assert.equal(change.textContent, 'Period 5 (change or edit)');
+  assert.equal(change.parentNode.querySelector('h2').textContent, 'Period 5', 'a plain title beside it says which one');
 });
 
 /** Puts an element so many pixels above the top of the window, as when the page is scrolled past it. */
@@ -277,7 +256,7 @@ test('the classes are in the order of their names, and Period 2 is before Period
 });
 
 test('a problem that takes the whole tab has a way to what still works', async () => {
-  await open(standInSource(null, { me: async () => { throw refused(0); } }), { hash: '#today' });
+  await open(standInSource(TEACHER, { classes: async () => { throw refused(0); } }), { hash: '#today' });
   const [link] = named(work(), 'a', text.read_adventures);
   assert.equal(link.href, '#adventures');
 });
@@ -301,8 +280,8 @@ test('a class with nobody in it says Empty', async () => {
 
 test('Escape closes the class menu on a phone, back to the button that opened it, and does nothing beside the work', async () => {
   await open(standInSource(TEACHER), { wide: false });
-  const list = root.querySelector('.vr-hub__list');
-  const change = await press('Period 2 (change or edit)');
+  const list = root.querySelector('.vr-hub__pane--list');
+  const change = await press(text.change_class);
   list.dispatchEvent({ type: 'keydown', key: 'a' });
   assert.equal(pane(), 'list');
   list.dispatchEvent({ type: 'keydown', key: 'Escape' });

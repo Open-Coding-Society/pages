@@ -109,19 +109,6 @@
     cursor: pointer;
 }
 
-// Standard visually-hidden pattern.
-.ocs__dashboard-sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-}
-
 // JS hook: preferences.js toggles the literal classes bg-cyan-500 (on) /
 // bg-neutral-600 (off) on this element directly — both must keep real CSS.
 .ocs__dashboard-toggle-track {

@@ -52,22 +52,25 @@ test('an inactive student is said to be left out, and has no pill that calls for
   const { view } = await students({ results });
   assert.doesNotMatch(view.element.textContent, /isn't counted/, 'the table shows and counts them');
   const [active, off] = view.element.querySelectorAll('tr').slice(1);
-  assert.equal(off.className, 'vr-hub__quiet');
+  assert.ok(off.querySelector('td').textContent.includes(WORDS.students.inactive), 'said in words');
   assert.equal(off.querySelectorAll('.ocs__status-pill--bad').length, 0);
-  assert.equal(active.querySelectorAll('.vr-hub__none').map((none) => none.textContent).join(), 'Nothing now,0,0', 'nothing to look at is quiet');
+  assert.equal(active.querySelectorAll('em').map((none) => none.textContent).join(), 'Nothing now,0,0', 'nothing to look at is quiet');
 });
 
-test('a phone shows three columns, and no count is in two columns at the same width', async () => {
+test('a phone has two columns, a tablet the counts, a laptop each mission, and no count shows twice at the same width', async () => {
   const looks = (view) => view.element.querySelectorAll('th').map((head) => [head.textContent, head.className]);
-  const [WIDE, NARROW] = ['vr-hub__when-wide', 'vr-hub__when-narrow'];
+  const [WIDE, ROOMY, TIGHT] = ['vr-hub__when-wide', 'vr-hub__when-roomy', 'vr-hub__when-tight'];
+  const PART = `${WIDE} ${TIGHT}`; // from a tablet's width up, until a laptop's
   const few = await students();
   const many = await students({ results: classResults(3, 'Period 2', [1, 2, 3, 4].map((id) => assignment(id)), [row('a', 'A', [over(1), low(2)])]) });
   for (const { view } of [few, many]) {
-    assert.deepEqual(looks(view).filter(([, look]) => look !== WIDE).map(([title]) => title), ['Student', 'Finished', 'Needs']);
+    assert.deepEqual(looks(view).filter(([, look]) => ['', TIGHT].includes(look)).map(([title]) => title), ['Student', 'Needs']);
+    assert.match(view.element.querySelectorAll('tr')[1].querySelector('.vr-hub__when-narrow').textContent, /^\d of \d finished$/, 'under the name there');
     const cells = view.element.querySelectorAll('tr')[1].querySelectorAll('td').map((cell) => cell.className);
     assert.deepEqual(cells, looks(view).map(([, look]) => look), 'a cell comes and goes with its heading');
   }
-  assert.deepEqual(looks(many.view), [['Student', ''], ['Finished', ''], ['Needs', NARROW], ['Overdue', WIDE], ['Score too low', WIDE], ['Last scored', WIDE]]);
+  assert.equal(looks(few.view)[1][1], PART);
+  assert.deepEqual(looks(many.view), [['Student', ''], ['Done', WIDE], ['Needs', TIGHT], ['Overdue', ROOMY], ['Score too low', ROOMY], ['Last scored', WIDE]]);
 });
 
 test('a teacher reads which score was missed', async () => {
@@ -89,7 +92,7 @@ test('needs a look: overdue work or a low score, the most first, each one link f
     ['Ben', '#classes/3/u-ben'], ['Di', '#classes/3/u-di'], ['Ana', '#classes/3/u-ana'],
   ]);
   assert.match(look.textContent, /2 overdue/);
-  assert.match(look.textContent, /1 scored too low/);
+  assert.match(look.textContent, /1 low score/);
   assert.equal(needsLook([row('off', 'Off', [over(1)], false)]).length, 0, 'an account that is switched off can\'t play');
 });
 
@@ -120,14 +123,14 @@ test('nobody to look at, nothing left to do, no classes, an empty class and noth
 test('the table has a cell for each of a few assignments, and counts when there are many', async () => {
   const few = await students();
   const cells = (view) => view.element.querySelectorAll('tr')[2].querySelectorAll('td').map((cell) => cell.textContent);
-  assert.match(few.view.element.querySelectorAll('th').map((head) => head.textContent).join('|'), /Student\|Finished\|Needs\|Later one\|Sooner one\|Undated one\|Last scored/);
+  assert.match(few.view.element.querySelectorAll('th').map((head) => head.textContent).join('|'), /Student\|Done\|Needs\|Later one\|Sooner one\|Undated one\|Last scored/);
   assert.match(cells(few.view)[4], /OverdueBelow 80/);
   assert.equal(cells(few.view)[6], WORDS.students.never);
 
   const ids = [1, 2, 3, 4, 5, 6];
   const many = await students({ results: classResults(3, 'Period 2', ids.map((id) => assignment(id)), [row('a', 'A', ids.map((id) => done(id))), row('b', 'B', [over(1), low(2), done(3)])]) });
   assert.equal(many.view.element.querySelectorAll('th').length, 6);
-  assert.deepEqual(cells(many.view).slice(1, 5), ['1 of 3', '1 overdue1 scored too low', '1', '1']);
+  assert.deepEqual(cells(many.view).slice(1, 5), ['1 of 3', '1 overdue1 low score', '1', '1']);
 });
 
 test('the same mission assigned twice has columns that can be told apart', () => {
@@ -138,7 +141,7 @@ test('the same mission assigned twice has columns that can be told apart', () =>
 test('sorting and searching: headings turn the order round, and the search reads names and user ids', async () => {
   const { view, names, search } = await students();
   assert.deepEqual(names(), ['Ana', 'Ben', 'Cy', 'Di']);
-  const heading = view.element.querySelector('.vr-hub__sort');
+  const heading = view.element.querySelector('.ocs__table-sort');
   heading.click();
   assert.deepEqual(names(), ['Di', 'Cy', 'Ben', 'Ana']);
   assert.equal(heading.parentNode.getAttribute('aria-sort'), 'descending');
@@ -162,7 +165,7 @@ test('Previous and Next go by name in the table\'s order, also after sorting and
   assert.equal(state.title, 'Ben');
   same(document.activeElement, next, 'focus stays on Next');
   assert.ok(next.isConnected);
-  view.element.querySelector('.vr-hub__sort').click(); // Di, Cy, Ben, Ana
+  view.element.querySelector('.ocs__table-sort').click(); // Di, Cy, Ben, Ana
   assert.equal(next.getAttribute('aria-label'), 'Next: Ana');
   await step('Previous');
   assert.equal(state.title, 'Cy');
@@ -239,7 +242,7 @@ test('clear leaves no name, score or date, in the page or in the details', async
   assert.equal(state.title, null);
   const { view: home } = await today();
   home.clear();
-  assert.equal(everything(home.element).trim(), 'ocs__stack ocs__stack--wide');
+  assert.equal(everything(home.element).trim(), 'ocs__stack ocs__stack--flush ocs__stack--wide');
 
   const slow = later();
   const waiting = await today({ results: () => slow.promise });

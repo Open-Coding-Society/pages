@@ -38,3 +38,15 @@ test('the README documents both and how to pair them with a tone', (t) => {
   if (!css) return t.skip('Ruby Sass 3.7.4 is not installed here (bundle install brings it)');
   assert.ok(css.includes('.ocs__status-pill--waiting::before'));
 });
+
+test('a pill that holds a phrase wraps instead of widening the page', () => {
+  assert.match(block(rules, /^\.ocs__status-pill\s*\{/m), /white-space: nowrap;/, 'a plain pill stays on one line');
+  const wrap = block(rules, /^\.ocs__status-pill--wrap\s*\{/m);
+  assert.match(wrap, /max-width: 100%;/);
+  assert.match(wrap, /white-space: normal;/);
+  assert.match(wrap, /border-radius: \$radius-md;/);
+  assert.ok(rules.indexOf('.ocs__status-pill--wrap') > rules.indexOf('.ocs__status-pill {'), 'after the rule it changes');
+  assert.match(OcsGrammar.section('Capstone document elements'), /`ocs__status-pill--wrap`/);
+  const css = OcsGrammar.compile();
+  if (css) assert.ok(css.includes('.ocs__status-pill--wrap {'));
+});

@@ -1,0 +1,11 @@
+// Four tabs in one row of a phone.
+@media (max-width: $vr-hub-narrow) {
+  .vr-hub .ocs__tabs-list {
+    column-gap: $spacing-sm;
+  }
+
+  .vr-hub .ocs__tabs-btn {
+    padding-inline: 0;
+    font-size: unquote("max(13px, 0.9375rem)");
+  }
+}

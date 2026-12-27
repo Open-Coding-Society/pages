@@ -6,7 +6,7 @@ import { dueOrder } from './class-results.js';
 import { fill, lines, make, problem } from './dom.js';
 import { SignedOutError } from './hub-data.js';
 import { bestEver, LearnerSummary } from './learner-summary.js';
-import { loading, siteHref, statusPills, text, trying } from './progress-parts.js';
+import { loading, PANEL, siteHref, STACK, statusPills, text, trying } from './progress-parts.js';
 import { findMission, starMarks, starsFor } from './star-map.js';
 
 /** Unfinished work first: overdue, then the soonest due, then no due date. Finished work after it. */
@@ -41,7 +41,7 @@ export class StudentToday {
   #how;
   #turn = 0;
 
-  element = make('div', { className: 'ocs__stack ocs__stack--wide vr-hub__student' });
+  element = make('div', { className: `${STACK} ocs__stack--wide` });
 
   /** `adventures` is [{url, title, mission_ids, image, image_alt}] from the page, for the mission's picture. */
   constructor({ data, words, map = null, baseurl = '', adventures = [] }) {
@@ -64,7 +64,7 @@ export class StudentToday {
       const work = inOrder(withoutOnlyClass(assignments));
       const next = nextAssignment(work);
       const { uid, name } = this.#data.person;
-      const stars = make('div', { className: 'vr-hub__mission-stars' }); // keeps its height, so nothing moves when they come
+      const stars = make('div', { className: `${STACK} ocs__stack--tight` }); // filled when the progress is here
       const board = make('div', {}, next ? this.#assigned(next, name, stars) : loading(this.#words));
       this.element.replaceChildren(board, this.#how, this.#summary.element);
       this.#summary.show({ uid, name, own: true, assignments: work.filter((assignment) => assignment !== next) });
@@ -96,15 +96,15 @@ export class StudentToday {
 
   // --- the board -----------------------------------------------------------------------------------------------------
 
-  /** The picture on one side, and what to do on the other. `kicker` is the small line over the title. */
+  /** What to do on one side and the picture on the other, or under it on a phone. `kicker` is the small line over the title. */
   #board(kicker, title, missionId, ...about) {
-    const mission = make('div', { className: 'vr-hub__mission' },
+    const mission = make('div', { className: `${STACK} ocs__stack--tight` },
       make('p', { className: 'ocs__section-title' }, kicker),
       make('h2', { className: 'ocs__section-title ocs__section-title--page' }, title),
       ...about);
     const picture = this.#picture(missionId);
-    return make('section', { className: 'ocs__card vr-hub__board' },
-      picture ? make('div', { className: 'ocs__split' }, picture, mission) : mission);
+    return make('section', { className: `${STACK} ${PANEL}` },
+      picture ? make('div', { className: 'ocs__split' }, mission, picture) : mission);
   }
 
   /** The game, in the picture of the adventure this mission is in. With no mission, the first adventure's. */
@@ -113,7 +113,9 @@ export class StudentToday {
     const adventure = pictured.find(({ mission_ids: ids }) => ids.includes(missionId)) ?? pictured[0];
     if (!adventure) return null;
     const alt = adventure.image_alt ?? fill(this.#words.adventures.picture, { title: adventure.title });
-    return make('div', { className: 'ocs__image-frame ocs__image-frame--cover vr-hub__picture' }, make('img', { src: adventure.image, alt }));
+    // The plain box is what the split stretches, so the frame keeps the picture's shape. Its size is the shape to keep free while it loads.
+    return make('div', {}, make('div', { className: 'ocs__image-frame ocs__image-frame--cover' },
+      make('img', { src: adventure.image, alt, width: 16, height: 9 })));
   }
 
   #assigned(assignment, name, stars) {
@@ -121,8 +123,8 @@ export class StudentToday {
     return this.#board(fill(words.next, { name }), assignment.title, assignment.mission_id,
       make('div', { className: 'ocs__links' }, statusPills(assignment, this.#words, { own: true }), make('strong', {}, showDue(assignment.due_at, this.#words))),
       ...this.#lines(neededText(assignment, this.#words), assignment.class_name),
-      stars,
       this.#links(assignment.mission_id), // before what can be long, so a phone's first screen has it
+      stars, // after the buttons: they come late, and a button mustn't move under a finger
       ...this.#lines(this.#encouragement(assignment)),
       assignment.note ? make('div', { className: 'ocs__callout' }, make('strong', {}, words.note), ' ', ...lines(assignment.note)) : null);
   }
@@ -144,7 +146,7 @@ export class StudentToday {
     const rule = this.#map?.stars;
     if (!progress || !rule) return [];
     const stars = starsFor(progress.modules.find(({ module }) => module === missionId), rule);
-    return [make('p', { className: 'ocs__links' }, starMarks(stars, this.#words), fill(this.#words.today.star_goals[stars], rule))];
+    return [make('div', { className: 'ocs__links' }, starMarks(stars, this.#words), fill(this.#words.today.star_goals[stars], rule))];
   }
 
   /** Nothing is left to do: a win, or an invitation, with a mission to try when there is one to offer. */
@@ -175,10 +177,11 @@ export class StudentToday {
   /** The same as in pages/hub.md, which has it for people who are signed out. */
   #howToPlay() {
     const how = this.#words.how_to_play;
-    return make('details', { className: 'ocs__callout vr-hub__fold' },
+    return make('details', { className: `ocs__fold ${PANEL}` },
       make('summary', {}, how.title),
-      make('ol', {}, ...how.steps.map((step) => make('li', {}, step))),
-      ...this.#lines(how.headset, how.devices),
-      make('p', {}, make('a', { href: siteHref(this.#baseurl, how.more.url) }, how.more.title)));
+      make('div', { className: `${STACK} ocs__stack--tight` },
+        make('ol', {}, ...how.steps.map((step) => make('li', {}, step))),
+        ...this.#lines(how.headset, how.devices),
+        make('p', {}, make('a', { href: siteHref(this.#baseurl, how.more.url) }, how.more.title))));
   }
 }

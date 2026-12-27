@@ -8,6 +8,7 @@ import '../_projects/systems/vrexperience/tests/class-writes.test.mjs';
 import '../_projects/systems/vrexperience/tests/classes-model.test.mjs';
 import '../_projects/systems/vrexperience/tests/classes-page.test.mjs';
 import '../_projects/systems/vrexperience/tests/due-weeks.test.mjs';
+import '../_projects/systems/vrexperience/tests/header-reload.test.mjs';
 import '../_projects/systems/vrexperience/tests/hub-data.test.mjs';
 import '../_projects/systems/vrexperience/tests/lost-answers.test.mjs';
 import '../_projects/systems/vrexperience/tests/router.test.mjs';

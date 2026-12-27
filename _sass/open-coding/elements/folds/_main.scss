@@ -1,0 +1,28 @@
+// Fold: a part that starts closed, such as the rules of a game, finished work or a long list, on a native <details>.
+// It opens without a script and the browser says whether it is open. It has no surface of its own: put it in a card, or
+// add ocs__band ocs__band--card. For a panel that floats over the page, use ocs__popover.
+//
+// Public grammar:
+//   .ocs__fold   a <details> whose <summary> is easy to press, with room under it while it is open
+
+.ocs__fold > summary {
+  padding: 0.5rem 0;
+  color: var(--pref-text-color);
+  font-weight: 700;
+  cursor: pointer;
+
+  &:focus-visible {
+    border-radius: $radius-xxs;
+    outline: 2px solid var(--pref-accent-color);
+    outline-offset: 2px;
+  }
+}
+
+.ocs__fold[open] > summary {
+  margin-bottom: 0.5rem;
+}
+
+// On its own band the summary has the room to press already, so a closed fold is one line and not a tall, empty card.
+.ocs__fold.ocs__band {
+  padding-block: $spacing-xxs;
+}

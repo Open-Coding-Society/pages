@@ -23,7 +23,7 @@ export function lines(text) {
 /** `about` names what a repeated button acts on, for a screen reader: "Edit" is read as "Edit hop". */
 export function button(text, look, onClick, about) {
   return make('button', {
-    type: 'button', className: `ocs__btn small ${look}`.trim(), onclick: onClick, 'aria-label': about ? `${text} ${about}` : null,
+    type: 'button', className: `ocs__btn ${look}`.trim(), onclick: onClick, 'aria-label': about ? `${text} ${about}` : null,
   }, text);
 }
 

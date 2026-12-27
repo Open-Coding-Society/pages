@@ -5,7 +5,7 @@
 import { counted, isFinished, scoreText, showTime, statusesOf } from './assignment-words.js';
 import { assignmentCounts, inactiveCount } from './class-results.js';
 import { fill, lines, make } from './dom.js';
-import { heading, learnerLink, listTable, pill, siteHref, statusPills, text } from './progress-parts.js';
+import { heading, learnerLink, listTable, pill, siteHref, STACK, statusPills, text } from './progress-parts.js';
 import { findMission } from './star-map.js';
 
 /** The students a teacher has to talk to come first: overdue, too low, not finished, finished. The rest is by name, as it came. */
@@ -68,7 +68,7 @@ export class AssignmentDetails {
   /** Opens an item. The pane's own title says which mission it is. */
   open(item) {
     this.#openId = item.id;
-    this.#element = make('div', { className: 'ocs__stack' }, this.#facts(item), this.#next(item) ?? this.#buttons(item), this.#who(item));
+    this.#element = make('div', { className: STACK }, this.#facts(item), this.#next(item) ?? this.#buttons(item), this.#who(item));
     this.#showDetails(this.#element, item.title);
   }
 
@@ -130,14 +130,14 @@ export class AssignmentDetails {
       item.note ? [own ? facts.note_from : facts.note, ...lines(item.note)] : null,
       own ? [facts.class, item.class_name] : null, // a student can be in two classes, and a teacher's title says which
     ].filter(Boolean);
-    return make('div', { className: 'ocs__table-wrap' }, make('table', { className: 'ocs__table ocs__table--list vr-hub__facts', 'aria-label': item.title },
+    return make('div', { className: 'ocs__table-wrap' }, make('table', { className: 'ocs__table ocs__table--list', 'aria-label': item.title },
       make('tbody', {}, ...rows.map(([name, ...value]) => make('tr', {}, make('th', { scope: 'row' }, name), make('td', {}, ...value))))));
   }
 
   #who({ learners, counts, inactive, min_score: needed }) {
     if (!learners?.length) return null;
     const { who, who_count: whoCount, student, facts } = this.#words.calendar;
-    return make('section', { className: 'ocs__stack' }, heading('h3', fill(whoCount, counts)),
+    return make('section', { className: STACK }, heading('h3', fill(whoCount, counts)),
       listTable(who, [student, facts.status, facts.score], learners.map(({ classId, row, result }) => [
         learnerLink(classId, row), statusPills(result, this.#words, { needed }), scoreText(result, this.#words),
       ])),
