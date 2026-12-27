@@ -134,11 +134,11 @@ class VrExperiencePageTest < Minitest::Test
       catalog = hub.at_css("#vrHubAdventures")
       assert_equal 2, catalog.css(".post-list > li").size
       assert_includes catalog.text, "Phones and Chromebooks can't run the game."
-      assert_nil page.at_css('a[href*="/login"]'), "nobody is sent to the OCS sign-in"
+      assert_empty page.css('form, input, a[href*="/login"]'), "the hub adds the link when it knows that nobody is signed in"
     end
   end
 
-  def test_how_to_play_is_folded_over_the_cards_and_the_sign_in_is_one_line
+  def test_how_to_play_is_folded_over_the_cards
     words = SafeYAML.load_file(File.join(PROJECT, "data/hub.yml"))
     build do |_, page|
       catalog = page.at_css("#vrHubAdventures")
@@ -148,11 +148,7 @@ class VrExperiencePageTest < Minitest::Test
       assert_equal words.dig("how_to_play", "steps"), how.css("li").map(&:text)
       %w[headset devices].filter_map { |name| words.dig("how_to_play", name) }.each { |text| assert_includes how.text, text }
       assert_equal "/preview#{words.dig('how_to_play', 'more', 'url')}", how.at_css("a")["href"]
-      invite = catalog.at_css(".vr-hub__invite")
-      assert_equal "Have a VR account? Sign in to see your missions.", invite.text
-      assert_equal "#today", invite.at_css("a")["href"]
-      order = catalog.css("h2, .vr-hub__invite, details, .post-list").map(&:name)
-      assert_equal %w[h2 p details ul], order
+      assert_equal %w[h2 details ul], catalog.css("h2, details, .post-list").map(&:name)
     end
   end
 
@@ -232,8 +228,8 @@ class VrExperiencePageTest < Minitest::Test
   def test_the_sample_is_chosen_before_anything_that_talks_to_the_server_loads
     script = File.read(File.join(PROJECT, "pages/hub.md"))
     source = script[/async function source\(.*?\n  }\n/m]
-    sample, real = source.split("return { source: createSampleSource", 2)
-    %w[config.js vr-source.js vr-sign-in.js].each do |name|
+    sample, real = source.split("return createSampleSource", 2)
+    %w[config.js vr-source.js].each do |name|
       refute_includes sample, name
       assert_includes real, name
       assert_equal 1, script.scan("/#{name}'").size, "#{name} loads in one place"
@@ -253,8 +249,6 @@ class VrExperiencePageTest < Minitest::Test
     selectors = css.gsub(%r{/\*.*?\*/}m, "").scan(/([^{};]+)\{/).flatten.map(&:strip).reject { |text| text.start_with?("@") }
     refute_empty selectors
     selectors.flat_map { |text| text.split(",") }.each { |selector| assert_includes selector, ".vr-hub", selector.strip }
-    invite = css.scan(/([^{}]+)\{([^{}]*)\}/).select { |names, _| names.include?(".vr-hub__invite") }.map { |_, rules| rules.strip }
-    assert_equal ["display: none;", "display: block;", "display: none;"], invite, "both lines start hidden, one shows to who is signed out, and none beside a problem"
     h1 = css.scan(/([^{}]+)\{([^{}]*)\}/).find { |names, _| names.strip == ".vr-hub__title" }
     assert_match(/display:\s*block/, h1[1], "the title shows although the calendar's sass hides every h1")
   end
@@ -269,7 +263,6 @@ class VrExperiencePageTest < Minitest::Test
     assert_match(%r{aspect-ratio:\s*16\s*/\s*9}, of.(".vr-hub__picture"))
     refute_match(/margin[^;]*:\s*[^;]*-/, of.(".vr-hub__press"), "a name on two lines would lie over the date under it")
     refute_match(/sticky|fixed/, of.(".vr-hub__sample"), "the banner covers nothing while the page scrolls")
-    assert_match(/display:\s*none/, of.("[data-down]:has(.ocs__banner--bad) .vr-hub__invite-down"), "a problem isn't told twice")
     assert_match(/max-width:\s*none/, of.(".page-content:has(.vr-hub) > .wrapper"), "wide without another system's styles")
     assert_match(/pointer-events:\s*none/, of.(".vr-hub__card-foot"), "a press beside the button opens the card")
     # The Light and Midnight themes have a 14px root.

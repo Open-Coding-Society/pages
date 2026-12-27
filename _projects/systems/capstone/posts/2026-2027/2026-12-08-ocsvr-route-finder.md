@@ -19,7 +19,7 @@ school_year: "2026-2027"
   </div>
 
   <div class="ocs__card" id="rf-message" hidden></div>
-  <div class="ocs__card" id="rf-signin" hidden></div>
+  <div class="ocs__card" id="rf-account" hidden></div>
 
   <form class="ocs__card ocs__stack" id="rf-form" hidden>
     <div class="ocs__grid ocs__grid--col2">
@@ -79,8 +79,9 @@ school_year: "2026-2027"
 
 <script type="module">
   // This code was generated using Claude (Anthropic).
-  // OCS VR pages use the team's own backend (vr-backend) and its accounts; see ocsvr-backend.js.
-  import { vrURI, fetchOptions, mountVrSignIn } from '{{site.baseurl}}/assets/js/projects/capstone/ocsvr-backend.js';
+  // Saved on the team's own backend (vr-backend) for whoever is signed in to OCS; see ocsvr-backend.js.
+  import { baseurl, fetchOptions } from '{{site.baseurl}}/assets/js/api/config.js';
+  import { createVrBackend } from '{{site.baseurl}}/assets/js/projects/capstone/ocsvr-backend.js';
 
   const SVG = "http://www.w3.org/2000/svg";
   const el = (id) => document.getElementById(id);
@@ -101,21 +102,25 @@ school_year: "2026-2027"
     box.hidden = false;
   }
 
-  function showVrSignIn() {
-    el("rf-message").hidden = true;
-    mountVrSignIn(el("rf-signin"), start, "Sign in with your OCS VR account, the same one you use in the game, to use the Route Finder.");
-  }
+  const vr = createVrBackend({
+    baseurl, fetchOptions, container: el("rf-account"), tool: "the Route Finder", saved: "searches",
+    clear() {
+      clearRoute();
+      el("rf-history-rows").replaceChildren();
+      el("rf-history").hidden = true;
+    },
+  });
 
   async function api(path, options = {}) {
-    const res = await fetch(`${vrURI}/api/route${path}`, { ...fetchOptions, ...options });
+    const res = await vr.request(`/api/route${path}`, options);
     let body = null;
     try { body = await res.json(); } catch { body = null; }
     return { res, body };
   }
 
   function explain(res, body) {
-    if (res.status === 401) return showVrSignIn();
-    if (res.status === 403) return showMessage("Guest accounts can't use the Route Finder. Sign in with your own OCS account.");
+    if (vr.isOver(res)) return;
+    if (res.status === 403 && vr.isGuest()) return showMessage("Guest accounts can't use the Route Finder. Log in to OCS with your own account.");
     if (res.status === 501) return showMessage("The route search (find_route) isn't on this server yet.");
     showMessage((body && body.message) || `The Route Finder API answered ${res.status}. Try again later.`);
   }
@@ -257,7 +262,7 @@ school_year: "2026-2027"
   // ── My searches ─────────────────────────────────────────────────────────────────────
   async function loadHistory() {
     const { res, body } = await api("");
-    if (!res.ok) return;
+    if (vr.isOver(res) || !res.ok) return;
     const rows = el("rf-history-rows");
     const names = Object.fromEntries(networks.map((n) => [n.id, n]));
     const device = (net, id) => (names[net]?.devices.find((d) => d.id === id) || { name: id }).name;
@@ -302,7 +307,6 @@ school_year: "2026-2027"
     const search = { network: el("rf-network").value, start: el("rf-start").value, goal: el("rf-goal").value, broken: brokenIds() };
     const { res, body } = await api("/find", {
       method: "POST",
-      headers: { ...(fetchOptions.headers || {}), "Content-Type": "application/json" },
       body: JSON.stringify(search),
     });
     if (res.status !== 201) return explain(res, body);
@@ -311,6 +315,7 @@ school_year: "2026-2027"
   });
 
   async function start() {
+    if (!(await vr.open())) return;
     try {
       const { res, body } = await api("/networks");
       if (!res.ok) return explain(res, body);

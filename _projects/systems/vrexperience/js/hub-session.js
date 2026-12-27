@@ -1,13 +1,21 @@
-// Whether somebody is signed in to VR in this browser: the mark that says so, and the watch that notices when it ends.
-// And whether what the page shows about them is still true: FreshAnswers.
+// Who is signed in to OCS in this browser can change at any time, on another page or in another tab: SignInWatch notices.
+// The site's header above the hub has to follow: HeaderReload. And whether what the page shows about them is still true: FreshAnswers.
 
 const SIGNED_IN = 'vr-hub-signed-in';
 const OLD_MS = 60_000; // after this long, a move asks again for what it shows
-const NEWS_MS = 3000; // names don't wait longer than this for the server after another tab signed out
+const LOOK_MS = 60_000; // how often a page that is only looked at asks who is signed in
+const COVER_MS = 5 * 60_000; // names don't stay in sight longer than this while the server can't say whose page it is
+const LOADED_FOR = 'vr-hub-loaded-for'; // in this tab only
+// A user ID has no space in it.
+export const NOBODY = 'nobody at all';
+export const REFUSED = 'somebody who is refused';
+const AWAY = 'away, then '; // before the one in the note
+const DOUBT_MS = 30_000;
+const THEME_OWNER = 'sitePreferencesOwner'; // the site's header stores whose theme it is (login/js/navbar-login.js)
 
 /**
- * Leaves a mark in this browser that somebody is signed in to VR, or takes it away. It says only that, never who:
- * the OCS calendar reads it, so it asks vr-backend for due dates only when that can work.
+ * Remembers in this browser whether somebody was signed in, and never who. It is only a guess for the next visit: the
+ * page then waits for their hub, and doesn't show the adventures for a moment first.
  */
 export function markSignedIn(on) {
   try {
@@ -16,7 +24,7 @@ export function markSignedIn(on) {
   } catch (_) { /* this browser blocks site data; the hub works without the mark */ }
 }
 
-/** Whether that mark is there: somebody was signed in the last time this browser was told. */
+/** Whether that mark is there. */
 export function isMarked() {
   try {
     return window.localStorage.getItem(SIGNED_IN) !== null;
@@ -26,73 +34,128 @@ export function isMarked() {
 }
 
 /**
- * The sign-in can end or change somewhere else: in another tab, or on the server. HubData keeps its answers, so nothing
- * else would tell. The watch asks when the page comes back into sight and when the mark goes away in another tab, and
- * js/hub-page.js calls check() on every move. The sample has nobody signed in, so it has no watch.
+ * Signing in and out happens on OCS's own pages, and HubData keeps its answers, so nothing else would tell. The watch asks
+ * when the page or its window is used again, and once a minute while it is in sight. js/hub-page.js calls check() on every
+ * move too. The sample has nobody signed in, so it has no watch.
  *
  * HubData empties the page itself when nobody is signed in any more, or somebody else. The watch is told what to do when:
- * - onLost(): another tab signed out, and the server can't say whether that is so. What is on the page has to go.
- * - onSignIn(): somebody signed in from another tab.
+ * - onPerson(person): the server says who is signed in. The page may have had nobody until now.
+ * - onUnsure(): it couldn't say so for five minutes, and again each time after that.
  * - onReturn(): the page is in sight again, after the server was asked who is signed in.
+ * - onRestore(): the browser's Back button brought the page back as it was left, with whoever was signed in then.
  */
 export class SignInWatch {
   #data;
-  #onLost;
+  #onPerson;
+  #onUnsure;
+  #unsureSince = null;
   #checking = false;
   #checkAgain = false;
-  #news = null; // the timer that runs from such news until the server has answered
 
-  constructor({ data, onLost, onSignIn, onReturn }) {
+  constructor({ data, onPerson, onUnsure, onReturn, onRestore }) {
     this.#data = data;
-    this.#onLost = onLost;
-    const back = () => {
+    this.#onPerson = onPerson;
+    this.#onUnsure = onUnsure;
+    const isSeen = () => document.visibilityState === 'visible';
+    document.addEventListener('visibilitychange', () => {
+      if (!isSeen()) return;
       this.check();
       onReturn();
-    };
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') back(); });
-    window.addEventListener('pageshow', ({ persisted }) => { if (persisted) back(); });
-    window.addEventListener('storage', ({ key, newValue }) => {
-      const gone = key === null || (key === SIGNED_IN && newValue === null); // no key: everything was emptied
-      if (gone) this.#hear();
-      else if (key === SIGNED_IN) onSignIn();
     });
-  }
-
-  /** Another tab signed out. The server is asked whether that is so, and when it hangs, the other tab is believed. */
-  #hear() {
-    const uid = this.#data.person?.uid;
-    clearTimeout(this.#news);
-    if (uid !== undefined) this.#news = setTimeout(() => { if (this.#data.person?.uid === uid) this.#onLost(); }, NEWS_MS);
-    this.check({ now: true });
+    window.addEventListener('focus', () => this.check()); // two windows side by side are both in sight all the time
+    // Another tab tells: a hub that found nobody, or a header that found another person. No key: everything was emptied.
+    window.addEventListener('storage', ({ key }) => { if ([SIGNED_IN, THEME_OWNER, null].includes(key)) this.check(); });
+    window.addEventListener('pageshow', ({ persisted }) => { if (persisted) onRestore(); });
+    setInterval(() => { if (isSeen() && data.person) this.check(); }, LOOK_MS);
   }
 
   /**
-   * Asks the server who is signed in, without anybody waiting for it, one question at a time. The same person notices
-   * nothing, so a dialog or a half typed form stays, and neither does somebody whose server doesn't answer. `now` is
-   * for news that they signed out: a question already on its way may be too early for it, and without an answer the news
-   * is believed.
+   * Asks the server who is signed in, without anybody waiting for it, one question at a time. Whoever wants to know
+   * meanwhile may know of something newer, so it asks once more. The same person notices nothing, so a dialog or a half
+   * typed form stays, and neither does somebody whose server doesn't answer for a while.
    */
-  async check({ now = false } = {}) {
-    if (this.#checking) {
-      this.#checkAgain ||= now;
-      return;
-    }
+  async check() {
+    this.#checkAgain = this.#checking;
+    if (this.#checking) return;
     this.#checking = true;
-    let told = now;
+    do {
+      this.#checkAgain = false;
+      const before = this.#data.person;
+      // A 401, a 403 or another person's answer empties the page before this goes on.
+      const person = await this.#data.load({ fresh: true }).catch(() => null);
+      if (person) this.#onPerson(person);
+      this.#wait(!person && before !== null && this.#data.person === before);
+    } while (this.#checkAgain);
+    this.#checking = false;
+  }
+
+  #wait(isUnsure) {
+    this.#unsureSince = isUnsure ? this.#unsureSince ?? Date.now() : null;
+    if (isUnsure && Date.now() - this.#unsureSince >= COVER_MS) this.#onUnsure();
+  }
+}
+
+/**
+ * The site's header asks who is signed in once, when the page loads, and keeps that name. So when the hub learns that it is
+ * somebody else now, or nobody, it empties itself and the whole page is loaded again. So it is when the server couldn't say
+ * who is here as the page opened, and now can: nobody knows what the header says then.
+ *
+ * That can't go round in circles. The tab keeps a note for whom it was loaded again, until the first answer on the new page.
+ * When that names somebody else, the server may be changing its mind, so for a moment this page isn't loaded again for the
+ * one in the note. A browser that keeps nothing can't promise this, so there the header stays as it was.
+ *
+ * One case it can't see: somebody who is refused after somebody else who was. The server's refusal doesn't say whom it is about.
+ */
+export class HeaderReload {
+  #loadedFor = null; // who the server named first, on this page
+  #wasAway = false; // it couldn't say so at first
+  #doubted = null; // { who, until }
+  #isOn = false;
+
+  /** This page was loaded again because somebody signed out. */
+  hasSignedOut = false;
+
+  /**
+   * `who` is a user ID, NOBODY or REFUSED, or null when the server can't say. True when the page is being loaded again for that,
+   * and then nothing is to be drawn any more. Whoever calls it has emptied the page.
+   */
+  tell(who) {
+    if (who === null) this.#wasAway = true;
+    if (this.#isOn || who === null || who === this.#loadedFor) return this.#isOn;
+    const isFirst = this.#loadedFor === null;
+    if (isFirst && !this.#isNews(who)) return false;
+    if (who === this.#doubted?.who && Date.now() < this.#doubted.until) return false;
+    this.#isOn = this.#keepNote(isFirst ? `${AWAY}${who}` : who);
+    if (this.#isOn) window.location.reload();
+    return this.#isOn;
+  }
+
+  /** The first answer on this page. It is news to the header only when the server was away, and the page wasn't just loaded again. */
+  #isNews(who) {
+    const note = this.#takeNote();
+    const expected = note?.replace(AWAY, '');
+    this.#loadedFor = who;
+    this.hasSignedOut = note === NOBODY && who === NOBODY; // not after AWAY: then nobody was seen signing out
+    if (note !== null && expected !== who) this.#doubted = { who: expected, until: Date.now() + DOUBT_MS };
+    return this.#wasAway && note === null;
+  }
+
+  #takeNote() {
     try {
-      do {
-        this.#checkAgain = false;
-        const before = this.#data.person;
-        if (!before) return;
-        // A 401, a 403 or another person's answer empties the page before this goes on.
-        const person = await this.#data.load({ fresh: true }).catch(() => null);
-        if (told) clearTimeout(this.#news);
-        // Not when the page has started again meanwhile: this answer is to a question from before that.
-        if (!person && told && this.#data.person === before) this.#onLost();
-        told = true; // another round only starts for such news
-      } while (this.#checkAgain);
-    } finally {
-      this.#checking = false;
+      const note = window.sessionStorage.getItem(LOADED_FOR);
+      window.sessionStorage.removeItem(LOADED_FOR);
+      return note;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  #keepNote(note) {
+    try {
+      window.sessionStorage.setItem(LOADED_FOR, note);
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 }

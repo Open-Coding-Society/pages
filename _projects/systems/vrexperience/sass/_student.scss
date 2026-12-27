@@ -1,4 +1,4 @@
-// What a student's Today, the star map, the sign-in and the adventure cards need that the grammar has no class for.
+// What a student's Today, the star map and the adventure cards need that the grammar has no class for.
 // Everything is scoped under .vr-hub, as in main.scss, which also gives these rules more weight than the grammar's.
 
 .vr-hub {
@@ -7,7 +7,6 @@
   .vr-hub__summary > *,
   .vr-hub__summary .ocs__stack > *,
   .vr-hub__adventures > *,
-  .vr-hub__sign-in > *,
   .vr-hub__mission > *,
   .vr-hub__board,
   .vr-hub__board > .ocs__split {
@@ -183,34 +182,6 @@
     color: var(--pref-text-color);
     cursor: pointer;
     font-weight: 700;
-  }
-
-  // --- signing in ----------------------------------------------------------------------------------------------------
-
-  .vr-hub__sign-in {
-    box-sizing: border-box;
-    width: 100%;
-    max-width: 28rem;
-    margin: 0 auto;
-  }
-
-  // Only for somebody who is signed out: the bar has the tab that leads to the sign-in, and no account. While we ask
-  // who it is there are no tabs yet, and a guest has an account.
-  .vr-hub__invite,
-  .vr-hub__invite-down {
-    display: none;
-  }
-
-  // While the server doesn't answer (data-down, js/hub-page.js) signing in can't work, so the other line shows, unless the
-  // page says so already.
-  &:not([data-down]):has(.vr-hub__account:empty):has(.vr-hub__tabs [data-tab="today"]) .vr-hub__invite,
-  &[data-down] .vr-hub__invite-down {
-    display: block;
-  }
-
-  // Apart, because the site's old Sass drops a :has() inside a :not() without a word.
-  &[data-down]:has(.ocs__banner--bad) .vr-hub__invite-down {
-    display: none;
   }
 
   // --- the adventure cards -------------------------------------------------------------------------------------------

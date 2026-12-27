@@ -108,8 +108,9 @@ test('how to play is folded under the board, laptop first', async () => {
   const how = view.element.children[1];
   assert.equal(how.tagName, 'DETAILS');
   assert.equal(how.open, false);
-  assert.match(how.textContent, /^How to play.*Windows or Mac laptop.*OCS VR user ID.*Free Play works for everyone.*Quest headset\. We're still testing it.*Phones and Chromebooks can't run the game/);
-  assert.doesNotMatch(how.textContent, /OCS account|undefined/);
+  assert.match(how.textContent, /^How to play.*Windows or Mac laptop.*OCS account.*same user ID and password as on this website.*Free Play works for everyone.*Quest headset\. We're still testing it.*Phones and Chromebooks can't run the game/);
+  assert.doesNotMatch(how.textContent, /undefined/);
+  assert.doesNotMatch(how.textContent, /OCS VR user ID|older/, 'one account, for the site and the game');
   assert.equal(how.querySelector('a').href, `/pages${WORDS.how_to_play.more.url}`);
 });
 

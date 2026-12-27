@@ -7,16 +7,14 @@
 // params are { tab, classId, uid }. classId is a number and uid is text; both are null when the address has none.
 
 /**
- * The tabs each kind of visitor has, in order. Signed out, "today" is where the sign-in form is. "down" is somebody who
- * was signed in, while the server doesn't say who it is. Only a teacher comes for Students, so "down_teacher" has it.
+ * The tabs each kind of visitor has, in order. "out" is everybody the server doesn't name: signed out, refused, or while it
+ * can't tell.
  */
 export const TABS = Object.freeze({
   teacher: Object.freeze(['today', 'students', 'calendar', 'adventures']),
   student: Object.freeze(['today', 'calendar', 'adventures']),
   guest: Object.freeze(['today', 'adventures']),
-  out: Object.freeze(['adventures', 'today']),
-  down: Object.freeze(['today', 'calendar', 'adventures']),
-  down_teacher: Object.freeze(['today', 'students', 'calendar', 'adventures']),
+  out: Object.freeze(['adventures']),
 });
 
 const PLACES = new Set(TABS.teacher);
@@ -52,14 +50,13 @@ export function writeAddress({ tab, classId = null, uid = null }) {
 
 /**
  * Where `hash` leads for this kind of visitor (a name in TABS). An address that is unknown, or that they have no view
- * for, leads to Today, or to Adventures when signed out. A visitor who is signed out and opens a teacher's or the
- * calendar's address gets the sign-in there, but never with a learner's id in it.
+ * for, leads to Today, or to Adventures when signed out. Signed out, any other address stays, without a learner's id in it:
+ * the page shows the adventures there, and the way back from /login leads to it.
  */
 export function placeFor(hash, visitor) {
   const found = readAddress(hash);
   if (visitor === 'out') return found ? { ...found, uid: null } : place('adventures');
-  if (!found || !TABS[visitor].includes(found.tab)) return place('today');
-  return visitor === 'down_teacher' ? { ...found, uid: null } : found;
+  return found && TABS[visitor].includes(found.tab) ? found : place('today');
 }
 
 /** Which kind of visitor an account from /api/id is. vr-backend checks every request again; this only picks the view. */
@@ -68,9 +65,6 @@ export function visitorOf(person) {
   if (person.is_teacher || person.is_admin) return 'teacher';
   return person.role === 'Guest' ? 'guest' : 'student';
 }
-
-/** The kind of visitor who was signed in and came for this address, when the server doesn't answer. */
-export const visitorDown = (hash) => (readAddress(hash)?.tab === 'students' ? 'down_teacher' : 'down');
 
 /** Whether two answers of /api/id are about one person who may see the same things. */
 export const sameAccount = (one, other) => ['uid', 'role', 'is_teacher', 'is_admin', 'limited'].every((field) => one[field] === other[field]);
@@ -84,7 +78,5 @@ export function startClass(classes, uid) {
   return classes.find(({ owner }) => owner?.uid === uid) ?? newest ?? classes[0];
 }
 
-/** The tab to mark as current. Signed out, every place but Adventures is the sign-in. */
-export function tabFor({ tab }, visitor) {
-  return TABS[visitor].includes(tab) ? tab : 'today';
-}
+/** The tab to show and to mark as current. Signed out, that is Adventures in every place. */
+export const tabFor = ({ tab }, visitor) => (visitor === 'out' ? 'adventures' : tab);

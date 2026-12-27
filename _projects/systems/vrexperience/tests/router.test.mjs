@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { placeFor, readAddress, sameAccount, startClass, tabFor, TABS, visitorDown, writeAddress } from '../js/hub-router.js';
+import { placeFor, readAddress, sameAccount, startClass, tabFor, TABS, writeAddress } from '../js/hub-router.js';
 import { StudentToday } from '../js/student-view.js';
 import { document, rest, same, window } from './helpers.mjs';
-import { CLASSES, current, log, open, press, root, standInSource, STUDENT, TEACHER, text, work } from './stand-ins.mjs';
+import { CLASSES, comesBack, current, log, open, press, root, signsOut, standInSource, STUDENT, TEACHER, text, work } from './stand-ins.mjs';
 
 const at = (tab, classId = null, uid = null) => ({ tab, classId, uid });
 
@@ -63,20 +63,12 @@ test('signed out, an unknown address is Adventures and no address keeps a learne
   assert.deepEqual(placeFor('#nowhere', 'out'), at('adventures'));
   assert.deepEqual(placeFor('#calendar', 'out'), at('calendar'));
   assert.deepEqual(placeFor('#classes/3/ana', 'out'), at('students', 3));
-  assert.equal(tabFor(at('students', 3), 'out'), 'today');
+  assert.equal(tabFor(at('students', 3), 'out'), 'adventures');
   assert.equal(tabFor(at('adventures'), 'out'), 'adventures');
 });
 
 test('every tab a visitor has is an address', () => {
   for (const tabs of Object.values(TABS)) for (const tab of tabs) assert.deepEqual(readAddress(`#${tab}`), at(tab));
-});
-
-test('while the server is down, somebody keeps the tab they came for, without a learner in the address', () => {
-  assert.deepEqual(placeFor('', visitorDown('')), at('today'));
-  assert.deepEqual(placeFor('#calendar', visitorDown('#calendar')), at('calendar'));
-  assert.equal(visitorDown('#classes/3/ana'), 'down_teacher');
-  assert.deepEqual(placeFor('#classes/3/ana', 'down_teacher'), at('students', 3));
-  assert.deepEqual(placeFor('#students', 'down'), at('today'));
 });
 
 test('somebody starts on their own class, else the newest with students, else the first', () => {
@@ -160,12 +152,13 @@ test('after signing out neither Back nor Forward has a student in it', async () 
   for (const goesBack of [false, true]) {
     root.replaceChildren();
     window.listeners = []; // the first hub is gone
-    await open(standInSource(TEACHER), { hash: '#classes/3' });
+    const source = standInSource(TEACHER);
+    await open(source, { hash: '#classes/3' });
     const { link, back, ids } = realHistory();
     await link('#classes/3/ana');
     if (goesBack) await back(); // the student is ahead now
     assert.deepEqual(ids(), ['#classes/3/ana']);
-    await press(text.not_you);
+    await signsOut(source);
     assert.deepEqual(ids(), []);
     assert.equal(window.location.hash, '#today');
   }
@@ -209,7 +202,6 @@ test('the tracker never gets a student id, on the real page or in the sample', a
 
 // --- asking again -------------------------------------------------------------------------------------------------------
 
-const comesBack = async () => { document.dispatchEvent({ type: 'visibilitychange' }); await rest(); };
 const counted = (answers) => {
   const counts = {};
   const source = standInSource(null, Object.fromEntries(Object.entries(answers).map(([name, answer]) => [name, async (...about) => {
@@ -360,10 +352,10 @@ test('new answers leave the page where it was', async () => {
   assert.deepEqual(went.at(-1), [0, 480]);
 });
 
-test('the sample and somebody who is signed out ask for nothing again', async () => {
+test('the sample asks for nothing again, and somebody who is signed out only whether that is still so', async () => {
   const { source, counts } = counted({ classes: () => ({ classes: CLASSES }) });
   source.person = TEACHER;
-  await open(source, { sample: 'teacher', SignIn: undefined });
+  await open(source, { sample: 'teacher' });
   await comesBack();
   assert.equal(counts.classes, 1);
   window.listeners = [];
@@ -371,5 +363,5 @@ test('the sample and somebody who is signed out ask for nothing again', async ()
   const out = standInSource(null);
   await open(out);
   await comesBack();
-  assert.deepEqual(out.calls, ['me']);
+  assert.deepEqual(out.calls, ['me', 'me']);
 });

@@ -1,11 +1,11 @@
 // What the hub knows while somebody is signed in. The views ask here and not at the source, so an answer is asked for
-// once, and signing out has one place to empty.
+// once, and when they sign out there is one place to empty.
 import { sameAccount } from './hub-router.js';
 
 /** Nobody is signed in any more, or not the person who asked. Views ignore it. Its status is the server's 401. */
 export class SignedOutError extends Error {
   constructor(options) {
-    super('Nobody is signed in to VR', options);
+    super('Nobody is signed in to OCS', options);
     this.name = 'SignedOutError';
     this.status = 401;
   }
@@ -45,7 +45,8 @@ export class HubData {
    * @param {object} options
    * @param {object} options.source js/vr-source.js or js/sample-source.js
    * @param {Function} [options.onSignedOut] called once when a sign-in ends, after everything is emptied. With the
-   *   server's 403 when it still knows the account but refuses it, such as one that has expired
+   *   server's 403 when they are signed in and it refuses them, such as an account that was switched off, or with its error
+   *   when it says that somebody else is signed in now. The second argument is the person who is here instead, when that is known
    * @param {Function} [options.onOther] called after that with the person who is signed in instead, or with the same one when
    *   they have another role now
    */
@@ -72,8 +73,9 @@ export class HubData {
     const asked = this.#ask('person', () => this.#source.me(), options, (person) => {
       // Another tab can sign in as somebody else, and a role can be taken away. What was kept isn't for them then.
       const isOther = this.#person && !sameAccount(this.#person, person);
-      if (isOther) this.#end();
+      if (isOther) this.#end(undefined, person);
       this.#person = person;
+      this.#source.expect?.(person.uid); // the sample has no server to tell
       if (isOther) this.#onOther(person);
     }).catch((error) => {
       if (before && error.status === 403) this.#end(error);
@@ -136,6 +138,7 @@ export class HubData {
    */
   async change(send) {
     try {
+      if (this.#person) this.load({ fresh: true }).catch(() => {}); // #send waits for this answer, not for an older one
       return await this.#send(() => send(this.#source));
     } finally {
       [...this.#answers.keys()].filter((key) => key === 'classes' || key.startsWith('results/'))
@@ -215,17 +218,8 @@ export class HubData {
     this.#checking = null;
     this.#unsure = null;
     this.#person = null;
+    this.#source.expect?.(null);
     this.#classId = null;
-  }
-
-  /**
-   * Empties everything at once, then waits for the server. Rejects when the server couldn't be told: the browser is
-   * then still signed in, though nothing is shown, and signOut() can be called again.
-   */
-  async signOut() {
-    const told = this.#source.signOut?.(); // the sample has nobody to sign out
-    this.#end();
-    await told;
   }
 
   async #checkInClass(uid) {
@@ -239,10 +233,10 @@ export class HubData {
     if (!rows.some((row) => row.uid === uid)) throw new NotInClassError(uid);
   }
 
-  #end(refusal) {
+  #end(refusal, other) {
     const wasSignedIn = this.#person !== null;
     this.clear();
-    if (wasSignedIn) this.#onSignedOut(refusal);
+    if (wasSignedIn) this.#onSignedOut(refusal, other);
   }
 
   /** The answer kept under `key`, or a new one. `arrived` sees a new one before anybody else does. */
@@ -274,9 +268,9 @@ export class HubData {
       return found;
     }, (error) => {
       if (visit !== this.#visit) throw new SignedOutError({ cause: error });
-      if (error.status !== 401) throw error;
+      if (error.status !== 401 && !error.isSomebodyElse) throw error;
       // One asked before the sign-in says nothing about the person who has signed in since.
-      if (signedIn) this.#end();
+      if (signedIn) this.#end(error.isSomebodyElse ? error : undefined);
       throw new SignedOutError({ cause: error });
     });
   }

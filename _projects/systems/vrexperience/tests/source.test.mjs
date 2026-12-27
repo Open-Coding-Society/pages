@@ -1,6 +1,7 @@
 // js/vr-source.js: the requests it sends to vr-backend, and what it makes of every kind of answer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { words } from './helpers.mjs';
 import { SourceError } from '../js/source-error.js';
 import { createVrSource } from '../js/vr-source.js';
@@ -29,19 +30,44 @@ const refused = (promise, status, message) => assert.rejects(promise, (error) =>
 });
 
 test('every method reads its own route and gives the JSON back unchanged', async () => {
-  const { vr, requests } = source((url) => reply(200, { from: url }));
+  const { vr, requests } = source((url) => reply(200, { from: url, uid: 'x' }));
   const calls = [
     [vr.me(), '/api/id'], [vr.catalog(), '/api/vr/missions'], [vr.mine(), '/api/vr/assignments'],
     [vr.classes(), '/api/vr/classes'], [vr.classResults(3), '/api/vr/classes/3/results'], [vr.progress('ana'), '/api/learners/ana/progress'],
   ];
-  for (const [answer, path] of calls) assert.deepEqual(await answer, { from: `https://vr.example${path}` });
+  for (const [answer, path] of calls) assert.deepEqual(await answer, { from: `https://vr.example${path}`, uid: 'x' });
   for (const request of requests) {
     assert.equal(request.method, 'GET');
     assert.equal(request.credentials, 'include');
+    assert.deepEqual(request.headers, { ...fetchOptions.headers, 'X-OCS-Account': '1' });
     assert.equal(request.cache, 'no-store', 'names and scores stay out of the browser cache');
     assert.equal('body' in request, false);
   }
   assert.equal(vr.kind, 'vr');
+});
+
+test('every request but the question who is here says whom the page is for, as an address may hold it', async () => {
+  const { vr, requests } = source(() => reply(200, { uid: 'x' }));
+  await vr.classes();
+  vr.expect('josé b/2');
+  await Promise.all([vr.me(), vr.classes(), vr.addClass('One'), vr.deleteAssignment(8)]);
+  vr.expect(null);
+  await vr.classes();
+  assert.deepEqual(requests.map(({ headers }) => headers['X-VR-Person']), [undefined, undefined, ...Array(3).fill('jos%C3%A9%20b%2F2'), undefined]);
+});
+
+test('an answer about who is here needs a user ID, and a refusal needs a reason, or nothing is known', async () => {
+  await refused(source(() => reply(200, {})).vr.me(), 200, SAY.unreadable);
+  await refused(source(() => reply(403, { message: 'Switched off.' })).vr.me(), 403, 'Switched off.');
+  await refused(source(() => reply(403, '<html>Forbidden</html>')).vr.me(), 0, SAY.refused.replace('{status}', '403'));
+  await refused(source(() => reply(403, '')).vr.classes(), 403, SAY.refused.replace('{status}', '403'));
+});
+
+test('only the server can say that somebody else is signed in now', async () => {
+  const said = async (status, body) => (await source(() => reply(status, body)).vr.classes().catch((error) => error)).isSomebodyElse;
+  assert.equal(await said(409, { message: 'Somebody else is signed in now.', changed_person: true }), true);
+  assert.equal(await said(409, { message: 'That name is taken.' }), false);
+  assert.equal(await said(500, { changed_person: true }), false);
 });
 
 test('a uid is encoded, so it cannot change the route', async () => {
@@ -62,6 +88,7 @@ test('every change goes to the route vr-backend has, with ids made safe for an a
   await vr.deleteClass(3);
   await vr.accounts();
   await vr.sections();
+  assert.ok(requests.every(({ headers, credentials }) => headers['X-OCS-Account'] === '1' && !('Authorization' in headers) && credentials === 'include'));
   assert.deepEqual(requests.map(({ method, url, body }) => [method, url.replace('https://vr.example', ''), body && JSON.parse(body)]), [
     ['POST', '/api/vr/classes', { name: 'Period 1' }],
     ['PUT', '/api/vr/classes/3', { name: 'Period 2' }],
@@ -91,83 +118,21 @@ test('no answer is status 0, also when the connection drops while the answer is 
 test("a 200 that isn't JSON, such as a Wi-Fi sign-in page, is an error and not an answer", async () => {
   for (const body of ['<html>Accept the terms</html>', '', '"text"', 'null']) {
     await refused(source(() => reply(200, body)).vr.mine(), 200, SAY.unreadable);
-    await refused(source(() => reply(200, body)).vr.signIn('ana', 'pw'), 200, SAY.unreadable);
   }
 });
 
-test('signing in posts the user ID and password', async () => {
-  const { vr, requests } = source(() => reply(200, { message: 'ok', user: { uid: 'ana' } }));
-  assert.equal((await vr.signIn('ana', 'p" w')).user.uid, 'ana');
-  assert.equal(requests[0].url, 'https://vr.example/api/authenticate');
-  assert.equal(requests[0].method, 'POST');
-  assert.deepEqual(JSON.parse(requests[0].body), { uid: 'ana', password: 'p" w' });
-});
-
-test('nothing is logged, not even when a sign-in fails', async () => {
-  const kept = { ...console };
-  const logged = [];
-  for (const name of ['log', 'info', 'warn', 'error', 'debug']) console[name] = (...text) => logged.push(text);
-  try {
-    await assert.rejects(source(() => reply(401, { message: 'Invalid user id or password' })).vr.signIn('ana', 'secret'), (error) => {
-      assert.doesNotMatch(JSON.stringify([error.message, error.cause ?? null]), /secret/);
-      return true;
-    });
-    await source(() => reply(200, { user: 'x' })).vr.signIn('ana', 'secret');
-  } finally {
-    Object.assign(console, kept);
-  }
-  assert.deepEqual(logged, []);
-});
-
-const NOBODY = reply(401, { message: 'Authentication required. No session or token found.' });
-/** A server that says yes to a sign-out, and then this about who is still there. */
-const afterwards = (who) => source((_url, { method }) => (method === 'DELETE' ? reply(200, 'Token invalidated successfully') : who));
-
-test('signing out takes a text answer, counts a 401 as done, and reports anything else', async () => {
-  const { vr, requests } = afterwards(NOBODY);
-  assert.equal(await vr.signOut(), undefined);
-  assert.deepEqual(requests.map(({ method, url }) => [method, url]), [
-    ['DELETE', 'https://vr.example/api/authenticate'], ['GET', 'https://vr.example/api/id'],
-  ]);
-  assert.equal(await source(() => reply(401, { message: 'Token has expired!' })).vr.signOut(), undefined);
-  await refused(source(() => reply(500, { message: 'Failed to invalidate token' })).vr.signOut(), 500, 'Failed to invalidate token');
-  await refused(source(() => { throw new TypeError('Failed to fetch'); }).vr.signOut(), 0, SAY.no_answer);
-});
-
-test('a sign-out is done only when the server no longer knows anybody in this browser', async () => {
-  await refused(afterwards(reply(200, { uid: 'tess' })).vr.signOut(), 200, SAY.still_signed_in);
-  await refused(afterwards(reply(200, '<html>Accept the terms</html>')).vr.signOut(), 200, SAY.unreadable);
-  await refused(afterwards(reply(502, '')).vr.signOut(), 502, SAY.refused.replace('{status}', '502'));
-  await refused(afterwards(reply(403, { message: 'This account has expired.' })).vr.signOut(), 403, 'This account has expired.');
-});
-
-test('only the sign-out goes on when its tab is closed', async () => {
-  const { vr, requests } = afterwards(NOBODY);
-  await vr.signOut();
-  await vr.me().catch(() => {});
-  assert.deepEqual(requests.map(({ keepalive }) => Boolean(keepalive)), [true, false, false]);
-});
-
-test('a sign-in right after a sign-out waits for it, so the new cookie is not the one taken away', async () => {
-  for (const [end, checks] of [[reply(200, 'done'), ['GET']], [reply(500, 'broken'), []]]) {
-    let finish;
-    const { vr, requests } = source((url, { method }) => (method === 'DELETE' ? new Promise((resolve) => { finish = () => resolve(end); }) : reply(200, {})));
-    const out = vr.signOut().catch(() => {});
-    const into = vr.signIn('ben', 'pw');
-    const who = vr.me();
-    await new Promise((resolve) => { setTimeout(resolve, 5); });
-    assert.deepEqual(requests.map((request) => request.method), ['DELETE']);
-    finish();
-    await Promise.all([out, into, who]);
-    assert.deepEqual(requests.map((request) => request.method), ['DELETE', ...checks, 'POST', 'GET']);
-  }
+test('it has no way to sign in or out: that is the OCS account, on its own page', () => {
+  const { vr } = source(() => reply(200, {}));
+  assert.deepEqual(['signIn', 'signOut'].filter((name) => name in vr), []);
+  assert.doesNotMatch(readFileSync(new URL('../js/vr-source.js', import.meta.url), 'utf8'), /Bearer|Authorization|\/authenticate/);
 });
 
 test('a server that never answers is given up on, and says so', async (t) => {
   const limits = [];
   t.mock.method(AbortSignal, 'timeout', (ms) => { limits.push(ms); return AbortSignal.abort(new Error('too long')); });
   const hanging = (_url, { signal }) => new Promise((_resolve, reject) => { if (signal.aborted) reject(signal.reason); });
-  const source = createVrSource({ baseUrl: 'http://vr.test', fetchOptions: {}, words: words(), fetch: hanging });
+  const source = createVrSource({ baseUrl: 'http://vr.test', fetchOptions, words: words(), fetch: hanging });
   await assert.rejects(source.me(), (error) => error.status === 0 && error.message === words().sign_in.problems.no_answer);
-  assert.deepEqual(limits, [20000]);
+  await assert.rejects(source.classes(), { status: 0 });
+  assert.deepEqual(limits, [8000, 20000], 'who it is takes a short time or none');
 });

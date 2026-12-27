@@ -17,7 +17,7 @@ school_year: "2026-2027"
   </div>
 
   <div class="ocs__card" id="pc-message" hidden></div>
-  <div class="ocs__card" id="pc-signin" hidden></div>
+  <div class="ocs__card" id="pc-account" hidden></div>
 
   <form class="ocs__card ocs__stack" id="pc-form">
     <h3 class="ocs__section-title">Build a PC</h3>
@@ -52,13 +52,22 @@ school_year: "2026-2027"
 
 <script type="module">
   // This code was generated using Claude (Anthropic).
-  // OCS VR pages use the team's own backend (vr-backend) and its accounts; see ocsvr-backend.js.
-  import { vrURI, fetchOptions, mountVrSignIn } from '{{site.baseurl}}/assets/js/projects/capstone/ocsvr-backend.js';
+  // Saved on the team's own backend (vr-backend) for whoever is signed in to OCS; see ocsvr-backend.js.
+  import { baseurl, fetchOptions } from '{{site.baseurl}}/assets/js/api/config.js';
+  import { createVrBackend } from '{{site.baseurl}}/assets/js/projects/capstone/ocsvr-backend.js';
 
   const el = (id) => document.getElementById(id);
   const LABELS = { cpu: "CPU", motherboard: "Motherboard", ram: "RAM", gpu: "Graphics card", storage: "Storage", psu: "Power supply" };
   let partsById = new Map();
   let types = [];
+
+  const vr = createVrBackend({
+    baseurl, fetchOptions, container: el("pc-account"), tool: "the PC Build Checker", saved: "builds",
+    clear() {
+      el("pc-builds").replaceChildren();
+      el("pc-result").hidden = true;
+    },
+  });
 
   function showMessage(text, linkText, linkHref) {
     const box = el("pc-message");
@@ -70,18 +79,6 @@ school_year: "2026-2027"
       box.appendChild(a);
     }
     box.hidden = false;
-  }
-
-  function signIn() {
-    el("pc-message").hidden = true;
-    mountVrSignIn(el("pc-signin"), start, "Sign in with your OCS VR account, the same one you use in the game, to check and save builds.");
-  }
-
-  function jsonOptions(method, body) {
-    const opts = { ...fetchOptions, method };
-    opts.headers = { ...(fetchOptions.headers || {}), "Content-Type": "application/json" };
-    if (body !== undefined) opts.body = JSON.stringify(body);
-    return opts;
   }
 
   async function errorText(res) {
@@ -197,8 +194,8 @@ school_year: "2026-2027"
 
   async function loadBuilds() {
     try {
-      const res = await fetch(`${vrURI}/api/pcbuild`, fetchOptions);
-      if (res.status === 401) { signIn(); return; }
+      const res = await vr.request("/api/pcbuild");
+      if (vr.isOver(res)) return;
       if (!res.ok) { showMessage(await errorText(res)); return; }
       const data = await res.json();
       renderBuilds(Array.isArray(data) ? data : (data.builds || []));
@@ -210,8 +207,8 @@ school_year: "2026-2027"
   async function removeBuild(id) {
     el("pc-message").hidden = true;
     try {
-      const res = await fetch(`${vrURI}/api/pcbuild/${encodeURIComponent(id)}`, jsonOptions("DELETE"));
-      if (res.status === 401) { signIn(); return; }
+      const res = await vr.request(`/api/pcbuild/${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (vr.isOver(res)) return;
       if (!res.ok) { showMessage(await errorText(res)); return; }
       await loadBuilds();
     } catch (err) {
@@ -225,8 +222,8 @@ school_year: "2026-2027"
     const parts = [];
     document.querySelectorAll("#pc-selects select").forEach((s) => { if (s.value) parts.push(s.value); });
     try {
-      const res = await fetch(`${vrURI}/api/pcbuild/check`, jsonOptions("POST", { name: el("pc-name").value.trim(), parts }));
-      if (res.status === 401) { signIn(); return; }
+      const res = await vr.request("/api/pcbuild/check", { method: "POST", body: JSON.stringify({ name: el("pc-name").value.trim(), parts }) });
+      if (vr.isOver(res)) return;
       if (!res.ok) { showMessage(await errorText(res)); return; }
       showResult(await res.json());
       await loadBuilds();
@@ -236,9 +233,10 @@ school_year: "2026-2027"
   });
 
   async function start() {
+    if (!(await vr.open())) return;
     try {
-      const res = await fetch(`${vrURI}/api/pcbuild/parts`, fetchOptions);
-      if (res.status === 401) { signIn(); return; }
+      const res = await vr.request("/api/pcbuild/parts");
+      if (vr.isOver(res)) return;
       if (!res.ok) { showMessage(await errorText(res)); return; }
       const data = await res.json();
       const list = Array.isArray(data.parts) ? data.parts : [];

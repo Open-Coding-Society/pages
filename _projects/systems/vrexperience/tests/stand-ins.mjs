@@ -4,7 +4,6 @@ import { beforeEach } from 'node:test';
 import { make } from '../js/dom.js';
 import { HubData } from '../js/hub-data.js';
 import { startHub } from '../js/hub-page.js';
-import { VrSignIn } from '../js/vr-sign-in.js';
 import { document, named, rest, window, words as readWords } from './helpers.mjs';
 
 export const words = readWords();
@@ -18,7 +17,7 @@ export const CLASSES = [
 ];
 export const refused = (status, message = 'refused') => Object.assign(new Error(message), { status });
 
-/** vr-backend with one browser's cookie: `person` is who the cookie belongs to. */
+/** vr-backend with one browser's OCS cookie: `person` is who the cookie belongs to. */
 export function standInSource(person, answers = {}) {
   const source = {
     kind: 'vr', person, calls: [],
@@ -31,8 +30,6 @@ export function standInSource(person, answers = {}) {
     classResults: async (id) => ({ class: CLASSES.find((one) => one.id === id), assignments: [], rows: [{ uid: 'ana', name: 'Ana Sample', active: true, results: [] }] }),
     progress: async () => ({ modules: [] }),
     mine: async () => ({ assignments: [] }),
-    signIn: async (uid) => { source.person = uid === 'tess' ? TEACHER : STUDENT; return {}; },
-    signOut: async () => { source.calls.push('signOut'); source.person = null; },
     ...answers,
   };
   return source;
@@ -69,19 +66,29 @@ function standInView(kind, log) {
 }
 
 export const stored = new Map();
+export const kept = new Map(); // what this tab keeps, also when the page loads again
 export let log;
 export let root;
 export let moved;
+export let reloads; // what was on the page each time it was loaded again
+let opened; // the source and the options, for the page that comes after a reload
+export let minutes; // what runs once a minute, for a test to run
 
 beforeEach(() => {
   stored.clear();
+  kept.clear();
+  reloads = [];
   log = { shown: [], cleared: [], views: {}, fail: null };
   moved = [];
+  minutes = [];
+  globalThis.setInterval = (run, ms) => { if (ms === 60_000) minutes.push(run); };
   window.listeners = [];
+  document.listeners = [];
   window.localStorage = {
     getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value), removeItem: (key) => stored.delete(key),
   };
-  window.location = { hash: '' };
+  window.sessionStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) };
+  window.location = { hash: '', reload };
   window.scrollTo = () => {}; // the table keeps the page's place
   const move = (how) => (_state, _title, hash) => { moved.push([how, hash]); window.location.hash = hash; };
   window.history = { pushState: move('push'), replaceState: move('replace') };
@@ -90,18 +97,49 @@ beforeEach(() => {
   document.activeElement = document.body;
 });
 
-export async function open(source, { hash = '', wide = true, sample = null, ...more } = {}) {
+/** The whole page again, at the same address, a moment after it was asked for. */
+function reload() {
+  reloads.push(root.textContent);
+  Promise.resolve().then(() => {
+    root.replaceChildren();
+    window.listeners = [];
+    document.listeners = [];
+    return open(opened.source, { ...opened.options, hash: window.location.hash });
+  });
+}
+
+export async function open(source, options = {}) {
+  opened = { source, options };
+  return start(source, options);
+}
+
+async function start(source, { hash = '', wide = true, sample = null, ...more } = {}) {
   window.location.hash = hash;
   const catalog = make('div', {}, make('ul', { className: 'post-list' }, make('li', {}, make('a', { className: 'post-link' }, 'Build a network'))));
   root.append(catalog);
   const hub = await startHub({
-    root, catalog, source, HubData, SignIn: VrSignIn, words, map: null, adventures: [], sample,
+    root, catalog, source, HubData, words, map: null, adventures: [], sample,
     views: Object.fromEntries(['StudentToday', 'TeacherToday', 'StudentsView', 'CalendarView'].map((kind) => [kind, standInView(kind, log)])),
     baseurl: '/preview', address: '/preview/vrexperience/', ...more,
   });
   work().offsetWidth = wide ? 700 : 0; // the stylesheet's part: a pane that is hidden has no width
   return hub;
 }
+
+/** What the browser tells the page, such as that it is in sight again. */
+export const fires = async (target, type, more = {}) => { target.dispatchEvent({ type, ...more }); await rest(16); };
+export const comesBack = () => fires(document, 'visibilitychange');
+/** They sign out on OCS's own page, in another tab, and come back to this one. */
+export const signsOut = (source) => { source.person = null; return comesBack(); };
+/** Nobody's name, class, dialog or address is left, and the way to sign in is there. */
+export function nothingLeft() {
+  assert.doesNotMatch(root.textContent, /Sample|Period/);
+  assert.equal(window.location.hash, '#today');
+  assert.equal(root.querySelectorAll('dialog').length + root.querySelectorAll('.ocs__toasts').length, 0);
+  assert.deepEqual(logins(), ['/preview/login']);
+  assert.equal(stored.size + kept.size, 0);
+}
+export const logins = () => root.querySelectorAll('a').map(({ href }) => href).filter((href) => href.includes('login'));
 
 export const work = () => root.querySelector('.vr-hub__work');
 export const details = () => root.querySelector('.vr-hub__details');
@@ -111,4 +149,4 @@ export const current = () => root.querySelector('[aria-current="page"]')?.textCo
 export const status = () => root.querySelector('.vr-hub__status').textContent;
 export const press = async (name, tag = 'button') => { const [found] = named(root, tag, name); assert.ok(found, `there is a ${tag} "${name}"`); found.focus(); found.click(); await rest(); return found; };
 /** What a click on a link to an address does in a browser. */
-export const visit = async (hash) => { window.location.hash = hash; window.dispatchEvent({ type: 'hashchange' }); await rest(); };
+export const visit = async (hash) => { window.location.hash = hash; window.dispatchEvent({ type: 'hashchange' }); await rest(16); };

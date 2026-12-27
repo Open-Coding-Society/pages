@@ -21,7 +21,7 @@ Other systems' modules are imported here and passed in.
 {% include projects/vrexperience/hub_data.html %}
 <div class="vr-hub" id="vrHub" data-start-failed="{{ hub_words.errors.start | escape }}">
   {%- comment -%}
-  Somebody who is signed in, or who opens the sample, is on the way to Today. The adventures below would show for a
+  Somebody who was signed in last time, or who opens the sample, is on the way to Today. The adventures below would show for a
   moment and then jump away, so they wait out of sight until js/hub-page.js draws the hub.
   {%- endcomment %}
   <script>
@@ -36,10 +36,6 @@ Other systems' modules are imported here and passed in.
   <div class="ocs__stack vr-hub__adventures" id="vrHubAdventures">
     <h2 class="ocs__section-title">{{ hub_words.adventures.title | escape }}</h2>
     <p class="ocs__text">{{ hub_words.adventures.lead | escape }}</p>
-    {%- comment -%} sass/_student.scss shows one of these two lines, only to somebody who is signed out. {%- endcomment %}
-    <p class="ocs__text vr-hub__invite">{{ hub_words.adventures.sign_in.ask | escape }} <a href="#today">{{ hub_words.adventures.sign_in.link | escape }}</a></p>
-    <p class="ocs__text vr-hub__invite-down">{{ hub_words.adventures.sign_in_down | escape }}
-      <button class="ocs__btn small" type="button">{{ hub_words.status.try_again | escape }}</button></p>
     {%- comment -%} The same as #howToPlay() in js/student-view.js. {%- endcomment %}
     <details class="ocs__callout vr-hub__fold">
       <summary>{{ hub_words.how_to_play.title | escape }}</summary>
@@ -65,17 +61,17 @@ Other systems' modules are imported here and passed in.
   async function source(words, map) {
     if (sample) {
       const { createSampleSource } = await import('{{ site.baseurl }}/assets/js/projects/vrexperience/sample-source.js');
-      return { source: createSampleSource({ role: sample, map, now: new Date() }) };
+      return createSampleSource({ role: sample, map, now: new Date() });
     }
-    const [{ fetchOptions }, { createVrSource }, { VrSignIn }] = await Promise.all([
+    const [{ fetchOptions }, { createVrSource }] = await Promise.all([
       import('{{ site.baseurl }}/assets/js/api/config.js'),
       import('{{ site.baseurl }}/assets/js/projects/vrexperience/vr-source.js'),
-      import('{{ site.baseurl }}/assets/js/projects/vrexperience/vr-sign-in.js'),
     ]);
-    // The game reports to the VR team's own server, not to the OCS Flask server in config.js.
+    // The game reports to the VR team's own server, which asks the OCS Flask server in config.js who is signed in. On
+    // localhost both run side by side, so it has a port of its own.
     const local = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-    const baseUrl = local ? 'http://localhost:8587' : 'https://vr-backend.opencodingsociety.com';
-    return { source: createVrSource({ baseUrl, fetchOptions, words }), SignIn: VrSignIn };
+    const baseUrl = local ? 'http://localhost:8650' : 'https://vr-backend.opencodingsociety.com';
+    return createVrSource({ baseUrl, fetchOptions, words });
   }
 
   try {
@@ -97,7 +93,7 @@ Other systems' modules are imported here and passed in.
     showMissionCounts({ catalog, adventures, words });
     await startHub({
       root, catalog,
-      ...await source(words, map),
+      source: await source(words, map),
       HubData,
       views: { StudentToday, TeacherToday, StudentsView, CalendarView },
       words, map, adventures, sample,

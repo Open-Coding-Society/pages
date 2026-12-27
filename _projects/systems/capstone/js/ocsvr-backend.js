@@ -1,95 +1,88 @@
 // This code was generated using Claude (Anthropic).
 /**
- * OCS VR pages talk to the team's own backend, vr-backend, not the shared OCS Flask backend.
- * The game signs students in to vr-backend, so the website uses the same accounts there.
- *
- * - vrURI: http://localhost:8587 (or 127.0.0.1) when running locally, the same as config.js;
- *   https://vr-backend.opencodingsociety.com everywhere else. config.js itself is not changed.
- * - mountVrSignIn(container, onSignedIn): fills an empty container with a small sign-in form
- *   (ocs__field, ocs__label, ocs__input, ocs__btn), posts to vr-backend's /api/authenticate,
- *   and calls onSignedIn() once the sign-in cookie is set.
+ * The OCS VR tools (PC Build Checker, Route Finder) save on the team's own server, vr-backend, for whoever is signed in to
+ * OCS in this browser. There is no sign-in here: somebody who isn't signed in gets a link to the site's own /login, and
+ * the site's header adds the way back to it when it is pressed.
  */
-import { pythonURI, fetchOptions } from '../../api/config.js';
+const PROBLEMS = {
+  unknown: "We can't check your OCS sign-in right now. Reload the page to try again.",
+  somebodyElse: 'Somebody else is signed in to OCS now. Reload the page to go on.',
+};
 
-const LOCAL = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+/**
+ * @param {object} options
+ * @param {object} options.fetchOptions the site's own (assets/js/api/config.js), which send the OCS sign-in cookie
+ * @param {string} options.baseurl the site's baseurl, for the link to /login
+ * @param {Element} options.container an empty, hidden element for what there is to say about the account
+ * @param {string} options.tool the tool's name in a sentence, such as "the Route Finder"
+ * @param {string} options.saved what it saves, such as "searches"
+ * @param {Function} options.clear takes the last person's saved work off the page
+ */
+export function createVrBackend({
+  fetchOptions, baseurl, container, tool, saved, clear,
+  fetch = (...request) => globalThis.fetch(...request), hostname = window.location.hostname,
+}) {
+  // On localhost vr-backend runs beside OCS Flask, on the port its docker-compose.yml gives it.
+  const vrURI = ['localhost', '127.0.0.1'].includes(hostname) ? 'http://localhost:8650' : 'https://vr-backend.opencodingsociety.com';
+  let person = null;
 
-export const vrURI = LOCAL ? pythonURI : 'https://vr-backend.opencodingsociety.com';
-export { fetchOptions };
+  function say(text, link = null) {
+    const line = document.createElement('p');
+    line.className = 'ocs__text';
+    line.append(text);
+    if (link) line.append(' ', link);
+    container.replaceChildren(line);
+    container.hidden = false;
+  }
 
-export async function vrSignIn(uid, password) {
-  const res = await fetch(`${vrURI}/api/authenticate`, {
-    ...fetchOptions,
-    method: 'POST',
-    headers: { ...(fetchOptions.headers || {}), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ uid, password }),
-  });
-  if (res.ok) return { ok: true, message: '' };
-  let message = 'Sign-in failed. Check your user id and password.';
-  try {
-    const data = await res.json();
-    if (data && typeof data.message === 'string') message = data.message;
-  } catch (_) { /* keep the default message */ }
-  return { ok: false, message };
-}
+  function askToLogIn() {
+    const link = document.createElement('a');
+    link.href = `${baseurl}/login`;
+    link.textContent = 'Log in';
+    say(`Log in to OCS to use ${tool} and see your saved ${saved}.`, link);
+  }
 
-export function mountVrSignIn(container, onSignedIn, lead = 'Sign in with your OCS VR account, the same one you use in the game.') {
-  container.replaceChildren();
-  const form = document.createElement('form');
-  form.className = 'ocs__stack';
+  /** One request. X-OCS-Account: go by the OCS cookie and no other sign-in. X-VR-Person: refuse when it is somebody else's by now. */
+  function request(path, options = {}) {
+    const headers = { ...fetchOptions.headers, 'X-OCS-Account': '1', ...(person ? { 'X-VR-Person': encodeURIComponent(person.uid) } : {}) };
+    return fetch(`${vrURI}${path}`, { ...fetchOptions, ...options, headers });
+  }
 
-  const intro = document.createElement('p');
-  intro.className = 'ocs__description';
-  intro.textContent = lead;
+  /** True when this answer says that the person the page was for isn't signed in any more. Then their work is off the page. */
+  function isOver({ status }) {
+    if (status !== 401 && status !== 409) return false;
+    person = null;
+    clear();
+    if (status === 401) askToLogIn();
+    else say(PROBLEMS.somebodyElse);
+    return true;
+  }
 
-  const field = (id, label, type, autocomplete) => {
-    const wrap = document.createElement('div');
-    wrap.className = 'ocs__field';
-    const lab = document.createElement('label');
-    lab.className = 'ocs__label';
-    lab.htmlFor = id;
-    lab.textContent = label;
-    const input = document.createElement('input');
-    input.className = 'ocs__input';
-    input.id = id;
-    input.type = type;
-    input.autocomplete = autocomplete;
-    input.required = true;
-    wrap.append(lab, input);
-    return { wrap, input };
-  };
-  const uid = field(`${container.id}-uid`, 'User id', 'text', 'username');
-  const password = field(`${container.id}-password`, 'Password', 'password', 'current-password');
-
-  const button = document.createElement('button');
-  button.type = 'submit';
-  button.className = 'ocs__btn pill accent fill';
-  button.textContent = 'Sign in';
-
-  const status = document.createElement('p');
-  status.className = 'ocs__description';
-  status.setAttribute('role', 'status');
-
-  form.append(intro, uid.wrap, password.wrap, button, status);
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    button.disabled = true;
-    status.textContent = 'Signing in...';
+  /** Finds out who is signed in. False when there is nobody to go on with, and the page says why. */
+  async function open() {
+    let res;
+    let body;
     try {
-      const result = await vrSignIn(uid.input.value.trim(), password.input.value);
-      if (result.ok) {
-        password.input.value = '';
-        container.hidden = true;
-        onSignedIn();
-      } else {
-        status.textContent = result.message;
-      }
-    } catch (_) {
-      status.textContent = 'Could not reach the OCS VR backend. Try again in a moment.';
-    } finally {
-      button.disabled = false;
+      res = await request('/api/id');
+      body = await res.json().catch(() => null);
+    } catch (_) { /* no answer came */ }
+    if (res?.ok && body?.uid) {
+      person = body;
+      if (person.uid_taken) say(`Did you save ${saved} here before? An Admin of OCS VR can join them to this account.`);
+      return true;
     }
+    if (res?.status === 401) askToLogIn();
+    else say((res?.status === 403 && body?.message) || PROBLEMS.unknown);
+    return false;
+  }
+
+  // Back can show the page as it was before somebody signed out, without asking the server.
+  window.addEventListener?.('pageshow', ({ persisted }) => {
+    if (!persisted) return;
+    person = null;
+    clear();
+    window.location.reload();
   });
-  container.append(form);
-  container.hidden = false;
-  uid.input.focus();
+
+  return { request, isOver, open, isGuest: () => Boolean(person?.limited) };
 }

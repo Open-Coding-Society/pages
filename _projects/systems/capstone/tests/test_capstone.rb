@@ -157,6 +157,18 @@ class CapstoneTest < Minitest::Test
     assert_includes error.message, "page_viewer is already assigned"
   end
 
+  def test_the_ocs_vr_tools_keep_their_addresses_and_have_no_sign_in_form
+    posts = File.expand_path("../posts/2026-2027", __dir__)
+    { "2026-12-04-ocsvr-pc-builder.md" => ["/capstone/ocsvr/pc-builder/", "pc-form"],
+      "2026-12-08-ocsvr-route-finder.md" => ["/capstone/ocsvr/route-finder/", "rf-form"] }.each do |name, (permalink, form)|
+      text = File.read(File.join(posts, name))
+      assert_equal permalink, SafeYAML.load(text.split("---", 3)[1])["permalink"]
+      assert_includes text, %(id="#{form}")
+      assert_includes text, "import { createVrBackend } from '{{site.baseurl}}/assets/js/projects/capstone/ocsvr-backend.js';"
+      refute_match(/password|mountVrSignIn|OCS VR account/i, text)
+    end
+  end
+
   private
 
   def document(title, url, project, additional = {})

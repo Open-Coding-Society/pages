@@ -4,8 +4,9 @@ import { fill } from './dom.js';
 import { SourceError } from './source-error.js';
 
 const TIME_LIMIT_MS = 20_000; // a server that never answers must not leave the page on "Loading"
+const WHO_LIMIT_MS = 8000; // everything waits for who it is, and vr-backend itself gives up on OCS after 4 seconds
 
-/** The answer's JSON, or undefined when it is anything else, such as the plain text of a sign-out or an error page. */
+/** The answer's JSON, or undefined when it is anything else, such as an error page. */
 function parse(text) {
   try {
     return JSON.parse(text);
@@ -19,70 +20,63 @@ function parse(text) {
  *
  * @param {object} options
  * @param {string} options.baseUrl vr-backend's address, with no slash at its end
- * @param {object} options.fetchOptions the site's own (assets/js/api/config.js), which send the sign-in cookie
+ * @param {object} options.fetchOptions the site's own (assets/js/api/config.js), which send the OCS sign-in cookie. The
+ *   header added to them asks vr-backend to go by that cookie and by no other sign-in
  * @param {object} options.words every word the hub shows; this reads sign_in.problems
  * @param {Function} [options.fetch] the browser's fetch, unless a test brings its own
  */
 export function createVrSource({ baseUrl, fetchOptions, words, fetch = (...request) => globalThis.fetch(...request) }) {
   const { problems } = words.sign_in;
-  let leaving = Promise.resolve(); // settles when the last sign-out is over
+  const headers = { ...fetchOptions.headers, 'X-OCS-Account': '1' };
+  let expected = {}; // the header that says whom the page is for
 
-  async function send(method, path, body, more = {}) {
+  async function send(method, path, { body, limit = TIME_LIMIT_MS, about = expected } = {}) {
     let response;
     let text;
     try {
       response = await fetch(`${baseUrl}${path}`, {
         ...fetchOptions,
+        headers: { ...headers, ...about },
         method,
-        signal: AbortSignal.timeout(TIME_LIMIT_MS),
+        signal: AbortSignal.timeout(limit),
         cache: 'no-store', // names and scores aren't left in the cache of a shared Chromebook
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-        ...more,
       });
       text = await response.text(); // the connection can still drop here
     } catch (cause) {
       throw new SourceError(problems.no_answer, 0, { cause });
     }
     const answer = parse(text);
-    if (response.ok) return { answer, status: response.status };
-    const said = typeof answer?.message === 'string' ? answer.message.trim() : '';
-    throw new SourceError(said || fill(problems.refused, { status: response.status }), response.status);
-  }
-
-  async function read(method, path, body) {
-    const { answer, status } = await send(method, path, body);
+    if (!response.ok) {
+      const said = typeof answer?.message === 'string' ? answer.message.trim() : '';
+      throw new SourceError(said || fill(problems.refused, { status: response.status }), response.status, {
+        isSomebodyElse: response.status === 409 && answer?.changed_person === true, hasReason: Boolean(said),
+      });
+    }
     // Such as the sign-in page of a school's Wi-Fi, which answers 200 to everything.
-    if (answer === null || typeof answer !== 'object') throw new SourceError(problems.unreadable, status);
+    if (answer === null || typeof answer !== 'object') throw new SourceError(problems.unreadable, response.status);
     return answer;
   }
 
-  // A sign-out takes the cookie away when its answer arrives. Anything sent before that would still be the last
-  // person's, and a new sign-in would lose its cookie to it, so every other request waits.
-  async function ask(method, path, body) {
-    await leaving.catch(() => {});
-    return read(method, path, body);
-  }
-
-  /**
-   * vr-backend's own website has a sign-in too, which its API asks first and this sign-out doesn't end. So "done" isn't
-   * enough: only when the server no longer knows anybody here are they signed out. `keepalive`: somebody who closes the
-   * tab right after pressing Sign out is signed out too.
-   */
-  async function leave() {
+  /** A 403 without a reason, such as a proxy's page, doesn't come from vr-backend. So it says nothing about the account. */
+  async function me() {
     try {
-      await send('DELETE', '/api/authenticate', undefined, { keepalive: true });
-      await read('GET', '/api/id');
+      const person = await send('GET', '/api/id', { limit: WHO_LIMIT_MS, about: {} });
+      if (person.uid) return person;
     } catch (error) {
-      if (error.status === 401) return;
-      throw error;
+      if (error.status !== 403 || error.hasReason) throw error;
+      throw new SourceError(error.message, 0, { cause: error });
     }
-    throw new SourceError(problems.still_signed_in, 200);
+    throw new SourceError(problems.unreadable, 200);
   }
 
+  const ask = (method, path, body) => send(method, path, { body });
   const part = encodeURIComponent;
   return {
     kind: 'vr',
-    me: () => ask('GET', '/api/id'),
+    me,
+    /** Whom the page is for: the uid from me(), or null. The server refuses a request that names somebody else than the cookie. */
+    expect(uid) { expected = uid === null ? {} : { 'X-VR-Person': part(uid) }; },
     catalog: () => ask('GET', '/api/vr/missions'),
     mine: () => ask('GET', '/api/vr/assignments'),
     classes: () => ask('GET', '/api/vr/classes'),
@@ -101,16 +95,5 @@ export function createVrSource({ baseUrl, fetchOptions, words, fetch = (...reque
     // Whom a teacher can add to a class. js/hub-data.js people() drops what the picker doesn't show.
     accounts: () => ask('GET', '/api/admin/accounts'),
     sections: () => ask('GET', '/api/section'),
-
-    signIn: (uid, password) => ask('POST', '/api/authenticate', { uid, password }),
-    /**
-     * Resolves with nothing once the server knows nobody in this browser. The server refuses it with a 401 when the
-     * sign-in is already over: that counts as done. A 403 is an account that may not be used: nobody can see anything
-     * with it, but the browser keeps its cookie until the next sign-in.
-     */
-    signOut() {
-      leaving = leave();
-      return leaving;
-    },
   };
 }
