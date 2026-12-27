@@ -25,7 +25,7 @@ flow and priorities for moving to local AI with durable background grading.
 Every page above sets `sidebar: grades_sidebar` and `sidebar_project: grades`, so it shows the Grades sidebar
 (`data/grades_sidebar.yml`). Profile, Dashboard/Preferences and the toolkit pages
 keep the Profile sidebar (`_data/projects/profile/profile_sidebar.yml`), which no longer lists
-grading pages. The shared include `_includes/aesthetihawk/sidebar.html` picks the
+grading pages. The shared include `_includes/opencsplus/sidebar.html` picks the
 file named by the page's `sidebar:` and falls back to the Profile sidebar. Each
 item's `id` matches the `active_tab` of the page it highlights. The sidebar starts
 with only Grade, Reflect and Submissions; native disclosures reveal the pages and

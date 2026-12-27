@@ -266,7 +266,7 @@ height="400px"
 %}
 
 ### Homework Hack
-**Task:** Refactor the following code block. Remove all custom CSS and classes, replace them with the correct semantic HTML tags (`h2`-`h4`, `p`, `ol`/`li`, `strong`), and apply the correct OCS classes (like `ocs_card` and `ocs_section-title`) so it uses our Aesthetihawk SASS theme. Run with `UI_RUNNER`, then submit the clean HTML in your notebook.
+**Task:** Refactor the following code block. Remove all custom CSS and classes, replace them with the correct semantic HTML tags (`h2`-`h4`, `p`, `ol`/`li`, `strong`), and apply the correct OCS classes (like `ocs_card` and `ocs_section-title`) so it uses our OpenCS SASS theme. Run with `UI_RUNNER`, then submit the clean HTML in your notebook.
 
 ```html
 %%html

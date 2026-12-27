@@ -378,12 +378,12 @@ class SystemProjectDistributionTest < Minitest::Test
       end
 
       FileUtils.mkdir_p(File.join(workspace, "_layouts"))
-      FileUtils.mkdir_p(File.join(workspace, "_includes/aesthetihawk"))
+      FileUtils.mkdir_p(File.join(workspace, "_includes/opencsplus"))
       %w[sidebar.html sidebar-list.html].each do |name|
-        FileUtils.cp(File.join(ROOT, "_includes/aesthetihawk", name), File.join(workspace, "_includes/aesthetihawk"))
+        FileUtils.cp(File.join(ROOT, "_includes/opencsplus", name), File.join(workspace, "_includes/opencsplus"))
       end
       File.write(File.join(workspace, "_layouts/opencsplus.html"),
-                 "---\n---\n{% include aesthetihawk/sidebar.html %}{% include aesthetihawk/sidebar.html id_prefix='phone-' %}{{ content }}")
+                 "---\n---\n{% include opencsplus/sidebar.html %}{% include opencsplus/sidebar.html id_prefix='phone-' %}{{ content }}")
       File.write(File.join(workspace, "toolkit.md"), "---\nlayout: opencsplus\npermalink: /toolkit/\n---\nToolkit\n")
       File.write(File.join(workspace, "calendar.md"), "---\npermalink: /calendar\n---\nCalendar\n")
       [true, false].each do |spring|
