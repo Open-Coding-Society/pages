@@ -5,7 +5,7 @@ layout: opencs
     <div class="ocs__card" aria-label="Page navigation">
         <details open>
             <summary>{% if page.sidebar_project == "grades" %}Grades navigation{% else %}Menu{% endif %}</summary>
-            {%- include aesthetihawk/sidebar.html -%}
+            {%- include opencsplus/sidebar.html -%}
         </details>
     </div>
 
@@ -18,7 +18,7 @@ layout: opencs
         <script>
             try { if (localStorage.getItem('ocsMentorSidebar') === 'mentor') document.getElementById('role-bar').hidden = false; } catch (e) { /* storage unavailable */ }
         </script>
-        {%- include aesthetihawk/header-shared.html minima_header=false -%}
+        {%- include opencsplus/header-shared.html minima_header=false -%}
 
         <h1 class="ocs__hub-viewer-title">{{ page.title }}</h1>
         {{ content }}

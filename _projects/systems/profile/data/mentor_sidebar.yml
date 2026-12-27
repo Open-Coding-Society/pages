@@ -1,6 +1,6 @@
 # Mentor-only additions. The mentor sidebar is the student sidebar minus the
 # student-only items (grades, analytics, submissions, bathroom pass -- see the
-# `exclude` param in _includes/aesthetihawk/sidebar.html) with this section
+# `exclude` param in _includes/opencsplus/sidebar.html) with this section
 # appended. Shown only for a signed-in ROLE_MENTOR. optional: true works as in
 # profile_sidebar.yml.
 - section: Mentor

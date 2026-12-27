@@ -14,7 +14,7 @@ class GradesHubTest < Minitest::Test
   SECTIONS = YAML.load_file(File.join(SYSTEM, "data/grades_hub.yml"))
   LINKS = SECTIONS.flat_map { |section| section.fetch("links") }
   SIDEBAR_ITEMS = YAML.load_file(File.join(SYSTEM, "data/grades_sidebar.yml")).flat_map { |section| section.fetch("items") }
-  SIDEBAR_TEMPLATE = File.read(File.join(ROOT, "_includes/aesthetihawk/sidebar-list.html"))
+  SIDEBAR_TEMPLATE = File.read(File.join(ROOT, "_includes/opencsplus/sidebar-list.html"))
 
   # Front matter of page sources (committed or new), keyed by permalink without a trailing slash.
   def pages_by_permalink
@@ -111,7 +111,7 @@ class GradesHubTest < Minitest::Test
   def test_hub_layout_has_no_project_nudge_or_empty_title_row
     Dir.mktmpdir("grades-layout-") do |source|
       FileUtils.mkdir_p(File.join(source, "_layouts"))
-      FileUtils.mkdir_p(File.join(source, "_includes/aesthetihawk"))
+      FileUtils.mkdir_p(File.join(source, "_includes/opencsplus"))
       FileUtils.mkdir_p(File.join(source, "_includes/themes/minima"))
       FileUtils.mkdir_p(File.join(source, "_includes/projects/grades/submissions"))
       FileUtils.mkdir_p(File.join(source, "_data/projects/grades"))
@@ -121,11 +121,10 @@ class GradesHubTest < Minitest::Test
       FileUtils.cp_r(Dir[File.join(ROOT, "_projects/systems/profile/data/*.yml")], File.join(source, "_data/projects/profile"))
       FileUtils.cp(File.join(ROOT, "_layouts/opencsplus.html"), File.join(source, "_layouts"))
       FileUtils.cp(File.join(ROOT, "_layouts/opencs.html"), File.join(source, "_layouts"))
-      FileUtils.cp(File.join(ROOT, "_layouts/aesthetihawk.html"), File.join(source, "_layouts"))
       FileUtils.cp(File.join(ROOT, "_includes/themes/minima/base.html"), File.join(source, "_includes/themes/minima"))
       FileUtils.cp(File.join(ROOT, "_includes/head-custom.html"), File.join(source, "_includes"))
       %w[header-shared.html sidebar.html sidebar-list.html].each do |name|
-        FileUtils.cp(File.join(ROOT, "_includes/aesthetihawk", name), File.join(source, "_includes/aesthetihawk"))
+        FileUtils.cp(File.join(ROOT, "_includes/opencsplus", name), File.join(source, "_includes/opencsplus"))
       end
       File.write(File.join(source, "_includes/head.html"), "<head>{% include head-custom.html %}</head>")
       File.write(File.join(source, "_includes/themes/minima/header.html"), "<header>Header</header>")
@@ -134,7 +133,6 @@ class GradesHubTest < Minitest::Test
       File.write(File.join(source, "_layouts/profile.html"), "---\nlayout: opencsplus\n---\n<p>Profile layout</p>{{ content }}")
       File.write(File.join(source, "grades.html"), File.read(File.join(SYSTEM, "index.md")))
       File.write(File.join(source, "profile.html"), "---\nlayout: profile\ntitle: Profile\nopencsplus: true\n---\n<p>Profile content</p>\n")
-      File.write(File.join(source, "legacy.html"), "---\nlayout: aesthetihawk\ntitle: Legacy\n---\n<p>Legacy content</p>\n")
       # The mentor menu links Capstone only on a site that has the page.
       File.write(File.join(source, "capstone.md"), "---\npermalink: /capstone/\n---\nCapstone\n")
       FileUtils.cp(File.join(ROOT, "navigation/toolkit/bathroom_pass.md"), File.join(source, "bathroom_pass.md"))
@@ -151,7 +149,6 @@ class GradesHubTest < Minitest::Test
       site.process
       grades = site.pages.find { |page| page.name == "grades.html" }.output
       profile = File.read(File.join(source, "_site/profile.html"))
-      legacy = File.read(File.join(source, "_site/legacy.html"))
       bathroom = site.pages.find { |page| page.name == "bathroom_pass.md" }.output
       bathroom_queue = site.pages.find { |page| page.name == "bathroom_queue.md" }.output
       retrospective = site.pages.find { |page| page.name == "retrospective.md" }.output
@@ -163,7 +160,7 @@ class GradesHubTest < Minitest::Test
       document = Nokogiri::HTML(submissions)
       assert document.at_css("#submission-edit-modal.ocs__modal.edit-modal.hidden[aria-hidden='true'] .ocs__modal-card[role='dialog']")
       assert document.at_css("#created-assignments-loading .ocs__spinner[aria-hidden='true']")
-      [grades, profile, legacy, bathroom, bathroom_queue].each { |page| refute_includes page, "Got thoughts on a project?" }
+      [grades, profile, bathroom, bathroom_queue].each { |page| refute_includes page, "Got thoughts on a project?" }
       assert_includes grades, '<h1 class="ocs__hub-viewer-title">Grades</h1>'
       grades_document = Nokogiri::HTML(grades)
       categories = grades_document.css('details[name="grades-hub"]')
@@ -200,12 +197,6 @@ class GradesHubTest < Minitest::Test
       assert_equal 0, grades.scan("toastify.min.css").size
       assert_equal 1, profile.scan("<head>").size
       assert_equal 1, profile.scan("https://cdn.tailwindcss.com").size
-      assert_equal 1, legacy.scan("<html").size
-      assert_equal 1, legacy.scan("<head>").size
-      assert_equal 1, legacy.scan("<body>").size
-      assert_includes legacy, "opencsplus-page"
-      assert_includes legacy, "<p>Legacy content</p>"
-      assert_equal 1, legacy.scan("toastify.min.css").size
       assert_includes bathroom, '<h2 class="ocs__bathroompass-v2-title">'
       assert_equal 1, bathroom.scan("<head>").size
       assert_equal 1, bathroom.scan("toastify.min.css").size

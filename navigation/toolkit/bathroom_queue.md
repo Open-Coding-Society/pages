@@ -54,7 +54,7 @@ toastify: true
 
 <script type="module">
     import { pythonURI, javaURI, fetchOptions } from '{{site.baseurl}}/assets/js/api/config.js';
-    import { showToast } from "{{site.baseurl}}/assets/js/aesthetihawk/shared/toastHandler.js";
+    import { showToast } from "{{site.baseurl}}/assets/js/opencsplus/toastHandler.js";
 
     // Names in the queue and in search results are typed by other people: show them as text.
     function escapeHtml(value) {

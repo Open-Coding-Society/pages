@@ -21,11 +21,11 @@
      OCS sidebar. The layout includes this file twice (side column and phone Menu),
      so the two sidebars are marked with data-sidebar-role, not ids. -->
 <div data-sidebar-role="default">
-  {% include aesthetihawk/sidebar-list.html data=sidebar_data id_prefix=include.id_prefix %}
+  {% include opencsplus/sidebar-list.html data=sidebar_data id_prefix=include.id_prefix %}
 </div>
 <div data-sidebar-role="mentor" hidden>
-  {% include aesthetihawk/sidebar-list.html data=sidebar_data id_prefix=include.id_prefix prefix="mentor-" exclude="bathroom_pass,analytics,grades,submissions" %}
-  {% include aesthetihawk/sidebar-list.html data=site.data.projects.profile.mentor_sidebar id_prefix=include.id_prefix prefix="mentor-" %}
+  {% include opencsplus/sidebar-list.html data=sidebar_data id_prefix=include.id_prefix prefix="mentor-" exclude="bathroom_pass,analytics,grades,submissions" %}
+  {% include opencsplus/sidebar-list.html data=site.data.projects.profile.mentor_sidebar id_prefix=include.id_prefix prefix="mentor-" %}
 </div>
 <script>
   // Apply the last-known role synchronously, before first paint, so navigating
