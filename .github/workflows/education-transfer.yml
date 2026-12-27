@@ -113,7 +113,7 @@ jobs:
           test -f _site/ui-builder/index.html
           test -f _site/gamebuilder/v2/index.html
           ! grep -Eq '^(games/cs-pathway|systems/(onboarding|calls))(:|$)' _projects/.makeprojects
-          ruby -ryaml -e 'c = YAML.safe_load_file("_config.yml"); abort "Wrong Education features" unless c["spring"] == true && c["courses_enabled"] == true && c["messages_enabled"] == true && c["profile_enabled"] == true'
+          ruby -ryaml -e 'c = YAML.safe_load_file("_config.yml"); abort "Wrong Education features" unless c["spring"] == true && c["courses_enabled"] == true && c["messages_enabled"] == true && c["profile_enabled"] == true && c["school_verification_enabled"] == false'
       - name: Push review branch
         working-directory: education-checkout
         env:

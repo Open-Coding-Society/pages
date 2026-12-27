@@ -15,6 +15,8 @@ COMMON = %w[
   requirements.txt _data _includes _layouts _sass _themes assets images scripts
   _projects/_template
 ].freeze
+# What every kit's _config.preview.yml has to decide. Any other setting in that file is copied too.
+REQUIRED_SETTINGS = %w[spring courses_enabled messages_enabled profile_enabled personas_enabled school_verification_enabled].freeze
 OPTIONAL_SASS_IMPORTS = {
   "systems/blogs" => %w[lesson-player],
   "systems/courses" => %w[announcement-calendar timeline],
@@ -106,7 +108,9 @@ config = YAML.safe_load_file(File.join(ROOT, "_config.yml"))
 config["github_repo"] = kit
 config["baseurl"] = "/#{kit}"
 preview = YAML.safe_load_file(File.join(ROOT, KIT, kit, "_config.preview.yml"))
-%w[spring courses_enabled messages_enabled profile_enabled].each { |key| config[key] = preview.fetch(key) }
+missing_settings = REQUIRED_SETTINGS - preview.keys
+fail_with("#{kit}/_config.preview.yml doesn't set: #{missing_settings.join(', ')}") unless missing_settings.empty?
+config.merge!(preview.reject { |key, _| key == "minima" || key == "#{kit}_preview" })
 navigation = preview.fetch("minima").fetch("nav_pages").dup
 navigation[0] = "index.md"
 navigation[-1] = "navigation/about.md" if kit == "website"

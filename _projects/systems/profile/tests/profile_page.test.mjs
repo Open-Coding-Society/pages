@@ -4,6 +4,7 @@ import { fakeEvent, installFakeDom, settle } from '../../messages/tests/fake-dom
 import { createBackends } from '../../login/js/backend.js';
 import { createProfile } from '../js/profile-backend.js';
 import { initProfilePage } from '../js/profile-page.js';
+import { meetsSpringPasswordRules } from '../../login/js/password-rules.js';
 
 // /profile as a student uses it: the real modules on a fake page (the Messages system's fake DOM,
 // since this repo has no jsdom), started the way the layout's starter starts them, with fake Flask
@@ -46,6 +47,7 @@ function servers({ spring, refuse = {} }) {
         classes: ['CSA'],
         chosen: { student: { persona_id: 1, category: 'student' } },
         person: { id: 42, uid: 'adalovelace', name: 'Ada Lovelace', faceData: null },
+        password: 'Old-Password-1!',
     };
     const requests = [];
     globalThis.fetch = async (url, options) => {
@@ -64,7 +66,12 @@ function servers({ spring, refuse = {} }) {
 function answerFor(state, key, body) {
     switch (key) {
         case `GET ${FLASK}/api/id`: return { body: state.user };
-        case `PUT ${FLASK}/api/user`: Object.assign(state.user, body); return { body: state.user };
+        case `PUT ${FLASK}/api/user`:
+            if (body.password) state.password = body.password;
+            else Object.assign(state.user, body);
+            return { body: state.user };
+        case `POST ${FLASK}/api/authenticate`:
+            return body.password === state.password ? { body: { user: { uid: body.uid } } } : { status: 401, body: { message: 'Invalid user id or password' } };
         case `GET ${FLASK}/api/user/class`: return { body: { uid: state.user.uid, class: state.classes } };
         case `POST ${FLASK}/api/user/class`:
             state.classes = body.action === 'remove' ? state.classes.filter((code) => code !== body.class) : [...state.classes, body.class];
@@ -86,7 +93,7 @@ function answerFor(state, key, body) {
 
 // The elements index.md gives the modules. The Face ID card is built only on a Spring
 // site, as in the layout. The page's setup list ignores the Gist card when it isn't there.
-function buildPage({ spring, coursesEnabled = true }) {
+function buildPage({ spring, coursesEnabled = true, personasEnabled = true }) {
     const { document, window } = installFakeDom();
     document.getElementById = (id) => document.documentElement.querySelector(`[id="${id}"]`);
     // Messages' fake DOM has no prepend() or firstElementChild, which the persona cards use.
@@ -113,7 +120,8 @@ function buildPage({ spring, coursesEnabled = true }) {
     };
     const { body } = document;
     if (coursesEnabled) add(body, 'script', 'profileCourses').textContent = JSON.stringify(COURSES);
-    for (const [tag, id] of [['abbr', 'profileAvatar'], ['h2', 'profileName'], ['p', 'profileHandle'], ['ul', 'profileSetup']]) add(body, tag, id);
+    for (const [tag, id] of [['abbr', 'profileAvatar'], ['h2', 'profileName'], ['p', 'profileHandle']]) add(body, tag, id);
+    if (spring || coursesEnabled || personasEnabled) add(body, 'ul', 'profileSetup');
     if (coursesEnabled) add(body, 'p', 'profileSchool');
     const account = add(body, 'form', 'profileSettingsForm');
     add(account, 'p', 'saveStatus');
@@ -128,6 +136,25 @@ function buildPage({ spring, coursesEnabled = true }) {
         add(addClass, 'button', 'addClassBtn', { type: 'submit' });
         add(body, 'p', 'classesStatus', { hidden: '' });
     }
+    if (!spring) {
+        const password = add(body, 'form', 'passwordForm');
+        add(password, 'p', 'passwordStatus');
+        add(password, 'button', 'changePasswordBtn', { type: 'submit' });
+        for (const id of ['currentPasswordInput', 'newPasswordInput']) add(password, 'input', id);
+    }
+    if (personasEnabled) addPersonaCards(document, add);
+    if (spring) {
+        add(body, 'span', 'regStatusText');
+        add(body, 'button', 'openScannerBtn');
+        const scanner = add(body, 'div', 'webcamOverlay', { class: 'ocs__modal hidden' });
+        add(scanner, 'button', null, { 'data-close-scanner': '' });
+        for (const [tag, id] of [['video', 'webcamControl'], ['canvas', 'captureCanvas'], ['p', 'scannerStatus'], ['button', 'captureFaceBtn']]) add(scanner, tag, id);
+    }
+    return (id) => document.getElementById(id);
+}
+
+function addPersonaCards(document, add) {
+    const { body } = document;
     add(body, 'span', 'personaProgress');
     add(body, 'button', 'personaEditBtn', { hidden: '' });
     add(body, 'div', 'personaSelectionContainer');
@@ -143,22 +170,18 @@ function buildPage({ spring, coursesEnabled = true }) {
         document.getElementById('snapshotProjectName').value = '';
         sliders.forEach((slider) => { slider.value = '3'; });
     };
-    if (spring) {
-        add(body, 'span', 'regStatusText');
-        add(body, 'button', 'openScannerBtn');
-        const scanner = add(body, 'div', 'webcamOverlay', { class: 'ocs__modal hidden' });
-        add(scanner, 'button', null, { 'data-close-scanner': '' });
-        for (const [tag, id] of [['video', 'webcamControl'], ['canvas', 'captureCanvas'], ['p', 'scannerStatus'], ['button', 'captureFaceBtn']]) add(scanner, tag, id);
-    }
-    return (id) => document.getElementById(id);
 }
 
 // Opens /profile on a site with or without Spring, as the layout's starter does, and waits for it to load.
-async function openProfile({ spring, refuse = {}, coursesEnabled = true }) {
+async function openProfile({ spring, refuse = {}, coursesEnabled = true, personasEnabled = true }) {
     logged.length = 0;
     const { state, requests } = servers({ spring, refuse });
-    const byId = buildPage({ spring, coursesEnabled });
-    initProfilePage({ profile: createProfile(createBackends({ pythonURI: FLASK, javaURI: SPRING, fetchOptions, springEnabled: spring })), coursesEnabled });
+    const byId = buildPage({ spring, coursesEnabled, personasEnabled });
+    initProfilePage({
+        profile: createProfile(createBackends({ pythonURI: FLASK, javaURI: SPRING, fetchOptions, springEnabled: spring })),
+        coursesEnabled, personasEnabled,
+        passwordRules: { meets: meetsSpringPasswordRules, attachChecklist() {} },
+    });
     await settle();
     return { state, requests, byId };
 }
@@ -188,6 +211,13 @@ async function removeClass(byId, code) {
 async function choosePersona(byId, id) {
     const card = byId('personaSelectionContainer').querySelector(`button[data-persona-id="${id}"]`);
     byId('personaSelectionContainer').dispatchEvent(fakeEvent('click', { target: card }));
+    await settle();
+}
+
+async function changePassword(byId, current, next) {
+    byId('currentPasswordInput').value = current;
+    byId('newPasswordInput').value = next;
+    byId('passwordForm').dispatchEvent(fakeEvent('submit'));
     await settle();
 }
 
@@ -300,4 +330,50 @@ test('a refused save shows the same words as before', async () => {
 test('when nobody is signed in, the account form says so', async () => {
     const { byId } = await openProfile({ spring: false, refuse: { [`GET ${FLASK}/api/id`]: { status: 401, body: { message: 'Token is missing' } } } });
     assert.equal(byId('saveStatus').textContent, "Couldn't load your account. Are you signed in?");
+});
+
+test('the smallest profile (the Website kit) is the account and the password, all in Flask', async () => {
+    const { requests, byId } = await openProfile({ spring: false, coursesEnabled: false, personasEnabled: false });
+    assert.equal(byId('profileName').textContent, 'Ada Lovelace');
+    assert.equal(byId('profileSetup'), null);
+    assert.deepEqual(requests.map(({ key }) => key), [`GET ${FLASK}/api/id`]);
+    await editAndSave(byId, 'emailChangeInput', 'ada@new.example');
+    assert.deepEqual(writes(requests), [[`PUT ${FLASK}/api/user`, { email: 'ada@new.example' }]]);
+    assert.equal(byId('saveStatus').textContent, 'Saved');
+    assert.deepEqual(logged, []);
+});
+
+test('changing the password checks the current one, saves the new one, and stays signed in', async () => {
+    const { state, requests, byId } = await openProfile({ spring: false });
+    await changePassword(byId, 'Old-Password-1!', 'New-Password-2!');
+    assert.equal(state.password, 'New-Password-2!');
+    assert.deepEqual(writes(requests), [
+        [`POST ${FLASK}/api/authenticate`, { uid: 'adalovelace', password: 'Old-Password-1!' }],
+        [`PUT ${FLASK}/api/user`, { password: 'New-Password-2!' }],
+        [`POST ${FLASK}/api/authenticate`, { uid: 'adalovelace', password: 'New-Password-2!' }],
+    ]);
+    assert.equal(byId('passwordStatus').textContent, 'Password changed. Other browsers are signed out.');
+    assert.equal(byId('currentPasswordInput').value + byId('newPasswordInput').value, '');
+    assert.equal(byId('changePasswordBtn').disabled, false);
+    assert.deepEqual(logged, []);
+});
+
+test('a wrong current password, or a new one that breaks the rule, changes nothing', async () => {
+    const { state, requests, byId } = await openProfile({ spring: false });
+    await changePassword(byId, '', 'New-Password-2!');
+    assert.equal(byId('passwordStatus').textContent, 'Enter your current password.');
+    await changePassword(byId, 'Old-Password-1!', 'weak');
+    assert.equal(byId('passwordStatus').textContent, 'The new password needs everything on its list.');
+    assert.deepEqual(writes(requests), []);
+    await changePassword(byId, 'a guess', 'New-Password-2!');
+    assert.equal(byId('passwordStatus').textContent, "Couldn't change it: that isn't your current password.");
+    assert.equal(state.password, 'Old-Password-1!');
+});
+
+test("when Flask refuses the new password, the page shows Flask's reason", async () => {
+    const refuse = { [`PUT ${FLASK}/api/user`]: { status: 400, body: { message: 'Password is too short.' } } };
+    const { byId } = await openProfile({ spring: false, refuse });
+    await changePassword(byId, 'Old-Password-1!', 'New-Password-2!');
+    assert.equal(byId('passwordStatus').textContent, "Couldn't change it: Password is too short.");
+    assert.equal(byId('changePasswordBtn').disabled, false);
 });

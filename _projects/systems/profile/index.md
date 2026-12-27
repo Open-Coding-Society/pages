@@ -17,6 +17,8 @@ regenerate: true
 (see its README). profile-page.js starts the account form, classes, personas, skill
 check-in and Face ID, and keeps the setup checklist at the top current. Face ID and the
 Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leaves them out.
+The smallest profile (the Website kit) is the Account and Password cards: no Spring, no
+courses (courses_enabled: false) and no personas (personas_enabled: false).
 {%- endcomment -%}
 {% if site.courses_enabled != false %}
 {%- assign profile_course_codes = "csse,csp,csa,csh" | split: "," -%}
@@ -41,10 +43,12 @@ Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leave
                     {% if site.courses_enabled != false %}<p class="ocs__text" id="profileSchool"></p>{% endif %}
                 </div>
             </div>
+            {% if site.spring != false or site.courses_enabled != false or site.personas_enabled != false %}
             <div>
                 <h3 class="ocs__section-title">Setup</h3>
                 <ul class="ocs__checklist" id="profileSetup"></ul>
             </div>
+            {% endif %}
         </div>
     </section>
 
@@ -72,12 +76,14 @@ Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leave
                 <label class="ocs__label" for="emailChangeInput">Email</label>
                 <input class="ocs__input" type="email" id="emailChangeInput" name="email" autocomplete="email" spellcheck="false">
             </div>
+            {% if site.spring != false %}
             <div class="ocs__field">
                 <span class="ocs__label">Password</span>
                 <div class="ocs__links">
                     <a class="ocs__btn" href="{{ site.baseurl }}/support?topic=reset">Reset password</a>
                 </div>
             </div>
+            {% endif %}
             {% if site.courses_enabled != false %}
             <div class="ocs__field">
                 <label class="ocs__label" for="schoolChangeInput">High school</label>
@@ -102,6 +108,29 @@ Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leave
         </div>
     </form>
 
+    {% if site.spring == false %}
+    <!-- Password: with Spring it is reset on /support instead, since both backends keep a copy -->
+    <form class="ocs__card" id="passwordForm" aria-labelledby="password" novalidate>
+        <div class="ocs__card-header">
+            <h2 class="ocs__section-title" id="password">Password</h2>
+            <div class="ocs__links">
+                <p class="ocs__text" id="passwordStatus" role="status"></p>
+                <button type="submit" class="ocs__btn accent fill" id="changePasswordBtn">Change password</button>
+            </div>
+        </div>
+        <div class="ocs__grid--col2">
+            <div class="ocs__field">
+                <label class="ocs__label" for="currentPasswordInput">Current password</label>
+                <input class="ocs__input" type="password" id="currentPasswordInput" autocomplete="current-password">
+            </div>
+            <div class="ocs__field">
+                <label class="ocs__label" for="newPasswordInput">New password</label>
+                <input class="ocs__input" type="password" id="newPasswordInput" autocomplete="new-password">
+            </div>
+        </div>
+    </form>
+    {% endif %}
+
     {% if site.courses_enabled != false %}
     <!-- Classes: adding or removing one saves right away -->
     <section class="ocs__card" aria-labelledby="classes">
@@ -122,6 +151,7 @@ Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leave
     </section>
     {% endif %}
 
+    {% if site.personas_enabled != false %}
     <!-- Persona: one choice per group, each saved when it is clicked -->
     <section class="ocs__card" aria-labelledby="persona">
         <div class="ocs__card-header">
@@ -164,6 +194,7 @@ Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leave
             </div>
         </form>
     </section>
+    {% endif %}
 
     {% assign onboarding_evidence_asset = site.static_files | where: "path", "/assets/js/projects/onboarding/profile-evidence.js" | first %}
     {% if onboarding_evidence_asset %}
@@ -232,8 +263,14 @@ Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leave
     import { createBackends } from '{{ site.baseurl }}/assets/js/login/backend.js';
     import { createProfile } from '{{ site.baseurl }}/assets/js/projects/profile/profile-backend.js';
     import { initProfilePage } from '{{ site.baseurl }}/assets/js/projects/profile/profile-page.js';
+    {% if site.spring == false %}import { meetsSpringPasswordRules, attachPasswordChecklist } from '{{ site.baseurl }}/assets/js/api/passwordRules.js';{% endif %}
     const profile = createProfile(createBackends({ pythonURI, javaURI, fetchOptions, springEnabled }));
-    initProfilePage({ profile, coursesEnabled: {% if site.courses_enabled == false %}false{% else %}true{% endif %} });
+    initProfilePage({
+        profile,
+        coursesEnabled: {% if site.courses_enabled == false %}false{% else %}true{% endif %},
+        personasEnabled: {% if site.personas_enabled == false %}false{% else %}true{% endif %},
+        {% if site.spring == false %}passwordRules: { meets: meetsSpringPasswordRules, attachChecklist: attachPasswordChecklist },{% endif %}
+    });
     {% if onboarding_evidence_asset %}
     import { initPathwayEvidence } from '{{ site.baseurl }}/assets/js/projects/onboarding/profile-evidence.js';
     initPathwayEvidence({
@@ -243,6 +280,7 @@ Gist card need Spring, so a Flask-only site (spring: false in _config.yml) leave
     });
     {% endif %}
 </script>
+{% if site.spring == false %}<script type="module" src="{{ site.baseurl }}/assets/js/api/passwordFields.js"></script>{% endif %}
 {:/}
 
 <!-- markdownlint-restore -->

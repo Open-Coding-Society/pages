@@ -40,8 +40,35 @@ with `spring: false`.
 
 Many pages that use Spring don't read it yet, such as `/dm`, `/calendar` and
 the announcement chats, and some links still lead to pages that call Spring: Profile's
-Reset password (`/support`) and Skill Passport (`/analytics-dashboard`), and the
-toolkit sidebar's Calendar and Bathroom Pass. View Grades moved to the Grades sidebar.
+Skill Passport (`/analytics-dashboard`), and the toolkit sidebar's Calendar and Bathroom
+Pass. The password reset on `/support` needs Spring too, so a Flask-only `/login` doesn't
+link to it: Profile changes the password, and an admin can reset a forgotten one in Flask. View Grades moved to the Grades sidebar.
+
+## School email check
+
+`school_verification_enabled` in `_config.yml` says whether a student proves their school
+email with Google before signing up on `/login`. It is `true` on this site. Each OCS kit
+sets it to `false` in its own `_config.preview.yml`
+(`_projects/systems/ocs-in-a-kit/<kit>/`), next to `spring` and `courses_enabled`. Leaving
+it out keeps the check.
+
+| | `true` (this site) | `false` (the kits) |
+|---|---|---|
+| Student sign-up | Google step, then Flask with the Google token | straight to Flask |
+| Google's script and buttons | on the page | left out |
+| A student's yearly verification has lapsed | Google button after login | asks a Teacher or Admin, with Continue |
+
+With `courses_enabled: false` (Website and Business), `/login` and `/signup` also leave out
+the student ID and high school, as Profile does.
+
+Flask has its own rule, in its `model/dataconfigs/account_types.json`: an account type with
+`google_verified_domains` stays inactive until Google or a Teacher or Admin verifies it. The
+page can't change that, so when Flask answers that the account is inactive, sign-up and login
+both say an admin has to approve it.
+
+A kit with its own Flask can let students in right away. In the `student` entry of that file,
+set `google_verified_domains` to `[]`, remove `google_signin_domains` and `google_prompt`
+(Flask won't start if they stay), add `"active_on_signup": true`, and restart Flask.
 
 What Profile does in each is in the [Profile README](../profile/README.md#flask-only-or-flask--spring).
 

@@ -2,7 +2,10 @@ website_preview: true
 spring: false
 courses_enabled: false
 messages_enabled: false
-profile_enabled: false
+profile_enabled: true
+personas_enabled: false
+school_verification_enabled: false
+ocs_ai_url: false
 minima:
   nav_pages:
     - _projects/systems/ocs-in-a-kit/website/index.md

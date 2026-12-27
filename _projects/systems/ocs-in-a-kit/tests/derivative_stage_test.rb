@@ -38,10 +38,10 @@ class DerivativeStageTest < Minitest::Test
       assert File.file?(File.join(destination, "_projects/systems/gamebuilder/index.md"))
       assert File.file?(File.join(destination, "_projects/systems/gamebuilder/distribution.json"))
       assert File.file?(File.join(destination, "_projects/systems/gamebuilder/_includes/gamebuilder-menu.html"))
-      %w[onboarding class_manage grades events blogs calls profile help-desk ocs-in-a-kit courses messages].each do |project|
+      %w[onboarding class_manage grades events blogs calls help-desk ocs-in-a-kit courses messages].each do |project|
         refute Dir.exist?(File.join(destination, "_projects/systems", project)), project
       end
-      %w[login microblog topics].each do |project|
+      %w[login microblog profile topics].each do |project|
         assert Dir.exist?(File.join(destination, "_projects/systems", project)), project
       end
       refute Dir.exist?(File.join(destination, "_projects/games/cs-pathway"))
@@ -70,6 +70,7 @@ class DerivativeStageTest < Minitest::Test
       assert_includes sass, '@import "blogs";'
       refute_includes sass, '@import "announcement-calendar";'
       refute_includes sass, '@import "projects/grades/submissions";'
+      assert_includes sass, '@import "projects/profile/profile-gist-connection";'
       assert_includes sass, '@import "projects/microblog/microblog";'
       refute File.exist?(File.join(destination, "_posts"))
       config = YAML.safe_load_file(File.join(destination, "_config.yml"))
@@ -77,10 +78,14 @@ class DerivativeStageTest < Minitest::Test
       assert_equal false, config["courses_enabled"]
       assert_equal false, config["messages_enabled"]
       assert_equal false, config["spring"]
-      assert_equal false, config["profile_enabled"]
+      assert_equal true, config["profile_enabled"]
+      assert_equal false, config["personas_enabled"]
+      assert_equal false, config["school_verification_enabled"]
+      assert_equal false, config["ocs_ai_url"]
+      refute config.key?("website_preview")
       projects = File.readlines(File.join(destination, "_projects/.makeprojects"), chomp: true)
                      .reject { |line| line.empty? || line.start_with?("#") }.map { |line| line.split(":").first }
-      assert_equal %w[games/gamify lessons/newbies systems/login systems/microblog systems/topics systems/gamebuilder systems/ui-builder], projects
+      assert_equal %w[games/gamify lessons/newbies systems/profile systems/login systems/microblog systems/topics systems/gamebuilder systems/ui-builder], projects
       _, publish_error, published = Open3.capture3("ruby", File.join(destination, "scripts/publish_project.rb"),
                                                     "publish", File.join(destination, "_projects/lessons/newbies"), destination)
       assert published.success?, publish_error
@@ -126,6 +131,9 @@ class DerivativeStageTest < Minitest::Test
       assert_equal false, config.fetch("courses_enabled")
       assert_equal true, config.fetch("messages_enabled")
       assert_equal true, config.fetch("profile_enabled")
+      assert_equal true, config.fetch("personas_enabled")
+      assert_equal false, config.fetch("school_verification_enabled")
+      assert_equal "https://ai.opencodingsociety.com", config.fetch("ocs_ai_url")
       assert_equal "/business", config.fetch("baseurl")
       %w[calendar events microblog messages calls scraper gamebuilder ui-builder profile].each do |project|
         assert Dir.exist?(File.join(destination, "_projects/systems", project)), project
@@ -157,6 +165,8 @@ class DerivativeStageTest < Minitest::Test
       assert_equal true, config.fetch("courses_enabled")
       assert_equal true, config.fetch("messages_enabled")
       assert_equal true, config.fetch("profile_enabled")
+      assert_equal true, config.fetch("personas_enabled")
+      assert_equal false, config.fetch("school_verification_enabled")
       assert_equal %w[index.md navigation/projects/courses/course.md navigation/projects/topics/topics.md
                       navigation/projects/grades/index.md navigation/projects/calendar/index.md],
                    config.fetch("minima").fetch("nav_pages")

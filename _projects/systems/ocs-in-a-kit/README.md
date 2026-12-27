@@ -44,6 +44,25 @@ are also published on the site.
    Flask and Spring, with Courses disabled; Education uses Flask and Spring,
    with Courses enabled. Shared content and integrations still need review.
 
+## Kit settings
+
+Each kit turns features on or off in its own `<kit>/_config.preview.yml`. `make <kit>`
+loads it after Pages' `_config.yml`, and staging copies every setting in it except `minima`
+(the navigation) and `<kit>_preview` into the kit's `_config.yml`.
+
+| Setting | Website | Business | Education | When `false` |
+| --- | --- | --- | --- | --- |
+| `spring` | `false` | `true` | `true` | Flask only, single login |
+| `courses_enabled` | `false` | `false` | `true` | No course navigation; sign-up and Profile leave out student ID, high school and classes |
+| `messages_enabled` | `false` | `true` | `true` | No Messages bell or blocks |
+| `profile_enabled` | `true` | `true` | `true` | Login goes to the home page, and the account menu has no Profile |
+| `personas_enabled` | `false` | `true` | `true` | Profile leaves out Persona and Skill check-in |
+| `school_verification_enabled` | `false` | `false` | `false` | Sign-up doesn't ask for a school email with Google. Only Pages does |
+
+Staging stops if a kit leaves one of these out. Website also sets `ocs_ai_url: false`, so its
+Profile has no OCS AI card. The kit's Flask decides whether a new account works at once or
+waits for an admin: see the [Login README](../login/README.md#school-email-check).
+
 ## Run a transfer in Pages
 
 1. Open the appropriate manual workflow:

@@ -29,6 +29,12 @@ default_course: csse
 # build time via Liquid, so the two can never drift out of sync with each other again.
 google_client_id: "65827797404-ccjleg7jg4g2an8ddpmhnlca4ii2gk8q.apps.googleusercontent.com"
 
+# Whether a student proves their school email with Google to sign up on /login. Only this site asks
+# for it: each OCS kit turns it off, with its other settings, in its own _config.preview.yml
+# (_projects/systems/ocs-in-a-kit/<kit>/). Flask has its own rule for who is active at once, in
+# model/dataconfigs/account_types.json. See _projects/systems/login/README.md.
+school_verification_enabled: true
+
 # Whether this site runs Spring next to Flask: true for OCS for Education (Flask + Spring),
 # false for OCS for Business (Flask only). assets/js/api/config.js's springEnabled, the
 # Profile page and _includes/head-custom.html read it at build time, so when it is false

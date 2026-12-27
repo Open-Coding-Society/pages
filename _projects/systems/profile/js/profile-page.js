@@ -3,10 +3,11 @@
 // `profile` (js/profile-backend.js) is what every part loads and saves through: a
 // FlaskProfile, or a SpringProfile on a site that runs Spring. The layout's starter builds
 // it, so these modules only import each other, with ./ paths. A Flask-only site has no
-// Face ID or Gist card.
+// Face ID or Gist card, and changes the password here.
 import { initAccountForm } from './profile-account.js';
 import { initClasses } from './profile-classes.js';
 import { initFaceRegistration } from './profile-face.js';
+import { initPasswordForm } from './profile-password.js';
 import { initPersonas } from './profile-personas.js';
 import { initSkillCheckIn } from './profile-skills.js';
 import { initialsOf, setupSteps } from './profile-model.js';
@@ -23,11 +24,13 @@ function renderIdentity(user, coursesEnabled) {
     if (coursesEnabled) byId('profileSchool').textContent = user.school || '';
 }
 
-// Returns update(partial): merge what one part of the page learned and redraw the list.
-function createSetupChecklist(list, usesSpring, coursesEnabled) {
+// Returns update(partial): merge what one part of the page learned and redraw the list. A site with
+// nothing to set up has no list.
+function createSetupChecklist(list, features) {
+    if (!list) return () => {};
     const state = {};
     function render() {
-        list.replaceChildren(...setupSteps(state, { usesSpring, coursesEnabled }).map(step => {
+        list.replaceChildren(...setupSteps(state, features).map(step => {
             const item = document.createElement('li');
             const mark = document.createElement('span');
             mark.className = 'ocs__check';
@@ -71,8 +74,9 @@ function readCourses() {
     }
 }
 
-export function initProfilePage({ profile, coursesEnabled = true }) {
-    const updateSetup = createSetupChecklist(byId('profileSetup'), profile.usesSpring, coursesEnabled);
+// passwordRules is Login's password rule for the Password card, which only a Flask-only site has.
+export function initProfilePage({ profile, coursesEnabled = true, personasEnabled = true, passwordRules = null }) {
+    const updateSetup = createSetupChecklist(byId('profileSetup'), { usesSpring: profile.usesSpring, coursesEnabled, personasEnabled });
     const report = part => error => console.error(`Error starting the ${part}:`, error);
 
     initAccountForm({
@@ -98,26 +102,40 @@ export function initProfilePage({ profile, coursesEnabled = true }) {
         }).catch(report('classes'));
     }
 
-    initPersonas({
-        profile,
-        container: byId('personaSelectionContainer'),
-        progress: byId('personaProgress'),
-        editButton: byId('personaEditBtn'),
-        onChange: (personaCount, complete) => {
-            updateSetup({ personaCount });
-            byId('skillsCard').hidden = !complete;
-        },
-    }).catch(report('personas'));
+    if (personasEnabled) {
+        initPersonas({
+            profile,
+            container: byId('personaSelectionContainer'),
+            progress: byId('personaProgress'),
+            editButton: byId('personaEditBtn'),
+            onChange: (personaCount, complete) => {
+                updateSetup({ personaCount });
+                byId('skillsCard').hidden = !complete;
+            },
+        }).catch(report('personas'));
 
-    initSkillCheckIn({
-        profile,
-        form: byId('skillSnapshotForm'),
-        project: byId('snapshotProjectName'),
-        status: byId('snapshotStatus'),
-    });
+        initSkillCheckIn({
+            profile,
+            form: byId('skillSnapshotForm'),
+            project: byId('snapshotProjectName'),
+            status: byId('snapshotStatus'),
+        });
+    }
+
+    if (!profile.usesSpring) {
+        initPasswordForm({
+            profile,
+            form: byId('passwordForm'),
+            current: byId('currentPasswordInput'),
+            next: byId('newPasswordInput'),
+            button: byId('changePasswordBtn'),
+            status: byId('passwordStatus'),
+            rules: passwordRules,
+        });
+        return;
+    }
 
     // Face ID and the Gist connection are saved in Spring.
-    if (!profile.usesSpring) return;
 
     initFaceRegistration({
         profile,

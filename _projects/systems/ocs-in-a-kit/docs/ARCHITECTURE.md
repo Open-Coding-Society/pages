@@ -113,7 +113,7 @@ files, and writes a filtered registry into the staged repository. Its normal
 project build then publishes the selected projects' assets and generates Sass
 imports. Project dependencies still require explicit review.
 
-Website selects, among others, About, Gamify, Login, Topics, GameBuilder, and
+Website selects, among others, About, Gamify, Login, Profile, Topics, GameBuilder, and
 UI Builder. It excludes Courses, Messages, and CS Pathway, and UI Builder uses
 local storage or export rather than Spring publishing. Business selects
 Profile, Login, Microblog, Messages, Calendar, Events, Calls, Topics,
@@ -150,7 +150,8 @@ It assembles:
   projects are removed from the staged Sass entry point.
 - **Derivative defaults:** `website/`, `business/` or `education/` supplies the home,
   README, and preview configuration. The stager derives `_config.yml` from
-  Pages and the chosen preview settings, with the appropriate repository,
+  Pages and every setting in the kit's `_config.preview.yml` (see the README's
+  Kit settings), with the appropriate repository,
   base path, features, and navigation. Website additionally supplies its About
   example and deployment workflow. Business's and Education's deployment
   workflows stay in their repositories and are not supplied by the stager.
