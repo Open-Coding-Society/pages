@@ -135,6 +135,8 @@ class GradesHubTest < Minitest::Test
       File.write(File.join(source, "grades.html"), File.read(File.join(SYSTEM, "index.md")))
       File.write(File.join(source, "profile.html"), "---\nlayout: profile\ntitle: Profile\nopencsplus: true\n---\n<p>Profile content</p>\n")
       File.write(File.join(source, "legacy.html"), "---\nlayout: aesthetihawk\ntitle: Legacy\n---\n<p>Legacy content</p>\n")
+      # The mentor menu links Capstone only on a site that has the page.
+      File.write(File.join(source, "capstone.md"), "---\npermalink: /capstone/\n---\nCapstone\n")
       FileUtils.cp(File.join(ROOT, "navigation/toolkit/bathroom_pass.md"), File.join(source, "bathroom_pass.md"))
       FileUtils.cp(File.join(ROOT, "navigation/toolkit/bathroom_queue.md"), File.join(source, "bathroom_queue.md"))
       %w[retrospective submissions].each do |name|
