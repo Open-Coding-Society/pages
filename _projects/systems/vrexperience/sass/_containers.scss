@@ -1,0 +1,24 @@
+// The site gives a page with full_width its width in Capstone's styles, which `make dev` and the smaller versions of the
+// site don't have.
+.page-content:has(.vr-hub) > .wrapper {
+  width: 100%;
+  max-width: none;
+  padding-right: 2rem;
+  padding-left: 2rem;
+}
+
+// That is enough. With the container's own padding as well, a phone would lose a quarter of its width, and a student's page
+// would start lower than a teacher's.
+.vr-hub.ocs__container {
+  padding: 0;
+}
+
+// Until the hub is drawn (the first script in pages/hub.md). After that the adventures are inside a pane.
+.vr-hub[data-waiting] > .ocs__stack {
+  display: none;
+}
+
+// js/hub-cover.js hides whatever stands on the page, and a grammar class that sets a display would show the names again.
+.vr-hub [hidden] {
+  display: none !important;
+}

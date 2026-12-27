@@ -180,7 +180,7 @@ capstone_project:
 <div class="ocs__card">
 <h2 class="ocs__section-title">How scores are saved</h2>
 <div class="ocs__callout"><strong>Headset to Flask:</strong> when a mission ends, the game sends its score, attempts and time as JSON. The backend stores it per signed-in student.</div>
-<div class="ocs__grid ocs__grid--standard">
+<div class="ocs__grid ocs__grid--fit">
 {% for endpoint in data.Api %}<div class="ocs__grid-cell"><strong><code>{{ endpoint.route | escape }}</code></strong><br>{{ endpoint.use | escape }}</div>
 {% endfor %}</div>
 </div>
@@ -218,7 +218,7 @@ capstone_project:
 {% if data.Cpt %}
 ### Create tasks inside OCS VR
 
-<div class="ocs__grid ocs__grid--standard cols-2">
+<div class="ocs__grid ocs__grid--fit">
     <div class="ocs__grid-cell ocs__grid-cell--header">Each teammate's AP CSP Create task is one small, full-stack part of OCS VR</div>
 {% for item in data.Cpt %}    <div class="ocs__grid-cell{% cycle ' ocs__grid-cell--accent', '' %}">
         <strong>{{ item.person | escape }}: {{ item.feature | escape }}</strong>

@@ -27,23 +27,26 @@ const results = {
   ],
 };
 
-/** The cards as Jekyll draws them: a list with a link in each. */
+/** The cards as Jekyll draws them: a grid with a title that is a link in each. */
 function catalog() {
-  const element = make('div', {}, make('h2', {}, 'Adventures'), make('ul', { className: 'post-list' }, ...[
+  const element = make('div', {}, make('h2', {}, 'Adventures'), make('div', { className: 'ocs__grid' }, ...[
     ...adventures, { url: '/preview/elsewhere', title: 'Not an adventure' },
   ].map(({ url, title }) => {
-    const link = make('a', { className: 'post-link' }, title);
+    const link = make('a', {}, title);
     link.setAttribute('href', url);
-    return make('li', {}, link);
+    return make('article', { className: 'ocs__grid-cell' }, make('h3', {}, link));
   })));
   document.body.replaceChildren(element);
   return element;
 }
 
+/** What somebody sees of a card: nothing that is hidden. */
+const shown = (card) => card.children.filter(({ hidden }) => !hidden).map((part) => part.textContent).join('');
+
 const setUp = (data) => {
   const element = catalog();
   const view = new AdventuresView({ data: { classId: null, ...data }, words, catalog: element, adventures });
-  return { element, view, before: element.innerHTML, cards: () => element.querySelectorAll('li').map((card) => card.textContent) };
+  return { element, view, before: element.innerHTML, cards: () => element.querySelectorAll('.ocs__grid-cell').map(shown) };
 };
 
 test('missions are counted from progress, and a class from what each student was assigned', () => {
@@ -68,13 +71,13 @@ test('a teacher sees how many of the chosen class finished, and only once after 
   assert.deepEqual(cards().slice(0, 2), ['One1 of 2 students finished in Period 2', 'TwoNot assigned in Period 2']);
 });
 
-test('each card says how many missions it has, and the counts come and go without touching that', async () => {
+test('each card says how many missions it has, and the number of finished ones takes its place while it is there', async () => {
   const { view, element, cards } = setUp({ person: student, progress: async () => progress });
   showMissionCounts({ catalog: element, adventures, words });
   const plain = ['One2 missions', 'Two1 mission', 'No missions', 'Not an adventure'];
   assert.deepEqual(cards(), plain);
   await view.show();
-  assert.equal(cards()[0], 'One2 missions1 of 2 finished', 'the stylesheet hides the first while the second is there');
+  assert.equal(cards()[0], 'One1 of 2 finished');
   view.clear();
   assert.deepEqual(cards(), plain);
 });

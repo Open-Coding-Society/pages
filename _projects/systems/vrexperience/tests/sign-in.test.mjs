@@ -68,11 +68,15 @@ test('whose user ID was taken reads one line about what they had before: a stude
 
 // --- 401: not signed in ---------------------------------------------------------------------------------------------------
 
-test('not signed in: the adventures, one plain line and one link to the site\'s own login', async () => {
+test('not signed in: the adventures, and over them Log in, the solid button, and a sample of a class', async () => {
   await open(standInSource(null));
   canRead();
-  assert.deepEqual(tabs(), ['Adventures']);
-  assert.ok(work().textContent.startsWith(`${SAY.ask} ${SAY.link}`));
+  assert.deepEqual([tabs(), root.querySelector('nav').hidden], [[], true], 'one tab leads nowhere');
+  const banner = work().querySelector('.ocs__banner');
+  assert.equal(banner.textContent, SAY.ask + SAY.link + SAY.sample);
+  assert.deepEqual(banner.querySelectorAll('a').map(({ href, className }) => [href, className]), [
+    ['/preview/login', 'ocs__btn accent fill'], ['/preview/vrexperience/?sample=teacher', 'ocs__btn'],
+  ]);
   assert.deepEqual(logins(), ['/preview/login']);
   assert.equal(root.querySelectorAll('form').length + root.querySelectorAll('input').length, 0);
   assert.deepEqual(log.shown, []);
@@ -84,7 +88,6 @@ test('every address shows the same, and the link leads back to that address', as
     again();
     await open(standInSource(null), { hash });
     canRead();
-    assert.equal(current(), 'Adventures');
     assert.equal(window.location.hash, kept, 'a student in the address is dropped');
     // As the site's header does with every link to /login when it is pressed.
     const link = { href: new URL(logins()[0], origin).href };

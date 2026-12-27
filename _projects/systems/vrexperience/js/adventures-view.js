@@ -26,18 +26,19 @@ export function studentsDone(missionIds, { assignments, rows }) {
 /** The cards on the page with the adventure each one opens. A post without mission ids has nothing to count. */
 function cardsOf(catalog, adventures) {
   const byUrl = new Map(adventures.map((adventure) => [adventure.url, adventure]));
-  return [...catalog.querySelectorAll('a.post-link')]
-    .map((link) => ({ card: link.closest('li'), adventure: byUrl.get(link.getAttribute('href')) }))
+  return [...catalog.querySelectorAll('h3')]
+    .map((title) => ({ link: title.querySelector('a'), card: title.closest('.ocs__grid-cell') }))
+    .map(({ link, card }) => ({ card, adventure: byUrl.get(link?.getAttribute('href')) }))
     .filter(({ card, adventure }) => card && adventure?.mission_ids.length);
 }
 
 /**
- * Puts the number of missions on each card, for everybody. The page's starter script does it once, and the
- * stylesheet hides a number while its card has a count of the visitor's own.
+ * Puts the number of missions on each card, for everybody. The page's starter script does it once, and AdventuresView
+ * hides a number while its card has a count of the visitor's own, which says it too.
  */
 export function showMissionCounts({ catalog, adventures, words }) {
   cardsOf(catalog, adventures).forEach(({ card, adventure }) => {
-    card.append(make('p', { className: 'ocs__text vr-hub__card-missions' }, counted(words.adventures.missions, adventure.mission_ids.length)));
+    card.append(make('p', { className: 'ocs__text', 'data-missions': '' }, counted(words.adventures.missions, adventure.mission_ids.length)));
   });
 }
 
@@ -88,6 +89,7 @@ export class AdventuresView {
     this.#turn += 1;
     this.#added.forEach((element) => element.remove());
     this.#added = [];
+    this.element.querySelectorAll('[data-missions]').forEach((missions) => { missions.hidden = false; });
     this.#notice.remove();
   }
 
@@ -117,10 +119,12 @@ export class AdventuresView {
   #cards() { return cardsOf(this.element, this.#adventures); }
 
   #addTo(card, adventure, { text, good }) {
-    const foot = make('div', { className: 'ocs__links vr-hub__card-foot' },
-      make('b', { className: `ocs__status-pill ocs__status-pill--${good ? 'good' : 'neutral'}` }, text),
+    const foot = make('div', { className: 'ocs__links' },
+      make('b', { className: `ocs__status-pill ocs__status-pill--wrap ocs__status-pill--${good ? 'good' : 'neutral'}` }, text),
       this.#actions?.assignments.adventureButton(adventure));
     card.append(foot);
+    const missions = card.querySelector('[data-missions]');
+    if (missions) missions.hidden = true;
     this.#added.push(foot);
   }
 }

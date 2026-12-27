@@ -8,7 +8,7 @@ import { fill, make, problem } from './dom.js';
 import { SignedOutError } from './hub-data.js';
 import { writeAddress } from './hub-router.js';
 import {
-  card, classHint, heading, learnerLink, listTable, loading, needPills, pageTitle, pill, pills, showAll, text, trying,
+  card, classHint, heading, learnerLink, listTable, loading, needPills, pageTitle, pill, pills, showAll, STACK, text, trying,
 } from './progress-parts.js';
 
 // More students than this push the due dates off the screen, so the rest wait for "Show all".
@@ -23,7 +23,7 @@ export class TeacherToday {
   #allOf = null; // the class whose whole "Needs a look" is open. It stays open when the same class is drawn again
   #turn = 0;
 
-  element = make('div', { className: 'ocs__stack ocs__stack--wide' });
+  element = make('div', { className: `${STACK} ocs__stack--wide` });
 
   /** `actions` is js/hub-actions.js, which the page passes for a teacher. `now` is there for the tests; the page leaves it out. */
   constructor({ data, words, showDetails, actions = null, now = () => new Date() }) {
@@ -80,7 +80,7 @@ export class TeacherToday {
     this.element.replaceChildren(...[
       make('div', { className: 'ocs__card-header' }, title,
         make('div', { className: 'ocs__links' },
-          make('a', { className: 'ocs__btn small', href: writeAddress({ tab: 'students', classId: id }) }, words.all_students),
+          make('a', { className: 'ocs__btn', href: writeAddress({ tab: 'students', classId: id }) }, words.all_students),
           assignments.length ? this.#actions?.assignments.assignButton() : null)), // else the hint below has the button
       look.length ? this.#needsLook(id, look) : null, // who to talk to comes before anything else
       ...this.#due(items),
@@ -119,20 +119,19 @@ export class TeacherToday {
   #dueList(title, items) {
     if (!items.length) return null;
     const words = this.#words.today;
-    return card(heading('h3', title), listTable(title, [words.mission, words.finished], items.map((item) => this.#dueRow(item)),
-      items.map(({ counts }) => (counts.given ? '' : 'vr-hub__quiet'))));
+    return card(heading('h3', title), listTable(title, [words.mission, words.finished], items.map((item) => this.#dueRow(item))));
   }
 
   #dueRow(item) {
     const words = this.#words.today;
     const { given, finished, left, overdue } = item.counts;
     const mission = make('div', {},
-      make('button', { type: 'button', className: 'vr-hub__press', 'data-assignment': item.id, onclick: () => { this.#details.open(item); this.#mark(item); } }, item.title),
+      make('button', { type: 'button', className: 'ocs__btn ocs__btn--link', 'data-assignment': item.id, onclick: () => { this.#details.open(item); this.#mark(item); } }, item.title),
       make('br'), make('small', {}, showDue(item.due_at, this.#words)));
     if (!given) return [mission, words.nobody_has_it];
     const count = fill(words.finished_count, { finished, given });
-    return [mission, make('div', {}, count, make('br'),
-      overdue ? pill(fill(words.overdue, { count: overdue }), 'bad') : make('small', {}, fill(words.left, { count: left })),
+    return [mission, make('div', { className: 'ocs__stack ocs__stack--tight' }, count,
+      make('div', {}, overdue ? pill(fill(words.overdue, { count: overdue }), 'bad') : make('small', {}, fill(words.left, { count: left }))),
       make('progress', { className: 'ocs__progress', max: given, value: finished, 'aria-label': `${item.title}: ${count}` }))];
   }
 

@@ -50,10 +50,10 @@ export const refusal = (status, message) => Object.assign(new Error(message), { 
 
 /** The adventures as Jekyll draws them. */
 function catalogOf(adventures) {
-  return make('div', {}, make('ul', { className: 'post-list' }, ...adventures.map(({ url, title }) => {
-    const link = make('a', { className: 'post-link' }, title);
+  return make('div', {}, make('div', { className: 'ocs__grid' }, ...adventures.map(({ url, title }) => {
+    const link = make('a', {}, title);
     link.setAttribute('href', url);
-    return make('li', {}, link);
+    return make('article', { className: 'ocs__grid-cell' }, make('h3', {}, link));
   })));
 }
 

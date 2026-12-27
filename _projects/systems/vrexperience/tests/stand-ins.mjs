@@ -115,7 +115,7 @@ export async function open(source, options = {}) {
 
 async function start(source, { hash = '', wide = true, sample = null, ...more } = {}) {
   window.location.hash = hash;
-  const catalog = make('div', {}, make('ul', { className: 'post-list' }, make('li', {}, make('a', { className: 'post-link' }, 'Build a network'))));
+  const catalog = make('div', {}, make('article', { className: 'ocs__grid-cell' }, make('h3', {}, make('a', {}, 'Build a network'))));
   root.append(catalog);
   const hub = await startHub({
     root, catalog, source, HubData, words, map: null, adventures: [], sample,
@@ -141,8 +141,8 @@ export function nothingLeft() {
 }
 export const logins = () => root.querySelectorAll('a').map(({ href }) => href).filter((href) => href.includes('login'));
 
-export const work = () => root.querySelector('.vr-hub__work');
-export const details = () => root.querySelector('.vr-hub__details');
+export const work = () => root.querySelector('.vr-hub__pane--work');
+export const details = () => root.querySelector('.vr-hub__pane--details');
 export const pane = () => root.querySelector('.vr-hub__panes').dataset.pane;
 export const tabs = () => root.querySelectorAll('.ocs__tabs-btn').map((tab) => tab.textContent);
 export const current = () => root.querySelector('[aria-current="page"]')?.textContent;

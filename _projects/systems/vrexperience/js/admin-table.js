@@ -26,7 +26,7 @@ export function sortedRows(rows, column, descending = false) {
  *
  * Each column is {title, text, show, look}: `text(row)` is what searching and sorting read, and `show(row)` makes
  * the cell when it is more than that text. A column with no `text`, like the buttons, doesn't sort. `look` is a class for
- * the column's cells, such as one that leaves it out on a phone, and `rowLook(row)` one for a row. `sort` is the number of
+ * the column's cells, such as one that leaves it out on a phone. `sort` is the number of
  * the column it starts in the order of.
  * `label` says what the rows are ("students"). `onDraw` runs after the rows change, for whatever follows their order.
  */
@@ -35,7 +35,6 @@ export class AdminTable {
   #empty;
   #words;
   #onDraw;
-  #rowLook;
   #rows = [];
   #shown = [];
   #sort = { index: 0, descending: false };
@@ -44,12 +43,11 @@ export class AdminTable {
   #body = make('tbody');
   #count = make('p', { className: 'ocs__text', role: 'status' });
 
-  constructor({ label, columns, empty, words, sort = 0, onDraw = () => {}, rowLook = () => '' }) {
+  constructor({ label, columns, empty, words, sort = 0, onDraw = () => {} }) {
     this.#columns = columns;
     this.#empty = empty;
     this.#words = words.table;
     this.#onDraw = onDraw;
-    this.#rowLook = rowLook;
     this.#sort = { index: sort, descending: false };
     this.#search = make('input', { className: 'ocs__input', type: 'search', id: `admin-search-${label}`, oninput: () => this.#draw() });
     this.#headings = columns.map((column, index) => this.#heading(column, index));
@@ -57,7 +55,7 @@ export class AdminTable {
       make('div', { className: 'ocs__field' },
         make('label', { className: 'ocs__label', htmlFor: this.#search.id }, fill(this.#words.search, { label })), this.#search),
       make('div', { className: 'ocs__table-wrap' },
-        make('table', { className: 'ocs__table' },
+        make('table', { className: 'ocs__table ocs__table--list' },
           make('thead', {}, make('tr', {}, ...this.#headings)), this.#body)),
       this.#count);
   }
@@ -85,7 +83,7 @@ export class AdminTable {
     if (!column.text) return make('th', look, column.title);
     return make('th', look, make('button', {
       type: 'button',
-      className: 'vr-hub__sort',
+      className: 'ocs__table-sort',
       onclick: () => {
         this.#sort = { index, descending: this.#sort.index === index && !this.#sort.descending };
         this.#draw();
@@ -102,7 +100,7 @@ export class AdminTable {
     const found = sortedRows(matchingRows(this.#rows, this.#columns, this.#search.value), this.#columns[index], descending);
     // The table is empty for a moment while its rows change, which would move a page scrolled down past it.
     const { scrollX, scrollY } = window;
-    this.#body.replaceChildren(...found.map((row) => make('tr', { className: this.#rowLook(row) }, ...this.#columns.map((column) => (
+    this.#body.replaceChildren(...found.map((row) => make('tr', {}, ...this.#columns.map((column) => (
       make('td', { className: column.look ?? '' }, column.show ? column.show(row) : String(column.text(row) ?? ''))
     )))));
     if (!found.length) this.#body.append(make('tr', {}, make('td', { colSpan: this.#columns.length }, this.#empty)));

@@ -8,7 +8,7 @@ export class HubCover {
   #label;
   #tryAgain;
   #hidden = []; // what this hid, and nothing that was hidden already
-  #notices = [];
+  #notice = null;
   #focused = null;
 
   /** `label` is the word on the button that calls `tryAgain`. */
@@ -19,32 +19,40 @@ export class HubCover {
     this.#tryAgain = tryAgain;
   }
 
-  get isOn() { return this.#notices.length > 0; }
+  get isOn() { return this.#notice !== null; }
 
-  /** An open dialog lies over the page and lets nothing under it be pressed, so it is covered from the inside too. */
+  /**
+   * An open dialog lies over the page and lets nothing under it be pressed, so it is covered from the inside, and the message
+   * and its button are in it. When the dialog closes, they move to the page.
+   */
   show() {
     const { activeElement: focused } = document;
     const wasInside = this.#root.contains(focused);
     if (!this.isOn) this.#focused = wasInside ? focused : null;
     const dialogs = [...this.#root.querySelectorAll('dialog')].filter(({ open }) => open);
-    this.#notices.forEach((notice) => notice.remove());
-    this.#notices = [this.#root, ...dialogs].map((host) => {
-      [...host.children].filter((child) => !child.hidden && !dialogs.includes(child)).forEach((child) => {
-        child.hidden = true;
-        this.#hidden.push(child);
-      });
-      const notice = problem(this.#text, this.#tryAgain, this.#label);
-      host.append(notice);
-      return notice;
+    this.#notice?.remove();
+    [this.#root, ...dialogs].flatMap((host) => [...host.children]).filter((child) => !child.hidden && !dialogs.includes(child)).forEach((child) => {
+      child.hidden = true;
+      this.#hidden.push(child);
     });
-    if (wasInside) this.#notices.at(-1).querySelector('button').focus();
+    this.#notice = problem(this.#text, this.#tryAgain, this.#label);
+    const host = dialogs.at(-1) ?? this.#root;
+    host.append(this.#notice);
+    if (dialogs.length) host.addEventListener('close', this.#onClose);
+    if (wasInside) this.#notice.querySelector('button').focus();
   }
 
+  #onClose = () => {
+    if (!this.isOn) return;
+    this.show();
+    this.#notice.querySelector('button').focus();
+  };
+
   clear() {
-    this.#notices.forEach((notice) => notice.remove());
+    this.#notice?.remove();
     this.#hidden.forEach((element) => { element.hidden = false; });
     this.#focused?.focus();
-    this.#notices = [];
+    this.#notice = null;
     this.#hidden = [];
     this.#focused = null;
   }

@@ -76,7 +76,7 @@ export class ClassEditor {
       button(say.delete, 'alert-red', (event) => this.#delete(event)));
     /** What goes under the class menu. It stays the same element, so it stays open while the classes change. */
     this.element = make('div', { className: 'ocs__stack' }, this.newButton(''),
-      make('details', {}, make('summary', {}, say.edit), this.#tools));
+      make('details', { className: 'ocs__fold' }, make('summary', {}, say.edit), this.#tools));
   }
 
   /** The class the tools are for now. */

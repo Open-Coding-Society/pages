@@ -176,7 +176,12 @@ class Hub {
    */
   #whyOut() {
     const { sign_in: say, status } = this.#words;
-    if (!this.#trouble) return make('p', { className: 'ocs__text' }, say.ask, ' ', make('a', { href: `${this.#options.baseurl}/login` }, say.link));
+    const { baseurl, address } = this.#options;
+    if (!this.#trouble) {
+      return make('div', { className: 'ocs__banner' }, make('p', { className: 'ocs__banner-text' }, say.ask),
+        make('div', { className: 'ocs__links' }, make('a', { className: 'ocs__btn accent fill', href: `${baseurl}/login` }, say.link),
+          make('a', { className: 'ocs__btn', href: `${address}?sample=teacher` }, say.sample)));
+    }
     if (this.#trouble.status !== 403) return problem(say.unknown, () => this.enter(), status.try_again);
     return make('div', { className: 'ocs__banner ocs__banner--bad', role: 'status' },
       make('p', { className: 'ocs__banner-text' }, fill(say.refused, { message: this.#trouble.message })));

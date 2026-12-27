@@ -264,10 +264,10 @@ test('after five minutes without an answer the names are covered, and nothing ty
   assert.equal(covers().length, 0, 'a short failure changes nothing');
   await minute();
   assert.deepEqual([root.querySelector('.vr-hub__account'), work(), field].map(isSeen), [false, false, false]);
-  assert.equal(covers().length, 2, 'a dialog lies over the page, so it has the message too');
+  assert.equal(covers().length, 1, 'said once, in the dialog, which lies over the page');
   assert.ok(covers().every(isSeen) && isSeen(dialog));
   await minute();
-  assert.equal(covers().length, 2);
+  assert.equal(covers().length, 1);
   same(document.activeElement, dialog.querySelector('button'));
 
   source.me = async () => ({ ...TEACHER });
@@ -283,8 +283,10 @@ test('after five minutes without an answer the names are covered, and nothing ty
 
   source.me = async () => { throw refused(503); };
   for (let count = 0; count < 6; count += 1) await minute();
-  assert.equal(covers().length, 2);
-  dialog.remove();
+  dialog.remove(); // such as with Escape
+  dialog.dispatchEvent({ type: 'close' });
+  assert.equal(covers().length, 1, 'the page under it says it now');
+  assert.ok(covers().every(isSeen) && !isSeen(work()));
   source.me = async () => { throw refused(401); };
   await comesBack();
   nothingLeft();
@@ -392,7 +394,7 @@ test('a sample says so on every tab, links to the other one and the real page, a
   await open({ ...standInSource(TEACHER), kind: 'sample' }, { sample: 'teacher' });
   for (const address of ['#today', '#students', '#calendar', '#adventures']) {
     await visit(address);
-    const banner = root.querySelector('.vr-hub__sample');
+    const banner = root.querySelector('.ocs__banner--warn');
     assert.match(banner.textContent, new RegExp(text.sample_teacher));
     assert.deepEqual(banner.querySelectorAll('a').map((link) => link.href), ['/preview/vrexperience/?sample=student', '/preview/vrexperience/']);
   }
@@ -415,7 +417,7 @@ test('Login in the header of a sample leads back to the real page, not to the sa
 
 test('the real page has no sample banner', async () => {
   await open(standInSource(STUDENT));
-  assert.equal(root.querySelectorAll('.vr-hub__sample').length, 0);
+  assert.equal(root.querySelectorAll('.ocs__banner--warn').length, 0);
 });
 
 test('the page data is read from its three scripts', () => {

@@ -9,7 +9,7 @@ import { details, pane, press, root, work } from './stand-ins.mjs';
 
 const NETWORK = MAP.modules.find(({ id }) => id === 'build_network');
 const assignFrom = (title) => `Assign a mission from ${title}`;
-const cardOf = (title) => root.querySelectorAll('li').find((card) => card.textContent.startsWith(title))?.textContent;
+const cardOf = (title) => root.querySelectorAll('.ocs__grid-cell').find((card) => card.textContent.startsWith(title))?.textContent;
 const options = (page) => page.field('mission').querySelectorAll('optgroup').map((group) => [group.label, group.querySelectorAll('option').map((option) => option.value)]);
 
 /** Clicks what a teacher clicks, and counts. */
@@ -49,10 +49,10 @@ test('from an adventure to assigned takes 2 clicks with the defaults, which are 
   assert.equal(document.activeElement.getAttribute('aria-label'), assignFrom(NETWORK.title));
 });
 
-test('only Assign opens the dialog. It is in the foot, which lies over the link that covers the card', async () => {
+test('only Assign opens the dialog, and a press on the rest of the card does nothing', async () => {
   const page = await openHub({ hash: '#adventures' });
-  const card = root.querySelectorAll('li').find((one) => one.textContent.startsWith(NETWORK.title));
-  const foot = card.querySelector('.vr-hub__card-foot');
+  const card = root.querySelectorAll('.ocs__grid-cell').find((one) => one.textContent.startsWith(NETWORK.title));
+  const foot = card.querySelector('.ocs__links');
   assert.deepEqual(card.querySelectorAll('button').map((button) => button.getAttribute('aria-label')), [assignFrom(NETWORK.title)]);
   assert.ok(foot.contains(card.querySelector('button')) && !card.querySelector('a').contains(foot));
   foot.click();
@@ -153,7 +153,7 @@ test('the search in Students stays after a change, and so do its order and the s
   const search = page.search(words.students.label);
   search.value = 'b';
   search.oninput();
-  root.querySelector('.vr-hub__sort').click(); // from Z to A
+  root.querySelector('.ocs__table-sort').click(); // from Z to A
   const names = () => work().querySelector('table').querySelectorAll('a').map((link) => link.textContent);
   const before = names();
   assert.ok(before.length > 1 && before.length < 8);
@@ -163,6 +163,22 @@ test('the search in Students stays after a change, and so do its order and the s
   assert.equal(search.value, 'b');
   assert.deepEqual(names(), before);
   assert.match(page.details(), /Ben Pretend/);
+});
+
+test('Edit is plain and Delete red, both as tall as every other button, in Students and in the details', async () => {
+  const page = await openHub({ hash: '#classes/1' });
+  const looks = (within) => within.querySelectorAll('button').filter(({ textContent }) => [words.assign.edit, words.assign.delete].includes(textContent)).slice(0, 2).map(({ className }) => className);
+  const wanted = ['ocs__btn', 'ocs__btn alert-red']; // 44px tall on a phone, where a small one is 28px
+  assert.deepEqual(looks(work()), wanted);
+  await page.go('#today');
+  work().querySelector('[data-assignment]').click();
+  assert.deepEqual(looks(details()), wanted);
+});
+
+test('the students and the assignments stand on the same kind of card', async () => {
+  await openHub({ hash: '#classes/1' });
+  const cards = work().querySelectorAll('.ocs__band--card').filter((card) => card.querySelector('table'));
+  assert.equal(cards.length, 2);
 });
 
 test('on a phone and a tablet the assignments are the mission and its buttons, with the rest under the mission', async () => {
@@ -240,7 +256,7 @@ test('a due date on a Sunday shows in the calendar, in the month and in the list
   const { title } = NETWORK.missions[0];
   assert.ok(cell.textContent.includes(title));
   assert.equal(cell.parentNode.children.indexOf(cell), 0, 'in the Sunday column');
-  assert.ok(root.querySelector('.vr-hub__calendar-list').textContent.includes(title));
+  assert.ok(root.querySelector('.vr-hub__table--days').textContent.includes(title));
 });
 
 test("the calendar's details have Edit and Delete. They stay open after a change, and close when it is gone", async () => {

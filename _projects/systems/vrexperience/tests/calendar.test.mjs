@@ -34,8 +34,8 @@ async function open({ person = STUDENT, classId = 1, own = [], answers = {}, now
   document.body.replaceChildren(view.element, pane);
   await view.show({ tab: 'calendar' });
   await rest();
-  const month = () => view.element.querySelector('.vr-hub__calendar-month');
-  const list = () => view.element.querySelector('.vr-hub__calendar-list');
+  const month = () => view.element.querySelector('.vr-hub__table--month');
+  const list = () => view.element.querySelector('.vr-hub__table--days');
   return {
     view, holder, pane, shown, month, list,
     heading: () => month().querySelector('h3').textContent,
@@ -246,6 +246,7 @@ test('overdue work is first and only once: not again under Earlier, and still on
   ] });
   const [first] = page.view.element.querySelectorAll('section');
   assert.deepEqual(titlesOf(first), ['Overdue']);
+  assert.ok(first.querySelector('.ocs__bar-list--scroll'), 'a long list scrolls, so the month stays in sight');
   assert.ok(isBefore(first.textContent, 'Newer late', 'Older late'));
   assert.deepEqual(titlesOf(page.list()), ['Today and later', 'Earlier']);
   assert.doesNotMatch(page.list().textContent, /(Older|Newer) late/);
@@ -260,6 +261,7 @@ test('the pill has the reason, and a time is said only when it is not the end of
   const late = page.view.element.querySelectorAll('section')[0].querySelector('button');
   assert.equal(late.querySelector('.ocs__status-pill').textContent, '1 overdue');
   assert.match(late.querySelector('.ocs__status-pill').className, /--bad/);
+  assert.equal(late.querySelector('.ocs__status-pill').parentNode.className, '', 'in a plain box, or a title on two lines stretches it');
   assert.match(late.querySelector('em').textContent, /^Due Wed, Dec 23(, 2026)?, 1 of 2 finished$/);
   assert.match(page.cell('2026-12-31').textContent, /3:00 PM/);
   assert.doesNotMatch(page.view.element.textContent, /11:59/);
@@ -324,4 +326,13 @@ test('drawn again in the same place, the open details show the new answer', asyn
   own.length = 0;
   await page.view.show({});
   assert.equal(page.pane.textContent, '', 'and it closes when the assignment is gone');
+});
+
+test('every list stands on a card, as the lists of the other tabs do', async () => {
+  const page = await open({ own: [
+    mine(1, 'Late', '2026-12-20T18:00:00Z', { overdue: true }), mine(2, 'Soon', '2026-12-28T18:00:00Z'), mine(3, 'Any day', null),
+  ] });
+  const lists = page.view.element.querySelectorAll('.ocs__bar-list').filter((list) => !list.closest('td'));
+  assert.equal(lists.length, 3);
+  assert.ok(lists.every((list) => list.closest('.ocs__band--card')));
 });

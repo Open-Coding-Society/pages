@@ -19,11 +19,6 @@ shell:
   see_teacher: See the teacher view
   see_student: See the student view
   leave_sample: Open the real page
-  # The same banner on one line, for a phone or a tablet.
-  sample_short: "Sample: made-up people"
-  see_teacher_short: Teacher view
-  see_student_short: Student view
-  leave_short: Real page
   # In every dialog of the sample, because a dialog lies over the banner.
   sample_dialog: "Sample: a reload undoes this."
   read_adventures: Read the adventures # under a problem that takes a whole tab
@@ -32,8 +27,7 @@ shell:
   students: { one: 1 student, many: "{count} students" }
   no_students: Empty # a class without students
   assignments: { one: 1 assignment, many: "{count} assignments" }
-  # On a phone, where it is also the page's title. It opens the class menu, where "Edit class" is too.
-  change_class: "{name} (change or edit)"
+  change_class: Change class # on a phone, beside the class's name. It opens the class menu, where "Edit class" is too
   unknown_class: That class isn't in your list, so this shows one that is.
   details_title: Details
   details_empty: Pick a student or a mission to see more about it here.
@@ -76,8 +70,9 @@ errors:
 # Over the adventures, for somebody without a hub (js/hub-page.js), and what a request says when it didn't work
 # (js/vr-source.js). Signing in and out is OCS's own, so there is no form here.
 sign_in:
-  ask: Log in to OCS to see your missions, due dates and scores.
+  ask: Log in to OCS to see your missions and due dates, or your classes when you teach.
   link: Log in
+  sample: See a sample class
   # Signed in to OCS, but the VR server refuses them. {message} is its reason. They must not be sent to /login.
   refused: "{message} You can still read the adventures."
   unknown: We can't check your OCS sign-in right now. You can still read the adventures.
@@ -153,7 +148,7 @@ today:
   finished_count: "{finished} of {given} finished"
   left: "{count} still to do"
   overdue: "{count} overdue"
-  low: "{count} scored too low"
+  low: { one: 1 low score, many: "{count} low scores" }
   # Counts such as "2 of 7 finished" leave out accounts that are switched off.
   not_counted:
     one: 1 inactive student isn't counted.
@@ -191,7 +186,7 @@ students:
   started: Started
   never: Not yet
   not_assigned: Not assigned
-  finished: Finished
+  finished: Done
   finished_count: "{finished} of {given}"
   overdue: Overdue
   low: Score too low
@@ -335,6 +330,7 @@ people:
   nobody: Nobody matches.
   more: "{count} more. Search to narrow the list."
   selected: "{count} selected"
+  none_selected: Nobody is selected yet. Pick one or more.
 
 # The tools under the class menu (js/class-editor.js).
 classes:
