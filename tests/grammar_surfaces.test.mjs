@@ -134,3 +134,44 @@ test('a hub grid can hold three cards across, and a phone still gets one column'
   assert.ok(cards.lastIndexOf('@media (max-width: 600px)') > three, 'the phone rule comes after it');
   assert.match(read('_sass/open-coding/README.md'), /`ocs__hub-grid--three` puts three cards/);
 });
+
+test('screen reader text takes no room and is still read out', async () => {
+  const { OcsGrammar } = await import('./support/ocs_grammar.mjs');
+  const hidden = OcsGrammar.block(OcsGrammar.rules(OcsGrammar.folder('typography')), /^\.ocs__sr-only\s*\{/m);
+  assert.match(hidden, /position: absolute;/);
+  assert.match(hidden, /width: 1px;\s*height: 1px;/);
+  assert.match(hidden, /clip-path: inset\(50%\);/);
+  assert.doesNotMatch(hidden, /display: none|visibility: hidden/, 'either would silence it');
+  assert.match(OcsGrammar.section('Screen reader text'), /`ocs__sr-only`/);
+  const css = OcsGrammar.compile();
+  if (css) assert.ok(css.includes('.ocs__sr-only {'));
+});
+
+test('a page title can be the h1, which the site\'s bare h1 rules would hide and make glow', async () => {
+  const { OcsGrammar } = await import('./support/ocs_grammar.mjs');
+  const cards = OcsGrammar.rules(read('_sass/open-coding/elements/capstone/_main.scss'));
+  const title = OcsGrammar.block(cards, /^h1\.ocs__section-title--page\s*\{/m);
+  assert.match(title, /display: block;/);
+  assert.match(title, /text-shadow: none;/);
+  assert.match(OcsGrammar.section('Capstone document elements'), /<h1 class="ocs__section-title ocs__section-title--page">/);
+  const css = OcsGrammar.compile();
+  if (css) assert.ok(css.includes('h1.ocs__section-title--page {'));
+});
+
+test('a fitting grid is two columns or one by its own width, and an open child doesn\'t stretch the one beside it', async () => {
+  const { OcsGrammar } = await import('./support/ocs_grammar.mjs');
+  const fit = OcsGrammar.block(OcsGrammar.rules(OcsGrammar.folder('grids')), /^\.ocs__grid--fit\s*\{/m);
+  assert.doesNotMatch(fit, /@media/, 'by the grid\'s room, not the window\'s');
+  assert.match(fit, /&:has\(details\[open\]\)\s*\{\s*align-items: start;/);
+  assert.match(OcsGrammar.section('Layout and containers'), /`ocs__grid--fit`/);
+  const css = OcsGrammar.compile();
+  if (!css) return;
+  assert.match(css, /\.ocs__grid--fit \{[^}]*minmax\(min\(100%, max\(18rem, calc\(50% - 15px\)\)\), 1fr\)/);
+});
+
+test('a cover picture fills its frame on a phone too', () => {
+  const images = read('_sass/open-coding/elements/images/_main.scss');
+  const phone = images.slice(images.indexOf('@media (max-width: $breakpoint-mobile)'));
+  const cover = phone.search(/\.ocs__image-frame--cover \{\s*padding: 0;\s*\}/);
+  assert.ok(cover > phone.search(/\.ocs__image-frame \{\s*padding: \$spacing-xxs;/), 'after the plain frame\'s phone padding');
+});

@@ -66,6 +66,13 @@
   text-wrap: balance;
 }
 
+// On the page's <h1> too: two bare `h1` rules reach every page, the calendar's hides it and the documentation's
+// makes it glow.
+h1.ocs__section-title--page {
+  display: block;
+  text-shadow: none;
+}
+
 .ocs__badge {
   display: inline-block;
   margin-bottom: 1rem;

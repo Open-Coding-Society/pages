@@ -1,0 +1,38 @@
+// A button that reads as a link, for an action inside a sentence or a table's cell, and a link that has to look the
+// same beside it. It takes the size and weight of the words around it and the tone of its ocs__btn (accent, alert-red).
+// The colour is !important because a preset theme makes every button inherit its colour.
+.ocs__btn.ocs__btn--link {
+  position: relative;
+  display: inline-block;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ocs-btn-tone) !important;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: break-word;
+
+  // The button's own hover (a filled box that grows) loads again further down the site's stylesheet.
+  &:hover {
+    background: none;
+    text-decoration-thickness: 2px;
+    transform: none;
+  }
+
+  // The one that is open, such as a row whose details show beside the table: a heavy line, not colour alone.
+  &[aria-current]:not([aria-current="false"]) {
+    text-decoration-thickness: 3px;
+  }
+
+  // A finger may land a little above or below the words. This takes no room, so nothing moves.
+  @media (hover: none) {
+    &::after {
+      content: "";
+      position: absolute;
+      inset: (-$spacing-sm) 0;
+    }
+  }
+}

@@ -76,3 +76,42 @@
     }
   }
 }
+
+// A heading that sorts its column: a <button> in the <th>, drawn as the heading, so a keyboard reaches it. The page
+// sets aria-sort on the <th> of the sorted column. `button.` ties with the theme presets' rule for plain buttons and
+// comes after it. The second content line gives the arrow an empty name, since aria-sort already says the order;
+// older browsers keep the first.
+button.ocs__table-sort {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--pref-accent-color);
+    outline-offset: 2px;
+  }
+
+  &::after {
+    content: "\00a0\2195";
+    content: "\00a0\2195" / "";
+    opacity: 0.6;
+  }
+}
+
+[aria-sort="ascending"] > button.ocs__table-sort::after {
+  content: "\00a0\2191";
+  content: "\00a0\2191" / "";
+  opacity: 1;
+}
+
+[aria-sort="descending"] > button.ocs__table-sort::after {
+  content: "\00a0\2193";
+  content: "\00a0\2193" / "";
+  opacity: 1;
+}

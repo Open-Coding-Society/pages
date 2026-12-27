@@ -80,3 +80,11 @@
     animation: ocs-fade-in $transition-base ease backwards;
   }
 }
+
+// A pill whose words are a phrase: it wraps instead of widening a phone's page, and its corners fit two lines.
+.ocs__status-pill--wrap {
+  max-width: 100%;
+  border-radius: $radius-md;
+  overflow-wrap: break-word;
+  white-space: normal;
+}

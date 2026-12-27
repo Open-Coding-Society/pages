@@ -1,0 +1,14 @@
+// Words only a screen reader gets: a label the page shows another way, or news in a role="status" line. They stay on
+// the page (display: none would silence them) and take no room.
+
+.ocs__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
