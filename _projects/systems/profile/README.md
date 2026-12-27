@@ -52,8 +52,8 @@ saves the new one with `PUT /api/user`, and signs in again, because Flask ends e
 sign-in when a password changes. With Spring the password is kept in both backends, so it
 is reset on `/support` instead.
 
-Sidebar items marked `optional: true` in `data/profile_sidebar.yml` are left out on a site
-that doesn't have their page.
+Sidebar items marked `optional: true` in `data/profile_sidebar.yml` and
+`data/mentor_sidebar.yml` are left out on a site that doesn't have their page.
 
 ### Try it
 

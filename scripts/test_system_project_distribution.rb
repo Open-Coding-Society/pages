@@ -387,6 +387,9 @@ class SystemProjectDistributionTest < Minitest::Test
       File.write(File.join(workspace, "toolkit.md"), "---\nlayout: opencsplus\npermalink: /toolkit/\n---\nToolkit\n")
       File.write(File.join(workspace, "calendar.md"), "---\npermalink: /calendar\n---\nCalendar\n")
       [true, false].each do |spring|
+        # Only the first site has a capstone page.
+        capstone = File.join(workspace, "capstone.md")
+        spring ? File.write(capstone, "---\npermalink: /capstone/\n---\nCapstone\n") : FileUtils.rm(capstone)
         site = Jekyll::Site.new(Jekyll.configuration(
           "source" => workspace, "destination" => File.join(workspace, "_site"), "config" => [],
           "plugins_dir" => [], "quiet" => true, "baseurl" => "/preview", "spring" => spring,
@@ -407,7 +410,7 @@ class SystemProjectDistributionTest < Minitest::Test
           # Optional items: this site has a calendar page and no dashboard page.
           assert_equal 2, document.css('[data-sidebar-role="default"] a[href="/preview/calendar"]').size
           assert_empty document.css('a[href="/preview/dashboard"]')
-          assert_equal 2, document.css('[data-sidebar-role="mentor"] a[href="/preview/capstone/"]').size
+          assert_equal spring ? 2 : 0, document.css('[data-sidebar-role="mentor"] a[href="/preview/capstone/"]').size
           assert_empty document.css('[data-sidebar-role="mentor"] a[href="/preview/student/bathroom_pass"]')
         end
       end

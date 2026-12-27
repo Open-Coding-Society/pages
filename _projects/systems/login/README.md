@@ -64,8 +64,11 @@ the student ID and high school, as Profile does.
 Flask has its own rule, in its `model/dataconfigs/account_types.json`: an account type with
 `google_verified_domains` stays inactive until Google or a Teacher or Admin verifies it. The
 page can't change that, so when Flask answers that the account is inactive, sign-up and login
-both say an admin has to approve it. A kit with its own Flask can empty that list and set
-`active_on_signup` for its accounts to work at once.
+both say an admin has to approve it.
+
+A kit with its own Flask can let students in right away. In the `student` entry of that file,
+set `google_verified_domains` to `[]`, remove `google_signin_domains` and `google_prompt`
+(Flask won't start if they stay), add `"active_on_signup": true`, and restart Flask.
 
 What Profile does in each is in the [Profile README](../profile/README.md#flask-only-or-flask--spring).
 

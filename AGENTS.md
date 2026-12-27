@@ -242,7 +242,7 @@ while preserving all critical instructions. The agent must still communicate wit
 
 * **同步更新文档：** 随着你在迭代中犯错、学习新的系统模式或约束，主动用重要的注意事项更新 `AGENTS.md`，并确保同步更新 `AGENTS_MD_DOCUMENTATION.md`（英文说明版本），以便系统随时间不断改进。
 
-Profile 的 `courses_enabled: false`（Business）隐藏 High school、Student ID、Classes 和 Classes setup，不读取或同步课程，也不改已保存的学校字段；未设置时保留学校行为。`personas_enabled: false` 隐藏 Persona 与 Skill check-in。Website 是最小 Profile：只有帐户与密码；密码卡片只在仅 Flask 的站点出现（`profile-password.js`），有 Spring 时密码存于两个后端，仍用 `/support` 重置。`profile_sidebar.yml` 中 `optional: true` 的项目在没有该页面的站点不显示。测试：`node --test tests/profile_page.test.mjs`、`bundle exec ruby tests/test_ai_profile_layout.rb`、`bundle exec ruby _projects/systems/ocs-in-a-kit/tests/derivative_accounts_test.rb`。
+Profile 的 `courses_enabled: false`（Business）隐藏 High school、Student ID、Classes 和 Classes setup，不读取或同步课程，也不改已保存的学校字段；未设置时保留学校行为。`personas_enabled: false` 隐藏 Persona 与 Skill check-in。Website 是最小 Profile：只有帐户与密码；密码卡片只在仅 Flask 的站点出现（`profile-password.js`），有 Spring 时密码存于两个后端，仍用 `/support` 重置。`profile_sidebar.yml` 与 `mentor_sidebar.yml` 中 `optional: true` 的项目在没有该页面的站点不显示。测试：`node --test tests/profile_page.test.mjs`、`bundle exec ruby tests/test_ai_profile_layout.rb`、`bundle exec ruby _projects/systems/ocs-in-a-kit/tests/derivative_accounts_test.rb`。
 
 ## 个人 AI 密钥
 
