@@ -324,7 +324,7 @@ permalink: /student/submissions
         submissions.forEach(submission => {
             const row = document.createElement('tr');
             console.log(submission.assignment?.id + " " + assignIndex + "$$$$$");
-            if (submission.assignment?.id == assignIndex) {
+            if (assignIndex > 0 && submission.assignment?.id === assignments[assignIndex - 1].id) {
                 console.log("SKIBBBB");
                 const contentCell = document.createElement('td');
                 contentCell.textContent = submission.content || 'N/A';
