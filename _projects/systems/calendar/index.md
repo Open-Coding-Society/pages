@@ -675,6 +675,11 @@ active_tab: calendar
         return Number.isNaN(parsed.getTime()) ? null : parsed;
     }
 
+    // The group filters' options carry a group's id; events and issues store its name.
+    function groupNameFor(value) {
+        return String((window.groupNamesById && window.groupNamesById[value]) || value).toLowerCase();
+    }
+
     function getCalendarEventFilterValues() {
         return {
             query: (document.getElementById('calendar-filter-query')?.value || '').trim().toLowerCase(),
@@ -1193,7 +1198,8 @@ active_tab: calendar
                 .filter(issue => !startFilter || !issue.createdAt || issue.createdAt.slice(0, 10) >= startFilter)
                 .filter(issue => !endFilter || !issue.createdAt || issue.createdAt.slice(0, 10) <= endFilter)
                 .filter(issue => !authorFilter || String(issue.author || '').toLowerCase().includes(authorFilter))
-                .filter(issue => !groupFilter || String(issue.groupName || '').toLowerCase().includes(groupFilter))
+                .filter(issue => !groupFilter || String(issue.groupName || '').toLowerCase() === groupNameFor(groupFilter)
+                    || (Array.isArray(issue.assignedGroups) && issue.assignedGroups.map(String).includes(groupFilter)))
                 .filter(issue => !tagsFilter.length || tagsFilter.every(tag => normalizeTags(issue.tags).some(item => item.toLowerCase().includes(tag.toLowerCase()))))
                 .filter(issue => {
                     if (!query) return true;
@@ -1610,6 +1616,7 @@ active_tab: calendar
                 if (filterValues.type && filterValues.type !== eventType) return false;
                 if (filterValues.group) {
                     const fv = String(filterValues.group);
+                    const wantedGroup = groupNameFor(fv);
                     // Check assignedGroups JSON array (by id) OR fallback to matching groupName/period text
                     let assignedOk = false;
                     try {
@@ -1620,7 +1627,7 @@ active_tab: calendar
                         }
                     } catch (e) { assignedOk = false; }
                     const groupText = String(ext.groupName || event.groupName || ext.period || event.period || '').toLowerCase();
-                    if (!(assignedOk || groupText.includes(fv.toLowerCase()))) return false;
+                    if (!(assignedOk || groupText === wantedGroup)) return false;
                 }
                 if (filterValues.start && eventDate && eventDate < filterValues.start) return false;
                 if (filterValues.end && eventDate && eventDate > filterValues.end) return false;
@@ -2754,10 +2761,12 @@ active_tab: calendar
 
                 // Build a lookup for group labels by id for display elsewhere
                 window.allGroupsById = {};
+                window.groupNamesById = {};
                 groups.forEach(group => {
                     const value = String(group.id || group.name || '');
                     const label = `Period ${group.period || ''} - ${group.name || ''}`;
                     window.allGroupsById[value] = label;
+                    window.groupNamesById[value] = group.name || '';
 
                     if (issueGroupSelect) {
                         const opt = document.createElement('option');
