@@ -136,7 +136,7 @@ comments: false
               <td class="p-3">${formatContent(submission.content)}</td>
               <td class="p-3">${escapeHtml(submission.comment || 'No comments')}</td>
               <td class="p-3">${formatSelfAssessment(submission)}</td>
-              <td class="p-3">${escapeHtml(submission.grade || 'Not graded')}</td>
+              <td class="p-3">${escapeHtml(submission.grade ?? 'Not graded')}</td>
               <td class="p-3">
                 <button class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded">Grade</button>
               </td>

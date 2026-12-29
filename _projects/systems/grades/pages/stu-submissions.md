@@ -332,9 +332,9 @@ permalink: /student/submissions
                 row.appendChild(contentCell);
 
                 const gradeCell = document.createElement('td');
-                gradeCell.textContent = submission.grade || 'Ungraded';
+                gradeCell.textContent = submission.grade ?? 'Ungraded';
                 gradeCell.className = 'py-2 px-4 font-medium';
-                if (submission.grade) {
+                if (submission.grade != null) {
                     gradeCell.classList.add('text-blue-600');
                 } else {
                     gradeCell.classList.add('text-white-500');
