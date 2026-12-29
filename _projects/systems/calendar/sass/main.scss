@@ -531,6 +531,14 @@ td:has(> img[src*="logo.png"]) {
   border-left: 3px solid #4ecca3 !important;
 }
 
+.calendar-export-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
 .calendar-controls-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

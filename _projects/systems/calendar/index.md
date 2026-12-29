@@ -71,6 +71,10 @@ active_tab: calendar
             <input id="calendar-filter-end" type="date" class="ocs__input" title="Filter to date" />
         </label>
     </div>
+    <div class="calendar-export-row">
+        <button type="button" id="calendar-export" class="ocs__btn small"><i class="fas fa-download" aria-hidden="true"></i> Download .ics</button>
+        <span id="calendar-export-status" class="ocs__text" role="status">Every event that matches your filters, for Google Calendar, Apple Calendar or Outlook.</span>
+    </div>
     <div id="calendar" class="calendar-stage"></div>
 </section>
 
@@ -363,6 +367,7 @@ active_tab: calendar
     import { normalizeDocUrl, splitLinkedDoc, joinLinkedDoc, readDocLaunchParams } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarDocLinks.js';
     import { CalendarSafeHtml } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarSafeHtml.js';
     import { CalendarAlerts } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarAlerts.js';
+    import { CalendarExport } from '{{site.baseurl}}/assets/js/projects/calendar/CalendarExport.js';
 
     // ─── Auth helpers ───────────────────────────────────────────────
     let javaAuthenticated = true;
@@ -2169,6 +2174,14 @@ active_tab: calendar
             document.getElementById('calendar-filter-source')?.addEventListener('change', () => {
                 const value = document.getElementById('calendar-filter-source')?.value || 'all';
                 setSourceFilter(value);
+            });
+
+            // The events on the calendar now, every month of them, so the filters and group buttons choose what's in the file
+            document.getElementById('calendar-export')?.addEventListener('click', () => {
+                const shown = calendar ? CalendarExport.exportable(calendar.getEvents()) : [];
+                if (shown.length) CalendarExport.download(CalendarExport.toIcs(shown), 'ocs-calendar.ics');
+                document.getElementById('calendar-export-status').textContent = shown.length
+                    ? `Downloaded ${shown.length} event${shown.length === 1 ? '' : 's'}.` : 'No events match your filters.';
             });
 
             document.getElementById('cs-pathway-show-calendar')?.addEventListener('click', () => {

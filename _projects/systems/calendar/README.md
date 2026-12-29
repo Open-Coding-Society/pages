@@ -23,6 +23,7 @@ _projects/systems/calendar/
 ├── js/                         # JavaScript modules
 │   ├── CalendarData.js        # School calendar data + date utilities
 │   ├── EventBuilder.js        # Event construction helpers
+│   ├── CalendarExport.js      # .ics download of the shown events
 │   ├── CalendarApi.js         # Backend API communication
 │   ├── CalendarUI.js          # DOM rendering + modals
 │   ├── calendar.js            # Main orchestrator
@@ -96,6 +97,9 @@ For detailed module documentation, see [ARCHITECTURE.md](docs/ARCHITECTURE.md).
   - Like the linked doc, it is a description line, `Alert: 14 days before`, just before the `Linked doc:` line ([CalendarAlerts.js](js/CalendarAlerts.js)); the event window shows it as its own field and keeps it out of the description text
   - The box takes 0 to `alert_limit_days` (the ticker looks no further ahead for alerts); a break's window has no alert field, since breaks never show on the ticker
   - Test: `node --test tests/calendar_alerts.test.mjs`
+- Download: **Download .ics** saves every event the calendar's filters and group buttons show (all months, breaks included) for Google Calendar, Apple Calendar or Outlook ([CalendarExport.js](js/CalendarExport.js))
+  - An event's UID comes from its id, so importing a newer file updates it; the file is a copy, not a subscription
+  - Test: `node --test tests/calendar_export.test.mjs`
 - Safe event text: any signed-in account can save an event, so the page never puts its text in as raw HTML
   - Descriptions go through DOMPurify; if DOMPurify didn't load, they're escaped instead
   - Saving reads the editor back through `CalendarSafeHtml.editorHtml`, so without DOMPurify a description is saved exactly as it was, not as escaped text
