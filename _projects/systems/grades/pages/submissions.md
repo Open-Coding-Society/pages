@@ -776,8 +776,11 @@ opencsplus: true
         status.style.color = type === 'error' ? 'rgb(248, 113, 113)' : type === 'success' ? 'rgb(134, 239, 172)' : '#9ca3af';
     }
 
-    function getNextSummaryBatch() {
-        return allSubmissions.filter(submission => !submission.aiSummary).slice(0, MAX_SUMMARY_BATCH_ITEMS);
+    // Submissions still without a summary, except those this run already tried
+    function getNextSummaryBatch(triedIds) {
+        return allSubmissions
+            .filter(submission => !submission.aiSummary && !triedIds.has(submission.id))
+            .slice(0, MAX_SUMMARY_BATCH_ITEMS);
     }
 
     // Kept well under nginx's default 1MB request-body cap (which production is
@@ -917,6 +920,7 @@ opencsplus: true
         let totalSaved = 0;
         let totalAttempted = 0;
         let totalSkippedForSize = 0;
+        const triedIds = new Set();
 
         const rerender = () => {
             applyFilters();
@@ -924,8 +928,9 @@ opencsplus: true
 
         try {
             while (true) {
-                const batch = getNextSummaryBatch();
+                const batch = getNextSummaryBatch(triedIds);
                 if (batch.length === 0) break;
+                batch.forEach(submission => triedIds.add(submission.id));
 
                 batchNum++;
                 setSummarizeStatus(
