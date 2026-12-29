@@ -38,6 +38,9 @@ export function startViewer(bar, { setViewerLink, mountViewerAction, fitViewerAb
       status.textContent = 'Previous and next projects are unavailable. Return to Capstone to restore the results.';
     }
 
+    // The team's Call link (capstone-team-chat.html) goes first. It stays hidden until team-chat.js shows it.
+    const call = document.querySelector('[data-team-call]');
+    if (call) mountViewerAction(bar.querySelector('[data-viewer-actions]'), call);
     const microblog = document.getElementById('microblog-toggle-btn');
     if (microblog) {
       mountViewerAction(bar.querySelector('[data-viewer-actions]'), microblog, {

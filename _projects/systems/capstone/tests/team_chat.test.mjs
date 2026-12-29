@@ -6,6 +6,7 @@ import { installFakeDom, settle } from '../../messages/tests/fake-dom.mjs';
 import { CapstoneTeamChat } from '../js/team-chat.js';
 import { TeamChatAccess } from '../js/team-chat-access.js';
 import { TeamGroupApi } from '../js/team-group-api.js';
+import { CallLink } from '../../calls/js/call-link.js';
 
 const roles = (...names) => names.map(name => ({ name }));
 const student = { id: 1, uid: 'ana', name: 'Ana Student', roles: roles('ROLE_USER', 'ROLE_STUDENT') };
@@ -192,10 +193,12 @@ function fakeEmbed() {
   };
 }
 
-function setUp({ api, springEnabled = true } = {}) {
+function setUp({ api, springEnabled = true, calls = false } = {}) {
   const { document } = installFakeDom();
   const root = document.createElement('div');
   document.body.appendChild(root);
+  const callLink = document.createElement('a');
+  callLink.className = 'ocs__btn small accent hidden';
   const embed = fakeEmbed();
   const config = { springEnabled, baseurl: '', javaURI: SPRING };
   const chat = new CapstoneTeamChat(root, {
@@ -204,8 +207,9 @@ function setUp({ api, springEnabled = true } = {}) {
     texts: TEXTS,
     api,
     load: { embed: async () => embed.module, richText: async () => ({ fake: 'richText' }) },
+    ...(calls ? { call: { link: callLink, hrefFor: groupId => CallLink.forGroup(groupId, '/preview') } } : {}),
   });
-  return { root, embed, chat, config };
+  return { root, embed, chat, config, callLink };
 }
 
 test('a member gets the chat, with a link to the group in Messages', async () => {
@@ -385,4 +389,41 @@ test('a note is plain text even when the group name looks like markup', async ()
 
 test('fill puts values into a text and leaves unknown names alone', () => {
   assert.equal(CapstoneTeamChat.fill('Hi {group}, {other}', { group: 'Team' }), 'Hi Team, {other}');
+});
+
+// --- The Call link: whoever may use the team's chat may join its call ---
+
+test('a member, a mentor in the group and a teacher get the Call link to the team\'s call', async () => {
+  for (const api of [
+    fakeApi({ me: student, myGroups: [team] }),
+    fakeApi({ me: mentor, myGroups: [team] }),
+    fakeApi({ me: teacher, myGroups: [], byName: team }),
+  ]) {
+    const { chat, callLink } = setUp({ api, calls: true });
+    assert.equal(await chat.start(), 'chat');
+    assert.equal(callLink.getAttribute('href'), '/preview/calls/?group=7');
+    assert.equal(callLink.classList.contains('hidden'), false);
+  }
+});
+
+test('anyone who can\'t use the team\'s chat gets no Call link', async () => {
+  for (const [view, api] of [
+    ['not-member', fakeApi({ me: outsider })],
+    ['mentor-waiting', fakeApi({ me: mentor })],
+    ['not-found', fakeApi({ me: teacher })],
+    ['signed-out', fakeApi({ meStatus: 401 })],
+    ['unavailable', fakeApi({ meStatus: 0 })],
+  ]) {
+    const { chat, callLink } = setUp({ api, calls: true });
+    assert.equal(await chat.start(), view);
+    assert.equal(callLink.classList.contains('hidden'), true, view);
+    assert.equal(callLink.hasAttribute('href'), false, view);
+  }
+});
+
+test('taking the chat down takes the Call link with it', async () => {
+  const { chat, callLink } = setUp({ api: fakeApi({ me: student, myGroups: [team] }), calls: true });
+  await chat.start();
+  chat.destroy();
+  assert.equal(callLink.classList.contains('hidden'), true);
 });

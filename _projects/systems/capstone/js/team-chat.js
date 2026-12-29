@@ -17,14 +17,17 @@ export class CapstoneTeamChat {
    *   notFound, openInMessages, mentors (the panel's words), and embed (passed to the chat as its texts).
    * @param {object} options.api A TeamGroupApi.
    * @param {object} options.load embed() and richText() load Messages' embed and the composer when needed.
+   * @param {object} [options.call] The page's Call link, hidden until the person may use it, as
+   *   { link, hrefFor(groupId) }. Leave it out when calls are off.
    */
-  constructor(root, { groupName, config, texts, api, load }) {
+  constructor(root, { groupName, config, texts, api, load, call = null }) {
     this.root = root;
     this.groupName = groupName;
     this.config = config;
     this.texts = texts;
     this.api = api;
     this.load = load;
+    this.call = call;
     this.chat = null;
     this.mentors = null;
     this.destroyed = false;
@@ -60,6 +63,7 @@ export class CapstoneTeamChat {
       this.showNote(CapstoneTeamChat.fill(this.noteFor(view), { group: this.groupName }));
       return view;
     }
+    this.showCall(group);
     try {
       await this.showChat(group, me.data);
     } catch (error) {
@@ -75,6 +79,7 @@ export class CapstoneTeamChat {
     this.destroyed = true;
     this.chat?.destroy();
     this.chat = null;
+    this.call?.link.classList.add('hidden');
     this.root.replaceChildren();
   }
 
@@ -90,6 +95,13 @@ export class CapstoneTeamChat {
     if (group || !TeamChatAccess.isStaff(person)) return { group, failed: false };
     const byName = await this.api.findByName(this.groupName);
     return byName.ok ? { group: byName.data, failed: false } : { group: null, failed: true };
+  }
+
+  /** Shows the Call link for the team's group: Spring lets whoever may use the chat into its call. */
+  showCall(group) {
+    if (!this.call) return;
+    this.call.link.setAttribute('href', this.call.hrefFor(group.id));
+    this.call.link.classList.remove('hidden');
   }
 
   async showChat(group, viewer) {

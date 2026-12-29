@@ -1,6 +1,8 @@
 require "minitest/autorun"
 require "jekyll"
+require "nokogiri"
 require "sass"
+require "tmpdir"
 require_relative "../plugins/capstone"
 
 class CapstoneTest < Minitest::Test
@@ -85,6 +87,44 @@ class CapstoneTest < Minitest::Test
     end
     %w[title lead loading signIn unavailable notMember mentorWaiting notFound openInMessages].each do |key|
       assert texts[key].to_s.strip != "", "team_chat.yml #{key}"
+    end
+  end
+
+  # The Call link and the calls system's script are on the page only when a team group, Spring and calls are.
+  def test_team_chat_has_a_hidden_call_link_only_with_calls_on
+    on = render_team_chat("calls" => { "enabled" => true })
+    link = Nokogiri::HTML.fragment(on).at_css("a[data-team-call]")
+    assert_equal "Call", link.text
+    assert_includes link["class"].split, "hidden"
+    assert_nil link["href"], "team-chat.js sets the address once it knows the person may join"
+    assert_includes on, "from '/preview/assets/js/projects/calls/call-link.js'"
+    assert_includes on, 'CallLink.forGroup(groupId, "/preview")'
+
+    [{}, { "calls" => { "enabled" => false } }, { "calls" => { "enabled" => true }, "spring" => false }].each do |config|
+      html = render_team_chat(config)
+      refute_includes html, "data-team-call", config.inspect
+      refute_includes html, "call-link.js", config.inspect
+    end
+    refute_includes render_team_chat({ "calls" => { "enabled" => true } }, "course" => "CSP"), "data-team-call"
+  end
+
+  def render_team_chat(config, project = { "team_group" => "OCS Comm and Cap" })
+    systems = File.expand_path("../..", __dir__)
+    source = File.read(File.join(systems, "capstone/_includes/capstone-team-chat.html"))
+    Dir.mktmpdir("team-chat-") do |dir|
+      site = Jekyll::Site.new(Jekyll.configuration({
+        "source" => dir, "destination" => File.join(dir, "_site"), "config" => [], "plugins_dir" => [],
+        "quiet" => true, "baseurl" => "/preview", "liquid" => { "error_mode" => "strict" }
+      }.merge(config)))
+      site.data = { "projects" => {
+        "capstone" => { "team_chat" => YAML.load_file(File.join(systems, "capstone/data/team_chat.yml")) },
+        "calls" => { "calls" => YAML.load_file(File.join(systems, "calls/data/calls.yml")) }
+      } }
+      page = { "capstone_project" => project }
+      payload = site.site_payload
+      payload["page"] = page
+      payload["include"] = {}
+      Liquid::Template.parse(source, error_mode: :strict).render!(payload, registers: { site: site, page: page })
     end
   end
 
