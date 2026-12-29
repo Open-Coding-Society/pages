@@ -12,7 +12,8 @@ KIT = "_projects/systems/ocs-in-a-kit"
 KITS = %w[website business education].freeze
 COMMON = %w[
   .gitignore .hintrc 404.html Gemfile Gemfile_Patch.rb LICENSE Makefile
-  requirements.txt _data _includes _layouts _sass _themes assets images scripts
+  requirements.txt apple-touch-icon.png favicon-16x16.png favicon-32x32.png favicon.ico
+  _data _includes _layouts _sass _themes assets images scripts
   _projects/_template
 ].freeze
 # What every kit's _config.preview.yml has to decide. Any other setting in that file is copied too.
@@ -117,6 +118,15 @@ navigation[-1] = "navigation/about.md" if kit == "website"
 config.fetch("minima")["nav_pages"] = navigation
 File.write(File.join(destination, "_config.yml"), YAML.dump(config))
 managed << "_config.yml"
+# Pages' login and profile link to /support, whose Pages version needs a school Google account.
+copy.call("#{KIT}/shared/support.md", "navigation/support.md") if config["spring"]
+# Pages runs at a domain root; a kit runs under its base path, and may not have Messages.
+web_manifest = JSON.parse(File.read(File.join(ROOT, "manifest.json")))
+web_manifest["start_url"] = config["messages_enabled"] ? "/#{kit}/dm" : "/#{kit}/"
+web_manifest["scope"] = "/#{kit}/"
+web_manifest["icons"].each { |icon| icon["src"] = "/#{kit}#{icon["src"]}" }
+File.write(File.join(destination, "manifest.json"), JSON.pretty_generate(web_manifest) + "\n")
+managed << "manifest.json"
 managed << manifest
 File.write(File.join(destination, manifest), JSON.pretty_generate(managed.uniq.sort) + "\n")
 

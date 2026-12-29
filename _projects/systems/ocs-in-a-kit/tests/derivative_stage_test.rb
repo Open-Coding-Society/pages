@@ -167,6 +167,7 @@ class DerivativeStageTest < Minitest::Test
       assert_equal true, config.fetch("profile_enabled")
       assert_equal true, config.fetch("personas_enabled")
       assert_equal false, config.fetch("school_verification_enabled")
+      assert_equal false, config.fetch("calls").fetch("enabled")
       assert_equal %w[index.md navigation/projects/courses/course.md navigation/projects/topics/topics.md
                       navigation/projects/grades/index.md navigation/projects/calendar/index.md],
                    config.fetch("minima").fetch("nav_pages")
@@ -214,6 +215,28 @@ class DerivativeStageTest < Minitest::Test
       refute File.exist?(File.join(destination, ".website-managed-files.json"))
       refute File.exist?(File.join(destination, ".github/workflows/jekyll-gh-pages.yml"))
       refute File.exist?(File.join(destination, "navigation/about.md"))
+    end
+  end
+
+  def test_every_kit_gets_icons_a_manifest_under_its_base_path_and_support_with_spring
+    { "website" => "/website/", "business" => "/business/dm", "education" => "/education/dm" }.each do |kit, start|
+      Dir.mktmpdir do |dir|
+        destination = File.join(dir, kit)
+        _, error, status = Open3.capture3("ruby", SCRIPT, kit, destination)
+        assert status.success?, error
+        managed = JSON.parse(File.read(File.join(destination, ".#{kit}-managed-files.json")))
+        %w[favicon.ico favicon-16x16.png favicon-32x32.png apple-touch-icon.png manifest.json].each do |path|
+          assert File.file?(File.join(destination, path)), path
+          assert_includes managed, path
+        end
+        web_manifest = JSON.parse(File.read(File.join(destination, "manifest.json")))
+        assert_equal start, web_manifest.fetch("start_url")
+        assert_equal "/#{kit}/", web_manifest.fetch("scope")
+        assert_equal ["/#{kit}/apple-touch-icon.png"], web_manifest.fetch("icons").map { |icon| icon.fetch("src") }
+        support = File.join(destination, "navigation/support.md")
+        assert_equal kit != "website", File.file?(support)
+        refute_includes File.read(support), "powayusd" if kit != "website"
+      end
     end
   end
 
