@@ -40,7 +40,7 @@ Topics:
     keyPoints:
       - "WSL for Windows"
       - "MacOS for Apple"
-      - "Linux/KASM for Chromebook"
+      - "Linux for Chromebook"
       - "Tool compatibility"
     subtitle: "Tools Setup"
     description: "Coders require a cyber understand of linux, scripts, and packages to enable devlopment of JavaScript, Python, Java, Jupyter Notebooks, and more. Installing tools on a linux OS is a standard for developers throughout the world."
