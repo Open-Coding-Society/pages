@@ -36,6 +36,13 @@ test('bold, italics, strike-through, code and line breaks still work', () => {
   assert.equal(slackToHtml('Run `npm test`\n```a < b```'), 'Run <code>npm test</code><br><pre><code>a &lt; b</code></pre>');
 });
 
+test('underscores inside a link or a name are not italics', () => {
+  const url = 'https://site.test/csa/unit_1_loops';
+  assert.equal(slackToHtml(`Formative - Week 1\n${url}`), `Formative - Week 1<br>${url}`);
+  assert.equal(slackToHtml(`<a href="${url}">Loops</a>`), `<a href="${url}">Loops</a>`);
+  assert.equal(slackToHtml('Run my_test_file, then _rest_.'), 'Run my_test_file, then <em>rest</em>.');
+});
+
 test('text that only looks a little like a link stays as text', () => {
   assert.equal(slackToHtml('<https://a.b/c'), '<https://a.b/c');
   assert.equal(slackToHtml('a <b> c'), 'a <b> c');
