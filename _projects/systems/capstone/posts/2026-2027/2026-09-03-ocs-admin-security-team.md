@@ -93,24 +93,24 @@ capstone_project:
 <div class="ocs__visual"><div class="ocs__team"><span class="ocs__team-label">Owned by</span><span class="ocs__team-name">Zhengji L, Harrish A, Jacob C, Lucas M</span></div></div>
 <div class="ocs__visual"><div class="ocs__team"><span class="ocs__team-label">Built with</span><span class="ocs__team-name"><span class="ocs__status-pill">Spring Boot</span> <span class="ocs__status-pill">Flask</span> <span class="ocs__status-pill">Docker</span> <span class="ocs__status-pill">JWT</span> <span class="ocs__status-pill">Google OAuth2</span></span></div></div>
 </div>
-<h3 class="ocs__section-title">Shipped <span class="ocs__status-pill ocs__status-pill--good">5</span></h3>
+<h3 class="ocs__section-title">Shipped <span class="ocs__status-pill ocs__status-pill--good">6</span></h3>
 <div class="ocs__keypoints">
 <div class="ocs__keypoint"><span class="ocs__check">&#10003;</span><span><strong>Password rules at every layer.</strong> Checked in the frontend, Spring, and Flask, so skipping the website still yields no account.</span></div>
 <div class="ocs__keypoint"><span class="ocs__check">&#10003;</span><span><strong>Signup check.</strong> Blocks signups whose GitHub and student ID don't match.</span></div>
 <div class="ocs__keypoint"><span class="ocs__check">&#10003;</span><span><strong>Verified password reset.</strong> Needs Google and GitHub ID verification, is rate-limited, and signs out old tokens.</span></div>
-<div class="ocs__keypoint"><span class="ocs__check">&#10003;</span><span><strong>Safe password sync.</strong> Plaintext sync to Flask is refused over insecure links.</span></div>
+<div class="ocs__keypoint"><span class="ocs__check">&#10003;</span><span><strong>Safe password sync.</strong> The browser updates Flask, then Spring, with one single-use reset token. The backends never send passwords to each other.</span></div>
 <div class="ocs__keypoint"><span class="ocs__check">&#10003;</span><span><strong>Isolated Flask runner.</strong> Python runs in its own Docker container, never in the main app.</span></div>
+<div class="ocs__keypoint"><span class="ocs__check">&#10003;</span><span><strong>Isolated Spring runner.</strong> Java runs in its own Docker container too. Only a developer who turns on the local runner runs it in the app.</span></div>
 </div>
 <h3 class="ocs__section-title">In progress <span class="ocs__status-pill ocs__status-pill--warn">1</span></h3>
 <ul class="ocs__checklist">
 <li class="open"><span class="ocs__checklist-box"></span><span><strong>Login cookies.</strong> Harrish is working on the cookies that keep a user signed in, so a session stays secure from login to logout.</span></li>
 </ul>
-<h3 class="ocs__section-title">Next <span class="ocs__status-pill ocs__status-pill--warn">7</span></h3>
+<h3 class="ocs__section-title">Next <span class="ocs__status-pill ocs__status-pill--warn">6</span></h3>
 <ul class="ocs__checklist">
 <li><span class="ocs__checklist-box"></span><span><strong>Simpler password policy.</strong> Spring's password-complexity check is causing support issues, so it comes out first.</span></li>
 <li><span class="ocs__checklist-box"></span><span><strong>Forced password reset.</strong> Anyone on a weak or default password must change it at login.</span></li>
 <li><span class="ocs__checklist-box"></span><span><strong>Yearly re-verification.</strong> Students confirm who they are at login once a year.</span></li>
-<li><span class="ocs__checklist-box"></span><span><strong>Isolated Spring runner.</strong> Java gets its own container. The API wiring is in progress.</span></li>
 <li><span class="ocs__checklist-box"></span><span><strong>Runner hardening.</strong> Settings move to <code>.env</code>, plus resource limits, timeouts, non-root execution, and restricted network and filesystem.</span></li>
 <li><span class="ocs__checklist-box"></span><span><strong>Spring access control.</strong> Permissions on every endpoint.</span></li>
 <li><span class="ocs__checklist-box"></span><span><strong>Audit log.</strong> A record of important security events.</span></li>
