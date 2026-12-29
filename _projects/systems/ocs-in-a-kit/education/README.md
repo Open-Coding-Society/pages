@@ -12,6 +12,10 @@ The `/flask` and `/flask/api` maps ship with the project. Building the lessons
 imports readings from the Flask repository's `docs/` directory; for an offline
 build, set `FLASK_DOCS_DIR` to that directory in a local checkout.
 
+The site updates itself from Pages every six hours with
+`.github/workflows/sync-from-pages.yml`. Change shared content in Pages, not here:
+the next sync replaces edits to the files listed in `.education-managed-files.json`.
+
 Run `make education` after installing the Ruby and Python dependencies. The site
 is a trial; review the shared files, school references, backend settings and
 content before release.

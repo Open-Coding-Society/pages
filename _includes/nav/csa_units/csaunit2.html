@@ -1,6 +1,8 @@
+{%- comment -%} Kits leave out the CSA home page; go to Courses there. {%- endcomment -%}
+{%- assign csa_home = site.pages | where: "permalink", "/navigation/csa-lessons/" | first -%}
 
 <nav class="unit-navbar" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:12px 0;margin-bottom:24px;border-radius:8px;">
-  <a class="unit-navbar-link" href="{{ site.baseurl }}/navigation/csa-lessons/" style="padding:8px 16px;border-radius:6px;border:1px solid;text-decoration:none;font-weight:bold;transition:background 0.2s;">Return to CSA Home</a>
+  <a class="unit-navbar-link" href="{{ site.baseurl }}{% if csa_home %}/navigation/csa-lessons/{% else %}/navigation/courses/{% endif %}" style="padding:8px 16px;border-radius:6px;border:1px solid;text-decoration:none;font-weight:bold;transition:background 0.2s;">Return to CSA Home</a>
   <a class="unit-navbar-link" href="{{ site.baseurl }}/csa/unit_02/2_1" style="padding:8px 16px;border-radius:6px;border:1px solid;text-decoration:none;font-weight:500;transition:background 0.2s;">2.01</a>
   <a class="unit-navbar-link" href="{{ site.baseurl }}/csa/unit_02/2_2" style="padding:8px 16px;border-radius:6px;border:1px solid;text-decoration:none;font-weight:500;transition:background 0.2s;">2.02</a>
   <a class="unit-navbar-link" href="{{ site.baseurl }}/csa/unit_02/2_3" style="padding:8px 16px;border-radius:6px;border:1px solid;text-decoration:none;font-weight:500;transition:background 0.2s;">2.03</a>

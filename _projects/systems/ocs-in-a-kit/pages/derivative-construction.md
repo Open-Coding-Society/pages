@@ -170,7 +170,7 @@ repository. Publishing Pages does not trigger a derivative transfer.
 | UI Builder | Local storage and export; Spring publishing unavailable | Spring-backed features when configured | Spring-backed features, including course blocks, when configured | Test selected blocks and service dependencies. |
 | Pages, navigation, contact links | Website home and About example | Business home and navigation | Education home and navigation | Review content; a working contact form needs a service. |
 | Login and microblog | Selected; Flask services apply; no school email check | Selected with Flask and Spring; no school email check | Selected with Flask and Spring; no school email check | Set who is active at sign-up in the kit's own Flask; verify accounts, APIs, storage, and roles. |
-| Profile | Account and password only | Selected | Selected | Business and Education need their own password reset page: `/support` isn't copied. |
+| Profile | Account and password only | Selected | Selected | Business and Education get `shared/support.md` as `/support`: it asks the site's admin for a reset. |
 | Messages, Calendar, Events, Calls | Not selected | Selected; Calls disabled until configured | Selected except Calls | Configure and test Spring-dependent features and Galene for Calls. |
 | Courses, assignments, grading, classroom workflows | Not selected | Not selected | Courses, Blogs, Python, Flask, Java and JavaScript lessons, Lesson Builder, Grades, Lesson Feedback, Help Desk, and Classroom Management selected; school-specific outlines excluded | Review shared content and dependencies as well as navigation. |
 

@@ -57,6 +57,7 @@ loads it after Pages' `_config.yml`, and staging copies every setting in it exce
 | `messages_enabled` | `false` | `true` | `true` | No Messages bell or blocks |
 | `profile_enabled` | `true` | `true` | `true` | Login goes to the home page, and the account menu has no Profile |
 | `personas_enabled` | `false` | `true` | `true` | Profile leaves out Persona and Skill check-in |
+| `calls.enabled` | from Pages | from Pages | `false` | Help Desk and Messages offer no calls |
 | `school_verification_enabled` | `false` | `false` | `false` | Sign-up doesn't ask for a school email with Google. Only Pages does |
 
 Staging stops if a kit leaves one of these out. Website also sets `ocs_ai_url: false`, so its
@@ -80,8 +81,17 @@ waits for an admin: see the [Login README](../login/README.md#school-email-check
    step and correct the cause before trying again. An access check cannot
    guarantee a later push will succeed.
 
-Transfers run only when manually requested, not on every Pages deployment.
+These transfers run only when manually requested, not on every Pages deployment.
 They do not create a PR or update the target's `main`.
+
+### Automatic updates
+
+A derivative can also pull from Pages itself, with a `sync-from-pages.yml` workflow kept in its
+own repository. Education has one. Every six hours, or when run by hand, it stages Pages `main`
+with these same scripts, builds and checks the site, commits the managed files to its `main`,
+and starts its deployment. A failed build or check changes nothing. There is no review PR on
+this path, so review a change in Pages before it merges. Disable the workflow in the
+derivative's Actions tab to go back to manual transfers only.
 
 ## Review and process the derivative PR
 
@@ -112,8 +122,7 @@ They do not create a PR or update the target's `main`.
 Website's deployment workflow is supplied by Pages; Business's existing
 deployment workflow is maintained in Business and is not transferred.
 Education follows Business: its deployment workflow is added and maintained in
-the Education repository, not transferred. Until it exists, merging an
-Education PR does not deploy a site. Merging
+the Education repository, not transferred. Merging
 a PR and deploying a site are separate from the Pages transfer.
 
 ## Local preview and staging
