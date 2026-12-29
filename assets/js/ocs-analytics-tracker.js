@@ -145,6 +145,15 @@
     }
 
     /**
+     * Whether a clicked control runs code: a code runner's Run button, or a lesson's own
+     */
+    function isRunButton(control) {
+        if (!control) return false;
+        return control.matches('[data-hook="run"], [data-action="run"], .run-btn, .code-runner-btn, .execute-btn, [onclick*="run"], [onclick*="execute"]') ||
+            /\b(Run|Execute)\b/.test(control.textContent);
+    }
+
+    /**
      * Track keyboard and mouse interactions
      */
     function trackInteractions() {
@@ -161,20 +170,8 @@
         document.addEventListener('click', function(e) {
             analyticsState.mouseClicksCount++;
             
-            // Track code execution button clicks - catches all variations
-            if (e.target.closest('[data-action="run"]') ||
-                e.target.closest('.run-btn') ||
-                e.target.closest('.code-runner-btn') ||
-                e.target.closest('.execute-btn') ||
-                e.target.closest('[onclick*="run"]') ||
-                e.target.closest('[onclick*="execute"]') ||
-                e.target.textContent.includes('Run') ||
-                e.target.textContent.includes('Execute') ||
-                e.target.closest('.code-runner')?.querySelector('[data-action="run"]') === e.target ||
-                e.target.id?.includes('run') ||
-                e.target.id?.includes('execute') ||
-                e.target.className?.includes('run') ||
-                e.target.className?.includes('execute')) {
+            // Track code execution button clicks
+            if (isRunButton(e.target.closest('button, input, [role="button"], [onclick*="run"], [onclick*="execute"]'))) {
                 analyticsState.codeExecutions++;
                 debug('Code execution button clicked');
             }
