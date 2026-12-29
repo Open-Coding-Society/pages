@@ -1,0 +1,9 @@
+# Settings of the "New dependencies" job. It fails when a pull request adds a version with a known high or critical
+# vulnerability.
+fail-on-severity: high
+license-check: false
+comment-summary-in-pr: never
+
+# Reviewed exceptions: the advisory's id, with a comment that says why it can not hurt us here. For example:
+#   - GHSA-xxxx-xxxx-xxxx # only in the test runner, which no request reaches
+allow-ghsas: []

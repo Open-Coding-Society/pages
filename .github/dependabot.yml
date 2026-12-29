@@ -1,0 +1,20 @@
+# Weekly pull requests that raise dependency versions, a few at a time. They go through the same security check as any
+# other pull request. Updates for known vulnerabilities also need "Dependabot security updates" in the settings.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly, day: monday}
+    open-pull-requests-limit: 1
+    cooldown: {default-days: 7}
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: npm
+    directory: /node_backend
+    schedule: {interval: weekly, day: monday}
+    open-pull-requests-limit: 2
+    cooldown: {default-days: 7} # a hijacked release is usually found and pulled within days
+    groups:
+      npm:
+        update-types: [minor, patch]

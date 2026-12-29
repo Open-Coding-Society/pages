@@ -589,6 +589,11 @@ Converter regression tests:
 
 ---
 
+## Security check on pull requests
+
+Every pull request is scanned for committed keys, unescaped user text, text run as code and vulnerable new
+dependencies. When the check fails, or to run it before you push, see [.github/security/README.md](.github/security/README.md).
+
 ## Development Support
 
 ### File Names in "_posts", "_notebooks"

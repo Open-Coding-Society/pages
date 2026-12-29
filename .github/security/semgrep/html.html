@@ -1,0 +1,24 @@
+<!-- Samples for html.yml. "ruleid" lines must be flagged, "ok" lines must not. Run: see ../README.md -->
+<script>
+  list.innerHTML = `
+    <!-- ruleid: user-text-as-html -->
+    <td>${request.studentName}</td>
+    <!-- ruleid: user-text-as-html -->
+    <a title="${person.name || 'none'}">profile</a>
+    <!-- ruleid: user-text-as-html -->
+    <a href="${post.url}">open</a>
+    <!-- ruleid: user-text-as-html -->
+    <h3>Hello ${userName}</h3>
+    <!-- ruleid: user-text-as-html -->
+    <li>${posts[i]?.content}</li>
+    <!-- ok: user-text-as-html -->
+    <td>${escapeHtml(request.studentName)}</td>
+    <!-- ok: user-text-as-html -->
+    <td class="${row.className}">${row.count}</td>
+    <!-- ok: user-text-as-html -->
+    <a href="/u?uid=${encodeURIComponent(person.uid)}">profile</a>`;
+</script>
+<!-- ok: user-text-as-html -->
+<td th:text="${person.name}">Name</td>
+<!-- ok: user-text-as-html -->
+<td>[[${person.name}]]</td>

@@ -1,0 +1,26 @@
+rules:
+  - id: python-runs-text-as-code
+    languages: [python]
+    severity: ERROR
+    message: >-
+      This runs text as code, or starts a program. If any part of it comes from a request or a downloaded file, the
+      sender controls the machine and its keys. Fix: use json.loads for data, yaml.safe_load for YAML, and a list of
+      fixed arguments without shell=True. Student code belongs in the sandboxed runner container.
+    metadata:
+      cwe: "CWE-78"
+    pattern-either:
+      - patterns:
+          - pattern: eval($X, ...)
+          - pattern-not: eval("...", ...)
+      - patterns:
+          - pattern: exec($X, ...)
+          - pattern-not: exec("...", ...)
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
+      - pattern: subprocess.$F(..., shell=True, ...)
+      - pattern: pickle.load(...)
+      - pattern: pickle.loads(...)
+      - patterns:
+          - pattern: yaml.load(...)
+          - pattern-not: yaml.load(..., Loader=yaml.SafeLoader, ...)
+          - pattern-not: yaml.load(..., Loader=yaml.CSafeLoader, ...)

@@ -1,0 +1,46 @@
+# Secret scan rules for this repository: everything gitleaks knows by default, plus shapes it misses.
+title = "secret scan"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "mail-app-password"
+description = "Mail app password (16 lowercase letters), which lets anyone send and read mail as that account"
+regex = '''(?i:(?:mail|smtp|app|gmail)[\w.\- ]{0,30}pass(?:word|wd)?|(?:mail|smtp|gmail)[\w.\-]{0,20}(?:key|token|secret))["'\])]*\s*(?:[:=,]|\|\||\bor\b)[\s"'(]{0,4}((?:[a-z]{4}[ ]){3}[a-z]{4}|[a-z]{16})(?:["'\s)]|$)'''
+secretGroup = 1
+keywords = ["pass", "mail", "smtp"]
+
+[[rules]]
+id = "signing-secret"
+description = "Secret that signs logins (JWT_SECRET, SECRET_KEY), which lets anyone make a login for any account"
+regex = '''(?i)\b(?:jwt[._\-]?(?:secret|key)|secret[._\-]?key|(?:reset[._\-]?token|session|cookie|signing|encryption)[._\-]?(?:secret|key))\b["'\])]*\s*(?:[:=]|,\s*)\s*["']?([a-z0-9+/_\-]{16,}={0,2})(?:["'\s;)]|$)'''
+secretGroup = 1
+entropy = 3.2
+keywords = ["secret", "key"]
+[[rules.allowlists]]
+description = "plain words, as the test scripts use (verify-user-list)"
+regexTarget = "secret"
+regexes = ['''^[a-z]+(?:[_\-][a-z0-9]+)+$''']
+
+[[rules]]
+id = "property-default-secret"
+description = "Real value written as the fallback of an environment variable, as in ${API_KEY:real-value}"
+regex = '''(?i)\$\{[\w.\-]*(?:secret|token|password|api[._\-]?key|private[._\-]?key)[\w.\-]*:-?([^}\s$][^}\s]{11,})\}'''
+secretGroup = 1
+entropy = 3.0
+keywords = ["secret", "token", "password", "key"]
+[[rules.allowlists]]
+description = "an address is not a secret"
+regexTarget = "secret"
+regexes = ['''^https?://''']
+
+# Words that show a value is a placeholder. A reviewed false positive goes on its own line in the code instead, with a
+# gitleaks:allow comment, so that it is visible in the pull request.
+[[allowlists]]
+description = "placeholders"
+regexTarget = "secret"
+regexes = [
+  '''(?i)^(?:your|my|the|some|test|fake|example|sample|dummy|placeholder|change[_-]?me|replace|insert|xxx+)[\w\- ]*$''',
+  '''(?i)(?:your[_-]|example|placeholder|changeme|<[^>]*>)''',
+]
