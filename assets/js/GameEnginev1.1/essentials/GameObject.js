@@ -209,22 +209,20 @@ class GameObject {
      * calls collisionAction on hit
      */
     collisionChecks() {
-        let collisionDetected = false;
+        const touchedIds = new Set();
 
         for (var gameObj of this.gameEnv.gameObjects) {
             if (gameObj.canvas && this != gameObj) {
                 this.isCollision(gameObj);
                 if (this.collisionData.hit) {
-                    collisionDetected = true;
+                    touchedIds.add(this.collisionData.touchPoints.other.id);
                     this.handleCollisionEvent();
                 }
             }
         }
 
-        // Reset collision events if no collisions detected
-        if (!collisionDetected) {
-            this.state.collisionEvents = [];
-        }
+        // Forget objects that are no longer touched
+        this.state.collisionEvents = this.state.collisionEvents.filter(id => touchedIds.has(id));
     }
 
     /** Collision detection method
