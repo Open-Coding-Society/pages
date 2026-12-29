@@ -2100,7 +2100,7 @@ active_tab: calendar
         // ── Make Break button ───────────────────────────────────────
         document.getElementById("makeBreakButton").onclick = function () {
             const breakDate = document.getElementById("editDate").value;
-            const breakTitle = document.getElementById("editTitle").innerHTML.trim();
+            const breakTitle = document.getElementById("editTitle").textContent.trim();
             const breakDescription = CalendarSafeHtml.editorHtml(document.getElementById("editDescription"));
             if (!breakDate) { alert("Please select a date for the break!"); return; }
             if (!breakTitle) { alert("Please enter a name for the break!"); return; }
