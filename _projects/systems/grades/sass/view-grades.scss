@@ -7,3 +7,12 @@
     text-align: center;
     margin-bottom: 1.5rem;
 }
+
+.ocs__view-grades-controls {
+    margin-bottom: 1rem;
+
+    // .ocs__links sets display, which would beat the [hidden] attribute
+    &[hidden] {
+        display: none;
+    }
+}
