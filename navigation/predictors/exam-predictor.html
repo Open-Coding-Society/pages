@@ -83,7 +83,7 @@ permalink: /exam-predictor
               </div>
               <div class="breakdown-card">
                   <h4>FRQ Score</h4>
-                  <div class="breakdown-value" id="frqScore">-</div>
+                  <div class="breakdown-value" id="practiceFrqScore">-</div>
               </div>
               <div class="breakdown-card">
                   <h4>Overall Strength</h4>
@@ -197,7 +197,7 @@ permalink: /exam-predictor
           document.getElementById("confidenceLevel").textContent = "Confidence: Low";
           document.getElementById("avgMCQ").textContent = "-";
           document.getElementById("mcqPercent").textContent = "-";
-          document.getElementById("frqScore").textContent = "-";
+          document.getElementById("practiceFrqScore").textContent = "-";
           document.getElementById("overallStrength").textContent = "-";
           return;
       }
@@ -250,7 +250,7 @@ permalink: /exam-predictor
       document.getElementById("confidenceLevel").textContent = `Confidence: ${confidence}`;
       document.getElementById("avgMCQ").textContent = mcqCount > 0 ? Math.round(avgMCQ) : "-";
       document.getElementById("mcqPercent").textContent = mcqCount > 0 ? Math.round(mcqPercentage) + "%" : "-";
-      document.getElementById("frqScore").textContent = frqCount > 0 ? adjustedFRQ + "/6" : "-";
+      document.getElementById("practiceFrqScore").textContent = frqCount > 0 ? adjustedFRQ + "/6" : "-";
       document.getElementById("overallStrength").textContent = strengthAssessment;
   }
 
