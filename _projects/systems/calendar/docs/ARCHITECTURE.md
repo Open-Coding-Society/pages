@@ -191,8 +191,8 @@ User clicks "Remove" button
 
 ```
 User clicks "Export" in sync modal
-  → getSelectedItemsFromModal()                   [EventBuilder]
-  → buildEventsFromSelection(items, priority, course) [EventBuilder]
+  → getSelectedItems('sync')                      [EventBuilder]
+  → buildSyncEvents(items, course)                [CalendarApi]
   → generateICSFile(events)                       [EventBuilder]
   → downloadICSFile(content, filename)            [EventBuilder]
 ```

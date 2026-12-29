@@ -375,12 +375,11 @@ function updateSelectedCount(modalType) {
 async function showCalendarPreview() {
   if (!currentSyncModalData) return;
 
-  const { sprintKey, course } = currentSyncModalData;
-  const selectedItems = getSelectedItemsFromModal();
-  const priority = document.querySelector('input[name="sync-modal-priority"]:checked')?.value || 'P2';
-  const courseName = course.toUpperCase();
+  const courseName = currentSyncModalData.course.toUpperCase();
+  // The same events Sync sends, with each item's own date and priority
+  const proposedEvents = buildSyncEvents(getSelectedItems('sync'), courseName);
 
-  if (Object.keys(selectedItems).length === 0) {
+  if (proposedEvents.length === 0) {
     alert('No items selected to preview.');
     return;
   }
@@ -388,13 +387,13 @@ async function showCalendarPreview() {
   document.getElementById('selective-sync-modal').style.display = 'none';
   document.getElementById('calendar-preview-modal').style.display = 'flex';
 
-  await populateCalendarPreview(selectedItems, priority, courseName);
+  await populateCalendarPreview(proposedEvents, courseName);
 }
 
 /**
  * Populate the preview modal with current and proposed events.
  */
-async function populateCalendarPreview(selectedItems, priority, courseName) {
+async function populateCalendarPreview(proposedEvents, courseName) {
   const currentList = document.getElementById('current-events-list');
   const proposedList = document.getElementById('proposed-changes-list');
 
@@ -425,19 +424,12 @@ async function populateCalendarPreview(selectedItems, priority, courseName) {
     fetchError = true;
   }
 
-  // Build proposed events (this part doesn't need the API)
-  const proposedEvents = buildEventsFromSelection(selectedItems, priority, courseName);
-
-  // Categorize
+  // Categorize: like Spring, an event with the same title and date is updated, not added
   const toAdd = [];
   const toUpdate = [];
 
   proposedEvents.forEach(proposed => {
-    const existing = currentEvents.find(e =>
-      e.title.includes(`Week ${proposed.weekNum}`) &&
-      e.title.includes(proposed.type === 'formative' ? 'Formative' : 'Summative') &&
-      e.title.includes(courseName)
-    );
+    const existing = currentEvents.find(e => e.title === proposed.title && e.date === proposed.date);
 
     if (existing) {
       toUpdate.push({ ...proposed, status: 'update', existingId: existing.id });
@@ -646,16 +638,14 @@ function initializeSelectiveSyncModals() {
     if (!currentSyncModalData) return;
 
     const { sprintKey, course } = currentSyncModalData;
-    const selectedItems = getSelectedItemsFromModal();
-    const priority = document.querySelector('input[name="sync-modal-priority"]:checked')?.value || 'P2';
     const courseName = course.toUpperCase();
+    const events = buildSyncEvents(getSelectedItems('sync'), courseName);
 
-    if (Object.keys(selectedItems).length === 0) {
+    if (events.length === 0) {
       alert('No items selected to export.');
       return;
     }
 
-    const events = buildEventsFromSelection(selectedItems, priority, courseName);
     const icsContent = generateICSFile(events);
     downloadICSFile(icsContent, `${sprintKey}-${courseName}.ics`);
     showToastNotification(`✓ Downloaded ${events.length} events as ${sprintKey}-${courseName}.ics`, 'success');
@@ -671,11 +661,10 @@ function initializeSelectiveSyncModals() {
     }
 
     const { sprintKey, course } = currentSyncModalData;
-    const selectedItems = getSelectedItemsFromModal();
-    const priority = document.querySelector('input[name="sync-modal-priority"]:checked')?.value || 'P2';
     const courseName = course.toUpperCase();
+    const events = buildSyncEvents(getSelectedItems('sync'), courseName);
 
-    if (Object.keys(selectedItems).length === 0) {
+    if (events.length === 0) {
       alert('No items selected to export.');
       return;
     }
@@ -695,7 +684,6 @@ function initializeSelectiveSyncModals() {
         return;
       }
 
-      const events = buildEventsFromSelection(selectedItems, priority, courseName);
       const icsContent = generateICSFile(events);
 
       const writable = await fileHandle.createWritable();
