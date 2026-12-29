@@ -433,7 +433,8 @@
                     'Content-Type': 'application/json'
                 },
                 credentials: 'include',
-                body: JSON.stringify(payload)
+                body: JSON.stringify(payload),
+                keepalive: true // the last batch is sent while the page is closing
             });
             
             if (response.ok) {
