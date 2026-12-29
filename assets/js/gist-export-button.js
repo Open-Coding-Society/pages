@@ -5,9 +5,9 @@
  * runners and creating the envelope are shared modules; this is the one place
  * that knows about both.
  */
-import { javaURI } from '/assets/js/api/config.js';
-import { fetchRunnerFiles, unsavedRunners } from '/assets/js/runner-io.js';
-import { exportToGist } from '/assets/js/gist.js';
+import { javaURI } from './api/config.js';
+import { fetchRunnerFiles, unsavedRunners } from './runner-io.js';
+import { exportToGist } from './gist.js';
 import { appendGistSettingsLink } from './gist-connection-errors.js';
 
 (function () {
