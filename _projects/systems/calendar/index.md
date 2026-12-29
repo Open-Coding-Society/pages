@@ -427,7 +427,9 @@ active_tab: calendar
     let calendar = null;
 
     function formatDate(dateInput) {
-        const date = dateInput instanceof Date ? dateInput : new Date(dateInput);
+        // A bare "YYYY-MM-DD" reads as UTC midnight, the day before in the Americas; read it as a local day.
+        const day = typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateInput) ? `${dateInput}T00:00:00` : dateInput;
+        const date = day instanceof Date ? day : new Date(day);
         if (Number.isNaN(date.getTime())) {
             return '';
         }
@@ -468,9 +470,7 @@ active_tab: calendar
         if (!listEl || !emptyEl) return;
 
         const tasks = getCsPathwayEvents().sort((a, b) => {
-            const da = formatDate(a.start) || '';
-            const db = formatDate(b.start) || '';
-            return da.localeCompare(db);
+            return String(a.start || '').localeCompare(String(b.start || ''));
         });
 
         if (tasks.length === 0) {
