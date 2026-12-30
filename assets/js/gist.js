@@ -12,7 +12,7 @@
  *   const url = await exportToGist(files, { type: 'submission' });
  */
 
-import { javaURI, baseurl } from '/assets/js/api/config.js';
+import { javaURI, baseurl } from './api/config.js';
 import { gistExportError } from './gist-connection-errors.js';
 
 /** Filename of the manifest describing what an envelope contains. */
