@@ -610,6 +610,15 @@ active_tab: calendar
         return s ? String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\"/g, "&quot;").replace(/'/g, "&#039;") : '';
     }
 
+    // Spring sends an issue's group ids as a list; older answers had the list as JSON text.
+    function assignedGroupIds(issue) {
+        let ids = issue?.assignedGroups;
+        if (typeof ids === 'string') {
+            try { ids = JSON.parse(ids); } catch (e) { return []; }
+        }
+        return Array.isArray(ids) ? ids.map(String) : [];
+    }
+
     function getCurrentIssueAuthor() {
         return (window.user && (window.user.uid || window.user.name)) || '';
     }
@@ -1150,19 +1159,14 @@ active_tab: calendar
             if (el.eventId) el.eventId.value = issue.eventId || '';
             if (el.tags) el.tags.value = normalizeTags(issue.tags).join(', ');
 
-            // Set assigned groups if available
+            // Select this issue's groups; with none, the placeholder
             const groupSelect = document.getElementById('issue-assigned-groups');
-            if (groupSelect && issue.assignedGroups) {
-                try {
-                    const assignedGroups = JSON.parse(issue.assignedGroups);
-                    if (Array.isArray(assignedGroups)) {
-                        Array.from(groupSelect.options).forEach(opt => {
-                            opt.selected = assignedGroups.includes(opt.value);
-                        });
-                    }
-                } catch (e) { /* Skip if not valid JSON */ }
-            } else if (groupSelect) {
-                groupSelect.selectedIndex = 0;
+            if (groupSelect) {
+                const assignedGroups = assignedGroupIds(issue);
+                Array.from(groupSelect.options).forEach(opt => {
+                    opt.selected = assignedGroups.includes(opt.value);
+                });
+                if (!groupSelect.selectedOptions.length) groupSelect.selectedIndex = 0;
             }
 
             if (el.saveBtn) el.saveBtn.textContent = 'Update Issue';
@@ -2806,12 +2810,10 @@ active_tab: calendar
 
             // For each issue, if assignedGroups contains any of user's group ids and user hasn't starred it, star it
             for (const issue of calendarIssues) {
-                if (!issue || !issue.assignedGroups) continue;
-                let assigned = [];
-                try { assigned = JSON.parse(issue.assignedGroups); } catch (e) { assigned = []; }
-                if (!Array.isArray(assigned) || assigned.length === 0) continue;
+                const assigned = assignedGroupIds(issue);
+                if (assigned.length === 0) continue;
 
-                const matches = assigned.map(String).some(a => userGroupIds.has(a));
+                const matches = assigned.some(a => userGroupIds.has(a));
                 if (!matches) continue;
 
                 // If already starred by user, skip
