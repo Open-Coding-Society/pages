@@ -19,6 +19,7 @@ import { pageOf, renderIncomingTable, renderPagination } from "./dashboard-incom
 import { createFilterPanel } from "./dashboard-filter-panel.js";
 import { createSubmissionDetail } from "./submission-detail.js";
 import { SimilarityCheck } from "./similarity.js";
+import { downloadCsv, submissionsCsv } from "./submissions-csv.js";
 
 // "More categories" in Advanced lists a non-primary category once this many lessons share it.
 const MIN_CATEGORY_LESSONS = 2;
@@ -285,6 +286,7 @@ export function createCreatorDashboard(options) {
       const clearCount = clearManualCandidates(shown.incoming).length;
       if (aiBtn && !batchRunning) aiBtn.textContent = `Re-run AI grading (${aiCount})`;
       if (clearBtn && !batchRunning) clearBtn.textContent = `Use AI grade (${clearCount})`;
+      element("creator-export-csv").disabled = !shown.incoming.length;
       element("creator-sort").value = state.sort;
     element("creator-submissions-container").innerHTML = renderIncomingTable(pageRows.rows, {
       escapeHtml, lessonLink: submissionLessonLink, pointsFor, getStatusBadge,
@@ -477,6 +479,9 @@ export function createCreatorDashboard(options) {
       if (lastFailedBatch) runCreatorBatch(lastFailedBatch.mode, lastFailedBatch.items);
     });
     
+    element("creator-export-csv").addEventListener("click", () => {
+      downloadCsv(submissionsCsv(shown.incoming, { getFilterStatus, pointsFor }), "submissions.csv");
+    });
     element("creator-submissions-container").addEventListener("click", (event) => {
       const view = event.target.closest("[data-view-submission]");
       if (view) detail.open(view.dataset.viewSubmission, shown.incoming.map((submission) => String(submission.id)));

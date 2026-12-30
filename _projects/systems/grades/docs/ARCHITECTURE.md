@@ -105,6 +105,7 @@ The `created-assignments` section of `/submissions`
 | `dashboard-creator-picker.js` | The "Created by" search box and its suggestions |
 | `dashboard-incoming.js`, `dashboard-lessons.js`, `dashboard-analytics.js` | Tab bodies (HTML strings) |
 | `submission-detail.js` | The View modal: content, AI summary, grading, Save & next |
+| `submissions-csv.js` | Incoming's Download CSV: every filtered submission, on all pages |
 | `similarity.js` | Teachers' Check similarity modal: Spring requests, polling, results and Compare |
 
 Data sources: Spring's `/api/assignments/managed` and `/api/assignment-submission-view/managed`.
