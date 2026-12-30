@@ -1564,7 +1564,8 @@ active_tab: calendar
                     const evtPeriod = String(event.period || (event.extendedProps && event.extendedProps.period) || '').toLowerCase();
                     const groupName = String(selectedGroup?.name || '').toLowerCase();
                     const groupCourse = String(selectedGroup?.course || '').toLowerCase();
-                    return evtGroup.includes(groupName) || evtPeriod.includes(groupCourse) || evtGroup.includes(selectedGroupId.toLowerCase());
+                    // A group without a course (or a name) matches nothing by it: every string includes ''.
+                    return Boolean((groupName && evtGroup === groupName) || (groupCourse && evtPeriod === groupCourse));
                 });
             } else if (filterMode === 'my-groups' && userGroups.length > 0) {
                 const myGroupNames = getUserGroupNames();
