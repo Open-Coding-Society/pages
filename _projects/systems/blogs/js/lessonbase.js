@@ -201,6 +201,10 @@ document.addEventListener('DOMContentLoaded', function() {
     lastVisited: new Date().toISOString()
   };
   
+  // The lesson may have gained or lost cards since this was saved
+  window.flashcardsData.totalCards = totalCards;
+  window.flashcardsData.currentIndex = Math.max(1, Math.min(window.flashcardsData.currentIndex, totalCards));
+
   console.log('Flashcards data initialized:', window.flashcardsData); // Debug log
   
   // Initialize the flashcards display
