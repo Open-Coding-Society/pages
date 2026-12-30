@@ -798,10 +798,10 @@ export default class Leaderboard {
     }
 
     fetchLeaderboard() {
-        if (this.mode !== 'dynamic') return;
+        if (this.mode !== 'dynamic') return Promise.resolve();
 
         const list = document.getElementById('leaderboard-list');
-        if (!list) return;
+        if (!list) return Promise.resolve();
         
         // If backend unavailable, load local scores
         if (!this.hasBackend) {
@@ -813,10 +813,10 @@ export default class Leaderboard {
                 timestamp: e.timestamp
             }));
             this.displayLeaderboard(transformed);
-            return;
+            return Promise.resolve();
         }
 
-        fetch(`${javaURI}/api/events/SCORE_COUNTER`, fetchOptions)
+        return fetch(`${javaURI}/api/events/SCORE_COUNTER`, fetchOptions)
             .then(res => {
                 if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
                 return res.json();
