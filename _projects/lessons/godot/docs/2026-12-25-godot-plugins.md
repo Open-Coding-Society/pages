@@ -83,6 +83,8 @@ The menu item could just as well rename files or place a hundred trees. Many edi
 
 You only need this part to build an app for a headset. It is the setup behind [OCS VR](https://github.com/Open-Coding-Society/vr-game).
 
+**What we know so far:** these steps make a working app file for OCS VR, and the same game runs on a computer. **Nobody on our team has tried it on a real headset yet.** If you have a Quest, expect to find problems, and please tell us what you see on [the game's issues page](https://github.com/Open-Coding-Society/vr-game/issues).
+
 ### The plugins
 
 | Plugin | What it does | Do you need it? |
@@ -139,7 +141,7 @@ A Quest runs Android, so Godot needs the Android tools to build for it. These ar
 1. Open **Project > Export**, click **Add** and choose **Android**.
 2. Turn on **Use Gradle Build**.
 3. Under **XR Features**, set **XR Mode** to **OpenXR** and turn on the **Meta** plugin.
-4. If your game goes online, turn on the **Internet** permission. Without it, nothing in the headset can reach a server. We learned this one the hard way.
+4. If your game goes online, turn on the **Internet** permission. Without it, nothing in the headset can reach a server.
 5. Click **Export Project** to make an `.apk` file. The first build takes several minutes.
 
 To put it on a headset, make a Meta developer account and turn on Developer Mode in the Meta Horizon phone app. On Windows, also install Meta's ADB driver. Then plug the headset in with a USB cable that carries data, and accept the message inside the headset. Last, use Godot's one click deploy button, or run `adb install your-game.apk`.
@@ -156,4 +158,4 @@ Godot's guide to [deploying to Android headsets](https://docs.godotengine.org/en
 | The export complains about ETC2 or ASTC | Turn on **Import ETC2 ASTC** in the project settings, with **Advanced Settings** on |
 | A teammate's project misses the plugin | Commit the `addons` folder |
 
-**Back to:** [Godot Start Here]({{ site.baseurl }}/godot/)
+**Back to:** [Getting Started with Godot]({{ site.baseurl }}/godot/)
