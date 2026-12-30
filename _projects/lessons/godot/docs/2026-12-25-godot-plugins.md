@@ -83,7 +83,9 @@ The menu item could just as well rename files or place a hundred trees. Many edi
 
 You only need this part to build an app for a headset. It is the setup behind [OCS VR](https://github.com/Open-Coding-Society/vr-game).
 
-**What we know so far:** these steps make a working app file for OCS VR, and the same game runs on a computer. **Nobody on our team has tried it on a real headset yet.** If you have a Quest, expect to find problems, and please tell us what you see on [the game's issues page](https://github.com/Open-Coding-Society/vr-game/issues).
+**Only want to play OCS VR on a Quest?** Go to [Set Up and Play OCS VR]({{ site.baseurl }}/godot/#5-play-it-on-a-quest) instead.
+
+**What we know so far:** these steps make a working app file for OCS VR, and the same game runs on a computer. Testing on a headset isn't done yet. If you have a Quest, expect to find problems, and please tell us what you see on [the game's issues page](https://github.com/Open-Coding-Society/vr-game/issues).
 
 ### The plugins
 
@@ -158,4 +160,4 @@ Godot's guide to [deploying to Android headsets](https://docs.godotengine.org/en
 | The export complains about ETC2 or ASTC | Turn on **Import ETC2 ASTC** in the project settings, with **Advanced Settings** on |
 | A teammate's project misses the plugin | Commit the `addons` folder |
 
-**Back to:** [Getting Started with Godot]({{ site.baseurl }}/godot/)
+**Back to:** [Set Up and Play OCS VR]({{ site.baseurl }}/godot/)

@@ -9,9 +9,9 @@ breadcrumb: true
 toc: true
 ---
 
-**Step 5 of 5.** At the end of this page, you've made your own project and you know when Godot runs your code.
+At the end of this page, you've made your own project and you know when Godot runs your code.
 
-You only need Godot for this page, from [step 1]({{ site.baseurl }}/godot/setup).
+You only need Godot for this page, from [part 1 of the setup page]({{ site.baseurl }}/godot/#1-install-godot).
 
 ## Make the project
 
@@ -117,7 +117,7 @@ Open `vr-game` again and look at `scripts/parts/fan_spin.gd`. It turns the fans 
 
 ## What to do next
 
-You've finished **Getting Started with Godot**. Pick what you want to do:
+You've made your first project. Pick what you want to do next:
 
 - **Make a game:** learn the ideas in [How Godot Works]({{ site.baseurl }}/godot/how-it-works), then build [Your First Godot Game]({{ site.baseurl }}/godot/first-game) in the project you just made.
 - **See what you've finished:** open [OCS VR]({{ site.baseurl }}/vrexperience/).

@@ -2,14 +2,14 @@
 
 Short posts that take a student from no Godot to a small working game, then to plugins and a Meta Quest build.
 
-- `docs/` holds the posts, published under `/godot/`. The five `Step N of 5` pages are a set, in order: install, open, run and
-  explore the real game, then Hello World.
+- `docs/` holds the posts, published under `/godot/`. `2026-12-25-godot-start.md` is the main one: install Godot, get OCS VR, run it,
+  play it, and the Quest at the end. The others are for students who want to make their own game.
+- `2026-12-25-godot-setup.md` only sends the old `/godot/setup` link to the main post.
 - `images/` holds real screenshots from Godot 4.7.2.
 
 The script in `docs/2026-12-28-godot-hello-world.md`, the code in `docs/2026-12-25-godot-first-game.md` and the sample plugin in `docs/2026-12-25-godot-plugins.md` were run in Godot 4.7.2. Run them again after changing them.
 
-Steps 2 to 4 are about [vr-game](https://github.com/Open-Coding-Society/vr-game): its folders, its main scene, the words in its menus
-and `data/modules.json`. Follow them again when the game changes.
+The main post uses the words in the menus of [vr-game](https://github.com/Open-Coding-Society/vr-game). Follow it again when the game changes.
 
 A code block inside a numbered step is indented by 3 spaces. With 4, every line keeps one space when it's pasted into Godot.
 
