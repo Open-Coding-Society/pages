@@ -1,0 +1,11 @@
+# Who has to approve a change to the security check and to the code that decides who may do what.
+#
+# NOT ACTIVE YET. A pull request can edit the check that judges it, so a person has to look at such edits. To turn this
+# on, replace OWNER with a team or an account that has write access, remove the "# " in front of the lines, and require
+# a review from code owners in the branch rules of main (.github/security/README.md has the commands).
+#
+# /.github/                   OWNER
+# /.semgrepignore             OWNER
+# /.gitleaksignore            OWNER
+# /assets/js/api/             OWNER
+# /_projects/systems/login/   OWNER

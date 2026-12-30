@@ -1,0 +1,46 @@
+# Text from people reaching the page as HTML (stored cross-site scripting), and text run as code in the browser.
+# The three patterns work on plain text, because most of our JavaScript sits inside .html, .md and .ipynb files that
+# a JavaScript parser can not read. They look for a value whose name says that people type it, such as user.name or
+# post.content, and stay quiet when the value goes through a function first, such as escapeHtml(user.name).
+rules:
+  - id: user-text-as-html
+    languages: [regex]
+    severity: ERROR
+    message: >-
+      Text that people can type (a name, title, message, comment) is put into the page as HTML without escaping.
+      Whoever saves <img src=x onerror=...> as that text runs code in the browser of everyone who opens the page.
+      Fix: create the element and set its textContent, or escape the value where it is used, as in
+      ${escapeHtml(user.name)}. For a link, also check that the address starts with https://.
+    metadata:
+      cwe: "CWE-79"
+    paths:
+      include: ["*.js", "*.mjs", "*.ts", "*.html", "*.md", "*.ipynb"]
+      exclude: ["*.min.js"]
+    pattern-either:
+      # `<b>${user.name}</b>` and `<a title="${user.name}">`
+      - pattern-regex: |-
+          (?:>|(?<![\w:-])[\w-]+=\\?["'])[^`<>"'\n]*(?<!\[)\$\{\s*(?!(?:e|ex|err|error)\.message\b)(?:[\w$]+(?:\??\.[\w$]+|(?:\?\.)?\[[^\]{}\n]*\])*\??\.(?!(?:class|tag|node|host)Name\b)[\w$]*(?i:name|title|text|content|message|msg|comment|description|desc|bio|uid|email|note|notes|reason|question|answer|feedback|body|reply|author|label|subject|caption|url)|(?i:user_?name|display_?name|student_?name|full_?name|comment|bio)\b)\s*(?:(?:\|\||\?\?)[^{}\n]*)?\}
+      # '<b>' + user.name + '</b>'
+      - pattern-regex: |-
+          (?:>[^<>"'`\n]*|(?<![\w:-])[\w-]+=\\?["'])["']\s*\+\s*(?!(?:e|ex|err|error)\.message\b)(?:[\w$]+(?:\??\.[\w$]+|(?:\?\.)?\[[^\]{}\n]*\])*\??\.(?!(?:class|tag|node|host)Name\b)[\w$]*(?i:name|title|text|content|message|msg|comment|description|desc|bio|uid|email|note|notes|reason|question|answer|feedback|body|reply|author|label|subject|caption|url)|(?i:user_?name|display_?name|student_?name|full_?name|comment|bio)\b)\s*(?=[+;,)]|$)
+      # box.innerHTML = post.content
+      - pattern-regex: |-
+          (?:\.(?:innerHTML|outerHTML)\s*\+?=\s*|\.insertAdjacentHTML\([^,\n]+,\s*|document\.write(?:ln)?\(\s*|\.html\(\s*)(?!(?:e|ex|err|error)\.message\b)(?:[\w$]+(?:\??\.[\w$]+|(?:\?\.)?\[[^\]{}\n]*\])*\??\.(?!(?:class|tag|node|host)Name\b)[\w$]*(?i:name|title|text|content|message|msg|comment|description|desc|bio|uid|email|note|notes|reason|question|answer|feedback|body|reply|author|label|subject|caption)|(?i:user_?name|display_?name|student_?name|full_?name|comment|bio)\b)\s*(?=[;)\n|?]|$)
+
+  - id: js-runs-text-as-code
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      eval and new Function run text as code with the full rights of the signed-in visitor. If any part of the text
+      comes from another person or a link, they can act as that visitor. Fix: use JSON.parse for data and a lookup
+      table for choices. To run code a student wrote, use the existing code runners.
+    metadata:
+      cwe: "CWE-95"
+    paths:
+      exclude: ["*.min.js"]
+    pattern-either:
+      - patterns:
+          - pattern: eval($CODE)
+          - pattern-not: eval("...")
+      - pattern: new Function(...)
+      - pattern: new AsyncFunction(...)

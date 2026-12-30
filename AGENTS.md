@@ -209,6 +209,10 @@ while preserving all critical instructions. The agent must still communicate wit
 
 * **GameEnginev1.1 keyboard tests:** Scroll prevention belongs directly in [Player.js](assets/js/GameEnginev1.1/essentials/Player.js); keep game-specific input guards in subclasses. Reuse [keyboard-test-helper.mjs](assets/js/GameEnginev1.1/test/keyboard-test-helper.mjs) for synthetic keydown/keyup tests of real Player/subclass movement, without constructors or browser globals. Use `@assets` for shared test imports, preloading [register-assets.mjs](assets/js/GameEnginev1.1/test/register-assets.mjs); do not inject replacement engine source or change aliases to source-relative paths (project builds relocate modules). Usage and limits: [test README](assets/js/GameEnginev1.1/test/README.md). Run `node --import ./assets/js/GameEnginev1.1/test/register-assets.mjs --test assets/js/GameEnginev1.1/test/*.test.mjs _projects/games/racing-game/tests/racing-player.test.mjs` (Node 22.15+); browser checks are still needed for rendering, listeners, and actual scrolling.
 
+### 拉取请求安全检查
+
+* `.github/workflows/security.yml` 在每个 PR 上运行；修改它或添加例外前先读 [.github/security/README.md](.github/security/README.md)。新规则放在 `.github/security/semgrep/`，旁边的示例文件要同时有错误与正确的写法。用户输入的文字用 `textContent` 或 `escapeHtml()` 写入页面，不要直接拼进 HTML。
+
 ### 行为驱动测试
 
 * 测试应描述行为，而不是实现。

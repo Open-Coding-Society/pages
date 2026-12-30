@@ -1,0 +1,4 @@
+tests/csa_capstone_objectives.test.mjs
+tests/csa_curriculum.test.mjs
+tests/newbies_about_runner.test.mjs
+tests/ocs_grammar_guard.test.mjs
