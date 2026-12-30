@@ -167,12 +167,18 @@ Parser.prototype = {
 };
 
 function gen(ast) {
+  // AP CSP has no block scope: a variable first assigned inside an IF or a loop still exists
+  // after it, so those are declared at the top of the procedure or program they are in.
+  const hoisted=[{scope:0, names:[]}];
   const scopes=[new Set()]; let depth=0, lid=0;
   const push = (pre) => { scopes.push(new Set(pre||[])); depth++; };
   const pop  = ()    => { scopes.pop(); depth--; };
   const decl = (n)   => scopes[scopes.length-1].add(n);
   const has  = (n)   => scopes.some(s => s.has(n));
+  const hoist = (n)  => { const h=hoisted[hoisted.length-1]; scopes[h.scope].add(n); h.names.push(n); };
+  const inBlock = () => scopes.length-1 > hoisted[hoisted.length-1].scope;
   const ind  = ()    => '  '.repeat(depth);
+  const lets = (p)   => { const {names}=hoisted.pop(); return names.length ? p+'let '+names.join(', ')+';\n' : ''; };
   // + and comparisons delegate to __add/__cmp to eliminate JS implicit coercion
   const OPS  = {'AND':'&&','OR':'||','-':'-','*':'*','/':'/','MOD':'%'};
   const CMPS = new Set(['=','≠','>','<','≥','≤']);
@@ -183,7 +189,10 @@ function gen(ast) {
     const p = ind();
     if (n.k==='A') {
       const v = expr(n.val);
-      if (!has(n.name)) { decl(n.name); return p+'let '+n.name+' = '+v+';'; }
+      if (!has(n.name)) {
+        if (inBlock()) hoist(n.name);
+        else { decl(n.name); return p+'let '+n.name+' = '+v+';'; }
+      }
       return p+n.name+' = '+v+';';
     }
     if (n.k==='LA') return p+n.name+'[('+ expr(n.idx)+')-1] = '+expr(n.val)+';';
@@ -209,10 +218,10 @@ function gen(ast) {
       return p+'for (let '+n.item+' of '+lst+') {\n'+body+'\n'+p+'}';
     }
     if (n.k==='P') {
-      push(n.params);
+      push(n.params); hoisted.push({scope:scopes.length-1, names:[]});
       // __step() at entry catches runaway recursion
       const step=ind()+'__step();\n';
-      const body=step+stmts(n.body);
+      const code=stmts(n.body), body=step+lets(ind())+code;
       pop();
       return p+'function '+n.name+'('+n.params.join(',')+') {\n'+body+'\n'+p+'}';
     }
@@ -246,7 +255,8 @@ function gen(ast) {
     return '/* ? */';
   }
 
-  return stmts(ast);
+  const code = stmts(ast);
+  return lets('')+code;
 }
 
 export function compile(src) {
