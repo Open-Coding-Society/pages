@@ -10,6 +10,9 @@
       Lists the reviewed false positives that this change adds, and the edits it makes to the checks themselves, so
       that a reviewer sees them. Exit 1 if an exception does not say which rule it is for and why.
 
+  report.py secret-exceptions COMMIT
+      The same for gitleaks:allow comments, in every commit since COMMIT, because the secret scan reads them all.
+
 Standard library only. Tests: python3 .github/security/test_report.py
 """
 import argparse
@@ -25,7 +28,9 @@ SAMPLES = ".github/security/semgrep/"
 HIGH = 7.0
 MIN_REASON = 10
 CHECK_FILES = (".github/workflows/", ".github/security/", ".github/CODEOWNERS", ".semgrepignore", ".gitleaksignore")
-MARKER = re.compile(r"(?P<kind>nosem(?:grep)?|gitleaks:allow|codeql\[(?P<query>[^\]]*)\])(?P<rest>.*)")
+# Semgrep reads its comment in any case, so this has to as well.
+MARKER = re.compile(r"(?P<kind>nosem(?:grep)?|codeql\[(?P<query>[^\]]*)\])(?P<rest>.*)", re.IGNORECASE)
+SECRET_MARKER = re.compile(r"(?P<kind>gitleaks:allow)(?P<rest>.*)", re.IGNORECASE)
 
 
 def escape(text, is_property=False):
@@ -39,9 +44,15 @@ def annotate(level, path, line, title, message):
     print("  %s:%d  %s\n" % (escape(path), line, escape(title)))
 
 
+def git(command, *args):
+    """A diff command's output. The pull request's own .gitattributes can not hide a file from it: --text."""
+    options = ["--text", "--no-textconv", "--no-ext-diff", "--no-color", "--no-renames", "--unified=0"]
+    run = ["git", "-c", "core.quotepath=off", command, *options, *args]
+    return subprocess.run(run, check=True, capture_output=True, encoding="utf-8", errors="replace").stdout
+
+
 def git_diff(base):
-    command = ["git", "-c", "core.quotepath=off", "diff", "--no-ext-diff", "--no-color", "--no-renames", "--unified=0", base, "HEAD"]
-    return subprocess.run(command, check=True, capture_output=True, encoding="utf-8", errors="replace").stdout
+    return git("diff", base, "HEAD")
 
 
 def added_lines(diff):
@@ -124,7 +135,7 @@ def findings(paths, base, advice):
 
 def problem_with(kind, query, rest):
     """Why this exception is not acceptable, or None."""
-    if kind.startswith("nosem"):
+    if kind.lower().startswith("nosem"):
         named = re.match(r":\s*([\w.\-]+)", rest)
         if not named:
             return "names no rule, so it would hide every rule on the line"
@@ -150,15 +161,35 @@ def exceptions(base):
             continue  # the documentation and the tests of this check show such comments
         for number, text in lines.items():
             found = MARKER.search(text)
-            if not found:
-                continue
-            problem = problem_with(found["kind"], found["query"], found["rest"])
-            if problem:
-                bad += 1
-                annotate("error", path, number, "Exception without a rule or a reason", "This exception %s. %s" % (problem, HOW_TO))
-            else:
-                annotate("warning", path, number, "Reviewed exception added", "Check that this reason holds: " + found[0].strip())
+            if found:
+                bad += show_exception(path, number, found, found["query"])
     return 1 if bad else 0
+
+
+def secret_exceptions(base):
+    """The secret scan skips a line with this comment in any commit, also when a later commit deletes the line."""
+    commits = subprocess.run(["git", "rev-list", "--reverse", "%s..HEAD" % base],
+                             check=True, capture_output=True, encoding="utf-8").stdout.split()
+    bad, seen = 0, set()
+    for commit in commits:
+        for path, lines in added_lines(git("show", "--format=", "--remerge-diff", commit)).items():
+            for number, text in lines.items():
+                found = SECRET_MARKER.search(text)
+                if not found or (path, text) in seen or (path or "").startswith(".github/security/"):
+                    continue
+                seen.add((path, text))
+                bad += show_exception(path or "?", number, found, None, " (commit %s)" % commit[:8])
+    return 1 if bad else 0
+
+
+def show_exception(path, number, found, query, where=""):
+    """Shows one exception on the pull request. 1 if it is not acceptable."""
+    problem = problem_with(found["kind"], query, found["rest"])
+    if problem:
+        annotate("error", path, number, "Exception without a rule or a reason", "This exception %s%s. %s" % (problem, where, HOW_TO))
+        return 1
+    annotate("warning", path, number, "Reviewed exception added", "Check that this reason holds%s: %s" % (where, found[0].strip()))
+    return 0
 
 
 def main(argv):
@@ -168,10 +199,12 @@ def main(argv):
     one.add_argument("--only-changed-since", metavar="COMMIT")
     one.add_argument("--note", metavar="TEXT", default="")
     one.add_argument("files", nargs="+")
-    two = commands.add_parser("exceptions")
-    two.add_argument("base")
+    for name in ("exceptions", "secret-exceptions"):
+        commands.add_parser(name).add_argument("base")
     args = parser.parse_args(argv)
-    return findings(args.files, args.only_changed_since, args.note) if args.command == "findings" else exceptions(args.base)
+    if args.command == "findings":
+        return findings(args.files, args.only_changed_since, args.note)
+    return (exceptions if args.command == "exceptions" else secret_exceptions)(args.base)
 
 
 if __name__ == "__main__":

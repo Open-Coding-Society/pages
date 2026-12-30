@@ -47,12 +47,18 @@ jobs:
           tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP" gitleaks
       # Every commit, not only the result: a key that a later commit deletes can still be read in the history.
       - name: Scan the new commits
+        env:
+          # Attributes from an empty tree: a .gitattributes in the pull request can not hide a file as binary.
+          GIT_ATTR_SOURCE: 4b825dc642cb6eb9a060e54bf8d69288fbee4904
         run: |
           base=$(.github/security/compare_base.sh)
           "$RUNNER_TEMP/gitleaks" git . --config .github/security/gitleaks.toml --redact --no-banner --exit-code 0 \
             --log-opts="--remerge-diff $base..HEAD" --report-format sarif --report-path "$RUNNER_TEMP/secrets.sarif"
           python3 .github/security/report.py findings "$RUNNER_TEMP/secrets.sarif" --note \
             "If it is real, treat it as stolen: make a new one and switch the old one off now, then keep the new one in .env. Deleting the line is not enough, because the commit stays readable."
+      - name: Show new exceptions for secrets
+        if: ${{ !cancelled() }}
+        run: python3 .github/security/report.py secret-exceptions "$(.github/security/compare_base.sh)"
 
   code-rules:
     name: Code rules

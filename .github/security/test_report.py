@@ -97,7 +97,7 @@ class ReportTest(unittest.TestCase):
     def exceptions_for(self, line):
         write("a.js", "one\n%s\nthree\n" % line)
         self.commit()
-        return self.run_report("exceptions", "HEAD^")
+        return self.run_report("secret-exceptions" if "gitleaks" in line else "exceptions", "HEAD^")
 
     def test_an_exception_with_a_rule_and_a_reason_is_shown_and_passes(self):
         for line in ("x // nosemgrep: user-text-as-html - titles come from this file",
@@ -109,8 +109,21 @@ class ReportTest(unittest.TestCase):
 
     def test_an_exception_without_a_rule_or_a_reason_fails(self):
         for line in ("x // nosemgrep", "x // nosemgrep: user-text-as-html", "<!-- nosemgrep: user-text-as-html -->",
-                     "k = 1  # gitleaks:allow", "// codeql[] because I said so", "// codeql[js/xss]"):
+                     "x // NOSEMGREP", "k = 1  # gitleaks:allow", "// codeql[] because I said so", "// codeql[js/xss]"):
             self.assertEqual(self.exceptions_for(line)[0], 1, line)
+
+    def test_a_secret_exception_that_a_later_commit_deletes_still_fails(self):
+        self.exceptions_for("k = 1  # gitleaks:allow")
+        write("a.js", "one\nclean\nthree\n")
+        self.commit()
+        self.assertEqual(self.run_report("secret-exceptions", "HEAD~2")[0], 1)
+
+    def test_a_gitattributes_file_does_not_hide_a_change(self):
+        write(".gitattributes", "* binary\n")
+        self.assertEqual(self.exceptions_for("x // nosemgrep")[0], 1)
+        self.assertEqual(self.exceptions_for("k = 1  # gitleaks:allow")[0], 1)
+        write("a.js", "one\nTWO again\nthree\n")
+        self.assertEqual(self.codeql(sarif(2))[0], 1)
 
     def test_an_edit_to_the_checks_is_shown(self):
         write(".github/workflows/security.yml", "on: push\n")
