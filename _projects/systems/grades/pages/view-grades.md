@@ -15,6 +15,18 @@ comments: false
 <div class="ocs__view-grades-page">
   <div class="ocs__card ocs__view-grades-card">
     <h2 class="ocs__section-title ocs__view-grades-title">Your Grades</h2>
+    <div id="gradesControls" class="ocs__links ocs__view-grades-controls" hidden>
+      <input class="ocs__input" type="search" placeholder="Search assignment or feedback"
+        aria-label="Search assignment or feedback" autocomplete="off" data-grades-search>
+      <select class="ocs__input" aria-label="Status" data-grades-status>
+        <option value="">Any status</option>
+        <option>Graded</option>
+        <option>Late</option>
+        <option>Pending Review</option>
+      </select>
+      <button type="button" class="ocs__btn medium" data-grades-download>Download CSV</button>
+      <small role="status" data-grades-count></small>
+    </div>
     <div class="ocs__table-wrap">
       <table id="gradesTable" class="ocs__table">
         <thead>
@@ -49,6 +61,7 @@ comments: false
 
 <script type="module">
     import { javaURI, fetchOptions } from '{{site.baseurl}}/assets/js/api/config.js';
+    import { bindGradesFilter } from '{{site.baseurl}}/assets/js/projects/grades/view-grades/grades-filter.js';
 
     const tableBody = document.getElementById('gradesTableBody');
 
@@ -124,6 +137,9 @@ comments: false
                 `;
                 tableBody.appendChild(row);
             });
+
+            // Before the average row, which always covers every graded submission
+            bindGradesFilter(document.getElementById('gradesControls'), [...tableBody.rows]);
 
             // Step 6: summarize graded submissions using their actual assignment totals
             const graded = mine
