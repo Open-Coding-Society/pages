@@ -365,6 +365,7 @@ class AiNpc {
         spriteData.chatHistory.push({ role: 'user', message: userMessage });
 
         if (AiNpc.canUseElement(responseArea, session)) {
+            responseArea.typing = null; // stop typing the previous reply
             responseArea.textContent = 'Thinking...';
             responseArea.style.display = 'block';
         }
@@ -445,6 +446,8 @@ class AiNpc {
         element.textContent = '';
         element.style.display = 'block';
         let index = 0;
+        // A newer message takes over the element, which stops this one
+        const typing = element.typing = {};
 
         const scheduleNext = (fn) => {
             if (session) {
@@ -455,7 +458,7 @@ class AiNpc {
         };
 
         const type = () => {
-            if (!AiNpc.canUseElement(element, session)) return;
+            if (element.typing !== typing || !AiNpc.canUseElement(element, session)) return;
             if (index < text.length) {
                 element.textContent += text.charAt(index++);
                 scheduleNext(type);
