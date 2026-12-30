@@ -112,10 +112,12 @@ async function refresh(withGroups) {
         resyncPush();
         // Groups are asked about only once the DM answer shows someone is signed in.
         if (groupsSupported && (withGroups === true || Date.now() - groupsCheckedAt >= GROUP_POLL_MS)) {
-            groupsCheckedAt = Date.now();
+            const checkedAt = groupsCheckedAt = Date.now();
             const counts = await fetchGroupUnread();
-            if (seq !== requestSeq) return;
-            if (counts) groupUnread = counts;
+            if (stopped) return; // a newer refresh found the user signed out
+            // A newer refresh that skipped the groups still needs these counts; one that
+            // asked about them again has its own.
+            if (counts && checkedAt === groupsCheckedAt) groupUnread = counts;
         }
         broadcast();
     } catch {
