@@ -159,6 +159,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
+      # The style tests compile with the version of Sass that the site build uses.
+      - run: sudo gem install sass --version 3.7.4 --no-document
       # Includes the tests of the code that cleans text before it becomes HTML, sign-in and return addresses.
       # The files in known_failing_tests.txt fail on main already; take one out of the list when it is fixed.
       - name: Run the tests

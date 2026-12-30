@@ -131,7 +131,8 @@ def problem_with(kind, query, rest):
         rest = rest[named.end():]
     elif query is not None and not query.strip():
         return "names no rule"
-    reason = re.sub(r"(-->|\*/|[*/#}\"'\\])+\s*(\\n)?[\"',]*\s*$", "", rest).strip(" :-")
+    # Drop the end of the comment (-->, */, #}) and of a line inside a notebook or a string.
+    reason = rest.rstrip(" \t\r\"',").removesuffix("\\n").strip(" \t:-*/#}>!\"'\\,")
     return None if len(reason) >= MIN_REASON else "gives no reason"
 
 
