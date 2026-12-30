@@ -3,7 +3,7 @@
 // week view) and the demo toggles (version, class, period, role, data
 // source); swaps the version-specific composer UI in and out.
 
-import { fetchOptions, javaURI } from '../../api/config.js';
+import { fetchOptions, javaURI, javaWebSocketURI } from '../../api/config.js';
 import { createRichComposer } from '../rich-text.js';
 import { mountAttachForm, mountQuickSyntax } from './calendar-composer.js';
 import {
@@ -159,7 +159,7 @@ async function startMode(mode) {
     showNote('Preview mode: sample data kept in this browser. Nothing is sent to the class or the real calendar.');
   } else {
     state.store = createLiveCalendarStore({ course, javaURI, fetchOptions, sourceUrl });
-    state.transport = createLiveTransport({ groupName: `${course}-announcements-demo`, course, javaURI, fetchOptions });
+    state.transport = createLiveTransport({ groupName: `${course}-announcements-demo`, course, javaURI, javaWebSocketURI, fetchOptions });
     setStatus('connecting…', 'is-preview');
     showNote(`Live mode as ${state.liveIdentity.name}${state.liveIdentity.isTeacher ? ' (teacher)' : ''}: messages go to the "${course}-announcements-demo" chat and events go on the real ${course.toUpperCase()} calendar.`);
   }

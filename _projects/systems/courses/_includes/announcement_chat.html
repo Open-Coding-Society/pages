@@ -78,7 +78,7 @@
 </script>
 
 <script type="module">
-  import { javaURI, pythonURI, fetchOptions } from '{{site.baseurl}}/assets/js/api/config.js';
+  import { javaURI, javaWebSocketURI, pythonURI, fetchOptions } from '{{site.baseurl}}/assets/js/api/config.js';
   import {
     addReplyMarker, createReplyBar, createRichComposer, extractReplyMarker, highlightMessage, readImageFile,
     renderDeletedMessage, renderReplyQuote, renderRichMessage, replyExcerpt,
@@ -87,7 +87,6 @@
 
   const COURSE = {{ page.course | jsonify }};
   const GROUP_NAME = `${COURSE}-announcements`;
-  const CHAT_SOCKET_PORT = 8589;
   const PREVIEW_KEY = `ocs-chat-preview:${GROUP_NAME}`;
   const PREVIEW_LIMIT = 100;
 
@@ -115,12 +114,9 @@
     await loadScriptOnce(STOMP_SRC);
   }
 
+  // config.js picks the host (localhost:8589 locally, the Spring host in production).
   function buildChatSocketEndpoint() {
-    const uri = new URL(javaURI);
-    if (uri.hostname === 'localhost' || uri.hostname === '127.0.0.1') {
-      return `${uri.protocol}//${uri.hostname}:${CHAT_SOCKET_PORT}/ws-chat`;
-    }
-    return javaURI + '/ws-chat';
+    return javaWebSocketURI + '/ws-chat';
   }
 
   const state = {

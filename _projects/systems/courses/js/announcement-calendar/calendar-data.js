@@ -173,7 +173,6 @@ export function createPreviewCalendarStore({ course, storageKey, seedEvents = []
 //             "<course>-announcements-demo" group so the real class feed is untouched.
 
 const PREVIEW_LIMIT = 100;
-const CHAT_SOCKET_PORT = 8589;
 const SOCKJS_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.5.1/sockjs.min.js';
 const STOMP_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js';
 
@@ -233,15 +232,12 @@ function loadScriptOnce(src) {
   return window.__ocsChatScripts[src];
 }
 
-function chatSocketEndpoint(javaURI) {
-  const uri = new URL(javaURI);
-  if (uri.hostname === 'localhost' || uri.hostname === '127.0.0.1') {
-    return `${uri.protocol}//${uri.hostname}:${CHAT_SOCKET_PORT}/ws-chat`;
-  }
-  return `${javaURI}/ws-chat`;
+// javaWebSocketURI comes from config.js (localhost:8589 locally, the Spring host in production).
+export function chatSocketEndpoint(javaWebSocketURI) {
+  return `${javaWebSocketURI}/ws-chat`;
 }
 
-export function createLiveTransport({ groupName, course, javaURI, fetchOptions }) {
+export function createLiveTransport({ groupName, course, javaURI, javaWebSocketURI, fetchOptions }) {
   let groupId = null;
   let client = null;
   let connected = false;
@@ -271,7 +267,7 @@ export function createLiveTransport({ groupName, course, javaURI, fetchOptions }
 
   function connect(onMessage) {
     return new Promise((resolve, reject) => {
-      const socket = new window.SockJS(chatSocketEndpoint(javaURI));
+      const socket = new window.SockJS(chatSocketEndpoint(javaWebSocketURI));
       client = window.Stomp.over(socket);
       client.debug = null;
       client.connect({}, () => {
