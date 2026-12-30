@@ -152,6 +152,7 @@ show_reading_time: false
     import { createBackends } from '{{site.baseurl}}/assets/js/login/backend.js';
     import { createSession } from '{{site.baseurl}}/assets/js/login/session.js';
     import { startLoginPage } from '{{site.baseurl}}/assets/js/login/login-page.js';
+    {% if site.data.tour_route %}import { TourState } from '{{site.baseurl}}/assets/js/projects/tour/tour-state.js';{% endif %}
 
     startLoginPage({
         session: createSession(createBackends({ pythonURI, javaURI, fetchOptions, springEnabled })),
@@ -162,6 +163,7 @@ show_reading_time: false
         profileEnabled: {% if site.profile_enabled == false %}false{% else %}true{% endif %},
         coursesEnabled: {% if site.courses_enabled == false %}false{% else %}true{% endif %},
         schoolVerification: {% if site.school_verification_enabled == false %}false{% else %}true{% endif %},
+        {% if site.data.tour_route %}onSignedUp: uid => TourState.ofPage().invite(uid), // the tour welcomes them once they sign in{% endif %}
     });
 </script>
 

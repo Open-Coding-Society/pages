@@ -17,6 +17,7 @@ import {
   placePopover,
   readTutorialChoice,
   saveTutorialChoice,
+  isOnSiteTour,
   shouldOfferTutorial,
   tutorialProgress,
   validateTutorialSequence
@@ -128,6 +129,13 @@ test('offers the tour until the student answers, then remembers the answer', () 
 test('ignores unknown stored values and rejects unknown choices', () => {
   assert.equal(readTutorialChoice(memoryStorage({ [TUTORIAL_STORAGE_KEY]: 'maybe' })), null);
   assert.throws(() => saveTutorialChoice(memoryStorage(), 'later'), /Unknown tutorial choice/);
+});
+
+test('waits while the site tour is running in this tab', () => {
+  const page = (stop) => ({ sessionStorage: { getItem: (key) => (key === 'ocs-tour-stop' ? stop : null) } });
+  assert.equal(isOnSiteTour(page('gamebuilder')), true);
+  assert.equal(isOnSiteTour(page(null)), false);
+  assert.equal(isOnSiteTour({ get sessionStorage() { throw new Error('blocked'); } }), false);
 });
 
 test('blocked or missing storage still offers the tour without throwing', () => {

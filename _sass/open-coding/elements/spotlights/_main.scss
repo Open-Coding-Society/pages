@@ -1,0 +1,183 @@
+// Spotlight element: dims the page except for one part of it, which can still be used, with a card
+// beside it that says what it is. The site tour uses it.
+//
+// Public grammar:
+//   .ocs__spotlight        the layer (popover="manual", so it sits above everything, the header too).
+//                          The script sets --ocs-spotlight-hole (a clip-path) and the lit box in
+//                          --ocs-spotlight-x, -y, -width and -height; data-empty when nothing is lit.
+//                          data-aside, here and on the card, hides both while the page has a window open
+//   .ocs__spotlight-dim    the dim, with the hole cut in it: clicks go through the hole and nowhere else
+//   .ocs__spotlight-ring   the ring around the lit part
+//   .ocs__coach            the card (popover="manual", after the layer). The script sets --ocs-coach-x and
+//                          --ocs-coach-y; under 768px it is docked at the bottom and sets
+//                          --ocs-coach-dock to 1, so the script leaves it there
+//   .ocs__coach-room       goes at the end of the page: room to scroll its last part above a docked card
+//   .ocs__coach-top        the first row: the kicker, then End
+//   .ocs__coach-kicker     where in the tour this is
+//   .ocs__coach-title      what the part is called
+//   .ocs__coach-body       what it is for
+//   .ocs__coach-find       a quieter line, such as where to find it later
+//   .ocs__coach-then       the reason to go on to the next stop
+//   .ocs__coach-actions    Back and Next
+.ocs__spotlight {
+  position: fixed;
+  inset: 0;
+  z-index: $z-tooltip;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  pointer-events: none;
+}
+
+.ocs__spotlight[data-aside],
+.ocs__coach[data-aside] {
+  visibility: hidden;
+}
+
+.ocs__spotlight-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6) !important; // the page's own theme colours every div
+  clip-path: var(--ocs-spotlight-hole, none);
+  pointer-events: auto;
+  animation: ocs-fade-in $transition-base $ease-out backwards;
+}
+
+.ocs__spotlight-ring {
+  position: absolute;
+  top: var(--ocs-spotlight-y, 0);
+  left: var(--ocs-spotlight-x, 0);
+  box-sizing: border-box;
+  width: var(--ocs-spotlight-width, 0);
+  height: var(--ocs-spotlight-height, 0);
+  border: 2px solid var(--pref-accent-color);
+  border-radius: $radius-md;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--pref-accent-color) 35%, transparent);
+  animation: ocs-fade-in $transition-base $ease-out backwards;
+
+  .ocs__spotlight[data-empty] & {
+    display: none;
+  }
+
+  @include motion-full {
+    animation: ocs-spotlight-settle $motion-settle $ease-out backwards;
+    animation: ocs-spotlight-settle $motion-settle $ease-settle backwards;
+  }
+}
+
+@keyframes ocs-spotlight-settle {
+  from {
+    opacity: 0;
+    scale: 1.06;
+  }
+}
+
+.ocs__coach {
+  @include surface($radius: $radius-md, $padding: $spacing-lg, $border: var(--field-border, var(--ui-border)));
+
+  position: fixed;
+  inset: var(--ocs-coach-y, 12px) auto auto var(--ocs-coach-x, 12px);
+  z-index: $z-tooltip;
+  box-sizing: border-box;
+  width: min(23rem, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: $shadow-lg;
+
+  @include motion-enter;
+
+  @media (max-width: $breakpoint-mobile - 1px) {
+    --ocs-coach-dock: 1;
+
+    inset: auto 0 0;
+    width: 100%;
+    max-height: 60vh;
+    max-height: 60dvh;
+    padding: $spacing-md $spacing-md max(#{$spacing-md}, env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: $radius-xl $radius-xl 0 0;
+  }
+}
+
+.ocs__coach-room {
+  display: none;
+
+  @media (max-width: $breakpoint-mobile - 1px) {
+    display: block;
+    height: 60vh;
+    height: 60dvh;
+  }
+}
+
+.ocs__coach-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-sm;
+}
+
+.ocs__coach-kicker {
+  @include kicker($text-sm);
+
+  display: block;
+  color: var(--text-muted);
+}
+
+.ocs__coach-title {
+  margin: 0 0 $spacing-xxs;
+  font-size: $text-xxl;
+  line-height: 1.2;
+
+  &:focus {
+    outline: none; // read out on arrival; the buttons are what a key press reaches
+  }
+}
+
+.ocs__coach-body > p {
+  margin: 0 0 $spacing-xxs;
+  font-size: $text-lg;
+  line-height: 1.5;
+}
+
+.ocs__coach-body > .ocs__coach-find {
+  color: var(--text-muted) !important; // quieter than the theme's paragraph colour
+  font-size: $text-md;
+}
+
+.ocs__coach-then {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: $spacing-xxs;
+  align-items: baseline;
+  margin: $spacing-sm 0 $spacing-md;
+  padding: $spacing-xs $spacing-sm;
+  border: 1px solid;
+  border-radius: $radius-sm;
+  font-size: $text-md;
+  line-height: 1.45;
+
+  @include accent-tint;
+
+  > i {
+    color: var(--pref-text-color);
+    rotate: -90deg;
+  }
+}
+
+.ocs__coach-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-xxs;
+  justify-content: flex-end;
+  margin-top: $spacing-md;
+}

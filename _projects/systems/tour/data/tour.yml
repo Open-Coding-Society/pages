@@ -1,0 +1,254 @@
+# The site tour: every word it says and every page it visits. plugins/tour_route.rb turns this into the
+# route a site really has: a stop shows only when its `page` is published there, so a kit's tour only
+# visits what that kit includes.
+#
+# A stop:
+#   page     the published source path, like _config.yml's landing cards
+#   url      only when the page's own address isn't the one to open (":default_course" is filled in)
+#   link     a link in the site header to follow instead, when the header knows better (the course link)
+#   path     what the address starts with, when one stop covers several addresses
+#   spring   true when the page needs the Spring backend
+#   targets  what to light up: the first of these that is on screen
+#   why      the reason to go there. The card before it says this, so each stop leads to the next
+#   text     what the page is for
+#   try      something to do right there, in the lit part
+#   find     where to find the page later; left out, it comes from the top menu and the home page
+#   extras   a sentence that needs another page or a setting
+#
+# A stop, an extra, a first step or a tip can also need something in _config.yml:
+#   setting     a feature with `enabled: true`, such as calls
+#   unless_off  a setting that counts as on until it is `false`, such as courses_enabled
+#   when_set    a setting that has a value, such as ocs_ai_url
+# {site} is the site's title from _config.yml, or the shorter name for it here, so a kit's tour says its own name.
+short_names:
+  Open Coding: OCS
+
+texts:
+  title: How {site} fits together
+  lead: You learn something, you build with it, and you do it with other people. Every page here is part of that.
+  start: Start the tour
+  resume: "Keep going: {stop}"
+  restart: Start over
+  again: Take the tour again
+  length: It's {total} quick stops, and you can stop anytime.
+  loop: When you help someone else with what you learned, it starts over. That's the whole idea.
+  done_title: That's {site}
+  done_lead: You've seen how it fits together. Here's where to start.
+  steps_title: Your first steps
+  welcome_title: Welcome to {site}, {name}
+  welcome_title_plain: Welcome to {site}
+  welcome_text: There's a lot here, but it all fits together. This shows you each part on the real pages.
+  not_now: Not now
+  progress: "{part} · Stop {number} of {total}"
+  next: "Next: {stop}"
+  last: See the whole map
+  back: Back
+  end: End tour
+  try: "Try it:"
+  find_menu: Find it in the top menu.
+  find_home: Find it on the home page.
+  paused: "Tour paused at {stop}."
+  back_to_tour: Back to the tour
+  ended: The tour is always here if you want it.
+  open_map: Open the map
+  close: Close
+  seen: "Seen"
+  jump: "Skip to {part}"
+  tips_title: Good to know
+
+# The welcome never opens on these pages.
+quiet:
+  - /login
+  - /signup
+  - /logout
+  - /guestlogin
+  - /review
+
+parts:
+  - id: learn
+    title: Learn
+    line: Pick a lesson and run the code.
+    icon: fa-book-open
+    stops:
+      - id: profile
+        title: Your profile
+        page: navigation/projects/profile/index.md
+        icon: fa-user
+        targets: ["main section.ocs__card", "main"]
+        why: It starts with you.
+        text: This is your account, with a setup list so you know what's left to do.
+        extras:
+          - unless_off: courses_enabled
+            text: Add your classes here and your course shows up in the top menu.
+          - when_set: ocs_ai_url
+            text: Your OCS AI chat is on this page too.
+        find: Click your name at the top of any page.
+      - id: course
+        title: Your course
+        page: navigation/projects/courses/course.md
+        url: /navigation/courses/:default_course/
+        link: "[data-course-entry]"
+        path: /navigation/courses/
+        icon: fa-graduation-cap
+        targets: [".document-reader__sidebar", "main .ocs__container", "main"]
+        why: Once your classes are in, your course is where you go every day.
+        text: Your class lives here. Sprints open into weeks, and weeks open into lessons.
+        try: open a sprint.
+        find: It's in the top menu, under your course's name.
+      - id: lesson
+        title: Inside a lesson
+        page: _posts/projects/java/2025-09-21-1.1-algorithms_IPYNB_2_.md
+        icon: fa-code
+        targets: [".document-reader__toolbar", "main"]
+        why: Every lesson works the same way, so here's one.
+        text: You run and change the code right on the page. Microblog is where people comment on that lesson, and Help asks someone about the part you're on.
+        try: open Microblog.
+        find: Open any lesson from your course or Topics.
+      - id: grades
+        title: Grades
+        page: navigation/projects/grades/index.md
+        icon: fa-chart-line
+        spring: true
+        targets: ["main .ocs__stack--wide", "main"]
+        why: What you turn in from a lesson comes back in Grades.
+        text: Your grades, the feedback on your work and everything you've turned in. It can also predict where your grade is heading.
+        try: open Submissions.
+      - id: topics
+        title: Topics
+        page: navigation/projects/topics/topics.md
+        icon: fa-magnifying-glass
+        targets: [".topics-browser__search-input", "main input[type=search]", "main"]
+        why: Want to go further? Topics has every lesson on the site.
+        text: Search all the lessons, from any course. It looks inside them too, not only at the titles.
+        try: type "loops".
+  - id: build
+    title: Build
+    line: Use it to make something.
+    icon: fa-hammer
+    stops:
+      - id: gamebuilder
+        title: Game Builder
+        page: navigation/projects/gamebuilder/index.md
+        icon: fa-gamepad
+        targets: [".ocs__gamebuilder-template-picker", "main"]
+        why: Now make something with it. Game Builder is a quick way to start.
+        text: Pick a game type, a background and a player. It writes the code, and then you can change the code.
+      - id: uibuilder
+        title: UI Builder
+        page: navigation/projects/ui-builder/editor.md
+        icon: fa-window-maximize
+        targets: [".ui-builder-tabs", "main"]
+        why: UI Builder does the same thing for web pages.
+        text: Make a page out of blocks and look at the code behind it.
+        try: open Templates.
+      - id: theme
+        title: Your theme
+        page: navigation/authentication/analytics.md
+        icon: fa-palette
+        targets: ["main section.ocs__prefs-card", "main"]
+        why: Those blocks get their colors from your theme.
+        text: Pick a theme and the whole site changes, not only this page. You can also make your own, or describe one and let AI make it.
+        try: click Ocean and watch the preview. Save keeps it.
+        find: It's Dashboard/Preferences in the menu next to your profile.
+      - id: sass
+        title: The design system
+        page: _posts/projects/sass/2026-09-23-buttons_IPYNB_2_.md
+        icon: fa-shapes
+        targets: ["[id^='ui-runner-sass']", "main"]
+        why: How does one theme change every page?
+        text: The site is built from one set of Sass pieces, all named ocs__. A button is ocs__btn on every main page, so changing it once changes all of them. You can try it in this lesson.
+        try: type ocs__btn between the quotes after class, then press Run.
+        find: Search Topics for SASS.
+      - id: capstone
+        title: Capstone
+        page: navigation/projects/capstone/capstone.md
+        icon: fa-lightbulb
+        targets: ["main .capstone-browser__courses", "main"]
+        why: Teams use those same pieces to build something real. That's Capstone.
+        text: These are real projects by student teams, a lot of them for people outside of school. Open one to see what they made and who's on the team.
+      - id: kit
+        title: OCS in a Kit
+        page: _posts/projects/capstone/OCS-in-a-Kit/2026-10-27-ocs-in-a-kit-capstone.md
+        icon: fa-box-open
+        targets: ["main .ocs__links", "main"]
+        why: You can even take the whole site with you.
+        text: Everything you've seen comes as a kit. Copy it, turn on the parts you need, and it's your own site for a club, a business or a class.
+        find: It's one of the projects in Capstone.
+  - id: belong
+    title: Belong
+    line: Do it with other people.
+    icon: fa-people-group
+    stops:
+      - id: messages
+        title: Messages
+        page: navigation/projects/messages/dm.md
+        icon: fa-comments
+        targets: [".dm__aside", "main"]
+        why: Nobody builds this stuff alone. Teams talk in Messages.
+        text: Your class and your teams each have a group here. You can send code, files and pictures.
+        extras:
+          - page: navigation/projects/calls/calls.md
+            setting: calls
+            text: You can start a video call from any chat too.
+        find: It's the chat icon at the top of every page.
+      - id: calendar
+        title: Calendar
+        page: navigation/projects/calendar/index.md
+        icon: fa-calendar-days
+        spring: true
+        targets: [".fc-toolbar", "#calendar", "main"]
+        why: When your team picks a date, put it on the Calendar.
+        text: Lessons, due dates and team meetings, all in one place. My Groups shows only what your groups added.
+      - id: events
+        title: Events
+        page: navigation/projects/events/index.md
+        icon: fa-calendar-check
+        targets: ["[data-event-grid]", "main section", "main"]
+        why: The biggest days are Events, where people come see what you made.
+        text: Workshops and showcases. Open one for the schedule and who's presenting.
+      - id: helpdesk
+        title: Help Desk
+        page: navigation/projects/help-desk/help-desk.md
+        icon: fa-circle-question
+        spring: true
+        targets: ["[data-help-desk-page] [role=tablist]", "[data-help-desk-page]", "main"]
+        why: Stuck on the way there? Ask the Help Desk.
+        text: Ask a classmate about the lesson you're on. If you're good at something, you can be the one who answers. If the site itself breaks, Report a problem is here too.
+
+# What to do after the tour. Each shows only when its page is published.
+first_steps:
+  - title: Add your classes
+    page: navigation/projects/profile/index.md
+    hash: "#classes"
+    courses: true
+    icon: fa-user
+    text: Your course shows up in the top menu once you do.
+  - title: Set up your profile
+    page: navigation/projects/profile/index.md
+    courses: false
+    icon: fa-user
+    text: Add your name and make the site yours.
+  - title: Play your first game
+    page: navigation/projects/onboarding/index.md
+    icon: fa-compass
+    text: The onboarding games get you set up while you play.
+  - title: Open your course
+    page: navigation/projects/courses/course.md
+    url: /navigation/courses/:default_course/
+    link: true
+    icon: fa-graduation-cap
+    text: Start with this week's lesson. Your class chat is there too.
+
+# Smaller things worth knowing, at the bottom of the map.
+tips:
+  - title: Keyboard shortcuts
+    text: Press Alt+Shift+/ on any page to see them all. On a Mac, Alt is Option.
+  - title: OCS AI
+    page: navigation/projects/profile/index.md
+    hash: "#ocs-ai"
+    when_set: ocs_ai_url
+    text: Get your key and open the chat from your profile.
+  - title: Bathroom pass
+    page: navigation/toolkit/bathroom_pass.md
+    spring: true
+    text: Ask for a pass from your phone or laptop.

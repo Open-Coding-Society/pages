@@ -123,7 +123,8 @@ and explains it in a small card (Next/Back/Skip, arrow keys, Escape to quit).
 **No thanks**, Skip, or finishing stores `declined`/`completed` under
 `localStorage` `ocs-gamebuilder-tutorial`, so the prompt is not shown again;
 the **Tutorial** header button replays the tour any time. Blocked storage just
-means the prompt appears again next visit.
+means the prompt appears again next visit. The prompt also waits while the site
+tour is showing GameBuilder, so only one tour runs at a time.
 
 - `js/tutorial-steps.mjs` is the ordered content. Selectors are queried inside
   the workbench root; `highlight` widens the outline to an ancestor (a whole

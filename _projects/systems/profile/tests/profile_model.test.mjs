@@ -91,3 +91,10 @@ test('a site without courses, personas or Spring has nothing to set up', () => {
     assert.deepEqual(setupSteps({}, { usesSpring: false, coursesEnabled: false, personasEnabled: false }), []);
     assert.deepEqual(setupSteps({}, { usesSpring: false, personasEnabled: false }).map(s => s.key), ['classes']);
 });
+
+test('the site tour is a setup step only on a site that has one', () => {
+    assert.ok(setupSteps({}).every(step => step.key !== 'tour'));
+    const step = finished => setupSteps({}, { tour: { url: '/preview/tour/', finished } }).at(-1);
+    assert.deepEqual(step(false), { key: 'tour', label: 'Site tour', href: '/preview/tour/', done: false, value: 'Not taken' });
+    assert.deepEqual([step(true).done, step(true).value], [true, 'Done']);
+});

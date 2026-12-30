@@ -75,8 +75,9 @@ function readCourses() {
 }
 
 // passwordRules is Login's password rule for the Password card, which only a Flask-only site has.
-export function initProfilePage({ profile, coursesEnabled = true, personasEnabled = true, passwordRules = null }) {
-    const updateSetup = createSetupChecklist(byId('profileSetup'), { usesSpring: profile.usesSpring, coursesEnabled, personasEnabled });
+// tour is the site tour's row in the setup list ({ url, finished }), or null on a site without one.
+export function initProfilePage({ profile, coursesEnabled = true, personasEnabled = true, passwordRules = null, tour = null }) {
+    const updateSetup = createSetupChecklist(byId('profileSetup'), { usesSpring: profile.usesSpring, coursesEnabled, personasEnabled, tour });
     const report = part => error => console.error(`Error starting the ${part}:`, error);
 
     initAccountForm({

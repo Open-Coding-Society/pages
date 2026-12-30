@@ -9,6 +9,7 @@ export function startLoginPage({
     reverifyNeeded, staffMustVerify, reverify,
     SPRING_PASSWORD_RULES, meetsSpringPasswordRules, attachPasswordChecklist,
     baseurl, profileEnabled = true, coursesEnabled = true, schoolVerification = true,
+    onSignedUp = () => {}, // told the new account's user ID, once Flask has created it
 }) {
 
     const NEEDS_APPROVAL = 'An admin of this site has to approve it before you can use it.';
@@ -546,6 +547,7 @@ export function startLoginPage({
             const { spring, needsApproval } = await session.signUp(signupFormData);
 
             updateBackendStatus('flask', 'success');
+            if (signupFormData.accountType !== 'guest') onSignedUp(signupFormData.uid);
             if (!spring) {
                 setTimeout(() => updateOverallStatus('', '', needsApproval), 500);
                 return;

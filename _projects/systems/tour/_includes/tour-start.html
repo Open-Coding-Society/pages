@@ -1,0 +1,28 @@
+{%- comment -%}
+  Starts the tour (_projects/systems/tour/) on every page with the site header, which includes this only
+  when the site has a tour. A page loads nothing more unless a tour is running in this tab, someone who
+  just signed up hasn't been asked yet, or it is the map page itself.
+{%- endcomment -%}
+<script type="module">
+  const waiting = () => {
+    try { return sessionStorage.getItem('ocs-tour-stop') || localStorage.getItem('ocs-tour-invited'); }
+    catch { return null; } // no storage, so no tour that crosses pages; the map page still works as links
+  };
+  if (waiting() || document.querySelector('[data-tour-map]')) {
+    const { TourStart } = await import({{ '/assets/js/projects/tour/tour-start.js' | relative_url | jsonify }});
+    await TourStart.page({
+      routeUrl: {{ '/assets/data/tour-route.json' | relative_url | jsonify }},
+      mapUrl: {{ '/tour/' | relative_url | jsonify }},
+      baseurl: {{ site.baseurl | default: '' | jsonify }},
+      // Asked only when the welcome is waiting: who is signed in, by Login's own session.
+      currentUser: async () => {
+        const [config, { createBackends }, { createSession }] = await Promise.all([
+          import({{ '/assets/js/api/config.js' | relative_url | jsonify }}),
+          import({{ '/assets/js/login/backend.js' | relative_url | jsonify }}),
+          import({{ '/assets/js/login/session.js' | relative_url | jsonify }}),
+        ]);
+        return createSession(createBackends(config)).currentUser();
+      },
+    });
+  }
+</script>
