@@ -60,12 +60,13 @@ comments: false
   .scorebar span, .scorebar b { color:#000000 !important; font-weight:700; }
   .scorebar .meter { flex:1; height:10px; background:#cbd5e1; border-radius:6px; overflow:hidden; }
   .scorebar .fill { height:100%; background:linear-gradient(90deg,#047857,#7c3aed); width:0%; transition:width .3s; }
-  .badge { display:inline-block; margin-top:8px; padding:6px 14px; border-radius:999px; background:#000000; color:#ffffff !important; font-weight:800; }
+  .sc-card .badge { display:inline-block; margin-top:8px; padding:6px 14px; border-radius:999px; background:#000000; color:#ffffff !important; font-weight:800; }
   /* Match game */
   .match-pool { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
-  .match-chip { background:#0f172a; color:#ffffff !important; padding:8px 14px; border-radius:8px; cursor:pointer; user-select:none; font-weight:700; font-size:.85rem; transition:transform .1s; }
+  .sc-card .match-chip { background:#0f172a; color:#ffffff !important; padding:8px 14px; border-radius:8px; cursor:pointer; user-select:none; font-weight:700; font-size:.85rem; transition:transform .1s; }
   .match-chip:hover { transform:translateY(-2px); }
   .match-chip.selected { outline:3px solid #eab308; }
+  .match-chip:focus-visible, .match-slot:focus-visible { box-shadow:0 0 0 6px #1d4ed8; }
   .match-chip.placed { opacity:.35; pointer-events:none; }
   .match-slots { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
   .match-slot { border:2px dashed #475569; border-radius:10px; padding:10px 14px; cursor:pointer; min-height:50px; }
@@ -254,6 +255,8 @@ comments: false
       chip.dataset.idx = i;
       chip.dataset.defense = p.defense;
       chip.onclick = function(){ selectDefense(this); };
+      chip.setAttribute('aria-pressed', 'false');
+      makeButton(chip);
       pool.appendChild(chip);
     });
     const risks = shuffled(pairs);
@@ -264,14 +267,33 @@ comments: false
       slot.dataset.answer = p.defense;
       slot.innerHTML = `<div class="slot-label">${p.risk}</div>`;
       slot.onclick = function(){ placeDefense(this); };
+      makeButton(slot);
       slots.appendChild(slot);
     });
   }
 
+  // The chips and slots are a span and a div, so they need a role, a tab stop and Enter/Space to work as buttons.
+  function makeButton(el){
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+    el.addEventListener('keydown', function(event){
+      if(event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      el.click();
+    });
+  }
+
+  // A placed chip or a filled slot does nothing more.
+  function disableButton(el){
+    el.setAttribute('aria-disabled', 'true');
+    el.tabIndex = -1;
+  }
+
   function selectDefense(chip){
     if(chip.classList.contains('placed')) return;
-    document.querySelectorAll('.match-chip').forEach(c=>c.classList.remove('selected'));
+    document.querySelectorAll('.match-chip').forEach(c=>{ c.classList.remove('selected'); c.setAttribute('aria-pressed', 'false'); });
     chip.classList.add('selected');
+    chip.setAttribute('aria-pressed', 'true');
     selectedDefense = chip;
   }
 
@@ -285,6 +307,9 @@ comments: false
     slot.appendChild(ans);
     selectedDefense.classList.add('placed');
     selectedDefense.classList.remove('selected');
+    selectedDefense.setAttribute('aria-pressed', 'false');
+    disableButton(selectedDefense);
+    disableButton(slot);
     selectedDefense = null;
     matchAnswered++;
     if(correct) matchCorrect++;
