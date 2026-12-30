@@ -126,6 +126,12 @@ async function executeSelectiveSync() {
       return;
     }
 
+    // Offline: keep the modal open so the selection can be synced again
+    if (errorType === ERROR_TYPES.NETWORK_ERROR) {
+      alert(getErrorMessage(ERROR_TYPES.NETWORK_ERROR));
+      return;
+    }
+
     // Worker: update UI
     closeSelectiveSyncModal();
 

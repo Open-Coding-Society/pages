@@ -76,6 +76,7 @@ async function syncEventsToBackend(events) {
   const { javaURI, fetchOptions } = await loadApiConfig();
 
   let authFailed = false;
+  let networkFailed = false;
 
   const results = await Promise.all(
     events.map(event =>
@@ -90,7 +91,7 @@ async function syncEventsToBackend(events) {
         }
         return res.ok;
       }).catch(err => {
-        if (err instanceof TypeError) authFailed = true;
+        if (classifyError(err) === ERROR_TYPES.NETWORK_ERROR) networkFailed = true;
         return false;
       })
     )
@@ -101,7 +102,8 @@ async function syncEventsToBackend(events) {
   }
 
   const successCount = results.filter(Boolean).length;
-  return { successCount, total: events.length, errorType: null };
+  const errorType = networkFailed && successCount === 0 ? ERROR_TYPES.NETWORK_ERROR : null;
+  return { successCount, total: events.length, errorType };
 }
 
 // ─── Remove Events from Backend ─────────────────────────────────

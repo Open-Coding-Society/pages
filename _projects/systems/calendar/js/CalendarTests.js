@@ -743,8 +743,7 @@
 
       const result = await syncEventsToBackend(events);
       assertEqual(result.successCount, 0, 'syncEventsToBackend returns 0 on network error');
-      // Network TypeError in catch block sets authFailed = true in current implementation
-      assertEqual(result.errorType, ERROR_TYPES.AUTH_EXPIRED, 'syncEventsToBackend TypeError triggers authFailed in implementation');
+      assertEqual(result.errorType, ERROR_TYPES.NETWORK_ERROR, 'syncEventsToBackend reports a network error, not an expired session');
 
     } finally {
       restoreFetch();
