@@ -28,6 +28,8 @@ SAMPLES = ".github/security/semgrep/"
 HIGH = 7.0
 MIN_REASON = 10
 CHECK_FILES = (".github/workflows/", ".github/security/", ".github/CODEOWNERS", ".semgrepignore", ".gitleaksignore")
+# Files of this check that show such comments as text.
+SHOW_MARKERS = {".github/security/" + name for name in ("README.md", "report.py", "test_report.py", "gitleaks.toml")}
 # Semgrep reads its comment in any case, so this has to as well.
 MARKER = re.compile(r"(?P<kind>nosem(?:grep)?|codeql\[(?P<query>[^\]]*)\])(?P<rest>.*)", re.IGNORECASE)
 SECRET_MARKER = re.compile(r"(?P<kind>gitleaks:allow)(?P<rest>.*)", re.IGNORECASE)
@@ -157,8 +159,8 @@ def exceptions(base):
         annotate("warning", edited[0], 1, "This change edits the security check itself",
                  "Make sure it does not switch off or loosen a check before you approve it: " + ", ".join(edited))
     for path, lines in added.items():
-        if path is None or path.startswith(".github/security/"):
-            continue  # the documentation and the tests of this check show such comments
+        if path is None or path in SHOW_MARKERS:
+            continue
         for number, text in lines.items():
             found = MARKER.search(text)
             if found:
@@ -175,7 +177,7 @@ def secret_exceptions(base):
         for path, lines in added_lines(git("show", "--format=", "--remerge-diff", commit)).items():
             for number, text in lines.items():
                 found = SECRET_MARKER.search(text)
-                if not found or (path, text) in seen or (path or "").startswith(".github/security/"):
+                if not found or (path, text) in seen or path in SHOW_MARKERS:
                     continue
                 seen.add((path, text))
                 bad += show_exception(path or "?", number, found, None, " (commit %s)" % commit[:8])

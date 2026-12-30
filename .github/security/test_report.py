@@ -118,6 +118,11 @@ class ReportTest(unittest.TestCase):
         self.commit()
         self.assertEqual(self.run_report("secret-exceptions", "HEAD~2")[0], 1)
 
+    def test_a_secret_exception_in_the_folder_of_the_check_counts_too(self):
+        write(".github/security/notes.txt", "k = 1  # gitleaks:allow\n")
+        self.commit()
+        self.assertEqual(self.run_report("secret-exceptions", "HEAD^")[0], 1)
+
     def test_a_gitattributes_file_does_not_hide_a_change(self):
         write(".gitattributes", "* binary\n")
         self.assertEqual(self.exceptions_for("x // nosemgrep")[0], 1)
