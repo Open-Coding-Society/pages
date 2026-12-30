@@ -18,20 +18,16 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
 
 <script type="module">
-  import { javaURI, pythonURI, fetchOptions } from '{{site.baseurl}}/assets/js/api/config.js';
+  import { javaURI, javaWebSocketURI, pythonURI, fetchOptions } from '{{site.baseurl}}/assets/js/api/config.js';
   import { createRichComposer, renderRichMessage } from '{{site.baseurl}}/assets/js/chat/rich-text.js';
 
   const LESSON_KEY = {{ page.url | jsonify }};
   const LESSON_MARKER = `[[lesson:${LESSON_KEY}]]`;
   const LESSON_MARKER_RE = /^\s*\[\[lesson:([^\]]+)\]\]\s?/;
-  const CHAT_SOCKET_PORT = 8589;
 
+  // config.js picks the host (localhost:8589 locally, the Spring host in production).
   function buildChatSocketEndpoint() {
-    const uri = new URL(javaURI);
-    if (uri.hostname === 'localhost' || uri.hostname === '127.0.0.1') {
-      return `${uri.protocol}//${uri.hostname}:${CHAT_SOCKET_PORT}/ws-chat`;
-    }
-    return javaURI + '/ws-chat';
+    return javaWebSocketURI + '/ws-chat';
   }
 
   const state = {
