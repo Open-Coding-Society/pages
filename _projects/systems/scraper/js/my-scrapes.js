@@ -37,6 +37,13 @@ document.addEventListener("DOMContentLoaded", () => {
     return date.toLocaleString();
   }
 
+  function showCount() {
+    const count = listEl.children.length;
+    statusEl.textContent = count
+      ? `${count} saved scrape${count === 1 ? "" : "s"}.`
+      : "You have not saved any scrapes yet.";
+  }
+
   async function loadList() {
     statusEl.textContent = "Loading...";
     listEl.innerHTML = "";
@@ -62,8 +69,8 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      statusEl.textContent = `${results.length} saved scrape${results.length === 1 ? "" : "s"}.`;
       results.forEach((result) => listEl.appendChild(renderListItem(result)));
+      showCount();
     } catch (err) {
       statusEl.textContent = `Network error while loading: ${String(err)}`;
     }
@@ -136,9 +143,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       li.remove();
       detailEl.innerHTML = "";
-      if (!listEl.children.length) {
-        statusEl.textContent = "You have not saved any scrapes yet.";
-      }
+      showCount();
     } catch (err) {
       window.alert(`Network error while deleting: ${String(err)}`);
     }
