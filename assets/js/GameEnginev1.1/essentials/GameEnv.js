@@ -112,6 +112,7 @@ class GameEnv {
             const GameEnvScore = module.default;
             console.log('GameEnv: Creating GameEnvScore instance...');
             this.scoreManager = new GameEnvScore(this);
+            if (this.destroyed) this.scoreManager.destroy(); // the level ended during the import
             console.log('GameEnv: ScoreManager initialized successfully', this.scoreManager);
             return this.scoreManager;
         } catch (error) {
@@ -190,6 +191,10 @@ class GameEnv {
         if (this.canvas && this.canvas.parentNode) {
             this.canvas.parentNode.removeChild(this.canvas);
         }
+        
+        // Stop the score display timer. The manager stays, so the final score can still be saved.
+        this.scoreManager?.destroy();
+        this.destroyed = true;
         
         // Clear references
         this.canvas = null;
