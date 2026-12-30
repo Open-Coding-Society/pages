@@ -41,6 +41,7 @@ class Barrier extends GameObject {
         this.relativeY = yVal;
         this.relativeWidth = wVal;
         this.relativeHeight = hVal;
+        this.scale = { width: this.gameEnv.innerWidth, height: this.gameEnv.innerHeight };
         
         this.color = data.color || 'rgba(255, 0, 0, 0.3)';
         this.visible = data.visible !== undefined ? data.visible : true;
@@ -93,20 +94,20 @@ class Barrier extends GameObject {
         // Reposition relative to new game size
         if (!this.gameEnv) return;
         
+        // gameEnv.canvas already has the new size here, so compare with the last size used
+        const newScale = { width: this.gameEnv.innerWidth, height: this.gameEnv.innerHeight };
+        const scaleX = newScale.width / this.scale.width;
+        const scaleY = newScale.height / this.scale.height;
+        this.scale = newScale;
+        
         // If using relative positioning (0-1), recalculate from original percentages
         if (this.isRelativePosition) {
             this.x = this.relativeX * this.gameEnv.innerWidth;
             this.y = this.relativeY * this.gameEnv.innerHeight;
         } else {
             // For absolute positioning, scale proportionally (backward compatibility)
-            const newW = this.gameEnv.innerWidth;
-            const newH = this.gameEnv.innerHeight;
-            if (this.canvas && this.canvas.width && this.canvas.height) {
-                const scaleX = newW / (this.gameEnv.canvas?.width || newW);
-                const scaleY = newH / (this.gameEnv.canvas?.height || newH);
-                this.x = Math.round(this.x * scaleX);
-                this.y = Math.round(this.y * scaleY);
-            }
+            this.x *= scaleX;
+            this.y *= scaleY;
         }
         
         // If using relative size (0-1), recalculate from original percentages
@@ -115,14 +116,8 @@ class Barrier extends GameObject {
             this.height = this.relativeHeight * this.gameEnv.innerHeight;
         } else {
             // For absolute size, scale proportionally (backward compatibility)
-            const newW = this.gameEnv.innerWidth;
-            const newH = this.gameEnv.innerHeight;
-            if (this.canvas && this.canvas.width && this.canvas.height) {
-                const scaleX = newW / (this.gameEnv.canvas?.width || newW);
-                const scaleY = newH / (this.gameEnv.canvas?.height || newH);
-                this.width = Math.round(this.width * scaleX);
-                this.height = Math.round(this.height * scaleY);
-            }
+            this.width *= scaleX;
+            this.height *= scaleY;
         }
         
         // Update canvas dimensions
