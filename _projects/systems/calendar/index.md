@@ -2860,7 +2860,8 @@ active_tab: calendar
         // A link stops at its first "<" as well as its ">": without that, a description full of links
         // that never close is read to the end again from every "<http:".
         processed = processed.replace(/<((https?|ftp|mailto):[^|<>]+)(?:\|([^<>]+))?>/g, (m, url, p, t) => { links.push({url, linkText: t || url}); return `%%LK${links.length-1}%%`; });
-        processed = processed.replace(/(\*)([^*]+)\1/g, '<strong>$2</strong>').replace(/(_)([^_]+)\1/g, '<em>$2</em>').replace(/(~)([^~]+)\1/g, '<del>$2</del>');
+        // Like Slack, _italics_ start and end at a word's edge, so a link or name with underscores stays whole.
+        processed = processed.replace(/(\*)([^*]+)\1/g, '<strong>$2</strong>').replace(/(?<![\p{L}\p{N}_\/])_([^_]+)_(?![\p{L}\p{N}_])/gu, '<em>$1</em>').replace(/(~)([^~]+)\1/g, '<del>$2</del>');
         // A description can say "%%LK0%%" itself. A placeholder with no code or link behind it stays as
         // typed: looking up a link that isn't there used to throw, so the event's window never opened.
         processed = processed.replace(/%%CB(\d+)%%/g, (m, i) => codeBlocks[i] === undefined ? m : `<pre><code>${escapeHtml(codeBlocks[i])}</code></pre>`);
