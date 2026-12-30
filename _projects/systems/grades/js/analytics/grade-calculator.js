@@ -26,6 +26,8 @@ function totals(entries, includeWhatIf) {
 }
 
 const round1 = (value) => (value == null ? null : Math.round(value * 10) / 10);
+// Rounds up to 0.1; the small allowance keeps 12.3000000001 (floating point) at 12.3.
+const ceil1 = (value) => Math.ceil(value * 10 - 1e-6) / 10;
 const percent = ({ earned, possible }) => (possible === 0 ? null : earned / possible * 100);
 
 /** { current, projected } in percent, rounded to 0.1; current leaves out what-if scores. */
@@ -54,7 +56,8 @@ export function neededScore(sheet, index, target) {
     });
     if (worst >= target) return result('secured', 0);
     if (best < target) return result('unreachable', null);
-    return result('reachable', target / 100 * allPossible - others.earned);
+    // Rounded to the nearest 0.1, the score shown could fall just short of the target.
+    return result('reachable', Math.min(possible, ceil1(target / 100 * allPossible - others.earned)));
 }
 
 export function letter(value) {
