@@ -236,7 +236,8 @@ function apiWidget(field, ctx) {
 
 const visibleIn = (field, settings) => !isObject(field.visible_if) || (isObject(settings) && settings[field.visible_if.field] === field.visible_if.equals);
 
-// actions: changeSettings(id, patch, {coalesceKey}), changePage(patch, {coalesceKey}),
+// actions: changeSettings(id, patch, {coalesceKey}), changePage(patch, {coalesceKey}), applyLook(key),
+// tryLook(key|'') and tryPage(patch|null) for what the mouse is over,
 // nodeAction(name, id) for move_up/move_down/duplicate/toggle_hidden/remove/select_parent/show_html,
 // and the page actions changeTeam(group|null), refreshEditors(), setVisibility(value),
 // unpublish(), deletePage(). services: {groups, showCode(text), courses}.
@@ -367,11 +368,11 @@ export function createInspector({ root, doc = globalThis.document, registry, say
 
   function buildPage(page, state) {
     const settings = isObject(page.page) ? page.page : {};
-    const widgets = widgetsFor(registry.page_fields, settings, baseCtx(state), (field, value, meta) => {
+    const widgets = widgetsFor(registry.page_fields, settings, { ...baseCtx(state), onTry: (field, value) => actions.tryPage(value ? { [field.id]: value } : null) }, (field, value, meta) => {
       actions.changePage({ [field.id]: value }, { coalesceKey: meta && meta.coalesce ? `page:${field.id}` : null });
     });
     const isStyle = (item) => item.field.group === 'style';
-    const looks = createLooks({ doc, registry, say, readOnly: state.readOnly, onPick: (key) => actions.applyLook(key) });
+    const looks = createLooks({ doc, registry, say, readOnly: state.readOnly, onPick: (key) => actions.applyLook(key), onTry: (key) => actions.tryLook(key) });
     // Problems with the whole page (too big, too many sections or live blocks) have no outline row
     // and no field, so patch() lists them here, where they stay until they are fixed.
     const pageIssues = el(doc, 'div', { class: 'ui-builder-page-issues', hidden: true });

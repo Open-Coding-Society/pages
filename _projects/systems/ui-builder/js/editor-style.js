@@ -18,7 +18,8 @@ export function swatchWidget(field, ctx) {
     const input = el(doc, 'input', { type: 'radio', class: 'ocs__sr-only', name, value: option.value, 'aria-label': option.label, disabled: ctx.readOnly });
     input.addEventListener('change', () => { write(option.value); ctx.onChange(option.value, { coalesce: false, path: '' }); });
     inputs.set(option.value, input);
-    return el(doc, 'label', { class: `ui-builder-swatch${accentClass(option.value)}`, title: option.label, 'data-color': option.value }, input);
+    const tried = (value) => () => { if (!ctx.readOnly && ctx.onTry) ctx.onTry(field, value); };
+    return el(doc, 'label', { class: `ui-builder-swatch${accentClass(option.value)}`, title: option.label, 'data-color': option.value, onmouseenter: tried(option.value), onmouseleave: tried('') }, input);
   });
   const element = el(doc, 'fieldset', { class: 'ocs__field ui-builder-swatches', 'data-ui-field': field.id },
     el(doc, 'legend', { class: 'ocs__label' }, field.label, ' ', picked), el(doc, 'div', { class: 'ui-builder-swatch-row' }, dots),
@@ -32,11 +33,12 @@ export function swatchWidget(field, ctx) {
   return { element, setValue: write, setIssues() {}, focus: () => [...inputs.values()].find((input) => input.checked).focus(), destroy() {} };
 }
 
-// The looks as small pages to press. onPick gets a look's key; show(page) marks the one it has.
-export function createLooks({ doc, registry, say, readOnly = false, onPick }) {
+// The looks as small pages to press. onPick gets a look's key, onTry the one under the mouse ('' when it left);
+// show(page) marks the one it has.
+export function createLooks({ doc, registry, say, readOnly = false, onPick, onTry = () => {} }) {
   const buttons = new Map(PageLooks.list(registry).map((look) => {
     const parts = [look.header, look.parts[0], look.parts[1 % look.parts.length], look.ending];
-    const button = el(doc, 'button', { type: 'button', class: 'ui-builder-look', 'aria-pressed': 'false', disabled: readOnly, 'data-ui-action': `look-${look.key}`, onclick: () => onPick(look.key) },
+    const button = el(doc, 'button', { type: 'button', class: 'ui-builder-look', 'aria-pressed': 'false', disabled: readOnly, 'data-ui-action': `look-${look.key}`, onclick: () => onPick(look.key), onmouseenter: () => { if (!readOnly) onTry(look.key); }, onmouseleave: () => { if (!readOnly) onTry(''); } },
       el(doc, 'span', { class: `ui-builder-look-page${accentClass(look.accent)}`, 'data-backdrop': look.backdrop, 'aria-hidden': 'true' }, parts.map((style) => el(doc, 'i', { 'data-style': style }))),
       look.label);
     return [look.key, button];

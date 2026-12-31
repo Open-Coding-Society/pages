@@ -99,6 +99,8 @@ export class EditSession {
         changeSettings: (id, patch, meta) => this.commit(updateSettings(this.page, this.registry, id, patch), meta),
         changePage: (patch, meta) => this.commit(updatePageSettings(this.page, this.registry, patch), meta),
         applyLook: (key) => this.commit(PageLooks.apply(this.page, this.registry, key)),
+        tryLook: (key) => this.tryOn(key ? PageLooks.apply(this.page, this.registry, key) : null),
+        tryPage: (patch) => this.tryOn(patch ? updatePageSettings(this.page, this.registry, patch) : null),
         nodeAction: (name, id) => this.nodeAction(name, id),
         changeTeam: (group) => { this.state.pendingTeam = group; this.session.change(); this.notify(say('team_saving')); this.refreshPanels(); },
         refreshEditors: () => this.mutate(() => this.store.refreshEditors(this.ref), say('team_refreshed')),
@@ -248,12 +250,20 @@ export class EditSession {
     return draft;
   }
 
+  // A look or color under the mouse shows on the canvas without changing the page; null takes it off.
+  // It belongs to the page it was tried on, so any real change to that page takes it off too.
+  tryOn(page) {
+    this.trying = page ? { page, on: this.page } : null;
+    this.drawCanvas();
+  }
+
   drawCanvas() {
     if (this.drawQueued) return;
     this.drawQueued = true;
     this.win.requestAnimationFrame(() => {
       this.drawQueued = false;
-      if (!this.closed) this.bridge.render(this.page, { realData: this.state.realData, editable: !this.state.readOnly });
+      const shown = this.trying && this.trying.on === this.page ? this.trying.page : this.page;
+      if (!this.closed) this.bridge.render(shown, { realData: this.state.realData, editable: !this.state.readOnly });
     });
   }
 

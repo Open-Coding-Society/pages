@@ -8,10 +8,12 @@
 //   .ocs__backdrop--grid    thin graph-paper lines
 //
 // Glow fills the space behind words, so it is no stronger than the tint band's 12%, which text and links
-// read on in every theme. Dots and lines are 1 to 2px, so they can be stronger.
+// read on in every theme. Dots are small, so they can be stronger; a line runs behind whole words, so it is
+// only a little.
 $backdrop-step: 28px;
 $backdrop-ink: unquote("color-mix(in srgb, var(--pref-accent-color) 12%, transparent)");
-$backdrop-line: unquote("color-mix(in srgb, var(--pref-accent-color) 26%, transparent)");
+$backdrop-dot: unquote("color-mix(in srgb, var(--pref-accent-color) 26%, transparent)");
+$backdrop-line: unquote("color-mix(in srgb, var(--pref-accent-color) 15%, transparent)");
 
 $backdrop-patterns: (
   glow: (
@@ -19,7 +21,7 @@ $backdrop-patterns: (
     size: auto,
   ),
   dots: (
-    image: radial-gradient($backdrop-line 1.5px, transparent 2px),
+    image: radial-gradient($backdrop-dot 1.5px, transparent 2px),
     size: $backdrop-step $backdrop-step,
   ),
   grid: (

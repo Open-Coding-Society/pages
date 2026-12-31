@@ -148,6 +148,19 @@ test('every look is their own page, and a picked look brings its own color', nee
   assert.match(text(composer.next), new RegExp(say('ai_continue')));
 });
 
+test('the line under "Pick a look" says what the look under the mouse is like, and stays out of the next step', needsRuby, async () => {
+  const { composer } = composerWith(new FakeAi());
+  composer.choices.set({ kind: 'museum', about: 'It texts neighbors' });
+  composer.go(2);
+  const look = editorRegistry().looks.find(({ key }) => key === 'arcade');
+  const button = composer.lookStep.element.querySelector('[data-look="arcade"]').querySelector('button');
+  fire(button, 'focus');
+  assert.equal(text(composer.help), look.help);
+  composer.go(3);
+  fire(button, 'blur');
+  assert.equal(text(composer.help), say('ai_color_help'));
+});
+
 test('a part goes on the page beside the steps, and off it, in the order the kind has', needsRuby, async () => {
   const { composer } = composerWith(new FakeAi());
   give(composer);
