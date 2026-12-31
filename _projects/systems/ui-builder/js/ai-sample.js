@@ -29,8 +29,7 @@ export class AiSample {
       ],
     };
     const page = PageLooks.apply(normalizePage(document, registry, { ids }), registry, choices.look);
-    // Drawn small and still: the page's own motion follows a scroll, and this one has none.
-    return updatePageSettings(page, registry, { accent: choices.accent, motion: 'still' });
+    return updatePageSettings(page, registry, { accent: choices.accent });
   }
 
   // Two small parts in a row share one.

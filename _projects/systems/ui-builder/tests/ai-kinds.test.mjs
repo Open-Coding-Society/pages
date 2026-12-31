@@ -61,7 +61,6 @@ test('the page beside the steps is a real page for every kind, look and color', 
       const page = AiSample.page(registry, choices, { ...everything, ids: counterIds() });
       assert.deepEqual(validatePage(page, registry, { baseurl: '', pageOrigin: 'https://pages.example.com' }), [], `${kind.key} in ${look.key}`);
       assert.equal(page.page.accent, look.accent);
-      assert.equal(page.page.motion, 'still');
       const drawn = page.sections.flatMap((section) => section.cells.flatMap((cell) => cell.blocks)).length;
       assert.equal(drawn, 1 + 2 * registry.ai.parts.length, 'a header, then a heading and an example for each part');
     }

@@ -3,6 +3,7 @@
 // a new color fades in, a new part rises in and the others glide to make room.
 import { contentRenderers } from './blocks-content.js';
 import { el } from './editor-fields.js';
+import { updatePageSettings } from './page-model.js';
 import { renderPage } from './render.js';
 import { toDOM } from './vnode.js';
 
@@ -39,9 +40,11 @@ export class AiPreview {
     return Boolean(this.#article && view && view.matchMedia && !view.matchMedia('(prefers-reduced-motion: reduce)').matches && this.#article.animate);
   }
 
+  // Drawn without the page's own motion: its parts wait for a scroll, and nothing scrolls in here.
   show(page) {
     const { doc, registry, renderRich, baseurl, pageOrigin } = this.#deps;
-    const next = toDOM(renderPage(page, { registry, mode: 'canvas', baseurl, pageOrigin, renderers: contentRenderers }), { doc, renderRich });
+    const still = updatePageSettings(page, registry, { motion: 'still' });
+    const next = toDOM(renderPage(still, { registry, mode: 'canvas', baseurl, pageOrigin, renderers: contentRenderers }), { doc, renderRich });
     if (!this.#article) {
       this.#article = next;
       this.sheet.replaceChildren(next);

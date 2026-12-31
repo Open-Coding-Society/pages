@@ -162,6 +162,16 @@ test('the line under "Pick a look" says what the look under the mouse is like, a
   assert.equal(text(composer.help), say('ai_color_help'));
 });
 
+test('a page that moves as it is scrolled is drawn still beside the steps, where nothing scrolls', needsRuby, () => {
+  const preview = new AiPreview({ doc: createDocument(), registry: editorRegistry() });
+  const page = normalizePage(JSON.parse(readFileSync(new URL('./fixtures/specs/valid/all-blocks.json', import.meta.url), 'utf8')), editorRegistry(), { ids: counterIds() });
+  assert.equal(page.page.motion, 'gentle');
+  preview.show(page);
+  const { className } = preview.sheet.children[0];
+  assert.match(className, /ocs__accent--teal/);
+  assert.doesNotMatch(className, /ocs__reveal/);
+});
+
 test('the page beside the steps is fitted once it has a width, never drawn tiny while its step is closed', needsRuby, () => {
   const doc = createDocument();
   let resized;
