@@ -19,10 +19,12 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
             session.currentUser()
                 .then(data => {
                     window.user = data;
-                    if (data) {
-                        keepSavedWorkApart(data.uid); // before the theme's owner changes, which it reads
-                        syncThemeOwner(data.uid);
+                    try {
+                        keepSavedWorkApart(data); // before syncThemeOwner, because it reads whose theme this is
+                    } catch (error) {
+                        console.error('Saved work could not be kept apart:', error); // no room, or no storage at all
                     }
+                    if (data) syncThemeOwner(data.uid);
                     if (data) { // Update the login area based on the data
                         loginArea.innerHTML = `
                             <div class="dropdown">
@@ -156,42 +158,66 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
             .catch(err => { if (err.status !== 404) console.warn("Sign-in activity check failed:", err.status); });
     }
 
-    // Runners keep a student's work in the browser under their data-storage-key: answers, an MCQ's picks
-    // (_picks), drafts (_draft), the choice to submit (__submit) and an API runner's requests (:<id>). On a
-    // shared computer that can be another student's. It is then put aside under their user ID, this
-    // student's own comes back, and the page loads again, because the runners have already shown the other's.
-    function keepSavedWorkApart(uid) {
-        let moved = false;
-        try {
-            // Work from before owners were noted is taken for the student whose theme the browser holds.
-            const lastStudent = localStorage.getItem('sitePreferencesOwner') ?? uid;
-            document.querySelectorAll('[data-storage-key]').forEach(({ dataset: { storageKey } }) => {
-                const ownerKey = `${storageKey}__owner`;
-                const owner = localStorage.getItem(ownerKey) ?? lastStudent;
-                const putAside = owner === uid ? 0 : moveWork(storageKey, '', `@${owner}`);
-                localStorage.setItem(ownerKey, uid);
-                const broughtBack = owner === uid ? 0 : moveWork(storageKey, `@${uid}`, '');
-                moved ||= putAside + broughtBack > 0;
-            });
-        } catch (error) {
-            console.error('Saved work could not be kept apart:', error);
+    // Runners keep a student's work in the browser under their data-storage-key. On a shared computer that
+    // can be another student's. It is then put aside under that student's account number, this student's own
+    // comes back, and the page loads again, because the runners have already shown the other one's.
+    function keepSavedWorkApart(user) {
+        const runners = [...new Set([...document.querySelectorAll('[data-storage-key]')].map(({ dataset }) => dataset.storageKey))];
+        const ownerKey = storageKey => `${storageKey}__owner`;
+        if (!user) {
+            // What somebody starts while signed out is theirs when they sign in.
+            runners.filter(key => !savedWork(key).length).forEach(key => localStorage.setItem(ownerKey(key), ''));
+            return;
         }
-        // Another student can also sign in from a second tab while this page is open.
+        const me = `id:${user.id}`;
+        // Work from before owners were noted counts as the last student's whose theme this browser held.
+        if (localStorage.getItem('savedWorkBefore') === null) {
+            localStorage.setItem('savedWorkBefore', `uid:${localStorage.getItem('sitePreferencesOwner') ?? user.uid}`);
+        }
+        const names = [me, `uid:${user.uid}`];
+        let moved = false;
+        runners.forEach(key => {
+            try {
+                const owner = localStorage.getItem(ownerKey(key)) ?? localStorage.getItem('savedWorkBefore');
+                if (owner && !names.includes(owner) && moveWork(key, '', `@${owner}`)) moved = true;
+                localStorage.setItem(ownerKey(key), me);
+                if (!savedWork(key).length && names.some(name => moveWork(key, `@${name}`, ''))) moved = true;
+            } catch (error) {
+                console.error('Saved work could not be kept apart:', error); // full storage: it is tried again next time
+            }
+        });
+        localStorage.setItem('savedWorkStudent', me);
+        if (!runners.length) return;
+        // This page can still be open, or come back with the Back button, after another student signed in.
         window.addEventListener('storage', ({ key, newValue }) => {
-            if (key === 'sitePreferencesOwner' && newValue && newValue !== uid) window.location.reload();
+            if (key === 'savedWorkStudent' && newValue && newValue !== me) window.location.reload();
+        });
+        window.addEventListener('pageshow', ({ persisted }) => {
+            if (persisted && localStorage.getItem('savedWorkStudent') !== me) window.location.reload();
         });
         if (moved) window.location.reload();
     }
 
-    // Moves everything one runner saved from keys that end in `from` to the same keys ending in `to`.
+    // The keys one runner saved its work under, with `aside` at the end when it was put aside: answers, an
+    // MCQ's picks, drafts, the choice to submit, an API runner's requests and a lesson's language choice.
+    function savedWork(storageKey, aside = '') {
+        return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter(key => key.startsWith(storageKey)
+            && key.endsWith(aside)
+            && /^(_picks|_draft|__submit|_\w+_language|:[^@]*)?$/.test(key.slice(storageKey.length, key.length - aside.length)));
+    }
+
+    // Moves a runner's work from keys ending in `from` to the same keys ending in `to`: all of it, or with
+    // full storage none. Returns how many keys moved.
     function moveWork(storageKey, from, to) {
-        const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
-        const work = keys.filter(key => key.startsWith(storageKey) && key.endsWith(from)
-            && /^(_picks|_draft|__submit|:[^@]*)?$/.test(key.slice(storageKey.length, key.length - from.length)));
-        work.forEach(key => {
-            localStorage.setItem(key.slice(0, key.length - from.length) + to, localStorage.getItem(key));
-            localStorage.removeItem(key);
-        });
+        const work = savedWork(storageKey, from).map(key => [key, key.slice(0, key.length - from.length) + to, localStorage.getItem(key)]);
+        work.forEach(([key]) => localStorage.removeItem(key)); // first, so that nearly full storage has room
+        try {
+            work.forEach(([, newKey, value]) => localStorage.setItem(newKey, value));
+        } catch (error) {
+            work.forEach(([, newKey]) => localStorage.removeItem(newKey));
+            work.forEach(([key, , value]) => localStorage.setItem(key, value));
+            throw error;
+        }
         return work.length;
     }
 
