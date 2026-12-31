@@ -125,7 +125,7 @@ test('normalizePage copies: the input is never changed or shared, and __proto__ 
   const raw = deepFreeze(JSON.parse(text));
   const page = normalizePage(raw, registry, { ids: counterIds() });
   const saved = JSON.parse(text);
-  assert.deepEqual(page, { ...saved, page: { ...saved.page, ...PLAIN } }, 'a page saved before pages had a style comes back as it was, plain');
+  assert.deepEqual(page, { ...saved, page: { ...PLAIN, ...saved.page } }, 'a valid page comes back unchanged');
   page.sections[0].cells[0].blocks[0].settings.links.push({ label: 'x', url: '/x' });
   assert.equal(raw.sections[0].cells[0].blocks[0].settings.links.length, 3);
   const hostile = JSON.parse('{"__proto__":{"polluted":1},"page":{"title":"x","__proto__":{"polluted":2}},"sections":[{"type":"stack","constructor":{"prototype":{"polluted":3}},"cells":[{"blocks":[{"type":"buttons","settings":{"__proto__":{"polluted":4},"links":[{"label":"a","url":"/a","__proto__":{"polluted":5}}]}}]}]}]}');
@@ -313,7 +313,7 @@ test('importPageJSON refuses non-pages and normalizes and validates the rest', n
   const text = readFileSync(ALL_BLOCKS, 'utf8');
   const result = importPageJSON(`${String.fromCharCode(0xfeff)}${text}`, registry, { ids: counterIds(), pageOrigin: 'https://pages.opencodingsociety.com' });
   const saved = JSON.parse(text);
-  assert.deepEqual(result, { page: { ...saved, page: { ...saved.page, ...PLAIN } }, errors: [] });
+  assert.deepEqual(result, { page: { ...saved, page: { ...PLAIN, ...saved.page } }, errors: [] });
   const odd = JSON.stringify({ schemaVersion: 1, kind: 'ocs-ui-page', page: { title: '' }, sections: [{ type: 'stack', cells: [{ blocks: [{ type: 'marquee' }, { type: 'marquee' }, { id: 'nope', type: 'text', settings: { body: '<script>x</script>' } }] }] }, { type: 'grid' }] });
   const imported = importPageJSON(odd, registry, { ids: counterIds() });
   assert.equal(shape(imported.page), 's-000001[b-000002]');

@@ -7,6 +7,9 @@
     "byline": "Binary Beasts",
     "course": "csp",
     "width": "wide",
+    "accent": "teal",
+    "backdrop": "dots",
+    "motion": "gentle",
     "image": "/images/ui-builder/flood-watch.png"
   },
   "sections": [
@@ -311,7 +314,7 @@
     {
       "id": "s-sideleft01",
       "type": "columns",
-      "settings": { "layout": "sidebar_left", "style": "plain" },
+      "settings": { "layout": "sidebar_left", "style": "fade" },
       "hidden": false,
       "cells": [
         {
