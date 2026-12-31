@@ -251,7 +251,8 @@ test('signed out, or with Flask away, saved work stays as it is', async () => {
   for (const reply of [SIGNED_OUT, unreachable()]) {
     const before = does('Ada', await visit(ada));
     const { storage, reloads } = await visit(reply, before);
-    assert.deepEqual(storage, before);
+    const marked = new Map([...before, ['savedWorkStudent', reply === SIGNED_OUT ? '' : 'id:5']]);
+    assert.deepEqual(storage, marked, 'only a real sign-out is noted, and nothing else changes');
     assert.equal(reloads(), 0);
     assert.deepEqual(live(await visit(ada, storage)), work('Ada'));
   }
