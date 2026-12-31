@@ -83,3 +83,9 @@ test('says why it could not be read', async () => {
   assert.equal(await reason('github.com/a/b', github({ status: 403 })), 'busy');
   assert.equal(await reason('github.com/a/b', { fetchImpl: async () => { throw new TypeError('Failed to fetch'); } }), 'network');
 });
+
+test('a README keeps no comment or tag, even one hidden in another or never closed', () => {
+  assert.equal(GitHubProject.readable('Reads <!-- a > b <i> --> levels.'), 'Reads  levels.');
+  assert.equal(GitHubProject.readable('Reads levels. <!-- not finished <b>yet'), 'Reads levels.');
+  for (const nested of ['<!<!-- a -->-- secret -->', '<scr<script>ipt>x()</script>']) assert.doesNotMatch(GitHubProject.readable(nested), /<|<!--/);
+});

@@ -19,7 +19,7 @@ const flat = (columns) => columns.flat();
 const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 const isHeading = (block) => Boolean(block) && block.type === 'heading';
 const listOf = (value) => (Array.isArray(value) ? value : []);
-const lines = (text, width = CHARS_PER_LINE) => Math.max(1, Math.ceil(String(text || '').replace(/<[^>]*>/g, '').length / width));
+const lines = (text, width = CHARS_PER_LINE) => Math.max(1, Math.ceil(AiText.withoutTags(text).length / width));
 
 export class AiCraft {
   // The whole finish, for a new page.
@@ -84,7 +84,7 @@ export class AiCraft {
     const said = (block) => {
       const { settings } = block;
       const main = settings.body || settings.text || settings.quote || listOf(settings.items).map((item) => item.title || item.text || item.question || item.name || item.label).join('|') || listOf(settings.links).map((link) => link.url).join('|');
-      return main ? `${block.type}:${String(main).replace(/<[^>]*>/g, '').toLowerCase().trim()}` : '';
+      return main ? `${block.type}:${AiText.withoutTags(main).toLowerCase().trim()}` : '';
     };
     return sections.map((section) => ({ ...section, columns: section.columns.map((column) => column.filter((block) => {
       const key = said(block);

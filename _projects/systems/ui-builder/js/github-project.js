@@ -3,6 +3,8 @@
 // which a class shares), so a repository is read only when the person asks for it. Pure except for
 // the fetch passed in.
 
+import { AiText } from './ai-text.js';
+
 const API = 'https://api.github.com';
 const TIMEOUT_MS = 10000;
 const README_CHARS = 60000;
@@ -12,6 +14,12 @@ const PICTURE = /\.(?:png|jpe?g|gif|webp|svg)(?:[?#].*)?$/i;
 const BADGE = /shields\.io|badge|\.github\/workflows|visitor|star-history|contrib\.rocks|skillicons|readme-stats/i;
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
+// A comment that is never closed runs to the end, as it does on GitHub.
+const withoutComments = (markdown) => markdown.split('<!--').map((piece, index) => {
+  if (!index) return piece;
+  const end = piece.indexOf('-->');
+  return end < 0 ? '' : piece.slice(end + 3);
+}).join('');
 
 export class GitHubProject {
   constructor({ owner, name, about = '', site = '', languages = [], readme = '', pictures = [], hasIssues = false }) {
@@ -85,12 +93,11 @@ export class GitHubProject {
 
   // The README's words: pictures, badges, HTML tags and comments out, links kept as "text (address)".
   static readable(markdown) {
-    return String(markdown)
-      .replace(/<!--[\s\S]*?-->/g, '')
+    const linked = withoutComments(String(markdown))
       .replace(/\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)/g, '')
       .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-      .replace(/<a\b[^>]*href="(https?:[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, '$2 ($1)')
-      .replace(/<[^>]+>/g, '')
+      .replace(/<a\b[^>]*href="(https?:[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, '$2 ($1)');
+    return AiText.withoutTags(linked)
       .replace(/\[([^\]]+)\]\((https?:[^)\s]+)[^)]*\)/g, '$1 ($2)')
       .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
       .replace(/[ \t]+$/gm, '')

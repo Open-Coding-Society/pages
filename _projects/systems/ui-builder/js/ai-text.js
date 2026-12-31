@@ -33,6 +33,12 @@ export class AiText {
     });
   }
 
+  // The words between the tags. Cut at each "<" instead of replaced, so no tag can be left behind
+  // by taking out one inside it.
+  static withoutTags(html) {
+    return asText(html).split('<').map((piece, index) => (index ? piece.slice(piece.indexOf('>') + 1) : piece)).join('');
+  }
+
   // Plain text as rich text: every character shows as itself.
   static asRich(text) {
     return asText(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');

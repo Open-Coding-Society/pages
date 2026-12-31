@@ -59,3 +59,9 @@ test('rich text over its limit becomes shorter plain text, never a cut tag', () 
 test('code keeps its spaces and loses the fence around it', () => {
   assert.equal(AiText.code('```java\nint x = 1;\n  x++;\n```', 200), 'int x = 1;\n  x++;');
 });
+
+test('taking the tags out leaves none behind, however they are nested', () => {
+  assert.equal(AiText.withoutTags('We <b>meet</b> on<br>Tuesday'), 'We meet onTuesday');
+  assert.equal(AiText.withoutTags('no tags, 3 > 2'), 'no tags, 3 > 2');
+  for (const nested of ['<scr<script>ipt>x</scr</script>ipt>', '<<b>script>x', 'a <script', '<!<!-- a -->-- b']) assert.doesNotMatch(AiText.withoutTags(nested), /</);
+});
