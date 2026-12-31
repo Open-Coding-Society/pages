@@ -20,6 +20,8 @@ const PUBLISHED_PATHS = [
   'assets/js/login/navbar-login.js',
   'assets/js/login/backend.js',
   'assets/js/login/session.js',
+  'assets/js/login/account-types.js',
+  '_data/projects/login/account_types.yml',
 ];
 
 // Every page and include that imports a Login script, with the site.baseurl path.
@@ -50,7 +52,7 @@ test('every login source in distribution.json exists in the system', () => {
 test('every published login file is git-ignored so copies are never committed', () => {
   const ignored = new Set(readFileSync(new URL('.gitignore', root), 'utf8').split('\n').map((line) => line.trim()));
   for (const { destination } of distribution()) {
-    const parentIgnored = [...ignored].some((line) => line.endsWith('/') && `/${destination}`.startsWith(line));
+    const parentIgnored = [...ignored].some((line) => line.endsWith('/') && `/${destination}`.startsWith(line.replace(/^\/?/, '/')));
     assert.ok(ignored.has(`/${destination}`) || parentIgnored, `${destination} is not in .gitignore`);
   }
 });

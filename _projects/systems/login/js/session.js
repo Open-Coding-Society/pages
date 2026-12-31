@@ -13,16 +13,17 @@ export class FlaskSession {
     return false;
   }
 
-  // Whether signing up this account also creates a Spring account.
-  createsSpringAccount(account) {
+  // Whether signing up as this account type (see account-types.js) also creates a Spring account.
+  createsSpringAccount(type) {
     return false;
   }
 
-  // Creates the account in Flask. Resolves { flask: true, spring, needsApproval }, where spring is
+  // Creates the account in Flask. `type` is its account type, which only SpringSession needs.
+  // Resolves { flask: true, spring, needsApproval }, where spring is
   // null here and, in SpringSession, a promise of Spring's own result, so the page can show Flask's
   // result first. needsApproval: Flask made the account inactive until a Teacher or Admin approves it.
   // Rejects with a BackendError whose message is what to show (status 0: Flask is unreachable).
-  async signUp(account) {
+  async signUp(account, type) {
     let answer;
     try {
       answer = await this.flask.request('/api/user', { method: 'POST', body: account });
@@ -75,17 +76,17 @@ export class SpringSession extends FlaskSession {
     return true;
   }
 
-  // A guest never gets a Spring account: it would be a full account.
-  createsSpringAccount(account) {
-    return account.accountType !== 'guest';
+  // Yes, unless the type says no: a guest's Spring account would be a full account.
+  createsSpringAccount({ springAccount = true } = {}) {
+    return springAccount;
   }
 
   // After Flask accepts the account, creates it in Spring as well. `spring` is a promise of
   // { created, error } that never rejects; error is Spring's own text, "HTTP <status>", or
   // "Spring server unreachable".
-  async signUp(account) {
-    const result = await super.signUp(account);
-    if (!this.createsSpringAccount(account)) return result;
+  async signUp(account, type) {
+    const result = await super.signUp(account, type);
+    if (!this.createsSpringAccount(type)) return result;
     return { ...result, spring: this.#createSpringAccount(account) };
   }
 

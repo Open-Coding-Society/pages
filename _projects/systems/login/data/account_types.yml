@@ -1,0 +1,27 @@
+# The account types the sign-up form on /login shows until Flask answers, and keeps when Flask can't be asked.
+# Flask's own list replaces them, so to add or rename a type, change Flask's
+# model/dataconfigs/account_types.json. Nothing here or in the page needs to change.
+#
+# The fields are the ones Flask sends (GET /api/signup-options):
+#   id, label             what is sent to Flask, and what the form shows
+#   note                  shown when the type is chosen
+#   asks_school           asks for a Student ID and high school (yes unless false)
+#   email_required        an email is required (yes unless false)
+#   spring_account        also creates a Spring account (yes unless false)
+#   google_step           verifies a school email with Google first (no unless true)
+#   requires_open_window  offered only while a Teacher or Admin has the Guest Window open (no unless true)
+- id: student
+  label: I am a Student
+  google_step: true
+- id: mentor
+  label: I am a Mentor
+  asks_school: false
+- id: guest
+  label: I am a guest
+  note: >-
+    A guest can view pages, post on the microblog, comment and react to posts. It needs no GitHub or school account,
+    and it lasts only a few hours. Log in with the same account during a later guest window to come back.
+  asks_school: false
+  email_required: false
+  spring_account: false
+  requires_open_window: true
