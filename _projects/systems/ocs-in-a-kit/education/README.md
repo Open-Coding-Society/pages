@@ -2,10 +2,17 @@
 
 This site is assembled from Pages projects tagged `education` for a computer
 science classroom. It uses Flask and Spring, including Courses, Lessons, Grades,
-Lesson Feedback, Help Desk, Classroom Management, Profile, Messages, Calendar,
-Events, Topics, GameBuilder and UI Builder. AI grading and the AI chatbot work
-only when the backends are configured with an AI key. CS Pathway, Onboarding
-and Calls are not included.
+Lesson Feedback, Help Desk, Classroom Management, Profile, Messages, Calls,
+Calendar, Events, Topics, GameBuilder and UI Builder. AI grading and the AI
+chatbot work only when the backends are configured with an AI key. CS Pathway
+and Onboarding are not included.
+
+Video calls start from a group's or direct message's Call link in Messages, or
+from a matched Help Desk request. A call holds up to 8 people. The browsers send
+the video to each other, so there is no video server to set up, and Spring
+decides who may join. To turn calls off, set `calls.enabled` to `false` in
+Pages' `education/_config.preview.yml`, because a transfer replaces this
+repository's `_config.yml`. In your own copy, change `_config.yml`.
 
 Find the Flask lessons under Topics > Flask.
 The `/flask` and `/flask/api` maps ship with the project. Building the lessons

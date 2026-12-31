@@ -124,10 +124,10 @@ class DerivativePreviewTest < Minitest::Test
     output, status = Open3.capture2e("make", "-s", "education", "MAKE=echo", chdir: ROOT)
     assert status.success?, output
     %w[systems/courses systems/blogs systems/grades systems/class_manage systems/help-desk systems/lesson-feedback
-       systems/calendar systems/messages lessons/java lessons/python lessons/flask lessons/lesson-builder systems/ocs-in-a-kit].each do |project|
+       systems/calendar systems/messages systems/calls lessons/java lessons/python lessons/flask lessons/lesson-builder systems/ocs-in-a-kit].each do |project|
       assert_includes output, project
     end
-    %w[games/cs-pathway systems/onboarding systems/calls systems/scraper lessons/spring].each { |project| refute_includes output, project }
+    %w[games/cs-pathway systems/onboarding systems/scraper lessons/spring].each { |project| refute_includes output, project }
     assert_includes output, "_config.yml,_projects/systems/ocs-in-a-kit/education/_config.preview.yml"
   end
 

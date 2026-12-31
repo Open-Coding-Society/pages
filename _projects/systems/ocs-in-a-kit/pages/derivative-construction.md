@@ -34,7 +34,7 @@ maintainable derivative repositories for people and organizations:
 |---|---|---|---|
 | Website | Website platform for a student, individual, nonprofit, or client | Flask; Spring disabled | Courses, Messages, and CS Pathway |
 | Business | Organizational application platform for a company or nonprofit | Flask and Spring | Courses and CS Pathway |
-| Education | Instructional platform for a computer science classroom or learning community | Flask and Spring | CS Pathway, Onboarding, Calls, and school-specific course outlines |
+| Education | Instructional platform for a computer science classroom or learning community | Flask and Spring | CS Pathway, Onboarding, and school-specific course outlines |
 
 Website: [repository](https://github.com/Open-Coding-Society/website) ·
 [published trial](https://open-coding-society.github.io/website/) ·
@@ -47,9 +47,10 @@ Education: [repository](https://github.com/Open-Coding-Society/education) ·
 
 Website's UI Builder saves locally or exports rather than publishing through
 Spring. Business enables Profile and Messages, and includes Calendar and Events;
-Calls remain disabled until the site, Spring, and a Galene server are configured.
 Education enables Courses, Profile, and Messages, and includes Grades, Lesson
-Feedback, Help Desk, Classroom Management, Calendar, and Events. No selection
+Feedback, Help Desk, Classroom Management, Calendar, and Events. Both include
+video calls for up to 8 people, which need Spring but no video server: the
+browsers send the video to each other. No selection
 guarantees that every shared file or integration is suitable for a public site. A feature must not be advertised merely because its link or
 editor is present.
 
@@ -171,7 +172,7 @@ repository. Publishing Pages does not trigger a derivative transfer.
 | Pages, navigation, contact links | Website home and About example | Business home and navigation | Education home and navigation | Review content; a working contact form needs a service. |
 | Login and microblog | Selected; Flask services apply; no school email check | Selected with Flask and Spring; no school email check | Selected with Flask and Spring; no school email check | Set who is active at sign-up in the kit's own Flask; verify accounts, APIs, storage, and roles. |
 | Profile | Account and password only | Selected | Selected | Business and Education get `shared/support.md` as `/support`: it asks the site's admin for a reset. |
-| Messages, Calendar, Events, Calls | Not selected | Selected; Calls disabled until configured | Selected except Calls | Configure and test Spring-dependent features and Galene for Calls. |
+| Messages, Calendar, Events, Calls | Not selected | Selected | Selected | Configure and test Spring-dependent features. Test a call on the network people will use: one that blocks direct connections needs a TURN server. |
 | Courses, assignments, grading, classroom workflows | Not selected | Not selected | Courses, Blogs, Python, Flask, Java and JavaScript lessons, Lesson Builder, Grades, Lesson Feedback, Help Desk, and Classroom Management selected; school-specific outlines excluded | Review shared content and dependencies as well as navigation. |
 
 For each retained feature, inventory its source, published paths, includes,

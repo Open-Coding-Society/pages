@@ -57,7 +57,7 @@ loads it after Pages' `_config.yml`, and staging copies every setting in it exce
 | `messages_enabled` | `false` | `true` | `true` | No Messages bell or blocks |
 | `profile_enabled` | `true` | `true` | `true` | Login goes to the home page, and the account menu has no Profile |
 | `personas_enabled` | `false` | `true` | `true` | Profile leaves out Persona and Skill check-in |
-| `calls.enabled` | from Pages | from Pages | `false` | Help Desk and Messages offer no calls |
+| `calls.enabled` | from Pages | from Pages | `true` | Help Desk and Messages offer no calls |
 | `school_verification_enabled` | `false` | `false` | `false` | Sign-up doesn't ask for a school email with Google. Only Pages does |
 
 Staging stops if a kit leaves one of these out. Website also sets `ocs_ai_url: false`, so its

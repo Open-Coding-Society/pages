@@ -167,7 +167,7 @@ class DerivativeStageTest < Minitest::Test
       assert_equal true, config.fetch("profile_enabled")
       assert_equal true, config.fetch("personas_enabled")
       assert_equal false, config.fetch("school_verification_enabled")
-      assert_equal false, config.fetch("calls").fetch("enabled")
+      assert_equal true, config.fetch("calls").fetch("enabled")
       assert_equal %w[index.md navigation/projects/courses/course.md navigation/projects/topics/topics.md
                       navigation/projects/grades/index.md navigation/projects/calendar/index.md],
                    config.fetch("minima").fetch("nav_pages")
@@ -175,7 +175,7 @@ class DerivativeStageTest < Minitest::Test
                    File.read(File.join(destination, "index.md"))
       assert_equal File.read(File.join(ROOT, "_projects/systems/ocs-in-a-kit/education/README.md")),
                    File.read(File.join(destination, "README.md"))
-      %w[courses blogs grades class_manage help-desk lesson-feedback calendar events messages microblog
+      %w[courses blogs grades class_manage help-desk lesson-feedback calendar events messages calls microblog
          profile login topics gamebuilder ui-builder].each do |project|
         assert Dir.exist?(File.join(destination, "_projects/systems", project)), project
       end
@@ -193,7 +193,7 @@ class DerivativeStageTest < Minitest::Test
       assert File.file?(File.join(flask, "_includes/nav.html"))
       assert File.file?(File.join(flask, "plugins/legacy_routes.rb"))
       assert Dir.exist?(File.join(destination, "_projects/games/gamify"))
-      %w[onboarding calls scraper capstone ocs-in-a-kit].each do |project|
+      %w[onboarding scraper capstone ocs-in-a-kit].each do |project|
         refute Dir.exist?(File.join(destination, "_projects/systems", project)), project
       end
       %w[newbies spring csa1 csa2 cs112 cs113].each do |lesson|

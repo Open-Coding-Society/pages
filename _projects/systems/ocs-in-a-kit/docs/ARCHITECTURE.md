@@ -117,13 +117,12 @@ Website selects, among others, About, Gamify, Login, Profile, Topics, GameBuilde
 UI Builder. It excludes Courses, Messages, and CS Pathway, and UI Builder uses
 local storage or export rather than Spring publishing. Business selects
 Profile, Login, Microblog, Messages, Calendar, Events, Calls, Topics,
-GameBuilder, and UI Builder; Courses and CS Pathway are excluded. Calls remain
-disabled until both site and Spring are configured with a Galene server.
+GameBuilder, and UI Builder; Courses and CS Pathway are excluded.
 Education selects Courses, Blogs, the Python, Flask, Java and JavaScript lessons,
 Lesson Builder, Grades, Lesson Feedback, Help Desk, Classroom Management,
-Calendar, Events, Messages, Microblog, Profile, Login, Topics, GameBuilder,
-Gamify and UI Builder, with Courses enabled; CS Pathway, Onboarding, Calls and
-the school-specific CSA, CS112 and CS113 outlines are excluded.
+Calendar, Events, Messages, Calls, Microblog, Profile, Login, Topics,
+GameBuilder, Gamify and UI Builder, with Courses enabled; CS Pathway, Onboarding
+and the school-specific CSA, CS112 and CS113 outlines are excluded.
 The registry, not these examples, is the source of truth.
 See the construction guide's
 [feature and dependency map]({{ '/capstone/ocs-in-a-kit/construction/#feature-and-dependency-map' | relative_url }})
