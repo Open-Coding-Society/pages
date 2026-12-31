@@ -369,12 +369,17 @@ ai_step_writing: Writing your page
 ai_step_changing: Changing your page
 ai_step_checking: Checking it against what you said
 ai_step_opening: Opening it in the editor
-ai_wait: Usually under a minute.
+ai_wait_own_key: Usually under a minute.
+ai_wait_house: The school's AI can take a few minutes for a whole page. Keep this tab open.
+ai_by_own_key: Your own AI key writes it, usually in under a minute.
+ai_by_house: The school's AI writes it, which can take a few minutes. Your own Gemini or Groq key is faster.
+ai_by_nobody: The school's AI isn't running right now. You can build with your own Gemini or Groq key.
+ai_key_link: Add a key in your Profile
 ai_failed_declined: The AI won't write this one. Say what the page is for in a different way and try again.
-ai_failed_unavailable: The AI isn't answering right now. Nothing you typed is lost, so try again in a minute.
+ai_failed_unavailable: The AI isn't answering right now. Nothing you typed is lost, so try again in a few minutes.
 ai_failed_unreadable: The AI's answer didn't make a page. Try again, or say a little more about what you want.
 ai_failed_limit: You've built a lot in the last hour. Try again later, or start from a template.
-ai_failed_busy: Too many pages are being written right now. Try again in a minute.
+ai_failed_busy: Too many pages are being written right now. Try again in a few minutes.
 ai_failed_still_writing: The AI is still writing another page of yours. Try again when that one is done.
 ai_failed_signed_out: Sign in first. Nothing you typed is lost.
 ai_failed_timeout: This is taking too long, so it was stopped. Try again.

@@ -19,9 +19,9 @@ export class AiComposer {
   // ai: a PageAi. person: a promise of an AiPerson. groups: {available, list()} (editor-app.js).
   // given(): what the form held last time (values()), so going back keeps it; onChange gets it to
   // keep. mayBuild(): false when an unsaved page is in the way and the person wants to keep it. signedIn: false when nobody can build or save here before signing in at signInUrl.
-  // makeOptions(): {capabilities, page} for PageAi.build.
-  constructor({ doc, registry, say, ai, person, groups, given = () => ({}), mayBuild = async () => true, signInUrl, signedIn = true, makeOptions, onBuild, onChange = () => {}, readProject = (address, options) => GitHubProject.read(address, options) }) {
-    this.#deps = { doc, registry, say, ai, given, mayBuild, makeOptions, onBuild, onChange, readProject, signInUrl, signedIn };
+  // makeOptions(): {capabilities, page} for PageAi.build. keyUrl: where a person saves their own AI key.
+  constructor({ doc, registry, say, ai, person, groups, given = () => ({}), mayBuild = async () => true, signInUrl, keyUrl, signedIn = true, makeOptions, onBuild, onChange = () => {}, readProject = (address, options) => GitHubProject.read(address, options) }) {
+    this.#deps = { doc, registry, say, ai, given, mayBuild, makeOptions, onBuild, onChange, readProject, signInUrl, keyUrl, signedIn };
     const { limits } = registry.ai;
     this.prompt = el(doc, 'textarea', { class: 'ocs__input', id: 'ui-ai-prompt', rows: 5, maxlength: limits.prompt_max, placeholder: say('ai_prompt_example'), 'aria-describedby': 'ui-ai-problem' });
     this.notes = el(doc, 'textarea', { class: 'ocs__input', id: 'ui-ai-notes', rows: 5, maxlength: limits.notes_max, placeholder: say('ai_notes_example') });
@@ -32,9 +32,11 @@ export class AiComposer {
     this.course = el(doc, 'select', { class: 'ocs__input', id: 'ui-ai-course' }, this.#options(registry.courses.map(({ value, label }) => ({ value, label }))));
     this.team = el(doc, 'select', { class: 'ocs__input', id: 'ui-ai-team' }, this.#options([]));
     this.problem = el(doc, 'small', { id: 'ui-ai-problem', role: 'alert' });
+    this.writer = el(doc, 'small', { class: 'ui-builder-note', hidden: true });
+    this.wait = say('ai_wait_house');
     this.#build();
     this.fill(given());
-    this.ready = Promise.all([this.#showPerson(person), this.#showTeams(groups)]);
+    this.ready = Promise.all([this.#showPerson(person), this.#showTeams(groups), this.#showWriter()]);
   }
 
   // ---- the form
@@ -76,7 +78,7 @@ export class AiComposer {
     this.go = signedIn
       ? el(doc, 'button', { type: 'submit', class: 'ocs__btn ocs__btn--icon accent fill' }, icon(doc, 'fa-wand-magic-sparkles'), say('ai_build'))
       : el(doc, 'a', { class: 'ocs__btn ocs__btn--icon accent fill', href: signInUrl }, icon(doc, 'fa-right-to-bracket'), say('ai_sign_in'));
-    this.form = el(doc, 'form', { class: 'ocs__stack', novalidate: true }, el(doc, 'p', { class: 'ocs__text' }, say('ai_lead')), el(doc, 'div', { class: 'ocs__split ocs__split--aside-end ui-builder-ai-split' }, words, about), el(doc, 'div', { class: 'ocs__links' }, this.go));
+    this.form = el(doc, 'form', { class: 'ocs__stack', novalidate: true }, el(doc, 'p', { class: 'ocs__text' }, say('ai_lead')), el(doc, 'div', { class: 'ocs__split ocs__split--aside-end ui-builder-ai-split' }, words, about), el(doc, 'div', { class: 'ocs__links' }, this.go, this.writer));
     this.form.addEventListener('submit', (event) => { event.preventDefault(); this.build(); });
     for (const name of ['input', 'change']) this.form.addEventListener(name, () => onChange(this.values()));
     // Ctrl or Cmd with Enter builds, as it sends in the chats.
@@ -123,6 +125,17 @@ export class AiComposer {
     this.team.replaceChildren(...this.#options(this.#teams.map(({ id, name }) => ({ value: String(id), label: name }))));
     this.team.value = this.#deps.given().team || ''; // never picked for them: its members can edit the page
     this.teamField.hidden = false;
+  }
+
+  // Who writes the page and how long that takes, before Build is pressed. Without a key of their
+  // own, a link to where they can save one.
+  async #showWriter() {
+    const { doc, say, ai, keyUrl, signedIn } = this.#deps;
+    const writers = signedIn ? await ai.writers() : null;
+    if (!writers) return;
+    this.wait = say(writers.waitKey);
+    this.writer.replaceChildren(say(writers.noteKey), ...(writers.ownKey ? [] : [' ', el(doc, 'a', { href: keyUrl }, say('ai_key_link'))]));
+    this.writer.hidden = false;
   }
 
   values() {
@@ -203,7 +216,7 @@ export class AiComposer {
     this.#controller = controller;
     const { signal } = controller;
     const hasRepo = Boolean(this.repo.value.trim());
-    const progress = new AiProgress({ doc, say, onCancel: () => controller.abort(), steps: [
+    const progress = new AiProgress({ doc, say, wait: this.wait, onCancel: () => controller.abort(), steps: [
       ...(hasRepo ? [{ key: 'reading', label: say('ai_step_reading') }] : []),
       { key: 'writing', label: say('ai_step_writing') }, { key: 'checking', label: say('ai_step_checking') }, { key: 'opening', label: say('ai_step_opening') },
     ] });

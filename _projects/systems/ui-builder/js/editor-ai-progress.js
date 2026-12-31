@@ -12,8 +12,8 @@ export class AiProgress {
   #marks = new Map();
   #said;
 
-  // steps: [{key, label}] in order.
-  constructor({ doc, say, steps, onCancel, shape = true }) {
+  // steps: [{key, label}] in order. wait: about how long it takes.
+  constructor({ doc, say, steps, wait, onCancel, shape = true }) {
     this.#doc = doc;
     this.steps = steps;
     this.#said = el(doc, 'output', { class: 'ocs__sr-only', 'aria-live': 'polite' });
@@ -24,7 +24,7 @@ export class AiProgress {
     }));
     this.cancel = el(doc, 'button', { type: 'button', class: 'ocs__btn small', onclick: onCancel }, say('cancel'));
     this.element = el(doc, 'div', { class: 'ocs__stack ui-builder-ai-progress' }, list,
-      el(doc, 'div', { class: 'ocs__links' }, this.cancel, el(doc, 'small', { class: 'ui-builder-note' }, say('ai_wait'))),
+      el(doc, 'div', { class: 'ocs__links' }, this.cancel, el(doc, 'small', { class: 'ui-builder-note' }, wait)),
       this.#said,
       shape ? el(doc, 'div', { class: 'ocs__stack ui-builder-ai-shape', 'aria-hidden': 'true' }, SHAPE.map((columns) => el(doc, 'div', { class: 'ui-builder-ai-shape-row' },
         columns.map(([height]) => el(doc, 'div', { class: 'ocs__skeleton', style: `min-height: ${height}em` }))))) : null);

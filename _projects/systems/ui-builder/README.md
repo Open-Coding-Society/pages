@@ -41,8 +41,9 @@ pages retain the block data and display an unavailable notice instead of loading
 3. Sign in, open `/ui-builder/`, pick a template (try **Flask API starter**), press
    **Test connection** in "Data from your API", then **Publish**.
 4. On the start screen, describe a page under **Build with AI** and press **Build my page**. It
-   needs `GEMINI_API_KEY` or `GROQ_API_KEY` in Spring's `.env` (on a Flask-only site,
-   `GEMINI_API_KEY` in Flask's).
+   needs your own Gemini or Groq key (**Profile > AI connections**) or `AI_HOUSE_API_KEY` in Spring's
+   `.env` for the school's AI. The school's `GEMINI_API_KEY` and `GROQ_API_KEY` are never used for it.
+   A Flask-only site doesn't show it.
 5. Press **Code** in the editor's bar to see the page's HTML, block by block, and **Preview** to
    go back.
 
@@ -69,7 +70,7 @@ The modules, by job:
 | `canvas.js`, `canvas-bridge.js`, `canvas-text-edit.js` | the preview inside the editor: the page drawn in its iframe, the editor's side of the connection, and text edited in place by double-clicking it |
 | `editor-code.js`, `pretty-html.js` | the code view in the preview's place: the page-file HTML block by block, indented and colored like lesson code, with what each block's markup does and the `ocs__` classes it uses |
 | `editor-ai*.js` | Build with AI on screen: the form on the start screen, the steps while it writes, the "Finish your page" list and the Change with AI dialog |
-| `page-ai.js`, `spring-page-ai.js`, `flask-page-ai.js` | asking for a page: `PageAi` knows the steps, the other two know how to ask Spring or Flask |
+| `page-ai.js`, `spring-page-ai.js`, `ai-writers.js` | asking for a page: `PageAi` knows the steps, `SpringPageAi` how to ask Spring, and `AiWriters` whether the person's own key or the school's AI writes it |
 | `ai-*.js`, `github-project.js` | what the AI is told, and turning its answer into a page that is checked like an imported one |
 | `page-store.js`, `spring-page-store.js`, `draft-store.js` | the stores: pages kept in this browser or in Spring, and the crash copy of the page being edited |
 | `render.js`, `vnode.js`, `rich-content.js` | turning a page into `ocs__` markup through an allowlist (a fixed list of allowed tags and attributes) |
@@ -91,7 +92,7 @@ Edit the sources here, never the published copies. The modules import each other
 | Courses | `calendar-card.js` `createCalendarCardSection` / `mountCalendarCard`, `ocs_calendar_card.html template=true`, `ocs_calendar_card_data.html`; `calendar-model.js` `extractEventMarkers` (events in announcements) |
 | Kanban (root) | `kanban-board.js` `createKanbanSection` / `mountKanbanBoard` / `parseBoardUrl`, `ocs_kanban_board.html template=true`, `ocs_kanban_board_data.html` |
 | Flask microblog | `microblog.js` `createPost` to post feedback; Flask's public `GET /api/microblog/page/<key>` to read it, through `microblog-topic.js` `MicroblogTopic.latest` (with `firstName`, `timeOf` and `timeLabel` to show each post) |
-| AI in Spring or Flask | Spring's `/api/ui-builder/ai/answers`, or Flask's `POST /api/gemini` when `spring: false`; Flask's `GET /api/id` for a first name, GitHub name and classes |
+| AI in Spring | `/api/ui-builder/ai` for who would write the page and `/api/ui-builder/ai/answers` to have it written; Flask's `GET /api/id` for a first name, GitHub name and classes |
 | Chat rich text | `rich-text.js` `createRichComposer({enterKey: 'newline'})`, `renderRichMessage` |
 | Grammar | `ocs__split--aside-end`, `ocs__embed` and `ocs__band` (added for this system) |
 

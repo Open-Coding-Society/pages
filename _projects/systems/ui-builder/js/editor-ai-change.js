@@ -19,6 +19,8 @@ export class AiChange {
   ask(page, section = null) {
     const { doc, say } = this;
     const controller = new AbortController();
+    let wait = say('ai_wait_house');
+    this.ai.writers().then((writers) => { if (writers) wait = say(writers.waitKey); });
     const prompt = el(doc, 'textarea', { class: 'ocs__input', id: 'ui-ai-change', rows: 4, maxlength: this.registry.ai.limits.prompt_max, placeholder: say('ai_change_example'), 'aria-describedby': 'ui-ai-change-problem' });
     const problem = el(doc, 'small', { id: 'ui-ai-change-problem', role: 'alert' });
     const field = el(doc, 'div', { class: 'ocs__field' }, el(doc, 'label', { class: 'ocs__label', for: prompt.id }, say('ai_change_prompt')), prompt, problem);
@@ -38,7 +40,7 @@ export class AiChange {
       if (!prompt.value.trim()) { show(say('ai_change_empty')); prompt.focus(); return; }
       busy = true;
       show('');
-      const progress = new AiProgress({ doc, say, shape: false, onCancel: () => finish(null), steps: [{ key: 'writing', label: say('ai_step_changing') }, { key: 'checking', label: say('ai_step_checking') }] });
+      const progress = new AiProgress({ doc, say, wait, shape: false, onCancel: () => finish(null), steps: [{ key: 'writing', label: say('ai_step_changing') }, { key: 'checking', label: say('ai_step_checking') }] });
       working.replaceChildren(progress.element);
       showWorking(true);
       progress.cancel.focus();

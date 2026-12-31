@@ -180,7 +180,7 @@ model are unchanged.
 ```mermaid
 flowchart LR
   Form["Form on the start screen"] -->|"AiBrief"| Notes["Instructions and notes"]
-  Notes -->|"SpringPageAi or FlaskPageAi"| Ai["Gemini, Groq or the house model"]
+  Notes -->|"SpringPageAi"| Ai["Your own Gemini or Groq key, or the school's AI"]
   Ai -->|"JSON answer"| Page["AiPage and AiCraft"]
   Page -->|"validatePage"| Doc["Page document"]
   Doc -->|"second question"| Check["Which lines did nobody tell you?"]
@@ -213,9 +213,13 @@ flowchart LR
 - **Saying no.** The AI declines a page that isn't right for school with `{"declined": "why"}`, and
   the form says to describe it another way. It has to give a reason, because an AI that may answer
   `{}` does that for ordinary pages with short notes too.
-- **Which server.** `pages/editor.md` picks `SpringPageAi` or `FlaskPageAi` once, like the store.
-  Spring writes in the background and is asked every second; Flask's `POST /api/gemini` answers when it is
-  done. The keys stay on the server.
+- **Who writes it.** The person's own key (Profile > AI connections), or the school's AI (OCS
+  Intelligence, the house model). The school's Gemini and Groq keys are never used, because somebody
+  pays for them. The form says which it will be and how long that takes (`ai-writers.js`): under a
+  minute with a key, a few minutes without.
+- **Spring only.** Spring writes in the background, and `SpringPageAi` asks how it is going. The keys
+  stay there. A Flask-only site has no saved keys and no house model, so `pages/editor.md` gives the
+  editor no AI and Build with AI isn't shown.
 - **What stays in the browser.** The form, in this tab only (`sessionStorage`), and the finish
   list of the ten newest pages (`localStorage`, `ai-memory.js`).
 

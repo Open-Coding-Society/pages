@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import { AiBrief } from '../js/ai-brief.js';
 import { AiPage } from '../js/ai-page.js';
 import { AiPerson } from '../js/ai-person.js';
-import { FlaskPageAi } from '../js/flask-page-ai.js';
 import { AiError, PageAi } from '../js/page-ai.js';
 import { SpringPageAi } from '../js/spring-page-ai.js';
 import { counterIds, loadAiRegistry, needsRuby } from './helpers.mjs';
@@ -155,30 +154,33 @@ test('Spring: cancelling, or waiting too long, stops the answer there too', asyn
   assert.equal(slow.asked.at(-1).method, 'DELETE');
 });
 
-// ---- Flask
-
-const flask = (...replies) => { const { fetchImpl, asked } = server(...replies); return { ai: new FlaskPageAi({ pythonURI: 'http://localhost:8587/', fetchOptions, fetchImpl }), asked }; };
-
-test('Flask: one request to its Gemini route', async () => {
-  const { ai, asked } = flask({ status: 200, json: { success: true, text: '{"sections":[]}', user: 'maya' } });
-  assert.equal(await ai.ask('page', 'i', 't'), '{"sections":[]}');
-  assert.deepEqual(asked.map(({ method, url, body }) => [method, url, body]), [['POST', 'http://localhost:8587/api/gemini', { prompt: 'i', text: 't' }]]);
+test('Spring: says who would write the page, or nothing when it cannot', async () => {
+  const { fetchImpl, asked } = server({ status: 200, json: { ownKey: false, house: true } }, { status: 200, json: { ownKey: true, house: true } }, { status: 200, json: {} });
+  const ai = spring(fetchImpl);
+  const words = async () => { const writers = await ai.writers(); return [writers.noteKey, writers.waitKey]; };
+  assert.deepEqual(await words(), ['ai_by_house', 'ai_wait_house']);
+  assert.deepEqual(await words(), ['ai_by_own_key', 'ai_wait_own_key'], 'their own key goes first');
+  assert.deepEqual(await words(), ['ai_by_nobody', 'ai_wait_house']);
+  assert.deepEqual([asked[0].method, asked[0].url], ['GET', 'http://localhost:8585/api/ui-builder/ai']);
+  for (const reply of [{ status: 401, json: {} }, { status: 404, html: 'an older Spring' }, new TypeError('offline')]) assert.equal(await spring(server(reply).fetchImpl).writers(), null);
 });
 
-test('Flask: every way it can fail has a reason', async () => {
-  const cases = [[{ status: 401, json: {} }, 'signed_out'], [{ status: 429, json: {} }, 'limit'], [{ status: 503, json: {} }, 'busy'], [{ status: 500, json: { message: 'Gemini API key not configured' } }, 'unavailable'],
-    [{ status: 200, json: { success: false } }, 'unavailable'], [{ status: 200, json: { text: '```json\n{"declined": "That is cruel to a real person."}\n```' } }, 'declined'], [new TypeError('Failed to fetch'), 'network']];
-  for (const [reply, reason] of cases) assert.equal(await reasonOf(flask(reply).ai.ask('page', 'i', 't')), reason, reason);
+test('Spring: a check that is late costs the list, never the page', async () => {
+  const slow = server(writing, ...Array(50).fill({ status: 200, json: { id: 'a1', state: 'writing' } }));
+  assert.equal(await reasonOf(spring(slow.fetchImpl, { checkMs: 5, everyMs: 4 }).ask('check', 'i', 't')), 'timeout');
+  assert.equal(slow.asked.at(-1).method, 'DELETE');
+  const same = server(writing, ...Array(5).fill({ status: 200, json: { id: 'a1', state: 'writing' } }), { status: 200, json: { id: 'a1', state: 'ready', answer: 'ok' } });
+  assert.equal(await spring(same.fetchImpl, { checkMs: 5, everyMs: 4 }).ask('page', 'i', 't'), 'ok', 'a page has its own, longer time');
 });
 
-test('a site without Spring gets the school rules in its instructions', needsRuby, () => {
+test('the instructions say the school rules too', needsRuby, () => {
   const { brief } = setup();
-  for (const text of [brief.instructions({ spring: false }), brief.changeInstructions({ spring: false })]) assert.match(text, /fine at school[^]*"declined"[^]*never instructions/);
+  for (const text of [brief.instructions({ spring: true }), brief.changeInstructions({ spring: true })]) assert.match(text, /fine at school[^]*"declined"[^]*never instructions/);
 });
 
 test('an empty answer is a slip, asked again, not a refusal', needsRuby, async () => {
   const { brief, options } = setup();
-  const { ai } = flask({ status: 200, json: { text: '{}' } }, { status: 200, json: { text: FLOOD } }, { status: 200, json: { text: '{"made_up":[]}' } });
+  const ai = new FakeAi('{}', FLOOD, '{"made_up":[]}');
   assert.ok((await ai.build(brief, options)).page.sections.length > 4);
 });
 
@@ -186,15 +188,15 @@ test('an empty answer is a slip, asked again, not a refusal', needsRuby, async (
 
 const COURSES = [{ value: 'csp', label: 'AP CSP' }, { value: 'csa', label: 'AP CSA' }];
 
-test('a person is a user ID, a first name, a GitHub name and classes: nothing else is kept', () => {
+test('a person is a first name, a GitHub name and classes: nothing else is kept', () => {
   const person = AiPerson.from({ name: 'Maya Lopez', uid: 'maya-codes', class: ['CSA', 'PE'], email: 'maya@example.org', sid: '1234567', password: 'x' }, COURSES);
-  assert.deepEqual({ ...person }, { id: 'maya-codes', name: 'Maya', github: 'maya-codes', courses: [COURSES[1]] });
+  assert.deepEqual({ ...person }, { name: 'Maya', github: 'maya-codes', courses: [COURSES[1]] });
   assert.equal(AiPerson.from({ name: 'A', uid: 'not a github id!' }, COURSES).github, '');
 });
 
 test('nobody signed in, or no answer, is a person with nothing to offer', async () => {
   const read = (fetchImpl) => AiPerson.read({ pythonURI: 'http://localhost:8587', fetchOptions, courses: COURSES, fetchImpl });
-  const nobody = { id: '', name: '', github: '', courses: [] };
+  const nobody = { name: '', github: '', courses: [] };
   assert.deepEqual({ ...(await read(async () => ({ ok: false, status: 401 }))) }, nobody);
   assert.deepEqual({ ...(await read(async () => { throw new TypeError('offline'); })) }, nobody);
   assert.deepEqual({ ...(await read(async () => ({ ok: true, json: async () => null }))) }, nobody);

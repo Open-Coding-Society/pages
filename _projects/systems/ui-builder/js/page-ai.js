@@ -1,7 +1,7 @@
 // Build with AI, one page from start to finish: ask for it, turn the answer into a page
 // (ai-page.js), then ask which of its lines the notes don't back up. PageAi knows the steps;
-// SpringPageAi and FlaskPageAi know how to ask on their server. The page starter picks one, so
-// nothing else asks which backend a site has.
+// SpringPageAi knows how to ask. A site without Spring has no PageAi, and so no Build with AI:
+// people save their own key in Spring, and the school's AI answers there.
 import { AiJson } from './ai-json.js';
 import { AiNotes } from './ai-notes.js';
 import { AiAnswerError, AiPage } from './ai-page.js';
@@ -43,9 +43,14 @@ export class PageAi {
     return { page: made, notes: await this.#notes(AiNotes.changed(current, made), brief, signal) };
   }
 
-  // Each backend's way to ask: resolves with the answer's text, or rejects with an AiError.
+  // Resolves with the answer's text, or rejects with an AiError.
   async ask() {
-    throw new Error('PageAi: ask() is each backend\'s own');
+    throw new Error('PageAi: ask() is for the class that knows the server');
+  }
+
+  // What would write a page for this person now: AiWriters, or null when nobody says.
+  async writers() {
+    return null;
   }
 
   async #page(instructions, brief, signal, read) {

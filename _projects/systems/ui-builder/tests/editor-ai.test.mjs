@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { AiMemory } from '../js/ai-memory.js';
 import { AiNotes } from '../js/ai-notes.js';
 import { AiPerson } from '../js/ai-person.js';
+import { AiWriters } from '../js/ai-writers.js';
 import { AiComposer } from '../js/editor-ai-composer.js';
 import { AiChange } from '../js/editor-ai-change.js';
 import { AiFinishCard } from '../js/editor-ai-finish.js';
@@ -262,21 +263,28 @@ test('an unsaved page is asked about before the AI writes, not after', needsRuby
   assert.equal(opened.length, 1);
 });
 
-test('without Spring too, the form is only for the person who typed it', needsRuby, async () => {
-  const session = storage();
-  const visit = async (id) => {
-    const { app, root } = appWith({ ai: new FakeAi(), store: { capabilities: { cloud: false } }, aiMemory: new AiMemory({ session }) });
-    app.deps.readPerson = async () => new AiPerson({ id });
-    app.showStart();
-    for (let turn = 0; turn < 3; turn += 1) await settle();
-    return root.querySelector('#ui-ai-prompt');
+test('the form says who writes the page and how long it takes, with a way to a faster key', needsRuby, async () => {
+  const note = async (writers, more = {}) => {
+    const ai = new FakeAi(() => new Promise(() => {}));
+    ai.writers = async () => writers;
+    const { composer } = composerWith(ai, { keyUrl: '/profile#ai-connections', ...more });
+    await composer.ready;
+    composer.prompt.value = 'Our flood app';
+    composer.build();
+    for (let turn = 0; turn < 5; turn += 1) await settle();
+    const link = composer.writer.querySelector('a');
+    return { shown: !composer.writer.hidden, said: text(composer.writer), link: link && link.getAttribute('href'), waiting: text(composer.working) };
   };
-  const box = await visit('maya');
-  box.value = 'Something private';
-  box.dispatchEvent(createEvent('input', { bubbles: true }));
-  assert.equal((await visit('leo')).value, '');
-  assert.equal((await visit('')).value, '', 'nor for somebody signed out');
-  assert.equal((await visit('maya')).value, 'Something private');
+  const house = await note(new AiWriters({ house: true }));
+  assert.ok(house.said.startsWith(say('ai_by_house')) && house.waiting.includes(say('ai_wait_house')));
+  assert.equal(house.link, '/profile#ai-connections');
+  const own = await note(new AiWriters({ ownKey: true, house: true }));
+  assert.equal(own.said, say('ai_by_own_key'));
+  assert.equal(own.link, null);
+  assert.ok(own.waiting.includes(say('ai_wait_own_key')));
+  assert.ok((await note(new AiWriters())).said.startsWith(say('ai_by_nobody')));
+  assert.equal((await note(null)).shown, false, 'Spring did not say');
+  assert.equal((await note(new AiWriters({ house: true }), { signedIn: false })).shown, false, 'nobody is asked about before signing in');
 });
 
 test('the form comes back in this tab, but never for the next person', () => {

@@ -59,9 +59,7 @@ Messages' group rules, the kanban board's address check) are imported here and p
       store = new SpringPageStore({ javaURI: config.javaURI, fetchOptions: config.fetchOptions, ...local });
       ai = new SpringPageAi({ javaURI: config.javaURI, fetchOptions: config.fetchOptions });
     } else {
-      const { FlaskPageAi } = await import('{{ site.baseurl }}/assets/js/projects/ui-builder/flask-page-ai.js');
-      store = new LocalPageStore(local);
-      ai = new FlaskPageAi({ pythonURI: config.pythonURI, fetchOptions: config.fetchOptions });
+      store = new LocalPageStore(local); // and no AI: it answers through Spring
     }
     const draftStore = new DraftStore(storage ? { storage } : {});
     // Build with AI: what the page may use about the person, and what it keeps in this browser.

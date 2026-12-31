@@ -2,11 +2,13 @@
 // because it can take longer than the server keeps a request open: this starts it, asks how it is
 // going, and stops it when the person cancels. config.js gives javaURI and fetchOptions, whose
 // headers Spring's request guard needs.
+import { AiWriters } from './ai-writers.js';
 import { AiError, PageAi } from './page-ai.js';
 
-const PATH = '/api/ui-builder/ai/answers';
+const PATH = '/api/ui-builder/ai';
 const REFUSALS = { 401: 'signed_out', 409: 'still_writing', 429: 'limit', 503: 'busy' };
 const PATIENCE = 3; // checks in a row that may fail (a Wi-Fi drop, a restart) before giving up
+const EAGER_MS = 60000; // asked often for the first minute, then less: the school's AI takes several
 const REASONS = new Set(['declined', 'unavailable', 'unreadable']);
 
 const wait = (ms, signal) => new Promise((resolve, reject) => {
@@ -21,31 +23,46 @@ export class SpringPageAi extends PageAi {
   #fetch;
   #everyMs;
   #longestMs;
+  #checkMs;
   #requestMs;
 
+  // longestMs: a page in the school's AI, with a turn in its queue. checkMs: less for the check of a
+  // page that is already written, which opens without its list of lines when the check is late.
   // requestMs: how long one request may take. Each is short, so a longer one is a stalled connection.
-  constructor({ javaURI, fetchOptions, fetchImpl = (...args) => globalThis.fetch(...args), everyMs = 1000, longestMs = 240000, requestMs = 15000 }) {
+  constructor({ javaURI, fetchOptions, fetchImpl = (...args) => globalThis.fetch(...args), everyMs = 1000, longestMs = 15 * 60000, checkMs = 90000, requestMs = 15000 }) {
     super();
     this.#url = `${String(javaURI).replace(/\/+$/, '')}${PATH}`;
     this.#options = fetchOptions;
     this.#fetch = fetchImpl;
     this.#everyMs = everyMs;
     this.#longestMs = longestMs;
+    this.#checkMs = checkMs;
     this.#requestMs = requestMs;
+  }
+
+  // What would write a page now, or null when Spring doesn't say.
+  async writers() {
+    try {
+      return new AiWriters(await this.#request('GET', ''));
+    } catch (_) {
+      return null;
+    }
   }
 
   async ask(kind, instructions, text, { signal } = {}) {
     const started = Date.now();
-    let answer = await this.#request('POST', '', { signal, body: { kind, instructions, text } });
+    const longest = kind === 'check' ? this.#checkMs : this.#longestMs;
+    let answer = await this.#request('POST', '/answers', { signal, body: { kind, instructions, text } });
     try {
       while (answer.state === 'writing') {
-        if (Date.now() - started > this.#longestMs) throw new AiError('timeout');
-        await wait(this.#everyMs, signal);
+        const waited = Date.now() - started;
+        if (waited > longest) throw new AiError('timeout');
+        await wait(waited > EAGER_MS ? this.#everyMs * 4 : this.#everyMs, signal);
         answer = await this.#progress(answer, { signal });
       }
     } catch (error) {
       // Nobody waits for it any more: Spring stops, and the next page can start.
-      this.#request('DELETE', `/${encodeURIComponent(answer.id)}`, { keepalive: true }).catch(() => {});
+      this.#request('DELETE', `/answers/${encodeURIComponent(answer.id)}`, { keepalive: true }).catch(() => {});
       throw error;
     }
     if (answer.state === 'ready') return answer.answer;
@@ -55,7 +72,7 @@ export class SpringPageAi extends PageAi {
   // How it is going now, or `answer` as it was when this check didn't get through.
   async #progress(answer, { signal }) {
     try {
-      const now = await this.#request('GET', `/${encodeURIComponent(answer.id)}`, { signal });
+      const now = await this.#request('GET', `/answers/${encodeURIComponent(answer.id)}`, { signal });
       return { ...now, missed: 0 };
     } catch (error) {
       const missed = (answer.missed || 0) + 1;

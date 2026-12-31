@@ -197,14 +197,10 @@ export class UiBuilderEditor {
 
   makeComposer() {
     if (!this.ai) return null;
-    // Spring already said who this is (whoami); on a site without it, Flask's answer does.
-    this.personPromise = this.personPromise || Promise.resolve(this.deps.readPerson()).then((person) => {
-      if (!this.caps.cloud) this.personId = person.id || null;
-      return person;
-    });
+    this.personPromise = this.personPromise || Promise.resolve(this.deps.readPerson());
     return new AiComposer({
       doc: this.doc, registry: this.registry, say: this.say, ai: this.ai, person: this.personPromise, groups: this.signedIn ? this.groups() : null,
-      given: () => this.aiMemory.form(this.personId), mayBuild: () => this.mayReplaceUnsaved(), signInUrl: `${this.baseurl}/login`, signedIn: !this.caps.cloud || this.signedIn, makeOptions: () => this.aiOptions(),
+      given: () => this.aiMemory.form(this.personId), mayBuild: () => this.mayReplaceUnsaved(), signInUrl: `${this.baseurl}/login`, keyUrl: `${this.baseurl}/profile#ai-connections`, signedIn: this.signedIn, makeOptions: () => this.aiOptions(),
       onChange: (values) => this.aiMemory.keepForm(values, this.personId),
       onBuild: ({ page, notes, team }) => this.createFrom(page, { aiNotes: notes, team }),
     });

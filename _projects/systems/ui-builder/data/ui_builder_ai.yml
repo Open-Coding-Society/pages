@@ -3,7 +3,7 @@
 # ai-brief.js fills {blocks}, {layouts}, {styles} and {example}. The list of blocks is made from
 # the registry (ai-blocks.js), so a block added to ui_builder.yml needs no change here.
 # Whatever the AI answers is still checked by ai-facts.js and page-rules.js. Spring puts its own
-# school rules first (UiBuilderAiService); a site without Spring has the ones in `instructions`.
+# school rules first (UiBuilderAiService); the ones in `instructions` say the same in more words.
 
 limits:
   prompt_max: 2000      # what the page is for, or what to change
