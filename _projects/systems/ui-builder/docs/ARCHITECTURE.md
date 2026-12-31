@@ -170,6 +170,48 @@ are unchanged.
   stats) and every other field stay in the settings panel. Read-only pages (someone else holds
   the edit lease) open no editor.
 
+## Build with AI
+
+A student describes a page, picks what the AI may use about them, and gets a finished page in the
+editor. The AI never writes HTML. It answers with JSON that names the registry's blocks, and that
+answer goes through the same checks as an imported page, so Spring, the renderer and the page
+model are unchanged.
+
+```mermaid
+flowchart LR
+  Form["Form on the start screen"] -->|"AiBrief"| Notes["Instructions and notes"]
+  Notes -->|"SpringPageAi or FlaskPageAi"| Ai["Gemini, Groq or the house model"]
+  Ai -->|"JSON answer"| Page["AiPage and AiCraft"]
+  Page -->|"validatePage"| Doc["Page document"]
+  Doc -->|"second question"| Check["Which lines did nobody tell you?"]
+  Check -->|"AiNotes"| Finish["Finish your page list"]
+```
+
+- **What it is told.** `data/ui_builder_ai.yml` has the instructions, one example page and the
+  limits. `ai-blocks.js` describes each block from the registry, so a new block is one the AI
+  knows. A block that needs something from the person (a team, a picture) is offered only when
+  they gave it.
+- **What it may use about you.** First name, GitHub name, classes and team, each with a switch on
+  the form. `ai-person.js` reads only those from Flask's `/api/id`, never the email or student ID. A public
+  GitHub repository is read only when the student gives its address (its description, README and
+  pictures), without a token.
+- **Nothing made up.** `ai-facts.js` takes out what the notes don't have: a link, a picture, a
+  number in a stat, a quote, a teammate. What the AI doesn't know it leaves as a blank in square
+  brackets, like `[meeting time]`. A second, short question then asks which sentences the student never said.
+- **Finish your page.** The list at the top of the settings has a box for each blank, the lines to
+  check, and what the page is better with. `ai-notes.js` reads it from the page each time, so an
+  item leaves when it is dealt with. Publishing a page that still has blanks asks first.
+- **Change with AI.** The bar's button changes the whole page or the selected section. The AI
+  gets the page and answers `{"keep": "<id>"}` for each block it leaves alone. The change is one undo step,
+  and only the blocks it wrote are checked. An answer with nothing usable in it changes nothing.
+- **Broken answers.** `ai-json.js` reads past a missing or extra bracket, and `AiJson.all` finds
+  the sections a stray bracket cut off. An answer that still can't be read is asked for once more.
+- **Which server.** `pages/editor.md` picks `SpringPageAi` or `FlaskPageAi` once, like the store.
+  Spring writes in the background and is asked every second; Flask's `POST /api/gemini` answers when it is
+  done. The keys stay on the server.
+- **What stays in the browser.** The form, in this tab only (`sessionStorage`), and the finish
+  list of the ten newest pages (`localStorage`, `ai-memory.js`).
+
 ## Rendering and safety
 
 - `render.js` → a **vnode** tree (`vnode.js`). `toDOM` builds it with `createElement`,
@@ -488,6 +530,8 @@ such as `bad_url`). For example, Spring's `bad_path` is the editor's `bad_api_pa
 
 ## Known issues
 
+- The "Finish your page" list and the question about blanks live in the browser that built the
+  page. A teammate on another computer still sees the blanks in square brackets, but not the list.
 - Spring checks neither group membership on group chat nor who subscribes to a STOMP topic. The
   chat block shows a group's chat only to its members, but that is a convenience, not access
   control.
@@ -504,6 +548,8 @@ such as `bad_url`). For example, Spring's `bad_path` is the editor's `bad_api_pa
   `UiBuilderSpecRules` together, with a fixture in both repos.
 - A changed list guess (`guessListPath`, `findListPath`): Show code's `SNIPPET_FIND` in
   `api-data.js` too, which writes the same rule out.
+- What the AI is told or may write: `data/ui_builder_ai.yml`, then the answers in
+  `tests/fixtures/ai/`. The answer limits are Spring's too (`UiBuilderAiService`).
 - A new field or block: the key convention, `all-blocks.json` in both repos, and a renderer test.
 - A new visible string: a registry file, never the code.
 - A new block or frame: its `code_note`. A renderer that uses a new `ocs__` class: its line in
