@@ -116,6 +116,16 @@ starters read `springEnabled`, and `login-page.js` and `navbar-login.js` ask
 `session.usesSpring` instead. The navbar's theme sync also uses the Spring backend the
 header passes it, which is `null` on a Flask-only site.
 
+## Shared computers
+
+Runners keep a student's work in the browser under their `data-storage-key`. When the navbar
+sees that a runner's work is another student's (`<key>__owner`), it puts that work aside
+(`<key>@<user ID>`), brings this student's own back and loads the page again. Runners and
+Submit Code never have to know about it. Work is moved, never deleted, and it stays in this
+browser, so this keeps students' answers apart but is not a lock. A runner that saves under a
+new ending has to be added to `moveWork` in `js/navbar-login.js`. Signed-out visitors still
+see the last student's work.
+
 ## Imports
 
 A page's starter script imports the shared helpers (`assets/js/api/config.js`,

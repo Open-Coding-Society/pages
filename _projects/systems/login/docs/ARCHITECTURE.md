@@ -130,8 +130,8 @@ copies.
   re-verification, the staff notice, and every sign-up outcome.
 - `tests/navbar.test.mjs`: the navbar on a fake page: the account menu, the Spring sign-in
   warning (never on a Flask-only site, for a guest, or when Spring can't be reached), the
-  student's theme from Spring (with the dashboard's `FormatConverter`), the return path on
-  login links, and the Login link.
+  student's theme from Spring (with the dashboard's `FormatConverter`), each student's saved
+  work on a shared computer, the return path on login links, and the Login link.
 - `tests/imports.test.mjs`: every import (named, bare or dynamic) is a `./` path to a file
   published beside the importer, importing the navbar script starts nothing, logout waits
   for the session to sign out, and the navbar never reads `springEnabled`.
