@@ -24,6 +24,8 @@ export function buildShell({ doc = globalThis.document, registry, say, caps = {}
   const publishState = el(doc, 'strong', { class: 'ocs__status-pill' }, '');
   const undo = iconButton(doc, { name: 'fa-rotate-left', label: say('undo') });
   const redo = iconButton(doc, { name: 'fa-rotate-right', label: say('redo') });
+  const ai = el(doc, 'button', { type: 'button', class: 'ocs__btn ocs__btn--icon small' }, icon(doc, 'fa-wand-magic-sparkles'), say('ai_change_title'));
+  const aiWrap = wrap(ai);
   const deviceButtons = new Map(devices.map((device) => [device.key, el(doc, 'button', {
     type: 'button', class: 'ocs__btn small', 'aria-pressed': 'false', title: say('device_label', { label: device.label }),
   }, device.label)]));
@@ -55,7 +57,7 @@ export function buildShell({ doc = globalThis.document, registry, say, caps = {}
     el(doc, 'div', { class: 'ocs__links ui-builder-bar-group' }, back, title, saveState, publishState),
     el(doc, 'div', { class: 'ocs__links ui-builder-bar-group' }, undo, redo,
       el(doc, 'div', { class: 'ocs__links ui-builder-views', role: 'group', 'aria-label': say('view_group') }, [...viewButtons.values()]), devicesGroup, realData),
-    el(doc, 'div', { class: 'ocs__links ui-builder-bar-group' }, outlineToggle, inspectorToggle, previewWrap, liveWrap, publishWrap,
+    el(doc, 'div', { class: 'ocs__links ui-builder-bar-group' }, aiWrap, outlineToggle, inspectorToggle, previewWrap, liveWrap, publishWrap,
       el(doc, 'div', { class: 'ui-builder-more' }, more, menuWrap)));
 
   const outlinePane = el(doc, 'section', { class: 'ui-builder-pane ui-builder-outline', id: 'ui-outline', 'aria-label': say('outline') });
@@ -187,7 +189,7 @@ export function buildShell({ doc = globalThis.document, registry, say, caps = {}
   setDevice(device);
   setView('preview');
   return {
-    element, title, saveState, publishState, undo, redo, realInput, realData, preview, previewWrap, live, liveWrap,
+    element, title, saveState, publishState, undo, redo, ai, aiWrap, realInput, realData, preview, previewWrap, live, liveWrap,
     publish, publishWrap, menuItems, outlinePane, inspectorPane, iframe, viewport, stage, canvasStatus, failed, reload,
     banners, feedbackText, dismiss, dismissWrap, feedback, outlineToggle, inspectorToggle, viewButtons, codePane,
     get device() { return device; },

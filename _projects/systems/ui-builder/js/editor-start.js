@@ -32,8 +32,9 @@ export function refOf(summary, cloud) {
 
 // ids/validators feed importPageJSON; errorText(error) words a store error. actions: open(ref), create(templateKey),
 // importPage({page, errors}), resumeNew(draft), openDraft(ref) and openPublished(summary) → viewer URLs,
+// composer: Build with AI (editor-ai-composer.js), or null on a site without it.
 // revisions(ref, summary), approve(ref, summary), unpublish(ref, summary), bulkPublic(course), message(text, {error}).
-export function createStartScreen({ root, doc = globalThis.document, registry, say, text, errorText = () => text('store.unknown'), store, draftStore, signedIn, baseurl, pageOrigin, renderRich, ids, validators, actions, editorUrl }) {
+export function createStartScreen({ root, doc = globalThis.document, registry, say, text, errorText = () => text('store.unknown'), store, draftStore, signedIn, baseurl, pageOrigin, renderRich, ids, validators, actions, editorUrl, composer = null }) {
   const caps = store.capabilities || {};
   const tabs = [{ key: 'mine', label: say('tab_mine') }];
   if (caps.teacher) tabs.push({ key: 'class', label: text('teacher.class_pages') });
@@ -262,7 +263,7 @@ export function createStartScreen({ root, doc = globalThis.document, registry, s
   const heading = el(doc, 'h1', { tabindex: '-1' }, say('title'));
   root.replaceChildren(el(doc, 'div', { class: 'ocs__container ocs__container--fill ocs__stack ui-builder-start' },
     heading, el(doc, 'p', { class: 'ocs__text ocs__lead' }, say('start_lead')),
-    tabList, Object.values(panels)));
+    composer ? composer.element : null, tabList, Object.values(panels)));
   select('mine');
-  return { select, reload: loadMine, heading, destroy() { if (thumbs) thumbs.disconnect(); } };
+  return { select, reload: loadMine, heading, destroy() { if (thumbs) thumbs.disconnect(); if (composer) composer.destroy(); } };
 }

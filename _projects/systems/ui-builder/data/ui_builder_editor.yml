@@ -325,3 +325,100 @@ canvas_add_section: Add section
 canvas_edit_section: Edit
 canvas_section_tools: "Section {n}"
 # Store errors are worded by text.store in ui_builder.yml (page-store.js storeErrorText).
+
+# ---- Build with AI (editor-ai-composer.js, editor-ai-progress.js). What the AI itself is told is
+# in ui_builder_ai.yml.
+ai_title: Build with AI
+ai_lead: Say what the page is for. You get a finished page to change however you want.
+ai_prompt: What's the page for?
+ai_prompt_example: "Our app texts neighbors when the creek is about to flood. We need a page for showcase night: the problem, how it works, and who built what."
+ai_prompt_empty: Say in a sentence or two what the page is for.
+ai_starts: "Start with:"
+ai_start_project: Our project
+ai_start_project_text: "A page for our project [name]. It [what it does] for [who it's for]. Show the problem, how it works, how we built it and who did what."
+ai_start_me: About me
+ai_start_me_text: "A page about me for [who will read it]. I'm into [what you like], and I'm proud of [something you made]."
+ai_start_booth: Showcase booth
+ai_start_booth_text: "A page people open at our showcase booth for [project]. In a minute they should know what it does, how to try it and what to ask us."
+ai_start_event: Club or event
+ai_start_event_text: "A page for [club or event]: what it is, who can come, when and where, and what to bring. It's on [date] in [room]."
+ai_start_guide: Study guide
+ai_start_guide_text: "A study guide for [topic]: the main ideas in plain words, an example of each, and questions to check yourself."
+ai_notes: Anything else it should know (optional)
+ai_notes_example: Paste notes, a README, a rubric or a rough draft. The page uses the facts in it.
+ai_uses: What it can use about you
+ai_uses_name: "First name: {name}"
+ai_uses_github: "GitHub: {name}"
+ai_course: Class
+ai_team: Team
+ai_none: Leave out
+ai_repo: Project on GitHub (optional)
+ai_repo_example: https://github.com/team/project
+ai_repo_reading: Reading the project…
+ai_repo_read: "Read the README of {name}. Pictures found: {count}."
+ai_repo_read_no_readme: "Found {name}. It has no README, so only its name, description and languages are used."
+ai_repo_bad: That isn't a link to a GitHub project. It looks like github.com/team/project.
+ai_repo_missing: GitHub can't find that project. Check the link, and that the project is public.
+ai_repo_busy: GitHub isn't answering right now, so only the link is used.
+ai_privacy: "Only what you type, link and leave switched on is sent to the AI. Your email and student ID never are."
+ai_build: Build my page
+ai_sign_in: Sign in to build
+ai_step_reading: Reading your project
+ai_step_writing: Writing your page
+ai_step_changing: Changing your page
+ai_step_checking: Checking it against what you said
+ai_step_opening: Opening it in the editor
+ai_wait: Usually under a minute.
+ai_failed_declined: The AI won't write this one. Say what the page is for in a different way and try again.
+ai_failed_unavailable: The AI isn't answering right now. Nothing you typed is lost, so try again in a minute.
+ai_failed_unreadable: The AI's answer didn't make a page. Try again, or say a little more about what you want.
+ai_failed_limit: You've built a lot in the last hour. Try again later, or start from a template.
+ai_failed_busy: Too many pages are being written right now. Try again in a minute.
+ai_failed_still_writing: The AI is still writing another page of yours. Try again when that one is done.
+ai_failed_signed_out: Sign in first. Nothing you typed is lost.
+ai_failed_timeout: This is taking too long, so it was stopped. Try again.
+ai_failed_network: The connection dropped. Check your internet and try again.
+ai_failed_too_long: This page is too long to change in one go. Select a section, then change just that one.
+# ---- Finish your page: the list over the settings of a page AI wrote (editor-ai-finish.js)
+ai_finish: Finish your page
+ai_finish_hide: Hide this list
+ai_ready: "Here's your page. Its list of things to finish is in Settings."
+ai_ready_done: "Here's your page."
+ai_finish_done: That's everything. Your page is ready.
+ai_blanks: Fill in what only you know
+ai_blanks_help: These show as [blanks] on the page.
+ai_blanks_fill: Put these on the page
+ai_blank_guess: "{text} (a guess)"
+ai_filled: Filled in.
+ai_lines: Check these lines
+ai_lines_help: You didn't say these, so they may be made up. Pick a line to change it, or the check if it's right.
+ai_line_right: "It's right: {line}"
+ai_ideas: Make it better
+ai_idea_picture: Add a picture
+ai_idea_link: Add a link
+# ---- Change with AI (editor-ai-change.js, editor-ai.js)
+ai_change_title: Change with AI
+ai_change_prompt: What should change?
+ai_change_example: "Add a section about what we'd build next, and make the top shorter."
+ai_change_empty: Say what should change.
+ai_change_ideas: Ideas
+ai_ask_shorter: Shorter
+ai_ask_shorter_text: Make this shorter. Keep the facts and cut the rest.
+ai_ask_simpler: Simpler words
+ai_ask_simpler_text: Use simpler words, so somebody who doesn't code understands it.
+ai_ask_friendlier: Friendlier
+ai_ask_friendlier_text: Make this sound friendlier, like a student talking to a visitor.
+ai_ask_questions: Add questions
+ai_ask_questions_text: Add the questions visitors would ask, with short answers.
+ai_change_scope: Change
+ai_change_page: The whole page
+ai_change_section: "Only this section: {label}"
+ai_change_go: Change it
+ai_changed: Changed. Undo brings back what was there.
+ai_change_same: The AI didn't change anything. Try saying it another way.
+ai_change_stale: The page changed while the AI was writing, so its version wasn't used. Try again.
+# ---- Publishing a page that still has blanks
+ai_publish_title: Your page still has blanks
+ai_publish_body: "Everybody would see {blanks} on your page."
+ai_publish_back: Fill them in
+ai_publish_anyway: Publish anyway

@@ -20,6 +20,10 @@ const DYNAMIC = [
   'status_DRAFT', 'status_PUBLISHED', 'status_LOCAL', 'status_DELETED', 'rev_SAVE', 'rev_PUBLISH', 'rev_RESTORE',
   'slot_title', 'slot_text', 'slot_image', 'slot_link', 'slot_value', 'slot_label',
   'export_page', 'export_json', 'show_html', 'revisions', 'page_settings', 'pub_none', 'pub_live', 'pub_changes',
+  ...['project', 'me', 'booth', 'event', 'guide'].flatMap((key) => [`ai_start_${key}`, `ai_start_${key}_text`]),
+  ...['shorter', 'questions', 'simpler', 'friendlier'].flatMap((key) => [`ai_ask_${key}`, `ai_ask_${key}_text`]),
+  ...['declined', 'unavailable', 'unreadable', 'limit', 'busy', 'still_writing', 'signed_out', 'timeout', 'network', 'too_long'].map((reason) => `ai_failed_${reason}`),
+  'ai_idea_picture', 'ai_idea_link',
 ];
 
 function matches(pattern) {

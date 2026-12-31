@@ -1,0 +1,79 @@
+// Build with AI, one page from start to finish: ask for it, turn the answer into a page
+// (ai-page.js), then ask which of its lines the notes don't back up. PageAi knows the steps;
+// SpringPageAi and FlaskPageAi know how to ask on their server. The page starter picks one, so
+// nothing else asks which backend a site has.
+import { AiJson } from './ai-json.js';
+import { AiNotes } from './ai-notes.js';
+import { AiAnswerError, AiPage } from './ai-page.js';
+
+const TRIES = 2; // an answer that isn't a page is asked for once more
+const MAX_OUTLINE = 30000; // Spring takes 40,000 characters of notes; a page this long is changed by section
+
+// Why there is no page. reason: declined, unavailable, unreadable, limit, busy, still_writing, signed_out,
+// timeout, network or too_long; the editor has words for each (editor.ai.failed_<reason>).
+export class AiError extends Error {
+  constructor(reason, cause) {
+    super(`UI Builder AI: ${reason}`, cause ? { cause } : undefined);
+    this.name = 'AiError';
+    this.reason = reason;
+  }
+}
+
+export class PageAi {
+  // A new page → {page, notes: {guesses, unproven}}. page: {ids, validators, baseurl, pageOrigin}.
+  // onStep('writing' | 'checking') says what is happening; signal stops it with an AbortError.
+  async build(brief, { capabilities, page, signal, onStep = () => {} }) {
+    const types = brief.blocks(capabilities);
+    onStep('writing');
+    const made = await this.#page(brief.instructions(capabilities), brief, signal, (answer) => AiPage.create(answer, brief, { ...page, types }));
+    onStep('checking');
+    return { page: made, notes: await this.#notes(made, brief, signal) };
+  }
+
+  // A page changed as the brief says. The brief holds AiPage.outline of what is sent; sectionId
+  // when that is one section.
+  async change(current, brief, { capabilities, page, sectionId = null, signal, onStep = () => {} }) {
+    if (brief.outline.length > MAX_OUTLINE) throw new AiError('too_long');
+    const keep = [...new Set(current.sections.flatMap((section) => section.cells.flatMap((cell) => cell.blocks.map((block) => block.type))))];
+    const types = brief.blocks(capabilities, keep);
+    onStep('writing');
+    const instructions = brief.changeInstructions(capabilities, { keep, section: Boolean(sectionId) });
+    const made = await this.#page(instructions, brief, signal, (answer) => AiPage.change(answer, current, brief, { ...page, types, sectionId }));
+    onStep('checking');
+    return { page: made, notes: await this.#notes(made, brief, signal) };
+  }
+
+  // Each backend's way to ask: resolves with the answer's text, or rejects with an AiError.
+  async ask() {
+    throw new Error('PageAi: ask() is each backend\'s own');
+  }
+
+  async #page(instructions, brief, signal, read) {
+    for (let left = TRIES; ; left -= 1) {
+      try {
+        return read(await this.ask('page', instructions, brief.text(), { signal }));
+      } catch (error) {
+        const again = error instanceof AiAnswerError || error.reason === 'unreadable';
+        if (!again) throw error;
+        if (left <= 1) throw new AiError('unreadable', error);
+      }
+    }
+  }
+
+  // What the person should look at. A check that fails costs them the list, never the page.
+  async #notes(page, brief, signal) {
+    const { ai } = brief.registry;
+    const unproven = AiNotes.unproven(page, brief.facts, ai.tools);
+    const sentences = AiNotes.sentences(page);
+    if (!sentences.length) return { guesses: [], unproven };
+    const lines = sentences.map(({ text }, index) => `${index + 1}. ${text}`).join('\n');
+    try {
+      const answer = await this.ask('check', ai.check, `NOTES\n${brief.text()}\n\nTHE PAGE\n${lines}`, { signal });
+      return { guesses: AiNotes.guesses(sentences, AiJson.read(answer)), unproven };
+    } catch (error) {
+      if (signal && signal.aborted) throw error;
+      console.warn('UI Builder: the AI could not check the page', error);
+      return { guesses: [], unproven };
+    }
+  }
+}

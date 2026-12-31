@@ -13,6 +13,8 @@ import { createStartScreen } from './editor-start.js';
 import { buildShell } from './editor-shell.js';
 import { EditSession } from './editor-edit.js';
 import { el } from './editor-fields.js';
+import { AiComposer } from './editor-ai-composer.js';
+import { AiMemory } from './ai-memory.js';
 
 const ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz';
 // How long a new live region is on the page before its first words go in.
@@ -101,6 +103,10 @@ export class UiBuilderEditor {
     this.startNote = el(this.doc, 'div', { class: 'ocs__callout', hidden: true });
     this.root.replaceChildren(el(this.doc, 'div', { role: 'status' }, this.startNote), this.view);
     this.dialogs = createDialogs({ root: this.root, doc: this.doc, say: this.say, text: this.text, shell: this.view, errorText: this.errorText });
+    // Build with AI: a PageAi for this site's backend, or null.
+    this.ai = (this.registry.ai && deps.ai) || null;
+    this.aiMemory = deps.aiMemory || new AiMemory();
+    this.personId = null;
     this.edit = null;
     this.signedIn = true;
     this.groupsPromise = null;
@@ -122,6 +128,7 @@ export class UiBuilderEditor {
     try {
       const person = await this.store.whoami();
       this.signedIn = Boolean(person);
+      this.personId = person ? person.personId : null;
       // Keep this person's unsaved new-page draft apart from the next person's on a shared computer.
       const drafts = this.deps.draftStore;
       if (drafts && typeof drafts.setPerson === 'function') drafts.setPerson(person ? person.personId : null);
@@ -183,6 +190,22 @@ export class UiBuilderEditor {
     }
   }
 
+  // What PageAi needs to make a page here: the blocks this site has, and how a page is checked.
+  aiOptions() {
+    return { capabilities: { spring: this.caps.cloud === true, flask: true }, page: { ids: this.ids, validators: this.validators, baseurl: this.baseurl, pageOrigin: this.pageOrigin } };
+  }
+
+  makeComposer() {
+    if (!this.ai) return null;
+    this.personPromise = this.personPromise || Promise.resolve(this.deps.readPerson());
+    return new AiComposer({
+      doc: this.doc, registry: this.registry, say: this.say, ai: this.ai, person: this.personPromise, groups: this.signedIn ? this.groups() : null,
+      given: this.aiMemory.form(this.personId), signInUrl: `${this.baseurl}/login`, signedIn: !this.caps.cloud || this.signedIn, makeOptions: () => this.aiOptions(),
+      onChange: (values) => this.aiMemory.keepForm(values, this.personId),
+      onBuild: ({ page, notes }) => this.createFrom(page, { aiNotes: notes }),
+    });
+  }
+
   showStart() {
     // A plain block: inside a flex stack the container's auto margins would shrink it to its content.
     const holder = el(this.doc, 'div');
@@ -194,7 +217,7 @@ export class UiBuilderEditor {
     this.start = createStartScreen({
       root: holder, doc: this.doc, registry: this.registry, say: this.say, text: this.text, errorText: this.errorText, store: this.store,
       draftStore: this.deps.draftStore, signedIn: this.signedIn, baseurl: this.baseurl, pageOrigin: this.pageOrigin,
-      renderRich: this.hooks.renderRich, ids: this.ids, validators: this.validators, editorUrl: (ref) => editorPath(this.baseurl, ref),
+      renderRich: this.hooks.renderRich, ids: this.ids, validators: this.validators, editorUrl: (ref) => editorPath(this.baseurl, ref), composer: this.makeComposer(),
       actions: {
         open: (ref) => { this.navigate(ref); this.route(); },
         create: (key) => this.createFrom(this.makePage(key)),
@@ -242,7 +265,7 @@ export class UiBuilderEditor {
   // ('new:<personId>' for a signed-in person, plain 'new' signed out or Flask-only).
   // One create at a time, or a double click on a template makes a second page nobody opens.
   // Resolves false when the student keeps an earlier unsaved page instead.
-  async createFrom(page, { replace = false, notes = [], draftBase = false, token } = {}) {
+  async createFrom(page, { replace = false, notes = [], draftBase = false, aiNotes = null, token } = {}) {
     if (this.creating) return undefined;
     this.creating = true;
     try {
@@ -261,7 +284,7 @@ export class UiBuilderEditor {
         this.navigate(created.ref, { replace });
         if (draftBase) this.deps.draftStore.clear(this.deps.draftStore.keyFor(null)); // that draft is saved now
       }
-      this.openEditor({ ref: created ? created.ref : null, page, base: created ? created.base : null, meta: created ? created.meta : null, dirty: !created || draftBase, notes });
+      this.openEditor({ ref: created ? created.ref : null, page, base: created ? created.base : null, meta: created ? created.meta : null, dirty: !created || draftBase, notes, aiNotes });
       return true;
     } finally {
       this.creating = false;
@@ -301,14 +324,14 @@ export class UiBuilderEditor {
     this.openEditor({ ref, page, base: opened.base, meta: opened.meta || null });
   }
 
-  openEditor({ ref, page, base, meta, dirty = false, notes = [] }) {
+  openEditor({ ref, page, base, meta, dirty = false, notes = [], aiNotes = null }) {
     this.message('');
     const shell = buildShell({ doc: this.doc, registry: this.registry, say: this.say, caps: this.caps, baseurl: this.baseurl });
     this.view.replaceChildren(shell.element);
     const edit = new EditSession(this, shell, { ref, page, base, meta });
     this.edit = edit;
     const error = this.pendingError;
-    edit.start({ dirty, notes, error });
+    edit.start({ dirty, notes, error, aiNotes });
     this.pendingError = null;
     // The title button opens Page settings and is named after the page.
     this.focusScreen(shell.title);
@@ -316,7 +339,9 @@ export class UiBuilderEditor {
     // unless an error or an import note is showing.
     if (!error && !notes.length) {
       setTimeout(() => {
-        if (this.edit === edit && !shell.feedbackText.textContent) edit.notify(this.say('editing', { title: shell.title.textContent }));
+        if (this.edit !== edit || shell.feedbackText.textContent) return;
+        if (aiNotes) edit.notify(this.say(edit.aiCard.element.hidden ? 'ai_ready_done' : 'ai_ready'));
+        else edit.notify(this.say('editing', { title: shell.title.textContent }));
       }, ANNOUNCE_MS);
     }
   }

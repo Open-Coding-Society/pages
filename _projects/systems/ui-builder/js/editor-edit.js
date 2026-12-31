@@ -20,6 +20,7 @@ import { createLeaseBanner, formatWhen } from './editor-dialogs.js';
 import { canPublish, createSession, fieldsOf, publishStateOf, saveStateOf } from './editor-session.js';
 import { el } from './editor-fields.js';
 import { pageActions } from './editor-actions.js';
+import { aiActions } from './editor-ai.js';
 
 const FEEDBACK_MS = 4000;
 const CLOSE_FLUSH_MS = 3000;
@@ -61,6 +62,7 @@ export class EditSession {
       onCreated: (created) => {
         this.app.navigate(created.ref, { replace: true });
         this.session.startLease().catch(() => {});
+        if (this.aiCard) this.aiCard.keep();
         this.refreshPanels();
       },
     });
@@ -76,7 +78,7 @@ export class EditSession {
     return fields;
   }
 
-  start({ dirty = false, notes = [], error = null } = {}) {
+  start({ dirty = false, notes = [], error = null, aiNotes = null } = {}) {
     const { shell, doc, say } = this;
     const dialogs = this.app.dialogs;
     this.outline = createOutline({ root: shell.outlinePane, doc, registry: this.registry, say, actions: {
@@ -132,6 +134,7 @@ export class EditSession {
     shell.setPane('outline', wide);
     shell.setPane('inspector', wide);
     this.offerRecovery();
+    this.startAi(aiNotes);
     this.refresh();
     if (dirty) this.session.change();
     if (error) this.notify(error, { error: true });
@@ -206,6 +209,7 @@ export class EditSession {
     this.updateBar();
     this.showPageIssue();
     this.drawCode();
+    if (this.aiCard) this.aiCard.update();
   }
 
   // The code view is drawn only while it shows; switching to it draws it at once.
@@ -269,6 +273,7 @@ export class EditSession {
     shell.publishState.className = `ocs__status-pill ocs__status-pill--${published === 'pub_live' ? 'good' : 'neutral'}`;
     shell.undo.disabled = this.state.readOnly || !this.history.canUndo();
     shell.redo.disabled = this.state.readOnly || !this.history.canRedo();
+    shell.ai.disabled = this.state.readOnly;
     const isLive = Boolean(meta && meta.status === 'PUBLISHED' && meta.slug);
     shell.publish.textContent = say(isLive ? 'publish_changes' : 'publish');
     const allowed = Boolean(this.ref) && canPublish(meta, { publish: caps.publish, dirty, readOnly: this.state.readOnly });
@@ -541,5 +546,6 @@ export class EditSession {
   }
 }
 
-// Publishing, exports, revisions, leases, conflicts and closing live in editor-actions.js.
-Object.assign(EditSession.prototype, pageActions);
+// Publishing, exports, revisions, leases, conflicts and closing live in editor-actions.js; Build
+// with AI's part in editor-ai.js.
+Object.assign(EditSession.prototype, pageActions, aiActions);

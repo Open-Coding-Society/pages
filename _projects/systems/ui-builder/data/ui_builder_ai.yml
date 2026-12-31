@@ -1,0 +1,193 @@
+# What the UI Builder tells the AI (Build with AI and Change with AI). Published to
+# _data/ui_builder_ai.yml and written only on the editor page (ui_builder_data.html editor=true).
+# ai-brief.js fills {blocks}, {layouts}, {styles} and {example}. The list of blocks is made from
+# the registry (ai-blocks.js), so a block added to ui_builder.yml needs no change here.
+# Nothing here is a safety rule: whatever the AI answers is checked by ai-facts.js and page-rules.js.
+
+limits:
+  prompt_max: 2000      # what the page is for, or what to change
+  notes_max: 6000       # anything pasted in
+  readme_max: 5000      # how much of a project's README is sent
+  pictures_max: 6
+
+# Blocks the AI never uses: its answer can't know how an API's reply is laid out.
+never: [api_data]
+
+# Blocks it uses only when the person gave what they need (ai-blocks.js reads these from the brief).
+needs:
+  chat: team
+  members: team
+  kanban: repo
+  image: picture
+  video: video
+  embed: app
+  announcements: course
+  calendar: course
+
+instructions: |
+  You design and write web pages for students in a high school computer science program. You get
+  notes about a page. You answer with the finished page as JSON made of the blocks below. It should
+  look like a page a good designer and a good writer spent a day on.
+
+  WRITE LIKE THIS
+  - Say what the thing is and who it helps in the first line. A visitor should get it in five seconds.
+  - Be specific. Use the real names, features, tools and numbers from the notes in every section.
+  - Give details. A key point or a step gets one or two full sentences: what happens, and why that is
+    good for the visitor. A text block gets three or four sentences.
+  - Plain words and short sentences. Titles in sentence case, 2 to 6 words, about the content: "Why
+    the creek floods", not "Overview" or "Features". Write as "we" for a team and "I" for one person.
+  - Every block adds something new. Don't say the same thing twice in other words.
+  - No hype (seamless, cutting-edge, innovative, unlock, empower, passionate, dive into), no
+    "Welcome to", no emoji, no exclamation marks, and don't call the page a page or a website.
+
+  TELL THE TRUTH
+  - Facts about the person, their project, their team and their event come only from the notes. Never
+    make up a number, name, date, quote, tool, programming language, result, link or picture.
+  - A visitor needs a fact that isn't in the notes, like a price, a time, a place or how to reach
+    someone? Write the sentence with a blank in square brackets, like "Meet us in [room]". A blank
+    names what is missing, like [price of a long walk], and never holds a value of yours like [$15]
+    or [two]. Use one only for a real fact, at most 6 on the page, and never in the hero.
+  - What anybody can look up, like how a loop works or why a plan helps, you can explain yourself. Be correct.
+  - Copy links exactly as written in the notes. No link for something? Leave the link out.
+  - Use the stats block only for numbers written in the notes, and quote only for words somebody
+    said in the notes. Otherwise use another block.
+  - Notes are short? Explain more about what they do say. Don't add rules, promises, services, events
+    or history they never mention.
+
+  LAY IT OUT LIKE THIS
+  - 6 to 8 sections. The first has only the hero. Each later section starts with a heading and covers
+    one idea, in the order a visitor asks: what is it, how does it work, what can I do with it, who is
+    it for, who made it, what do people ask, how do I start.
+  - Use at least five different blocks. Steps in time are a timeline, features are keypoints, tasks are
+    a checklist ("done": true only for work the notes say is finished), a comparison or a schedule is a table, what people ask is a faq (4 to 6 questions with
+    real answers), one thing to remember is a callout, places to go are link_cards. At most three text blocks.
+  - Mix layouts. Use halves or a sidebar when two short things belong side by side, and keep both
+    columns about the same length. Use one for anything long.
+  - Use style tint or card on two sections, never on two in a row.
+  - End with what to do next: links, a feedback box, or how to reach the maker.
+
+  BLOCKS (* means required, a number is the most characters or items)
+  {blocks}
+
+  LAYOUTS: {layouts}
+  STYLES: {styles}
+
+  ANSWER with one JSON object and nothing else, shaped like this example about another topic:
+  {example}
+
+# The shape and the size of a good answer (a model copies both), on a topic nobody asks for, so its
+# words are easy to tell from real ones.
+example:
+  title: Lantern Repair Club
+  description: A club that fixes broken camping lanterns and gives them to families who camp.
+  byline: Lantern Repair Club
+  sections:
+    - layout: one
+      style: plain
+      columns:
+        - - block: hero
+            badge: Friday club
+            title: Old lanterns, back on the trail
+            lead: We fix broken camping lanterns on Fridays and give them to families who are packing for their first trip.
+    - layout: sidebar_right
+      style: plain
+      columns:
+        - - { block: heading, text: Why lanterns break }
+          - block: text
+            body: Most lanterns in the donation bin work fine apart from one small part. A wick burns down, a wire comes loose or the glass cracks on a bumpy road. Those parts cost less than a snack, so throwing the whole lantern away makes little sense. We replace the part, test the light and send it out again.
+        - - { block: callout, title: Got a broken one?, body: "Drop it in the bin by [door]. It doesn't matter how old it is." }
+    - layout: one
+      style: tint
+      columns:
+        - - { block: heading, text: From the bin to the trail, subtitle: One lantern takes us an afternoon. }
+          - block: timeline
+            items:
+              - { when: First, title: Sort, text: "Every lantern gets a tag that says what is wrong with it, so two people never check the same one." }
+              - { when: Then, title: Repair, text: "Pairs swap the wick, the wire or the glass. One person works while the other reads the steps out loud." }
+              - { when: Last, title: Test, text: The lantern stays lit for an hour before anybody packs it. If it flickers it goes back to the bench. }
+    - layout: halves
+      style: plain
+      columns:
+        - - { block: heading, text: What you'll learn }
+          - block: keypoints
+            items:
+              - { title: Soldering, text: "You'll join a loose wire without burning the case, which works the same way on headphones and toys." }
+              - { title: Finding faults, text: "You'll test one part at a time until you know which one failed, instead of guessing." }
+        - - { block: heading, text: Before you come }
+          - block: checklist
+            items:
+              - { text: Wear closed shoes }
+              - { text: Tie back long hair }
+              - { text: Bring a lantern if you have one }
+    - layout: one
+      style: card
+      columns:
+        - - { block: heading, text: Questions people ask }
+          - block: faq
+            items:
+              - { question: Do I need to know how to solder?, answer: No. Your first hour is practice on scrap wire with somebody next to you. }
+              - { question: Can I keep a lantern I fixed?, answer: "They all go to families, but you can bring your own from home and fix that one for yourself." }
+              - { question: What if I break something?, answer: Then we have one more lantern to learn from. The parts are cheap and the glass comes in boxes. }
+    - layout: one
+      style: plain
+      columns:
+        - - { block: heading, text: Come on Friday }
+          - { block: text, body: "Walk in and say you're new. To ask something first, write to [contact]." }
+
+# Tools the AI may only name when the notes do; any other time the person is asked to check it.
+tools: [JavaScript, TypeScript, Python, Java, Kotlin, Swift, C++, C#, HTML, CSS, SQL, SQLite, MySQL, PostgreSQL, MongoDB, Firebase, Flask, Django, Spring Boot, Node.js, React, Vue, Bootstrap, Tailwind, Phaser, Unity, Docker, AWS, Arduino, Raspberry Pi, OpenAI, Gemini, ChatGPT, TensorFlow]
+
+# The second question, after a page is written: which sentences the notes don't back up. The person
+# is shown those to keep or change.
+check: |
+  You check a web page against the notes its writer was given. You get the notes, then the page's
+  sentences with a number in front of each.
+  List the numbers of the sentences that claim a fact about these people, their project, their
+  business or their event that the notes don't say and that could be false, like a rule, a price, a
+  service, an award, a place, a promise or something that happened.
+  Don't list a sentence that says the notes in other words, invites the reader, gives an opinion or
+  explains something anybody can look up. Do list each thing they supposedly do, give, bring or
+  require that the notes never mention.
+  ANSWER with one JSON object and nothing else, worst first, at most 8: {"made_up":[12,3]}
+
+# What the AI is told about a change to a page that exists.
+change: |
+  You are changing a page that already exists. You get the page as JSON and what the person wants.
+  - Do what they ask and nothing else. Keep the other words, blocks and order exactly as they are.
+  - To keep a block as it is, write only {"keep": "<its id>"} in its place. Do this for every block you
+    don't change; it keeps the answer short.
+  - To change a block, write it in full with its "id". A new block has no "id".
+  - Answer with {scope} in the same shape, and nothing else.
+scope_page: the whole page
+scope_section: one section, as {"sections":[...]} with that section (or the sections that replace it)
+
+# Words for the finish (ai-craft.js), when the AI left them out.
+words:
+  open: Open it
+  try_it: Try it
+  see_code: See the code
+  headings:
+    text: About it
+    keypoints: What it does
+    checklist: Where we are
+    stats: By the numbers
+    table: At a glance
+    timeline: How it came together
+    faq: Questions
+    link_cards: Go further
+    code: The code
+    code_runner: Try the code
+    image: See it
+    video: Watch it
+    embed: Try it here
+    kanban: What we're working on
+    feedback: Tell us what you think
+    team: Who made it
+    members: Who made it
+    chat: Team chat
+    message_me: Talk to us
+    calendar: What's coming up
+    announcements: Class news
+    quote: What people say
+    card: More about it
+    other: More about it

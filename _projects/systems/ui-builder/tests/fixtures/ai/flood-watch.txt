@@ -1,0 +1,251 @@
+{
+  "title": "Flood Watch",
+  "description": "An app that texts people near Rose Creek when the water gets high, built by the Binary Beasts team.",
+  "byline": "Binary Beasts",
+  "sections": [
+    {
+      "layout": "one",
+      "style": "plain",
+      "columns": [
+        [
+          {
+            "block": "hero",
+            "badge": "AP Computer Science Principles",
+            "title": "Text alerts when Rose Creek rises",
+            "lead": "We built Flood Watch to read water levels at three spots on Rose Creek and text neighbors before the road floods.",
+            "links": [
+              {
+                "label": "Try the site",
+                "url": "https://floodwatch.opencodingsociety.com"
+              },
+              {
+                "label": "View GitHub",
+                "url": "https://github.com/binary-beasts/flood-watch"
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "layout": "sidebar_right",
+      "style": "card",
+      "columns": [
+        [
+          {
+            "block": "heading",
+            "text": "How it works",
+            "level": 2
+          },
+          {
+            "block": "text",
+            "body": "A Raspberry Pi with an ultrasonic sensor measures the water every 5 minutes to track changes in real time. It posts the reading directly to our Flask API at /api/readings for processing. When the level passes 1.2 meters, Twilio texts everyone who signed up for that spot so they can move their cars."
+          }
+        ],
+        [
+          {
+            "block": "image",
+            "src": "https://raw.githubusercontent.com/binary-beasts/flood-watch/main/docs/map.png",
+            "alt": "The map with three sensors",
+            "caption": "Live map with the last reading from each sensor",
+            "fit": "cover"
+          }
+        ]
+      ]
+    },
+    {
+      "layout": "one",
+      "style": "plain",
+      "columns": [
+        [
+          {
+            "block": "heading",
+            "text": "What you can do with it",
+            "level": 2,
+            "subtitle": "Tools built for the community"
+          },
+          {
+            "block": "keypoints",
+            "items": [
+              {
+                "title": "Live map",
+                "text": "View the last reading from each sensor on an interactive map."
+              },
+              {
+                "title": "Sign up",
+                "text": "Register with a phone number and pick your specific spot on the creek."
+              },
+              {
+                "title": "7 day graph",
+                "text": "Inspect a 7 day graph so you can see the creek rise and fall over time."
+              },
+              {
+                "title": "Mobile friendly",
+                "text": "Access the entire platform smoothly from phones when you are away from home."
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "layout": "sidebar_left",
+      "style": "tint",
+      "columns": [
+        [
+          {
+            "block": "stats",
+            "items": [
+              {
+                "value": "42",
+                "label": "neighbors signed up"
+              },
+              {
+                "value": "3",
+                "label": "sensor spots"
+              },
+              {
+                "value": "1.2m",
+                "label": "flood threshold"
+              }
+            ]
+          }
+        ],
+        [
+          {
+            "block": "heading",
+            "text": "Project progress",
+            "level": 2
+          },
+          {
+            "block": "timeline",
+            "items": [
+              {
+                "when": "Sprint 1",
+                "title": "Sensor test",
+                "text": "We tested the sensor in a bucket to verify distance readings."
+              },
+              {
+                "when": "Sprint 2",
+                "title": "API and database",
+                "text": "We built the Flask API and database to store incoming water data."
+              },
+              {
+                "when": "Sprint 3",
+                "title": "Map and texting",
+                "text": "We added the live map and integrated Twilio text alerts."
+              },
+              {
+                "when": "Next",
+                "title": "Fourth sensor",
+                "text": "We are planning a fourth sensor by the school."
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "layout": "one",
+      "style": "plain",
+      "columns": [
+        [
+          {
+            "block": "heading",
+            "text": "Who made it",
+            "level": 2
+          },
+          {
+            "block": "team",
+            "title": "Binary Beasts",
+            "items": [
+              {
+                "name": "Maya",
+                "role": "scrum master and frontend",
+                "url": "https://github.com/maya-codes"
+              },
+              {
+                "name": "Diego",
+                "role": "sensors"
+              },
+              {
+                "name": "Priya",
+                "role": "backend and database"
+              },
+              {
+                "name": "Sam",
+                "role": "texting"
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "layout": "one",
+      "style": "card",
+      "columns": [
+        [
+          {
+            "block": "heading",
+            "text": "Frequently asked questions",
+            "level": 2
+          },
+          {
+            "block": "faq",
+            "items": [
+              {
+                "question": "What programming languages and tools did you use?",
+                "answer": "We made Flood Watch with Python, Flask, Twilio, and a Raspberry Pi."
+              },
+              {
+                "question": "How often does the sensor measure the water?",
+                "answer": "A Raspberry Pi with an ultrasonic sensor measures the water every 5 minutes."
+              },
+              {
+                "question": "At what water level do texts go out?",
+                "answer": "When the level passes 1.2 meters, Twilio texts everyone who signed up for that spot."
+              },
+              {
+                "question": "How can I join or learn more?",
+                "answer": "You can check out our repository on GitHub at https://github.com/binary-beasts/flood-watch."
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "layout": "one",
+      "style": "plain",
+      "columns": [
+        [
+          {
+            "block": "heading",
+            "text": "How to try it",
+            "level": 2
+          },
+          {
+            "block": "text",
+            "body": "Watch our demo video to see the system in action or visit the live site to explore the map and sign up for alerts."
+          },
+          {
+            "block": "buttons",
+            "links": [
+              {
+                "label": "Watch demo video",
+                "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+              },
+              {
+                "label": "Visit live site",
+                "url": "https://floodwatch.opencodingsociety.com"
+              }
+            ],
+            "emphasize_first": true
+          }
+        ]
+      ]
+    }
+  ],
+  "guesses": []
+}
