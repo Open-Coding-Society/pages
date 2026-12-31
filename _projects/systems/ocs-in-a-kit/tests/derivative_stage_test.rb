@@ -85,7 +85,7 @@ class DerivativeStageTest < Minitest::Test
       refute config.key?("website_preview")
       projects = File.readlines(File.join(destination, "_projects/.makeprojects"), chomp: true)
                      .reject { |line| line.empty? || line.start_with?("#") }.map { |line| line.split(":").first }
-      assert_equal %w[games/gamify lessons/newbies systems/profile systems/login systems/microblog systems/topics systems/gamebuilder systems/ui-builder], projects
+      assert_equal %w[games/gamify lessons/newbies systems/profile systems/login systems/microblog systems/topics systems/gamebuilder systems/ui-builder systems/tour], projects
       _, publish_error, published = Open3.capture3("ruby", File.join(destination, "scripts/publish_project.rb"),
                                                     "publish", File.join(destination, "_projects/lessons/newbies"), destination)
       assert published.success?, publish_error
@@ -167,7 +167,7 @@ class DerivativeStageTest < Minitest::Test
       assert_equal true, config.fetch("profile_enabled")
       assert_equal true, config.fetch("personas_enabled")
       assert_equal false, config.fetch("school_verification_enabled")
-      assert_equal false, config.fetch("calls").fetch("enabled")
+      assert_equal true, config.fetch("calls").fetch("enabled")
       assert_equal %w[index.md navigation/projects/courses/course.md navigation/projects/topics/topics.md
                       navigation/projects/grades/index.md navigation/projects/calendar/index.md],
                    config.fetch("minima").fetch("nav_pages")
@@ -175,7 +175,7 @@ class DerivativeStageTest < Minitest::Test
                    File.read(File.join(destination, "index.md"))
       assert_equal File.read(File.join(ROOT, "_projects/systems/ocs-in-a-kit/education/README.md")),
                    File.read(File.join(destination, "README.md"))
-      %w[courses blogs grades class_manage help-desk lesson-feedback calendar events messages microblog
+      %w[courses blogs grades class_manage help-desk lesson-feedback calendar events messages calls microblog
          profile login topics gamebuilder ui-builder].each do |project|
         assert Dir.exist?(File.join(destination, "_projects/systems", project)), project
       end
@@ -193,7 +193,7 @@ class DerivativeStageTest < Minitest::Test
       assert File.file?(File.join(flask, "_includes/nav.html"))
       assert File.file?(File.join(flask, "plugins/legacy_routes.rb"))
       assert Dir.exist?(File.join(destination, "_projects/games/gamify"))
-      %w[onboarding calls scraper capstone ocs-in-a-kit].each do |project|
+      %w[onboarding scraper capstone ocs-in-a-kit].each do |project|
         refute Dir.exist?(File.join(destination, "_projects/systems", project)), project
       end
       %w[newbies spring csa1 csa2 cs112 cs113].each do |lesson|
@@ -224,6 +224,11 @@ class DerivativeStageTest < Minitest::Test
         destination = File.join(dir, kit)
         _, error, status = Open3.capture3("ruby", SCRIPT, kit, destination)
         assert status.success?, error
+        # The shared layout's class for full_width pages (Messages, Calls, Topics) needs its style in every
+        # kit. It was once in Capstone, which no kit has, so those pages were 800px wide.
+        assert_includes File.read(File.join(destination, "_includes/themes/minima/base.html")), "page.full_width %} capstone-page"
+        assert_includes File.read(File.join(destination, "_sass/open-coding/_main.scss")), %(@import "base/full-width";)
+        assert_includes File.read(File.join(destination, "_sass/open-coding/base/_full-width.scss")), ".capstone-page > .wrapper"
         managed = JSON.parse(File.read(File.join(destination, ".#{kit}-managed-files.json")))
         %w[favicon.ico favicon-16x16.png favicon-32x32.png apple-touch-icon.png manifest.json].each do |path|
           assert File.file?(File.join(destination, path)), path

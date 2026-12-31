@@ -69,7 +69,7 @@ systems/auto-generator
 systems/auto-generator-ui
 systems/scraper:business
 systems/messages:dev,business,education
-systems/calls:dev,business
+systems/calls:dev,business,education
 systems/ui-builder:website,business,education
 systems/vrexperience
 systems/lesson-feedback:dev,education

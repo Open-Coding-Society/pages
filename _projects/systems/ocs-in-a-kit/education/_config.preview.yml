@@ -5,9 +5,9 @@ messages_enabled: true
 profile_enabled: true
 personas_enabled: true
 school_verification_enabled: false
-# Education leaves the Calls project out, so Help Desk and Messages must not offer calls.
+# Video calls in Messages and Help Desk. They also need Spring's calls.enabled (on by default).
 calls:
-  enabled: false
+  enabled: true
 minima:
   nav_pages:
     - _projects/systems/ocs-in-a-kit/education/index.md
