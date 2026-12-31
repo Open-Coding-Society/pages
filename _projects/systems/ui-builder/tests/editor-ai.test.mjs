@@ -62,7 +62,7 @@ function composerWith(ai, more = {}) {
     groups: { available: true, list: async () => [{ id: 7, name: 'Creek Team' }] }, signInUrl: '/login',
     makeOptions: () => ({ capabilities: { spring: true, flask: true }, page: { ids: counterIds(), baseurl: '', pageOrigin: ORIGIN } }),
     onBuild: async (made) => { built.push(made); }, onChange: (values) => kept.push(values),
-    readProject: async () => { throw new Error('no project was linked'); }, ...more,
+    repo: { readProject: async () => { throw new Error('no project was linked'); }, listProjects: async () => [] }, ...more,
   });
   doc.body.appendChild(composer.element);
   return { composer, built, kept, doc };
@@ -70,131 +70,250 @@ function composerWith(ai, more = {}) {
 
 // ---- the form
 
+const give = (composer, about = 'Our flood app') => composer.choices.set({ kind: 'museum', about });
+const step = (composer) => composer.element.getAttribute('data-step');
+const pill = (composer, key) => composer.partsStep.pills.querySelector(`[data-part="${key}"]`);
+const press = (composer) => fire(composer.form, 'submit');
+
+test('one step at a time: picking a kind goes on, Back comes back, and nothing is lost', needsRuby, async () => {
+  const { composer, kept } = composerWith(new FakeAi());
+  const stage = [];
+  composer.onStage = (open) => stage.push(open);
+  await composer.ready;
+  assert.equal(step(composer), 'kind');
+  assert.equal(composer.aside.hidden, true, 'no page beside the first step');
+  composer.kindStep.grid.querySelector('[data-kind="spring"]').click();
+  assert.equal(step(composer), 'about');
+  assert.deepEqual([text(composer.aboutStep.aboutLabel), composer.aside.hidden, stage.at(-1)], [composer.choices.kind.about, false, true]);
+  press(composer);
+  assert.equal(step(composer), 'about', 'it needs words before it goes on');
+  assert.equal(text(composer.aboutStep.words), say('ai_prompt_empty'));
+  composer.aboutStep.about.value = 'Snack orders for the student store';
+  fire(composer.aboutStep.about, 'input');
+  for (const next of ['look', 'color', 'parts']) { press(composer); assert.equal(step(composer), next); }
+  assert.equal(text(composer.count), say('ai_step', { step: 5, steps: 5 }));
+  composer.back.click();
+  assert.equal(step(composer), 'color');
+  assert.deepEqual([kept.at(-1).kind, kept.at(-1).about], ['spring', 'Snack orders for the student store']);
+});
+
+test('the kinds of their own classes come first, and the box finds one by any word for it', needsRuby, async () => {
+  const { composer } = composerWith(new FakeAi());
+  await composer.ready;
+  const shown = () => composer.kindStep.grid.children.map((tile) => tile.getAttribute('data-kind'));
+  assert.ok(shown().indexOf('spring') < shown().indexOf('game'), 'Maya is in CSA, not CSSE');
+  assert.equal(shown().at(-1), 'other');
+  const { search } = composer.kindStep;
+  for (const [words, kind] of [['n@tm', 'museum'], ['popcorn', 'teach'], ['nonprofit', 'capstone'], ['csse', 'game']]) {
+    search.value = words;
+    fire(search, 'input');
+    assert.equal(shown()[0], kind, words);
+  }
+  search.value = 'recipe book';
+  fire(search, 'input');
+  assert.deepEqual(shown(), ['other']);
+  assert.match(text(composer.kindStep.grid), /recipe book/);
+  composer.kindStep.grid.children[0].click();
+  assert.deepEqual([composer.choices.values.kind, composer.choices.kindLabel], ['other', 'recipe book']);
+});
+
+test('a color under the mouse shows on the page and the card, and is gone with the mouse', needsRuby, async () => {
+  const { composer } = composerWith(new FakeAi());
+  give(composer);
+  composer.go(3);
+  const page = () => composer.preview.sheet.querySelector('article').className;
+  const violet = composer.colorStep.element.querySelector('[data-color="violet"]');
+  assert.match(page(), /ocs__accent--gold/, 'Night at the Museum starts out gold');
+  fire(violet, 'mouseenter');
+  assert.match(page(), /ocs__accent--violet/);
+  assert.match(composer.element.className, /ocs__accent--violet/);
+  fire(violet, 'mouseleave');
+  assert.match(page(), /ocs__accent--gold/);
+  assert.equal(composer.choices.values.accent, '');
+  violet.click();
+  assert.equal(violet.getAttribute('aria-pressed'), 'true');
+  assert.match(composer.element.className, /ocs__accent--violet/);
+});
+
+test('every look is their own page, and a picked look brings its own color', needsRuby, async () => {
+  const { composer } = composerWith(new FakeAi());
+  composer.choices.set({ kind: 'museum', title: 'Creek Watch', about: 'It texts neighbors', accent: 'rose' });
+  composer.go(2);
+  const cards = composer.lookStep.element.children;
+  assert.equal(cards.length, editorRegistry().looks.length);
+  for (const card of cards) assert.match(text(card.querySelector('h1')), /Creek Watch/);
+  assert.match(text(composer.next), new RegExp(say('ai_skip')));
+  composer.lookStep.element.querySelector('[data-look="blueprint"]').querySelector('button').click();
+  assert.deepEqual([composer.choices.look, composer.choices.accent], ['blueprint', 'sky']);
+  assert.match(text(composer.next), new RegExp(say('ai_continue')));
+});
+
+test('a part goes on the page beside the steps, and off it, in the order the kind has', needsRuby, async () => {
+  const { composer } = composerWith(new FakeAi());
+  give(composer);
+  composer.go(4);
+  const sections = () => composer.preview.sheet.querySelectorAll('[data-ui-kind="section"]').length;
+  const start = sections();
+  assert.equal(pill(composer, 'try').getAttribute('aria-pressed'), 'true');
+  pill(composer, 'try').click();
+  assert.equal(sections(), start - 1);
+  assert.equal(pill(composer, 'try').getAttribute('aria-pressed'), 'false');
+  pill(composer, 'code').click();
+  pill(composer, 'try').click();
+  assert.deepEqual(composer.choices.parts, ['try', 'how', 'built', 'team', 'questions', 'feedback', 'code']);
+});
+
+test('the AI is told the kind, the answers and the parts, and the look is put on by code', needsRuby, async () => {
+  const ai = new FakeAi(FLOOD, '{"made_up":[]}');
+  const { composer, built } = composerWith(ai);
+  await composer.ready;
+  composer.choices.set({ kind: 'museum', title: 'Creek Watch', about: 'It texts neighbors before a flood', answers: { try: 'Tip water into the tray' }, tools: ['Flask'], look: 'arcade', accent: 'teal', parts: ['try', 'team'] });
+  await composer.build();
+  const [{ instructions, notes }] = ai.asked;
+  for (const words of ['Night at the Museum', 'Creek Watch', 'It texts neighbors', 'Tip water into the tray', 'Built with: Flask']) assert.ok(notes.includes(words), words);
+  assert.match(instructions, /THIS PAGE\n[^]*N@tM[^]*- Try it yourself: [^]*- Who did what: /);
+  assert.doesNotMatch(instructions, /- Feedback box|\{\w+\}/);
+  const [{ page }] = built;
+  assert.deepEqual([page.page.accent, page.page.backdrop], ['teal', 'dots']);
+  assert.equal(page.sections[0].settings.style, 'bold');
+});
+
 test('shows what it can use about you, picks your class but never a team, and sends just that', needsRuby, async () => {
   const ai = new FakeAi(FLOOD, '{"made_up":[]}');
   const { composer, built } = composerWith(ai);
   await composer.ready;
-  assert.match(text(composer.nameToggle.element), /First name: Maya/);
-  assert.match(text(composer.githubToggle.element), /GitHub: maya-codes/);
-  assert.equal(composer.course.value, 'csa');
-  assert.equal(composer.team.value, '', 'its members could edit the page, so it is only theirs to pick');
-  assert.match(text(composer.teamField), /members can edit/);
-  composer.team.value = '7';
-  composer.prompt.value = 'Our flood app for showcase night';
+  const { partsStep } = composer;
+  assert.match(text(partsStep.name.element), /First name: Maya/);
+  assert.match(text(partsStep.github.element), /GitHub: maya-codes/);
+  assert.equal(partsStep.course.value, 'csa');
+  assert.equal(partsStep.team.value, '', 'its members could edit the page, so it is only theirs to pick');
+  assert.match(text(partsStep.teamField), /members can edit/);
+  partsStep.team.value = '7';
+  fire(partsStep.team, 'change');
+  give(composer);
   await composer.build();
   assert.equal(built.length, 1);
   assert.ok(built[0].page.sections.length > 4);
   assert.deepEqual(built[0].team, { id: 7, name: 'Creek Team' }, 'the page is made for that team');
   const [{ notes }] = ai.asked;
-  assert.match(notes, /Our flood app for showcase night/);
-  for (const word of ['Maya', 'maya-codes', editorRegistry().courses.find((course) => course.value === 'csa').label, 'Creek Team']) assert.ok(notes.includes(word), word);
+  for (const word of ['Our flood app', 'Maya', 'maya-codes', editorRegistry().courses.find((course) => course.value === 'csa').label, 'Creek Team']) assert.ok(notes.includes(word), word);
 });
 
 test('what is switched off is not sent', needsRuby, async () => {
   const ai = new FakeAi(FLOOD, '{"made_up":[]}');
   const { composer } = composerWith(ai);
   await composer.ready;
-  composer.prompt.value = 'Our flood app';
-  composer.name.checked = false;
-  composer.github.checked = false;
-  composer.course.value = '';
-  composer.team.value = '';
+  give(composer);
+  const { name, github, course } = composer.partsStep;
+  for (const { input } of [name, github]) { input.checked = false; fire(input, 'change'); }
+  course.value = '';
+  fire(course, 'change');
   await composer.build();
-  for (const word of ['Maya', 'maya-codes', editorRegistry().courses.find((course) => course.value === 'csa').label, 'Creek Team']) assert.ok(!ai.asked[0].notes.includes(word), word);
+  for (const word of ['Maya', 'maya-codes', editorRegistry().courses.find((one) => one.value === 'csa').label, 'Creek Team']) assert.ok(!ai.asked[0].notes.includes(word), word);
 });
 
-test('an empty form asks for words instead of building', needsRuby, async () => {
+test('building with nothing said goes back for words', needsRuby, async () => {
   const ai = new FakeAi();
   const { composer, doc } = composerWith(ai);
+  composer.go(4);
   await composer.build();
   assert.equal(ai.asked.length, 0);
-  assert.equal(text(composer.problem), say('ai_prompt_empty'));
-  assert.equal(doc.activeElement, composer.prompt);
+  assert.equal(step(composer), 'about');
+  assert.equal(text(composer.aboutStep.words), say('ai_prompt_empty'));
+  assert.equal(doc.activeElement, composer.aboutStep.about);
 });
 
-test('a starter fills the box, and what is typed is kept', needsRuby, async () => {
-  const { composer, kept } = composerWith(new FakeAi());
-  button(composer.element, say('ai_start_booth')).click();
-  assert.equal(composer.prompt.value, say('ai_start_booth_text'));
-  assert.equal(kept.at(-1).prompt, say('ai_start_booth_text'));
-});
-
-test('a failure says why, in the form, with the words still there', needsRuby, async (t) => {
+test('a failure says why, with everything still there', needsRuby, async (t) => {
   t.mock.method(console, 'error', () => {});
   for (const [error, key] of [[new AiError('limit'), 'ai_failed_limit'], [new AiError('declined'), 'ai_failed_declined'], [new TypeError('a bug'), 'ai_failed_unavailable']]) {
     const { composer, built, doc } = composerWith(new FakeAi(error));
-    composer.prompt.value = 'Our flood app';
+    give(composer);
+    composer.go(4);
     await composer.build();
     assert.equal(built.length, 0);
     assert.equal(text(composer.problem), say(key));
-    assert.equal(composer.prompt.value, 'Our flood app');
+    assert.equal(composer.choices.values.about, 'Our flood app');
     assert.equal(composer.form.hidden, false);
-    assert.equal(doc.activeElement, composer.go, 'ready to try again');
+    assert.equal(doc.activeElement, composer.next, 'ready to try again');
   }
 });
 
 test('an answer that says to sign in comes with the link', needsRuby, async () => {
   const { composer } = composerWith(new FakeAi(new AiError('signed_out')));
-  composer.prompt.value = 'Our flood app';
+  give(composer);
   await composer.build();
   assert.equal(composer.problem.querySelector('a').getAttribute('href'), '/login');
 });
 
-test('signed out, the button signs in and nothing is built', needsRuby, async () => {
+test('signed out, every step can be tried, the last one signs in and nothing is built', needsRuby, async () => {
   const ai = new FakeAi(FLOOD);
   const { composer } = composerWith(ai, { signedIn: false });
-  composer.prompt.value = 'Our flood app';
+  give(composer);
+  composer.go(4);
+  assert.deepEqual([composer.next.hidden, composer.signIn.hidden, composer.signIn.getAttribute('href')], [true, false, '/login']);
   await composer.build();
   assert.equal(ai.asked.length, 0);
-  assert.equal(composer.go.getAttribute('href'), '/login');
 });
 
-test('Cancel stops the answer and brings the form back without a complaint', needsRuby, async () => {
+test('Cancel stops the answer and brings the step back without a complaint', needsRuby, async () => {
   let stopped = false;
   const ai = new FakeAi((signal) => new Promise((_, reject) => signal.addEventListener('abort', () => { stopped = true; reject(new DOMException('stopped', 'AbortError')); })));
   const { composer, built } = composerWith(ai);
-  composer.prompt.value = 'Our flood app';
+  give(composer);
+  composer.go(4);
   const building = composer.build();
   await settle();
   assert.equal(composer.form.hidden, true);
   assert.match(text(composer.working), /Writing your page/);
+  assert.ok(composer.element.hasAttribute('data-writing'));
   button(composer.working, say('cancel')).click();
   await building;
   assert.ok(stopped);
   assert.equal(built.length, 0);
   assert.equal(composer.form.hidden, false);
+  assert.equal(composer.element.hasAttribute('data-writing'), false);
   assert.equal(text(composer.problem), '');
 });
 
-test('a project is read once and used; a bad link stops with words under its field', needsRuby, async () => {
+test('a project is read once, fills in what is empty and is used; a bad link stops with words under its field', needsRuby, async () => {
   let reads = 0;
-  const project = new GitHubProject({ owner: 'creek', repo: 'flood' });
-  Object.assign(project, { readme: 'We used Leaflet for the map.', pictures: [] });
+  const project = new GitHubProject({ owner: 'creek', name: 'flood-watch', about: 'Texts neighbors before a flood', languages: ['JavaScript', 'flask'], readme: 'We used Leaflet for the map.' });
   const ai = new FakeAi(FLOOD, '{"made_up":[]}');
-  const { composer } = composerWith(ai, { readProject: async () => { reads += 1; return project; } });
-  composer.prompt.value = 'Our flood app';
-  composer.repo.value = 'https://github.com/creek/flood';
-  fire(composer.repo, 'change');
+  const { composer } = composerWith(ai, { repo: { readProject: async () => { reads += 1; return project; }, listProjects: async () => [{ name: 'flood-watch', url: 'https://github.com/creek/flood-watch' }] } });
+  await composer.ready;
+  composer.choices.set({ kind: 'museum' });
+  composer.go(1);
   await settle();
+  const [mine] = composer.aboutStep.repo.own.children;
+  assert.match(text(mine), /flood-watch/);
+  mine.click();
+  await settle();
+  const { title, about, tools } = composer.choices.values;
+  assert.deepEqual([title, about, tools], ['Flood Watch', 'Texts neighbors before a flood', ['JavaScript', 'Flask']]);
+  assert.equal(composer.aboutStep.title.value, 'Flood Watch');
   await composer.build();
   assert.equal(reads, 1);
   assert.match(ai.asked[0].notes, /Leaflet for the map/);
 
   const bad = new FakeAi(FLOOD);
-  const { composer: second, doc } = composerWith(bad, { readProject: async () => { throw Object.assign(new Error('x'), { reason: 'not_found' }); } });
-  second.prompt.value = 'Our flood app';
-  second.repo.value = 'https://github.com/creek/typo';
+  const { composer: second, doc } = composerWith(bad, { repo: { readProject: async () => { throw Object.assign(new Error('x'), { reason: 'not_found' }); }, listProjects: async () => [] } });
+  give(second);
+  second.aboutStep.repo.input.value = 'https://github.com/creek/typo';
+  fire(second.aboutStep.repo.input, 'input');
+  second.go(4);
   await second.build();
   assert.equal(bad.asked.length, 0);
-  assert.equal(text(second.repoStatus), say('ai_repo_missing'));
-  assert.equal(doc.activeElement, second.repo);
+  assert.equal(step(second), 'about', 'back where the link is');
+  assert.equal(text(second.aboutStep.repo.status), say('ai_repo_missing'));
+  assert.equal(doc.activeElement, second.aboutStep.repo.input);
 });
 
 test('when GitHub is busy the link alone is used', needsRuby, async () => {
   const ai = new FakeAi(FLOOD, '{"made_up":[]}');
-  const { composer, built } = composerWith(ai, { readProject: async () => { throw Object.assign(new Error('x'), { reason: 'busy' }); } });
-  composer.prompt.value = 'Our flood app';
-  composer.repo.value = 'https://github.com/creek/flood';
+  const { composer, built } = composerWith(ai, { repo: { readProject: async () => { throw Object.assign(new Error('x'), { reason: 'busy' }); }, listProjects: async () => { throw new Error('busy'); } } });
+  give(composer);
+  composer.aboutStep.repo.input.value = 'https://github.com/creek/flood';
+  fire(composer.aboutStep.repo.input, 'input');
   await composer.build();
   assert.equal(built.length, 1);
   assert.match(ai.asked[0].notes, /github\.com\/creek\/flood/);
@@ -204,7 +323,7 @@ test('leaving the start screen stops the answer', needsRuby, async () => {
   let stopped = false;
   const ai = new FakeAi((signal) => new Promise((_, reject) => signal.addEventListener('abort', () => { stopped = true; reject(new DOMException('stopped', 'AbortError')); })));
   const { composer } = composerWith(ai);
-  composer.prompt.value = 'Our flood app';
+  give(composer);
   const building = composer.build();
   await settle();
   composer.destroy();
@@ -230,14 +349,22 @@ function appWith({ ai = null, store = {}, aiMemory } = {}) {
   return { app, root, opened };
 }
 
+// Through the steps the way a person goes, to the button that builds.
+function fillAndBuild(root) {
+  root.querySelector('[data-kind="museum"]').click();
+  const about = root.querySelector('#ui-ai-about');
+  about.value = 'Our flood app';
+  fire(about, 'input');
+  for (let step = 0; step < 4; step += 1) fire(root.querySelector('.ui-builder-ai form'), 'submit');
+}
+
 test('the start screen has Build with AI only on a site that has an AI', needsRuby, async () => {
   const without = appWith();
   without.app.showStart();
   assert.equal(without.root.querySelector('.ui-builder-ai'), null);
   const { app, root, opened } = appWith({ ai: new FakeAi(FLOOD, '{"made_up":[1]}') });
   app.showStart();
-  root.querySelector('#ui-ai-prompt').value = 'Our flood app';
-  fire(root.querySelector('.ui-builder-ai form'), 'submit');
+  fillAndBuild(root);
   for (let turn = 0; turn < 20 && !opened.length; turn += 1) await settle();
   assert.equal(opened.length, 1);
   assert.deepEqual(opened[0].ref, { kind: 'spring', id: 4 });
@@ -251,13 +378,13 @@ test('an unsaved page is asked about before the AI writes, not after', needsRuby
   let sure = false;
   app.dialogs = { confirm: async () => sure };
   app.showStart();
-  root.querySelector('#ui-ai-prompt').value = 'Our flood app';
-  fire(root.querySelector('.ui-builder-ai form'), 'submit');
+  fillAndBuild(root);
   await settle();
   assert.equal(ai.asked.length, 0, 'nothing was written that would be thrown away');
   assert.equal(root.querySelector('.ui-builder-ai form').hidden, false);
   sure = true;
   app.deps.draftStore.clear = () => { app.deps.draftStore.read = () => null; };
+  button(root, say('ai_build')).click();
   fire(root.querySelector('.ui-builder-ai form'), 'submit');
   for (let turn = 0; turn < 20 && !opened.length; turn += 1) await settle();
   assert.equal(opened.length, 1);
@@ -269,7 +396,8 @@ test('the form says who writes the page and how long it takes, with a way to a f
     ai.writers = async () => writers;
     const { composer } = composerWith(ai, { keyUrl: '/profile#ai-connections', ...more });
     await composer.ready;
-    composer.prompt.value = 'Our flood app';
+    give(composer);
+    composer.go(4);
     composer.build();
     for (let turn = 0; turn < 5; turn += 1) await settle();
     const link = composer.writer.querySelector('a');

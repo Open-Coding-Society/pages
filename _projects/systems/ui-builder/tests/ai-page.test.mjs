@@ -236,3 +236,13 @@ test('columns written as one plain list keep every block, headings too', needsRu
   assert.deepEqual(after.sections[0], before.sections[0], 'both columns as they were');
   assert.equal(after.sections.length, 2);
 });
+
+test('the name, look and color they picked win over the answer\'s', needsRuby, () => {
+  const { registry, create } = setup({ title: 'Creek Watch', look: 'museum', accent: 'teal' });
+  const page = create([...column({ block: 'hero', title: 'Text alerts when the creek rises' }), ...column({ block: 'text', body: 'It reads the water.' }), ...column({ block: 'text', body: 'It texts you.' })]);
+  assert.equal(page.page.title, 'Creek Watch');
+  assert.equal(only(page, 'hero').settings.title, 'Text alerts when the creek rises', 'the header is the AI\'s to write');
+  assert.equal(page.page.accent, 'teal');
+  const look = registry.looks.find(({ key }) => key === 'museum');
+  assert.deepEqual([page.page.backdrop, page.sections[0].settings.style, page.sections.at(-1).settings.style], [look.backdrop, look.header, look.ending]);
+});

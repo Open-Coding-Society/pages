@@ -3,7 +3,7 @@ UI Builder page data, written once per page as JSON scripts that js/registry.js 
 reads: the generic registry (_data/ui_builder.yml), the school pack (_data/ui_builder_school.yml),
 course titles from each course's own data file (the way Profile reads them) and, on the editor
 page only (editor=true), the editor's strings (_data/ui_builder_editor.yml) and what Build with AI
-tells the AI (_data/ui_builder_ai.yml). Every "<" is written
+tells the AI (_data/ui_builder_ai.yml) and its steps offer (_data/ui_builder_kinds.yml). Every "<" is written
 as \u003c so a string in the data can never close the script element.
 
 widgets=true (the viewer) also puts on the page what the live kanban and calendar blocks copy:
@@ -22,6 +22,7 @@ Their scripts are loaded by the viewer only when a page has such a block.
 {%- if include.editor %}
 <script type="application/json" id="ui-builder-editor-text">{{ site.data.ui_builder_editor | jsonify | replace: "<", "\u003c" }}</script>
 <script type="application/json" id="ui-builder-ai">{{ site.data.ui_builder_ai | jsonify | replace: "<", "\u003c" }}</script>
+<script type="application/json" id="ui-builder-kinds">{{ site.data.ui_builder_kinds | jsonify | replace: "<", "\u003c" }}</script>
 {%- endif %}
 {%- if include.widgets %}
 {% include ocs_kanban_board_data.html %}

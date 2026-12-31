@@ -1,11 +1,8 @@
-// While the AI writes: the steps with a mark for each, a page taking shape in skeletons and a
-// Cancel button. The step under way is also said once for screen readers. Used by the composer on
+// While the AI writes: the steps with a mark for each, and a Cancel button. The step under way is also said once for screen readers. Used by the composer on
 // the start screen and by Change with AI.
 import { el, icon } from './editor-fields.js';
 
 const LOOKS = { done: ['fa-circle-check'], now: ['fa-circle-notch', 'fa-spin'], next: ['fa-ellipsis'] };
-// About the shape of a finished page: a header, some words, two columns, a wide part (in em).
-const SHAPE = [[[2.4]], [[1.2]], [[7], [7]], [[5]]];
 
 export class AiProgress {
   #doc;
@@ -13,7 +10,7 @@ export class AiProgress {
   #said;
 
   // steps: [{key, label}] in order. wait: about how long it takes.
-  constructor({ doc, say, steps, wait, onCancel, shape = true }) {
+  constructor({ doc, say, steps, wait, onCancel }) {
     this.#doc = doc;
     this.steps = steps;
     this.#said = el(doc, 'output', { class: 'ocs__sr-only', 'aria-live': 'polite' });
@@ -25,9 +22,7 @@ export class AiProgress {
     this.cancel = el(doc, 'button', { type: 'button', class: 'ocs__btn small', onclick: onCancel }, say('cancel'));
     this.element = el(doc, 'div', { class: 'ocs__stack ui-builder-ai-progress' }, list,
       el(doc, 'div', { class: 'ocs__links' }, this.cancel, el(doc, 'small', { class: 'ui-builder-note' }, wait)),
-      this.#said,
-      shape ? el(doc, 'div', { class: 'ocs__stack ui-builder-ai-shape', 'aria-hidden': 'true' }, SHAPE.map((columns) => el(doc, 'div', { class: 'ui-builder-ai-shape-row' },
-        columns.map(([height]) => el(doc, 'div', { class: 'ocs__skeleton', style: `min-height: ${height}em` }))))) : null);
+      this.#said);
     this.step(steps[0].key);
   }
 

@@ -1,12 +1,13 @@
 # What the UI Builder tells the AI (Build with AI and Change with AI). Published to
 # _data/ui_builder_ai.yml and written only on the editor page (ui_builder_data.html editor=true).
-# ai-brief.js fills {blocks}, {layouts}, {styles} and {example}. The list of blocks is made from
+# ai-brief.js fills {blocks}, {layouts}, {styles}, {colors} and {example}. The list of blocks is made from
 # the registry (ai-blocks.js), so a block added to ui_builder.yml needs no change here.
 # Whatever the AI answers is still checked by ai-facts.js and page-rules.js. Spring puts its own
 # school rules first (UiBuilderAiService); the ones in `instructions` say the same in more words.
 
 limits:
-  prompt_max: 2000      # what the page is for, or what to change
+  prompt_max: 2000      # what the page is about, or what to change
+  answer_max: 600       # one answer in step 2
   notes_max: 6000       # anything pasted in
   readme_max: 5000      # how much of a project's README is sent
   pictures_max: 6
@@ -72,7 +73,9 @@ instructions: |
     real answers), one thing to remember is a callout, places to go are link_cards. At most three text blocks.
   - Mix layouts. Use halves or a sidebar when two short things belong side by side, and keep both
     columns about the same length. Use one for anything long.
-  - Use style tint or card on two sections, never on two in a row.
+  - Pick one color for the page that suits what it's about, like leaf for a garden or gold for a show.
+  - Use style tint or card on two sections, never on two in a row. When the last section is only words
+    and buttons, make it bold.
   - End with what to do next: links, a feedback box, or how to reach the maker.
 
   BLOCKS (* means required, a number is the most characters or items)
@@ -80,6 +83,7 @@ instructions: |
 
   LAYOUTS: {layouts}
   STYLES: {styles}
+  COLORS: {colors}
 
   ANSWER with one JSON object and nothing else, shaped like this example about another topic:
   {example}
@@ -90,6 +94,7 @@ example:
   title: Lantern Repair Club
   description: A club that fixes broken camping lanterns and gives them to families who camp.
   byline: Lantern Repair Club
+  color: gold
   sections:
     - layout: one
       style: plain
@@ -138,7 +143,7 @@ example:
               - { question: Can I keep a lantern I fixed?, answer: "They all go to families, but you can bring your own from home and fix that one for yourself." }
               - { question: What if I break something?, answer: Then we have one more lantern to learn from. The parts are cheap and the glass comes in boxes. }
     - layout: one
-      style: plain
+      style: bold
       columns:
         - - { block: heading, text: Come on Friday }
           - { block: text, body: "Walk in and say you're new. To ask something first, write to [contact]." }
@@ -169,6 +174,18 @@ change: |
   - A part marked "hidden" is one visitors don't see. Keep it, and keep the mark.
   - Answer with {scope} in the same shape, and nothing else.
 scope_page: the whole page
+
+# Added to the instructions for a new page: what kind it is and the parts the person picked
+# (ui_builder_kinds.yml).
+this_page: |
+  THIS PAGE
+  {kind}
+  After the hero, give each of these parts a section of its own, in this order, instead of 6 to 8 sections:
+  {parts}
+  Use each part's words in its heading or say it better. Two short parts next to each other can share a
+  section in halves. When the notes say nothing for a part, write one or two sentences with [blanks] for what
+  only they know. Don't add other parts.
+any_parts: "- whatever fits the notes, in 3 to 5 sections"
 scope_section: one section, as {"sections":[...]} with that section (or the sections that replace it)
 
 # Words for the finish (ai-craft.js), when the AI left them out.

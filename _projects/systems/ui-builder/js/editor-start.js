@@ -261,9 +261,12 @@ export function createStartScreen({ root, doc = globalThis.document, registry, s
 
   // tabindex -1: the app puts the keyboard here when it opens this screen from another one.
   const heading = el(doc, 'h1', { tabindex: '-1' }, say('title'));
+  const lead = el(doc, 'p', { class: 'ocs__text ocs__lead' }, say('start_lead'));
+  const panelHolder = el(doc, 'div', null, Object.values(panels));
   root.replaceChildren(el(doc, 'div', { class: 'ocs__container ocs__container--fill ocs__stack ui-builder-start' },
-    heading, el(doc, 'p', { class: 'ocs__text ocs__lead' }, say('start_lead')),
-    composer ? composer.element : null, tabList, Object.values(panels)));
+    heading, lead, composer ? composer.element : null, tabList, panelHolder));
   select('mine');
+  // Past its first step, Build with AI has the screen to itself.
+  if (composer) composer.onStage = (open) => { for (const part of [heading, lead, tabList, panelHolder]) part.hidden = open; };
   return { select, reload: loadMine, heading, destroy() { if (thumbs) thumbs.disconnect(); if (composer) composer.destroy(); } };
 }

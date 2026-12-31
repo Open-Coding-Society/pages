@@ -10,6 +10,7 @@ import { defOf } from './registry.js';
 import { createHistory } from './history.js';
 import { pageToJSON } from './export.js';
 import { suggestSlug } from './url-rules.js';
+import { PageLooks } from './page-looks.js';
 import { createCanvasBridge } from './canvas-bridge.js';
 import { createShortcuts, isMacPlatform } from './editor-shortcuts.js';
 import { createOutline } from './editor-outline.js';
@@ -97,6 +98,7 @@ export class EditSession {
       actions: {
         changeSettings: (id, patch, meta) => this.commit(updateSettings(this.page, this.registry, id, patch), meta),
         changePage: (patch, meta) => this.commit(updatePageSettings(this.page, this.registry, patch), meta),
+        applyLook: (key) => this.commit(PageLooks.apply(this.page, this.registry, key)),
         nodeAction: (name, id) => this.nodeAction(name, id),
         changeTeam: (group) => { this.state.pendingTeam = group; this.session.change(); this.notify(say('team_saving')); this.refreshPanels(); },
         refreshEditors: () => this.mutate(() => this.store.refreshEditors(this.ref), say('team_refreshed')),

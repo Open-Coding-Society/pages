@@ -2,7 +2,7 @@
 // doesn't lose the words; and per page the lines still to check, so a reload doesn't lose those.
 // Storage that is full or blocked just means nothing is kept; nothing here throws.
 
-const FORM = 'ocs:ui-builder:v1:ai-form';
+const FORM = 'ocs:ui-builder:v2:ai-form';
 const NOTES = 'ocs:ui-builder:v1:ai-notes';
 const MOST_PAGES = 10;
 

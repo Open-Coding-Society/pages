@@ -26,9 +26,10 @@ export function loadRegistry() {
   return cached;
 }
 
-// The registry with what only the editor page has for Build with AI (data/ui_builder_ai.yml).
+// The registry with what only the editor page has for Build with AI (data/ui_builder_ai.yml and
+// data/ui_builder_kinds.yml).
 export function loadAiRegistry() {
-  return { ...loadRegistry(), ai: readYaml('ui_builder_ai.yml') };
+  return { ...loadRegistry(), ai: { ...readYaml('ui_builder_ai.yml'), ...readYaml('ui_builder_kinds.yml') } };
 }
 
 // s-000001, b-000002, … so tests can predict ids.

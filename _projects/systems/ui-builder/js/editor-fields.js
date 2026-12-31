@@ -410,6 +410,7 @@ function groupWidget(field, ctx) {
 }
 
 export function createFieldWidget(field, ctx) {
+  if (field.swatches && ctx.factories && typeof ctx.factories.swatches === 'function') return ctx.factories.swatches(field, ctx);
   switch (field.type) {
     case 'text': return inputWidget(field, ctx);
     case 'textarea': return inputWidget(field, ctx, { tag: 'textarea', extra: { rows: field.id === 'code' ? 10 : 4, spellcheck: field.id === 'code' ? 'false' : null, class: field.id === 'code' ? 'ocs__input ui-builder-mono' : 'ocs__input' } });

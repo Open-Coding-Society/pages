@@ -202,6 +202,7 @@ export class UiBuilderEditor {
       doc: this.doc, registry: this.registry, say: this.say, ai: this.ai, person: this.personPromise, groups: this.signedIn ? this.groups() : null,
       given: () => this.aiMemory.form(this.personId), mayBuild: () => this.mayReplaceUnsaved(), signInUrl: `${this.baseurl}/login`, keyUrl: `${this.baseurl}/profile#ai-connections`, signedIn: this.signedIn, makeOptions: () => this.aiOptions(),
       onChange: (values) => this.aiMemory.keepForm(values, this.personId),
+      renderRich: this.hooks.renderRich, repo: this.deps.repo, themes: this.deps.themes,
       onBuild: ({ page, notes, team }) => this.createFrom(page, { aiNotes: notes, team }),
     });
   }

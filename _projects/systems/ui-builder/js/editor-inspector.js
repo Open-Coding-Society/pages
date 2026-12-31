@@ -9,6 +9,7 @@ import { findNode } from './page-model.js';
 import { SLOTS, WHOLE_REPLY, codeSnippet, doctor, fetchJson, fieldsOf, guessListPath, guessMapping, isPrivateField, listIn, mapItems } from './api-data.js';
 import { createFieldWidget, createRichPool, el, icon, iconButton, relativeIssues } from './editor-fields.js';
 import { publicStateOf } from './editor-session.js';
+import { createLooks, swatchWidget } from './editor-style.js';
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const listOf = (value) => (Array.isArray(value) ? value : []);
@@ -251,7 +252,7 @@ export function createInspector({ root, doc = globalThis.document, registry, say
       doc, say, text, registry, richText, richPool: pool, readOnly: state.readOnly, nextId: () => `ui-f${(counter += 1)}`,
       services, courses: registry.courses || [], listMax: (registry.limits || {}).list_max || 20, apiOptions,
       baseurl: apiOptions.baseurl, pageOrigin: apiOptions.pageOrigin, cookieDomain: apiOptions.cookieDomain,
-      factories: { api: apiWidget }, showCode: (code) => services.showCode(code),
+      factories: { api: apiWidget, swatches: swatchWidget }, showCode: (code) => services.showCode(code),
     };
   }
 
@@ -369,6 +370,8 @@ export function createInspector({ root, doc = globalThis.document, registry, say
     const widgets = widgetsFor(registry.page_fields, settings, baseCtx(state), (field, value, meta) => {
       actions.changePage({ [field.id]: value }, { coalesceKey: meta && meta.coalesce ? `page:${field.id}` : null });
     });
+    const isStyle = (item) => item.field.group === 'style';
+    const looks = createLooks({ doc, registry, say, readOnly: state.readOnly, onPick: (key) => actions.applyLook(key) });
     // Problems with the whole page (too big, too many sections or live blocks) have no outline row
     // and no field, so patch() lists them here, where they stay until they are fixed.
     const pageIssues = el(doc, 'div', { class: 'ui-builder-page-issues', hidden: true });
@@ -376,9 +379,10 @@ export function createInspector({ root, doc = globalThis.document, registry, say
       el(doc, 'h3', { class: 'ui-builder-node-title' }, icon(doc, 'fa-sliders'), ' ', say('page_settings')),
       el(doc, 'p', { class: 'ocs__text' }, say('page_settings_help')),
       pageIssues,
-      ...widgets.map((item) => item.wrapper),
+      el(doc, 'section', { class: 'ui-builder-style', 'aria-label': say('page_style') }, looks.element, widgets.filter(isStyle).map((item) => item.wrapper)),
+      ...widgets.filter((item) => !isStyle(item)).map((item) => item.wrapper),
       ...pageExtras(state));
-    return { widgets, settings, pageIssues };
+    return { widgets, settings, pageIssues, looks };
   }
 
   // The page-wide issues (no node, no field) as a persistent callout in Page settings.
@@ -449,6 +453,7 @@ export function createInspector({ root, doc = globalThis.document, registry, say
       }
       patch(values, state.issues, loc ? loc.node.id : null);
       if (view.pageIssues) showPageIssues(view.pageIssues, state.issues);
+      if (view.looks) view.looks.show(page);
       if (place) restoreKeyboard(place);
     },
     focusFirst() {

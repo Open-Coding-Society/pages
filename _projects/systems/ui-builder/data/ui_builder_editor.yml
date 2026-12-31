@@ -44,6 +44,9 @@ export_json: Export JSON
 show_html: Show HTML
 revisions: Revisions
 page_settings: Page settings
+page_style: Style
+looks: Looks
+looks_help: One click styles the whole page. Your words stay the same, and Undo brings the old look back.
 outline_toggle: Outline
 inspector_toggle: Settings
 toolbar_label: Page tools
@@ -328,32 +331,50 @@ canvas_section_tools: "Section {n}"
 
 # ---- Build with AI (editor-ai-composer.js, editor-ai-progress.js). What the AI itself is told is
 # in ui_builder_ai.yml.
-ai_title: Build with AI
-ai_lead: Say what the page is for. You get a finished page to change however you want.
-ai_prompt: What's the page for?
-ai_prompt_example: "Our CSA team built a quiz game in Spring Boot. We need a page for our table at Night at the Museum: what it does, how to play, and who built what."
-ai_prompt_empty: Say in a sentence or two what the page is for.
-ai_starts: "Start with:"
-ai_start_project: Our project
-ai_start_project_text: "A page for our project [name]. It [what it does] for [who it's for]. Show the problem, how it works, how we built it and who did what."
-ai_start_me: About me
-ai_start_me_text: "A page about me for [who will read it]. I'm into [what you like], and I'm proud of [something you made]."
-ai_start_booth: Showcase booth
-ai_start_booth_text: "A page people open at our showcase booth for [project]. In a minute they should know what it does, how to try it and what to ask us."
-ai_start_event: Club or event
-ai_start_event_text: "A page for [club or event]: what it is, who can come, when and where, and what to bring. It's on [date] in [room]."
-ai_start_guide: Study guide
-ai_start_guide_text: "A study guide for [topic]: the main ideas in plain words, an example of each, and questions to check yourself."
-ai_notes: Anything else it should know (optional)
-ai_notes_example: Paste notes, a README, a rubric or a rough draft. The page uses the facts in it.
-ai_uses: What it can use about you
+ai_kind: Build with AI
+ai_kind_help: Answer a few questions and watch your page come together. The AI writes the words, and all of it is yours to change.
+ai_kind_search: What are you making?
+ai_kind_example: Night at the Museum, capstone, team teach…
+ai_kind_other: "Something else: {words}"
+ai_about: Tell me about it
+ai_about_help: Write it like you'd say it to a friend. The page only uses what you tell it.
+ai_look: Pick a look
+ai_look_help: Every one of these is your own page. You can change it any time.
+ai_color: Pick a color
+ai_color_help: It's for your links, buttons and backgrounds, and it reads in every theme.
+ai_parts: What goes on it?
+ai_parts_help: These fit what you're making. Turn any of them on or off.
+ai_parts_more: More you can add
+ai_step: "Step {step} of {steps}"
+ai_progress: How far you are
+ai_back: Back
+ai_continue: Continue
+ai_skip: Keep this one
+ai_build_now: Build it now
+ai_preview: Your page so far. The AI writes the real words.
+ai_themes: See it as
+ai_theme_mine: You
+ai_made_from: Made from
+ai_writing: Writing your page
+ai_writing_help: You can watch it here. When it's done it opens in the editor.
+ai_name: What's it called?
+ai_prompt_empty: Say in a sentence or two what it is.
+ai_tools: What did you build it with?
+ai_enough_about: "Say a bit more about what it is. That helps the most."
+ai_enough_answers: Good start. Answer the questions too and the page gets a lot better.
+ai_enough_repo: "Nice. Link your project and the AI reads its README too."
+ai_enough_plenty: That's plenty to work with.
+ai_notes: Paste notes, a rubric or a rough draft
+ai_notes_example: Anything you already wrote. The page uses the facts in it.
+ai_uses: Who made it?
 ai_uses_name: "First name: {name}"
 ai_uses_github: "GitHub: {name}"
 ai_course: Class
 ai_team: Team
 ai_team_help: The page is signed by the team, and its members can edit it too.
 ai_none: Leave out
-ai_repo: Project on GitHub (optional)
+ai_repo: Is it on GitHub?
+ai_repo_yours: Your projects on GitHub
 ai_repo_example: https://github.com/team/project
 ai_repo_reading: Reading the project…
 ai_repo_read: "Read the README of {name}. Pictures found: {count}."

@@ -4,6 +4,7 @@
     { "source": "data/ui_builder_school.yml", "destination": "_data/ui_builder_school.yml" },
     { "source": "data/ui_builder_editor.yml", "destination": "_data/ui_builder_editor.yml" },
     { "source": "data/ui_builder_ai.yml", "destination": "_data/ui_builder_ai.yml" },
+    { "source": "data/ui_builder_kinds.yml", "destination": "_data/ui_builder_kinds.yml" },
     { "source": "pages", "destination": "navigation/projects/ui-builder" },
     { "source": "layouts", "destination": "_layouts" },
     { "source": "_includes", "destination": "_includes/projects/ui-builder" },

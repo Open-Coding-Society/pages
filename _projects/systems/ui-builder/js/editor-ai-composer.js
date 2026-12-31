@@ -1,130 +1,194 @@
-// Build with AI on the start screen: say what the page is for, see everything the AI may use
-// about you with a switch on each, and build. The words stay in the form when something fails or is
-// cancelled. onBuild gets the finished page with its notes; opening it is the app's.
+// Build with AI on the start screen, a step at a time: what it is, what it's about, a look, a color and
+// the parts. The person's own page stands beside the steps, drawn with the real blocks, and changes
+// with every answer. What was picked and typed stays when something fails or is cancelled. onBuild gets the
+// finished page with its notes; opening it is the app's.
 import { AiBrief } from './ai-brief.js';
+import { AiChoices } from './ai-choices.js';
+import { AiKinds } from './ai-kinds.js';
+import { AiSample } from './ai-sample.js';
+import { AiAboutStep } from './editor-ai-about.js';
+import { AiColorStep } from './editor-ai-color.js';
+import { AiKindStep } from './editor-ai-kind.js';
+import { AiLookStep } from './editor-ai-look.js';
+import { AiPartsStep } from './editor-ai-parts.js';
+import { AiPreview } from './editor-ai-preview.js';
 import { AiProgress } from './editor-ai-progress.js';
+import { AiThemes } from './editor-ai-themes.js';
+import { AiWash } from './editor-ai-wash.js';
 import { el, icon } from './editor-fields.js';
-import { GitHubProject } from './github-project.js';
+import { PageLooks } from './page-looks.js';
 
-const STARTS = ['project', 'me', 'booth', 'event', 'guide'];
 const SHORTEST = 3;
 
 export class AiComposer {
   #deps;
   #controller = null;
-  #repo = null; // the GitHubProject read for #repoFor
-  #repoFor = '';
-  #teams = [];
+  #at = 0;
+  #sampleIds;
 
   // ai: a PageAi. person: a promise of an AiPerson. groups: {available, list()} (editor-app.js).
-  // given(): what the form held last time (values()), so going back keeps it; onChange gets it to
-  // keep. mayBuild(): false when an unsaved page is in the way and the person wants to keep it. signedIn: false when nobody can build or save here before signing in at signInUrl.
-  // makeOptions(): {capabilities, page} for PageAi.build. keyUrl: where a person saves their own AI key.
-  constructor({ doc, registry, say, ai, person, groups, given = () => ({}), mayBuild = async () => true, signInUrl, keyUrl, signedIn = true, makeOptions, onBuild, onChange = () => {}, readProject = (address, options) => GitHubProject.read(address, options) }) {
-    this.#deps = { doc, registry, say, ai, given, mayBuild, makeOptions, onBuild, onChange, readProject, signInUrl, keyUrl, signedIn };
-    const { limits } = registry.ai;
-    this.prompt = el(doc, 'textarea', { class: 'ocs__input', id: 'ui-ai-prompt', rows: 5, maxlength: limits.prompt_max, placeholder: say('ai_prompt_example'), 'aria-describedby': 'ui-ai-problem' });
-    this.notes = el(doc, 'textarea', { class: 'ocs__input', id: 'ui-ai-notes', rows: 5, maxlength: limits.notes_max, placeholder: say('ai_notes_example') });
-    this.repo = el(doc, 'input', { class: 'ocs__input', id: 'ui-ai-repo', type: 'url', inputmode: 'url', autocomplete: 'off', placeholder: say('ai_repo_example'), 'aria-describedby': 'ui-ai-repo-status' });
-    this.repoStatus = el(doc, 'small', { id: 'ui-ai-repo-status', role: 'status' });
-    this.name = el(doc, 'input', { type: 'checkbox', class: 'ocs__toggle-input', id: 'ui-ai-name', checked: true });
-    this.github = el(doc, 'input', { type: 'checkbox', class: 'ocs__toggle-input', id: 'ui-ai-github', checked: true });
-    this.course = el(doc, 'select', { class: 'ocs__input', id: 'ui-ai-course' }, this.#options(registry.courses.map(({ value, label }) => ({ value, label }))));
-    this.team = el(doc, 'select', { class: 'ocs__input', id: 'ui-ai-team' }, this.#options([]));
-    this.problem = el(doc, 'small', { id: 'ui-ai-problem', role: 'alert' });
-    this.writer = el(doc, 'small', { class: 'ui-builder-note', hidden: true });
+  // given(): the choices kept from last time (choices.values), so going back keeps them; onChange gets them to
+  // keep. mayBuild(): false when an unsaved page is in the way and the person wants to keep it.
+  // signedIn: false when nobody can build or save here before signing in at signInUrl. makeOptions():
+  // {capabilities, page} for PageAi.build. keyUrl: where a person saves their own AI key. onStage(open): the
+  // steps after the first take the whole screen. themes: {names, colors(name)}, to see the page in others' themes.
+  constructor({ doc, registry, say, ai, person, groups, given = () => ({}), mayBuild = async () => true, signInUrl, keyUrl, signedIn = true, makeOptions, onBuild, onChange = () => {}, onStage = () => {}, renderRich, repo = {}, themes = { names: [], colors: () => ({}) } }) {
+    this.#deps = { doc, registry, say, ai, given, mayBuild, makeOptions, onBuild, onChange, signInUrl, keyUrl, signedIn, themes };
+    this.onStage = onStage;
+    this.choices = new AiChoices(registry, given());
     this.wait = say('ai_wait_house');
+    const { capabilities, page } = makeOptions();
+    this.#sampleIds = page.ids;
+    const { choices } = this;
+    const draw = { doc, registry, renderRich, baseurl: page.baseurl, pageOrigin: page.pageOrigin };
+    const common = { doc, registry, say, choices };
+    this.preview = new AiPreview(draw);
+    this.themes = new AiThemes({ doc, say, target: this.preview.element, themes });
+    this.kindStep = new AiKindStep({ ...common, onPick: () => this.go(1) });
+    this.aboutStep = new AiAboutStep({ ...common, repo, github: () => (choices.values.github && this.person ? this.person.github : '') });
+    this.lookStep = new AiLookStep({ ...common, draw, sample: (one) => this.#sample(one), onSay: (words) => { this.help.textContent = words || say('ai_look_help'); } });
+    this.colorStep = new AiColorStep(common);
+    this.partsStep = new AiPartsStep({ ...common, capabilities, onLook: (key) => this.preview.look(key ? AiSample.sectionOf(key) : '') });
+    this.steps = [this.kindStep, this.aboutStep, this.lookStep, this.colorStep, this.partsStep];
     this.#build();
-    this.fill(given());
+    choices.on((changed) => { this.#show(changed); if (!changed.has('peek')) onChange(choices.values); });
+    this.go(0, { focus: false });
     this.ready = Promise.all([this.#showPerson(person), this.#showTeams(groups), this.#showWriter()]);
   }
 
-  // ---- the form
-
-  #options(list) {
-    const { doc, say } = this.#deps;
-    return [el(doc, 'option', { value: '' }, say('ai_none')), ...list.map(({ value, label }) => el(doc, 'option', { value }, label))];
-  }
-
-  #field(control, label, ...rest) {
-    const { doc } = this.#deps;
-    return el(doc, 'div', { class: 'ocs__field' }, el(doc, 'label', { class: 'ocs__label', for: control.id }, label), control, ...rest);
-  }
-
-  #toggle(input) {
-    const { doc } = this.#deps;
-    const label = el(doc, 'span', { class: 'ocs__toggle-label' });
-    const element = el(doc, 'label', { class: 'ocs__toggle', hidden: true }, input, el(doc, 'span', { class: 'ocs__toggle-track', 'aria-hidden': 'true' }), label);
-    return { element, show(text) { label.textContent = text; element.hidden = false; } };
-  }
+  // ---- the frame around the steps
 
   #build() {
-    const { doc, say, signInUrl, signedIn, onChange } = this.#deps;
-    this.nameToggle = this.#toggle(this.name);
-    this.githubToggle = this.#toggle(this.github);
-    const starts = STARTS.map((key) => el(doc, 'button', { type: 'button', class: 'ocs__btn small pill', onclick: () => this.#start(say(`ai_start_${key}_text`)) }, say(`ai_start_${key}`)));
-    this.promptField = this.#field(this.prompt, say('ai_prompt'), this.problem);
-    this.repoField = this.#field(this.repo, say('ai_repo'), this.repoStatus);
-    this.teamField = this.#field(this.team, say('ai_team'), el(doc, 'small', { class: 'ui-builder-note' }, say('ai_team_help')));
-    this.teamField.hidden = true;
-    const words = el(doc, 'div', { class: 'ocs__stack' }, this.promptField,
-      el(doc, 'div', { class: 'ocs__links', role: 'group', 'aria-labelledby': 'ui-ai-starts' }, el(doc, 'small', { class: 'ui-builder-note', id: 'ui-ai-starts' }, say('ai_starts')), starts),
-      this.#field(this.notes, say('ai_notes')));
-    const about = el(doc, 'div', { class: 'ocs__stack', role: 'group', 'aria-labelledby': 'ui-ai-uses' },
-      el(doc, 'strong', { class: 'ocs__label', id: 'ui-ai-uses' }, say('ai_uses')),
-      this.nameToggle.element, this.githubToggle.element, this.#field(this.course, say('ai_course')), this.teamField, this.repoField,
-      el(doc, 'small', { class: 'ui-builder-note' }, say('ai_privacy')));
-    // Signed out, the form shows what it does and the button signs in.
-    this.go = signedIn
-      ? el(doc, 'button', { type: 'submit', class: 'ocs__btn ocs__btn--icon accent fill' }, icon(doc, 'fa-wand-magic-sparkles'), say('ai_build'))
-      : el(doc, 'a', { class: 'ocs__btn ocs__btn--icon accent fill', href: signInUrl }, icon(doc, 'fa-right-to-bracket'), say('ai_sign_in'));
-    this.form = el(doc, 'form', { class: 'ocs__stack', novalidate: true }, el(doc, 'p', { class: 'ocs__text' }, say('ai_lead')), el(doc, 'div', { class: 'ocs__split ocs__split--aside-end ui-builder-ai-split' }, words, about), el(doc, 'div', { class: 'ocs__links' }, this.go, this.writer));
-    this.form.addEventListener('submit', (event) => { event.preventDefault(); this.build(); });
-    for (const name of ['input', 'change']) this.form.addEventListener(name, () => onChange(this.values()));
-    // Ctrl or Cmd with Enter builds, as it sends in the chats.
-    this.prompt.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); this.build(); }
+    const { doc, say, signInUrl, signedIn } = this.#deps;
+    this.back = el(doc, 'button', { type: 'button', class: 'ocs__btn ocs__btn--icon small', 'aria-label': say('ai_back'), title: say('ai_back'), onclick: () => this.go(this.#at - 1) }, icon(doc, 'fa-arrow-left'));
+    this.progress = el(doc, 'progress', { class: 'ocs__progress', max: this.steps.length, 'aria-label': say('ai_progress') });
+    this.count = el(doc, 'small', { class: 'ui-builder-note' });
+    this.bar = el(doc, 'div', { class: 'ui-builder-ai-bar' }, this.back, this.progress, this.count);
+    this.heading = el(doc, 'h2', { id: 'ui-ai-title', tabindex: '-1' });
+    this.help = el(doc, 'p', { class: 'ocs__text' });
+    this.next = el(doc, 'button', { type: 'submit', class: 'ocs__btn ocs__btn--icon ocs__btn--press accent fill' });
+    this.now = signedIn
+      ? el(doc, 'button', { type: 'button', class: 'ocs__btn ocs__btn--press', onclick: () => this.build() }, say('ai_build_now'))
+      : el(doc, 'a', { class: 'ocs__btn', href: signInUrl }, say('ai_sign_in'));
+    this.signIn = el(doc, 'a', { class: 'ocs__btn ocs__btn--icon accent fill', href: signInUrl }, icon(doc, 'fa-right-to-bracket'), say('ai_sign_in'));
+    this.writer = el(doc, 'small', { class: 'ui-builder-note ui-builder-ai-writer', hidden: true });
+    this.problem = el(doc, 'strong', { class: 'ui-builder-issue', role: 'alert', hidden: true });
+    this.holders = this.steps.map((step) => el(doc, 'div', { class: 'ui-builder-ai-step', 'data-ai-step': step.key, hidden: true }, step.element));
+    this.form = el(doc, 'form', { class: 'ui-builder-ai-form', novalidate: true }, this.holders);
+    this.form.addEventListener('submit', (event) => { event.preventDefault(); this.forward(); });
+    this.next.setAttribute('form', 'ui-ai-form');
+    this.form.id = 'ui-ai-form';
+    // Ctrl or Cmd with Enter goes on from a box of words, as it sends in the chats.
+    this.form.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); this.forward(); }
     });
-    this.prompt.addEventListener('input', () => this.#say(this.promptField, this.problem, ''));
-    this.repo.addEventListener('change', () => { this.#readRepo().catch(() => {}); });
-    this.working = el(doc, 'div', { hidden: true });
-    this.element = el(doc, 'section', { class: 'ocs__card ocs__stack ui-builder-ai', 'aria-labelledby': 'ui-ai-title' },
-      el(doc, 'h2', { id: 'ui-ai-title', tabindex: '-1' }, icon(doc, 'fa-wand-magic-sparkles'), ' ', say('ai_title')),
-      this.form, this.working);
+    this.working = el(doc, 'div', { class: 'ui-builder-ai-step', hidden: true });
+    this.aside = el(doc, 'div', { class: 'ui-builder-ai-aside' }, el(doc, 'small', { class: 'ui-builder-note' }, say('ai_preview')), this.preview.element, this.themes.element, this.aboutStep.beside);
+    this.goes = el(doc, 'div', { class: 'ocs__links' }, this.now, this.next, this.signIn);
+    this.top = el(doc, 'div', { class: 'ui-builder-ai-top' }, el(doc, 'div', null, this.heading, this.help), this.goes);
+    this.element = el(doc, 'section', { class: 'ocs__card ui-builder-ai', 'aria-labelledby': 'ui-ai-title' });
+    this.wash = new AiWash(doc, this.element);
+    this.element.append(this.wash.element, el(doc, 'div', { class: 'ui-builder-ai-head-bar' }, this.bar, this.top, this.problem), el(doc, 'div', { class: 'ui-builder-ai-body' }, el(doc, 'div', { class: 'ui-builder-ai-main' }, this.form, this.working), this.aside), this.writer);
   }
 
-  // A starter goes in with its first blank selected, ready to be typed over.
-  #start(text) {
-    this.prompt.value = text;
-    this.#deps.onChange(this.values());
-    this.#say(this.promptField, this.problem, '');
-    this.prompt.focus();
-    const blank = /\[[^\]]+\]/.exec(text);
-    if (blank && this.prompt.setSelectionRange) this.prompt.setSelectionRange(blank.index, blank.index + blank[0].length);
+  get step() { return this.steps[this.#at]; }
+
+  // To a step; each keeps what was picked and typed in it.
+  go(at, { focus = true } = {}) {
+    if (at < 0 || at >= this.steps.length || this.#controller) return;
+    const { say, signedIn, themes } = this.#deps;
+    this.element.setAttribute('data-way', at < this.#at ? 'back' : 'on');
+    this.#at = at;
+    this.choices.peek();
+    this.holders.forEach((holder, index) => { holder.hidden = index !== at; });
+    const { key } = this.step;
+    this.element.setAttribute('data-step', key);
+    this.heading.replaceChildren(...(at ? [] : [icon(this.#deps.doc, 'fa-wand-magic-sparkles'), ' ']), say(`ai_${key}`));
+    this.help.textContent = say(`ai_${key}_help`);
+    this.progress.value = at + 1;
+    this.progress.setAttribute('value', String(at + 1));
+    this.count.textContent = say('ai_step', { step: at + 1, steps: this.steps.length });
+    const last = at === this.steps.length - 1;
+    this.bar.hidden = at === 0;
+    this.aside.hidden = at === 0;
+    this.aboutStep.beside.hidden = this.step !== this.aboutStep;
+    this.themes.element.hidden = !themes.names.length || at < 2;
+    this.now.hidden = at < 2 || last;
+    this.next.hidden = at === 0 || (last && !signedIn);
+    this.signIn.hidden = !last || signedIn;
+    this.writer.hidden = !last || !this.writer.firstChild;
+    this.#say('');
+    this.#label();
+    this.step.shown();
+    this.preview.look();
+    this.#show(new Set());
+    this.onStage(at > 0);
+    if (focus) this.heading.focus({ preventScroll: true });
+    if (focus && this.element.scrollIntoView) this.element.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
+
+  forward() {
+    if (this.step === this.aboutStep && !this.#hasWords()) return;
+    if (this.#at < this.steps.length - 1) this.go(this.#at + 1);
+    else this.build();
+  }
+
+  // "Skip" while nothing was picked in a step that can do without.
+  #label() {
+    const { doc, say } = this.#deps;
+    const { values } = this.choices;
+    const last = this.#at === this.steps.length - 1;
+    const skips = (this.step === this.lookStep && !values.look) || (this.step === this.colorStep && !values.accent);
+    this.next.replaceChildren(...(last ? [icon(doc, 'fa-wand-magic-sparkles'), say('ai_build')] : [say(skips ? 'ai_skip' : 'ai_continue'), icon(doc, 'fa-arrow-right')]));
+  }
+
+  #hasWords() {
+    if (this.choices.values.about.trim().length >= SHORTEST) return true;
+    if (this.step !== this.aboutStep) this.go(1);
+    this.aboutStep.problem(this.#deps.say('ai_prompt_empty'));
+    this.aboutStep.about.focus();
+    return false;
+  }
+
+  #say(text) {
+    this.problem.textContent = text;
+    this.problem.hidden = !text;
+  }
+
+  // ---- the page beside the steps
+
+  #sample(choices) {
+    const { registry, makeOptions } = this.#deps;
+    const team = this.partsStep.pickedTeam;
+    const signature = team ? team.name : (this.choices.values.name && this.person ? this.person.name : '');
+    return AiSample.page(registry, choices, { capabilities: makeOptions().capabilities, signature, ids: this.#sampleIds });
+  }
+
+  #show(changed) {
+    const { accent } = this.choices;
+    this.wash.spread(accent);
+    this.element.className = `ocs__card ui-builder-ai ocs__accent--${accent}`;
+    if (this.#at > 0) this.preview.show(this.#sample(this.choices));
+    if (changed.has('look') || changed.has('accent')) this.#label();
+  }
+
+  // ---- what the site knows
 
   async #showPerson(person) {
-    const { say, given, onChange } = this.#deps;
+    const { given } = this.#deps;
     this.person = await person;
-    // Now it is known whose form this is: theirs from last time, or what they typed meanwhile.
-    if (this.prompt.value || this.notes.value) onChange(this.values());
-    else this.fill(given());
-    if (this.person.name) this.nameToggle.show(say('ai_uses_name', { name: this.person.name }));
-    if (this.person.github) this.githubToggle.show(say('ai_uses_github', { name: this.person.github }));
-    if (given().course === undefined && !this.course.value && this.person.courses.length) this.course.value = this.person.courses[0].value;
+    // Now it is known whose choices these are: theirs from last time, unless they already started.
+    const { kind, about } = this.choices.values;
+    if (!kind && !about) this.choices.set(AiChoices.clean(given()));
+    this.kindStep.order(this.person.courses.map(({ value }) => value));
+    this.kindStep.shown();
+    this.partsStep.showPerson(this.person);
   }
 
   async #showTeams(groups) {
     if (!groups || !groups.available) return;
-    try {
-      this.#teams = await groups.list();
-    } catch (_) {
-      return; // the page is built without a team; the editor's own team picker says why
-    }
-    if (!this.#teams.length) return;
-    this.team.replaceChildren(...this.#options(this.#teams.map(({ id, name }) => ({ value: String(id), label: name }))));
-    this.team.value = this.#deps.given().team || ''; // never picked for them: its members can edit the page
-    this.teamField.hidden = false;
+    const teams = await groups.list().catch(() => []); // built without a team then; the editor's own team picker says why
+    if (teams.length) this.partsStep.showTeams(teams);
   }
 
   // Who writes the page and how long that takes, before Build is pressed. Without a key of their
@@ -135,107 +199,53 @@ export class AiComposer {
     if (!writers) return;
     this.wait = say(writers.waitKey);
     this.writer.replaceChildren(say(writers.noteKey), ...(writers.ownKey ? [] : [' ', el(doc, 'a', { href: keyUrl }, say('ai_key_link'))]));
-    this.writer.hidden = false;
-  }
-
-  values() {
-    return { prompt: this.prompt.value, notes: this.notes.value, repo: this.repo.value, course: this.course.value, team: this.team.value, name: this.name.checked, github: this.github.checked };
-  }
-
-  fill({ prompt = '', notes = '', repo = '', course = '', name = true, github = true } = {}) {
-    Object.assign(this.prompt, { value: prompt });
-    Object.assign(this.notes, { value: notes });
-    Object.assign(this.repo, { value: repo });
-    Object.assign(this.course, { value: course });
-    this.name.checked = name;
-    this.github.checked = github;
-  }
-
-  #say(field, place, text) {
-    place.textContent = text;
-    if (text) field.setAttribute('data-state', 'failed');
-    else field.removeAttribute('data-state');
-  }
-
-  // ---- the project on GitHub
-
-  // The project behind the link, read once. A link that isn't a repository, or one GitHub can't
-  // find, stops with words under the field; when GitHub can't answer now, the link alone still helps.
-  async #readRepo(signal) {
-    const { say, readProject } = this.#deps;
-    const address = this.repo.value.trim();
-    if (!address) { this.#repo = null; this.#repoFor = ''; this.#say(this.repoField, this.repoStatus, ''); return null; }
-    if (this.#repo && this.#repoFor === address) return this.#repo;
-    this.repoField.removeAttribute('data-state');
-    this.repoStatus.textContent = say('ai_repo_reading');
-    try {
-      const project = await readProject(address, { signal });
-      if (this.repo.value.trim() === address) {
-        this.#repo = project;
-        this.#repoFor = address;
-        this.repoStatus.textContent = say(project.readme ? 'ai_repo_read' : 'ai_repo_read_no_readme', { name: project.name, count: project.pictures.length });
-      }
-      return project;
-    } catch (error) {
-      if (signal && signal.aborted) throw error;
-      const at = GitHubProject.parse(address);
-      if (at && (error.reason === 'busy' || error.reason === 'network')) {
-        this.repoStatus.textContent = say('ai_repo_busy');
-        return new GitHubProject(at);
-      }
-      this.#say(this.repoField, this.repoStatus, say(error.reason === 'not_found' ? 'ai_repo_missing' : 'ai_repo_bad'));
-      throw error;
-    }
+    this.writer.hidden = this.step !== this.partsStep;
   }
 
   // ---- building
 
   #brief(repo) {
-    const { registry } = this.#deps;
+    const { registry, makeOptions } = this.#deps;
+    const { choices } = this;
+    const { values, kind } = choices;
     const person = this.person || {};
+    const parts = AiKinds.parts(registry, makeOptions());
     return new AiBrief(registry, {
-      prompt: this.prompt.value, notes: this.notes.value, repo,
-      name: this.name.checked ? person.name : '',
-      github: this.github.checked ? person.github : '',
-      course: registry.courses.find((course) => course.value === this.course.value) || null,
-      team: this.#teams.find((group) => String(group.id) === this.team.value) || null,
+      kind, kindLabel: choices.kindLabel, title: values.title, prompt: values.about, notes: values.notes, repo, tools: values.tools,
+      answers: kind.questions.map(({ key, label }) => ({ label, answer: values.answers[key] || '' })),
+      parts: choices.parts.map((key) => parts.find((part) => part.key === key)).filter(Boolean),
+      look: choices.look, accent: values.accent,
+      name: values.name ? person.name : '', github: values.github ? person.github : '',
+      course: registry.courses.find((course) => course.value === values.course) || null,
+      team: this.partsStep.pickedTeam,
     });
   }
 
   async build() {
     const { doc, say, ai, makeOptions, onBuild, signInUrl, signedIn } = this.#deps;
-    if (this.#controller || !signedIn) return;
-    if (this.prompt.value.trim().length < SHORTEST) {
-      this.#say(this.promptField, this.problem, say('ai_prompt_empty'));
-      this.prompt.focus();
-      return;
-    }
-    this.#say(this.promptField, this.problem, '');
+    if (this.#controller || !signedIn || !this.#hasWords()) return;
+    this.#say('');
     if (!(await this.#deps.mayBuild()) || this.#controller) return;
     const controller = new AbortController();
     this.#controller = controller;
     const { signal } = controller;
-    const hasRepo = Boolean(this.repo.value.trim());
     const progress = new AiProgress({ doc, say, wait: this.wait, onCancel: () => controller.abort(), steps: [
-      ...(hasRepo ? [{ key: 'reading', label: say('ai_step_reading') }] : []),
+      ...(this.choices.values.repo.trim() ? [{ key: 'reading', label: say('ai_step_reading') }] : []),
       { key: 'writing', label: say('ai_step_writing') }, { key: 'checking', label: say('ai_step_checking') }, { key: 'opening', label: say('ai_step_opening') },
     ] });
-    this.working.replaceChildren(progress.element);
-    this.form.hidden = true;
-    this.working.hidden = false;
-    progress.cancel.focus();
+    this.#stage(progress);
     let failed = '';
     let signIn = false;
-    let focus = this.go;
+    let badLink = false;
     try {
       await this.ready;
-      const repo = await this.#readRepo(signal).catch((error) => { focus = this.repo; throw error; });
+      const repo = await this.aboutStep.repo.read(signal).catch((error) => { badLink = true; throw error; });
       const brief = this.#brief(repo);
-      const made = await ai.build(brief, { ...makeOptions(), signal, onStep: (step) => progress.step(step) });
+      const made = await ai.build(brief, { ...makeOptions(), signal, onStep: (step, page) => { progress.step(step); if (page) this.#arrive(page); } });
       progress.step('opening');
       await onBuild({ ...made, team: brief.team });
     } catch (error) {
-      if (!signal.aborted && focus === this.go) {
+      if (!signal.aborted && !badLink) {
         const reason = error && error.name === 'AiError' ? error.reason : 'unavailable';
         failed = say(`ai_failed_${reason}`);
         signIn = reason === 'signed_out';
@@ -243,15 +253,54 @@ export class AiComposer {
       }
     }
     this.#controller = null;
-    this.working.hidden = true;
-    this.form.hidden = false;
-    this.#say(this.promptField, this.problem, failed);
+    this.#stage(null);
+    if (badLink && !signal.aborted) { this.go(1); this.aboutStep.repo.input.focus(); return; }
+    this.#say(failed);
     if (signIn) this.problem.append(' ', el(doc, 'a', { href: signInUrl }, say('ai_sign_in')));
-    if (doc.contains(this.element)) focus.focus();
+    if (doc.contains(this.element)) (this.next.hidden ? this.heading : this.next).focus();
+  }
+
+  // While the AI writes, the steps make room for what it is doing, and the page beside it waits for words.
+  #stage(progress) {
+    const { say } = this.#deps;
+    this.form.hidden = Boolean(progress);
+    this.working.hidden = !progress;
+    this.bar.hidden = Boolean(progress) || this.#at === 0;
+    this.element.toggleAttribute('data-writing', Boolean(progress));
+    this.element.toggleAttribute('data-arrived', false);
+    this.goes.hidden = Boolean(progress);
+    this.writer.hidden = Boolean(progress) || this.step !== this.partsStep || !this.writer.firstChild;
+    this.heading.textContent = say(progress ? 'ai_writing' : `ai_${this.step.key}`);
+    this.help.textContent = say(progress ? 'ai_writing_help' : `ai_${this.step.key}_help`);
+    this.preview.look();
+    if (!progress) { this.#show(new Set()); return; }
+    this.working.replaceChildren(progress.element, this.#madeFrom());
+    progress.cancel.focus();
+  }
+
+  // What the page is being made from, in a glance.
+  #madeFrom() {
+    const { doc, registry, say, makeOptions } = this.#deps;
+    const { choices } = this;
+    const labels = new Map(AiKinds.parts(registry, makeOptions()).map(({ key, label }) => [key, label]));
+    const look = PageLooks.list(registry).find(({ key }) => key === choices.look);
+    const color = registry.page_fields.find(({ id }) => id === 'accent').options.find(({ value }) => value === choices.accent);
+    const names = [choices.kindLabel, look && look.label, color && color.label, ...choices.parts.map((key) => labels.get(key))];
+    return el(doc, 'div', { class: 'ocs__stack ui-builder-ai-from' }, el(doc, 'strong', { class: 'ocs__label' }, say('ai_made_from')),
+      el(doc, 'div', { class: 'ocs__links' }, names.filter(Boolean).map((name) => el(doc, 'span', { class: 'ocs__badge' }, name))));
+  }
+
+  // The AI's own words are in: they take the example's place, and the page scrolls by while it is checked.
+  #arrive(page) {
+    this.element.toggleAttribute('data-arrived', true);
+    this.preview.show(page);
+    this.preview.tour();
   }
 
   // Leaving the start screen stops what nobody will see.
   destroy() {
     if (this.#controller) this.#controller.abort();
+    this.preview.destroy();
+    this.lookStep.destroy();
   }
 }

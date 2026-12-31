@@ -109,7 +109,8 @@ export function readRegistry(doc = document) {
   const merged = mergeRegistry(generic, readJson(doc, 'ui-builder-school'));
   const editorText = readJson(doc, 'ui-builder-editor-text');
   const ai = readJson(doc, 'ui-builder-ai');
-  if (ai) merged.ai = ai; // Build with AI: its instructions and limits (editor only)
+  // Build with AI: its instructions and limits, and what its steps offer (editor only)
+  if (ai) merged.ai = { ...ai, ...readJson(doc, 'ui-builder-kinds') };
   if (editorText) merged.text = { ...merged.text, editor: deepMerge(merged.text.editor || {}, editorText) };
   const titles = {};
   for (const course of readJson(doc, 'ui-builder-courses') || []) {

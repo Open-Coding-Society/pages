@@ -4,10 +4,9 @@
 // model's page looks as finished as a large one's. Works on ai-page.js's sections
 // ({id, layout, style, columns: [[{type, settings}]]}). Pure and DOM-free.
 import { AiText } from './ai-text.js';
+import { SectionStyle } from './section-style.js';
 
 const WIDE = new Set(['table', 'code', 'code_runner', 'kanban', 'calendar', 'embed', 'chat', 'announcements', 'image', 'video']);
-// Blocks that draw boxes on the panel color: a card-style section behind them would hide the boxes.
-const BOXES = new Set(['card', 'link_cards', 'stats', 'team', 'faq', 'video', 'embed', 'chat', 'members', 'message_me', 'kanban', 'feedback', 'calendar', 'announcements', 'callout', 'quote']);
 // Blocks whose own title is an h3, which needs an h2 before it.
 const TITLED = new Set(['card', 'team', 'video', 'embed', 'chat', 'members', 'message_me', 'kanban', 'feedback', 'calendar', 'announcements']);
 // Blocks whose title may be left empty, which they are under a heading.
@@ -192,7 +191,7 @@ export class AiCraft {
     const styled = sections.map((section, index) => {
       let { style } = section;
       if (index === 0 || before !== 'plain' || left <= 0) style = 'plain';
-      if (style === 'card' && flat(section.columns).some((block) => BOXES.has(block.type))) style = 'tint';
+      style = SectionStyle.fitting(style, flat(section.columns).map((block) => block.type));
       if (style !== 'plain') left -= 1;
       before = style;
       return { ...section, style };
@@ -209,6 +208,9 @@ export class AiCraft {
     const picture = sections.flatMap((section) => flat(section.columns)).find((block) => block.type === 'image');
     const byline = brief.team ? brief.team.name : (brief.facts.named(settings.byline) ? settings.byline : brief.name);
     return {
+      accent: settings.accent || 'theme',
+      backdrop: 'glow',
+      motion: 'gentle',
       title: settings.title || hero.title,
       description: settings.description || String(hero.lead || '').slice(0, 300),
       byline: byline || '',

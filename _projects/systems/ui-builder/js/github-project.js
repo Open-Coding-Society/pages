@@ -8,6 +8,7 @@ import { AiText } from './ai-text.js';
 const API = 'https://api.github.com';
 const TIMEOUT_MS = 10000;
 const README_CHARS = 60000;
+const OWNER = /^[a-z0-9](?:[a-z0-9-]{0,38})$/i;
 const REPO = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([a-z0-9](?:[a-z0-9-]{0,38}))\/([\w.-]{1,100}?)(?:\.git)?(?:[/?#].*)?$/i;
 const PICTURE = /\.(?:png|jpe?g|gif|webp|svg)(?:[?#].*)?$/i;
 // Build badges and star counters are images in a README, not pictures of the project.
@@ -62,6 +63,14 @@ export class GitHubProject {
       pictures: GitHubProject.picturesIn(markdown, { ...at, branch }),
       hasIssues: repo.has_issues === true,
     });
+  }
+
+  // Somebody's own public repositories, the ones they worked on last first, as [{name, url}]. A fork is
+  // listed too: a team's project is often one. Rejects as read() does.
+  static async list(owner, { most = 6, fetchImpl = (...args) => globalThis.fetch(...args), signal } = {}) {
+    if (!OWNER.test(text(owner))) return [];
+    const found = await GitHubProject.#ask(`${API}/users/${text(owner)}/repos?sort=pushed&per_page=${most}`, fetchImpl, signal);
+    return (Array.isArray(found) ? found : []).map((repo) => ({ name: text(repo && repo.name), url: text(repo && repo.html_url) })).filter(({ url }) => GitHubProject.parse(url));
   }
 
   static #error(reason) {

@@ -21,12 +21,12 @@ export class AiError extends Error {
 
 export class PageAi {
   // A new page → {page, notes: {guesses, unproven}}. page: {ids, validators, baseurl, pageOrigin}.
-  // onStep('writing' | 'checking') says what is happening; signal stops it with an AbortError.
+  // onStep('writing' | 'checking', page) says what is happening, with the page once it is written; signal stops it with an AbortError.
   async build(brief, { capabilities, page, signal, onStep = () => {} }) {
     const types = brief.blocks(capabilities);
     onStep('writing');
     const made = await this.#page(brief.instructions(capabilities), brief, signal, (answer) => AiPage.create(answer, brief, { ...page, types }));
-    onStep('checking');
+    onStep('checking', made);
     return { page: made, notes: await this.#notes(made, brief, signal) };
   }
 

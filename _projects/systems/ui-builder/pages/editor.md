@@ -65,7 +65,10 @@ Messages' group rules, the kanban board's address check) are imported here and p
     // Build with AI: what the page may use about the person, and what it keeps in this browser.
     const readPerson = () => AiPerson.read({ pythonURI: config.pythonURI, fetchOptions: config.fetchOptions, courses: registry.courses });
     const aiMemory = new AiMemory({ local: storage, session: browserStorage('sessionStorage') });
-    startEditor(root, { registry, store, draftStore, ai, aiMemory, readPerson, config, richText, messagesModel, parseBoardUrl });
+    // The site's themes, so a page can be looked at in the ones its visitors have.
+    const { PRESETS, themeColors } = window.SitePreferences;
+    const themes = { names: (registry.ai.themes || []).filter((name) => PRESETS[name]), colors: (name) => themeColors(PRESETS[name]) };
+    startEditor(root, { registry, store, draftStore, ai, aiMemory, readPerson, themes, config, richText, messagesModel, parseBoardUrl });
   } catch (error) {
     console.error('UI Builder: the editor could not start', error);
     const box = document.createElement('div');

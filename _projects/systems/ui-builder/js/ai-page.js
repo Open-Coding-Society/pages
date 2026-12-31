@@ -7,7 +7,8 @@
 import { AiCraft } from './ai-craft.js';
 import { AiJson } from './ai-json.js';
 import { AiText } from './ai-text.js';
-import { findNode, normalizePage, removeNode, validatePage } from './page-model.js';
+import { PageLooks } from './page-looks.js';
+import { findNode, normalizePage, removeNode, updatePageSettings, validatePage } from './page-model.js';
 import { PAGE_KIND, SCHEMA_VERSION } from './page-rules.js';
 import { embedPolicy, videoEmbedOf } from './url-rules.js';
 
@@ -44,7 +45,13 @@ export class AiPage {
     const { settings, sections } = AiCraft.finish({ settings: reader.#settings(raw), sections: reader.#sections(raw) }, brief);
     const page = AiPage.#valid(AiPage.#document(settings, sections), brief.registry, { ids, validators, baseurl, pageOrigin });
     if (!page.sections.length) throw new AiAnswerError();
-    return page;
+    return AiPage.#dressed(page, brief);
+  }
+
+  // The name, look and color the person picked. Styling is never left to the AI.
+  static #dressed(page, { registry, title, look, accent }) {
+    const next = look ? PageLooks.apply(page, registry, look) : page;
+    return updatePageSettings(next, registry, { ...(title ? { title } : {}), ...(accent ? { accent } : {}) });
   }
 
   // A page changed by an answer. sectionId: only that section was asked about.
@@ -102,7 +109,7 @@ export class AiPage {
       ...hidden(section),
       columns: section.cells.map((cell) => cell.blocks.map(block)),
     }));
-    return sectionId ? { sections } : { title: page.page.title, description: page.page.description, sections };
+    return sectionId ? { sections } : { title: page.page.title, description: page.page.description, color: page.page.accent, sections };
   }
 
   static #filled(settings) {
@@ -167,7 +174,9 @@ export class AiPage {
   #settings(raw) {
     const from = isObject(raw.page) ? { ...raw, ...raw.page } : raw;
     const field = (id) => this.registry.page_fields.find((item) => item.id === id) || {};
+    const color = own(from, 'color');
     return {
+      accent: listOf(field('accent').options).some((option) => option.value === color) ? color : '',
       title: AiText.line(own(from, 'title'), field('title').max || 120),
       description: AiText.line(own(from, 'description'), field('description').max || 300),
       byline: AiText.line(own(from, 'byline'), field('byline').max || 120),

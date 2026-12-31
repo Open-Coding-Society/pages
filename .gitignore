@@ -86,6 +86,7 @@ _projects/*/*/imported-docs/
 /_data/ui_builder.yml
 /_data/ui_builder_school.yml
 /_data/ui_builder_ai.yml
+/_data/ui_builder_kinds.yml
 /_data/ui_builder_editor.yml
 /_layouts/ui-builder-canvas.html
 

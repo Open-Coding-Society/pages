@@ -172,14 +172,14 @@ are unchanged.
 
 ## Build with AI
 
-A student describes a page, picks what the AI may use about them, and gets a finished page in the
-editor. The AI never writes HTML. It answers with JSON that names the registry's blocks, and that
+A student goes through five steps, watches their page come together beside them, and gets a finished
+page in the editor. The AI never writes HTML. It answers with JSON that names the registry's blocks, and that
 answer goes through the same checks as an imported page, so Spring, the renderer and the page
 model are unchanged.
 
 ```mermaid
 flowchart LR
-  Form["Form on the start screen"] -->|"AiBrief"| Notes["Instructions and notes"]
+  Form["Five steps on the start screen"] -->|"AiBrief"| Notes["Instructions and notes"]
   Notes -->|"SpringPageAi"| Ai["Your own Gemini or Groq key, or the school's AI"]
   Ai -->|"JSON answer"| Page["AiPage and AiCraft"]
   Page -->|"validatePage"| Doc["Page document"]
@@ -187,6 +187,19 @@ flowchart LR
   Check -->|"AiNotes"| Finish["Finish your page list"]
 ```
 
+- **The steps.** What it is, what it's about, a look, a color and the parts (`editor-ai-composer.js` and
+  one class a step). Each writes to one `AiChoices`, and a *peek* is what the mouse is over: it shows
+  on the page and is gone when the mouse leaves. From the third step on, Build it now takes what is
+  picked so far. The kinds, their questions and the parts are data (`data/ui_builder_kinds.yml`), so a
+  new kind of page needs no code; the person's own classes put theirs first.
+- **The page beside the steps.** `AiSample` makes a real page document from the choices, with an example
+  of each part, and `AiPreview` draws it with the renderer a published page has, at 960px and scaled. When
+  a choice changes it keeps the sections that are still there, so a color fades in, a new part rises in
+  and the others glide. "See it as" draws it in other site themes through `SitePreferences.themeColors`,
+  because visitors pick their own. When the AI's words arrive they take the example's place there.
+- **A look is put on by code.** The AI gets the look's name to write to, and `PageLooks.apply` sets the
+  color, backdrop, motion and section styles afterwards. It never chooses styling itself, and a style that
+  would hide a block becomes a tint (`section-style.js`). The same looks are in Page settings.
 - **What it is told.** `data/ui_builder_ai.yml` has the instructions, one example page and the
   limits. `ai-blocks.js` describes each block from the registry, so a new block is one the AI
   knows. A block that needs something from the person (a team, a picture) is offered only when

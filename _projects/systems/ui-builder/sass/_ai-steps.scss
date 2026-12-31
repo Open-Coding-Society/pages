@@ -1,0 +1,516 @@
+// Build with AI's steps: the card they sit in, the person's page beside them and the tiles to pick
+// from. ocs__hub-card, ocs__hub-card--color, ocs__progress, ocs__btn and ocs__field draw the parts; these
+// rules lay them out and move them. The card carries the ocs__accent of the page being made, so
+// everything in it is in that color.
+
+$ai-page-height: 32rem;
+$ai-page-phone: 9.5rem;
+
+.ui-builder .ui-builder-ai {
+  position: relative;
+  isolation: isolate;
+  padding: 1.75rem;
+  // The site's own header stays above the card when a step scrolls it into view.
+  scroll-margin-top: 1rem;
+}
+
+// The color that spreads from the mouse (editor-ai-wash.js). 9% keeps every word in the card readable.
+.ui-builder-ai-wash {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+
+  > div {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--pref-accent-color) 9%, var(--panel));
+  }
+}
+
+// Where the person is, what is asked and the button to go on, in view while a long step scrolls.
+.ui-builder-ai-head-bar {
+  display: grid;
+  gap: 1rem;
+}
+
+.ui-builder-ai-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+
+  .ocs__progress {
+    &::-webkit-progress-value {
+      transition: width $motion-settle $ease-out, background-color $transition-slow ease;
+    }
+  }
+}
+
+.ui-builder-ai-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+
+  .ocs__links {
+    flex: none;
+  }
+
+  .ocs__btn {
+    transition: background-color $transition-slow ease, scale $transition-press $ease-out;
+  }
+}
+
+.ui-builder .ui-builder-ai .ui-builder-ai-top h2 {
+  font-size: 1.9rem;
+  line-height: 1.15;
+  text-wrap: balance;
+
+  &:focus {
+    outline: none; // the keyboard is put here to say the step; it is not a control
+  }
+}
+
+.ui-builder-ai-top .ocs__text {
+  margin: 0.35rem 0 0;
+  max-width: 58ch;
+}
+
+.ui-builder-ai-body {
+  display: grid;
+  gap: 1.75rem;
+  margin-top: 1.5rem;
+}
+
+.ui-builder-ai:not([data-step="kind"]) .ui-builder-ai-body {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+.ui-builder-ai-main {
+  min-width: 0;
+}
+
+// ---- moving between steps: what is in the new one comes in, one after another
+
+.ui-builder-ai-step {
+  .ui-builder-ai-tile,
+  .ui-builder-ai-look,
+  .ocs__hub-card--color,
+  .ui-builder-ai-pill,
+  .ocs__stack > .ocs__field {
+    @include motion-full {
+      animation: ui-builder-ai-in $motion-travel $ease-out backwards;
+      @include motion-stagger(28ms, 12, animation-delay);
+    }
+  }
+}
+
+@keyframes ui-builder-ai-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+.ui-builder-ai-aside {
+  position: sticky;
+  top: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); // the 960px page inside must not widen it
+  gap: 0.5rem;
+  min-width: 0;
+
+  @include motion-full {
+    animation: ui-builder-ai-beside $motion-settle $ease-out backwards;
+  }
+}
+
+@keyframes ui-builder-ai-beside {
+  from {
+    opacity: 0;
+    transform: translateX(3rem) scale(0.97);
+  }
+}
+
+// ---- the person's page, drawn at 960px and scaled to fit (editor-ai-preview.js)
+
+.ui-builder-ai-page {
+  position: relative;
+  height: $ai-page-height;
+  overflow: clip;
+  border: 1px solid color-mix(in srgb, var(--pref-accent-color) 45%, var(--ui-border));
+  border-radius: $radius-md;
+  background: var(--background, var(--pref-bg-color));
+  pointer-events: none;
+  transition: border-color $transition-slow ease, background-color $transition-slow ease;
+}
+
+.ui-builder-ai-sheet {
+  width: 960px;
+  padding: 28px 0;
+  transform: scale(var(--ui-ai-scale, 0.4)) translateY(var(--ui-ai-pan, 0));
+  transform-origin: 0 0;
+
+  @include motion-full {
+    transition: transform $motion-scene $ease-in-out;
+  }
+
+  @include motion-full {
+    &[data-tour] {
+      transition: transform 14s linear 0.8s;
+    }
+  }
+
+  // A new color fades in on everything that is drawn in it.
+  .ocs__band,
+  .ocs__badge,
+  .ocs__btn,
+  .ocs__card,
+  .ocs__check,
+  .ocs__section-title,
+  h1,
+  h2,
+  h3,
+  p,
+  strong {
+    transition: background-color $transition-slow ease, border-color $transition-slow ease, color $transition-slow ease;
+  }
+}
+
+// While the AI writes: the example words go soft, and the parts take turns to brighten.
+.ui-builder-ai-sheet {
+  transition-property: transform, filter;
+}
+
+.ui-builder-ai[data-writing]:not([data-arrived]) .ui-builder-ai-sheet {
+  filter: blur(5px);
+
+  [data-ui-kind="section"] {
+    opacity: 0.55;
+
+    @include motion-full {
+      animation: ui-builder-ai-writes 3.2s $ease-in-out infinite;
+      @include motion-stagger(0.4s, 8, animation-delay);
+    }
+  }
+}
+
+@keyframes ui-builder-ai-writes {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+  }
+
+  25% {
+    opacity: 1;
+  }
+}
+
+// ---- step 1: the kinds
+
+.ui-builder .ui-builder-ai-search {
+  padding: 1rem 1.15rem;
+  border-radius: $radius-md;
+  font-size: 1.1rem;
+}
+
+.ui-builder-ai-kinds {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+
+  > [data-kind="other"] {
+    grid-column: span 2;
+  }
+}
+
+.ui-builder .ui-builder-ai button.ui-builder-ai-tile {
+  gap: 0.35rem;
+  padding: 1rem 1.1rem;
+  transition: background-color $transition-base ease, border-color $transition-base ease, translate $transition-slow $ease-out;
+
+  > i {
+    color: var(--pref-accent-color);
+    font-size: 1.35rem;
+    transition: translate $transition-slow $ease-out, scale $transition-slow $ease-out;
+    transform-origin: 0 100%;
+  }
+
+  > .ocs__hub-card-title {
+    margin: 0.35rem 0 0;
+    font-size: 1.05rem;
+    line-height: 1.25;
+  }
+
+  > p {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  @include motion-hover {
+    transform: none;
+    translate: 0 -4px;
+
+    > i {
+      scale: 1.35;
+    }
+  }
+
+  &:active {
+    scale: $motion-press-scale;
+  }
+}
+
+// ---- step 2: what it's about
+
+.ui-builder-ai-enough {
+  display: grid;
+  gap: 0.4rem;
+
+  .ocs__progress::-webkit-progress-value {
+    transition: width $motion-settle $ease-out;
+  }
+}
+
+// A pill is on or off: on, it is filled and has its tick.
+.ui-builder .ui-builder-ai-pills {
+  gap: 0.5rem;
+}
+
+.ui-builder .ui-builder-ai .ui-builder-ai-pill {
+  gap: 0.45em;
+  transition: background-color $transition-base ease, border-color $transition-base ease, color $transition-base ease, scale $transition-press $ease-out;
+
+  &:active {
+    scale: 0.94;
+  }
+
+  // The theme draws a plain pill's words in the accent with !important, so this has to as well.
+  &[aria-pressed="true"] {
+    border-color: var(--pref-accent-color);
+    background: var(--pref-accent-color);
+    color: var(--pref-bg-color) !important;
+  }
+
+  &[aria-pressed="false"] {
+    color: var(--pref-text-color) !important;
+  }
+}
+
+.ui-builder .ui-builder-ai-themes {
+  align-items: center;
+}
+
+// What the page is made from, while it is written.
+.ui-builder .ui-builder-ai-from {
+  gap: 0.5rem;
+  margin-top: 1.75rem;
+
+  .ocs__links {
+    gap: 0.5rem;
+  }
+
+  .ocs__badge {
+    margin: 0;
+
+    @include motion-full {
+      animation: ui-builder-ai-in $motion-travel $ease-out backwards;
+      @include motion-stagger(60ms, 12, animation-delay);
+    }
+  }
+}
+
+.ui-builder .ui-builder-ai .ui-builder-ai-steps {
+  gap: 0.75rem;
+  font-size: 1.05rem;
+}
+
+.ui-builder-ai-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+}
+
+.ui-builder .ui-builder-ai-signs {
+  gap: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--ui-border);
+}
+
+// ---- steps 3 and 4: looks and colors
+
+.ui-builder-ai-looks,
+.ui-builder-ai-colors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.ui-builder .ui-builder-ai-look {
+  position: relative;
+  padding: 0.5rem;
+  transition: background-color $transition-base ease, border-color $transition-base ease, translate $transition-slow $ease-out;
+
+  > i {
+    position: absolute;
+    top: 0.9rem;
+    right: 0.9rem;
+    border-radius: 50%;
+    background: var(--pref-bg-color);
+    color: var(--pref-accent-color);
+    font-size: 1.35rem;
+    opacity: 0;
+    scale: 0.4;
+    transition: opacity $transition-base ease, scale $transition-slow $ease-snap;
+  }
+
+  &.ocs__hub-card--selected {
+    border-color: var(--pref-accent-color);
+
+    > i {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+
+  @include motion-hover {
+    transform: none;
+    translate: 0 -5px;
+  }
+
+  &:focus-within:has(:focus-visible) {
+    outline: 2px solid var(--pref-accent-color);
+    outline-offset: 2px;
+  }
+}
+
+.ui-builder-ai-page--card {
+  height: 10rem;
+  border-radius: $radius-sm;
+}
+
+// The button that picks a look is its name; its ::after covers the card, so all of it can be pressed.
+.ui-builder .ui-builder-ai .ui-builder-ai-cover {
+  padding: 0.55rem 0.35rem 0.1rem;
+  border: 0;
+  background: none;
+  color: var(--pref-text-color);
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus {
+    outline: none; // the card shows it
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+}
+
+.ui-builder-ai-writer {
+  display: block;
+  margin-top: 1.25rem;
+
+  // A link in the page's color on the card's tint of it reads under 4.5:1 in the Green and Sepia themes.
+  a {
+    color: var(--pref-text-color) !important;
+    text-decoration: underline;
+  }
+}
+
+@include motion-reduce {
+  .ui-builder .ui-builder-ai button.ui-builder-ai-tile,
+  .ui-builder .ui-builder-ai-look {
+    translate: none;
+  }
+}
+
+// ---- smaller screens: the page is a strip over the step, and the buttons stay under the thumb
+
+@media (max-width: 900px) {
+  .ui-builder .ui-builder-ai {
+    padding: 1.1rem;
+  }
+
+  .ui-builder-ai:not([data-step="kind"]) .ui-builder-ai-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  // Over what scrolls under it, in the card's own color.
+  .ui-builder-ai-aside {
+    top: 0;
+    z-index: 2;
+    order: -1;
+    margin: 0 -0.5rem;
+    padding: 0.5rem;
+    border-radius: $radius-md;
+    background: color-mix(in srgb, var(--pref-accent-color) 9%, var(--panel));
+
+    > .ui-builder-note,
+    .ui-builder-ai-themes > .ui-builder-note {
+      display: none;
+    }
+
+    .ui-builder-ai-themes {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .ui-builder-ai-pill {
+      flex: none;
+    }
+
+    .ui-builder-ai-page {
+      height: $ai-page-phone;
+    }
+  }
+
+  // Typing needs the room, so here the page scrolls away.
+  .ui-builder-ai[data-step="about"] .ui-builder-ai-aside {
+    position: static;
+  }
+
+  .ui-builder-ai-kinds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ui-builder-ai:not([data-step="kind"]) {
+    padding-bottom: 5.5rem;
+
+    .ui-builder-ai-top .ocs__links {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 3;
+      justify-content: flex-end;
+      padding: 0.75rem 1rem;
+      border-top: 1px solid var(--ui-border);
+      background: var(--panel);
+    }
+  }
+}
+
+@media (max-width: 560px) {
+  .ui-builder-ai-looks,
+  .ui-builder-ai-colors {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .ui-builder-ai-kinds {
+    grid-template-columns: minmax(0, 1fr);
+
+    > [data-kind="other"] {
+      grid-column: auto;
+    }
+  }
+}

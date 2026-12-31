@@ -20,10 +20,24 @@ export function clipText(value, max) {
 export class AiBrief {
   // name: a first name. course: {value, label}. team: {id, name}. repo: a GitHubProject.
   // outline: the page as it is now (AiPage.outline), when this is a change to it.
-  constructor(registry, { prompt = '', name = '', course = null, team = null, github = '', repo = null, notes = '', outline = null } = {}) {
+  // For a new page also what the steps picked (editor-ai-composer.js): kind, parts (ui_builder_kinds.yml),
+  // title, answers [{label, answer}], tools, and the look and accent the page gets.
+  constructor(registry, { kind = null, kindLabel = '', parts = [], title = '', answers = [], tools = [], look = '', accent = '', prompt = '', name = '', course = null, team = null, github = '', repo = null, notes = '', outline = null } = {}) {
     const limits = (registry.ai && registry.ai.limits) || {};
     this.registry = registry;
     this.prompt = clipText(prompt, limits.prompt_max || 2000);
+    this.kind = kind;
+    this.parts = parts;
+    this.look = look;
+    this.accent = accent;
+    this.title = clean(title);
+    this.wanted = [
+      kindLabel && `Kind of page: ${kindLabel}`,
+      this.title && `Name: ${this.title}`,
+      this.prompt,
+      ...answers.filter(({ answer }) => clean(answer)).map(({ label, answer }) => `${label}\n${clipText(answer, limits.answer_max || 600)}`),
+      tools.length && `Built with: ${tools.join(', ')}`,
+    ];
     this.name = clean(name).split(/\s+/)[0] || '';
     this.course = course && course.value ? course : null;
     this.team = team && team.id ? team : null;
@@ -44,7 +58,7 @@ export class AiBrief {
       return kept.length ? `${title}\n${kept.join('\n')}` : '';
     };
     return [
-      part(this.outline ? 'WHAT THEY WANT CHANGED' : 'THE PAGE THEY WANT', [this.prompt]),
+      part(this.outline ? 'WHAT THEY WANT CHANGED' : 'THE PAGE THEY WANT', this.wanted),
       part('THE PAGE NOW', [this.outline]),
       part('ABOUT THEM', [
         this.name && `First name: ${this.name}`,
@@ -96,15 +110,20 @@ export class AiBrief {
 
   // The instructions for a new page: ui_builder_ai.yml with the blocks this page may use.
   instructions(capabilities, keep = []) {
-    const { ai, frames } = this.registry;
+    const { ai, frames, page_fields: pageFields } = this.registry;
+    const colors = pageFields.find((field) => field.id === 'accent').options.filter((option) => option.value !== 'theme');
     const options = (id) => (frames.columns.fields.find((field) => field.id === id).options || []);
     const layouts = [{ value: 'one', label: frames.stack.label }, ...options('layout')];
     const fill = {
       blocks: AiBlocks.describe(this.registry, this.blocks(capabilities, keep)),
       layouts: layouts.map((option) => `${option.value} (${option.label.toLowerCase()})`).join(', '),
       styles: options('style').map((option) => option.value).join(', '),
+      colors: colors.map((option) => option.value).join(', '),
       example: JSON.stringify(ai.example),
     };
-    return ai.instructions.replace(/\{(blocks|layouts|styles|example)\}/g, (_, key) => fill[key]).trim();
+    const said = ai.instructions.replace(/\{(blocks|layouts|styles|colors|example)\}/g, (_, key) => fill[key]).trim();
+    if (!this.kind) return said;
+    const list = this.parts.map((part) => `- ${part.label}: ${part.ask}`).join('\n');
+    return `${said}\n\n${ai.this_page.replace('{kind}', this.kind.ask).replace('{parts}', list || ai.any_parts).trim()}`;
   }
 }

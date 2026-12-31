@@ -17,7 +17,7 @@ const isObject = (value) => value !== null && typeof value === 'object' && !Arra
 /* ---------- JSON ---------- */
 
 // Structural keys first, in reading order; everything else alphabetically. Same page, same file.
-const KEY_ORDER = ['schemaVersion', 'kind', 'id', 'type', 'title', 'description', 'byline', 'course', 'width', 'image', 'page', 'settings', 'hidden', 'cells', 'blocks', 'sections'];
+const KEY_ORDER = ['schemaVersion', 'kind', 'id', 'type', 'title', 'description', 'byline', 'course', 'width', 'accent', 'backdrop', 'motion', 'image', 'page', 'settings', 'hidden', 'cells', 'blocks', 'sections'];
 const rankOf = (key) => {
   const rank = KEY_ORDER.indexOf(key);
   return rank === -1 ? KEY_ORDER.length : rank;
