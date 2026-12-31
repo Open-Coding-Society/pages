@@ -71,6 +71,22 @@ test('a double click on a template makes one page', needsRuby, async () => {
   assert.equal(made.length, 2, 'the next one works once that is done');
 });
 
+test('a page made for a team is saved with it, and keeps it for the first save when that fails', needsRuby, async () => {
+  const sent = [];
+  let fails = false;
+  const store = { capabilities: { cloud: true }, create: async (page, { fields }) => { sent.push(fields); if (fails) throw new Error('offline'); return { ref: { kind: 'spring', id: 9 }, base: 0, meta: null }; } };
+  const { app, opened } = appWith({ store });
+  const team = { id: 7, name: 'Creek Team' };
+  await app.createFrom(newPage(), { team });
+  assert.equal(sent[0].groupId, 7);
+  assert.equal(opened[0].team, null, 'saved, so nothing is waiting');
+  await app.createFrom(newPage());
+  assert.ok(!('groupId' in sent[1]), 'no team, no group');
+  fails = true;
+  await app.createFrom(newPage(), { team });
+  assert.deepEqual(opened[2].team, team);
+});
+
 test("the unsaved page in the 'new' slot is replaced only when the student says so", needsRuby, async () => {
   const unsaved = { baseVersion: null, dirty: true, savedAt: 1, page: newPage() };
   const created = [];

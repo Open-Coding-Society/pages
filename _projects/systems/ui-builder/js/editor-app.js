@@ -202,7 +202,7 @@ export class UiBuilderEditor {
       doc: this.doc, registry: this.registry, say: this.say, ai: this.ai, person: this.personPromise, groups: this.signedIn ? this.groups() : null,
       given: this.aiMemory.form(this.personId), signInUrl: `${this.baseurl}/login`, signedIn: !this.caps.cloud || this.signedIn, makeOptions: () => this.aiOptions(),
       onChange: (values) => this.aiMemory.keepForm(values, this.personId),
-      onBuild: ({ page, notes }) => this.createFrom(page, { aiNotes: notes }),
+      onBuild: ({ page, notes, team }) => this.createFrom(page, { aiNotes: notes, team }),
     });
   }
 
@@ -265,7 +265,7 @@ export class UiBuilderEditor {
   // ('new:<personId>' for a signed-in person, plain 'new' signed out or Flask-only).
   // One create at a time, or a double click on a template makes a second page nobody opens.
   // Resolves false when the student keeps an earlier unsaved page instead.
-  async createFrom(page, { replace = false, notes = [], draftBase = false, aiNotes = null, token } = {}) {
+  async createFrom(page, { replace = false, notes = [], draftBase = false, aiNotes = null, team = null, token } = {}) {
     if (this.creating) return undefined;
     this.creating = true;
     try {
@@ -274,7 +274,7 @@ export class UiBuilderEditor {
       this.message(this.say('creating'));
       let created = null;
       try {
-        created = await this.store.create(page, { fields: fieldsOf(page) });
+        created = await this.store.create(page, { fields: { ...fieldsOf(page), ...(team && { groupId: team.id }) } });
       } catch (error) {
         this.pendingError = this.say('create_failed', { message: this.errorText(error) });
       }
@@ -284,7 +284,7 @@ export class UiBuilderEditor {
         this.navigate(created.ref, { replace });
         if (draftBase) this.deps.draftStore.clear(this.deps.draftStore.keyFor(null)); // that draft is saved now
       }
-      this.openEditor({ ref: created ? created.ref : null, page, base: created ? created.base : null, meta: created ? created.meta : null, dirty: !created || draftBase, notes, aiNotes });
+      this.openEditor({ ref: created ? created.ref : null, page, base: created ? created.base : null, meta: created ? created.meta : null, dirty: !created || draftBase, notes, aiNotes, team: created ? null : team });
       return true;
     } finally {
       this.creating = false;
@@ -324,12 +324,14 @@ export class UiBuilderEditor {
     this.openEditor({ ref, page, base: opened.base, meta: opened.meta || null });
   }
 
-  openEditor({ ref, page, base, meta, dirty = false, notes = [], aiNotes = null }) {
+  // team: the one a page that isn't saved yet is for; its first save sets it.
+  openEditor({ ref, page, base, meta, dirty = false, notes = [], aiNotes = null, team = null }) {
     this.message('');
     const shell = buildShell({ doc: this.doc, registry: this.registry, say: this.say, caps: this.caps, baseurl: this.baseurl });
     this.view.replaceChildren(shell.element);
     const edit = new EditSession(this, shell, { ref, page, base, meta });
     this.edit = edit;
+    if (team) edit.state.pendingTeam = team;
     const error = this.pendingError;
     edit.start({ dirty, notes, error, aiNotes });
     this.pendingError = null;

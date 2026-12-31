@@ -194,7 +194,8 @@ flowchart LR
 - **What it may use about you.** First name, GitHub name, classes and team, each with a switch on
   the form. `ai-person.js` reads only those from Flask's `/api/id`, never the email or student ID. A public
   GitHub repository is read only when the student gives its address (its description, README and
-  pictures), without a token.
+  pictures), without a token. A picked team is also the page's team, so its members can edit it;
+  the form says so and never picks one by itself.
 - **Nothing made up.** `ai-facts.js` takes out what the notes don't have: a link, a picture, a
   number in a stat, a quote, a teammate. What the AI doesn't know it leaves as a blank in square
   brackets, like `[meeting time]`. A second, short question then asks which sentences the student never said.

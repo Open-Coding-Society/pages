@@ -63,7 +63,7 @@ export class AiComposer {
     const starts = STARTS.map((key) => el(doc, 'button', { type: 'button', class: 'ocs__btn small pill', onclick: () => this.#start(say(`ai_start_${key}_text`)) }, say(`ai_start_${key}`)));
     this.promptField = this.#field(this.prompt, say('ai_prompt'), this.problem);
     this.repoField = this.#field(this.repo, say('ai_repo'), this.repoStatus);
-    this.teamField = this.#field(this.team, say('ai_team'));
+    this.teamField = this.#field(this.team, say('ai_team'), el(doc, 'small', { class: 'ui-builder-note' }, say('ai_team_help')));
     this.teamField.hidden = true;
     const words = el(doc, 'div', { class: 'ocs__stack' }, this.promptField,
       el(doc, 'div', { class: 'ocs__links', role: 'group', 'aria-labelledby': 'ui-ai-starts' }, el(doc, 'small', { class: 'ui-builder-note', id: 'ui-ai-starts' }, say('ai_starts')), starts),
@@ -118,7 +118,7 @@ export class AiComposer {
     }
     if (!this.#teams.length) return;
     this.team.replaceChildren(...this.#options(this.#teams.map(({ id, name }) => ({ value: String(id), label: name }))));
-    this.team.value = given.team !== undefined ? given.team : (this.#teams.length === 1 ? String(this.#teams[0].id) : '');
+    this.team.value = given.team || ''; // never picked for them: its members can edit the page
     this.teamField.hidden = false;
   }
 
@@ -213,9 +213,10 @@ export class AiComposer {
     try {
       await this.ready;
       const repo = await this.#readRepo(signal).catch((error) => { focus = this.repo; throw error; });
-      const made = await ai.build(this.#brief(repo), { ...makeOptions(), signal, onStep: (step) => progress.step(step) });
+      const brief = this.#brief(repo);
+      const made = await ai.build(brief, { ...makeOptions(), signal, onStep: (step) => progress.step(step) });
       progress.step('opening');
-      await onBuild(made);
+      await onBuild({ ...made, team: brief.team });
     } catch (error) {
       if (!signal.aborted && focus === this.go) {
         const reason = error && error.name === 'AiError' ? error.reason : 'unavailable';

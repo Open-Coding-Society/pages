@@ -351,6 +351,7 @@ ai_uses_name: "First name: {name}"
 ai_uses_github: "GitHub: {name}"
 ai_course: Class
 ai_team: Team
+ai_team_help: The page is signed by the team, and its members can edit it too.
 ai_none: Leave out
 ai_repo: Project on GitHub (optional)
 ai_repo_example: https://github.com/team/project

@@ -69,18 +69,21 @@ function composerWith(ai, more = {}) {
 
 // ---- the form
 
-test('shows what it can use about you, picks your class and team, and sends just that', needsRuby, async () => {
+test('shows what it can use about you, picks your class but never a team, and sends just that', needsRuby, async () => {
   const ai = new FakeAi(FLOOD, '{"made_up":[]}');
   const { composer, built } = composerWith(ai);
   await composer.ready;
   assert.match(text(composer.nameToggle.element), /First name: Maya/);
   assert.match(text(composer.githubToggle.element), /GitHub: maya-codes/);
   assert.equal(composer.course.value, 'csa');
-  assert.equal(composer.team.value, '7', 'the only team is picked');
+  assert.equal(composer.team.value, '', 'its members could edit the page, so it is only theirs to pick');
+  assert.match(text(composer.teamField), /members can edit/);
+  composer.team.value = '7';
   composer.prompt.value = 'Our flood app for showcase night';
   await composer.build();
   assert.equal(built.length, 1);
   assert.ok(built[0].page.sections.length > 4);
+  assert.deepEqual(built[0].team, { id: 7, name: 'Creek Team' }, 'the page is made for that team');
   const [{ notes }] = ai.asked;
   assert.match(notes, /Our flood app for showcase night/);
   for (const word of ['Maya', 'maya-codes', editorRegistry().courses.find((course) => course.value === 'csa').label, 'Creek Team']) assert.ok(notes.includes(word), word);
