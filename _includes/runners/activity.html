@@ -1,0 +1,34 @@
+{% comment %}
+  Reusable Activity Runner: the levels of a game a lesson asks for, and which ones the signed-in
+  student finished. code-runner-container lets runner-io.js list and bundle it with the code
+  runners, so the lesson's Submit Code sends the results in the same Gist. It adds itself to the
+  submission once Flask has answered (assets/js/activity-runner.js).
+
+  Usage: include runners/activity.html runner_id="game-levels" title="Your game levels"
+    runner_id - unique on the page; becomes the results' file name in the Gist
+    title     - heading above the levels
+
+  The levels are the page's front matter, and the page's permalink is the lesson's id in Flask:
+    activities:
+      - activity_id: build_computer.build_your_own
+        title: Build your own PC
+{% endcomment %}
+<div class="code-runner-container"
+  id="runner-{{ include.runner_id }}"
+  data-runner-id="{{ include.runner_id }}"
+  data-runner-kind="reflection"
+  data-lesson-id="{{ page.permalink }}"
+  data-storage-key="{{ page.permalink | replace: '/', '_' }}_{{ include.runner_id }}">
+  {% include runners/fragments/challenge-box.html title=include.title challenge="Finish every level in the game, logged in with your OCS account. The results come here by themselves and go along when you submit." %}
+  <section data-activity-root></section>
+  <script type="application/json" data-activity-levels>{{ page.activities | jsonify }}</script>
+</div>
+
+<script type="module">
+import { pythonURI, fetchOptions } from '{{site.baseurl}}/assets/js/api/config.js';
+import { mountActivityRunner } from '{{site.baseurl}}/assets/js/activity-runner.js';
+
+const container = document.getElementById('runner-{{ include.runner_id }}');
+const levels = JSON.parse(container.querySelector('[data-activity-levels]').textContent);
+mountActivityRunner(container, levels, { pythonURI, fetchOptions, loginUrl: '{{site.baseurl}}/login' });
+</script>
