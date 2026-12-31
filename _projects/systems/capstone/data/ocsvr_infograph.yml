@@ -5,7 +5,7 @@
 Title: "OCS VR"
 TeamName: "OCS VR Team"
 Tagline: "AP CSP Unit 4 training you can stand inside: build a computer, then build a network, in VR."
-Description: "OCS VR turns AP Computer Science Principles Unit 4 (Computer Systems and Networks) into hands-on training missions for the Meta Quest. Students assemble a computer and then build a network step by step. The game checks each step, scores it, and saves the result to our Flask backend, so progress can be tracked per student."
+Description: "OCS VR turns AP Computer Science Principles Unit 4 (Computer Systems and Networks) into hands-on training levels for the Meta Quest. Students assemble a computer and then build a network step by step. The game checks each step, scores it, and saves the result to our Flask backend, so progress can be tracked per student."
 Team: ["Aryan M", "Aaditya P", "Chetan T", "Ishaan S", "Jake R", "Kashyap T", "Ryden B", "Yash P"]
 Stack: ["Godot 4", "OpenXR", "Meta Quest", "Flask", "SQLAlchemy", "Docker", "Jekyll"]
 
@@ -88,7 +88,7 @@ BuildPlan:
     status: "done"
   - step: "5-6"
     name: "Finish the game and new menus"
-    detail: "Every mission playable (Aaditya), Quest-style menus (Kashyap, Aaditya)"
+    detail: "Every level playable (Aaditya), Quest-style menus (Kashyap, Aaditya)"
     status: "done"
   - step: "7-8"
     name: "Cloud mode and Open World"
@@ -132,7 +132,7 @@ Cpt:
   - person: "Jake"
     feature: "Personal Best"
     procedure: "best_by_mission(attempts, mission_id)"
-    detail: "A learner's best score, fastest time and improvement on one mission"
+    detail: "A learner's best score, fastest time and improvement on one level"
   - person: "Kashyap"
     feature: "To confirm"
     procedure: "merge_progress(free_play, story) (suggested)"
@@ -141,11 +141,11 @@ Cpt:
 # Backend endpoints the headset calls
 Api:
   - route: "POST /api/sessions/start"
-    use: "Starts a mission session"
+    use: "Saves that a level was started"
   - route: "POST /api/sessions/complete"
     use: "Saves the score, attempts and time"
   - route: "GET /api/learners/<uid>/progress"
-    use: "A learner's progress for the dashboard"
+    use: "A learner's own progress"
   - route: "GET / PUT /api/vr/profile"
     use: "The saved game, so it follows the student between devices"
   - route: "POST /api/pcbuild/check"

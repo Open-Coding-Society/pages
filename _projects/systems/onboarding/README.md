@@ -7,7 +7,7 @@ declares its own gate in `js/onboarding-data.js`: Identity Forge uses its
 moving-cookie gate, Toolchain Trail uses a Snake gate, and Wayfinding World uses
 a signpost maze gate.
 AI Review Challenge and Assessment Observatory open directly
-until they have their own gates. Game Workbench, UI Builder and OCS VR (its hub at
+until they have their own gates. Game Workbench, UI Builder and OCS VR (its page at
 `/vrexperience/`) also open directly in the same tab. Gates are navigation aids,
 not skill assessments or security boundaries.
 

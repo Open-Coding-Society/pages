@@ -121,7 +121,7 @@ for (const saved of Object.keys(POSTS)) {
   });
 }
 
-test('on localhost it asks vr-backend beside OCS Flask, as the OCS VR page does', () => {
+test('on localhost it asks vr-backend beside OCS Flask', () => {
   const asked = [];
   for (const hostname of ['localhost', '127.0.0.1', 'pages.opencodingsociety.com']) {
     createVrBackend({ fetchOptions, hostname, fetch: async (url) => { asked.push(url); return reply(200, {}); } }).request('/api/id');

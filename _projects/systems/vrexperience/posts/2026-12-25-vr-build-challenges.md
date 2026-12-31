@@ -4,19 +4,12 @@ title: Build Challenges
 description: Three budgets, one shelf of PC parts, and a target your build has to hit
 date: 2026-12-25 05:30:00 -0800
 permalink: /vrexperience/adventures/build-challenges
-vr_adventure: true
-mission_ids:
-  - build_challenges.gaming_800
-  - build_challenges.editing_1500
-  - build_challenges.cheapest
-unit4_topic: "Computing devices"
 image: /images/projects/vrexperience/build-challenges.jpg
-image_alt: "A finished PC build runs a game at 60 fps on its monitor, next to spare parts with their prices"
 categories: [OCS VR]
 author: Aryan Malik
 ---
 
-OCS VR adventure. [Back to all adventures]({{ site.baseurl }}/vrexperience/#adventures).
+A guide to one group of levels in [OCS VR]({{ site.baseurl }}/vrexperience/).
 
 You have $800. Can you build a PC that runs a game at 60 frames per second? The shelf has enough parts for 151 different PCs that start. Only two of them pass that challenge.
 
@@ -24,7 +17,7 @@ You have $800. Can you build a PC that runs a game at 60 frames per second? The 
 
 ## Pick your challenge
 
-| Mission | What you do | What you learn |
+| Level | What you do | What you learn |
 | --- | --- | --- |
 | **Challenge: 60 fps for $800** | Build a gaming PC that reaches 60 fps or more | The slower of the CPU and the graphics card sets the speed |
 | **Challenge: a video editing PC for $1,500** | Build a PC that exports a video in 50 seconds or less | Different work needs different parts |
@@ -44,11 +37,11 @@ Plan on about 25 minutes for all three. Most of that is deciding. Dragging the p
 
 ## Where to find it
 
-These missions aren't part of Story Mode. Open **Free Play**, choose **Computer** and scroll to the challenges.
+These levels aren't part of Story Mode. Open **Free Play**, choose **Computer** and scroll to the challenges.
 
 Haven't built a PC in the game yet? Play **Build your own PC** in [Build a Computer]({{ site.baseurl }}/vrexperience/adventures/build-a-computer) first. It's the same shelf with no budget.
 
-Play on a Windows or Mac laptop. The Quest version is still being tested, and phones and Chromebooks can't run the game. New to the game? [How to start and sign in]({{ site.baseurl }}/vrexperience/adventures/set-up-a-pc#how-to-play).
+New to the game? [Set it up and play]({{ site.baseurl }}/godot/) first.
 
 ## What it has to do with CSP
 
@@ -58,4 +51,4 @@ Every choice here is a trade: speed against price, or one part against another. 
 
 Prices, speeds and fps are just numbers and a few lines of math in the game's code. You can learn to write that kind of code in our [Godot lessons]({{ site.baseurl }}/godot/).
 
-**Next adventure:** [The Internet]({{ site.baseurl }}/vrexperience/adventures/the-internet), or see [all six]({{ site.baseurl }}/vrexperience/#adventures).
+**Next guide:** [The Internet]({{ site.baseurl }}/vrexperience/adventures/the-internet), or see [all six]({{ site.baseurl }}/vrexperience/#adventures).
