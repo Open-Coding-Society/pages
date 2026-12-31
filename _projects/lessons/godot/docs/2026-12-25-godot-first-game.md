@@ -13,7 +13,7 @@ You will build a game where coins fall and you slide left and right to catch the
 
 ![The finished game, with the player at the bottom, coins falling and the score at the top]({{ site.baseurl }}/images/projects/godot/game.png)
 
-Start with the empty `Catch the Coins` project from [the setup post]({{ site.baseurl }}/godot/setup). You don't need any artwork, because every new project comes with the Godot icon, `icon.svg`.
+Start in the `Catch the Coins` project from [Hello World]({{ site.baseurl }}/godot/hello-world). You don't need any artwork, because every new project comes with the Godot icon, `icon.svg`.
 
 On a Mac, use **Cmd** wherever this post says Ctrl.
 
@@ -117,7 +117,7 @@ Once a second, the timer runs `_on_timer_timeout`. It makes a new coin with `ins
 
 ## 4. Play it
 
-Press **F5**. Godot asks for a main scene the first time, so choose **Select Current** while `main.tscn` is open. Use the left and right arrow keys to catch the coins.
+Click **Run Project**, the play sign at the top right. Godot asks for a main scene the first time, so choose **Select Current** while `main.tscn` is open. Use the left and right arrow keys to catch the coins.
 
 ## If something is wrong
 

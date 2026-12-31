@@ -117,4 +117,4 @@ The coin only announces that it was caught. It doesn't know there is a score. Th
 </ol>
 </details>
 
-**Next:** [Install and Set Up Godot]({{ site.baseurl }}/godot/setup)
+**Next:** [Your First Godot Game]({{ site.baseurl }}/godot/first-game)
