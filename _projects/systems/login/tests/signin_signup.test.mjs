@@ -6,6 +6,8 @@ import { FlaskSession, SpringSession } from '../js/session.js';
 import { SPRING_PASSWORD_RULES, meetsSpringPasswordRules } from '../js/password-rules.js';
 import { reverifyNeeded, staffMustVerify } from '../js/reverify.js';
 import { loginReturnPath } from '../../../../assets/js/api/login-return.js';
+import { AccountTypes } from '../js/account-types.js';
+import { BUILT_IN_TYPES } from './built-in-types.mjs';
 import { fakeBackend, refuse, unreachable } from './fake-backend.mjs';
 
 // /login as a visitor uses it: login-page.js imports nothing, so it runs in a vm whose globals are
@@ -33,14 +35,17 @@ function fakeElement() {
     addEventListener: (type, listener) => { (listeners[type] ||= []).push(listener); },
     dispatch(type) { for (const listener of listeners[type] || []) listener.call(this, {}); },
     append(...nodes) { this.children.push(...nodes); },
+    replaceChildren(...nodes) { text = ''; this.children = nodes; },
     querySelector(selector) { return (parts[selector] ||= fakeElement()); },
-    closest: () => ({ style: {} }),
+    group: { style: {} },
+    closest() { return this.group; },
     focus() {}, checkValidity: () => true, reportValidity() {},
   };
 }
 
-// `missing` lists the ids the site's markup leaves out: the browser gives null for them.
-function startPage({ session, referrer = '', profileEnabled = true, missing = [], ...features }) {
+// `missing` lists the ids the site's markup leaves out: the browser gives null for them. `answers` is what
+// Flask says to the form's own questions, by path; a path that isn't there answers 404.
+function startPage({ session, referrer = '', profileEnabled = true, missing = [], answers = {}, ...features }) {
   const elements = new Map();
   const ticks = [];
   const clock = { now: 0 };
@@ -58,19 +63,30 @@ function startPage({ session, referrer = '', profileEnabled = true, missing = []
     setTimeout: (callback) => { callback(); return 0; }, clearTimeout() {},
     // The lock countdown ticks by hand: page.tick() runs the interval's callback once.
     setInterval: (callback) => { ticks.push(callback); return ticks.length; }, clearInterval(id) { if (id) ticks[id - 1] = null; },
-    Date: { now: () => clock.now },
-    fetch: async (url) => { fetched.push(url); return { ok: false, status: 404 }; }, // no Guest Window is open
+    Date: class extends Date { static now() { return clock.now; } },
+    fetch: async (url) => {
+      fetched.push(url);
+      const answer = answers[url.replace('http://flask.test', '')];
+      if (answer instanceof Error) throw answer;
+      return { ok: answer !== undefined, status: answer === undefined ? 404 : 200, json: async () => answer };
+    },
   });
   vm.runInContext(source, context);
   context.startLoginPage({
     session, pythonURI: 'http://flask.test', javaURI: 'http://spring.test', fetchOptions: {}, GOOGLE_CLIENT_ID: 'client-id',
     loginReturnPath, reverifyNeeded, staffMustVerify, reverify: async () => ({ ok: true, message: '' }),
     SPRING_PASSWORD_RULES, meetsSpringPasswordRules, attachPasswordChecklist() {},
+    AccountTypes, builtInTypes: BUILT_IN_TYPES,
     baseurl: '/preview', profileEnabled, ...features,
   });
   const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const choose = (type) => { element('signupRole').value = type; element('signupRole').dispatch('change'); };
   return {
-    element, window, settle, fetched,
+    element, window, settle, fetched, choose,
+    // The account types on offer, as the visitor reads them, and whether a field is asked for.
+    offered: () => element('signupRole').children.map((option) => option.textContent),
+    asks: (id) => element(id).group.style.display !== 'none' && element(id).required,
+    signupShown: () => element('signupCard').style.display !== 'none',
     // Moves the page's clock on and runs each live interval once.
     tick(seconds) { clock.now += seconds * 1000; for (const callback of ticks) callback?.(); },
     async signIn() {
@@ -82,7 +98,7 @@ function startPage({ session, referrer = '', profileEnabled = true, missing = []
     async signUp(role) {
       const fields = { name: 'Ada Lovelace', signupUid: 'adalovelace', signupSid: '1234567', signupSchool: 'Del Norte', signupEmail: 'ada@example.com', signupPassword: 'Secret-Password-1!', confirmPassword: 'Secret-Password-1!', signupRole: role };
       for (const [id, value] of Object.entries(fields)) element(id).value = value;
-      element('signupRole').dispatch('change');
+      choose(role);
       window.handleSignupSubmit({ preventDefault() {} });
       await settle();
     },
@@ -292,7 +308,9 @@ test('a student signs up only after Google confirms a school email', async () =>
 
 test('a guest sign-up on a Spring site creates only the Flask account', async () => {
   const spring = springAccepts();
-  const page = startPage({ session: new SpringSession({ flask: fakeBackend({ 'POST /api/user': { uid: 'guest1' } }), spring }) });
+  const answers = { '/api/guest/window': { open: true, closes_at: '2026-12-30T23:45:00' } };
+  const page = startPage({ session: new SpringSession({ flask: fakeBackend({ 'POST /api/user': { uid: 'guest1' } }), spring }), answers });
+  await page.settle();
   await page.signUp('guest');
   assert.equal(page.element('springStatus').style.display, 'none');
   assert.equal(page.element('overallStatus').textContent, '🎉 Account created! You can now login.');
@@ -310,7 +328,6 @@ test('on a kit, a student signs up without Google, a student ID or a high school
   await page.signUp('student');
   assert.equal(page.element('overallStatus').textContent, '🎉 Account created! You can now login.');
   assert.deepEqual({ ...flask.bodies['POST /api/user'] }, { name: 'Ada Lovelace', uid: 'adalovelace', sid: '', school: '', email: 'ada@example.com', password: 'Secret-Password-1!', accountType: 'student' });
-  assert.deepEqual(page.fetched, ['http://flask.test/api/guest/window'], 'the list of schools is not asked for');
 });
 
 test('a kit with courses still asks for the student ID and high school, but not for Google', async () => {
@@ -320,6 +337,111 @@ test('a kit with courses still asks for the student ID and high school, but not 
   assert.equal(flask.bodies['POST /api/user'].sid, '1234567');
   assert.equal(flask.bodies['POST /api/user'].school, 'Del Norte');
   assert.ok(page.fetched.includes('http://flask.test/api/signup-options'));
+});
+
+// What Flask sends (GET /api/signup-options) for our own site on Dec 30, 2026.
+const type = (id, label, rules = {}) => ({ id, label, asks_school: true, email_required: true, spring_account: true, google_step: false, google_domains: [], google_prompt: null, requires_open_window: false, note: null, ...rules });
+const STUDENT = type('student', 'I am a Student', { google_step: true, google_domains: ['stu.powayusd.com', 'powayusd.com'] });
+const MENTOR = type('mentor', 'I am a Mentor', { asks_school: false });
+const GUEST = type('guest', 'I am a guest', { asks_school: false, email_required: false, spring_account: false, requires_open_window: true, note: 'A guest can look around.' });
+const flaskSends = (account_types, { open = false, closes_at = '2026-12-30T23:45:00', ...options } = {}) => ({
+  '/api/signup-options': { schools: [{ name: 'Del Norte High School', label: 'Del Norte' }], account_types, default_account_type: account_types[0]?.id, ...options },
+  '/api/guest/window': { open, closes_at: open ? closes_at : null },
+});
+const formOf = async (answers, settings = {}) => {
+  const page = startPage({ session: new SpringSession({ flask: signedIn(), spring: springAccepts() }), answers, ...settings });
+  await page.settle();
+  return page;
+};
+
+test("the form offers Flask's account types under Flask's names, and a guest only while the window is open", async () => {
+  const closed = await formOf(flaskSends([STUDENT, MENTOR, GUEST]));
+  assert.deepEqual(closed.offered(), ['I am a Student', 'I am a Mentor']);
+  assert.equal(closed.element('signupRole').value, 'student');
+  const open = await formOf(flaskSends([STUDENT, MENTOR, GUEST], { open: true }));
+  assert.deepEqual(open.offered(), ['I am a Student', 'I am a Mentor', 'I am a guest']);
+  assert.equal(open.element('signup-note').hidden, true);
+  open.choose('guest');
+  assert.equal(open.element('signup-note').hidden, false);
+  assert.equal(open.element('signup-note').textContent, 'A guest can look around.');
+  assert.equal(open.element('signup-window').hidden, false);
+  assert.equal(open.element('signup-closes').textContent, new Date('2026-12-30T23:45:00Z').toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+  open.choose('mentor');
+  assert.equal(open.element('signup-note').hidden, true);
+  assert.equal(open.element('signup-window').hidden, true);
+});
+
+test('each type asks only for what it needs', async () => {
+  const page = await formOf(flaskSends([STUDENT, MENTOR, GUEST], { open: true }));
+  const asks = (id) => { page.choose(id); return { sid: page.asks('signupSid'), school: page.asks('signupSchool'), email: page.element('signupEmail').required, spring: page.element('springStatus').style.display !== 'none' }; };
+  assert.deepEqual(asks('student'), { sid: true, school: true, email: true, spring: true });
+  assert.deepEqual(asks('mentor'), { sid: false, school: false, email: true, spring: true });
+  assert.deepEqual(asks('guest'), { sid: false, school: false, email: false, spring: false });
+  assert.match(page.element('signupEmail').placeholder, /optional/);
+  assert.deepEqual(asks('student'), { sid: true, school: true, email: true, spring: true });
+  assert.doesNotMatch(page.element('signupEmail').placeholder, /optional/);
+});
+
+test("a Business site's names and a type Flask adds need no change to the page", async () => {
+  const flask = fakeBackend({ 'POST /api/user': { uid: 'adalovelace', active: false } });
+  const spring = springAccepts();
+  const names = [type('member', 'I am a User', { asks_school: false }), type('advisor', 'I am an Advisor', { asks_school: false, note: 'Advisors help a team.' })];
+  const page = startPage({ session: new SpringSession({ flask, spring }), answers: flaskSends(names), schoolVerification: false, missing: GOOGLE_IDS });
+  await page.settle();
+  assert.deepEqual(page.offered(), ['I am a User', 'I am an Advisor']);
+  assert.equal(page.element('signupRole').value, 'member', "Flask's default, since the page's own first type is gone");
+  await page.signUp('advisor');
+  assert.equal(flask.bodies['POST /api/user'].accountType, 'advisor');
+  assert.equal(flask.bodies['POST /api/user'].sid, '');
+  assert.deepEqual(spring.calls, ['POST /api/person/create']);
+  assert.match(page.element('overallStatus').textContent, /has to approve it/);
+});
+
+test('a site that only has guests hides Sign Up until the window is open', async () => {
+  const shown = async (settings) => (await formOf(flaskSends([GUEST], settings), kit)).signupShown();
+  assert.equal(await shown({ open: false }), false);
+  assert.equal(await shown({ open: true }), true);
+  const page = await formOf(flaskSends([GUEST], { open: true }), kit);
+  assert.deepEqual(page.offered(), ['I am a guest']);
+  assert.equal(page.element('signup-note').hidden, false, 'the only type is already chosen');
+});
+
+test("without a usable answer from Flask, the page's own types still work", async () => {
+  const unusable = [
+    {}, { '/api/signup-options': new TypeError('Failed to fetch'), '/api/guest/window': new TypeError('Failed to fetch') },
+    { '/api/signup-options': null }, { '/api/signup-options': '<html>' }, { '/api/signup-options': { schools: [] } },
+    { '/api/signup-options': { account_types: [] } }, { '/api/signup-options': { account_types: [{ id: 'x' }, null] } },
+  ];
+  for (const answers of unusable) {
+    const page = await formOf(answers);
+    assert.deepEqual(page.offered(), ['I am a Student', 'I am a Mentor'], JSON.stringify(answers));
+    assert.equal(page.signupShown(), true);
+  }
+  // A Flask that has the Guest Window but not this list yet.
+  const older = await formOf({ '/api/guest/window': { open: true, closes_at: 'soon' } });
+  assert.deepEqual(older.offered(), ['I am a Student', 'I am a Mentor', 'I am a guest']);
+  older.choose('guest');
+  assert.equal(older.element('signup-window').hidden, true, 'no closing time to show');
+});
+
+test('a type picked before Flask answers stays picked, and a sign-up under way keeps its type', async () => {
+  const page = startPage({ session: new FlaskSession({ flask: signedIn() }), answers: flaskSends([STUDENT, MENTOR]) });
+  page.choose('mentor');
+  await page.settle();
+  assert.equal(page.element('signupRole').value, 'mentor');
+  assert.equal(page.asks('signupSid'), false);
+  // The visitor sends the form at once, and Flask's list then has no such type.
+  const spring = springAccepts();
+  const early = startPage({ session: new SpringSession({ flask: fakeBackend({ 'POST /api/user': { uid: 'guest1' } }), spring }), answers: flaskSends([STUDENT, MENTOR]) });
+  await early.signUp('guest');
+  assert.deepEqual(spring.calls, []);
+  assert.equal(early.element('overallStatus').textContent, '🎉 Account created! You can now login.');
+});
+
+test("the words Flask sends are shown as text", async () => {
+  const page = await formOf(flaskSends([type('x', '<img src=x onerror=alert(1)>', { note: '<b>hi</b>' })]));
+  assert.deepEqual(page.offered(), ['<img src=x onerror=alert(1)>']);
+  assert.equal(page.element('signup-note').textContent, '<b>hi</b>');
 });
 
 test('sign-up says when an admin has to approve the account first', async () => {

@@ -45,7 +45,7 @@ show_reading_time: false
             </p>
         </form>
     </div>
-    <div class="signup-card">
+    <div class="signup-card" id="signupCard">
         <h1 id="signupTitle">Sign Up</h1>
         <hr>
         {% if site.school_verification_enabled != false %}
@@ -80,16 +80,13 @@ show_reading_time: false
         <!-- Signup Form -->
         <form id="signupForm" onsubmit="handleSignupSubmit(event);">
             <div class="form-group">
-                <select id="signupRole">
-                    <option value="student" selected>I am a Student</option>
-                    <option value="mentor">I am a Mentor</option>
-                    <option value="guest" id="guestOption" hidden disabled>I am a guest</option>
+                <select id="signupRole" aria-label="Account type">
+                    {% for type in site.data.projects.login.account_types %}{% unless type.requires_open_window %}
+                    <option value="{{ type.id | escape }}">{{ type.label | escape }}</option>
+                    {% endunless %}{% endfor %}
                 </select>
-                <p id="guest-note" hidden>
-                    A guest can view pages, comment on the microblog and react to posts. It needs no GitHub or school
-                    account, and it lasts only a few hours. Guest sign-up is open until <span id="guest-closes"></span>:
-                    log in with the same account during a later guest window to come back.
-                </p>
+                <p id="signup-note" hidden></p>
+                <p id="signup-window" hidden>Sign-up is open until <span id="signup-closes"></span>.</p>
             </div>
             <div class="form-group">
                 <input type="text" id="name" placeholder="Name" required>
@@ -149,6 +146,7 @@ show_reading_time: false
     import { loginReturnPath } from '{{site.baseurl}}/assets/js/api/login-return.js';
     import { reverifyNeeded, staffMustVerify, reverify } from '{{site.baseurl}}/assets/js/api/reverify.js';
     import { SPRING_PASSWORD_RULES, meetsSpringPasswordRules, attachPasswordChecklist } from '{{site.baseurl}}/assets/js/api/passwordRules.js';
+    import { AccountTypes } from '{{site.baseurl}}/assets/js/login/account-types.js';
     import { createBackends } from '{{site.baseurl}}/assets/js/login/backend.js';
     import { createSession } from '{{site.baseurl}}/assets/js/login/session.js';
     import { startLoginPage } from '{{site.baseurl}}/assets/js/login/login-page.js';
@@ -159,6 +157,7 @@ show_reading_time: false
         pythonURI, javaURI, fetchOptions, GOOGLE_CLIENT_ID, loginReturnPath,
         reverifyNeeded, staffMustVerify, reverify,
         SPRING_PASSWORD_RULES, meetsSpringPasswordRules, attachPasswordChecklist,
+        AccountTypes, builtInTypes: {{ site.data.projects.login.account_types | jsonify }},
         baseurl,
         profileEnabled: {% if site.profile_enabled == false %}false{% else %}true{% endif %},
         coursesEnabled: {% if site.courses_enabled == false %}false{% else %}true{% endif %},

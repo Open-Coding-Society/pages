@@ -30,6 +30,8 @@ it. `distribution.json` maps each source to the path the site loads it from, and
 | `js/login-page.js` | `assets/js/login/login-page.js` |
 | `js/navbar-login.js` | `assets/js/login/navbar-login.js` |
 | `js/session.js` | `assets/js/login/session.js` |
+| `js/account-types.js` | `assets/js/login/account-types.js` |
+| `data/account_types.yml` | `_data/projects/login/account_types.yml` |
 | `js/backend.js` | `assets/js/login/backend.js` |
 | `js/logout.js` | `assets/js/api/logout.js` |
 | `js/password-rules.js` | `assets/js/api/passwordRules.js` |
@@ -44,7 +46,7 @@ and passes them to the module's start function.
 
 | Where | Starter imports | Calls |
 |---|---|---|
-| `/login` (`pages/login.md`) | `config.js`, `login-return.js`, `reverify.js`, `passwordRules.js`, `backend.js`, `session.js`, `login-page.js` | `startLoginPage({ session, ..., baseurl })` |
+| `/login` (`pages/login.md`) | `config.js`, `login-return.js`, `reverify.js`, `passwordRules.js`, `account-types.js`, `backend.js`, `session.js`, `login-page.js` | `startLoginPage({ session, ..., baseurl })` |
 | every page, from the site header (`_includes/themes/minima/header.html`) | `config.js`, `login-return.js`, `course-entry.js`, the dashboard's `preferences.js`, `backend.js`, `session.js`, `navbar-login.js` | `startNavbarLogin({ session, spring, ..., courseEntry })` |
 | `/logout` (`pages/logout.md`) | `config.js`, `backend.js`, `session.js`, `logout.js` | `handleLogout(session)` |
 
@@ -77,12 +79,24 @@ parsed answer.
 
 | Method | `FlaskSession` | `SpringSession` adds |
 |---|---|---|
-| `signUp(account)` | `POST /api/user`; `needsApproval` in the result is `true` when Flask made the account inactive; rejects with Flask's message, or "Flask signup failed (status)" | then `POST /api/person/create`, except for a guest. `spring` in the result is a promise of `{ created, error }` that never rejects, so the page shows Flask's result first |
+| `signUp(account, type)` | `POST /api/user`; `needsApproval` in the result is `true` when Flask made the account inactive; rejects with Flask's message, or "Flask signup failed (status)" | then `POST /api/person/create`, unless the type has no Spring account (a guest). `spring` in the result is a promise of `{ created, error }` that never rejects, so the page shows Flask's result first |
 | `signIn(uid, password)` | `POST /api/authenticate`; resolves Flask's answer, which says whether the student must re-verify | `POST /authenticate`, then `GET /api/person/get`, at the same time as Flask; `spring` is `false` when only Spring refused, and `springLock` is `{ seconds }` when Spring refused with 429 because of too many wrong passwords (`seconds` is `null` from a Spring that sends no `retryAfterSeconds`); `springTries` is `{ left, lockMinutes }` when Spring refused with 401 and said how many wrong passwords are left before the lock (`null` from an older Spring that answers only text); a Flask refusal carries the same `springLock` and `springTries`. The page shows the tries left before the lock, then shows the lock and counts it down on the Login button. When both accept and Flask's answer has a `role_attestation`, `POST /api/person/mentor/confirm` hands it to Spring (a refusal is only logged) |
 | `signOut()` | `DELETE /api/authenticate` | then `POST /api/logout` |
 | `currentUser()` | `GET /api/id`; `null` when nobody is signed in | |
 | `springSignedIn()` | | `GET /api/person/get`; `false` when Spring refuses, rejects when it can't be reached |
-| `createsSpringAccount(account)` | always `false` | `true` except for a guest |
+| `createsSpringAccount(type)` | always `false` | what the type says: `true` except for a guest |
+
+## Account types
+
+`AccountTypes` (`js/account-types.js`) turns Flask's list into the types the form uses, and leaves
+out an entry without an `id` or a `label`. It has static helpers only: `read` checks a list,
+`offered` leaves out the types that need a closed Guest Window, and `choose` picks the one to
+select. `login-page.js` never asks which type is chosen, only what the type says about itself, and
+passes the type to the session so `SpringSession` knows whether to make a Spring account.
+
+The starter passes `data/account_types.yml` as `builtInTypes`, and the page offers those until Flask
+answers. A type someone has already picked stays picked if Flask still offers it. A sign-up that is
+under way keeps the type it was sent with.
 
 ## What each part calls
 
@@ -94,8 +108,8 @@ parsed answer.
 | Sign-in (`/login`) | `POST /api/authenticate` | `POST /authenticate`, then `GET /api/person/get`, at the same time as Flask |
 | Sign-up (`/login`) | `POST /api/user` | then `POST /api/person/create`, best effort |
 | School email re-verification (`/login`, only with `school_verification_enabled`) | `POST /api/user/reverify` | |
-| High school list (`/login`, only with courses) | `GET /api/signup-options` | |
-| Guest option (`/login`) | `GET /api/guest/window` | |
+| Account types, and high schools with courses (`/login`) | `GET /api/signup-options` | |
+| Whether guests can sign up now (`/login`) | `GET /api/guest/window` | |
 | Navbar | `GET /api/id`, then `GET /api/user/class` | `GET /api/person/get` (the sign-in warning), `GET /api/login-activity` (a ⚠️ linking to Profile → Security when there are failed sign-ins the student hasn't seen; skipped without Profile) and `GET /api/user/preferences` (the student's theme) |
 | Logout | `DELETE /api/authenticate` | then `POST /api/logout` |
 
@@ -127,7 +141,10 @@ copies.
   `springEnabled`, and signs up, in and out only through the session.
 - `tests/signin_signup.test.mjs`: `/login` on a fake page with the real session classes:
   where each sign-in goes, what the page says when only Spring refuses, the error texts,
-  re-verification, the staff notice, and every sign-up outcome.
+  re-verification, the staff notice, every sign-up outcome, and the account types: Flask's names,
+  what each type asks for, the Guest Window, a type the page has never heard of, and no usable answer.
+- `tests/account_types.test.mjs`: `AccountTypes` with the page's own list, bad entries, the Guest
+  Window and choosing.
 - `tests/navbar.test.mjs`: the navbar on a fake page: the account menu, the Spring sign-in
   warning (never on a Flask-only site, for a guest, or when Spring can't be reached), the
   student's theme from Spring (with the dashboard's `FormatConverter`), the return path on

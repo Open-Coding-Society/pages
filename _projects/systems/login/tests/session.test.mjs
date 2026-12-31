@@ -182,14 +182,15 @@ test('createSession picks the class from the spring backend', () => {
   assert.ok(createSession({ flask, spring: fakeBackend() }) instanceof SpringSession);
 });
 
-test('a guest gets no Spring account, even on a site with Spring', async () => {
+test('a type such as a guest gets no Spring account, even on a site with Spring', async () => {
   const flask = fakeBackend({ 'POST /api/user': { uid: 'guest1' } });
   const spring = fakeBackend();
   const session = new SpringSession({ flask, spring });
-  assert.equal(session.createsSpringAccount({ accountType: 'student' }), true);
-  assert.equal(session.createsSpringAccount({ accountType: 'guest' }), false);
-  assert.equal(new FlaskSession({ flask }).createsSpringAccount({ accountType: 'student' }), false);
-  const created = await session.signUp({ ...account, accountType: 'guest' });
+  const guest = { springAccount: false };
+  assert.equal(session.createsSpringAccount({ springAccount: true }), true);
+  assert.equal(session.createsSpringAccount(guest), false);
+  assert.equal(new FlaskSession({ flask }).createsSpringAccount({ springAccount: true }), false);
+  const created = await session.signUp({ ...account, accountType: 'guest' }, guest);
   assert.equal(created.spring, null);
   assert.deepEqual(spring.calls, []);
 });
