@@ -32,12 +32,6 @@
   }
 }
 
-// In a viewer's bar (Topics, Events, Capstone, Onboarding) Help follows Microblog with the same gap
-// the Course Viewer's toolbar gives its buttons.
-.ocs__viewer__actions > * + [data-help-desk-open] {
-  margin-left: $spacing-xxxs;
-}
-
 // ---- The floating Help button, beside the floating Microblog button (lessons outside the Course Viewer)
 // It is a .microblog-fab, so it has that button's size, pill and shadow; .micro-actions-wrapper spaces the two.
 

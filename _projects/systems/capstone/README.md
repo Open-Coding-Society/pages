@@ -163,6 +163,12 @@ capstone_project:
   the mentor's own, so a mentor who doesn't see it gets a note naming both steps.
   A teacher or admin sees it whether or not they're a member. Anyone else gets a
   note saying the chat is for the team.
+- With calls on (`calls.enabled: true` in `_config.yml`), whoever sees the chat
+  also gets a **Call** link to the group's video call (`/calls/?group=<id>`), the
+  same call as the Call link in Messages. The include puts it in the card, hidden,
+  and `CapstoneTeamChat` shows it. On a page opened from the grid, `js/viewer.js`
+  moves it into the viewer bar at the top, before Microblog and Help. Spring lets
+  the same people into the call (`CallRoomService.canJoin`).
 - Ordinary groups can be found and joined through Messages; they are not
   invitation-only. Do not describe the chat as private.
 - Everyone looks for the group among their own groups

@@ -16,6 +16,9 @@
   see it; assets/js/projects/capstone/team-chat.js decides what each person sees (see "Team
   chat" in the Capstone README). The words are in _data/projects/capstone/team_chat.yml, and
   go to the script as JSON with every "<" escaped, so no value can end the script early.
+  With calls on (calls.enabled in _config.yml) the card also has a Call link to the group's
+  video call, hidden until team-chat.js knows the person may join. The capstone viewer bar
+  (js/viewer.js) moves it to the top of the page. Its word is Messages' own, from the Calls data.
 {% endcomment %}
 {%- capture team_roles -%}
 {%- if page.capstone_project.product_owner or page.capstone_project.scrum_master or include.show_empty_roles -%}
@@ -36,10 +39,15 @@
 {%- assign team_group = page.capstone_project.team_group -%}
 {%- if site.spring != false and team_group -%}
 {%- assign team_chat_text = site.data.projects.capstone.team_chat -%}
+{%- assign calls_text = nil -%}
+{%- if site.calls.enabled == true -%}{%- assign calls_text = site.data.projects.calls.calls.text -%}{%- endif -%}
 {%- capture team_chat -%}
 <section class="ocs__card" aria-labelledby="team-chat-title">
   <h2 id="team-chat-title">{{ team_chat_text.title | escape }}</h2>
   <p class="ocs__lead">{{ team_chat_text.lead | escape }}</p>
+  {%- if calls_text %}
+  <a class="ocs__btn small accent hidden" data-team-call>{{ calls_text.call | escape }}</a>
+  {%- endif %}
   <div data-team-chat data-team-group="{{ team_group | escape }}"></div>
   <script type="application/json" data-team-chat-texts>{{ team_chat_text | jsonify | replace: "<", "\u003c" }}</script>
   <script type="module">
@@ -47,6 +55,9 @@
     import { CapstoneTeamChat } from '{{ site.baseurl }}/assets/js/projects/capstone/team-chat.js';
     import { TeamGroupApi } from '{{ site.baseurl }}/assets/js/projects/capstone/team-group-api.js';
     import { TeamCalendar } from '{{ site.baseurl }}/assets/js/projects/capstone/team-calendar.js';
+    {%- if calls_text %}
+    import { CallLink } from '{{ site.baseurl }}/assets/js/projects/calls/call-link.js';
+    {%- endif %}
 
     const root = document.querySelector('[data-team-chat]');
     const texts = JSON.parse(document.querySelector('[data-team-chat-texts]').textContent);
@@ -59,6 +70,12 @@
         embed: () => import('{{ site.baseurl }}/assets/js/projects/messages/conversation-embed.js'),
         richText: () => import('{{ site.baseurl }}/assets/js/chat/rich-text.js'),
       },
+      {%- if calls_text %}
+      call: {
+        link: document.querySelector('[data-team-call]'),
+        hrefFor: groupId => CallLink.forGroup(groupId, {{ site.baseurl | jsonify }}),
+      },
+      {%- endif %}
     }).start();
     const calendar = new TeamCalendar(document.querySelector('[data-team-calendar]'), {
       groupName: root.dataset.teamGroup, javaURI: config.javaURI,

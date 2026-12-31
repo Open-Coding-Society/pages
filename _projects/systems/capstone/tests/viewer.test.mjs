@@ -163,6 +163,20 @@ test('grid and viewer retain filtered order, project hierarchy, and session scro
   assert.equal(shared.slot.children.length, 0);
 });
 
+test('the team\'s Call link goes first in the viewer, before Microblog', () => {
+  const env = setup('https://example.test/capstone/presence/?capstone_view=1&capstone_project=%2Fcapstone%2Fpresence', {
+    getItem: () => null,
+  });
+  const page = viewer(env.document);
+  const call = element(env.document, 'a', { 'data-team-call': '', class: 'ocs__btn small accent hidden' }, 'Call');
+  page.content.append(call);
+  startViewer(page.bar, toolbar);
+  assert.equal(page.slot.children.length, 2);
+  assert.ok(page.slot.children[0] === call && page.slot.children[1] === page.microblog);
+  assert.equal(call.classList.contains('hidden'), true); // team-chat.js shows it once it knows who is looking
+  assert.equal(call.hasAttribute('data-viewer-action'), true);
+});
+
 test('CSSE includes game cards in filtered previous and next navigation', async () => {
   const values = new Map();
   const storage = { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
