@@ -93,15 +93,15 @@ The run buttons are at the top right of Godot.
 
 | Card | What it's for |
 | --- | --- |
-| **Free Play** | Pick any lesson you like, in any order |
-| **Story Mode** | The lessons in order, one after another. **Start here** |
-| **Open World** | No lesson at all. You get a desk and every part, and build what you want |
+| **Free Play** | Pick any level you like, in any order |
+| **Story Mode** | The levels in order, one after another. **Start here** |
+| **Open World** | No level at all. You get a desk and every part, and build what you want |
 
 **How to play with a mouse:**
 
 - **To move a part,** press on it, drag it to its place and let go.
 - **Stuck?** Press **H** or click **I'm stuck**. Hints are free.
-- **To leave a lesson,** press **Esc**.
+- **To leave a level,** press **Esc**.
 
 Your progress is saved to your OCS account, so you can carry on from another computer. If you click **Play locally** instead, it stays on your computer until somebody signs in there. Then it goes to that person's account.
 
@@ -122,7 +122,7 @@ Want to make your own game? Start with [Hello World in Godot]({{ site.baseurl }}
 
 ## 5. Play it on a Quest
 
-This part is optional. You can play every lesson on your computer too.
+This part is optional. You can play every level on your computer too.
 
 **The Quest 3 in class already has the game.** It's the **Quest 3**, not the 3S.
 
