@@ -19,7 +19,7 @@
   data-runner-kind="activity"
   data-lesson-id="{{ page.permalink }}"
   data-storage-key="{{ page.permalink | replace: '/', '_' }}_{{ include.runner_id }}">
-  {% include runners/fragments/challenge-box.html title=include.title challenge="Finish every level in the game, logged in with your OCS account. The results come here by themselves." submission_toggle=true %}
+  {% include runners/fragments/challenge-box.html title=include.title challenge="Finish every level in the game. The results show here by themselves." submission_toggle=true %}
   <section data-activity-root></section>
   <script type="application/json" data-activity-levels>{{ page.activities | jsonify }}</script>
 </div>
