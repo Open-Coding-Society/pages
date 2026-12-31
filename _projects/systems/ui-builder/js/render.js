@@ -150,7 +150,7 @@ function layoutFor(registry, key) {
   };
 }
 
-// A section style the frame's registry field lists ("card", "tint", "outline") adds the
+// A section style the frame's registry field lists ("card", "tint", "bold" and the rest) adds the
 // grammar's band around the section; "plain", missing or unknown styles add nothing.
 function bandClass(section, registry) {
   const style = own(own(section, 'settings'), 'style');
@@ -193,12 +193,25 @@ export function renderSection(section, ctx) {
   return sectionNode(section, contextOf(ctx));
 }
 
+// The classes a page setting adds, only for a value its registry field lists: a page file or an old
+// draft can hold any text there.
+function styleClasses(pageSettings, registry) {
+  const chosen = (id) => {
+    const value = own(pageSettings, id);
+    const field = Array.isArray(registry.page_fields) ? registry.page_fields.find((item) => item && item.id === id) : null;
+    const known = field && typeof value === 'string' && value !== field.default && /^[a-z]{1,16}$/.test(value) && field.options.some((option) => option.value === value);
+    return known ? value : '';
+  };
+  const [accent, backdrop, motion] = ['accent', 'backdrop', 'motion'].map(chosen);
+  return [accent && `ocs__accent--${accent}`, backdrop && `ocs__backdrop ocs__backdrop--${backdrop}`, motion && 'ocs__reveal'].filter(Boolean);
+}
+
 // <article class="ocs__container ocs__stack" data-ui-page>; a wide page drops the container's
-// width cap with ocs__container--fill.
+// width cap with ocs__container--fill, and the page's color, backdrop and motion add theirs.
 export function renderPage(page, ctx) {
   const pageSettings = isObject(own(page, 'page')) ? page.page : {};
   const c = contextOf({ ...ctx, pageSettings });
   const sections = Array.isArray(own(page, 'sections')) ? page.sections.slice(0, limitOf(c.registry, 'sections', 25)) : [];
   const className = own(pageSettings, 'width') === 'wide' ? 'ocs__container ocs__container--fill ocs__stack' : 'ocs__container ocs__stack';
-  return h('article', { class: className, 'data-ui-page': '' }, sections.map((section) => sectionNode(section, c)));
+  return h('article', { class: [className, ...styleClasses(pageSettings, c.registry)].join(' '), 'data-ui-page': '' }, sections.map((section) => sectionNode(section, c)));
 }

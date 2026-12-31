@@ -1,0 +1,105 @@
+// Build with AI: its progress view and the "Finish your page" list (the steps are in _ai-steps.scss).
+// The grammar draws the cards, fields, switches, buttons and skeletons; these rules only place them.
+// No colors but the theme's.
+
+// Unscoped heading rules from other site styles turn an h2 green and an h3 huge; these titles
+// follow the theme, as the dialog titles do.
+.ui-builder .ui-builder-ai h2,
+.ui-builder .ui-builder-ai-finish h2 {
+  margin: 0;
+  color: var(--pref-text-color);
+  font-size: 1.4rem;
+  text-shadow: none;
+}
+
+.ui-builder .ui-builder-ai-finish h2 {
+  font-size: 1.1rem;
+}
+
+.ui-builder .ui-builder-ai-finish h3 {
+  margin: 0;
+  color: var(--pref-text-color);
+  font-size: 0.95rem;
+  text-shadow: none;
+}
+
+// The steps, one line each, with the one under way in bold.
+.ui-builder .ui-builder-ai-steps {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+  }
+
+  [data-step="now"] {
+    font-weight: 700;
+  }
+
+  // Not faded words: a step to come is told apart by its open mark.
+  [data-step="done"] b {
+    color: var(--pref-accent-color);
+  }
+}
+
+.ui-builder-ai-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+// The list to finish sits over the settings in the same pane; a rule keeps the two apart.
+.ui-builder .ui-builder-ai-finish {
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.ui-builder .ui-builder-ai-part {
+  gap: 0.5rem;
+}
+
+.ui-builder-ai-blanks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+.ui-builder .ui-builder-ai-lines {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin: 0;
+  }
+}
+
+// A line of the page is a button that reads as text. Two classes, like the palette's choices:
+// preset themes draw a border around every button.
+.ui-builder .ui-builder-ai-line {
+  padding: 0.25rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--pref-text-color);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}

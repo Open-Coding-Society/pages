@@ -226,7 +226,7 @@ export const pageActions = {
         this.select(first ? first.nodeId : null);
         return;
       }
-      await this.publishWithAddress();
+      if (await this.blanksAreFine()) await this.publishWithAddress();
     } catch (failure) {
       // A conflict gets its dialog (conflict() does nothing while one is open); a paused autosave
       // means read-only.

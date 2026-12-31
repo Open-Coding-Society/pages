@@ -71,6 +71,22 @@ test('a double click on a template makes one page', needsRuby, async () => {
   assert.equal(made.length, 2, 'the next one works once that is done');
 });
 
+test('a page made for a team is saved with it, and keeps it for the first save when that fails', needsRuby, async () => {
+  const sent = [];
+  let fails = false;
+  const store = { capabilities: { cloud: true }, create: async (page, { fields }) => { sent.push(fields); if (fails) throw new Error('offline'); return { ref: { kind: 'spring', id: 9 }, base: 0, meta: null }; } };
+  const { app, opened } = appWith({ store });
+  const team = { id: 7, name: 'Creek Team' };
+  await app.createFrom(newPage(), { team });
+  assert.equal(sent[0].groupId, 7);
+  assert.equal(opened[0].team, null, 'saved, so nothing is waiting');
+  await app.createFrom(newPage());
+  assert.ok(!('groupId' in sent[1]), 'no team, no group');
+  fails = true;
+  await app.createFrom(newPage(), { team });
+  assert.deepEqual(opened[2].team, team);
+});
+
 test("the unsaved page in the 'new' slot is replaced only when the student says so", needsRuby, async () => {
   const unsaved = { baseVersion: null, dirty: true, savedAt: 1, page: newPage() };
   const created = [];
@@ -384,7 +400,8 @@ test('dialogs name the words a choice depends on, and the delete field names the
 // A flex button drops a leading space, so an icon would touch its words without the grammar's
 // ocs__btn--icon spacing (as on _layouts/post.html's Submit button).
 function assertIconSpacing(scope, where) {
-  const buttons = scope.querySelectorAll('button, a').filter((node) => node.querySelector('i') && text(node));
+  // A card to pick (ocs__hub-card) has its icon over its name, not beside it.
+  const buttons = scope.querySelectorAll('button, a').filter((node) => node.querySelector('i') && text(node) && !/\bocs__hub-card\b/.test(node.getAttribute('class')));
   assert.ok(buttons.length, `${where}: found buttons with an icon and words`);
   for (const button of buttons) {
     assert.match(button.getAttribute('class'), /\bocs__btn ocs__btn--icon\b/, `${where}: ${text(button)}`);

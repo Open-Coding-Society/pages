@@ -1,0 +1,474 @@
+# What people make pages for at OCS, for the steps of Build with AI. The kinds, their parts and their
+# words come from the course plans (_projects/systems/courses/data and its sprint-intro pages), the
+# capstone posts and the team teach template. js/ai-kinds.js reads this file; the editor page is the only
+# one that loads it.
+#
+# A kind: courses (shown first to people in them), words (what the search box also finds it by), look
+# (a key of `looks` in ui_builder.yml), title and lead (what the page beside the steps says until
+# they type), about and questions (step 2), parts (step 5) and ask (what the AI is told about it).
+kinds:
+  - key: museum
+    label: Night at the Museum
+    help: Visitors scan the code at your table and see what to try.
+    icon: fa-landmark
+    courses: [csse, csp, csa, csh]
+    words: [natm, "n@tm", booth, showcase, demo, table, expo, night]
+    look: museum
+    title: Your booth
+    lead: What visitors can try at your table.
+    title_example: Creek Watch
+    about: What is it, and what can people do with it?
+    about_example: It texts neighbors when the creek is about to flood. Visitors pour water on the sensor and get the text.
+    questions:
+      - { key: try, label: What does somebody try at your table?, example: "Tip water into the tray, then watch the map turn red." }
+      - { key: ask, label: What do you hope they ask you?, example: How the sensor talks to our Spring server. }
+    parts: [try, how, built, team, questions, feedback]
+    ask: >-
+      A page people open on their phone at this team's table at Night at the Museum (N@tM), the school's
+      showcase night. They have a minute. Say what it is, what to try right now and what to ask the team.
+  - key: fullstack
+    label: Full-stack project
+    help: Your CSP project, with its Flask API and what each person built.
+    icon: fa-layer-group
+    courses: [csp]
+    words: [csp, cpt, flask, python, frontend, backend, create performance task, website, app]
+    look: fresh
+    title: Your project
+    lead: What it does and who it's for.
+    title_example: Border Wait
+    about: What does it do, and who is it for?
+    about_example: It shows the wait at each border crossing, so families can pick when to leave.
+    questions:
+      - { key: features, label: Which feature did each of you build?, example: "Ana: the map. Leo: the login. Sam: the wait time model." }
+      - { key: data, label: What does it save, and where?, example: "Wait times, in SQLite, through /api/waits." }
+    parts: [problem, features, data, code, team, next]
+    ask: >-
+      A page for a full-stack project in AP CS Principles: a JavaScript frontend with a Flask backend and a
+      database. Show its purpose, who it's for, what each person built, and how the data goes from the
+      screen to the database and back.
+  - key: spring
+    label: Java Spring project
+    help: Your CSA project, from the POJO to the page people use.
+    icon: fa-mug-hot
+    courses: [csa]
+    words: [csa, java, spring boot, hacks, jpa, pojo, api, thymeleaf]
+    look: blueprint
+    title: Your Spring project
+    lead: What it keeps, and what people do with it.
+    title_example: Snack Shack Orders
+    about: What does it do, and what object is it about?
+    about_example: It takes snack orders for the student store. The object is an Order with items, a pickup time and a status.
+    questions:
+      - { key: routes, label: Which routes does it have?, example: "GET /api/orders, POST /api/orders, PUT /api/orders/{id}/ready" }
+      - { key: hard, label: What was the hardest part to get right?, example: "Saving the items inside an order with JPA." }
+    parts: [features, data, code, built, next]
+    ask: >-
+      A page for a Java Spring Boot project in AP CS A. Explain the object it's about, the JPA table, the
+      routes under /api or /mvc and the screen people use, so a classmate could run it and read the code.
+  - key: capstone
+    label: Capstone for a partner
+    help: A nonprofit or a real customer, and what you built for them.
+    icon: fa-handshake-angle
+    courses: [csp, csa]
+    words: [nonprofit, non profit, partner, customer, client, community, volunteer]
+    look: heritage
+    title: Your capstone
+    lead: Who you built it for, and what changed for them.
+    title_example: Food Bridge
+    about: Who is it for, and what does it do for them?
+    about_example: A food bank had extra food and no way to say so. Food Bridge lists it and tells shelters the same day.
+    questions:
+      - { key: before, label: How did they do it before?, example: "Phone calls and a shared spreadsheet." }
+      - { key: now, label: What works today?, example: "Listing food and claiming it. Pickup routes come next." }
+    parts: [partner, problem, features, built, team, next]
+    ask: >-
+      A page for a capstone built for a real partner outside the class. Open with the partner's problem, then
+      what the team built, what already works and what comes next. The partner should be proud to share it.
+  - key: game
+    label: Game
+    help: How to play it, and the classes behind it.
+    icon: fa-gamepad
+    courses: [csse]
+    words: [csse, game engine, gamebuilder, platformer, level, arcade, play]
+    look: arcade
+    title: Your game
+    lead: What you play, and how you win.
+    title_example: Castle Run
+    about: What do you do in it, and how do you win?
+    about_example: You run through a castle, dodge the guards and find three keys before the moon sets.
+    questions:
+      - { key: controls, label: What are the controls?, example: "WASD to move, E to talk, space to jump." }
+      - { key: classes, label: Which classes did you write yourself?, example: "Guard extends Enemy, and Key extends Collectible." }
+    parts: [controls, features, code, team, next]
+    ask: >-
+      A page for a browser game made with the OCS game engine in CSSE. Somebody should know how to play in ten
+      seconds, then see the levels, the characters and the classes the team wrote.
+  - key: teach
+    label: Team teach lesson
+    help: Your lesson, with a popcorn hack and homework.
+    icon: fa-chalkboard-user
+    courses: [csse, csp, csa]
+    words: [lesson, teach, tech talk, popcorn, homework, hacks, unit]
+    look: sunrise
+    title: Your lesson
+    lead: What the class can do by the end.
+    title_example: 2D Arrays
+    about: What are you teaching, and what should the class be able to do after it?
+    about_example: 2D arrays. After it you can loop over a grid by row or by column, and know which one you need.
+    questions:
+      - { key: idea, label: What do people usually get wrong?, example: "They mix up rows and columns in the inner loop." }
+      - { key: hack, label: What's the popcorn hack?, example: "Print the middle column of a 3 by 3 grid." }
+    parts: [goals, how, popcorn, check, homework]
+    ask: >-
+      A page for a lesson students teach to their own class. Start from what the class can do by the end, explain one
+      idea at a time with a small example, then a popcorn hack (a two minute try), a check and homework.
+  - key: system
+    label: OCS system
+    help: Something you added to OCS itself, ready to hand over.
+    icon: fa-diagram-project
+    courses: [csa, csh]
+    words: [ocs, pages, feature, integration, handoff, mentor review, pull request, docs]
+    look: terminal
+    title: Your system
+    lead: What it adds to OCS, and who uses it.
+    title_example: Room Finder
+    about: What does it add to OCS, and who uses it?
+    about_example: It shows which lab has open seats right now. Teachers and tutors use it before they send somebody over.
+    questions:
+      - { key: fits, label: What does it connect to?, example: "The Spring people API, and the calendar page." }
+      - { key: handoff, label: What should the next team know?, example: "The seat count comes from the RFID reader every minute." }
+    parts: [problem, how, data, built, next]
+    ask: >-
+      A page for a system added to the OCS site itself. Write it for the student who takes it over next: who uses it,
+      how it fits with Pages, Flask and Spring, how it was tested, and what is left to do.
+  - key: honors
+    label: Honors capstone
+    help: The problem, what you tested and what you'd recommend.
+    icon: fa-microscope
+    courses: [csh]
+    words: [csh, honors, research, defense, prd, prototype, hardware, study]
+    look: spotlight
+    title: Your capstone
+    lead: The question you set out to answer.
+    title_example: Quiet Room
+    about: What problem did you take on, and what did you make?
+    about_example: The library gets loud and nobody notices until it's too late. We made a light that turns amber at 60 decibels.
+    questions:
+      - { key: tested, label: How did you test it?, example: "Two weeks at three tables, with a sound meter next to it." }
+      - { key: found, label: What did you find?, example: "Tables with the light were quieter after the first day." }
+    parts: [problem, options, how, built, learned, next]
+    ask: >-
+      A page for a CS Honors capstone that a judging panel will read. Problem, the options that were weighed, the
+      prototype, how it was tested, what was found and what the team recommends.
+  - key: me
+    label: About me
+    help: Who you are and what you've made.
+    icon: fa-user-astronaut
+    courses: []
+    words: [portfolio, resume, me, profile, about, intro]
+    look: fresh
+    title: Your name
+    lead: What you make, and what you're into.
+    title_example: "Hi, I'm Maya"
+    about: What should people know about you?
+    about_example: I'm a junior who likes maps, hiking and small tools that save people time.
+    questions:
+      - { key: made, label: What have you made that you're proud of?, example: "A bus tracker, and a game about a lost duck." }
+      - { key: learning, label: What are you learning now?, example: "Spring Boot, and how to throw a pot." }
+    parts: [story, projects, skills, talk]
+    ask: >-
+      A personal page for a student. It should sound like them, show what they've made and give a stranger two or three
+      easy things to talk to them about.
+  - key: event
+    label: Club or event
+    help: What it is, when it is and who can come.
+    icon: fa-calendar-day
+    courses: []
+    words: [club, event, meeting, hackathon, workshop, party, fundraiser]
+    look: sunrise
+    title: Your event
+    lead: What happens, and who can come.
+    title_example: Fix-it Friday
+    about: What happens there, and who can come?
+    about_example: Bring a broken laptop or phone and we fix it with you. Anybody on campus can come.
+    questions:
+      - { key: when, label: When and where is it?, example: "Fridays at lunch in the CS lab." }
+      - { key: bring, label: What should people bring?, example: "The broken thing and its charger." }
+    parts: [when, plan, bring, questions]
+    ask: >-
+      A page for a club or an event. The day, the time and the room come first, then what happens, who can come and
+      what to bring. Somebody should be able to decide in ten seconds.
+  - key: other
+    label: Something else
+    help: Say it in your own words.
+    icon: fa-pen
+    courses: []
+    words: []
+    look: fresh
+    title: Your page
+    lead: What it's about, in a sentence.
+    title_example: Study guide for unit 4
+    about: What's the page for, and who reads it?
+    about_example: A study guide for my group before the unit 4 test, with one example for each idea.
+    questions:
+      - { key: most, label: What's the one thing people should remember?, example: "Which loop to use, and why." }
+    parts: [how, features, questions]
+    ask: A page for what the person describes below. Pick the sections that fit it.
+
+# What can go on a page. sample draws it beside the steps; ask tells the AI what the part is. small:
+# two of these in a row share one row.
+parts:
+  - key: try
+    label: Try it yourself
+    icon: fa-hand-pointer
+    ask: how to try it right now, as three or four short steps in a timeline
+    sample:
+      type: timeline
+      settings:
+        items:
+          - { when: First, title: Open it, text: The first thing to do. }
+          - { when: Then, title: Try this, text: The part people remember. }
+          - { when: Last, title: Ask us, text: What to ask about. }
+  - key: how
+    label: How it works
+    icon: fa-gears
+    ask: how it works, one idea at a time, in the order things happen
+    sample:
+      type: keypoints
+      settings:
+        items:
+          - { title: It starts here, text: "What goes in, and where it comes from." }
+          - { title: Then this happens, text: The part your code does. }
+          - { title: And you see this, text: What comes out. }
+  - key: problem
+    label: The problem
+    icon: fa-circle-question
+    small: true
+    ask: the problem it solves and who has it, in a short text
+    sample: { type: text, settings: { body: "Who has this problem, and what it costs them today. Two or three sentences in your words." } }
+  - key: partner
+    label: Who it's for
+    icon: fa-heart
+    small: true
+    ask: who the partner is and what they do, in a card
+    sample: { type: card, settings: { title: Our partner, body: "Who they are and what they do.", links: [] } }
+  - key: features
+    label: What it does
+    icon: fa-star
+    small: true
+    ask: what somebody can do with it, as key points that each name one real feature
+    sample:
+      type: keypoints
+      settings:
+        items:
+          - { title: The main thing, text: What most people come for. }
+          - { title: The clever part, text: What makes it yours. }
+  - key: options
+    label: What we weighed
+    icon: fa-scale-balanced
+    small: true
+    ask: the options the team compared and why one won, in a table
+    sample:
+      type: table
+      settings: { data: "Option | Good | Bad\nThe one we picked | Fast | Costs more\nThe other one | Free | Slow" }
+  - key: data
+    label: Where the data goes
+    icon: fa-database
+    ask: "the routes and what each one reads or saves, in a table with a row for each"
+    sample:
+      type: table
+      settings: { data: "Route | What it does\nGET /api/things | Lists them\nPOST /api/things | Saves a new one" }
+  - key: code
+    label: Code we're proud of
+    icon: fa-code
+    ask: one short piece of code from the notes with a sentence on why it's good. Leave it out when the notes have no code
+    sample: { type: code, settings: { language: java, code: "// the few lines you want people to read\nfor (Order order : orders) {\n    if (order.isReady()) notify(order);\n}" } }
+  - key: built
+    label: How we built it
+    icon: fa-hammer
+    ask: how it came together sprint by sprint, as a timeline
+    sample:
+      type: timeline
+      settings:
+        items:
+          - { when: Sprint 1, title: The idea, text: What we planned first. }
+          - { when: Sprint 2, title: It runs, text: The first version that worked. }
+          - { when: Sprint 3, title: People tried it, text: What we changed after that. }
+  - key: controls
+    label: Controls
+    icon: fa-keyboard
+    small: true
+    ask: the controls, in a table with the key and what it does
+    sample: { type: table, settings: { data: "Key | What it does\nW A S D | Move\nSpace | Jump\nE | Talk" } }
+  - key: team
+    label: Who did what
+    icon: fa-people-group
+    ask: each person and what they built. Use only people the notes name
+    sample:
+      type: team
+      settings:
+        title: ""
+        items:
+          - { name: Scrum Master, role: Kept the board moving }
+          - { name: Data Modeler, role: Designed the tables }
+          - { name: Deployment, role: Put it on AWS }
+  - key: goals
+    label: What you'll learn
+    icon: fa-bullseye
+    ask: what the class can do by the end, as a checklist of three to five things
+    sample:
+      type: checklist
+      settings:
+        items:
+          - { text: The first thing you can do after this, done: false }
+          - { text: The second thing, done: false }
+          - { text: Know which one to use, done: false }
+  - key: popcorn
+    label: Popcorn hack
+    icon: fa-bolt
+    ask: "a popcorn hack: something the class tries in two minutes, with code they can run"
+    sample: { type: code, settings: { language: python, code: "# popcorn hack: change one line so it counts down\nfor number in range(1, 6):\n    print(number)" } }
+  - key: check
+    label: Check yourself
+    icon: fa-list-check
+    ask: questions the class answers to check themselves, with the answer and why
+    sample:
+      type: faq
+      settings:
+        items:
+          - { question: A question about the main idea, answer: The answer and why. }
+          - { question: One that people get wrong, answer: What to look for. }
+  - key: homework
+    label: Homework hack
+    icon: fa-house-laptop
+    small: true
+    ask: the homework hack as a checklist of what to hand in
+    sample:
+      type: checklist
+      settings:
+        items:
+          - { text: The part everybody does, done: false }
+          - { text: The part for extra credit, done: false }
+  - key: learned
+    label: What we learned
+    icon: fa-lightbulb
+    small: true
+    ask: what the team found or learned, and what they'd do differently
+    sample:
+      type: keypoints
+      settings:
+        items:
+          - { title: What surprised us, text: The result nobody expected. }
+          - { title: What we'd change, text: The next version of the plan. }
+  - key: next
+    label: What's next
+    icon: fa-forward
+    small: true
+    ask: what is done and what is left, as a checklist. Tick only what the notes say is finished
+    sample:
+      type: checklist
+      settings:
+        items:
+          - { text: What works today, done: true }
+          - { text: What comes next, done: false }
+          - { text: The big idea for later, done: false }
+  - key: story
+    label: My story
+    icon: fa-book-open
+    small: true
+    ask: a short text about them in their own voice
+    sample: { type: text, settings: { body: "Where you're from, what you like and how you got into it. It should sound like you." } }
+  - key: skills
+    label: What I'm learning
+    icon: fa-seedling
+    small: true
+    ask: what they can do and what they're learning, as key points
+    sample:
+      type: keypoints
+      settings:
+        items:
+          - { title: Good at, text: What people ask you for help with. }
+          - { title: Learning, text: What you're trying this month. }
+  - key: projects
+    label: Things I've made
+    icon: fa-cubes
+    ask: what they've made, with a sentence on each and a link where the notes give one
+    sample:
+      type: keypoints
+      settings:
+        items:
+          - { title: The one you're proud of, text: What it does and what was hard. }
+          - { title: The fun one, text: Why you made it. }
+  - key: talk
+    label: Ask me about
+    icon: fa-comments
+    small: true
+    ask: two or three easy things a stranger could talk to them about
+    sample: { type: callout, settings: { title: Ask me about, body: "Two or three things you could talk about for an hour." } }
+  - key: when
+    label: When and where
+    icon: fa-location-dot
+    small: true
+    ask: the day, the time and the room, in a table
+    sample: { type: table, settings: { data: "What | Answer\nWhen | The day and time\nWhere | The room\nWho | Everybody" } }
+  - key: plan
+    label: What happens
+    icon: fa-clock
+    ask: what happens there in order, as a timeline
+    sample:
+      type: timeline
+      settings:
+        items:
+          - { when: Start, title: Come in, text: What happens first. }
+          - { when: Middle, title: The main thing, text: Why people come. }
+          - { when: End, title: Before you go, text: What to take home. }
+  - key: bring
+    label: What to bring
+    icon: fa-bag-shopping
+    small: true
+    ask: what to bring, as a checklist
+    sample:
+      type: checklist
+      settings:
+        items:
+          - { text: The thing everybody needs, done: false }
+          - { text: Something nice to have, done: false }
+  - key: questions
+    label: Questions people ask
+    icon: fa-circle-info
+    ask: four to six questions visitors ask, with short real answers
+    sample:
+      type: faq
+      settings:
+        items:
+          - { question: What people ask first, answer: A short answer. }
+          - { question: What they ask next, answer: Another one. }
+  - key: feedback
+    label: Feedback box
+    icon: fa-message
+    small: true
+    ask: a feedback box, so visitors can say what they think
+    sample: { type: feedback, settings: { title: "" } }
+
+# What each class builds with, for the "What did you build it with?" pills.
+tools_by_course:
+  csa: [Java, Spring Boot, JPA, SQLite, Thymeleaf, REST API, JavaScript, HashMap, 2D arrays, Recursion, AWS]
+  csp: [Python, Flask, SQLite, SQLAlchemy, JavaScript, HTML, SASS, REST API, JSON, Machine learning, AWS]
+  csse: [JavaScript, OCS game engine, GameBuilder, Classes, Sprites, Canvas, Collision, Leaderboard API, NPC AI, HTML, SASS]
+  csh: [Raspberry Pi, RFID, Python, Java, Spring Boot, Flask, Object detection, Local LLM, CAD, Docker, AWS]
+  any: [JavaScript, Python, Java, Flask, Spring Boot, SQLite, HTML, SASS, OCS game engine, Machine learning, AWS]
+
+# The site's themes a page can be looked at in before it is built (user-preferences.js PRESETS).
+themes: [Light, Sepia, Green, Midnight, Cyberpunk]
+
+# What a color says about a page, shown when the mouse is on it.
+moods:
+  theme: Everybody sees your page in the color they picked for OCS.
+  sky: Clear and calm. Good for data, APIs and dashboards.
+  teal: Cool and careful. Good for health, water and science.
+  leaf: Growing and friendly. Good for food, gardens and the outdoors.
+  gold: Lights on a stage. Made for Night at the Museum.
+  coral: Loud and playful. Good for games and anything you press.
+  rose: Warm and personal. Good for people, clubs and About me.
+  violet: Curious and a little strange. Good for AI, music and experiments.
+  slate: Quiet and serious. The work does the talking.

@@ -35,6 +35,7 @@ function inspectorFor({ groups = { available: false, list: async () => [] } } = 
     actions: {
       changeSettings: record('changeSettings'), changePage: record('changePage'), nodeAction: record('nodeAction'), changeTeam: record('changeTeam'),
       refreshEditors: record('refreshEditors'), setVisibility: record('setVisibility'), unpublish: record('unpublish'), deletePage: record('deletePage'),
+      applyLook: record('applyLook'), tryLook: record('tryLook'), tryPage: record('tryPage'),
     },
   });
   const action = (name) => root.querySelector(`[data-ui-action="${name}"]`);
@@ -339,4 +340,23 @@ test('Delete page shows its icon apart from its words', needsRuby, () => {
   assert.match(button.getAttribute('class'), /\bocs__btn--icon\b/);
   assert.equal(button.childNodes[1].nodeValue, say('delete_page'), 'the words sit right in the button, with no leading space');
   assert.ok(root.contains(button));
+});
+
+test('Page settings: a look or color under the mouse is tried on, a click keeps it, and a page only read stays as it is', needsRuby, () => {
+  const over = (node, type) => node.dispatchEvent(createEvent(type));
+  const { root, inspector, calls, action } = inspectorFor();
+  inspector.update(pageOf([['heading']]), stateOf());
+  over(action('look-museum'), 'mouseenter');
+  over(action('look-museum'), 'mouseleave');
+  action('look-museum').click();
+  const gold = root.querySelector('[data-color="gold"]');
+  over(gold, 'mouseenter');
+  over(gold, 'mouseleave');
+  assert.deepEqual(calls, [['tryLook', 'museum'], ['tryLook', ''], ['applyLook', 'museum'], ['tryPage', { accent: 'gold' }], ['tryPage', null]]);
+
+  const reader = inspectorFor();
+  reader.inspector.update(pageOf([['heading']]), stateOf({ readOnly: true }));
+  over(reader.action('look-museum'), 'mouseenter');
+  over(reader.root.querySelector('[data-color="gold"]'), 'mouseenter');
+  assert.deepEqual(reader.calls, []);
 });

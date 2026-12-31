@@ -1,0 +1,150 @@
+{
+  "title": "Jordan's Computer Science Portfolio",
+  "description": "An about me page for Jordan, a high school junior and computer science student building Java apps and bots.",
+  "byline": "Jordan",
+  "sections": [
+    {
+      "layout": "one",
+      "style": "plain",
+      "columns": [
+        [
+          {
+            "block": "hero",
+            "badge": "AP Computer Science A",
+            "title": "Code, chess clocks, and robotics",
+            "lead": "I am a junior in the high school computer science program, building Java applications and studying robotics while playing cello in the school orchestra.",
+            "links": [
+              {
+                "label": "GitHub",
+                "url": "https://github.com/jordan-dev"
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "layout": "sidebar_right",
+      "style": "tint",
+      "columns": [
+        [
+          {
+            "block": "heading",
+            "text": "What I build"
+          },
+          {
+            "block": "text",
+            "body": "I write software that solves everyday problems and connects with online tools. My projects range from desktop utilities like a custom chess clock to automated bots that deliver daily updates. I enjoy turning functional requirements into clean, working code."
+          }
+        ],
+        [
+          {
+            "block": "callout",
+            "body": "Find my repositories and source code on my <a href=\"https://github.com/jordan-dev\">GitHub profile</a>."
+          }
+        ]
+      ]
+    },
+    {
+      "layout": "one",
+      "style": "plain",
+      "columns": [
+        [
+          {
+            "block": "heading",
+            "text": "Projects and tools",
+            "subtitle": "Applications I built using Java, Discord APIs, and Spring Boot."
+          },
+          {
+            "keypoints": [
+              {
+                "title": "Chess clock app",
+                "text": "A physical or digital timer built in Java that tracks turn times for two players during a chess match."
+              },
+              {
+                "title": "Discord lunch menu bot",
+                "text": "An automated bot that posts the daily school lunch menu directly into a Discord server channel."
+              },
+              {
+                "title": "Spring Boot",
+                "text": "The framework I am currently learning to build enterprise-grade backend applications and web services."
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "layout": "halves",
+      "style": "card",
+      "columns": [
+        [
+          {
+            "block": "heading",
+            "text": "Current studies"
+          },
+          {
+            "text": "I take AP Computer Science A to deepen my knowledge of object-oriented programming, data structures, and algorithm design. Outside of class, I focus on mastering Spring Boot and exploring hardware integration to prepare for university studies in robotics."
+          }
+        ],
+        [
+          {
+            "block": "heading",
+            "text": "Music and arts"
+          },
+          {
+            "text": "When I am not writing code or debugging Java programs, I play the cello in the school orchestra. Balancing instrumental music with computer science helps me practice discipline, pattern recognition, and collaborative teamwork."
+          }
+        ]
+      ]
+    },
+    {
+      "layout": "one",
+      "style": "plain",
+      "columns": [
+        [
+          {
+            "block": "heading",
+            "text": "Frequently asked questions"
+          },
+          {
+            "faq": [
+              {
+                "question": "What programming languages do you use?",
+                "answer": "I primarily write code in Java for my class projects and applications, and I use various APIs to build Discord bots."
+              },
+              {
+                "question": "What are you learning right now?",
+                "answer": "I am currently learning Spring Boot to build robust backend web applications."
+              },
+              {
+                "question": "What do you plan to study after high school?",
+                "answer": "I want to study robotics in college to combine my software skills with hardware engineering."
+              },
+              {
+                "question": "Where can I see your source code?",
+                "answer": "You can view my repositories and projects on my GitHub profile at https://github.com/jordan-dev."
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "layout": "one",
+      "style": "tint",
+      "columns": [
+        [
+          {
+            "block": "heading",
+            "text": "Get in touch"
+          },
+          {
+            "block": "text",
+            "body": "If you want to talk about computer science projects, robotics, or music, reach out to me in [room] or send a message to [contact email]."
+          }
+        ]
+      ]
+    }
+  ]
+}

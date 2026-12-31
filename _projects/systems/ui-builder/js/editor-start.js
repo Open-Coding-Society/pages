@@ -32,8 +32,9 @@ export function refOf(summary, cloud) {
 
 // ids/validators feed importPageJSON; errorText(error) words a store error. actions: open(ref), create(templateKey),
 // importPage({page, errors}), resumeNew(draft), openDraft(ref) and openPublished(summary) → viewer URLs,
+// composer: Build with AI (editor-ai-composer.js), or null on a site without it.
 // revisions(ref, summary), approve(ref, summary), unpublish(ref, summary), bulkPublic(course), message(text, {error}).
-export function createStartScreen({ root, doc = globalThis.document, registry, say, text, errorText = () => text('store.unknown'), store, draftStore, signedIn, baseurl, pageOrigin, renderRich, ids, validators, actions, editorUrl }) {
+export function createStartScreen({ root, doc = globalThis.document, registry, say, text, errorText = () => text('store.unknown'), store, draftStore, signedIn, baseurl, pageOrigin, renderRich, ids, validators, actions, editorUrl, composer = null }) {
   const caps = store.capabilities || {};
   const tabs = [{ key: 'mine', label: say('tab_mine') }];
   if (caps.teacher) tabs.push({ key: 'class', label: text('teacher.class_pages') });
@@ -260,9 +261,12 @@ export function createStartScreen({ root, doc = globalThis.document, registry, s
 
   // tabindex -1: the app puts the keyboard here when it opens this screen from another one.
   const heading = el(doc, 'h1', { tabindex: '-1' }, say('title'));
+  const lead = el(doc, 'p', { class: 'ocs__text ocs__lead' }, say('start_lead'));
+  const panelHolder = el(doc, 'div', null, Object.values(panels));
   root.replaceChildren(el(doc, 'div', { class: 'ocs__container ocs__container--fill ocs__stack ui-builder-start' },
-    heading, el(doc, 'p', { class: 'ocs__text ocs__lead' }, say('start_lead')),
-    tabList, Object.values(panels)));
+    heading, lead, composer ? composer.element : null, tabList, panelHolder));
   select('mine');
-  return { select, reload: loadMine, heading, destroy() { if (thumbs) thumbs.disconnect(); } };
+  // Past its first step, Build with AI has the screen to itself.
+  if (composer) composer.onStage = (open) => { for (const part of [heading, lead, tabList, panelHolder]) part.hidden = open; };
+  return { select, reload: loadMine, heading, destroy() { if (thumbs) thumbs.disconnect(); if (composer) composer.destroy(); } };
 }

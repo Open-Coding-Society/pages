@@ -10,14 +10,21 @@
 // Each rule says why the grammar can't do it. Colours come from theme tokens only.
 // Ruby Sass 3.7: no min()/max() (Sass would try to compute them), no / division.
 
+// The grammar's curves, durations and radii, for the steps of Build with AI.
+@import "open-coding/mixins/variables";
+@import "open-coding/mixins/motion";
+
 $uib-wide: 1440px;
 $uib-phone: 767px;
 
 @import "shell";
 @import "outline";
 @import "inspector";
+@import "style";
 @import "dialogs";
 @import "start";
+@import "ai";
+@import "ai-steps";
 @import "canvas";
 @import "code";
 

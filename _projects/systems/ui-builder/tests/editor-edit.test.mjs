@@ -535,3 +535,19 @@ test('a page that opens while a teammate edits it says why every field is locked
   assert.deepEqual(said(), { message: say('lease_lost', { name: 'Grace' }), error: true }, 'losing the lease mid-edit stays an error');
   done();
 });
+
+test('a look tried on is only on the canvas, and any real change takes it off', needsRuby, () => {
+  const { edit, done } = editorFor(pageOf([['heading']]));
+  const drawn = [];
+  edit.bridge.render = (page) => drawn.push(page.page.accent);
+  edit.drawQueued = false;
+  edit.win.requestAnimationFrame = (draw) => draw();
+  const before = edit.page;
+  edit.tryOn(updatePageSettings(edit.page, edit.registry, { accent: 'gold' }));
+  assert.equal(edit.page, before, 'the page itself did not change');
+  edit.tryOn(null);
+  edit.tryOn(updatePageSettings(edit.page, edit.registry, { accent: 'rose' }));
+  edit.commit(updatePageSettings(edit.page, edit.registry, { title: 'New' }));
+  assert.deepEqual(drawn, ['gold', 'theme', 'rose', 'theme']);
+  done();
+});

@@ -3,6 +3,8 @@
 //   .ocs__band--card      the band as a framed panel
 //   .ocs__band--tint      the band in a light wash of the accent color
 //   .ocs__band--outline   the band framed in the accent color
+//   .ocs__band--fade      the light wash at the top, running out into the page
+//   .ocs__band--bold      the band in the accent color itself, with page-colored text
 //
 // A band goes on an element that already lays out its children (ocs__stack, ocs__split,
 // ocs__facts), so it sets no display or gap of its own.
@@ -15,6 +17,26 @@
   .ocs__band--#{$name} {
     background: band-background($look);
     border: map-get($look, border-width) solid band-border-color($look);
+  }
+}
+
+// Bold turns the theme around for everything inside: the accent becomes the page, and the page color
+// becomes the text, the links and the frames. A card in it is an outline on the same color.
+.ocs__band--bold {
+  --band-fill: var(--pref-accent-color);
+  --band-ink: var(--pref-bg-color);
+  color: var(--band-ink);
+
+  > * {
+    --pref-bg-color: var(--band-fill);
+    --pref-text-color: var(--band-ink);
+    --pref-accent-color: var(--band-ink);
+    --text-muted: var(--band-ink);
+    --panel: var(--band-fill);
+    --panel-mid: var(--band-fill);
+    --ui-bg: var(--band-fill);
+    --ui-border: color-mix(in srgb, var(--band-ink) 45%, var(--band-fill));
+    --field-border: var(--band-ink);
   }
 }
 

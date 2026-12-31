@@ -108,6 +108,9 @@ export function readRegistry(doc = document) {
   if (!generic) fail('#ui-builder-registry is missing from the page');
   const merged = mergeRegistry(generic, readJson(doc, 'ui-builder-school'));
   const editorText = readJson(doc, 'ui-builder-editor-text');
+  const ai = readJson(doc, 'ui-builder-ai');
+  // Build with AI: its instructions and limits, and what its steps offer (editor only)
+  if (ai) merged.ai = { ...ai, ...readJson(doc, 'ui-builder-kinds') };
   if (editorText) merged.text = { ...merged.text, editor: deepMerge(merged.text.editor || {}, editorText) };
   const titles = {};
   for (const course of readJson(doc, 'ui-builder-courses') || []) {

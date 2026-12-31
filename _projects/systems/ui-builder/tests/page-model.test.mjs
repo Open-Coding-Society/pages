@@ -9,6 +9,8 @@ import {
 import { counterIds, loadRegistry, needsRuby } from './helpers.mjs';
 
 const ID = /^[sb]-[a-z0-9]{6,12}$/;
+// What a page without a style of its own has: the visitor's color, nothing behind it, no motion.
+const PLAIN = { accent: 'theme', backdrop: 'plain', motion: 'still' };
 const ALL_BLOCKS = new URL('./fixtures/specs/valid/all-blocks.json', import.meta.url);
 
 function deepFreeze(value) {
@@ -88,7 +90,7 @@ test('normalizePage keeps known keys, fills defaults and fixes types without los
   const page = normalizePage(raw, registry, { ids: counterIds() });
   assert.deepEqual(Object.keys(page), ['schemaVersion', 'kind', 'page', 'sections']);
   assert.deepEqual([page.schemaVersion, page.kind], [1, 'ocs-ui-page']);
-  assert.deepEqual(page.page, { title: 'T'.repeat(130), description: '', byline: '', image: '', width: 'contained', course: '' }, 'content kept, choices fixed');
+  assert.deepEqual(page.page, { title: 'T'.repeat(130), description: '', byline: '', image: '', width: 'contained', ...PLAIN, course: '' }, 'content kept, choices fixed');
   const [section] = page.sections;
   assert.deepEqual([section.settings, section.hidden], [{ style: 'plain' }, false]);
   const blocks = section.cells[0].blocks;
@@ -122,7 +124,8 @@ test('normalizePage copies: the input is never changed or shared, and __proto__ 
   const text = readFileSync(ALL_BLOCKS, 'utf8');
   const raw = deepFreeze(JSON.parse(text));
   const page = normalizePage(raw, registry, { ids: counterIds() });
-  assert.deepEqual(page, JSON.parse(text), 'a valid page comes back unchanged');
+  const saved = JSON.parse(text);
+  assert.deepEqual(page, { ...saved, page: { ...PLAIN, ...saved.page } }, 'a valid page comes back unchanged');
   page.sections[0].cells[0].blocks[0].settings.links.push({ label: 'x', url: '/x' });
   assert.equal(raw.sections[0].cells[0].blocks[0].settings.links.length, 3);
   const hostile = JSON.parse('{"__proto__":{"polluted":1},"page":{"title":"x","__proto__":{"polluted":2}},"sections":[{"type":"stack","constructor":{"prototype":{"polluted":3}},"cells":[{"blocks":[{"type":"buttons","settings":{"__proto__":{"polluted":4},"links":[{"label":"a","url":"/a","__proto__":{"polluted":5}}]}}]}]}]}');
@@ -309,7 +312,8 @@ test('importPageJSON refuses non-pages and normalizes and validates the rest', n
   assert.equal(importPageJSON('x', registry, { ids: counterIds() }).errors[0].message, textOf(registry, 'errors.bad_json'));
   const text = readFileSync(ALL_BLOCKS, 'utf8');
   const result = importPageJSON(`${String.fromCharCode(0xfeff)}${text}`, registry, { ids: counterIds(), pageOrigin: 'https://pages.opencodingsociety.com' });
-  assert.deepEqual(result, { page: JSON.parse(text), errors: [] });
+  const saved = JSON.parse(text);
+  assert.deepEqual(result, { page: { ...saved, page: { ...PLAIN, ...saved.page } }, errors: [] });
   const odd = JSON.stringify({ schemaVersion: 1, kind: 'ocs-ui-page', page: { title: '' }, sections: [{ type: 'stack', cells: [{ blocks: [{ type: 'marquee' }, { type: 'marquee' }, { id: 'nope', type: 'text', settings: { body: '<script>x</script>' } }] }] }, { type: 'grid' }] });
   const imported = importPageJSON(odd, registry, { ids: counterIds() });
   assert.equal(shape(imported.page), 's-000001[b-000002]');

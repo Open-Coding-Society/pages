@@ -170,6 +170,72 @@ are unchanged.
   stats) and every other field stay in the settings panel. Read-only pages (someone else holds
   the edit lease) open no editor.
 
+## Build with AI
+
+A student goes through five steps, watches their page come together beside them, and gets a finished
+page in the editor. The AI never writes HTML. It answers with JSON that names the registry's blocks, and that
+answer goes through the same checks as an imported page, so Spring, the renderer and the page
+model are unchanged.
+
+```mermaid
+flowchart LR
+  Form["Five steps on the start screen"] -->|"AiBrief"| Notes["Instructions and notes"]
+  Notes -->|"SpringPageAi"| Ai["Your own Gemini or Groq key, or the school's AI"]
+  Ai -->|"JSON answer"| Page["AiPage and AiCraft"]
+  Page -->|"validatePage"| Doc["Page document"]
+  Doc -->|"second question"| Check["Which lines did nobody tell you?"]
+  Check -->|"AiNotes"| Finish["Finish your page list"]
+```
+
+- **The steps.** What it is, what it's about, a look, a color and the parts (`editor-ai-composer.js` and
+  one class a step). Each writes to one `AiChoices`, and a *peek* is what the mouse is over: it shows
+  on the page and is gone when the mouse leaves. From the third step on, Build it now takes what is
+  picked so far. The kinds, their questions and the parts are data (`data/ui_builder_kinds.yml`), so a
+  new kind of page needs no code; the person's own classes put theirs first.
+- **The page beside the steps.** `AiSample` makes a real page document from the choices, with an example
+  of each part, and `AiPreview` draws it with the renderer a published page has, at 960px and scaled. When
+  a choice changes it keeps the sections that are still there, so a color fades in, a new part rises in
+  and the others glide. "See it as" draws it in other site themes through `SitePreferences.themeColors`,
+  because visitors pick their own. When the AI's words arrive they take the example's place there.
+- **A look is put on by code.** The AI gets the look's name to write to, and `PageLooks.apply` sets the
+  color, backdrop, motion and section styles afterwards. It never chooses styling itself, and a style that
+  would hide a block becomes a tint (`section-style.js`). The same looks are in Page settings.
+- **What it is told.** `data/ui_builder_ai.yml` has the instructions, one example page and the
+  limits. `ai-blocks.js` describes each block from the registry, so a new block is one the AI
+  knows. A block that needs something from the person (a team, a picture) is offered only when
+  they gave it.
+- **What it may use about you.** First name, GitHub name, classes and team, each with a switch on
+  the form. `ai-person.js` reads only those from Flask's `/api/id`, never the email or student ID. Every step with a build button names what is sent under it (`#sent` in `editor-ai-composer.js`), so "Build it now" doesn't skip it. A public
+  GitHub repository is read only when the student gives its address (its description, README and
+  pictures), without a token. A picked team is also the page's team, so its members can edit it;
+  the form says so and never picks one by itself.
+- **Nothing made up.** `ai-facts.js` takes out what the notes don't have: a link, a picture, a
+  number in a stat, a quote, a teammate. It reads addresses the way the site's rich text finds
+  links, so nothing it takes for plain words becomes one. What the AI doesn't know it leaves as a
+  blank in square brackets, like `[meeting time]`, and an email it thought up becomes `[email]`. A second, short question then asks which sentences the student never said. When that question fails, the page still opens and the list says to read it through.
+- **Finish your page.** The list at the top of the settings has a box for each blank, the lines to
+  check, and what the page is better with. `ai-notes.js` reads it from the page each time, so an
+  item leaves when it is dealt with. Publishing a page that still has blanks asks first.
+- **Change with AI.** The bar's button changes the whole page or the selected section. The AI
+  gets the page and answers `{"keep": "<id>"}` for each block it leaves alone. Those stay exactly as
+  they were, half-finished ones too, and hidden parts stay hidden. An answer that broke off or keeps
+  a block that isn't there is asked for again instead of costing the page its other parts. The
+  change is one undo step, and only the blocks it wrote are checked.
+- **Broken answers.** `ai-json.js` reads past a missing or extra bracket, and `AiJson.all` finds
+  the sections a stray bracket cut off. An answer that still can't be read is asked for once more.
+- **Saying no.** The AI declines a page that isn't right for school with `{"declined": "why"}`, and
+  the form says to describe it another way. It has to give a reason, because an AI that may answer
+  `{}` does that for ordinary pages with short notes too.
+- **Who writes it.** The person's own key (Profile > AI connections), or the school's AI (OCS
+  Intelligence, the house model). The school's Gemini and Groq keys are never used, because somebody
+  pays for them. The form says which it will be and how long that takes (`ai-writers.js`): under a
+  minute with a key, a few minutes without.
+- **Spring only.** Spring writes in the background, and `SpringPageAi` asks how it is going. The keys
+  stay there. A Flask-only site has no saved keys and no house model, so `pages/editor.md` gives the
+  editor no AI and Build with AI isn't shown.
+- **What stays in the browser.** The form, in this tab only (`sessionStorage`), and the finish
+  list of the ten newest pages (`localStorage`, `ai-memory.js`).
+
 ## Rendering and safety
 
 - `render.js` → a **vnode** tree (`vnode.js`). `toDOM` builds it with `createElement`,
@@ -488,6 +554,8 @@ such as `bad_url`). For example, Spring's `bad_path` is the editor's `bad_api_pa
 
 ## Known issues
 
+- The "Finish your page" list and the question about blanks live in the browser that built the
+  page. A teammate on another computer still sees the blanks in square brackets, but not the list.
 - Spring checks neither group membership on group chat nor who subscribes to a STOMP topic. The
   chat block shows a group's chat only to its members, but that is a convenience, not access
   control.
@@ -504,6 +572,8 @@ such as `bad_url`). For example, Spring's `bad_path` is the editor's `bad_api_pa
   `UiBuilderSpecRules` together, with a fixture in both repos.
 - A changed list guess (`guessListPath`, `findListPath`): Show code's `SNIPPET_FIND` in
   `api-data.js` too, which writes the same rule out.
+- What the AI is told or may write: `data/ui_builder_ai.yml`, then the answers in
+  `tests/fixtures/ai/`. The answer limits are Spring's too (`UiBuilderAiService`).
 - A new field or block: the key convention, `all-blocks.json` in both repos, and a renderer test.
 - A new visible string: a registry file, never the code.
 - A new block or frame: its `code_note`. A renderer that uses a new `ocs__` class: its line in

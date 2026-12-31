@@ -1,0 +1,141 @@
+// The Style part of Page settings: the looks as small pages, and the dots a page color is picked from.
+// Each carries an ocs__accent class, so --pref-accent-color is that color in the theme on screen.
+
+.ui-builder-style {
+  display: grid;
+  gap: 0.85rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--ui-border);
+}
+
+.ui-builder-looks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.ui-builder-look {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border: 2px solid transparent;
+  border-radius: 0.6rem;
+  background: none;
+  color: var(--pref-text-color);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+
+  &[aria-pressed="true"] {
+    border-color: var(--pref-accent-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--pref-accent-color);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+}
+
+// One look as a page: four parts, each in its section style.
+.ui-builder-look-page {
+  --look-wash: color-mix(in srgb, var(--pref-accent-color) 26%, var(--pref-bg-color));
+  display: grid;
+  grid-template-rows: 1.5rem 0.7rem 0.7rem 0.9rem;
+  gap: 0.2rem;
+  padding: 0.3rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.4rem;
+  background: var(--pref-bg-color);
+
+  &[data-backdrop="glow"] {
+    background-image: radial-gradient(80% 60% at 15% 0, var(--look-wash), transparent);
+  }
+
+  &[data-backdrop="dots"] {
+    background-image: radial-gradient(var(--look-wash) 1px, transparent 1.5px);
+    background-size: 6px 6px;
+  }
+
+  &[data-backdrop="grid"] {
+    background-image: linear-gradient(var(--look-wash) 1px, transparent 1px), linear-gradient(90deg, var(--look-wash) 1px, transparent 1px);
+    background-size: 9px 9px;
+  }
+
+  // Two lines of words, drawn in the part's own ink.
+  > i {
+    --look-ink: color-mix(in srgb, var(--pref-text-color) 55%, var(--pref-bg-color));
+    display: block;
+    border-radius: 0.2rem;
+    background-image: linear-gradient(var(--look-ink), var(--look-ink)), linear-gradient(var(--look-ink), var(--look-ink));
+    background-repeat: no-repeat;
+    background-position: 0.25rem 35%, 0.25rem 75%;
+    background-size: 45% 2px, 65% 2px;
+  }
+
+  > [data-style="tint"],
+  > [data-style="fade"] {
+    background-color: var(--look-wash);
+  }
+
+  > [data-style="fade"] {
+    mask-image: linear-gradient(black 30%, rgba(0, 0, 0, 0.35));
+  }
+
+  > [data-style="card"],
+  > [data-style="outline"] {
+    box-shadow: inset 0 0 0 1px var(--ui-border);
+  }
+
+  > [data-style="outline"] {
+    box-shadow: inset 0 0 0 1px var(--pref-accent-color);
+  }
+
+  > [data-style="bold"] {
+    --look-ink: var(--pref-bg-color);
+    background-color: var(--pref-accent-color);
+  }
+}
+
+.ui-builder-swatches {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ui-builder-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.ui-builder-swatch {
+  position: relative;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--pref-accent-color);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pref-text-color) 25%, transparent);
+  cursor: pointer;
+
+  // The visitor's own color: half page, half accent.
+  &[data-color="theme"] {
+    background: linear-gradient(135deg, var(--pref-accent-color) 50%, var(--pref-bg-color) 50%);
+  }
+
+  &:has(:checked) {
+    outline: 2px solid var(--pref-text-color);
+    outline-offset: 2px;
+  }
+
+  &:has(:focus-visible) {
+    outline: 3px solid var(--pref-accent-color);
+    outline-offset: 2px;
+  }
+}

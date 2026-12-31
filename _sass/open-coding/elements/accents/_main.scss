@@ -1,0 +1,20 @@
+// Accent element: a part of a page with a color of its own. Links, buttons, tints and frames all
+// read --pref-accent-color, so setting it on one element recolors everything inside. The UI Builder's
+// Color puts it on a page.
+//
+// Public grammar:
+//   .ocs__accent--sky, --teal, --leaf, --gold, --coral, --rose, --violet, --slate
+//   .ocs__accent--theme   the visitor's own accent again, inside one of these
+//
+// The colors aren't here: assets/js/user-preferences.js (PageColors) writes --page-color-<name> for
+// the theme the visitor has, moved until it reads on it. The names are its PAGE_COLORS.
+// The picker card filled with one of them is in _picker.scss.
+$page-colors: "theme", "sky", "teal", "leaf", "gold", "coral", "rose", "violet", "slate"; // quoted: teal and gold are CSS colors too
+
+@each $name in $page-colors {
+  .ocs__accent--#{$name} {
+    --pref-accent-color: var(--page-color-#{$name});
+  }
+}
+
+@import "picker";

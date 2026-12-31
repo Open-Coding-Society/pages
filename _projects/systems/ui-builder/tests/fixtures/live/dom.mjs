@@ -186,6 +186,14 @@ class FakeElement extends FakeNode {
     this.valueText = '';
     // A <template>'s content, for createKanbanSection-style fakes.
     if (this.localName === 'template') this.content = doc.createDocumentFragment();
+    // Only what the editor uses: custom properties a script sets, and classList's toggle.
+    const properties = new Map();
+    this.style = { setProperty: (name, value) => { properties.set(name, String(value)); }, removeProperty: (name) => { properties.delete(name); }, getPropertyValue: (name) => properties.get(name) || '' };
+    const names = () => this.className.split(/\s+/).filter(Boolean);
+    this.classList = {
+      contains: (name) => names().includes(name),
+      toggle: (name, on = !names().includes(name)) => { this.className = [...names().filter((one) => one !== name), ...(on ? [name] : [])].join(' '); return on; },
+    };
   }
 
   setAttribute(name, value) { this.attributes.set(String(name), String(value)); }
@@ -205,6 +213,12 @@ class FakeElement extends FakeNode {
   get className() { return this.getAttribute('class') || ''; }
 
   set className(value) { this.setAttribute('class', value); }
+
+  toggleAttribute(name, on = !this.hasAttribute(name)) {
+    if (on) this.setAttribute(name, '');
+    else this.removeAttribute(name);
+    return on;
+  }
 
   get hidden() { return this.hasAttribute('hidden'); }
 
