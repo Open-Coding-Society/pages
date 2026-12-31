@@ -32,14 +32,14 @@ There are nine levels, about 30 minutes in all. You don't have to do them in one
 | Level | What you do | What you learn |
 | --- | --- | --- |
 | **Build your own PC** | Pick six parts from three price ranges and press the power button | Parts have to match: socket, memory type and power |
-| **Assemble the system** | Mount the motherboard, power supply and SSD, with power last | What each big part does for the others |
+| **Assemble the system** | Mount the motherboard, power supply and SSD, then plug in the power cable last | What each big part does for the others |
 | **Execute a task** | Carry a photo from the SSD to memory, the CPU and the screen | The path data takes when you open a file |
 | **Add processing capacity** | Add a graphics card, then send each job to the CPU or the GPU | Why some work runs faster on many small cores |
 | **Diagnose a failure** | Read the symptoms, test parts with a multimeter and swap the bad ones | How to find a fault one clue at a time |
 
 ## Where to find it
 
-You can play all nine now in **Free Play > Computer**. In **Story Mode > IRL** they're Acts 2 and 3, in the order above, and Act 2 opens once you finish Act 1. Two of them have other names there: **Build your own PC** is "Pick parts that work together", and **Reseat the cooler** is "Reseat the cooler with thermal paste".
+You can play all nine now in **Free Play > Computer**. In **Story Mode > IRL** they're Acts 2 and 3, in the order above, and Act 2 opens once you finish Act 1. Two of them have other names there: **Build your own PC** is "Pick parts that work together", and **Reseat the cooler** is "Reseat the cooler with thermal paste". The two keep separate progress, so finishing a level in Free Play doesn't open the next one in Story Mode.
 
 New to the game? [Set it up and play]({{ site.baseurl }}/godot/) first.
 

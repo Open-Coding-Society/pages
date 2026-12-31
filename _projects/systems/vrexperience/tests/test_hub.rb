@@ -40,7 +40,7 @@ class VrExperiencePageTest < Minitest::Test
 
   def test_the_page_has_play_build_and_the_lesson_and_nothing_else
     html = page("vrexperience")
-    assert_equal ["Play the game", "Build your own", "The lesson"], html.css("section h2").map(&:text)
+    assert_equal ["Play the game", "Build your own game", "The lesson"], html.css("section h2").map(&:text)
     assert_empty html.css("script, style, form, button, [style]")
     assert_equal (GODOT + GUIDES.map { |name| "/vrexperience/adventures/#{name}" }).map { |url| "/preview#{url}" }.sort, links(html).sort
   end

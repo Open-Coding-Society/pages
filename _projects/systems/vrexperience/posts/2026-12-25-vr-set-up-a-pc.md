@@ -31,7 +31,7 @@ All four take about 10 minutes.
 
 ## How to play
 
-[Set Up and Play OCS VR]({{ site.baseurl }}/godot/) shows how to get the game, log in and move things. If you can't see what to do next, press **I'm stuck** beside the instructions. Hints don't cost points.
+[Set Up and Play OCS VR]({{ site.baseurl }}/godot/) shows how to get the game, sign in and move things. If you can't see what to do next, press **I'm stuck** beside the instructions. Hints don't cost points.
 
 ### Stars
 
@@ -39,7 +39,7 @@ Finish a level for one star, score 80 points for two and 100 for three. Each mis
 
 ## Where these four levels are
 
-They're the start of the story: **Story Mode > IRL**, Act 1. In Free Play they're under **Computer**.
+They're the start of the story: **Story Mode > IRL**, Act 1. In Free Play they're under **Computer**. Scroll down past the first nine levels.
 
 ## How it fits the class
 
