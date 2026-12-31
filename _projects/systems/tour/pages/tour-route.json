@@ -1,0 +1,7 @@
+---
+layout: null
+permalink: /assets/data/tour-route.json
+search_exclude: true
+regenerate: true
+---
+{{ site.data.tour_route | jsonify }}

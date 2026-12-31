@@ -1559,6 +1559,75 @@ See [`elements/diffs`](elements/diffs).
 
 See [`elements/walks`](elements/walks).
 
+### Route
+
+```html
+<ol class="ocs__route">
+  <li class="ocs__route-part">
+    <h2 class="ocs__route-name"><b class="ocs__route-mark"><i class="fas fa-book-open" aria-hidden="true"></i></b> Learn</h2>
+    <p class="ocs__route-line">Pick a lesson and run the code.</p>
+    <ol class="ocs__route-stops">
+      <li class="ocs__route-stop" data-state="seen">
+        <b class="ocs__route-mark"><i class="fas fa-graduation-cap" aria-hidden="true"></i></b>
+        <a class="ocs__route-link" href="/navigation/courses/csse/">Your course</a>
+        <p class="ocs__route-text">Your class lives here.</p>
+      </li>
+    </ol>
+  </li>
+  <li class="ocs__route-loop"><i class="fas fa-rotate-left" aria-hidden="true"></i> <b>Then it starts over.</b></li>
+</ol>
+```
+
+A line with stops on it, like a transit map, for things that happen in an order.
+
+- `ocs__route`: the map: one line down the page when narrow, a line for each part side by side from 56rem.
+  `data-state="closed"` draws all of it in the accent; `"closing"` fills it in once, stop by stop, in the
+  order of each stop's `--ocs-stagger-index` (it only fades under reduced motion).
+- `ocs__route-part`, `ocs__route-name`, `ocs__route-line`, `ocs__route-stops`: one line of the map, its name
+  after a larger mark, its sentence and its stops. `data-state="seen"` on a part fills its own mark.
+- `ocs__route-stop`, `ocs__route-link`, `ocs__route-text`: one stop, its name and what it is.
+  `data-state="seen"` fills its mark and the line past it; say "seen" in `ocs__sr-only` text too.
+- `ocs__route-mark`: the round mark on the line, around an icon. Use `<b>`: themes recolour a `<span>`.
+- `ocs__route-loop`: the last line, about where the route goes back to.
+- `ocs__route--brief`: a short route of `ocs__route-stop` items without parts, such as in a dialog.
+- `ocs__route-dots`, `ocs__route-chapter`: the route as dots: a `<button class="ocs__route-chapter">` for each part,
+  with its name and a `<b aria-hidden="true">` of `<i>` stops whose `data-state` is `seen` or `here`. It skips to
+  that part; `aria-current="step"` marks the one they are in. Say "Stop 4 of 15" in words too.
+
+See [`elements/routes`](elements/routes).
+
+### Spotlight
+
+```html
+<div class="ocs__spotlight" popover="manual" aria-hidden="true">
+  <div class="ocs__spotlight-dim"></div><div class="ocs__spotlight-ring"></div>
+</div>
+<section class="ocs__coach" popover="manual" role="dialog" aria-labelledby="stop-title">
+  <div class="ocs__coach-top"><small class="ocs__coach-kicker">Learn · Stop 2 of 10</small><button type="button" class="ocs__btn small">End tour</button></div>
+  <h2 class="ocs__coach-title" id="stop-title" tabindex="-1">Grades</h2>
+  <div class="ocs__coach-body"><p>Your grades and the feedback on your work.</p><p class="ocs__coach-find">Find it in the top menu.</p></div>
+  <p class="ocs__coach-then"><i class="fas fa-arrow-turn-down" aria-hidden="true"></i><b>Want to go further? Topics has every lesson.</b></p>
+  <div class="ocs__coach-actions"><button type="button" class="ocs__btn small">Back</button><button type="button" class="ocs__btn small accent fill">Next: Topics</button></div>
+</section>
+```
+
+Dims the page except for one part, which still works, and explains it in a card.
+
+- `ocs__spotlight`, `ocs__spotlight-dim`, `ocs__spotlight-ring`: the layer, the dim with a hole cut in it,
+  and the ring that settles around the hole. The script sets `--ocs-spotlight-hole` (a `clip-path`) and
+  `--ocs-spotlight-x`, `-y`, `-width`, `-height`; `data-empty` hides the ring. Clicks pass through the hole only.
+  `data-aside` on the layer and the card hides both while the page shows a window of its own (a modal).
+- `ocs__coach`: the card, at `--ocs-coach-x` and `--ocs-coach-y`. Under 768px it is docked at the bottom of
+  the screen instead and says so in `--ocs-coach-dock: 1`.
+- `ocs__coach-room`: an empty `<div>` for the end of the page while a card is open: under 768px it gives the
+  page room to scroll its last part above the docked card.
+- `ocs__coach-top`, `ocs__coach-kicker`, `ocs__coach-title`, `ocs__coach-body`, `ocs__coach-find`, `ocs__coach-then`,
+  `ocs__coach-actions`: a row with where this is in the tour and End, the name, what it is for, where to find
+  it later, the reason to go on, and Back and Next. Give the title `tabindex="-1"` and focus it when the card opens.
+
+Both are popovers, so they sit above the site header and any page's own bars. The site tour
+([`_projects/systems/tour`](../../_projects/systems/tour)) has the script. See [`elements/spotlights`](elements/spotlights).
+
 ### Pad
 
 ```html

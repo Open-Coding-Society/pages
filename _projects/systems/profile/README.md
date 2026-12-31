@@ -30,7 +30,7 @@ What Profile does in each:
 | Locked accounts card (teachers and admins) | left out | shown when Spring answers `GET /api/login-locks` |
 | Password | changed here, on the Password card | Reset password goes to `/support` |
 | OCS AI card (API key and chat link) | shown when `ocs_ai_url` is set in `_config.yml` | same |
-| Setup list | Classes, Persona | Classes, Persona, Face ID, GitHub |
+| Setup list | Classes, Persona, Site tour | Classes, Persona, Face ID, GitHub, Site tour |
 
 The page leaves the Spring cards out, and its starter picks the profile class once: a
 `FlaskProfile` on a Flask-only site, or a `SpringProfile`, which extends it, on a site
@@ -45,7 +45,7 @@ loads classes or synchronizes course groups. Omitting the setting keeps school b
 
 The Website kit has the smallest profile: `spring: false`, `courses_enabled: false`,
 `personas_enabled: false` and `ocs_ai_url: false` leave the name, User ID, email and
-password. With nothing to set up, the Setup list is left out too.
+password. Its Setup list holds only the site tour, and a site without a tour leaves the list out.
 
 The Password card (Flask only) checks the current password with `POST /api/authenticate`,
 saves the new one with `PUT /api/user`, and signs in again, because Flask ends every

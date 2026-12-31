@@ -10,10 +10,10 @@ const root = new URL('../../../../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const MODULES = '_projects/systems/profile/js/';
 
-// Published path -> source file, from the Login and Profile systems' distribution.json.
+// Published path -> source file, from the distribution.json of each system the page imports from.
 function publishedSources() {
     const sources = new Map();
-    for (const system of ['login', 'profile', 'onboarding']) {
+    for (const system of ['login', 'profile', 'onboarding', 'tour']) {
         const base = `_projects/systems/${system}/`;
         const manifest = JSON.parse(read(`${base}distribution.json`));
         if (manifest.standard) {

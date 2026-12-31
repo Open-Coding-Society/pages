@@ -63,6 +63,9 @@ from `profile_enabled`, `courses_enabled` and `school_verification_enabled` in `
 (each on unless it is `false`). The markup leaves out the same fields and Google buttons, so
 the module must not look for them when they are off.
 
+`onSignedUp(uid)` is called once Flask has created an account that isn't a guest. On a site with the
+site tour (`_projects/systems/tour/`) the starter passes it, so the tour can welcome that person when they sign in.
+
 ## Sessions
 
 `FlaskSession` is the core; `SpringSession extends FlaskSession`. Its sign-up and logout

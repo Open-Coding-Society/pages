@@ -352,3 +352,19 @@ test('on a kit, a lapsed verification is for staff, since there is no Google but
   message.children[1].listeners.click({ preventDefault() {} });
   assert.equal(page.window.location.href, '/preview/profile');
 });
+
+test('a new account is announced once Flask has created it, and a guest or a refused sign-up is not', async () => {
+  const signUp = async (role, answer) => {
+    const announced = [];
+    const page = startPage({
+      session: new FlaskSession({ flask: fakeBackend({ 'POST /api/user': answer }) }),
+      schoolVerification: false, onSignedUp: (uid) => announced.push(uid),
+    });
+    await page.signUp(role);
+    return announced;
+  };
+  assert.deepEqual(await signUp('student', { message: 'created' }), ['adalovelace']);
+  assert.deepEqual(await signUp('mentor', { message: 'created' }), ['adalovelace']);
+  assert.deepEqual(await signUp('guest', { message: 'created' }), []);
+  assert.deepEqual(await signUp('student', refuse(409)), []);
+});

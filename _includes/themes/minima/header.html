@@ -70,3 +70,4 @@
     </script>
     {% if site.messages_enabled != false %}<script type="module" src="{{ site.baseurl }}/assets/js/api/dm-notifications.js"></script>{% endif %}
     <script type="module" src="{{ site.baseurl }}/assets/js/projects/microblog/microblog-notifications.js"></script>
+    {% if site.data.tour_route %}{% include projects/tour/tour-start.html %}{% endif %}

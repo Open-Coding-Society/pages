@@ -74,6 +74,7 @@ systems/ui-builder:website,business,education
 systems/vrexperience
 systems/lesson-feedback:dev,education
 systems/help-desk:dev,education
+systems/tour:dev,website,business,education
 systems/test-project
 
 # === FLAT STRUCTURE (legacy/uncategorized) ===

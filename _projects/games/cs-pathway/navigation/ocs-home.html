@@ -12,6 +12,9 @@
       {% if onboard_page %}
       <a class="ocs__btn accent fill" href="{{ onboard_page.url | relative_url }}">Start with onboarding</a>
       {% endif %}
+      {% if site.data.tour_route %}
+      <a class="ocs__btn" href="{{ '/tour/' | relative_url }}">Take the tour</a>
+      {% endif %}
       <a class="ocs__btn" href="#explore-ocs">Explore the society</a>
       <a class="ocs__btn" href="#course-explorer">Meet the courses</a>
     </div>

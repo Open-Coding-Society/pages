@@ -1,0 +1,311 @@
+// Route element: a line with stops on it, drawn like a transit map: the site tour's map, the steps of
+// a project, the parts of a course. It lays itself out by the room it has (a size container named
+// ocs-route): one line down the page when narrow, a line for each part side by side from 56rem.
+//
+// Public grammar:
+//   .ocs__route              the map (an <ol>); data-state="closed" draws the whole line in the accent,
+//                            "closing" lets it fill in once, stop by stop (--ocs-stagger-index on each)
+//   .ocs__route--brief       only a few stops and their lines, such as in a dialog
+//   .ocs__route-part         one line of the map: its name, a sentence, its stops; data-state="seen" once
+//                            all of its stops are
+//   .ocs__route-name         the part's name after its mark
+//   .ocs__route-line         the part's one sentence
+//   .ocs__route-stops        the part's stops (an <ol>)
+//   .ocs__route-stop         one stop; data-state="seen" fills its mark and the line up to it
+//   .ocs__route-mark         the round mark on the line, around an icon
+//   .ocs__route-link         the stop's name, as a link or a <strong>
+//   .ocs__route-text         what the stop is
+//   .ocs__route-loop         the last line: where the route goes back to
+//   .ocs__route-dots         the route as small dots: a .ocs__route-chapter for each part
+//   .ocs__route-chapter      one part, as a button to skip to it: its name, then a <b> of <i> stops with
+//                            data-state="seen" or "here"; aria-current="step" on the part they are in
+$route-width: 3px;
+$route-mark: 2.25rem;
+$route-mark-part: 2.75rem;
+$route-line: var(--field-border, var(--ui-border)); // the fields' border, or the panels' with no theme set
+
+@mixin route-segment($color) {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(#{$route-mark-part / 2} - #{$route-width / 2});
+  width: $route-width;
+  background: $color;
+  content: "";
+}
+
+.ocs__route {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: $spacing-xl;
+  margin: 0;
+  padding: 0;
+  container: ocs-route / inline-size;
+  list-style: none;
+}
+
+.ocs__route-part {
+  position: relative;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.ocs__route-name {
+  display: grid;
+  grid-template-columns: $route-mark-part minmax(0, 1fr);
+  gap: $spacing-sm;
+  align-items: center;
+  margin: 0;
+  font-size: $text-xxl;
+  line-height: 1.2;
+
+  > .ocs__route-mark {
+    width: $route-mark-part;
+    height: $route-mark-part;
+    border-color: var(--pref-accent-color);
+    color: var(--pref-text-color);
+    font-size: $text-xl;
+  }
+}
+
+.ocs__route-line {
+  position: relative;
+  margin: 0;
+  padding: $spacing-xxxs 0 $spacing-lg calc(#{$route-mark-part} + #{$spacing-sm});
+
+  &::before {
+    @include route-segment($route-line);
+  }
+
+  .ocs__route[data-state] &::before,
+  .ocs__route-part:has(.ocs__route-stop[data-state="seen"]) &::before {
+    background: var(--pref-accent-color);
+  }
+}
+
+.ocs__route-stops {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ocs__route-stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: $route-mark-part minmax(0, 1fr);
+  column-gap: $spacing-sm;
+  align-items: center;
+  margin: 0;
+  padding: 0 0 $spacing-lg;
+
+  &::before {
+    @include route-segment($route-line);
+  }
+
+  &[data-state="seen"]::after,
+  .ocs__route[data-state] &::after {
+    @include route-segment(var(--pref-accent-color));
+    transform-origin: 50% 0;
+  }
+
+  > .ocs__route-mark {
+    justify-self: center;
+  }
+}
+
+.ocs__route-mark {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: $route-mark;
+  height: $route-mark;
+  border: $route-width solid $route-line;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--text-muted);
+  font-size: $text-md;
+
+  .ocs__route-stop[data-state="seen"] > &,
+  .ocs__route[data-state] &,
+  .ocs__route-part[data-state="seen"] > .ocs__route-name > & {
+    border-color: var(--pref-accent-color);
+    background: var(--pref-accent-color);
+    color: var(--pref-bg-color);
+  }
+}
+
+.ocs__route-link {
+  min-width: 0;
+  font-size: $text-lg;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ocs__route-text {
+  grid-column: 2;
+  margin: 0;
+  font-size: $text-md;
+  line-height: 1.5;
+}
+
+.ocs__route-loop {
+  position: relative;
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: $route-mark-part minmax(0, 1fr);
+  gap: $spacing-sm;
+  align-items: center;
+  justify-items: center;
+  margin: 0;
+  color: var(--pref-accent-color);
+  font-size: $text-xl;
+
+  > b {
+    justify-self: start;
+    color: var(--pref-text-color);
+    font-size: $text-lg;
+    text-wrap: balance;
+  }
+}
+
+// Side by side: the parts join along the top, and each line ends at its last stop.
+@container ocs-route (min-width: 56rem) {
+  .ocs__route-part {
+    flex: 1 1 0;
+  }
+
+  // The line runs on from each name to the next part's mark.
+  .ocs__route-name {
+    grid-template-columns: $route-mark-part auto minmax(0, 1fr);
+    margin-inline-end: -$spacing-xl;
+
+    &::after {
+      height: $route-width;
+      background: $route-line;
+      content: "";
+    }
+  }
+
+  .ocs__route-part:nth-last-child(2) .ocs__route-name::after {
+    content: none;
+  }
+
+  .ocs__route[data-state] .ocs__route-name::after {
+    background: var(--pref-accent-color);
+  }
+
+  .ocs__route-stop:last-child {
+    &::before,
+    &::after {
+      bottom: auto;
+      height: $route-mark / 2;
+    }
+  }
+
+  .ocs__route-loop {
+    justify-content: center;
+    grid-template-columns: auto auto;
+    margin-top: $spacing-sm;
+    padding: $spacing-md 0;
+    border-top: $route-width solid $route-line;
+  }
+
+  .ocs__route[data-state] .ocs__route-loop {
+    border-color: var(--pref-accent-color);
+  }
+}
+
+.ocs__route--brief {
+  .ocs__route-stop:last-child {
+    padding-bottom: 0;
+
+    &::before {
+      bottom: 50%;
+    }
+  }
+
+  .ocs__route-mark {
+    border-color: var(--pref-accent-color);
+    color: var(--pref-text-color);
+  }
+
+  .ocs__route-stop::before {
+    background: var(--pref-accent-color);
+  }
+}
+
+.ocs__route-dots {
+  display: flex;
+  gap: $spacing-md;
+
+  // Two classes, so a theme's own button colours don't box these in.
+  .ocs__route-chapter {
+    display: grid;
+    gap: $spacing-xxxs;
+    justify-items: start;
+    margin: 0;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: $text-sm;
+    cursor: pointer;
+
+    @include motion-hover {
+      color: var(--pref-text-color);
+      text-decoration: underline;
+    }
+
+    &[aria-current] {
+      color: var(--pref-text-color);
+      cursor: default;
+      text-decoration: none;
+    }
+
+    > b {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 8px;
+    }
+  }
+
+  i {
+    box-sizing: border-box;
+    width: 8px;
+    height: 8px;
+    border: 1px solid var(--text-muted);
+    border-radius: $radius-pill;
+
+    &[data-state] {
+      border-color: var(--pref-accent-color);
+      background: var(--pref-accent-color);
+    }
+
+    &[data-state="here"] {
+      width: 20px;
+    }
+  }
+}
+
+// The finish, once: the line fills in from the first stop and each mark lands as it gets there.
+.ocs__route[data-state="closing"] {
+  .ocs__route-stop::after,
+  .ocs__route-stop > .ocs__route-mark {
+    animation-delay: calc(var(--ocs-stagger-index, 0) * 110ms);
+  }
+
+  .ocs__route-stop::after {
+    @include motion-full {
+      animation: ocs-edge-grow $motion-travel $ease-out backwards;
+      animation-delay: calc(var(--ocs-stagger-index, 0) * 110ms);
+    }
+  }
+
+  .ocs__route-stop > .ocs__route-mark {
+    animation: ocs-fade-in $transition-base $ease-out backwards;
+    animation-delay: calc(var(--ocs-stagger-index, 0) * 110ms);
+  }
+}

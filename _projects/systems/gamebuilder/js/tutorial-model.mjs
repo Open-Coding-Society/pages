@@ -84,6 +84,18 @@ export function shouldOfferTutorial(storage) {
 }
 
 /**
+ * Whether this tab is on the site tour (`_projects/systems/tour`), which shows
+ * GameBuilder too: the first-visit prompt waits for the next visit then.
+ */
+export function isOnSiteTour(page) {
+  try {
+    return page.sessionStorage.getItem('ocs-tour-stop') !== null;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Places a popover beside a target rect, trying below, above, right, then
  * left; if none fits (a phone, or a very tall target) it pins to the viewport
  * bottom. Positions are clamped to the gutter. Rects use viewport coordinates

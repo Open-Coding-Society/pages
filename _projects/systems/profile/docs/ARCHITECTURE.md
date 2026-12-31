@@ -154,4 +154,4 @@ Each part saves on its own, so no single Save button covers the whole page:
   - Persona picks save.
   - The scanner opens and closes.
 - Build again with `spring: false` and check that the page has no Face ID or Gist
-  card, the setup list has two steps, and nothing on the page calls Spring.
+  card, the setup list has three steps (the last is the site tour), and nothing on the page calls Spring.

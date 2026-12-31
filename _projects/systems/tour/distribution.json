@@ -1,0 +1,7 @@
+{
+  "standard": true,
+  "files": [
+    { "source": "index.md", "destination": "navigation/projects/tour/index.md" },
+    { "source": "plugins", "destination": "_plugins/projects/tour" }
+  ]
+}

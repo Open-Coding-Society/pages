@@ -39,6 +39,7 @@ import { createActionFeedback } from './action-feedback.mjs';
 import { importLevelCode } from './code-importer.mjs';
 import { styleRunnerIcons } from './runner-icons.mjs';
 import { createGameBuilderTutorial } from './tutorial.mjs';
+import { isOnSiteTour } from './tutorial-model.mjs';
 import { TUTORIAL_SEQUENCE } from './tutorial-steps.mjs';
 import { buildWorkbenchSummary, runErrorFromStatus } from './chat-context.mjs';
 import { mountBuildHelper } from './mount-build-helper.mjs';
@@ -806,4 +807,4 @@ try {
   console.error('GameBuilder workbench initialization failed:', error);
   setStatus(error.message || 'GameBuilder could not initialize.', 'error');
 }
-tutorial.offer();
+if (!isOnSiteTour(window)) tutorial.offer();

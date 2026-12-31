@@ -43,7 +43,7 @@ courses (courses_enabled: false) and no personas (personas_enabled: false).
                     {% if site.courses_enabled != false %}<p class="ocs__text" id="profileSchool"></p>{% endif %}
                 </div>
             </div>
-            {% if site.spring != false or site.courses_enabled != false or site.personas_enabled != false %}
+            {% if site.spring != false or site.courses_enabled != false or site.personas_enabled != false or site.data.tour_route %}
             <div>
                 <h3 class="ocs__section-title">Setup</h3>
                 <ul class="ocs__checklist" id="profileSetup"></ul>
@@ -264,11 +264,13 @@ courses (courses_enabled: false) and no personas (personas_enabled: false).
     import { createProfile } from '{{ site.baseurl }}/assets/js/projects/profile/profile-backend.js';
     import { initProfilePage } from '{{ site.baseurl }}/assets/js/projects/profile/profile-page.js';
     {% if site.spring == false %}import { meetsSpringPasswordRules, attachPasswordChecklist } from '{{ site.baseurl }}/assets/js/api/passwordRules.js';{% endif %}
+    {% if site.data.tour_route %}import { TourState } from '{{ site.baseurl }}/assets/js/projects/tour/tour-state.js';{% endif %}
     const profile = createProfile(createBackends({ pythonURI, javaURI, fetchOptions, springEnabled }));
     initProfilePage({
         profile,
         coursesEnabled: {% if site.courses_enabled == false %}false{% else %}true{% endif %},
         personasEnabled: {% if site.personas_enabled == false %}false{% else %}true{% endif %},
+        {% if site.data.tour_route %}tour: { url: '{{ site.baseurl }}/tour/', finished: TourState.ofPage().finished },{% endif %}
         {% if site.spring == false %}passwordRules: { meets: meetsSpringPasswordRules, attachChecklist: attachPasswordChecklist },{% endif %}
     });
     {% if onboarding_evidence_asset %}
