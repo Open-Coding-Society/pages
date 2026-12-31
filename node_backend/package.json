@@ -10,6 +10,6 @@
   "license": "ISC",
   "dependencies": {
     "socket.io": "^4.8.4",
-    "uuid": "^9.0.1"
+    "uuid": "^14.0.3"
   }
 }
