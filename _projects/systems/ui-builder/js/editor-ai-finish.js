@@ -1,5 +1,6 @@
 // "Finish your page": the list over the settings of a page AI wrote. It has what only the person knows (the
-// blanks, with a box for each), the lines nobody told the AI, and what the page is better with.
+// blanks, with a box for each), the lines nobody told the AI, or that nothing could look for them, and
+// what the page is better with.
 // Everything is read from the page again on each change (ai-notes.js), so an item leaves when it
 // is dealt with, wherever that happened, and the list leaves with the last one.
 import { AiNotes } from './ai-notes.js';
@@ -9,25 +10,27 @@ export class AiFinishCard {
   #deps;
   #lines = [];
   #hidden = false;
+  #unchecked = false; // the AI wrote it, but its second look at what it made up failed
   #drawn = '';
   #inputs = [];
 
   // root: the settings pane; the list goes in at its top. actions: page() the page now, fill(page),
   // select(nodeId), edit(nodeId, field) to change a line, add(blockType),
-  // done() when nothing is left. save({lines, hidden}) keeps the notes; kept: what it kept before.
+  // done() when nothing is left. save({lines, hidden, unchecked}) keeps the notes; kept: what it kept before.
   constructor({ root, doc, say, actions, save, kept = null }) {
     this.#deps = { doc, say, actions, save };
-    if (kept) { this.#lines = kept.lines; this.#hidden = kept.hidden; }
+    if (kept) { this.#lines = kept.lines; this.#hidden = kept.hidden; this.#unchecked = kept.unchecked; }
     this.element = el(doc, 'section', { class: 'ocs__stack ui-builder-ai-finish', 'aria-labelledby': 'ui-ai-finish-title', hidden: true });
     root.insertBefore(this.element, root.firstChild);
   }
 
-  // The notes of one answer: {guesses, unproven}. A change with AI adds to what is there.
+  // The notes of one answer: {guesses, unproven, unchecked}. A change with AI adds to what is there.
   add(notes) {
     const page = this.#deps.actions.page();
     const kept = AiNotes.remaining(page, this.#lines);
     const fresh = AiNotes.lines(page, notes).filter((line) => !kept.some((one) => one.nodeId === line.nodeId && one.text === line.text));
     this.#lines = [...kept, ...fresh];
+    this.#unchecked = this.#unchecked || notes.unchecked === true;
     this.#hidden = false;
     this.keep();
     this.update();
@@ -41,12 +44,12 @@ export class AiFinishCard {
     if (lines.length !== this.#lines.length) { this.#lines = lines; this.keep(); }
     const blanks = this.#hidden ? [] : AiNotes.blanks(page);
     const ideas = this.#hidden ? [] : AiNotes.ideas(page);
-    const show = this.#hidden ? { blanks: [], lines: [], ideas: [] } : { blanks, lines, ideas };
+    const show = this.#hidden ? { blanks: [], lines: [], ideas: [], unchecked: false } : { blanks, lines, ideas, unchecked: this.#unchecked };
     const drawn = JSON.stringify(show);
     if (drawn === this.#drawn) return; // typing in a box survives a change somewhere else
     const had = this.#drawn && !this.element.hidden;
     this.#drawn = drawn;
-    const left = blanks.length + (this.#hidden ? 0 : lines.length + ideas.length);
+    const left = blanks.length + (this.#hidden ? 0 : lines.length + ideas.length + (this.#unchecked ? 1 : 0));
     const inside = this.element.contains(this.#deps.doc.activeElement);
     const typed = new Map(this.#inputs.map(({ text, input }) => [text, input.value]));
     this.element.hidden = !left;
@@ -58,7 +61,7 @@ export class AiFinishCard {
 
   // Also called once a new page has an address to keep them under.
   keep() {
-    this.#deps.save({ lines: this.#lines, hidden: this.#hidden });
+    this.#deps.save({ lines: this.#lines, hidden: this.#hidden, unchecked: this.#unchecked });
   }
 
   #hide() {
@@ -77,7 +80,7 @@ export class AiFinishCard {
     return el(doc, 'div', { class: 'ocs__stack ui-builder-ai-part' }, el(doc, 'h3', { class: 'ocs__label' }, title), help ? el(doc, 'small', { class: 'ui-builder-note' }, help) : null, ...content);
   }
 
-  #draw({ blanks, lines, ideas }) {
+  #draw({ blanks, lines, ideas, unchecked }) {
     const { doc, say, actions } = this.#deps;
     this.title = el(doc, 'h2', { class: 'ocs__section-title', id: 'ui-ai-finish-title', tabindex: '-1' }, icon(doc, 'fa-list-check'), ' ', say('ai_finish'));
     const hide = iconButton(doc, { name: 'fa-xmark', label: say('ai_finish_hide'), onclick: () => this.#hide() });
@@ -107,6 +110,11 @@ export class AiFinishCard {
     return [
       el(doc, 'div', { class: 'ui-builder-ai-head' }, this.title, hide),
       ...[blanks.length ? this.#part(say('ai_blanks'), say('ai_blanks_help'), form) : null,
+        unchecked ? this.#part(say('ai_unchecked'), say('ai_unchecked_help'), el(doc, 'div', { class: 'ocs__links' }, el(doc, 'button', { type: 'button', class: 'ocs__btn ocs__btn--icon small', onclick: () => {
+          this.#unchecked = false;
+          this.keep();
+          this.update();
+        } }, icon(doc, 'fa-check'), say('ai_unchecked_done')))) : null,
         lines.length ? this.#part(say('ai_lines'), say('ai_lines_help'), list) : null,
         ideas.length ? this.#part(say('ai_ideas'), '', el(doc, 'div', { class: 'ocs__links' }, ideas.map((idea) => el(doc, 'button', { type: 'button', class: 'ocs__btn ocs__btn--icon small', onclick: () => actions.add(add[idea][2]) }, icon(doc, add[idea][1]), say(add[idea][0]))))) : null].filter(Boolean),
     ];

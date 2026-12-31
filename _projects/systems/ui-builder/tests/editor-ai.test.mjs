@@ -408,6 +408,26 @@ test('what GitHub says about a link that is no longer in the box is not shown', 
   assert.deepEqual([text(repo.status), repo.element.getAttribute('data-state')], [said('two'), null], 'the one read before has its own words back');
 });
 
+test('wherever the page can be built, the form names what is sent', needsRuby, async () => {
+  const { composer } = composerWith(new FakeAi());
+  await composer.ready;
+  give(composer);
+  const said = () => text(composer.sends);
+  const all = ['ai_sends_name', 'ai_sends_github', 'ai_sends_course'].map((key) => say(key));
+  composer.go(1);
+  assert.equal(composer.foot.hidden, true, 'nothing builds from here');
+  for (const at of [2, 3]) {
+    composer.go(at);
+    assert.deepEqual([composer.now.hidden, composer.foot.hidden], [false, false]);
+    assert.equal(said(), say('ai_sends_early', { things: `${all[0]}, ${all[1]}, and ${all[2]}`, step: 5 }));
+  }
+  composer.go(4);
+  composer.choices.set({ name: false, github: false, course: '', team: '7' });
+  assert.equal(said(), say('ai_sends_with', { things: say('ai_sends_team') }));
+  composer.choices.set({ team: '' });
+  assert.equal(said(), say('ai_sends'));
+});
+
 test('leaving the start screen stops the answer', needsRuby, async () => {
   let stopped = false;
   const ai = new FakeAi((signal) => new Promise((_, reject) => signal.addEventListener('abort', () => { stopped = true; reject(new DOMException('stopped', 'AbortError')); })));
@@ -490,7 +510,7 @@ test('the form says who writes the page and how long it takes, with a way to a f
     composer.build();
     for (let turn = 0; turn < 5; turn += 1) await settle();
     const link = composer.writer.querySelector('a');
-    return { shown: !composer.writer.hidden, said: text(composer.writer), link: link && link.getAttribute('href'), waiting: text(composer.working) };
+    return { said: text(composer.writer), link: link && link.getAttribute('href'), waiting: text(composer.working) };
   };
   const house = await note(new AiWriters({ house: true }));
   assert.ok(house.said.startsWith(say('ai_by_house')) && house.waiting.includes(say('ai_wait_house')));
@@ -500,8 +520,8 @@ test('the form says who writes the page and how long it takes, with a way to a f
   assert.equal(own.link, null);
   assert.ok(own.waiting.includes(say('ai_wait_own_key')));
   assert.ok((await note(new AiWriters())).said.startsWith(say('ai_by_nobody')));
-  assert.equal((await note(null)).shown, false, 'Spring did not say');
-  assert.equal((await note(new AiWriters({ house: true }), { signedIn: false })).shown, false, 'nobody is asked about before signing in');
+  assert.equal((await note(null)).said, '', 'Spring did not say');
+  assert.equal((await note(new AiWriters({ house: true }), { signedIn: false })).said, '', 'nobody is asked about before signing in');
 });
 
 test('the form comes back in this tab, but never for the next person', () => {
@@ -519,7 +539,7 @@ test('notes are kept for the newest pages, and blocked storage only means nothin
   const memory = new AiMemory({ local: storage(), now: () => (now += 1) });
   for (let id = 1; id <= 12; id += 1) memory.keepNotes(`spring-${id}`, { lines: [{ nodeId: 'b-1', text: `line ${id}` }] });
   assert.equal(memory.notes('spring-1'), null);
-  assert.deepEqual(memory.notes('spring-12'), { hidden: false, lines: [{ nodeId: 'b-1', text: 'line 12' }] });
+  assert.deepEqual(memory.notes('spring-12'), { hidden: false, unchecked: false, lines: [{ nodeId: 'b-1', text: 'line 12' }] });
   assert.equal(memory.notes('toString'), null);
   const blocked = new AiMemory({ session: { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } } });
   blocked.keepForm({ prompt: 'x' });
@@ -598,7 +618,19 @@ test('hidden stays hidden after a reload, and ideas add their block', needsRuby,
   button(card.element, say('ai_finish_hide')).click();
   assert.equal(card.element.hidden, true);
   assert.equal(log.done, 0, 'hiding is not finishing');
-  assert.deepEqual(log.saved.at(-1), { lines: [], hidden: true });
+  assert.deepEqual(log.saved.at(-1), { lines: [], hidden: true, unchecked: false });
+});
+
+test('a page nothing could check says to read it, until somebody did', needsRuby, () => {
+  const { card, log } = cardFor(pageWith(['image', { src: '/images/a.png', alt: 'A' }], ['text', { body: 'It reads the creek.' }], ['buttons', { items: [{ label: 'Code', url: 'https://github.com/a/b' }] }]));
+  card.add({ guesses: [], unproven: [], unchecked: true });
+  assert.ok(text(card.element).includes(say('ai_unchecked_help')));
+  assert.equal(log.saved.at(-1).unchecked, true, 'also after a reload');
+  card.add({ guesses: [], unproven: [] });
+  assert.ok(text(card.element).includes(say('ai_unchecked_help')), 'a checked change says nothing about the rest of the page');
+  button(card.element, say('ai_unchecked_done')).click();
+  assert.equal(card.element.hidden, true);
+  assert.equal(log.saved.at(-1).unchecked, false);
 });
 
 test('filling nothing in leaves the page alone', () => {

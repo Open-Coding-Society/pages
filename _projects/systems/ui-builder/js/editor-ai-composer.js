@@ -1,6 +1,6 @@
 // Build with AI on the start screen, a step at a time: what it is, what it's about, a look, a color and
-// the parts. The person's own page stands beside the steps, drawn with the real blocks, and changes
-// with every answer. What was picked and typed stays when something fails or is cancelled. onBuild gets the
+// the parts. The person's own page stands beside the steps, drawn with the real blocks and example
+// words, and changes with the name, the look, the color and the parts. What was picked and typed stays when something fails or is cancelled. onBuild gets the
 // finished page with its notes; opening it is the app's.
 import { AiBrief } from './ai-brief.js';
 import { AiChoices } from './ai-choices.js';
@@ -19,6 +19,7 @@ import { el, icon } from './editor-fields.js';
 import { PageLooks } from './page-looks.js';
 
 const SHORTEST = 3;
+const BUILDS_FROM = 2; // the first step (from 0) with a button that builds
 
 export class AiComposer {
   #deps;
@@ -71,7 +72,10 @@ export class AiComposer {
       ? el(doc, 'button', { type: 'button', class: 'ocs__btn ocs__btn--press', onclick: () => this.build() }, say('ai_build_now'))
       : el(doc, 'a', { class: 'ocs__btn', href: signInUrl }, say('ai_sign_in'));
     this.signIn = el(doc, 'a', { class: 'ocs__btn ocs__btn--icon accent fill', href: signInUrl }, icon(doc, 'fa-right-to-bracket'), say('ai_sign_in'));
-    this.writer = el(doc, 'small', { class: 'ui-builder-note ui-builder-ai-writer', hidden: true });
+    // Under every step that has a button to build: what is sent, and who writes the page.
+    this.sends = el(doc, 'small', { class: 'ui-builder-note' });
+    this.writer = el(doc, 'small', { class: 'ui-builder-note' });
+    this.foot = el(doc, 'div', { class: 'ui-builder-ai-foot', hidden: true }, this.sends, this.writer);
     this.problem = el(doc, 'strong', { class: 'ui-builder-issue', role: 'alert', hidden: true });
     this.holders = this.steps.map((step) => el(doc, 'div', { class: 'ui-builder-ai-step', 'data-ai-step': step.key, hidden: true }, step.element));
     this.form = el(doc, 'form', { class: 'ui-builder-ai-form', novalidate: true }, this.holders);
@@ -88,7 +92,7 @@ export class AiComposer {
     this.top = el(doc, 'div', { class: 'ui-builder-ai-top' }, el(doc, 'div', null, this.heading, this.help), this.goes);
     this.element = el(doc, 'section', { class: 'ocs__card ui-builder-ai', 'aria-labelledby': 'ui-ai-title' });
     this.wash = new AiWash(doc, this.element);
-    this.element.append(this.wash.element, el(doc, 'div', { class: 'ui-builder-ai-head-bar' }, this.bar, this.top, this.problem), el(doc, 'div', { class: 'ui-builder-ai-body' }, el(doc, 'div', { class: 'ui-builder-ai-main' }, this.form, this.working), this.aside), this.writer);
+    this.element.append(this.wash.element, el(doc, 'div', { class: 'ui-builder-ai-head-bar' }, this.bar, this.top, this.problem), el(doc, 'div', { class: 'ui-builder-ai-body' }, el(doc, 'div', { class: 'ui-builder-ai-main' }, this.form, this.working), this.aside), this.foot);
   }
 
   get step() { return this.steps[this.#at]; }
@@ -112,11 +116,11 @@ export class AiComposer {
     this.bar.hidden = at === 0;
     this.aside.hidden = at === 0;
     this.aboutStep.beside.hidden = this.step !== this.aboutStep;
-    this.themes.element.hidden = !themes.names.length || at < 2;
-    this.now.hidden = at < 2 || last;
+    this.themes.element.hidden = !themes.names.length || at < BUILDS_FROM;
+    this.now.hidden = at < BUILDS_FROM || last;
     this.next.hidden = at === 0 || (last && !signedIn);
     this.signIn.hidden = !last || signedIn;
-    this.writer.hidden = !last || !this.writer.firstChild;
+    this.foot.hidden = at < BUILDS_FROM;
     this.#say('');
     this.#label();
     this.step.shown();
@@ -169,7 +173,19 @@ export class AiComposer {
     this.wash.spread(accent);
     this.element.className = `ocs__card ui-builder-ai ocs__accent--${accent}`;
     if (this.#at > 0) this.preview.show(this.#sample(this.choices));
+    this.sends.textContent = this.#sent();
     if (changed.has('look') || changed.has('accent')) this.#label();
+  }
+
+  // Everything #brief() takes from what the site knows, by name, and where to switch it off.
+  #sent() {
+    const { say } = this.#deps;
+    const { values } = this.choices;
+    const { name = '', github = '' } = this.person || {};
+    const known = { name: values.name && name, github: values.github && github, course: values.course, team: this.partsStep.pickedTeam };
+    const things = Object.keys(known).filter((key) => known[key]).map((key) => say(`ai_sends_${key}`));
+    if (!things.length) return say('ai_sends');
+    return say(this.step === this.partsStep ? 'ai_sends_with' : 'ai_sends_early', { things: new Intl.ListFormat('en').format(things), step: this.steps.length });
   }
 
   // ---- what the site knows
@@ -183,6 +199,7 @@ export class AiComposer {
     this.kindStep.order(this.person.courses.map(({ value }) => value));
     this.kindStep.shown();
     this.partsStep.showPerson(this.person);
+    this.sends.textContent = this.#sent();
   }
 
   async #showTeams(groups) {
@@ -199,7 +216,6 @@ export class AiComposer {
     if (!writers) return;
     this.wait = say(writers.waitKey);
     this.writer.replaceChildren(say(writers.noteKey), ...(writers.ownKey ? [] : [' ', el(doc, 'a', { href: keyUrl }, say('ai_key_link'))]));
-    this.writer.hidden = this.step !== this.partsStep;
   }
 
   // ---- building
@@ -269,7 +285,7 @@ export class AiComposer {
     this.element.toggleAttribute('data-writing', Boolean(progress));
     this.element.toggleAttribute('data-arrived', false);
     this.goes.hidden = Boolean(progress);
-    this.writer.hidden = Boolean(progress) || this.step !== this.partsStep || !this.writer.firstChild;
+    this.foot.hidden = Boolean(progress) || this.#at < BUILDS_FROM;
     this.heading.textContent = say(progress ? 'ai_writing' : `ai_${this.step.key}`);
     this.help.textContent = say(progress ? 'ai_writing_help' : `ai_${this.step.key}_help`);
     this.preview.look();

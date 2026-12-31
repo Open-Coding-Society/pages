@@ -416,9 +416,14 @@ $ai-page-phone: 9.5rem;
   }
 }
 
-.ui-builder-ai-writer {
-  display: block;
+.ui-builder-ai-foot {
+  display: grid;
+  gap: 0.35rem;
   margin-top: 1.25rem;
+
+  small:empty {
+    display: none;
+  }
 
   // A link in the page's color on the card's tint of it reads under 4.5:1 in the Green and Sepia themes.
   a {

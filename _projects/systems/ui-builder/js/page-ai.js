@@ -65,7 +65,7 @@ export class PageAi {
     }
   }
 
-  // What the person should look at on `page`: all of a new one, the changed blocks of another. A check that fails costs them the list, never the page.
+  // What the person should look at on `page`: all of a new one, the changed blocks of another. A check that fails never costs them the page: it comes back `unchecked`, so they are told to read it.
   async #notes(page, brief, signal) {
     const { ai } = brief.registry;
     const unproven = AiNotes.unproven(page, brief.facts, ai.tools);
@@ -78,7 +78,7 @@ export class PageAi {
     } catch (error) {
       if (signal && signal.aborted) throw error;
       console.warn('UI Builder: the AI could not check the page', error);
-      return { guesses: [], unproven };
+      return { guesses: [], unproven, unchecked: true };
     }
   }
 }

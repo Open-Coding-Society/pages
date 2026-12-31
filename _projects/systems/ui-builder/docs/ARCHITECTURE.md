@@ -205,14 +205,14 @@ flowchart LR
   knows. A block that needs something from the person (a team, a picture) is offered only when
   they gave it.
 - **What it may use about you.** First name, GitHub name, classes and team, each with a switch on
-  the form. `ai-person.js` reads only those from Flask's `/api/id`, never the email or student ID. A public
+  the form. `ai-person.js` reads only those from Flask's `/api/id`, never the email or student ID. Every step with a build button names what is sent under it (`#sent` in `editor-ai-composer.js`), so "Build it now" doesn't skip it. A public
   GitHub repository is read only when the student gives its address (its description, README and
   pictures), without a token. A picked team is also the page's team, so its members can edit it;
   the form says so and never picks one by itself.
 - **Nothing made up.** `ai-facts.js` takes out what the notes don't have: a link, a picture, a
   number in a stat, a quote, a teammate. It reads addresses the way the site's rich text finds
   links, so nothing it takes for plain words becomes one. What the AI doesn't know it leaves as a
-  blank in square brackets, like `[meeting time]`, and an email it thought up becomes `[email]`. A second, short question then asks which sentences the student never said.
+  blank in square brackets, like `[meeting time]`, and an email it thought up becomes `[email]`. A second, short question then asks which sentences the student never said. When that question fails, the page still opens and the list says to read it through.
 - **Finish your page.** The list at the top of the settings has a box for each blank, the lines to
   check, and what the page is better with. `ai-notes.js` reads it from the page each time, so an
   item leaves when it is dealt with. Publishing a page that still has blanks asks first.

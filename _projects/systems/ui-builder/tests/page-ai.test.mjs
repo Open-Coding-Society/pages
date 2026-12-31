@@ -59,7 +59,7 @@ test('any other failure is told at once, but a failed check never costs the page
   assert.equal(down.asked.length, 1);
   const { page, notes } = await new FakeAi(FLOOD, new AiError('limit')).build(brief, options);
   assert.ok(page);
-  assert.deepEqual(notes.guesses, []);
+  assert.deepEqual([notes.guesses, notes.unchecked], [[], true], 'the person is told nobody checked it');
 });
 
 test('a change sends the page with how to change it', needsRuby, async () => {

@@ -31,17 +31,17 @@ export class AiMemory {
     AiMemory.#write(this.#session, FORM, { personId, values });
   }
 
-  // A page AI wrote: {lines, hidden}, or null for any other page. key: DraftStore.keyFor(ref).
+  // A page AI wrote: {lines, hidden, unchecked}, or null for any other page. key: DraftStore.keyFor(ref).
   notes(key) {
     const kept = AiMemory.#read(this.#local, NOTES);
     const record = isObject(kept) && Object.prototype.hasOwnProperty.call(kept, key) ? kept[key] : null;
     if (!isObject(record) || !Array.isArray(record.lines)) return null;
-    return { hidden: record.hidden === true, lines: record.lines.filter((line) => isObject(line) && typeof line.nodeId === 'string' && typeof line.text === 'string') };
+    return { hidden: record.hidden === true, unchecked: record.unchecked === true, lines: record.lines.filter((line) => isObject(line) && typeof line.nodeId === 'string' && typeof line.text === 'string') };
   }
 
-  keepNotes(key, { lines, hidden = false }) {
+  keepNotes(key, { lines, hidden = false, unchecked = false }) {
     const kept = AiMemory.#read(this.#local, NOTES);
-    const all = Object.entries({ ...(isObject(kept) ? kept : {}), [key]: { lines, hidden, at: this.#now() } });
+    const all = Object.entries({ ...(isObject(kept) ? kept : {}), [key]: { lines, hidden, unchecked, at: this.#now() } });
     AiMemory.#write(this.#local, NOTES, Object.fromEntries(all.sort(([, a], [, b]) => (b.at || 0) - (a.at || 0)).slice(0, MOST_PAGES)));
   }
 

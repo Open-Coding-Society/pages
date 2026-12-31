@@ -24,8 +24,7 @@ export class AiPartsStep {
       el(doc, 'div', { class: 'ocs__stack ui-builder-ai-signs', role: 'group', 'aria-labelledby': 'ui-ai-uses' },
         el(doc, 'strong', { class: 'ocs__label', id: 'ui-ai-uses' }, say('ai_uses')),
         this.name.element, this.github.element,
-        el(doc, 'div', { class: 'ui-builder-ai-two' }, this.#field(this.course, say('ai_course')), this.teamField),
-        el(doc, 'small', { class: 'ui-builder-note' }, say('ai_privacy'))));
+        el(doc, 'div', { class: 'ui-builder-ai-two' }, this.#field(this.course, say('ai_course')), this.teamField)));
   }
 
   #field(control, label, ...rest) {

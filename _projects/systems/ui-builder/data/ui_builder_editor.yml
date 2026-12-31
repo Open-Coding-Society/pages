@@ -382,7 +382,13 @@ ai_repo_read_no_readme: "Found {name}. It has no README, so only its name, descr
 ai_repo_bad: That isn't a link to a GitHub project. It looks like github.com/team/project.
 ai_repo_missing: GitHub can't find that project. Check the link, and that the project is public.
 ai_repo_busy: GitHub isn't answering right now, so only the link is used.
-ai_privacy: "Only what you type, link and leave switched on is sent to the AI. Your email and student ID never are."
+ai_sends: What you type and link is sent to the AI. The site never adds your email or student ID.
+ai_sends_with: "What you type and link is sent to the AI, with {things}. The site never adds your email or student ID."
+ai_sends_early: "What you type and link is sent to the AI, with {things} (you can turn those off in step {step}). The site never adds your email or student ID."
+ai_sends_name: your first name
+ai_sends_github: your GitHub name
+ai_sends_course: your class
+ai_sends_team: your team's name
 ai_build: Build my page
 ai_sign_in: Sign in to build
 ai_step_reading: Reading your project
@@ -417,6 +423,9 @@ ai_blanks_help: These show as [blanks] on the page.
 ai_blanks_fill: Put these on the page
 ai_blank_guess: "{text} (a guess)"
 ai_filled: Filled in.
+ai_unchecked: Read it through yourself
+ai_unchecked_help: The AI wrote your page but couldn't check it against what you said, so there may be lines you never said.
+ai_unchecked_done: I read it
 ai_lines: Check these lines
 ai_lines_help: You didn't say these, so they may be made up. Pick a line to change it, or the check if it's right.
 ai_line_right: "It's right: {line}"
