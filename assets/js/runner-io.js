@@ -31,6 +31,9 @@ export const REFLECTION_KIND = 'reflection';
 /** MCQ runners (_includes/runners/mcq.html) do the same; their stored answers are readable text. */
 export const MCQ_KIND = 'mcq';
 
+/** Activity runners (_includes/runners/activity.html) too: a record of finished levels, not prose to grade. */
+export const ACTIVITY_KIND = 'activity';
+
 const ANSWER_EXTENSION = 'md';
 
 /** Suffix of the localStorage key that remembers a runner is in the submission. */
@@ -204,7 +207,7 @@ function fileContent(container, index, code, opts, source) {
 }
 
 /**
- * What each file readRunners() produces holds: "code", "reflection" or "mcq". Sent in the gist
+ * What each file readRunners() produces holds: "code", "reflection", "mcq" or "activity". Sent in the gist
  * manifest so the grader knows which answers are written prose rather than code.
  *
  * @param {Object} [opts]
@@ -240,7 +243,7 @@ function runnerFile(container, index) {
   if (fileName) {
     return { runnerId, name: fileName.replace(/[^A-Za-z0-9_.-]/g, '_'), kind: 'code' };
   }
-  if (runnerKind === REFLECTION_KIND || runnerKind === MCQ_KIND) {
+  if ([REFLECTION_KIND, MCQ_KIND, ACTIVITY_KIND].includes(runnerKind)) {
     return { runnerId, name: `${safeName(runnerId)}.${ANSWER_EXTENSION}`, kind: runnerKind };
   }
   // Runners without a language menu (API Runner, API UI) declare theirs on the container.

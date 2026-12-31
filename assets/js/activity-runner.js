@@ -6,15 +6,15 @@
  * answer, so the lesson's Submit Code sends them in the Gist with everything else.
  *
  * The results are read again whenever the student comes back to the page, because they play in
- * another window. What is saved here only ever comes from the last answer: on a shared computer
- * the results from before can be another student's.
+ * another window. The saved ones go away before each reading: on a shared computer they can be
+ * another student's, and runner-submission.js holds back a selected runner with nothing saved.
  */
-import { SAVED_CHANGE_EVENT, setRunnerSelected } from './runner-io.js';
+import { SAVED_CHANGE_EVENT } from './runner-io.js';
 import { formatDuration } from './submission-analytics.js';
 
 const TIME_LIMIT_MS = 10_000;
 const NONE = '–';
-const CANT_READ = "Your levels can't be read right now. Click Check again in a minute, and wait with submitting until they show.";
+const CANT_READ = "Your levels can't be read right now. Click Check again in a minute, and submit when they show.";
 
 const shown = (value) => (value === null || value === undefined ? NONE : String(value));
 const time = ({ duration_s: seconds }) => (Number.isFinite(seconds) ? formatDuration(seconds) : NONE);
@@ -30,14 +30,14 @@ const finishedCount = (levels) => levels.filter(({ result }) => result).length;
 /** The results as Markdown, for the teacher and the grader reading the Gist. */
 export function recordText({ uid, levels, now }) {
   const rows = levels.map(({ title, result }) => (result
-    ? [title, 'finished', shown(result.best_score), shown(result.mistakes), shown(result.hints), time(result), shown(result.tries), shown(result.first_completed_at)]
-    : [title, 'not finished', NONE, NONE, NONE, NONE, NONE, NONE]));
+    ? [title, 'finished', shown(result.best_score), shown(result.mistakes), time(result), shown(result.first_completed_at)]
+    : [title, 'not finished', NONE, NONE, NONE, NONE]));
   return [
     `OCS user ID: ${uid}`,
     `Levels finished: ${finishedCount(levels)} of ${levels.length}`,
     '',
-    '| Level | Result | Best score (of 100) | Mistakes | Hints | Time | Tries | First finished |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| Level | Result | Best score (of 100) | Mistakes | Time | First finished |',
+    '| --- | --- | --- | --- | --- | --- |',
     ...rows.map((cells) => `| ${cells.join(' | ')} |`),
     '',
     `Read from OCS: ${now.toISOString()}`,
@@ -51,14 +51,16 @@ function element(tag, className, ...children) {
   return node;
 }
 
+function heading(scope, name) {
+  const cell = element('th', '', name);
+  cell.setAttribute('scope', scope);
+  return cell;
+}
+
 function levelTable(levels) {
-  const head = element('tr', '', ...['Level', 'Status', 'Best score', 'Time', 'Mistakes'].map((name) => {
-    const cell = element('th', '', name);
-    cell.setAttribute('scope', 'col');
-    return cell;
-  }));
+  const head = element('tr', '', ...['Level', 'Status', 'Best score', 'Time', 'Mistakes'].map((name) => heading('col', name)));
   const rows = levels.map(({ title, result }) => element('tr', '',
-    element('td', '', title),
+    heading('row', title),
     element('td', '', element('span', `ocs__status-pill ocs__status-pill--${result ? 'good' : 'neutral'}`, result ? 'Finished' : 'Not finished')),
     element('td', '', result ? shown(result.best_score) : NONE),
     element('td', '', result ? time(result) : NONE),
@@ -85,12 +87,10 @@ export function mountActivityRunner(container, levels, { pythonURI, fetchOptions
   function save(text) {
     if (text === null) localStorage.removeItem(storageKey);
     else localStorage.setItem(storageKey, text);
-    setRunnerSelected(container, text !== null);
     document.dispatchEvent(new CustomEvent(SAVED_CHANGE_EVENT, { detail: { runner: container } }));
   }
 
   function showProblem(...message) {
-    save(null);
     table.replaceChildren();
     status.replaceChildren(...message);
   }
@@ -104,7 +104,8 @@ export function mountActivityRunner(container, levels, { pythonURI, fetchOptions
   async function read() {
     latest += 1;
     const mine = latest;
-    check.disabled = true;
+    save(null);
+    status.replaceChildren('Checking your levels...');
     try {
       const { ok, status: code, body } = await results();
       if (mine !== latest) return;
@@ -128,13 +129,11 @@ export function mountActivityRunner(container, levels, { pythonURI, fetchOptions
       if (mine !== latest) return;
       console.error('Activity runner: the results could not be read', error);
       showProblem(CANT_READ);
-    } finally {
-      if (mine === latest) check.disabled = false;
     }
   }
 
-  save(null);
-  status.replaceChildren('Checking your levels...');
+  // The game has its own window, so the page may never be hidden while they play.
+  window.addEventListener('focus', () => read());
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') read();
   });
