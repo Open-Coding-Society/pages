@@ -1,0 +1,18 @@
+// A page that fills the window. _includes/themes/minima/base.html puts .capstone-page on <main> for a
+// page with `full_width: true` (Messages, Calls, Events, Topics, the UI Builder) and for Capstone pages.
+// It is shared, not Capstone's, because the kits have full-width pages and no Capstone project.
+.capstone-page {
+  width: 100% !important;
+  max-width: none !important;
+}
+.capstone-page > .wrapper {
+  width: 100% !important;
+  max-width: none !important;
+  padding-left: 2rem !important;
+  padding-right: 2rem !important;
+  margin: 0 auto !important;
+}
+.capstone-page .opencs_root {
+  width: 100% !important;
+  max-width: none !important;
+}

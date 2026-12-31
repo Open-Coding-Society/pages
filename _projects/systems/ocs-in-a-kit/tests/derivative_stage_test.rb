@@ -224,6 +224,11 @@ class DerivativeStageTest < Minitest::Test
         destination = File.join(dir, kit)
         _, error, status = Open3.capture3("ruby", SCRIPT, kit, destination)
         assert status.success?, error
+        # The shared layout's class for full_width pages (Messages, Calls, Topics) needs its style in every
+        # kit. It was once in Capstone, which no kit has, so those pages were 800px wide.
+        assert_includes File.read(File.join(destination, "_includes/themes/minima/base.html")), "page.full_width %} capstone-page"
+        assert_includes File.read(File.join(destination, "_sass/open-coding/_main.scss")), %(@import "base/full-width";)
+        assert_includes File.read(File.join(destination, "_sass/open-coding/base/_full-width.scss")), ".capstone-page > .wrapper"
         managed = JSON.parse(File.read(File.join(destination, ".#{kit}-managed-files.json")))
         %w[favicon.ico favicon-16x16.png favicon-32x32.png apple-touch-icon.png manifest.json].each do |path|
           assert File.file?(File.join(destination, path)), path

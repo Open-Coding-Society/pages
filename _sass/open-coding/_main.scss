@@ -5,6 +5,7 @@
 @import "mixins/motion"; // press, enter, leave, stagger, flap and land, from the motion tokens
 @import "base/code";
 @import "base/tables";
+@import "base/full-width"; // pages with full_width: true, and Capstone
 @import "elements/viewer";
 @import "bathroom";
 @import "blogs";
