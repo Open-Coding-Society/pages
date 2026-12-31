@@ -85,7 +85,7 @@ You only need this part to build an app for a headset. It is the setup behind [O
 
 **Only want to play OCS VR on a Quest?** Go to [Set Up and Play OCS VR]({{ site.baseurl }}/godot/#5-play-it-on-a-quest) instead.
 
-**What we know so far:** these steps make a working app file for OCS VR, and the same game runs on a computer. Testing on a headset isn't done yet. If you have a Quest, expect to find problems, and please tell us what you see on [the game's issues page](https://github.com/Open-Coding-Society/vr-game/issues).
+**What we know so far:** these steps build an app file for OCS VR, and the same game runs on a computer. Testing on a headset isn't done yet. If you have a Quest, expect to find problems, and please tell us what you see on [the game's issues page](https://github.com/Open-Coding-Society/vr-game/issues).
 
 ### The plugins
 
@@ -143,10 +143,10 @@ A Quest runs Android, so Godot needs the Android tools to build for it. These ar
 1. Open **Project > Export**, click **Add** and choose **Android**.
 2. Turn on **Use Gradle Build**.
 3. Under **XR Features**, set **XR Mode** to **OpenXR** and turn on the **Meta** plugin.
-4. If your game goes online, turn on the **Internet** permission. Without it, nothing in the headset can reach a server.
+4. If your game goes online, turn on the **Internet** permission. Without it, your game can't reach a server.
 5. Click **Export Project** to make an `.apk` file. The first build takes several minutes.
 
-To put it on a headset, make a Meta developer account and turn on Developer Mode in the Meta Horizon phone app. On Windows, also install Meta's ADB driver. Then plug the headset in with a USB cable that carries data, and accept the message inside the headset. Last, use Godot's one click deploy button, or run `adb install your-game.apk`.
+To put it on a headset, turn on Developer Mode in the Meta Horizon phone app. An adult with a verified Meta developer account has to do this. On Windows, also install Meta's ADB driver. Then plug the headset in with a USB cable that carries data, and accept the message inside the headset. Last, use Godot's one click deploy button, or run `adb install your-game.apk`.
 
 Godot's guide to [deploying to Android headsets](https://docs.godotengine.org/en/4.7/tutorials/xr/deploying_to_android.html) has the details for each brand.
 
