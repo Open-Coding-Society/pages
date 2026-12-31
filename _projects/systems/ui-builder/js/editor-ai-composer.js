@@ -80,7 +80,7 @@ export class AiComposer {
     this.form.id = 'ui-ai-form';
     // Ctrl or Cmd with Enter goes on from a box of words, as it sends in the chats.
     this.form.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) { event.preventDefault(); this.forward(); }
+      if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.defaultPrevented) { event.preventDefault(); this.forward(); }
     });
     this.working = el(doc, 'div', { class: 'ui-builder-ai-step', hidden: true });
     this.aside = el(doc, 'div', { class: 'ui-builder-ai-aside' }, el(doc, 'small', { class: 'ui-builder-note' }, say('ai_preview')), this.preview.element, this.themes.element, this.aboutStep.beside);

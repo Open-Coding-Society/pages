@@ -68,7 +68,7 @@ export class GitHubProject {
   // Somebody's own public repositories, the ones they worked on last first, as [{name, url}]. A fork is
   // listed too: a team's project is often one. Rejects as read() does.
   static async list(owner, { most = 6, fetchImpl = (...args) => globalThis.fetch(...args), signal } = {}) {
-    if (!OWNER.test(text(owner))) return [];
+    if (!OWNER.test(text(owner))) throw GitHubProject.#error('address');
     const found = await GitHubProject.#ask(`${API}/users/${text(owner)}/repos?sort=pushed&per_page=${most}`, fetchImpl, signal);
     return (Array.isArray(found) ? found : []).map((repo) => ({ name: text(repo && repo.name), url: text(repo && repo.html_url) })).filter(({ url }) => GitHubProject.parse(url));
   }

@@ -332,6 +332,58 @@ test('when GitHub is busy the link alone is used', needsRuby, async () => {
   assert.match(ai.asked[0].notes, /github\.com\/creek\/flood/);
 });
 
+test('what was kept from last time is in the boxes once it is known who this is', needsRuby, async () => {
+  let known;
+  const kept = { kind: 'other', other: 'Recycling drive', title: 'Bins', about: 'We collect bottles.', notes: 'Fridays.', repo: '', answers: {}, name: false };
+  const person = new Promise((resolve) => { known = resolve; });
+  let mine = {};
+  const { composer } = composerWith(new FakeAi(), { person, given: () => mine });
+  mine = kept;
+  known(new AiPerson({ name: 'Maya', github: 'maya-codes', courses: [] }));
+  await composer.ready;
+  composer.go(1);
+  const { title, about, notes } = composer.aboutStep;
+  assert.deepEqual([title.value, about.value, notes.value], ['Bins', 'We collect bottles.', 'Fridays.']);
+  assert.equal(composer.partsStep.name.input.checked, false);
+  composer.go(0);
+  assert.equal(composer.kindStep.search.value, 'Recycling drive');
+  composer.kindStep.element.querySelector('[data-kind="other"]').click();
+  assert.equal(composer.choices.kindLabel, 'Recycling drive', 'picking it again keeps its name');
+});
+
+test('Enter in the search box goes on one step, with Ctrl or Cmd held too', needsRuby, async () => {
+  const { composer } = composerWith(new FakeAi());
+  await composer.ready;
+  composer.choices.set({ about: 'Our flood app' });
+  composer.kindStep.search.value = 'night';
+  composer.kindStep.search.dispatchEvent(createEvent('keydown', { key: 'Enter', metaKey: true }));
+  assert.equal(step(composer), 'about');
+});
+
+test('what GitHub says about a link that is no longer in the box is not shown', needsRuby, async () => {
+  const waits = new Map();
+  const readProject = (address) => new Promise((resolve, reject) => { waits.set(address, { resolve, reject }); });
+  const { composer } = composerWith(new FakeAi(), { repo: { readProject, listProjects: async () => [] } });
+  await composer.ready;
+  const { repo } = composer.aboutStep;
+  const [one, two] = ['https://github.com/ada/one', 'https://github.com/ada/two'];
+  const type = (address) => { repo.input.value = address; fire(repo.input, 'input'); const read = repo.read().catch(() => {}); return read; };
+  const said = (name) => say('ai_repo_read_no_readme', { name });
+  const first = type(one);
+  const second = type(two);
+  waits.get(two).resolve(new GitHubProject({ owner: 'ada', name: 'two' }));
+  await second;
+  waits.get(one).reject(Object.assign(new Error('gone'), { reason: 'not_found' }));
+  await first;
+  assert.equal(text(repo.status), said('two'));
+  const broken = type(one);
+  waits.get(one).reject(Object.assign(new Error('gone'), { reason: 'not_found' }));
+  await broken;
+  assert.equal(repo.element.getAttribute('data-state'), 'failed');
+  await type(two);
+  assert.deepEqual([text(repo.status), repo.element.getAttribute('data-state')], [said('two'), null], 'the one read before has its own words back');
+});
+
 test('leaving the start screen stops the answer', needsRuby, async () => {
   let stopped = false;
   const ai = new FakeAi((signal) => new Promise((_, reject) => signal.addEventListener('abort', () => { stopped = true; reject(new DOMException('stopped', 'AbortError')); })));

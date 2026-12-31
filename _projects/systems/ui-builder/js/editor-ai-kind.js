@@ -70,7 +70,8 @@ export class AiKindStep {
   }
 
   shown() {
-    const { kind } = this.#deps.choices.values;
+    const { kind, other } = this.#deps.choices.values;
+    if (other && !this.search.value) { this.search.value = other; this.#filter(); }
     for (const [key, { button }] of this.#tiles) button.classList.toggle('ocs__hub-card--selected', key === kind);
   }
 }

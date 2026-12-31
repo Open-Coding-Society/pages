@@ -9,6 +9,7 @@ export class AiRepoField {
   #deps;
   #found = null; // the GitHubProject read for #foundFor
   #foundFor = '';
+  #foundSaid = '';
   #reading = null;
   #listedFor = '';
 
@@ -59,7 +60,7 @@ export class AiRepoField {
   read(signal) {
     const address = this.input.value.trim();
     if (!address) { this.#found = null; this.#foundFor = ''; this.#say(''); return Promise.resolve(null); }
-    if (this.#found && this.#foundFor === address) return Promise.resolve(this.#found);
+    if (this.#found && this.#foundFor === address) { this.#say(this.#foundSaid); return Promise.resolve(this.#found); }
     if (this.#reading && this.#reading.address === address && !signal) return this.#reading.promise;
     const promise = this.#ask(address, signal).finally(() => { if (this.#reading && this.#reading.promise === promise) this.#reading = null; });
     this.#reading = { address, promise };
@@ -68,13 +69,16 @@ export class AiRepoField {
 
   async #ask(address, signal) {
     const { say, readProject, onFound } = this.#deps;
+    // Another link may be in the box by the time GitHub answers about this one.
+    const asked = () => this.input.value.trim() === address;
     this.#say(say('ai_repo_reading'));
     try {
       const project = await readProject(address, { signal });
-      if (this.input.value.trim() === address) {
+      if (asked()) {
         this.#found = project;
         this.#foundFor = address;
-        this.#say(say(project.readme ? 'ai_repo_read' : 'ai_repo_read_no_readme', { name: project.name, count: project.pictures.length }));
+        this.#foundSaid = say(project.readme ? 'ai_repo_read' : 'ai_repo_read_no_readme', { name: project.name, count: project.pictures.length });
+        this.#say(this.#foundSaid);
         onFound(project);
       }
       return project;
@@ -82,10 +86,10 @@ export class AiRepoField {
       if (signal && signal.aborted) throw error;
       const at = GitHubProject.parse(address);
       if (at && (error.reason === 'busy' || error.reason === 'network')) {
-        this.#say(say('ai_repo_busy'));
+        if (asked()) this.#say(say('ai_repo_busy'));
         return new GitHubProject(at);
       }
-      this.#say(say(error.reason === 'not_found' ? 'ai_repo_missing' : 'ai_repo_bad'), true);
+      if (asked()) this.#say(say(error.reason === 'not_found' ? 'ai_repo_missing' : 'ai_repo_bad'), true);
       throw error;
     }
   }

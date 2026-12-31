@@ -89,3 +89,12 @@ test('a README keeps no comment or tag, even one hidden in another or never clos
   assert.equal(GitHubProject.readable('Reads levels. <!-- not finished <b>yet'), 'Reads levels.');
   for (const nested of ['<!<!-- a -->-- secret -->', '<scr<script>ipt>x()</script>']) assert.doesNotMatch(GitHubProject.readable(nested), /<|<!--/);
 });
+
+test('somebody\'s own projects: the newest few by name and address, and a name that can\'t be one is refused before asking', async () => {
+  const asked = [];
+  const fetchImpl = async (url) => { asked.push(url); return { ok: true, status: 200, json: async () => [{ name: 'quiz-arena', html_url: 'https://github.com/ada/quiz-arena' }, { name: 'bad', html_url: 'javascript:alert(1)' }, null] }; };
+  assert.deepEqual(await GitHubProject.list('ada', { most: 3, fetchImpl }), [{ name: 'quiz-arena', url: 'https://github.com/ada/quiz-arena' }]);
+  assert.deepEqual(asked, ['https://api.github.com/users/ada/repos?sort=pushed&per_page=3']);
+  for (const owner of ['ada/../../orgs', 'a b', '', null]) await assert.rejects(GitHubProject.list(owner, { fetchImpl }), { reason: 'address' }, String(owner));
+  assert.equal(asked.length, 1);
+});

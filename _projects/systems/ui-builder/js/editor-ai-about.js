@@ -12,6 +12,7 @@ export class AiAboutStep {
   #deps;
   #kind = '';
   #pills = new Map();
+  #answers = new Map(); // the box of each question on screen
   key = 'about';
 
   // repo: {readProject, listProjects} for AiRepoField. github(): the person's GitHub name, or '' when it's switched off.
@@ -37,10 +38,8 @@ export class AiAboutStep {
       el(doc, 'details', { class: 'ocs__fold' }, el(doc, 'summary', null, say('ai_notes')), this.notes));
     // Under the page beside the steps, where it stays in view while they type.
     this.beside = el(doc, 'div', { class: 'ui-builder-ai-enough' }, this.meter, this.enough);
-    this.title.value = choices.values.title;
-    this.about.value = choices.values.about;
-    this.notes.value = choices.values.notes;
-    choices.on(() => this.#measure());
+    this.#fill();
+    choices.on(() => { this.#fill(); this.#measure(); });
   }
 
   shown() {
@@ -50,6 +49,14 @@ export class AiAboutStep {
     this.#measure();
     this.repo.offer(github()).catch(() => {});
     if (this.repo.input.value) this.repo.read().catch(() => {});
+  }
+
+  // What was kept from last time arrives once it is known who this is. A box that has it already is left
+  // alone, so the caret stays where they type.
+  #fill() {
+    const { values } = this.#deps.choices;
+    const boxes = [[this.title, values.title], [this.about, values.about], [this.notes, values.notes], [this.repo.input, values.repo], ...[...this.#answers].map(([key, box]) => [box, values.answers[key] || ''])];
+    for (const [box, value] of boxes) if (box.value !== value) box.value = value;
   }
 
   problem(text) {
@@ -65,10 +72,12 @@ export class AiAboutStep {
     this.title.setAttribute('placeholder', kind.title_example);
     this.aboutLabel.textContent = kind.about;
     this.about.setAttribute('placeholder', kind.about_example);
+    this.#answers.clear();
     this.questions.replaceChildren(...kind.questions.map(({ key, label, example }) => {
       const id = `ui-ai-ask-${key}`;
       const answer = el(doc, 'textarea', { class: 'ocs__input', id, rows: 2, maxlength: limits.answer_max, placeholder: example, oninput: ({ target }) => choices.set({ answers: { ...choices.values.answers, [key]: target.value } }) });
       answer.value = choices.values.answers[key] || '';
+      this.#answers.set(key, answer);
       return el(doc, 'div', { class: 'ocs__field' }, el(doc, 'label', { class: 'ocs__label', for: id }, label), answer);
     }));
   }
@@ -94,8 +103,8 @@ export class AiAboutStep {
   #useProject(project) {
     const { registry, choices } = this.#deps;
     const { title, about, tools } = choices.values;
-    if (!title.trim()) { this.title.value = asTitle(project.name); choices.set({ title: this.title.value }); }
-    if (!about.trim() && project.about) { this.about.value = project.about; choices.set({ about: project.about }); this.problem(''); }
+    if (!title.trim()) choices.set({ title: asTitle(project.name) });
+    if (!about.trim() && project.about) { choices.set({ about: project.about }); this.problem(''); }
     const known = [...new Set([...this.#pills.keys(), ...(registry.ai.tools || [])])];
     const used = project.languages.map((language) => known.find((tool) => plain(tool) === plain(language))).filter(Boolean);
     const fresh = used.filter((tool) => !tools.includes(tool));

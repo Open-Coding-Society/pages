@@ -108,5 +108,7 @@ export class AiPartsStep {
     this.#mark();
     this.course.value = choices.values.course || '';
     this.team.value = choices.values.team;
+    this.name.input.checked = choices.values.name;
+    this.github.input.checked = choices.values.github;
   }
 }
