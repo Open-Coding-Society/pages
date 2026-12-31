@@ -125,8 +125,12 @@ and loads the page again. Runners and Submit Code don't have to know about it.
 
 - Work is moved, never deleted, and stays in this browser. It keeps students' answers apart,
   but it is not a lock.
+- A copy is never written over: a second one gets a `+` after its name, and the newest comes
+  back first.
 - What somebody starts while signed out is theirs once they sign in. A signed-out visitor
-  still sees the last student's work.
+  still sees the last student's work, and what they change in it stays that student's.
+- After Flask gives its users new numbers (a restore into a new database), work can look like
+  another student's and be put aside.
 - Work from before this was added counts as the last student's whose theme the browser held.
 - A runner that saves under a new key ending has to be added to `savedWork` in
   `js/navbar-login.js`.
