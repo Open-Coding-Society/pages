@@ -257,6 +257,28 @@ test('signed out, or with Flask away, saved work stays as it is', async () => {
   }
 });
 
+test('Flask failing for a moment does not make a signed-in student\'s work somebody else\'s', async () => {
+  for (const reply of [unreachable(), refuse(500, null, 'GET', '/api/id')]) {
+    const away = await visit(reply, (await visit(ada)).storage);
+    assert.deepEqual(live(await visit(grace, does('Ada', away))), {});
+  }
+});
+
+test('an older copy is never written over', async () => {
+  const finished = does('Grace', await visit(grace)); // then Ada comes, and does nothing here
+  const signedOut = await visit(SIGNED_OUT, (await visit(ada, finished)).storage);
+  const ticked = await visit(grace, new Map([...signedOut.storage, [`${MCQ}__submit`, 'true']]));
+  assert.equal(live(ticked)[MCQ], "Grace's answers", 'a tick alone does not hide what she finished');
+  const again = await visit(grace, does('Hers', signedOut));
+  assert.deepEqual(live(again), work('Hers'), 'what she just did signed out is what she sees');
+  const { storage } = await visit(ada, again.storage);
+  for (const value of [...Object.values(work('Grace')), ...Object.values(work('Hers'))]) assert.ok([...storage.values()].includes(value), value);
+  const back = await visit(grace, storage);
+  assert.deepEqual(live(back), work('Hers'));
+  const cleared = new Map([...back.storage].filter(([key]) => !(key in work('x'))));
+  assert.deepEqual(live(await visit(grace, cleared)), work('Grace'));
+});
+
 test("work from before this belongs to the last student whose theme the browser held, whatever page the next one opens first", async () => {
   const old = new Map([...Object.entries(work('Ada')), ['sitePreferencesOwner', 'adalovelace']]);
   const profile = await visit(grace, old, { runners: [] });
@@ -270,6 +292,9 @@ test('a student who changes their user ID keeps their work', async () => {
   const renamed = await visit({ ...ada, uid: 'ada2' }, does('Ada', await visit(ada)));
   assert.deepEqual(live(renamed), work('Ada'));
   assert.equal(renamed.reloads(), 0);
+  // Also on a page she hasn't opened since before owners were noted.
+  const profile = await visit(ada, new Map([...Object.entries(work('Ada')), ['sitePreferencesOwner', 'adalovelace']]), { runners: [] });
+  assert.deepEqual(live(await visit({ ...ada, uid: 'ada2' }, profile.storage)), work('Ada'));
 });
 
 test('full storage loses nothing', async () => {
@@ -306,6 +331,11 @@ test('a page that is still open, or comes back, for one student starts again whe
   assert.equal(reloads(), 1);
   comeBack(true);
   assert.equal(reloads(), 2);
+  const signedOut = await visit(SIGNED_OUT, does('Ada', await visit(ada)));
+  signedOut.windowListeners.pageshow.forEach((listener) => listener({ persisted: true }));
+  assert.equal(signedOut.reloads(), 0);
+  signedOut.windowListeners.storage.forEach((listener) => listener({ key: 'savedWorkStudent', newValue: 'id:6' }));
+  assert.equal(signedOut.reloads(), 1, 'also a page that was opened signed out');
   assert.deepEqual((await visit(ada, new Map(), { runners: [] })).windowListeners, {}, 'a page without runners never starts again by itself');
 });
 

@@ -20,7 +20,7 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
                 .then(data => {
                     window.user = data;
                     try {
-                        keepSavedWorkApart(data); // before syncThemeOwner, because it reads whose theme this is
+                        if (data || session.signedOut) keepSavedWorkApart(data); // before syncThemeOwner, because it reads whose theme this is
                     } catch (error) {
                         console.error('Saved work could not be kept apart:', error); // no room, or no storage at all
                     }
@@ -164,38 +164,55 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
     function keepSavedWorkApart(user) {
         const runners = [...new Set([...document.querySelectorAll('[data-storage-key]')].map(({ dataset }) => dataset.storageKey))];
         const ownerKey = storageKey => `${storageKey}__owner`;
-        if (!user) {
-            // What somebody starts while signed out is theirs when they sign in.
-            runners.filter(key => !savedWork(key).length).forEach(key => localStorage.setItem(ownerKey(key), ''));
-            return;
-        }
-        const me = `id:${user.id}`;
-        // Work from before owners were noted counts as the last student's whose theme this browser held.
-        if (localStorage.getItem('savedWorkBefore') === null) {
-            localStorage.setItem('savedWorkBefore', `uid:${localStorage.getItem('sitePreferencesOwner') ?? user.uid}`);
-        }
-        const names = [me, `uid:${user.uid}`];
+        const hasWork = storageKey => savedWork(storageKey).some(key => !key.endsWith('__submit')); // a tick alone isn't work
         let moved = false;
-        runners.forEach(key => {
-            try {
-                const owner = localStorage.getItem(ownerKey(key)) ?? localStorage.getItem('savedWorkBefore');
-                if (owner && !names.includes(owner) && moveWork(key, '', `@${owner}`)) moved = true;
-                localStorage.setItem(ownerKey(key), me);
-                if (!savedWork(key).length && names.some(name => moveWork(key, `@${name}`, ''))) moved = true;
-            } catch (error) {
-                console.error('Saved work could not be kept apart:', error); // full storage: it is tried again next time
+        if (user) {
+            const me = `id:${user.id}`;
+            const names = [me, `uid:${user.uid}`];
+            // Work from before owners were noted counts as the last student's whose theme this browser held.
+            if (localStorage.getItem('savedWorkBefore') === null) {
+                const themeOwner = localStorage.getItem('sitePreferencesOwner') ?? user.uid;
+                localStorage.setItem('savedWorkBefore', themeOwner === user.uid ? me : `uid:${themeOwner}`);
             }
-        });
-        localStorage.setItem('savedWorkStudent', me);
+            runners.forEach(key => {
+                try {
+                    const owner = localStorage.getItem(ownerKey(key)) ?? localStorage.getItem('savedWorkBefore');
+                    if (owner && !names.includes(owner) && moveWork(key, '', freeCopy(key, owner))) moved = true;
+                    localStorage.setItem(ownerKey(key), me);
+                    if (!hasWork(key) && names.some(name => moveWork(key, lastCopy(key, name), ''))) moved = true;
+                } catch (error) {
+                    console.error('Saved work could not be kept apart:', error); // full storage: it is tried again next time
+                }
+            });
+            localStorage.setItem('savedWorkStudent', me);
+        } else {
+            // What somebody starts while signed out is theirs when they sign in.
+            runners.filter(key => !hasWork(key)).forEach(key => localStorage.setItem(ownerKey(key), ''));
+        }
         if (!runners.length) return;
         // This page can still be open, or come back with the Back button, after another student signed in.
+        const student = localStorage.getItem('savedWorkStudent');
         window.addEventListener('storage', ({ key, newValue }) => {
-            if (key === 'savedWorkStudent' && newValue && newValue !== me) window.location.reload();
+            if (key === 'savedWorkStudent' && newValue && newValue !== student) window.location.reload();
         });
         window.addEventListener('pageshow', ({ persisted }) => {
-            if (persisted && localStorage.getItem('savedWorkStudent') !== me) window.location.reload();
+            if (persisted && localStorage.getItem('savedWorkStudent') !== student) window.location.reload();
         });
         if (moved) window.location.reload();
+    }
+
+    // Where to put a student's work aside: @<owner>, or with a + after it when an older copy is still there,
+    // because a copy is never written over. lastCopy is the newest one.
+    function freeCopy(storageKey, owner) {
+        let copy = `@${owner}`;
+        while (savedWork(storageKey, copy).length) copy += '+';
+        return copy;
+    }
+
+    function lastCopy(storageKey, owner) {
+        let copy = `@${owner}`;
+        while (savedWork(storageKey, `${copy}+`).length) copy += '+';
+        return copy;
     }
 
     // The keys one runner saved its work under, with `aside` at the end when it was put aside: answers, an
