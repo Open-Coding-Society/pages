@@ -126,7 +126,10 @@ and loads the page again. Runners and Submit Code don't have to know about it.
 - Work is moved, never deleted, and stays in this browser. It keeps students' answers apart,
   but it is not a lock.
 - A copy is never written over: a second one gets a `+` after its name, and the newest comes
-  back first.
+  back first. An older one comes back only once the runner is empty, so in a multiple choice
+  runner, which can't be cleared, a question answered while signed out hides older answers.
+- When the browser's storage is full, work can't be put aside, and the next student still sees
+  it until there is room.
 - What somebody starts while signed out is theirs once they sign in. A signed-out visitor
   still sees the last student's work, and what they change in it stays that student's.
 - After Flask gives its users new numbers (a restore into a new database), work can look like
