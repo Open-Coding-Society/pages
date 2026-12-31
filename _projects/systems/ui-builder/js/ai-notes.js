@@ -92,6 +92,13 @@ export class AiNotes {
     return found ? found[0] : '';
   }
 
+  // The page with only the blocks a change wrote or rewrote: the rest is the person's own.
+  static changed(before, after) {
+    const was = new Map(before.sections.flatMap((section) => section.cells.flatMap((cell) => cell.blocks)).map((block) => [block.id, JSON.stringify(block.settings)]));
+    const fresh = (block) => was.get(block.id) !== JSON.stringify(block.settings);
+    return { ...after, sections: after.sections.map((section) => ({ ...section, cells: section.cells.map((cell) => ({ ...cell, blocks: cell.blocks.filter(fresh) })) })) };
+  }
+
   // The lines still on the page as they were: one that was rewritten or removed is dealt with.
   static remaining(page, lines) {
     const words = new Map(blocksOf(page).map((block) => [block.id, tidy(wordsIn(block.settings))]));

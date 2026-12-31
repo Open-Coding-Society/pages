@@ -32,6 +32,14 @@ export class AiJson {
     }
   }
 
+  // Every object that starts with this key, each read on its own. A stray bracket ends the list
+  // around them too early, and the ones after it are still in the answer.
+  static all(answer, key) {
+    const text = String(answer ?? '');
+    const starts = [...text.matchAll(new RegExp(`\\{\\s*"${key}"\\s*:`, 'g'))].map((match) => match.index);
+    return starts.map((from, index) => AiJson.read(text.slice(from, starts[index + 1]))).filter((value) => value !== null && typeof value === 'object');
+  }
+
   #peek() {
     while (SPACE.test(this.#text[this.#at] ?? '')) this.#at += 1;
     return this.#text[this.#at];

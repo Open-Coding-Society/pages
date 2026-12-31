@@ -195,3 +195,22 @@ test('words under the wrong name still land in the block', needsRuby, () => {
   assert.match(only(create(column({ block: 'text', text: 'It reads the water.' })), 'text').settings.body, /It reads the water/);
   assert.match(only(create(column({ block: 'text', content: 'It reads the water.' })), 'text').settings.body, /It reads the water/);
 });
+
+test('nothing an answer says is lost to a stray bracket: every section and block is on the page', needsRuby, () => {
+  const { brief, options } = setup({ repo: null, prompt: 'website for my dog walking business', name: 'Eli', course: null });
+  const answer = readFileSync(`${FIXTURES}stray-bracket.txt`, 'utf8');
+  assert.throws(() => JSON.parse(answer), 'the answer is broken');
+  const page = AiPage.create(answer, brief, options);
+  assert.equal(page.sections.length, 6, 'all six of its sections');
+  for (const type of ['faq', 'message_me', 'checklist', 'keypoints']) assert.ok(types(page).includes(type), type);
+});
+
+test('columns written as one plain list keep every block, headings too', needsRuby, () => {
+  const { registry, brief, options, create } = setup();
+  const one = create([{ layout: 'one', columns: [{ block: 'heading', text: 'How' }, { block: 'text', body: 'It reads the water.' }] }]);
+  assert.deepEqual(types(one).slice(-2), ['heading', 'text']);
+  const before = normalizePage({ page: { title: 'T' }, sections: [{ id: 's-000001', type: 'columns', settings: { layout: 'sidebar_left' }, cells: [{ blocks: [{ id: 'b-000001', type: 'text', settings: { body: 'Left.' } }] }, { blocks: [{ id: 'b-000002', type: 'heading', settings: { text: 'Right' } }, { id: 'b-000003', type: 'text', settings: { body: 'Right.' } }] }] }] }, registry, { ids: counterIds() });
+  const after = AiPage.change({ sections: [{ layout: 'sidebar_left', columns: [{ keep: 'b-000001' }, { keep: 'b-000002' }, { keep: 'b-000003' }] }, { layout: 'one', columns: [{ block: 'text', body: 'Next.' }] }] }, before, brief, options);
+  assert.deepEqual(after.sections[0], before.sections[0], 'both columns as they were');
+  assert.equal(after.sections.length, 2);
+});

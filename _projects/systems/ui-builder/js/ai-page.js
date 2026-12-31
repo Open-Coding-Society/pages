@@ -30,7 +30,9 @@ export class AiAnswerError extends Error {
 export class AiPage {
   // The answer as an object with sections, or an AiAnswerError.
   static parse(answer) {
-    const value = isObject(answer) ? answer : AiJson.read(answer);
+    const value = isObject(answer) ? { ...answer } : AiJson.read(answer) || {};
+    const pieces = isObject(answer) ? [] : AiJson.all(answer, 'layout'); // each section starts with it
+    if (isObject(value) && pieces.length > listOf(value.sections).length) value.sections = pieces;
     if (!isObject(value) || !Array.isArray(value.sections) || !value.sections.length) throw new AiAnswerError();
     return value;
   }
@@ -147,15 +149,31 @@ export class AiPage {
   #sections(raw) {
     const usedIds = new Set();
     return listOf(raw.sections).filter(isObject).map((section) => {
-      const columns = (Array.isArray(section.columns) ? section.columns : [listOf(section.blocks)])
-        .map((column) => (Array.isArray(column) ? column : [column]))
-        .map((column) => column.map((block) => this.#block(block)).filter(Boolean));
+      const layout = this.layouts.has(own(section, 'layout')) ? section.layout : 'one';
+      const columns = this.#columns(section, layout);
       const home = columns.flat().map((block) => this.home.get(block.id)).find((id) => id && !usedIds.has(id));
       if (home) usedIds.add(home);
-      const layout = own(section, 'layout');
       const style = own(section, 'style');
-      return { id: home, layout: this.layouts.has(layout) ? layout : 'one', style: this.styles.has(style) ? style : 'plain', columns };
+      return { id: home, layout, style: this.styles.has(style) ? style : 'plain', columns };
     });
+  }
+
+  // A section's columns. Models also write one plain list of blocks for them: with several columns a
+  // heading starts the next one, and when that doesn't add up everything goes in one.
+  #columns(section, layout) {
+    const given = Array.isArray(section.columns) ? section.columns : [listOf(section.blocks)];
+    if (given.some(Array.isArray)) {
+      return given.map((column) => (Array.isArray(column) ? column.flat(Infinity) : [column]).map((block) => this.#block(block)).filter(Boolean));
+    }
+    const blocks = given.map((block) => this.#block(block)).filter(Boolean);
+    const wanted = layout === 'one' ? 1 : this.registry.layouts[layout].cells;
+    const columns = [];
+    for (const block of blocks) {
+      if (!columns.length || block.type === 'heading') columns.push([]);
+      columns[columns.length - 1].push(block);
+    }
+    if (columns.length === wanted) return columns;
+    return blocks.length === wanted && columns.length === 1 ? blocks.map((block) => [block]) : [blocks];
   }
 
   // A block as it was asked for. Models also write {"faq": [...]} for {"block": "faq", "items": [...]},

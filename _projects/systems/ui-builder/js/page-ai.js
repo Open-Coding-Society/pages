@@ -40,7 +40,7 @@ export class PageAi {
     const instructions = brief.changeInstructions(capabilities, { keep, section: Boolean(sectionId) });
     const made = await this.#page(instructions, brief, signal, (answer) => AiPage.change(answer, current, brief, { ...page, types, sectionId }));
     onStep('checking');
-    return { page: made, notes: await this.#notes(made, brief, signal) };
+    return { page: made, notes: await this.#notes(AiNotes.changed(current, made), brief, signal) };
   }
 
   // Each backend's way to ask: resolves with the answer's text, or rejects with an AiError.
@@ -60,7 +60,7 @@ export class PageAi {
     }
   }
 
-  // What the person should look at. A check that fails costs them the list, never the page.
+  // What the person should look at on `page`: all of a new one, the changed blocks of another. A check that fails costs them the list, never the page.
   async #notes(page, brief, signal) {
     const { ai } = brief.registry;
     const unproven = AiNotes.unproven(page, brief.facts, ai.tools);

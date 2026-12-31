@@ -167,3 +167,17 @@ test('nobody signed in, or no answer, is a person with nothing to offer', async 
   assert.deepEqual({ ...(await read(async () => { throw new TypeError('offline'); })) }, nobody);
   assert.deepEqual({ ...(await read(async () => ({ ok: true, json: async () => null }))) }, nobody);
 });
+
+test('a change is only checked for what it changed, and one that changed nothing isn\'t checked', needsRuby, async () => {
+  const { brief, options } = setup();
+  const { page } = await new FakeAi(FLOOD, '{}').build(brief, options);
+  const [first] = page.sections;
+  const change = new AiBrief(brief.registry, { prompt: 'Say we have a new sensor', outline: AiPage.outline(page, brief.registry, { sectionId: first.id }) });
+  const ai = new FakeAi(JSON.stringify({ sections: [{ layout: 'one', columns: [[{ keep: first.cells[0].blocks[0].id }, { block: 'text', body: 'A new sensor went up in 77 hours at the school.' }]] }] }), '{"made_up":[1]}');
+  const { notes } = await ai.change(page, change, { ...options, sectionId: first.id });
+  assert.match(ai.asked[1].text, /THE PAGE\n1\. A new sensor went up in 77 hours at the school\.$/);
+  assert.deepEqual(notes.unproven.map(({ text }) => text), ['77']);
+  const same = new FakeAi(JSON.stringify({ sections: [{ layout: 'one', columns: [[{ keep: first.cells[0].blocks[0].id }]] }] }));
+  assert.deepEqual((await same.change(page, change, { ...options, sectionId: first.id })).notes, { guesses: [], unproven: [] });
+  assert.equal(same.asked.length, 1);
+});
