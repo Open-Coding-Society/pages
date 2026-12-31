@@ -83,6 +83,17 @@ The run buttons are at the top right of Godot.
 
 **Next time,** open Godot, double click the game in the Project Manager and click the play sign.
 
+### Update the game
+
+The game keeps getting better, and lessons need the newest version. Close Godot and run these one at a time. On Windows, the first line is `cd "/mnt/c/Users/YOUR_NAME/opencs/vr-game"`.
+
+```bash
+cd ~/opencs/vr-game
+git pull
+```
+
+Open the game in Godot again and wait for the import to finish.
+
 ## 4. Sign in and play
 
 1. On the home menu, click **Sign in with your OCS account**.
@@ -93,15 +104,15 @@ The run buttons are at the top right of Godot.
 
 | Card | What it's for |
 | --- | --- |
-| **Free Play** | Pick any lesson you like, in any order |
-| **Story Mode** | The lessons in order, one after another. **Start here** |
-| **Open World** | No lesson at all. You get a desk and every part, and build what you want |
+| **Free Play** | Pick any level you like, in any order |
+| **Story Mode** | The levels in order, one after another. **Start here** |
+| **Open World** | No level at all. You get a desk and every part, and build what you want |
 
 **How to play with a mouse:**
 
 - **To move a part,** press on it, drag it to its place and let go.
 - **Stuck?** Press **H** or click **I'm stuck**. Hints are free.
-- **To leave a lesson,** press **Esc**.
+- **To leave a level,** press **Esc**.
 
 Your progress is saved to your OCS account, so you can carry on from another computer. If you click **Play locally** instead, it stays on your computer until somebody signs in there. Then it goes to that person's account.
 
@@ -122,7 +133,7 @@ Want to make your own game? Start with [Hello World in Godot]({{ site.baseurl }}
 
 ## 5. Play it on a Quest
 
-This part is optional. You can play every lesson on your computer too.
+This part is optional. You can play every level on your computer too.
 
 **The Quest 3 in class already has the game.** It's the **Quest 3**, not the 3S.
 
@@ -148,14 +159,7 @@ You put it on from a computer that already runs the game, with a USB cable that 
 
 Use the **same computer** that put the game on the headset. Each computer signs the game with its own key, and a Quest only takes an update with the same key.
 
-1. Get the newest version of the game. In a terminal, run these one at a time. On Windows, the first line is `cd "/mnt/c/Users/YOUR_NAME/opencs/vr-game"`.
-
-   ```bash
-   cd ~/opencs/vr-game
-   git pull
-   ```
-
-2. Open the game in Godot and wait for the import to finish.
-3. Plug the headset in and click **Remote Deploy** again. The new version replaces the old one.
+1. [Update the game](#update-the-game) on the computer.
+2. Plug the headset in and click **Remote Deploy** again. The new version replaces the old one.
 
 **Using a different computer?** Uninstall OCSVR on the headset first, and then install it as above. Progress saved to an OCS account comes back when you sign in. Anything that wasn't saved to an account is lost.
