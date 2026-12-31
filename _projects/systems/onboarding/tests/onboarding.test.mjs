@@ -57,7 +57,7 @@ test('card labels say "unlock" only for games with a gate', () => {
   assert.equal(label('journey-checkin'), 'Open game');
   assert.equal(label('ui-builder'), 'Open builder');
   assert.equal(label('game-workbench'), 'Open builder');
-  assert.equal(label('ocs-vr'), 'Open hub');
+  assert.equal(label('ocs-vr'), 'Open OCS VR');
 });
 
 test('cards use distinct available illustrations rather than game backgrounds', () => {

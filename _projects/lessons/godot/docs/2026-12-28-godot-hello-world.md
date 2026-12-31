@@ -120,5 +120,5 @@ Open `vr-game` again and look at `scripts/parts/fan_spin.gd`. It turns the fans 
 You've made your first project. Pick what you want to do next:
 
 - **Make a game:** learn the ideas in [How Godot Works]({{ site.baseurl }}/godot/how-it-works), then build [Your First Godot Game]({{ site.baseurl }}/godot/first-game) in the project you just made.
-- **See what you've finished:** open [OCS VR]({{ site.baseurl }}/vrexperience/).
+- **Play a game made in Godot:** open [OCS VR]({{ site.baseurl }}/vrexperience/).
 - **Get ready for a headset:** read [Godot Plugins and Quest Setup]({{ site.baseurl }}/godot/plugins).
