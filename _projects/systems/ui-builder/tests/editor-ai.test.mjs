@@ -243,6 +243,42 @@ test('the start screen has Build with AI only on a site that has an AI', needsRu
   assert.equal(opened[0].aiNotes.guesses.length, 1);
 });
 
+test('an unsaved page is asked about before the AI writes, not after', needsRuby, async () => {
+  const ai = new FakeAi(FLOOD, '{"made_up":[]}');
+  const { app, root, opened } = appWith({ ai });
+  app.deps.draftStore.read = () => ({ dirty: true, page: {}, savedAt: 1 });
+  let sure = false;
+  app.dialogs = { confirm: async () => sure };
+  app.showStart();
+  root.querySelector('#ui-ai-prompt').value = 'Our flood app';
+  fire(root.querySelector('.ui-builder-ai form'), 'submit');
+  await settle();
+  assert.equal(ai.asked.length, 0, 'nothing was written that would be thrown away');
+  assert.equal(root.querySelector('.ui-builder-ai form').hidden, false);
+  sure = true;
+  app.deps.draftStore.clear = () => { app.deps.draftStore.read = () => null; };
+  fire(root.querySelector('.ui-builder-ai form'), 'submit');
+  for (let turn = 0; turn < 20 && !opened.length; turn += 1) await settle();
+  assert.equal(opened.length, 1);
+});
+
+test('without Spring too, the form is only for the person who typed it', needsRuby, async () => {
+  const session = storage();
+  const visit = async (id) => {
+    const { app, root } = appWith({ ai: new FakeAi(), store: { capabilities: { cloud: false } }, aiMemory: new AiMemory({ session }) });
+    app.deps.readPerson = async () => new AiPerson({ id });
+    app.showStart();
+    for (let turn = 0; turn < 3; turn += 1) await settle();
+    return root.querySelector('#ui-ai-prompt');
+  };
+  const box = await visit('maya');
+  box.value = 'Something private';
+  box.dispatchEvent(createEvent('input', { bubbles: true }));
+  assert.equal((await visit('leo')).value, '');
+  assert.equal((await visit('')).value, '', 'nor for somebody signed out');
+  assert.equal((await visit('maya')).value, 'Something private');
+});
+
 test('the form comes back in this tab, but never for the next person', () => {
   const memory = new AiMemory({ session: storage(), local: storage() });
   assert.deepEqual(memory.form(1), {});
@@ -393,6 +429,46 @@ test('Change with AI: one undo step for the section that was picked', needsRuby,
   assert.match(JSON.stringify(edit.page.sections[1]), /Shorter words/);
   edit.undo();
   assert.deepEqual(edit.page, page);
+});
+
+test('filling in the blanks leaves nothing picked, so the next change is for the whole page', needsRuby, async () => {
+  const page = starting();
+  const block = page.sections[1].cells[0].blocks[0];
+  const { edit, root } = editWith(updateSettings(page, editorRegistry(), block.id, { body: '<p>Come to [room].</p>' }), { ai: new FakeAi() });
+  edit.startAi({ guesses: [], unproven: [] });
+  const box = root.querySelector('#ui-ai-blank-0');
+  box.dispatchEvent(createEvent('focus'));
+  assert.equal(edit.state.selectedId, block.id, 'the box shows where its blank is');
+  box.value = 'A101';
+  root.querySelector('.ui-builder-ai-finish form').dispatchEvent(createEvent('submit'));
+  assert.match(JSON.stringify(edit.page), /Come to A101/);
+  assert.equal(edit.state.selectedId, null);
+  edit.changeWithAi();
+  await settle();
+  assert.equal(root.querySelector('#ui-ai-scope'), null);
+});
+
+test('Change with AI: when somebody took over the page, that is what it says', needsRuby, async () => {
+  const page = starting();
+  const { edit, app } = editWith(page, { ai: new FakeAi() });
+  edit.startAi(null);
+  const said = [];
+  edit.notify = (words) => said.push(words);
+  app.dialogs.open = () => { edit.state.readOnly = true; return { result: Promise.resolve({ page: { ...page }, notes: {} }) }; };
+  await edit.changeWithAi();
+  assert.deepEqual(said, [say('ai_change_taken')]);
+  assert.equal(edit.page, page);
+});
+
+test('Change with AI: it says how much is gone', needsRuby, async () => {
+  const page = starting();
+  const { edit, app } = editWith(page, { ai: new FakeAi() });
+  edit.startAi(null);
+  const said = [];
+  edit.notify = (words) => said.push(words);
+  app.dialogs.open = () => ({ result: Promise.resolve({ page: { ...page, sections: page.sections.slice(0, 1) }, notes: { guesses: [], unproven: [] } }) });
+  await edit.changeWithAi();
+  assert.equal(said[0], say('ai_changed_less', { count: 1 }));
 });
 
 test('Change with AI: a failure stays in the dialog with the words, and closing it stops the answer', needsRuby, async () => {

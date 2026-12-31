@@ -3,7 +3,7 @@
 // the page itself each time, so a note goes away when it is dealt with. fill() puts the person's
 // words where the blanks are. Pure and DOM-free.
 
-const BLANK = /\[([^\][<>\n]{2,60})\]/g;
+const BLANK = /(?<![\w\])])\[([^\][<>\n]{2,60})\]/g; // not "scores[index]"
 // Not words to check: addresses, code, and values picked from a list.
 const SKIP_FIELDS = new Set(['url', 'src', 'image', 'link', 'code', 'level', 'layout', 'style', 'tone', 'height', 'language']);
 const SKIP_BLOCKS = new Set(['code', 'code_runner']);

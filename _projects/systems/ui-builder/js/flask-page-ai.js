@@ -36,8 +36,8 @@ export class FlaskPageAi extends PageAi {
     }
     if (!response.ok) throw new AiError(REASONS[response.status] || 'unavailable');
     if (!json || typeof json.text !== 'string' || !json.text.trim()) throw new AiError('unavailable');
-    // What SCHOOL_RULES asks for in Spring; here the model may answer it by itself.
-    if (json.text.replace(/[\s`]|json/g, '') === '{}') throw new AiError('declined');
+    // The way out the instructions give it. Spring reads this itself (UiBuilderAiService).
+    if (/"declined"\s*:/.test(json.text) && !/"(?:sections|made_up)"\s*:/.test(json.text)) throw new AiError('declined');
     return json.text;
   }
 }

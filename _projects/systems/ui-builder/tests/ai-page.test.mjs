@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { AiBrief } from '../js/ai-brief.js';
+import { AiNotes } from '../js/ai-notes.js';
 import { AiAnswerError, AiPage } from '../js/ai-page.js';
 import { GitHubProject } from '../js/github-project.js';
 import { normalizePage, validatePage } from '../js/page-model.js';
@@ -41,6 +42,27 @@ test('every real answer becomes a page that saves, header first', needsRuby, asy
 test('an answer that isn\'t a page is an AiAnswerError', needsRuby, () => {
   const { brief, options } = setup();
   for (const answer of ['No.', '{}', '{"sections":[]}', '{"sections":"none"}', null]) assert.throws(() => AiPage.create(answer, brief, options), AiAnswerError);
+});
+
+test('code in the words of a study guide survives', needsRuby, () => {
+  const page = setup({ repo: null, prompt: 'Study guide for java ArrayList', notes: '' }).create(column(
+    { block: 'heading', text: 'Reading scores[0]' },
+    { block: 'text', body: 'An ArrayList<String> has no scores[10]. Open the doors at [5:00] and ask [name].' },
+    { block: 'keypoints', items: [{ title: 'ArrayList<Integer>', text: 'Call nums.get(0), never nums[index].' }] },
+  ));
+  assert.equal(only(page, 'heading').settings.text, 'Reading scores[0]');
+  assert.equal(only(page, 'text').settings.body, 'An ArrayList&lt;String&gt; has no scores[10]. Open the doors at 5:00 and ask [name].');
+  assert.equal(only(page, 'keypoints').settings.items[0].title, 'ArrayList<Integer>');
+  assert.deepEqual(AiNotes.blanks(page).map(({ text }) => text), ['name'], 'only the blank is a blank');
+});
+
+test('a link hidden in character codes is still a link nobody gave', needsRuby, () => {
+  const { create } = setup();
+  const body = (text) => only(create(column({ block: 'heading', text: 'x' }, { block: 'text', body: `Look here: ${text} now.` })), 'text').settings.body;
+  assert.equal(body('&#104;ttps://evil.com/a'), 'Look here: now.');
+  assert.equal(body('<a href="&#104;ttps://evil.com/a">this</a>'), 'Look here: this now.');
+  const card = only(create(column({ block: 'heading', text: 'x' }, { block: 'link_cards', items: [{ title: 'Site', text: '&amp;lt;a href="&amp;amp;#104;ttps://evil.com"&amp;gt;', url: 'https://floodwatch.opencodingsociety.com' }] })), 'card');
+  assert.doesNotMatch(card.settings.body, /<a|&#/);
 });
 
 test('links, pictures and stats nobody gave are left out', needsRuby, () => {

@@ -37,7 +37,9 @@ export const aiActions = {
       actions: {
         page: () => this.page,
         select: (id) => this.select(id),
-        fill: (page) => this.commit(page, { announce: this.say('ai_filled') }),
+        // A box picks its block to show where it is. Once filled, nothing is picked, so Change with
+        // AI is about the whole page again and not the section of the last blank.
+        fill: (page) => { this.commit(page, { announce: this.say('ai_filled') }); this.select(null); },
         edit: (id, field) => {
           this.select(id);
           if (field) this.inspector.focusField(field);
@@ -68,9 +70,12 @@ export const aiActions = {
     const change = new AiChange({ doc: this.doc, registry: this.registry, say: this.say, dialogs: this.app.dialogs, ai: this.app.ai, options: this.app.aiOptions() });
     const made = await change.ask(before, section && { id: section.id, label: this.sectionName(section) });
     if (!made || this.closed) return;
-    // Another version was loaded behind the dialog (a conflict, a take over): don't write over it.
+    // Somebody took over, or another version was loaded behind the dialog: don't write over it.
+    if (this.state.readOnly) { this.notify(this.say('ai_change_taken'), { error: true }); return; }
     if (this.page !== before) { this.notify(this.say('ai_change_stale'), { error: true }); return; }
-    if (!this.commit(made.page, { announce: this.say('ai_changed') })) { this.notify(this.say('ai_change_same')); return; }
+    const count = (page) => page.sections.reduce((sum, section) => sum + section.cells.reduce((all, cell) => all + cell.blocks.length, 0), 0);
+    const gone = count(before) - count(made.page);
+    if (!this.commit(made.page, { announce: gone > 0 ? this.say('ai_changed_less', { count: gone }) : this.say('ai_changed') })) { this.notify(this.say('ai_change_same')); return; }
     this.showFinishCard().add(made.notes);
   },
 

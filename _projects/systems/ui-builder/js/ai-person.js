@@ -7,7 +7,9 @@ const GITHUB = /^[a-z0-9](?:[a-z0-9-]{0,38})$/i;
 const TIMEOUT_MS = 8000;
 
 export class AiPerson {
-  constructor({ name = '', github = '', courses = [] } = {}) {
+  // id: their user ID, to keep one person's form apart from the next one's. Never sent to the AI.
+  constructor({ id = '', name = '', github = '', courses = [] } = {}) {
+    this.id = id;
     this.name = name;
     this.github = github;
     this.courses = courses;
@@ -19,6 +21,7 @@ export class AiPerson {
     const uid = text(body && body.uid);
     const codes = new Set((Array.isArray(body && body.class) ? body.class : []).map((code) => String(code).toLowerCase()));
     return new AiPerson({
+      id: uid,
       name: text(body && body.name).split(/\s+/)[0],
       github: GITHUB.test(uid) ? uid : '',
       courses: courses.filter((course) => codes.has(course.value)),

@@ -3,9 +3,13 @@
 // change, the words already on the page). Pure and DOM-free.
 
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
-// An address in running text: with its scheme, or a bare domain on an ending people write that way.
-const ADDRESS = /https?:\/\/[^\s<>"'`\]]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|edu|gov|io|dev|app|ai|co|us|me)(?:\/[^\s<>"'`\]]*)?/gi;
+// An address in running text: with its scheme or www, or a bare domain on an ending people write that
+// way. The endings are those the site's rich text turns into links (rich-text.js URL_RE), so
+// nothing it would link gets past this. "java.io.File" is a name, not an address.
+const ADDRESS = /(?:https?:\/\/|www\.)[^\s<>"'`\]]+|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|org|net|edu|gov|io|dev|app|ai|co|us|me|info|ly|gl|gg)(?![\w-]|\.\w)(?:[/?#][^\s<>"'`\]]*)?/gi;
 const EMAIL = /[\w.+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi;
+const EMAIL_OR_ADDRESS = new RegExp(`(${EMAIL.source})|${ADDRESS.source}`, 'gi');
+const MARKDOWN_LINK = /\[([^\]\n]+)\]\(([^)\s]+)\)/g;
 const SITE_PATH = /(?:^|[\s("'])(\/[a-z0-9][\w./#?=&%-]*)/gi;
 
 const plain = (text) => String(text ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
@@ -97,15 +101,24 @@ export class AiFacts {
     return words.length > 0 && words.every((word) => this.#words.has(word));
   }
 
-  // Running text with the addresses nobody gave taken out: the page would turn them into links. A
-  // bare name such as socket.io stays, since it is as likely a tool as an address.
-  withoutUnknownLinks(text) {
+  // The address in a form link() can look up.
+  #gave(address) {
+    return Boolean(this.link(address) || this.link(`https://${address}`));
+  }
+
+  // Running text with the addresses nobody gave taken out. An email becomes a blank to fill in. A
+  // bare name such as socket.io is as likely a tool as an address, so it stays, except in text the
+  // page turns into links (linked): there it is a blank too.
+  withoutUnknownLinks(text, { linked = false } = {}) {
     const gone = String.fromCharCode(0);
-    const kept = String(text ?? '').replace(ADDRESS, (match) => {
+    const named = String(text ?? '').replace(MARKDOWN_LINK, (match, label, address) => (this.#gave(address) ? match : label));
+    const kept = named.replace(EMAIL_OR_ADDRESS, (match, email) => {
+      if (email) return this.link(`mailto:${email}`) ? match : '[email]';
       const address = trimEnd(match);
-      if (!/^https?:|^www\.|\//i.test(address)) return match;
-      const known = this.link(/^https?:/i.test(address) ? address : `https://${address}`);
-      return known ? match : gone + match.slice(address.length);
+      if (this.#gave(address)) return match;
+      const rest = match.slice(address.length);
+      if (/^https?:|^www\.|[/?#]/i.test(address)) return gone + rest;
+      return linked ? `[link]${rest}` : match;
     });
     // The brackets and the space around an address that went go with it; the rest stays as written.
     return kept.replaceAll(`(${gone})`, gone).replace(new RegExp(`[ \\t]*${gone}`, 'g'), '').trimStart();

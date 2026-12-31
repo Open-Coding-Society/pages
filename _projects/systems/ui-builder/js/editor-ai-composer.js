@@ -17,11 +17,11 @@ export class AiComposer {
   #teams = [];
 
   // ai: a PageAi. person: a promise of an AiPerson. groups: {available, list()} (editor-app.js).
-  // given: what the form held last time (values()), so going back keeps it; onChange gets it to
-  // keep. signedIn: false when nobody can build or save here before signing in at signInUrl.
+  // given(): what the form held last time (values()), so going back keeps it; onChange gets it to
+  // keep. mayBuild(): false when an unsaved page is in the way and the person wants to keep it. signedIn: false when nobody can build or save here before signing in at signInUrl.
   // makeOptions(): {capabilities, page} for PageAi.build.
-  constructor({ doc, registry, say, ai, person, groups, given = {}, signInUrl, signedIn = true, makeOptions, onBuild, onChange = () => {}, readProject = (address, options) => GitHubProject.read(address, options) }) {
-    this.#deps = { doc, registry, say, ai, makeOptions, onBuild, onChange, readProject, signInUrl, signedIn };
+  constructor({ doc, registry, say, ai, person, groups, given = () => ({}), mayBuild = async () => true, signInUrl, signedIn = true, makeOptions, onBuild, onChange = () => {}, readProject = (address, options) => GitHubProject.read(address, options) }) {
+    this.#deps = { doc, registry, say, ai, given, mayBuild, makeOptions, onBuild, onChange, readProject, signInUrl, signedIn };
     const { limits } = registry.ai;
     this.prompt = el(doc, 'textarea', { class: 'ocs__input', id: 'ui-ai-prompt', rows: 5, maxlength: limits.prompt_max, placeholder: say('ai_prompt_example'), 'aria-describedby': 'ui-ai-problem' });
     this.notes = el(doc, 'textarea', { class: 'ocs__input', id: 'ui-ai-notes', rows: 5, maxlength: limits.notes_max, placeholder: say('ai_notes_example') });
@@ -33,8 +33,8 @@ export class AiComposer {
     this.team = el(doc, 'select', { class: 'ocs__input', id: 'ui-ai-team' }, this.#options([]));
     this.problem = el(doc, 'small', { id: 'ui-ai-problem', role: 'alert' });
     this.#build();
-    this.fill(given);
-    this.ready = Promise.all([this.#showPerson(person, given), this.#showTeams(groups, given)]);
+    this.fill(given());
+    this.ready = Promise.all([this.#showPerson(person), this.#showTeams(groups)]);
   }
 
   // ---- the form
@@ -101,15 +101,18 @@ export class AiComposer {
     if (blank && this.prompt.setSelectionRange) this.prompt.setSelectionRange(blank.index, blank.index + blank[0].length);
   }
 
-  async #showPerson(person, given) {
-    const { say } = this.#deps;
+  async #showPerson(person) {
+    const { say, given, onChange } = this.#deps;
     this.person = await person;
+    // Now it is known whose form this is: theirs from last time, or what they typed meanwhile.
+    if (this.prompt.value || this.notes.value) onChange(this.values());
+    else this.fill(given());
     if (this.person.name) this.nameToggle.show(say('ai_uses_name', { name: this.person.name }));
     if (this.person.github) this.githubToggle.show(say('ai_uses_github', { name: this.person.github }));
-    if (given.course === undefined && !this.course.value && this.person.courses.length) this.course.value = this.person.courses[0].value;
+    if (given().course === undefined && !this.course.value && this.person.courses.length) this.course.value = this.person.courses[0].value;
   }
 
-  async #showTeams(groups, given) {
+  async #showTeams(groups) {
     if (!groups || !groups.available) return;
     try {
       this.#teams = await groups.list();
@@ -118,7 +121,7 @@ export class AiComposer {
     }
     if (!this.#teams.length) return;
     this.team.replaceChildren(...this.#options(this.#teams.map(({ id, name }) => ({ value: String(id), label: name }))));
-    this.team.value = given.team || ''; // never picked for them: its members can edit the page
+    this.team.value = this.#deps.given().team || ''; // never picked for them: its members can edit the page
     this.teamField.hidden = false;
   }
 
@@ -195,6 +198,7 @@ export class AiComposer {
       return;
     }
     this.#say(this.promptField, this.problem, '');
+    if (!(await this.#deps.mayBuild()) || this.#controller) return;
     const controller = new AbortController();
     this.#controller = controller;
     const { signal } = controller;

@@ -25,7 +25,7 @@ export class AiChange {
     const scope = el(doc, 'select', { class: 'ocs__input', id: 'ui-ai-scope' }, el(doc, 'option', { value: '' }, say('ai_change_page')), section ? el(doc, 'option', { value: section.id }, say('ai_change_section', { label: section.label })) : null);
     if (section) scope.value = section.id;
     const ideas = el(doc, 'div', { class: 'ocs__links', role: 'group', 'aria-label': say('ai_change_ideas') }, IDEAS.map((key) => el(doc, 'button', { type: 'button', class: 'ocs__btn small pill', onclick: () => { prompt.value = say(`ai_ask_${key}_text`); prompt.focus(); } }, say(`ai_ask_${key}`))));
-    const form = el(doc, 'div', { class: 'ocs__stack' }, field, ideas, section ? el(doc, 'div', { class: 'ocs__field' }, el(doc, 'label', { class: 'ocs__label', for: scope.id }, say('ai_change_scope')), scope) : null);
+    const form = el(doc, 'div', { class: 'ocs__stack' }, section ? el(doc, 'div', { class: 'ocs__field' }, el(doc, 'label', { class: 'ocs__label', for: scope.id }, say('ai_change_scope')), scope) : null, field, ideas);
     const working = el(doc, 'div', { hidden: true });
     const show = (text) => { problem.textContent = text; if (text) field.setAttribute('data-state', 'failed'); else field.removeAttribute('data-state'); };
     prompt.addEventListener('input', () => show(''));

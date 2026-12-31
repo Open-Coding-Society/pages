@@ -32,6 +32,18 @@ export class AiJson {
     }
   }
 
+  // Whether the object is all there, as it was meant: nothing skipped and nothing cut off.
+  static whole(answer) {
+    if (answer !== null && typeof answer === 'object') return true;
+    const text = String(answer ?? '');
+    try {
+      JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   // Every object that starts with this key, each read on its own. A stray bracket ends the list
   // around them too early, and the ones after it are still in the answer.
   static all(answer, key) {

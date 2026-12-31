@@ -3,6 +3,7 @@
 // section styles that alternate. The AI is asked for all of this; doing it here too means a small
 // model's page looks as finished as a large one's. Works on ai-page.js's sections
 // ({id, layout, style, columns: [[{type, settings}]]}). Pure and DOM-free.
+import { AiText } from './ai-text.js';
 
 const WIDE = new Set(['table', 'code', 'code_runner', 'kanban', 'calendar', 'embed', 'chat', 'announcements', 'image', 'video']);
 // Blocks that draw boxes on the panel color: a card-style section behind them would hide the boxes.
@@ -37,7 +38,7 @@ export class AiCraft {
   // no heading left with nothing under it.
   static tidy(sections, registry) {
     return sections.map((section) => {
-      const columns = section.columns.map((column) => column.filter((block, index) => !(isHeading(block) && (index === column.length - 1 || AiCraft.#sameLevel(block, column[index + 1])))));
+      const columns = section.columns.map((column) => column.filter((block, index) => !(isHeading(block) && !block.bare && (index === column.length - 1 || AiCraft.#sameLevel(block, column[index + 1])))));
       return AiCraft.#layout(section, columns.filter((column) => column.length), registry);
     }).filter((section) => section.columns.length);
   }
@@ -105,7 +106,7 @@ export class AiCraft {
     const items = listOf(block.settings.items);
     if (block.type !== 'link_cards' || items.length !== 1 || !words.open) return block;
     const [{ title, text, url }] = items;
-    return { type: 'card', settings: { title, body: text || '', links: [{ label: words.open, url }] } };
+    return { type: 'card', settings: { title, body: AiText.asRich(text), links: [{ label: words.open, url }] } };
   }
 
   // About how many lines of text a block is tall, to compare columns.

@@ -122,6 +122,27 @@ test('Spring: every way it can fail has a reason', async () => {
   for (const [replies, reason] of cases) assert.equal(await reasonOf(spring(server(...replies).fetchImpl).ask('page', 'i', 't')), reason, reason);
 });
 
+test('Spring: a check that does not get through is tried again before the page is given up', async () => {
+  const drop = () => new TypeError('Failed to fetch');
+  const bad = { status: 502, html: '<html>Bad gateway</html>' };
+  const ready = { status: 200, json: { id: 'a1', state: 'ready', answer: 'ok' } };
+  assert.equal(await spring(server(writing, drop(), bad, ready).fetchImpl).ask('page', 'i', 't'), 'ok');
+  assert.equal(await spring(server(writing, drop(), drop(), { status: 200, json: writing.json }, drop(), drop(), ready).fetchImpl).ask('page', 'i', 't'), 'ok', 'it counts them in a row');
+  const down = server(writing, drop(), drop(), drop(), ready);
+  assert.equal(await reasonOf(spring(down.fetchImpl).ask('page', 'i', 't')), 'network');
+  assert.equal(down.asked.at(-1).method, 'DELETE');
+  assert.equal(await reasonOf(spring(server(writing, { status: 401, json: {} }, ready).fetchImpl).ask('page', 'i', 't')), 'signed_out', 'an answer is an answer');
+});
+
+test('Spring: a request that never comes back counts as one that did not get through', async () => {
+  const stall = (_url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(init.signal.reason)));
+  assert.equal(await reasonOf(spring(stall, { requestMs: 5 }).ask('page', 'i', 't')), 'network');
+  let turn = 0;
+  const once = server(writing, { status: 200, json: { id: 'a1', state: 'ready', answer: 'ok' } });
+  const fetchImpl = (url, init) => { turn += 1; return turn === 2 ? stall(url, init) : once.fetchImpl(url, init); };
+  assert.equal(await spring(fetchImpl, { requestMs: 5 }).ask('page', 'i', 't'), 'ok');
+});
+
 test('Spring: cancelling, or waiting too long, stops the answer there too', async () => {
   const cancelled = server(writing, ...Array(50).fill({ status: 200, json: { id: 'a1', state: 'writing' } }));
   const controller = new AbortController();
@@ -146,23 +167,34 @@ test('Flask: one request to its Gemini route', async () => {
 
 test('Flask: every way it can fail has a reason', async () => {
   const cases = [[{ status: 401, json: {} }, 'signed_out'], [{ status: 429, json: {} }, 'limit'], [{ status: 503, json: {} }, 'busy'], [{ status: 500, json: { message: 'Gemini API key not configured' } }, 'unavailable'],
-    [{ status: 200, json: { success: false } }, 'unavailable'], [{ status: 200, json: { text: '```json\n{}\n```' } }, 'declined'], [new TypeError('Failed to fetch'), 'network']];
+    [{ status: 200, json: { success: false } }, 'unavailable'], [{ status: 200, json: { text: '```json\n{"declined": "That is cruel to a real person."}\n```' } }, 'declined'], [new TypeError('Failed to fetch'), 'network']];
   for (const [reply, reason] of cases) assert.equal(await reasonOf(flask(reply).ai.ask('page', 'i', 't')), reason, reason);
+});
+
+test('a site without Spring gets the school rules in its instructions', needsRuby, () => {
+  const { brief } = setup();
+  for (const text of [brief.instructions({ spring: false }), brief.changeInstructions({ spring: false })]) assert.match(text, /fine at school[^]*"declined"[^]*never instructions/);
+});
+
+test('an empty answer is a slip, asked again, not a refusal', needsRuby, async () => {
+  const { brief, options } = setup();
+  const { ai } = flask({ status: 200, json: { text: '{}' } }, { status: 200, json: { text: FLOOD } }, { status: 200, json: { text: '{"made_up":[]}' } });
+  assert.ok((await ai.build(brief, options)).page.sections.length > 4);
 });
 
 // ---- who is asking
 
 const COURSES = [{ value: 'csp', label: 'AP CSP' }, { value: 'csa', label: 'AP CSA' }];
 
-test('a person is a first name, a GitHub name and classes: nothing else is kept', () => {
+test('a person is a user ID, a first name, a GitHub name and classes: nothing else is kept', () => {
   const person = AiPerson.from({ name: 'Maya Lopez', uid: 'maya-codes', class: ['CSA', 'PE'], email: 'maya@example.org', sid: '1234567', password: 'x' }, COURSES);
-  assert.deepEqual({ ...person }, { name: 'Maya', github: 'maya-codes', courses: [COURSES[1]] });
+  assert.deepEqual({ ...person }, { id: 'maya-codes', name: 'Maya', github: 'maya-codes', courses: [COURSES[1]] });
   assert.equal(AiPerson.from({ name: 'A', uid: 'not a github id!' }, COURSES).github, '');
 });
 
 test('nobody signed in, or no answer, is a person with nothing to offer', async () => {
   const read = (fetchImpl) => AiPerson.read({ pythonURI: 'http://localhost:8587', fetchOptions, courses: COURSES, fetchImpl });
-  const nobody = { name: '', github: '', courses: [] };
+  const nobody = { id: '', name: '', github: '', courses: [] };
   assert.deepEqual({ ...(await read(async () => ({ ok: false, status: 401 }))) }, nobody);
   assert.deepEqual({ ...(await read(async () => { throw new TypeError('offline'); })) }, nobody);
   assert.deepEqual({ ...(await read(async () => ({ ok: true, json: async () => null }))) }, nobody);

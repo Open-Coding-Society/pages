@@ -197,16 +197,22 @@ flowchart LR
   pictures), without a token. A picked team is also the page's team, so its members can edit it;
   the form says so and never picks one by itself.
 - **Nothing made up.** `ai-facts.js` takes out what the notes don't have: a link, a picture, a
-  number in a stat, a quote, a teammate. What the AI doesn't know it leaves as a blank in square
-  brackets, like `[meeting time]`. A second, short question then asks which sentences the student never said.
+  number in a stat, a quote, a teammate. It reads addresses the way the site's rich text finds
+  links, so nothing it takes for plain words becomes one. What the AI doesn't know it leaves as a
+  blank in square brackets, like `[meeting time]`, and an email it thought up becomes `[email]`. A second, short question then asks which sentences the student never said.
 - **Finish your page.** The list at the top of the settings has a box for each blank, the lines to
   check, and what the page is better with. `ai-notes.js` reads it from the page each time, so an
   item leaves when it is dealt with. Publishing a page that still has blanks asks first.
 - **Change with AI.** The bar's button changes the whole page or the selected section. The AI
-  gets the page and answers `{"keep": "<id>"}` for each block it leaves alone. The change is one undo step,
-  and only the blocks it wrote are checked. An answer with nothing usable in it changes nothing.
+  gets the page and answers `{"keep": "<id>"}` for each block it leaves alone. Those stay exactly as
+  they were, half-finished ones too, and hidden parts stay hidden. An answer that broke off or keeps
+  a block that isn't there is asked for again instead of costing the page its other parts. The
+  change is one undo step, and only the blocks it wrote are checked.
 - **Broken answers.** `ai-json.js` reads past a missing or extra bracket, and `AiJson.all` finds
   the sections a stray bracket cut off. An answer that still can't be read is asked for once more.
+- **Saying no.** The AI declines a page that isn't right for school with `{"declined": "why"}`, and
+  the form says to describe it another way. It has to give a reason, because an AI that may answer
+  `{}` does that for ordinary pages with short notes too.
 - **Which server.** `pages/editor.md` picks `SpringPageAi` or `FlaskPageAi` once, like the store.
   Spring writes in the background and is asked every second; Flask's `POST /api/gemini` answers when it is
   done. The keys stay on the server.

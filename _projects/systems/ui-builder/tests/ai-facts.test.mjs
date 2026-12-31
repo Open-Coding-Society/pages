@@ -17,6 +17,22 @@ test('a link counts only when the person gave it, however it is written', () => 
   assert.equal(facts.link(undefined), '');
 });
 
+test('nothing the page would turn into a link gets past, however it is written', () => {
+  const linked = (text) => facts.withoutUnknownLinks(text, { linked: true });
+  assert.equal(linked('Join us at discord.gg/robotics today.'), 'Join us at today.');
+  assert.equal(linked('See www.anything.xyz or bit.ly/x.'), 'See or.');
+  assert.equal(linked('Go to freeprizes.com to win.'), 'Go to [link] to win.');
+  assert.equal(facts.withoutUnknownLinks('Built with socket.io'), 'Built with socket.io', 'a title is never made a link');
+  assert.equal(linked('Read [our guide](https://made.up/guide) first.'), 'Read our guide first.');
+  assert.equal(linked('Docs: github.com/binary-beasts/flood-watch, or www.github.com/binary-beasts/flood-watch.'), 'Docs: github.com/binary-beasts/flood-watch, or www.github.com/binary-beasts/flood-watch.');
+  assert.equal(linked('Import java.io.File and call config.common()'), 'Import java.io.File and call config.common()');
+});
+
+test('an email address nobody gave is a blank', () => {
+  assert.equal(facts.withoutUnknownLinks('Write to robotics@school.edu.'), 'Write to [email].');
+  assert.equal(facts.withoutUnknownLinks('Write to maya@example.org.', { linked: true }), 'Write to maya@example.org.');
+});
+
 test('numbers count in digits or in words', () => {
   assert.deepEqual(facts.unknownNumbers('1200 neighbors, 3 sensors, 95% uptime on day 14'), ['95']);
   assert.equal(facts.said('1,200'), true);

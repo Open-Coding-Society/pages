@@ -32,6 +32,7 @@ import '../_projects/systems/ui-builder/tests/spring-page-store.test.mjs';
 import '../_projects/systems/ui-builder/tests/viewer.test.mjs';
 import '../_projects/systems/ui-builder/tests/section-style.test.mjs';
 import '../_projects/systems/ui-builder/tests/ai-brief.test.mjs';
+import '../_projects/systems/ui-builder/tests/ai-change.test.mjs';
 import '../_projects/systems/ui-builder/tests/ai-craft.test.mjs';
 import '../_projects/systems/ui-builder/tests/ai-facts.test.mjs';
 import '../_projects/systems/ui-builder/tests/ai-json.test.mjs';

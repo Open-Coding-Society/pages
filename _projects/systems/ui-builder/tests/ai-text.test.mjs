@@ -16,6 +16,18 @@ test('names with underscores and math with stars stay as they are', () => {
   assert.equal(AiText.line('api_key and 2 * 3 * 4', 80), 'api_key and 2 * 3 * 4');
 });
 
+test('code in a sentence is not markup', () => {
+  assert.equal(AiText.line('ArrayList<String> and __init__ and Map<String, List<Integer>>', 80), 'ArrayList<String> and __init__ and Map<String, List<Integer>>');
+  assert.equal(AiText.paragraph('Use <T> in a <b>class</b>.<br/>Then __this part__ too.', 80), 'Use <T> in a class.\nThen this part too.');
+  assert.equal(AiText.rich('An ArrayList<String> <b>grows</b> <span class="x">by itself</span><script>x()</script>.', 200), 'An ArrayList&lt;String&gt; <b>grows</b> by itselfx().');
+});
+
+test('character codes are read as a browser reads them, and plain text stays plain as rich text', () => {
+  assert.equal(AiText.readable('&#104;ttps://a.b &#x3C;i&#62; &lt;'), 'https://a.b <i> &lt;');
+  assert.equal(AiText.readable({}), '');
+  assert.equal(AiText.asRich('a < b &#104;\nc'), 'a &lt; b &amp;#104;<br>c');
+});
+
 test('a paragraph keeps its line breaks', () => {
   assert.equal(AiText.paragraph('One.<br>Two.  \n\n\n\nThree.', 200), 'One.\nTwo.\n\nThree.');
 });

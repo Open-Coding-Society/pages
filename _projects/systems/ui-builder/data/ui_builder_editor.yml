@@ -416,7 +416,9 @@ ai_change_page: The whole page
 ai_change_section: "Only this section: {label}"
 ai_change_go: Change it
 ai_changed: Changed. Undo brings back what was there.
+ai_changed_less: "Changed. Blocks taken off the page: {count}. Undo brings back what was there."
 ai_change_same: The AI didn't change anything. Try saying it another way.
+ai_change_taken: Somebody else is editing this page now, so the AI's version wasn't used.
 ai_change_stale: The page changed while the AI was writing, so its version wasn't used. Try again.
 # ---- Publishing a page that still has blanks
 ai_publish_title: Your page still has blanks

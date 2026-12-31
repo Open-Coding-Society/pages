@@ -49,27 +49,45 @@ export class AiPage {
 
   // A page changed by an answer. sectionId: only that section was asked about.
   static change(answer, current, brief, { ids, types, validators, baseurl, pageOrigin, sectionId = null }) {
-    const reader = new AiPage(brief, { types, current });
+    const reader = new AiPage(brief, { types, current, sectionId });
     const raw = AiPage.parse(answer);
-    const sections = AiCraft.tidy(reader.#sections(raw), brief.registry);
-    const at = sectionId ? current.sections.findIndex((section) => section.id === sectionId) : -1;
-    const made = AiPage.#document({}, sections).sections;
-    // An answer with nothing usable in it is asked for again, not taken as "delete all this".
+    const sections = reader.#sections(raw);
+    // An answer that broke off, or keeps a block that isn't there, would take away parts nobody
+    // asked to remove, so it is asked for again. So is one with nothing usable in it.
+    const back = new Set(sections.flatMap((section) => section.columns.flat()).map((block) => block.id));
+    if (reader.lost || (!AiJson.whole(answer) && [...reader.blocks.keys()].some((id) => !back.has(id)))) throw new AiAnswerError();
+    const made = sections.flatMap((section) => reader.#untouched(section) || AiPage.#document({}, AiCraft.tidy([section], brief.registry)).sections);
     if (!made.some((section) => section.cells.some((cell) => cell.blocks.length))) throw new AiAnswerError();
+    const at = sectionId ? current.sections.findIndex((section) => section.id === sectionId) : -1;
+    if (at !== -1) AiPage.#inPlaceOf(current.sections[at], made);
     const document = {
       ...current,
       page: sectionId ? current.page : { ...current.page, ...AiPage.#filled(reader.#settings(raw)) },
       sections: at === -1 ? made : [...current.sections.slice(0, at), ...made, ...current.sections.slice(at + 1)],
     };
-    const page = AiPage.#valid(document, brief.registry, { ids, validators, baseurl, pageOrigin });
+    const page = AiPage.#valid(document, brief.registry, { ids, validators, baseurl, pageOrigin }, AiPage.#theirs(current, document));
     if (!page.sections.length) throw new AiAnswerError();
     return page;
   }
 
+  // One section became `made`: the first takes its place, and a hidden one stays hidden.
+  static #inPlaceOf(section, made) {
+    if (!made.some(({ id }) => id === section.id)) made[0] = { ...made[0], id: section.id };
+    if (section.hidden) made.forEach((one, index) => { made[index] = { ...one, hidden: true }; });
+  }
+
+  // The ids of what a change left exactly as it was. A half-finished block of theirs (a picture
+  // with no link yet) isn't the AI's to repair or remove.
+  static #theirs(current, document) {
+    const before = new Set([...current.sections, ...current.sections.flatMap((section) => section.cells.flatMap((cell) => cell.blocks))]);
+    return new Set(document.sections.flatMap((section) => [section, ...section.cells.flatMap((cell) => cell.blocks)]).filter((node) => before.has(node)).map(({ id }) => id));
+  }
+
   // The page as the AI reads and writes it: block names, their fields and ids, nothing else.
   static outline(page, registry, { sectionId = null } = {}) {
+    const hidden = (node) => (node.hidden ? { hidden: true } : {});
     const block = (node) => {
-      const out = { id: node.id, block: node.type };
+      const out = { id: node.id, block: node.type, ...hidden(node) };
       for (const field of listOf((registry.blocks[node.type] || {}).fields)) {
         if (['group', 'course', 'api'].includes(field.type)) continue;
         const value = own(node.settings, field.id);
@@ -81,6 +99,7 @@ export class AiPage {
     const sections = page.sections.filter((section) => !sectionId || section.id === sectionId).map((section) => ({
       layout: section.type === 'columns' ? section.settings.layout : 'one',
       style: section.settings.style || 'plain',
+      ...hidden(section),
       columns: section.cells.map((cell) => cell.blocks.map(block)),
     }));
     return sectionId ? { sections } : { title: page.page.title, description: page.page.description, sections };
@@ -99,25 +118,29 @@ export class AiPage {
         id: section.id,
         type: section.layout === 'one' ? 'stack' : 'columns',
         settings: section.layout === 'one' ? { style: section.style } : { layout: section.layout, style: section.style },
-        cells: section.columns.map((blocks) => ({ blocks: blocks.map((block) => block.node || { id: block.id, type: block.type, settings: block.settings }) })),
+        hidden: section.hidden === true,
+        cells: section.columns.map((blocks) => ({ blocks: blocks.map((block) => block.node || { id: block.id, type: block.type, settings: block.settings, hidden: block.hidden === true }) })),
       })),
     };
   }
 
-  // Normalized, then every block a rule still refuses is dropped: one bad field never costs the page.
-  static #valid(document, registry, { ids, validators, baseurl, pageOrigin }) {
+  // Normalized, then every block a rule still refuses is dropped: one bad field never costs the
+  // page. theirs: ids that stay whatever a rule says.
+  static #valid(document, registry, { ids, validators, baseurl, pageOrigin }, theirs = new Set()) {
     let page = normalizePage(document, registry, { ids });
+    const holdsTheirs = (id) => page.sections.some((section) => section.id === id && section.cells.some((cell) => cell.blocks.some((block) => theirs.has(block.id))));
     for (let round = 0; round < MAX_REPAIRS; round += 1) {
-      const issue = validatePage(page, registry, { validators, baseurl, pageOrigin }).find((item) => item.nodeId && findNode(page, item.nodeId));
+      const issue = validatePage(page, registry, { validators, baseurl, pageOrigin })
+        .find((item) => item.nodeId && !theirs.has(item.nodeId) && !holdsTheirs(item.nodeId) && findNode(page, item.nodeId));
       if (!issue) break;
       page = removeNode(page, issue.nodeId);
     }
-    return { ...page, sections: page.sections.filter((section) => section.cells.some((cell) => cell.blocks.length)) };
+    return { ...page, sections: page.sections.filter((section) => theirs.has(section.id) || section.cells.some((cell) => cell.blocks.length)) };
   }
 
   // ---- reading one answer
 
-  constructor(brief, { types, current = null }) {
+  constructor(brief, { types, current = null, sectionId = null }) {
     this.brief = brief;
     this.registry = brief.registry;
     this.facts = brief.facts;
@@ -125,9 +148,14 @@ export class AiPage {
     this.current = current;
     this.blocks = new Map(); // id → the block on the page being changed
     this.home = new Map(); // id → its section's id
-    for (const section of current ? current.sections : []) {
+    this.ends = new Set(); // ids of blocks with nothing under them
+    this.used = new Set(); // ids the answer kept or rewrote
+    this.lost = false; // the answer keeps a block that isn't there
+    this.sections = (current ? current.sections : []).filter((section) => !sectionId || section.id === sectionId);
+    for (const section of this.sections) {
       for (const cell of section.cells) {
         for (const block of cell.blocks) { this.blocks.set(block.id, block); this.home.set(block.id, section.id); }
+        if (cell.blocks.length) this.ends.add(cell.blocks[cell.blocks.length - 1].id);
       }
     }
     const layout = this.registry.frames.columns.fields.find((field) => field.id === 'layout');
@@ -154,8 +182,24 @@ export class AiPage {
       const home = columns.flat().map((block) => this.home.get(block.id)).find((id) => id && !usedIds.has(id));
       if (home) usedIds.add(home);
       const style = own(section, 'style');
-      return { id: home, layout, style: this.styles.has(style) ? style : 'plain', columns };
+      const was = this.sections.find(({ id }) => id === home);
+      return { id: home, layout, style: this.styles.has(style) ? style : 'plain', hidden: this.#hidden(section, was), columns };
     });
+  }
+
+  // Hidden parts stay hidden: by the part it was, or by the mark the AI read and wrote back.
+  #hidden(raw, was) {
+    return Boolean(this.current) && (was ? was.hidden === true : own(raw, 'hidden') === true);
+  }
+
+  // [the section as it was] when the answer keeps every block of it where it is, else null.
+  #untouched(section) {
+    const was = this.sections.find(({ id }) => id === section.id);
+    if (!was || !section.columns.flat().every((block) => block.node)) return null;
+    const order = (columns) => JSON.stringify(columns.map((blocks) => blocks.map(({ id }) => id)).filter((column) => column.length));
+    const same = section.layout === (was.type === 'columns' ? was.settings.layout : 'one') && section.style === (was.settings.style || 'plain')
+      && order(section.columns) === order(was.cells.map((cell) => cell.blocks));
+    return same ? [was] : null;
   }
 
   // A section's columns. Models also write one plain list of blocks for them: with several columns a
@@ -201,19 +245,28 @@ export class AiPage {
   #block(answer) {
     if (!isObject(answer)) return null;
     const raw = this.#shape(answer);
-    const kept = this.blocks.get(own(raw, 'keep'));
-    if (kept) return { id: kept.id, type: kept.type, node: kept, settings: kept.settings };
+    if (own(raw, 'keep') !== undefined) return this.#kept(raw.keep);
     const type = own(raw, 'block') || own(raw, 'type');
     const def = own(this.registry.blocks, type);
     if (!def || !this.types.has(type)) return null;
     const values = isObject(raw.settings) ? { ...raw, ...raw.settings } : raw;
     const before = this.blocks.get(own(raw, 'id'));
-    const old = before && before.type === type ? before : null;
+    const old = before && before.type === type && !this.used.has(before.id) ? before : null;
     const settings = this.#sure(type, this.#fields(listOf(def.fields), values, { type, old }));
     const ok = listOf(def.fields).every((field) => !field.required || AiPage.#given(settings[field.id]))
       && (!listOf(def.fields).some((field) => field.type === 'items') || listOf(def.fields).some((field) => field.type === 'items' && listOf(settings[field.id]).length));
     if (!ok) return this.#insteadOf(type, def, values);
-    return { id: old ? old.id : undefined, type, settings };
+    if (old) this.used.add(old.id);
+    return { id: old ? old.id : undefined, type, settings, hidden: this.#hidden(raw, old) };
+  }
+
+  // A block as it is. bare: it already had nothing under it, so a heading may stay that way.
+  #kept(id) {
+    const node = this.blocks.get(id);
+    if (!node) this.lost = true;
+    if (!node || this.used.has(id)) return null;
+    this.used.add(id);
+    return { id, type: node.type, node, settings: node.settings, bare: this.ends.has(id) };
   }
 
   // Claims a whole block makes: a quote must be in the notes word for word, and a picture is
@@ -259,8 +312,9 @@ export class AiPage {
 
   #value(field, value, type) {
     const limits = this.registry.limits;
-    // A blank is for something the person must add; "[5:00] pm" is something they said.
-    const words = (text) => this.facts.withoutUnknownLinks(text).replace(/\[(\d[^\]\n]{0,20})\]/g, '$1');
+    // A blank is for something the person must add; "[5:00] pm" is something they said, and
+    // "scores[0]" is code.
+    const words = (text) => this.facts.withoutUnknownLinks(AiText.readable(text), { linked: field.type === 'richtext' }).replace(/(^|[^\w\])])\[(\d[^\]\n]{0,20})\]/g, '$1$2');
     switch (field.type) {
       case 'text': return AiText.line(words(value), field.max || limits.text_max);
       case 'textarea': return CODE_FIELDS.has(field.id) ? AiText.code(value, field.max || limits.textarea_max) : AiText.paragraph(words(value), field.max || limits.textarea_max);
