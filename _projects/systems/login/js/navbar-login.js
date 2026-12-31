@@ -19,7 +19,10 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
             session.currentUser()
                 .then(data => {
                     window.user = data;
-                    if (data) syncThemeOwner(data.uid);
+                    if (data) {
+                        keepSavedWorkApart(data.uid); // before the theme's owner changes, which it reads
+                        syncThemeOwner(data.uid);
+                    }
                     if (data) { // Update the login area based on the data
                         loginArea.innerHTML = `
                             <div class="dropdown">
@@ -151,6 +154,45 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
                 menu.prepend(check);
             })
             .catch(err => { if (err.status !== 404) console.warn("Sign-in activity check failed:", err.status); });
+    }
+
+    // Runners keep a student's work in the browser under their data-storage-key: answers, an MCQ's picks
+    // (_picks), drafts (_draft), the choice to submit (__submit) and an API runner's requests (:<id>). On a
+    // shared computer that can be another student's. It is then put aside under their user ID, this
+    // student's own comes back, and the page loads again, because the runners have already shown the other's.
+    function keepSavedWorkApart(uid) {
+        let moved = false;
+        try {
+            // Work from before owners were noted is taken for the student whose theme the browser holds.
+            const lastStudent = localStorage.getItem('sitePreferencesOwner') ?? uid;
+            document.querySelectorAll('[data-storage-key]').forEach(({ dataset: { storageKey } }) => {
+                const ownerKey = `${storageKey}__owner`;
+                const owner = localStorage.getItem(ownerKey) ?? lastStudent;
+                const putAside = owner === uid ? 0 : moveWork(storageKey, '', `@${owner}`);
+                localStorage.setItem(ownerKey, uid);
+                const broughtBack = owner === uid ? 0 : moveWork(storageKey, `@${uid}`, '');
+                moved ||= putAside + broughtBack > 0;
+            });
+        } catch (error) {
+            console.error('Saved work could not be kept apart:', error);
+        }
+        // Another student can also sign in from a second tab while this page is open.
+        window.addEventListener('storage', ({ key, newValue }) => {
+            if (key === 'sitePreferencesOwner' && newValue && newValue !== uid) window.location.reload();
+        });
+        if (moved) window.location.reload();
+    }
+
+    // Moves everything one runner saved from keys that end in `from` to the same keys ending in `to`.
+    function moveWork(storageKey, from, to) {
+        const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
+        const work = keys.filter(key => key.startsWith(storageKey) && key.endsWith(from)
+            && /^(_picks|_draft|__submit|:[^@]*)?$/.test(key.slice(storageKey.length, key.length - from.length)));
+        work.forEach(key => {
+            localStorage.setItem(key.slice(0, key.length - from.length) + to, localStorage.getItem(key));
+            localStorage.removeItem(key);
+        });
+        return work.length;
     }
 
     // The browser remembers whose theme it holds. When that isn't the signed-in student (a new

@@ -19,7 +19,8 @@ const ada = { uid: 'adalovelace', name: 'Ada Lovelace', roles: [{ name: 'Student
 
 // The parts of the site header the navbar touches: #loginArea (whose account menu button shows
 // the name, as the browser would parse it), the .trigger nav and its course link.
-function fakePage() {
+// `runners` are the data-storage-key values of the page's runners.
+function fakePage(runners = []) {
   const listeners = {};
   const button = { textContent: '', title: '', addEventListener() {}, contains: () => false };
   const menu = { added: [], prepend(link) { this.added.push(link); }, classList: { toggle() {}, add() {} }, contains: () => false };
@@ -37,7 +38,7 @@ function fakePage() {
   const document = {
     addEventListener: (type, listener) => { (listeners[type] ||= []).push(listener); },
     querySelector: (selector) => ({ '#loginArea': loginArea, '.trigger': { querySelectorAll: () => [courseLink] } })[selector] ?? null,
-    querySelectorAll: () => [courseLink],
+    querySelectorAll: (selector) => (selector === '[data-storage-key]' ? runners.map((storageKey) => ({ dataset: { storageKey } })) : [courseLink]),
     createElement: () => ({ href: '', textContent: '' }),
   };
   return { document, listeners, loginArea, button, menu };
@@ -48,10 +49,15 @@ function fakePage() {
 // browser's localStorage already holds, and `classes` is Flask's list of the student's classes.
 // Everything printed to the console while the navbar starts is kept in `printed`: the navbar's
 // own logs, and those of the session it was given, which runs outside the vm.
-async function startNavbar({ session, spring = null, preferences, saved = {}, classes = [], courseEnabled = true, profileEnabled = true }) {
-  const page = fakePage();
+async function startNavbar({ session, spring = null, preferences, saved = {}, classes = [], courseEnabled = true, profileEnabled = true, runners }) {
+  const page = fakePage(runners);
   const theme = { applied: [], resets: 0, applyPreferences(prefs) { this.applied.push(prefs); }, resetPreferences() { this.resets += 1; } };
-  const window = { location: { href: 'https://site.test/preview/' }, SitePreferences: theme };
+  const windowListeners = {};
+  let reloads = 0;
+  const window = {
+    location: { href: 'https://site.test/preview/', reload: () => { reloads += 1; } }, SitePreferences: theme,
+    addEventListener: (type, listener) => { (windowListeners[type] ||= []).push(listener); },
+  };
   const fetched = [];
   const storage = new Map(Object.entries(saved));
   const returns = [];
@@ -59,7 +65,7 @@ async function startNavbar({ session, spring = null, preferences, saved = {}, cl
   const print = (...args) => printed.push(args.map((arg) => (typeof arg === 'string' ? arg : inspect(arg, { depth: null }))).join(' '));
   const context = vm.createContext({
     document: page.document, window, console: { log: print, info: print, debug: print, warn: print, error: print }, setTimeout,
-    localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: (key) => storage.delete(key) },
+    localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: (key) => storage.delete(key), key: (i) => [...storage.keys()][i] ?? null, get length() { return storage.size; } },
     fetch: async (url, options) => {
       fetched.push({ url, options });
       if (url.endsWith('/api/user/class')) return { ok: true, json: async () => ({ class: classes }) };
@@ -82,7 +88,7 @@ async function startNavbar({ session, spring = null, preferences, saved = {}, cl
   } finally {
     Object.assign(console, realConsole);
   }
-  return { ...page, window, fetched, storage, returns, printed };
+  return { ...page, window, windowListeners, fetched, storage, returns, printed, reloads: () => reloads };
 }
 
 const springBackend = { baseUrl: 'http://spring.test', fetchOptions: { credentials: 'include' } };
@@ -185,6 +191,69 @@ test("the navbar keeps a theme this browser had before anyone's sign-in was sync
   assert.equal(storage.get('sitePreferencesOwner'), 'adalovelace');
   assert.equal(storage.get('sitePreferences'), '{"bg":"#000000"}');
   assert.equal(window.SitePreferences.resets, 0);
+});
+
+// What each runner saves: the answers, an MCQ's picks, the choice to submit, a reflection's draft, and an API runner's requests.
+const MCQ = '_csp_unit-4_questions';
+const work = (name) => ({
+  [MCQ]: `${name}'s answers`, [`${MCQ}_picks`]: `[${name.length}]`, [`${MCQ}__submit`]: 'true',
+  _csp_why: `${name}'s reflection`, _csp_why_draft: `${name}'s draft`,
+  '/csp/api:api-runner-one': `${name}'s bundle`, '/csp/api:api-runner-one:jokes': `${name}'s request`, '/csp/api:api-runner-one:jokes__runs': '[]',
+});
+const RUNNERS = [MCQ, '_csp_why', '/csp/api:api-runner-one'];
+const grace = { uid: 'grace', name: 'Grace Hopper' };
+const visit = (user, saved, runners = RUNNERS) => startNavbar({ session: new FlaskSession({ flask: fakeBackend({ 'GET /api/id': user }) }), saved: Object.fromEntries(saved), runners });
+const live = (storage) => Object.fromEntries(Object.keys(work('x')).filter((key) => storage.has(key)).map((key) => [key, storage.get(key)]));
+
+test("another student on the same computer doesn't get the last one's saved work, and each gets their own back", async () => {
+  const first = await visit(ada, new Map(Object.entries(work('Ada'))));
+  assert.deepEqual(live(first.storage), work('Ada'), 'work from before anybody was noted is theirs');
+  assert.equal(first.reloads(), 0);
+
+  const second = await visit(grace, first.storage);
+  assert.deepEqual(live(second.storage), {}, 'nothing of Ada is left where a runner or Submit Code reads');
+  assert.equal(second.reloads(), 1, 'the runners have already shown it, so the page starts again');
+  const stays = await visit(grace, second.storage);
+  assert.equal(stays.reloads(), 0, 'and only once');
+
+  const back = await visit(ada, new Map([...stays.storage, ...Object.entries(work('Grace'))]));
+  assert.deepEqual(live(back.storage), work('Ada'));
+  assert.equal(back.reloads(), 1);
+  assert.deepEqual(live((await visit(grace, back.storage)).storage), work('Grace'));
+});
+
+test('a runner whose name starts like another one keeps its own work', async () => {
+  const before = new Map([['_page_hack-1', 'one'], ['_page_hack-10', 'ten'], ['_page_hack-1__owner', 'grace'], ['_page_hack-10__owner', 'adalovelace'], ['other', 'x']]);
+  const { storage } = await visit(ada, before, ['_page_hack-1', '_page_hack-10']);
+  assert.equal(storage.has('_page_hack-1'), false);
+  assert.equal(storage.get('_page_hack-10'), 'ten');
+  assert.equal(storage.get('other'), 'x');
+});
+
+test("work saved before this was kept apart belongs to whoever's theme the browser holds", async () => {
+  const { storage } = await visit(ada, new Map([...Object.entries(work('Grace')), ['sitePreferencesOwner', 'grace']]));
+  assert.deepEqual(live(storage), {});
+  assert.deepEqual(live((await visit(grace, storage)).storage), work('Grace'));
+});
+
+test('signed out, or with Flask away, saved work stays as it is', async () => {
+  for (const reply of [refuse(401, null, 'GET', '/api/id'), unreachable()]) {
+    const before = new Map([...Object.entries(work('Ada')), ...RUNNERS.map((key) => [`${key}__owner`, 'adalovelace'])]);
+    const { storage, reloads } = await startNavbar({ session: new FlaskSession({ flask: fakeBackend({ 'GET /api/id': reply }) }), saved: Object.fromEntries(before), runners: RUNNERS });
+    assert.deepEqual(storage, before);
+    assert.equal(reloads(), 0);
+  }
+});
+
+test('a page that is still open for one student starts again when another one signs in in a second tab', async () => {
+  const { windowListeners, reloads } = await visit(ada, new Map());
+  const tell = (key, newValue) => windowListeners.storage.forEach((listener) => listener({ key, newValue }));
+  tell('sitePreferencesOwner', 'adalovelace');
+  tell('sitePreferences', '{}');
+  tell('sitePreferencesOwner', null);
+  assert.equal(reloads(), 0);
+  tell('sitePreferencesOwner', 'grace');
+  assert.equal(reloads(), 1);
 });
 
 test('the navbar adds the return path to a login link when it is clicked', async () => {
