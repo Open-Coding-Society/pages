@@ -4,7 +4,6 @@ title: The Internet
 description: Stand inside the internet, send a packet, look up an address and get around a broken link
 date: 2026-12-25 05:20:00 -0800
 permalink: /vrexperience/adventures/the-internet
-vr_adventure: true
 image: /images/projects/vrexperience/the-internet.jpg
 categories: [OCS VR]
 author: Aryan Malik

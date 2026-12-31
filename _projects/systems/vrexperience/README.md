@@ -10,7 +10,7 @@ On these pages a job in the game is a **level**, and an OCS page is a **lesson**
 |---|---|
 | `pages/hub.md` | the page |
 | `pages/adventures.md`, `pages/architecture.md` | send two old addresses to it |
-| `posts/` | the guides, one for each group of levels. `vr_adventure: true` puts a guide on the page |
+| `posts/` | the guides, one for each group of levels. The category `OCS VR` puts a guide on the page, the newest first |
 | `images/` | the guides' pictures, taken in the game |
 
 The guides keep their old addresses, `/vrexperience/adventures/<name>`, because other pages link to them.
@@ -24,6 +24,8 @@ It is registered without a tag, so the small default `make dev` leaves it out. U
 `pages/hub.md`, take out "isn't open yet", and change the test that keeps the link away.
 
 ## Test
+
+Run it by hand after a change, because the checks on a pull request don't run Ruby tests:
 
 ```bash
 bundle exec ruby scripts/test_vrexperience.rb

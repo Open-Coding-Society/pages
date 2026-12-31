@@ -4,7 +4,6 @@ title: Set up a pre-built PC
 description: Unbox a new PC, plug in every cable, switch it on and get it on the network
 date: 2026-12-25 06:00:00 -0800
 permalink: /vrexperience/adventures/set-up-a-pc
-vr_adventure: true
 image: /images/projects/vrexperience/set-up-a-pc.jpg
 categories: [OCS VR]
 author: Aryan Malik

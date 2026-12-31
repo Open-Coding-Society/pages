@@ -42,11 +42,13 @@ class VrExperiencePageTest < Minitest::Test
     html = page("vrexperience")
     assert_equal ["Play the game", "Build your own game", "The lesson"], html.css("section h2").map(&:text)
     assert_empty html.css("script, style, form, button, [style]")
-    assert_equal (GODOT + GUIDES.map { |name| "/vrexperience/adventures/#{name}" }).map { |url| "/preview#{url}" }.sort, links(html).sort
+    assert_equal ["OCS VR"], html.css("h1.ocs__section-title--page").map(&:text), "the site hides any other h1"
+    in_order = [GODOT.first, *GUIDES.map { |name| "/vrexperience/adventures/#{name}" }, GODOT.last]
+    assert_equal in_order.map { |url| "/preview#{url}" }, links(html), "the guides are in the order to play them"
   end
 
   def test_there_is_no_link_to_the_lesson_until_it_is_live
-    refute_includes page("vrexperience").to_s, "unit-4/build-a-pc"
+    ["vrexperience", *GUIDES.map { |name| "vrexperience/adventures/#{name}" }].each { |address| refute_includes page(address).to_s, "unit-4/build-a-pc", address }
   end
 
   def test_old_addresses_still_lead_to_the_page
@@ -54,10 +56,10 @@ class VrExperiencePageTest < Minitest::Test
     assert_includes page("systems/vrexperience/architecture").at_css("meta")["content"], "/preview/vrexperience/"
     assert page("vrexperience").at_css("#adventures")
     GUIDES.each { |name| assert page("vrexperience/adventures/#{name}").at_css("h2"), name }
-    assert page("vrexperience/adventures/set-up-a-pc").at_css("#how-to-play"), "every guide links there"
+    assert page("vrexperience/adventures/set-up-a-pc").at_css("#how-to-play"), "it was given out"
   end
 
-  def test_the_guides_link_only_to_pages_that_exist
+  def test_the_guides_link_to_each_other_only_where_there_is_a_page
     GUIDES.each do |name|
       inside = links(page("vrexperience/adventures/#{name}")).select { |url| url.include?("/vrexperience/") }
       inside.each { |url| assert page(url.delete_prefix("/preview/").split("#").first), url }

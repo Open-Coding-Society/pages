@@ -4,7 +4,6 @@ title: Build a Network
 description: Start with one cable between two PCs and end with a cluster of Raspberry Pis sharing a job
 date: 2026-12-25 05:40:00 -0800
 permalink: /vrexperience/adventures/build-a-network
-vr_adventure: true
 image: /images/projects/vrexperience/build-a-network.jpg
 categories: [OCS VR]
 author: Aryan Malik

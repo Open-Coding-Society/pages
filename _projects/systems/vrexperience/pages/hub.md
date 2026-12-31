@@ -4,9 +4,10 @@ title: OCS VR
 description: Play the OCS VR game on your own computer, or learn Godot and build a game of your own.
 permalink: /vrexperience/
 ---
-{%- assign guides = site.posts | where: "vr_adventure", true | sort: "date" -%}
+{%- comment -%} Newest first, which is the order to play them in. {%- endcomment -%}
+{%- assign guides = site.categories["OCS VR"] -%}
 <div class="ocs__container ocs__stack">
-  <h1 class="ocs__section-title">OCS VR</h1>
+  <h1 class="ocs__section-title ocs__section-title--page">OCS VR</h1>
   <p class="ocs__text">OCS VR is a game where you build PCs and wire up networks. Students made it in Godot, a free program for making games. It goes with AP CSP Unit 4.</p>
   <section class="ocs__card ocs__stack">
     <h2 class="ocs__section-title">Play the game</h2>

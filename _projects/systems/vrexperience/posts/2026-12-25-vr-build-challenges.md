@@ -4,7 +4,6 @@ title: Build Challenges
 description: Three budgets, one shelf of PC parts, and a target your build has to hit
 date: 2026-12-25 05:30:00 -0800
 permalink: /vrexperience/adventures/build-challenges
-vr_adventure: true
 image: /images/projects/vrexperience/build-challenges.jpg
 categories: [OCS VR]
 author: Aryan Malik

@@ -4,7 +4,6 @@ title: Parallel Computing
 description: Give a network a backup path, then split one big job across four servers
 date: 2026-12-25 05:10:00 -0800
 permalink: /vrexperience/adventures/parallel-computing
-vr_adventure: true
 image: /images/projects/vrexperience/parallel-computing.jpg
 categories: [OCS VR]
 author: Aryan Malik

@@ -4,7 +4,6 @@ title: Build a Computer
 description: Open up a PC, repair it, then pick parts and build one that starts
 date: 2026-12-25 05:50:00 -0800
 permalink: /vrexperience/adventures/build-a-computer
-vr_adventure: true
 image: /images/projects/vrexperience/build-a-computer.jpg
 categories: [OCS VR]
 author: Aryan Malik
