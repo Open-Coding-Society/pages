@@ -31,6 +31,10 @@ show_reading_time: false
             <p>
                 <button type="button" class="large primary submit-button" onclick="startOAuthReset()">Verify with School Account</button>
             </p>
+            <p>
+                <button type="button" class="large secondary submit-button" onclick="startCodeReset()">I Have a Reset Code</button>
+            </p>
+            <p class="support-oauth-hint">Mentors, guests, teachers and admins: ask a teacher or admin for a reset code.</p>
         </div>
         <div id="reset-step-oauth" class="support-step support-step-centered">
             <p class="support-oauth-hint">
@@ -40,6 +44,14 @@ show_reading_time: false
             <div id="reset-oauth-status" class="support-oauth-status"></div>
             <p id="reset-ticket-row" class="support-ticket-row">
                 <button type="button" class="large secondary submit-button" onclick="requestResetTicket(this)">Request a Ticket Instead</button>
+            </p>
+        </div>
+        <div id="reset-step-code" class="support-step">
+            <div class="form-group">
+                <input type="text" id="resetCode" placeholder="Reset Code (XXXX-XXXX-XXXX)" aria-label="Reset code" autocomplete="off" autocapitalize="characters">
+            </div>
+            <p>
+                <button type="button" class="large primary submit-button" onclick="continueCodeReset()">Continue</button>
             </p>
         </div>
         <div id="reset-step-password" class="support-step">
@@ -95,6 +107,8 @@ show_reading_time: false
     function resetWizardState() {
         resetUidValue = null;
         resetTokenValue = null;
+        resetCodeValue = null;
+        document.getElementById('resetCode').value = '';
         document.getElementById('resetUid').value = '';
         document.getElementById('resetNewPassword').value = '';
         document.getElementById('resetConfirmPassword').value = '';
@@ -127,6 +141,70 @@ show_reading_time: false
     // credential and renders the UI states the backend tells it about.
     let resetUidValue = null;
     let resetTokenValue = null;
+    let resetCodeValue = null;  // set when a teacher or admin issued a code, instead of the student check
+
+    // ---- Reset with a code from a teacher or admin ----
+    window.startCodeReset = function() {
+        const uid = document.getElementById('resetUid').value.trim();
+        if (!uid) {
+            document.getElementById('reset-message').textContent = 'Please enter your GitHub ID.';
+            return;
+        }
+        resetUidValue = uid;
+        resetTokenValue = null;
+        document.getElementById('reset-message').textContent = '';
+        goToResetStep('reset-step-code');
+    }
+
+    window.continueCodeReset = function() {
+        const code = document.getElementById('resetCode').value.trim();
+        if (!code) {
+            document.getElementById('reset-message').textContent = 'Please enter your reset code.';
+            return;
+        }
+        resetCodeValue = code;
+        document.getElementById('reset-message').textContent = '';
+        goToResetStep('reset-step-password');
+    }
+
+    // Flask checks the code and sets its password, then hands back a signed statement
+    // that lets Spring set the same one.
+    async function submitCodeReset(password) {
+        const message = document.getElementById('reset-message');
+        try {
+            const res = await fetch(`${pythonURI}/api/reset-code/redeem`, {
+                ...fetchOptions,
+                method: 'POST',
+                body: JSON.stringify({ uid: resetUidValue, code: resetCodeValue, newPassword: password }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.message || 'Could not update your password.');
+
+            let springUpdated = true;
+            if (data.statement) {
+                const spring = await fetch(`${javaURI}/mvc/person/reset/staff`, {
+                    ...fetchOptions,
+                    method: 'POST',
+                    body: JSON.stringify({ statement: data.statement, newPassword: password }),
+                }).catch(() => null);
+                // 404: there is no Spring account to update
+                springUpdated = !!spring && (spring.ok || spring.status === 404);
+            }
+            resetUidValue = null;
+            resetCodeValue = null;
+            message.style.color = springUpdated ? 'green' : 'red';
+            message.textContent = springUpdated
+                ? '✅ Password updated! Redirecting to login...'
+                : 'Password updated for sign-in, but the second server still has your old one. Tell a teacher or admin.';
+            if (springUpdated) {
+                setTimeout(() => { window.location.href = '{{site.baseurl}}/login'; }, 1500);
+            }
+        } catch (error) {
+            console.error('Code reset failed:', error);
+            message.style.color = 'red';
+            message.textContent = `${error.message} Use Back to start over.`;
+        }
+    }
 
     function showResetOAuthStatus(message, isError = false) {
         const statusDiv = document.getElementById('reset-oauth-status');
@@ -144,6 +222,7 @@ show_reading_time: false
             return;
         }
         resetUidValue = uid;
+        resetCodeValue = null;
         document.getElementById('reset-message').textContent = '';
 
         goToResetStep('reset-step-oauth');
@@ -277,6 +356,10 @@ show_reading_time: false
         if (password !== confirmPassword) {
             validationMessage.classList.add('error');
             validationMessage.textContent = 'Passwords do not match. Please try again.';
+            return;
+        }
+        if (resetUidValue && resetCodeValue) {
+            submitCodeReset(password);
             return;
         }
         if (!resetUidValue || !resetTokenValue) {
