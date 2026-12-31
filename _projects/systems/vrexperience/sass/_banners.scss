@@ -1,5 +1,0 @@
-// Why the hub has its own: a message lies over the tables here, and in the default theme the shared tone (--panel-mid) lets them
-// show through. Changing it there changes every page.
-.vr-hub .ocs__banner--toast {
-  background-color: color-mix(in srgb, var(--pref-text-color) 5%, var(--panel));
-}
