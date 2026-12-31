@@ -331,7 +331,7 @@ canvas_section_tools: "Section {n}"
 ai_title: Build with AI
 ai_lead: Say what the page is for. You get a finished page to change however you want.
 ai_prompt: What's the page for?
-ai_prompt_example: "Our app texts neighbors when the creek is about to flood. We need a page for showcase night: the problem, how it works, and who built what."
+ai_prompt_example: "Our CSA team built a quiz game in Spring Boot. We need a page for our table at Night at the Museum: what it does, how to play, and who built what."
 ai_prompt_empty: Say in a sentence or two what the page is for.
 ai_starts: "Start with:"
 ai_start_project: Our project
