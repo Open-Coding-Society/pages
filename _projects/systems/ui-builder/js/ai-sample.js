@@ -10,8 +10,8 @@ const HEAD = 's-aihead';
 const idOf = (prefix, key) => `${prefix}-${`${key}aipart`.replace(/[^a-z0-9]/g, '').slice(0, 12)}`;
 
 export class AiSample {
-  // The section a part is drawn in, to scroll it into view.
-  static sectionOf(key) { return key ? idOf('s', key) : HEAD; }
+  // The block that stands for a part, to scroll it into view. Not its section: two small parts share one.
+  static blockOf(key) { return idOf('b', key); }
 
   // choices: an AiChoices. signature: who signs it. ids: only for what the sample itself leaves out.
   static page(registry, choices, { capabilities = {}, signature = '', ids } = {}) {

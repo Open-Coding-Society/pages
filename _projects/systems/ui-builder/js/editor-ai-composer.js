@@ -48,7 +48,7 @@ export class AiComposer {
     this.aboutStep = new AiAboutStep({ ...common, repo, github: () => (choices.values.github && this.person ? this.person.github : '') });
     this.lookStep = new AiLookStep({ ...common, draw, sample: (one) => this.#sample(one), onSay: (words) => { if (this.step === this.lookStep) this.help.textContent = words || say('ai_look_help'); } });
     this.colorStep = new AiColorStep(common);
-    this.partsStep = new AiPartsStep({ ...common, capabilities, onLook: (key) => this.preview.look(key ? AiSample.sectionOf(key) : '') });
+    this.partsStep = new AiPartsStep({ ...common, capabilities, onLook: (key) => this.preview.look(key ? AiSample.blockOf(key) : '') });
     this.steps = [this.kindStep, this.aboutStep, this.lookStep, this.colorStep, this.partsStep];
     this.#build();
     choices.on((changed) => { this.#show(changed); if (!changed.has('peek')) onChange(choices.values); });

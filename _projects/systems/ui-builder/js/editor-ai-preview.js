@@ -28,8 +28,10 @@ export class AiPreview {
     }
   }
 
+  // A preview in a step that isn't open has no width yet; it is fitted when it gets one.
   #fit() {
-    this.element.style.setProperty('--ui-ai-scale', String(Math.max(0.05, this.element.clientWidth / PAGE_WIDTH)));
+    if (!this.element.clientWidth) return;
+    this.element.style.setProperty('--ui-ai-scale', String(this.element.clientWidth / PAGE_WIDTH));
   }
 
   get #moves() {
@@ -80,10 +82,10 @@ export class AiPreview {
     this.element.style.setProperty('--ui-ai-pan', `${-Math.round(far)}px`);
   }
 
-  // Scrolls the page so this section is in view; nothing scrolls to the top.
+  // Scrolls the page so the section with this block is in view; nothing scrolls to the top.
   look(id = '') {
     this.sheet.removeAttribute('data-tour');
-    const node = this.#article && id ? [...this.#article.children].find((one) => one.getAttribute('data-ui-node') === id) : null;
+    const node = this.#article && id ? [...this.#article.children].find((one) => one.querySelector(`[data-ui-node="${id}"]`)) : null;
     const scale = this.element.clientWidth / PAGE_WIDTH || 1;
     const most = Math.max(0, this.sheet.offsetHeight - this.element.clientHeight / scale);
     const middle = node ? node.offsetTop - (this.element.clientHeight / scale - node.offsetHeight) / 2 : 0;

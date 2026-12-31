@@ -11,6 +11,7 @@ import { AiWriters } from '../js/ai-writers.js';
 import { AiComposer } from '../js/editor-ai-composer.js';
 import { AiChange } from '../js/editor-ai-change.js';
 import { AiFinishCard } from '../js/editor-ai-finish.js';
+import { AiPreview } from '../js/editor-ai-preview.js';
 import { UiBuilderEditor } from '../js/editor-app.js';
 import { createDialogs } from '../js/editor-dialogs.js';
 import { EditSession } from '../js/editor-edit.js';
@@ -159,6 +160,19 @@ test('the line under "Pick a look" says what the look under the mouse is like, a
   composer.go(3);
   fire(button, 'blur');
   assert.equal(text(composer.help), say('ai_color_help'));
+});
+
+test('the page beside the steps is fitted once it has a width, never drawn tiny while its step is closed', needsRuby, () => {
+  const doc = createDocument();
+  let resized;
+  doc.defaultView = { ResizeObserver: class { constructor(tell) { resized = tell; } observe() {} disconnect() {} } };
+  const { element } = new AiPreview({ doc, registry: editorRegistry() });
+  Object.defineProperty(element, 'clientWidth', { value: 0, configurable: true });
+  resized();
+  assert.equal(element.style.getPropertyValue('--ui-ai-scale'), '');
+  Object.defineProperty(element, 'clientWidth', { value: 480 });
+  resized();
+  assert.equal(element.style.getPropertyValue('--ui-ai-scale'), '0.5');
 });
 
 test('a part goes on the page beside the steps, and off it, in the order the kind has', needsRuby, async () => {

@@ -17,7 +17,7 @@ export class AiLookStep {
     for (const look of PageLooks.list(registry)) {
       const preview = new AiPreview({ ...draw, className: 'ui-builder-ai-page--card' });
       const button = el(doc, 'button', { type: 'button', class: 'ui-builder-ai-cover', 'aria-pressed': 'false', onclick: () => { choices.set({ look: look.key, accent: '' }); choices.peek(); this.shown(); } }, look.label);
-      const over = (on) => () => { choices.peek(on ? { look: look.key } : {}); preview.look(on ? this.#lastSection() : ''); onSay(on ? look.help : ''); };
+      const over = (on) => () => { choices.peek(on ? { look: look.key } : {}); preview.look(on ? this.#lastPart() : ''); onSay(on ? look.help : ''); };
       const card = el(doc, 'div', { class: `ocs__hub-card ui-builder-ai-look ocs__accent--${look.accent}`, 'data-look': look.key, onmouseenter: over(true), onmouseleave: over(false) },
         preview.element, icon(doc, 'fa-circle-check'), button);
       button.addEventListener('focus', over(true));
@@ -27,7 +27,7 @@ export class AiLookStep {
     this.element = el(doc, 'div', { class: 'ui-builder-ai-looks', role: 'group', 'aria-label': say('ai_look') }, [...this.#cards.values()].map(({ card }) => card));
   }
 
-  #lastSection() { return AiSample.sectionOf(this.#deps.choices.parts[this.#deps.choices.parts.length - 1]); }
+  #lastPart() { return AiSample.blockOf(this.#deps.choices.parts[this.#deps.choices.parts.length - 1]); }
 
   shown() {
     const { choices, sample } = this.#deps;

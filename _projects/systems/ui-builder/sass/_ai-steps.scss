@@ -151,7 +151,8 @@ $ai-page-phone: 9.5rem;
 .ui-builder-ai-sheet {
   width: 960px;
   padding: 28px 0;
-  transform: scale(var(--ui-ai-scale, 0.4)) translateY(var(--ui-ai-pan, 0));
+  scale: var(--ui-ai-scale, 0.4); // apart from the scroll, so the page never grows into its place
+  transform: translateY(var(--ui-ai-pan, 0));
   transform-origin: 0 0;
 
   @include motion-full {

@@ -68,6 +68,15 @@ test('the page beside the steps is a real page for every kind, look and color', 
   }
 });
 
+test('every part can be found on the page to scroll to, also one that shares its section', needsRuby, () => {
+  const registry = loadAiRegistry();
+  const parts = registry.ai.parts.map(({ key }) => key);
+  const page = AiSample.page(registry, new AiChoices(registry, { kind: 'museum', parts }), { ...everything, ids: counterIds() });
+  const sections = page.sections.map((section) => section.cells.flatMap((cell) => cell.blocks.map(({ id }) => id)));
+  assert.ok(page.sections.some(({ type }) => type === 'columns'), 'some do share one');
+  for (const key of parts) assert.ok(sections.some((ids) => ids.includes(AiSample.blockOf(key))), key);
+});
+
 test('the page has their own words, and says what kind it is', needsRuby, () => {
   const registry = loadAiRegistry();
   const choices = new AiChoices(registry, { kind: 'museum', title: ' Creek Watch ', about: 'It texts neighbors.' });
