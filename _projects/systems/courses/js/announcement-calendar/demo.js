@@ -93,7 +93,7 @@ async function submit() {
   try {
     const html = composer.getHTML();
     const result = state.variant?.beforeSend ? await state.variant.beforeSend({ html }) : { html };
-    if (result && send(result.html)) {
+    if (result && await send(result.html)) {
       composer.clear();
       state.variant?.afterSend?.();
     }

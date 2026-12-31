@@ -297,11 +297,23 @@ export function createLiveTransport({ groupName, course, javaURI, javaWebSocketU
       await loadScriptOnce(STOMP_SRC);
       await connect(onMessage);
     },
-    send({ sender, message }) {
+    // Posted over HTTP, like the lesson and announcement chats: Spring takes the
+    // sender from the login cookie, which a socket send can't carry, so it drops
+    // a message sent to /app/groups.chat. The saved message comes back to every
+    // reader, this one included, on the group topic subscribed in connect().
+    // Resolves to true when Spring saved it, false when it did not.
+    async send({ message }) {
       if (!connected) return false;
-      const payload = { context: 'sendMessage', groupId, sender, message, image: null, date: new Date().toISOString() };
-      client.send('/app/groups.chat', {}, JSON.stringify(payload));
-      return true;
+      try {
+        const res = await fetch(`${javaURI}/api/groups/chat/${groupId}/messages`, {
+          ...fetchOptions, method: 'POST', body: JSON.stringify({ message, image: null }),
+        });
+        if (!res.ok) console.warn('Announcement calendar demo: send HTTP', res.status);
+        return res.ok;
+      } catch (err) {
+        console.error('Announcement calendar demo: send failed', err);
+        return false;
+      }
     },
     stop() {
       try { if (connected) client.disconnect(); } catch (_) { /* already closed */ }
