@@ -186,6 +186,7 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
             });
             localStorage.setItem('savedWorkStudent', me);
         } else {
+            localStorage.setItem('savedWorkStudent', ''); // so that the same student signing in again counts too
             // What somebody starts while signed out is theirs when they sign in.
             runners.filter(key => !hasWork(key)).forEach(key => localStorage.setItem(ownerKey(key), ''));
         }

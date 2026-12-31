@@ -336,6 +336,7 @@ test('a page that is still open, or comes back, for one student starts again whe
   assert.equal(signedOut.reloads(), 0);
   signedOut.windowListeners.storage.forEach((listener) => listener({ key: 'savedWorkStudent', newValue: 'id:6' }));
   assert.equal(signedOut.reloads(), 1, 'also a page that was opened signed out');
+  assert.equal(signedOut.storage.get('savedWorkStudent'), '', 'or the browser would not tell it that the same student signed in again');
   assert.deepEqual((await visit(ada, new Map(), { runners: [] })).windowListeners, {}, 'a page without runners never starts again by itself');
 });
 
