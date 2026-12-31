@@ -118,13 +118,20 @@ header passes it, which is `null` on a Flask-only site.
 
 ## Shared computers
 
-Runners keep a student's work in the browser under their `data-storage-key`. When the navbar
-sees that a runner's work is another student's (`<key>__owner`), it puts that work aside
-(`<key>@<user ID>`), brings this student's own back and loads the page again. Runners and
-Submit Code never have to know about it. Work is moved, never deleted, and it stays in this
-browser, so this keeps students' answers apart but is not a lock. A runner that saves under a
-new ending has to be added to `moveWork` in `js/navbar-login.js`. Signed-out visitors still
-see the last student's work.
+Runners keep a student's work in the browser under their `data-storage-key`. The navbar notes
+whose it is (`<key>__owner`, by account number, because a user ID can change). When another
+student signs in, it puts the work aside (`<key>@id:<number>`), brings that student's own back
+and loads the page again. Runners and Submit Code don't have to know about it.
+
+- Work is moved, never deleted, and stays in this browser. It keeps students' answers apart,
+  but it is not a lock.
+- What somebody starts while signed out is theirs once they sign in. A signed-out visitor
+  still sees the last student's work.
+- Work from before this was added counts as the last student's whose theme the browser held.
+- A runner that saves under a new key ending has to be added to `savedWork` in
+  `js/navbar-login.js`.
+- Not covered: GameBuilder's workspace and the UI Builder's runner blocks, which have keys of
+  their own.
 
 ## Imports
 
