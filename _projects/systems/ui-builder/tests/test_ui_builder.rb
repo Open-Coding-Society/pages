@@ -17,7 +17,7 @@ class UiBuilderPagesTest < Minitest::Test
   PROJECT = File.expand_path("..", __dir__)
   COURSES = File.join(ROOT, "_projects/systems/courses")
   MESSAGES = File.join(ROOT, "_projects/systems/messages")
-  JSON_SCRIPTS = %w[ui-builder-registry ui-builder-school ui-builder-courses].freeze
+  JSON_SCRIPTS = %w[ui-builder-registry ui-builder-school ui-builder-features ui-builder-courses].freeze
   INCLUDES = { "default" => "", "editor" => " editor=true", "widgets" => " widgets=true" }.freeze
   BACKSLASH = 92.chr
 
@@ -118,11 +118,13 @@ class UiBuilderPagesTest < Minitest::Test
   def test_the_include_adds_editor_text_or_widgets_only_when_asked
     build(spring: true) do |pages|
       ids = ->(html) { Nokogiri::HTML(html).css("script[id], template").map { |node| node["id"] || node["data-ocs-template"] } }
-      assert_equal JSON_SCRIPTS, ids.call(pages["include-default"]), "today's output: the three data scripts"
-      assert_equal JSON_SCRIPTS + ["ui-builder-editor-text"], ids.call(pages["include-editor"])
-      editor = Nokogiri::HTML(pages["include-editor"]).at_css("script#ui-builder-editor-text")
-      refute_includes editor.inner_html, "<"
-      JSON.parse(editor.text)
+      assert_equal JSON_SCRIPTS, ids.call(pages["include-default"]), "what every page gets: the four data scripts"
+      assert_equal JSON_SCRIPTS + %w[ui-builder-editor-text ui-builder-ai ui-builder-kinds], ids.call(pages["include-editor"])
+      %w[ui-builder-editor-text ui-builder-ai ui-builder-kinds].each do |id|
+        script = Nokogiri::HTML(pages["include-editor"]).at_css("script##{id}")
+        refute_includes script.inner_html, "<"
+        JSON.parse(script.text)
+      end
       assert_equal JSON_SCRIPTS + %w[ocs-kanban-defaults kanban ocsSchoolCalendarData calendar-card], ids.call(pages["include-widgets"])
       assert_equal pages["include-default"].strip, pages["include-widgets"][0, pages["include-default"].strip.size], "widgets only add to today's output"
     end
@@ -182,7 +184,7 @@ class UiBuilderPagesTest < Minitest::Test
   # its pages' titles again, and the gallery's: gallery.js draws it as an h1 under [data-ui-gallery].
   def test_page_and_gallery_titles_show_despite_the_site_wide_h1_rule
     sass = File.join(PROJECT, "sass")
-    css = Sass::Engine.new(File.read(File.join(sass, "main.scss")), syntax: :scss, load_paths: [sass]).render
+    css = Sass::Engine.new(File.read(File.join(sass, "main.scss")), syntax: :scss, load_paths: [sass, File.join(ROOT, "_sass")], cache: false).render
     %w[[data-ui-page] [data-ui-gallery]].each do |root|
       rule = css.scan(/([^{}]+)\{([^{}]*)\}/).find { |selectors, _| selectors.split(",").map(&:strip).include?("#{root} h1") }
       assert rule, "#{root} h1 has a rule"
