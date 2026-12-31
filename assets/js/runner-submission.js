@@ -118,7 +118,7 @@ export function submissionError() {
   }
   if (selectedUnsaved.length > 0) {
     const names = selectedUnsaved.map((el) => runnerTitle(el, runners.indexOf(el))).join(', ');
-    return `Save these selected runners first (💾 for code, 📤 for reflections, Check for MCQs), or remove them: ${names}.`;
+    return `Save these selected runners first (💾 for code, 📤 for reflections, Check for MCQs, Check again for game levels), or remove them: ${names}.`;
   }
   return null;
 }
