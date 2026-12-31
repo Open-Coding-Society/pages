@@ -9,7 +9,9 @@
 //   .ocs__sweep       the accent bar that rides a takeover layer's wipe, the layer's last child
 //   .ocs__enter       anything that should rise and fade in when it first appears
 //   .ocs__skeleton    a flat block standing in for content while it loads, shown after 150ms
+//   .ocs__reveal      a page whose parts rise in as you scroll to them and whose cards lift on hover
 @import "properties";
 @import "keyframes";
 @import "hooks";
+@import "reveal";
 @import "view-transitions";

@@ -10,17 +10,22 @@
 // keep their accent only just above 4.5:1 on --panel (Light: 4.6:1), so any accent washed into
 // the panel pushes links below it. tint washes the page background instead, which every preset
 // keeps further from its text and accent: at 12%, links stay above 4.8:1 and text above 6.5:1
-// in every preset. outline puts the accent in the border instead of behind the text.
+// in every preset. outline puts the accent in the border instead of behind the text. fade is the
+// tint running out into the page, and bold is the accent itself with page-colored text on it, which
+// every preset and every page color keeps above 4.5:1.
 $band-looks: (
   card: (surface: panel, wash: 0%, border-width: 1px, border: border),
   tint: (surface: page, wash: 12%, border-width: 1px, border: wash),
   outline: (surface: panel, wash: 0%, border-width: 2px, border: accent),
+  fade: (surface: page, wash: 12%, border-width: 0, border: none, fades: true),
+  bold: (surface: accent, wash: 0%, border-width: 0, border: none),
 );
 
 // The theme variable behind each surface.
 $band-surfaces: (
   panel: unquote("var(--panel)"),
   page: unquote("var(--pref-bg-color)"),
+  accent: unquote("var(--pref-accent-color)"),
 );
 
 // ── Box ─────────────────────────────────────────────────────────────────
@@ -51,13 +56,20 @@ $band-phone: 600px;
   @if $wash == 0% {
     @return band-surface($look);
   }
-  @return band-mix(var(--pref-accent-color), $wash, band-surface($look));
+  $washed: band-mix(var(--pref-accent-color), $wash, band-surface($look));
+  @if map-get($look, fades) {
+    @return linear-gradient($washed, transparent);
+  }
+  @return $washed;
 }
 
 // A look's border color: the theme's border, the accent, or the band's own wash a little
 // stronger (a tinted band needs no visible frame, only an edge on surfaces of the same color).
 @function band-border-color($look) {
   $kind: map-get($look, border);
+  @if $kind == none {
+    @return transparent;
+  }
   @if $kind == accent {
     @return var(--pref-accent-color);
   }

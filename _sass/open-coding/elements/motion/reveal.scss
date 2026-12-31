@@ -1,0 +1,28 @@
+// Gentle motion for a page made of parts (the UI Builder's Motion). Each part after the first rises
+// in once it scrolls into view, and a card lifts a little under a mouse. The browser's own scroll
+// timeline drives it, so there is no script; a browser without one just shows the page, and so do
+// lite devices and people who asked their system for less motion.
+.ocs__reveal {
+  > * + * {
+    @include motion-full {
+      @supports (animation-timeline: view()) {
+        animation: ocs-rise-in linear backwards;
+        animation-timeline: view();
+        animation-range: entry 0% entry 45%;
+      }
+    }
+  }
+
+  .ocs__card,
+  .ocs__nav-card {
+    @include motion-full {
+      transition: translate $transition-fast $ease-out;
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          translate: 0 -3px;
+        }
+      }
+    }
+  }
+}

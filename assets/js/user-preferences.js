@@ -16,6 +16,9 @@
  *   RetiredThemeColors              – Swaps a theme saved with a preset's old colors for the
  *                                     preset's current ones (the presets were made readable).
  *
+ *   PageColors                      – The colors a page can bring as its own accent (the UI Builder's
+ *                                     Color), each moved until it reads on the visitor's theme.
+ *
  *   TailwindOverrideStyleSheetInjector         – Builds and injects a single <style> block that
  *                                     overrides Tailwind utility classes (bg-neutral-800,
  *                                     text-neutral-400, etc.) so the user's theme wins
@@ -132,6 +135,19 @@
     valentines: { label: "Valentine's", bg: '#fff0f5', text: '#5a1030', accent: '#b41655', decor: ['💕', '💘', '🌹'] },
   };
 
+  // The colors a page can bring as its own accent: a tone for light themes and one for dark ones.
+  // The grammar's ocs__accent--<name> uses them through --page-color-<name>, which PageColors sets.
+  const PAGE_COLORS = {
+    sky: { light: '#0b5aaa', dark: '#9bd2ff' },
+    teal: { light: '#0a6460', dark: '#72ded3' },
+    leaf: { light: '#256029', dark: '#95de98' },
+    gold: { light: '#7a4b00', dark: '#f3c65c' },
+    coral: { light: '#a53119', dark: '#ffbdad' },
+    rose: { light: '#a81e58', dark: '#ffb8d3' },
+    violet: { light: '#6a35b8', dark: '#d7c2ff' },
+    slate: { light: '#42546b', dark: '#c2cfdf' },
+  };
+
   // The colors these themes had before they were raised to 4.5:1. A student's saved preferences
   // keep the colors they picked, so a theme saved with old colors is drawn with its new ones.
   const RETIRED_THEME_COLORS = [
@@ -221,6 +237,48 @@
         kept = faded;
       }
       return kept;
+    }
+  }
+
+  // ============================================
+  // RESPONSIBILITY: Make a page's own color read on whatever theme the visitor has
+  // ============================================
+  class PageColors {
+    static MIN_RATIO = 4.5;
+    static PANEL_SHIFT = 25;
+
+    /** Set --page-color-<name> for every page color. The stylesheet's own theme is Midnight. */
+    static apply(theme = PRESETS.Midnight) {
+      for (const [name, value] of Object.entries(PageColors.variables(theme))) document.documentElement.style.setProperty(name, value);
+    }
+
+    /** Each color's tone for a theme. --page-color-theme is its own accent, for a place inside another color. */
+    static variables({ bg, accent }) {
+      const tones = Object.entries(PAGE_COLORS).map(([name, pair]) => [`--page-color-${name}`, PageColors.toneFor(pair, bg, accent)]);
+      return { ...Object.fromEntries(tones), '--page-color-theme': accent };
+    }
+
+    /**
+     * The tone made for this background, moved toward black or white in 5% steps until it reads;
+     * then the other tone, for a background between light and dark. Some custom backgrounds let no
+     * color read, and there the page keeps the visitor's own accent.
+     */
+    static toneFor({ light, dark }, bg, accent) {
+      const tries = [[light, '#000000'], [dark, '#ffffff']];
+      if (!ColorUtils.isLightColor(bg)) tries.reverse();
+      for (const [tone, end] of tries) {
+        for (let step = 0; step <= 20; step += 1) {
+          const color = ColorUtils.mix(end, tone, step * 0.05);
+          if (PageColors.#reads(color, bg)) return color;
+        }
+      }
+      return accent;
+    }
+
+    /** As a link on the page, on a panel and on its own tint, and behind page-colored text. */
+    static #reads(color, bg) {
+      const panel = ColorUtils.adjustColor(bg, PageColors.PANEL_SHIFT * (ColorUtils.isLightColor(bg) ? -1 : 1));
+      return [bg, panel, ColorUtils.mix(color, bg, 0.12)].every(surface => ColorUtils.contrastRatio(color, surface) >= PageColors.MIN_RATIO);
     }
   }
 
@@ -395,7 +453,8 @@
         html.user-theme-active li,
         html.user-theme-active span,
         html.user-theme-active div {
-          color: ${text} !important;
+          /* The variable, not the color: a part of the page may turn the theme around (ocs__band--bold). */
+          color: var(--pref-text-color) !important;
         }
         html.user-theme-active button,
         html.user-theme-active .btn,
@@ -416,6 +475,51 @@
   // RESPONSIBILITY: Map prefs → CSS custom props
   // ============================================
   class ThemePreferencesEngine {
+    /**
+     * The colors a page is drawn in, for a theme's bg, text and accent, as CSS custom properties.
+     * apply() puts them on <html>; a preview of another theme puts them on one element.
+     */
+    static colors({ bg, text, accent }) {
+      const lightBg = ColorUtils.isLightColor(bg);
+      const dir = lightBg ? -1 : 1;
+
+      // Panel / UI surface tokens
+      const panel = ColorUtils.adjustColor(bg, 25 * dir);
+      const panelMid = ColorUtils.adjustColor(bg, 35 * dir);
+      const uiBg = ColorUtils.adjustColor(bg, 20 * dir);
+
+      return {
+        '--pref-bg-color': bg,
+        '--pref-text-color': text,
+        '--pref-accent-color': accent,
+        ...PageColors.variables({ bg, accent }),
+
+        // Derived background shades
+        '--background': bg,
+        '--bg-0': bg,
+        '--bg-1': ColorUtils.adjustColor(bg, 8 * dir),
+        '--bg-2': ColorUtils.adjustColor(bg, 16 * dir),
+        '--bg-3': ColorUtils.adjustColor(bg, 24 * dir),
+        '--text': text,
+        '--text-strong': ColorUtils.adjustColor(text, lightBg ? -20 : 20),
+        '--white1': text,
+
+        '--panel': panel,
+        '--panel-mid': panelMid,
+        '--ui-bg': uiBg,
+        '--ui-border': ColorUtils.adjustColor(bg, 45 * dir),
+
+        // Muted text: the text faded toward the page color, as far as it keeps 4.5:1 (WCAG AA) on
+        // every surface muted text sits on, the accent tint of a selected card included.
+        '--text-muted': ColorUtils.fadeWithin(text, bg,
+          [bg, uiBg, panel, panelMid, ColorUtils.mix(accent, panel, 0.12)], 4.5, 0.25),
+
+        // A field's frame: the text faded toward the panel, as far as it keeps 3:1 (WCAG non-text
+        // contrast) on the panel and on the page, so an empty field shows on both.
+        '--field-border': ColorUtils.fadeWithin(text, panel, [panel, bg], 3, 0.8),
+      };
+    }
+
     /**
      * Apply a preferences object to the document via CSS custom properties,
      * priority-color tokens, and the override stylesheet.
@@ -438,49 +542,16 @@
       const root = document.documentElement;
       const set = (name, value) => root.style.setProperty(name, value);
 
-      // Core preference variables
-      set('--pref-bg-color', bg);
-      set('--pref-text-color', text);
+      // Core preference variables, and the shades made from them
+      const colors = ThemePreferencesEngine.colors({ bg, text, accent });
+      for (const [name, value] of Object.entries(colors)) set(name, value);
       set('--pref-font-family', font);
       set('--pref-font-size', size + 'px');
-      set('--pref-accent-color', accent);
       set('--pref-selection-color', selectionColor);
 
-      // Derived background shades
       const lightBg = ColorUtils.isLightColor(bg);
       const dir = lightBg ? -1 : 1;
-
-      set('--background', bg);
-      set('--bg-0', bg);
-      set('--bg-1', ColorUtils.adjustColor(bg, 8 * dir));
-      set('--bg-2', ColorUtils.adjustColor(bg, 16 * dir));
-      set('--bg-3', ColorUtils.adjustColor(bg, 24 * dir));
-      set('--text', text);
-      set('--text-strong', ColorUtils.adjustColor(text, lightBg ? -20 : 20));
-      set('--white1', text);
       set('--theme', lightBg ? 'base' : 'dark');
-
-      // Panel / UI surface tokens
-      const panel = ColorUtils.adjustColor(bg, 25 * dir);
-      const panelMid = ColorUtils.adjustColor(bg, 35 * dir);
-      const uiBg = ColorUtils.adjustColor(bg, 20 * dir);
-      const uiBorder = ColorUtils.adjustColor(bg, 45 * dir);
-
-      set('--panel', panel);
-      set('--panel-mid', panelMid);
-      set('--ui-bg', uiBg);
-      set('--ui-border', uiBorder);
-
-      // Muted text: the text faded toward the page color, as far as it keeps 4.5:1 (WCAG AA) on
-      // every surface muted text sits on, the accent tint of a selected card included.
-      const textMuted = ColorUtils.fadeWithin(text, bg,
-        [bg, uiBg, panel, panelMid, ColorUtils.mix(accent, panel, 0.12)], 4.5, 0.25);
-      set('--text-muted', textMuted);
-
-      // A field's frame: the text faded toward the panel, as far as it keeps 3:1 (WCAG non-text
-      // contrast) on the panel and on the page, so an empty field shows on both.
-      const fieldBorder = ColorUtils.fadeWithin(text, panel, [panel, bg], 3, 0.8);
-      set('--field-border', fieldBorder);
 
       // Priority / semantic colours
       if (lightBg) {
@@ -526,8 +597,8 @@
 
       // Inject Tailwind override stylesheet
       TailwindOverrideStyleSheetInjector.inject({
-        bg, text, font, size, accent, panel, uiBorder, textMuted, fieldBorder,
-        selectionColor, buttonStyle,
+        bg, text, font, size, accent, selectionColor, buttonStyle,
+        panel: colors['--panel'], uiBorder: colors['--ui-border'], textMuted: colors['--text-muted'], fieldBorder: colors['--field-border'],
       });
 
       // Apply language translation if set (a preview leaves the language alone)
@@ -553,6 +624,7 @@
         '--ocs-game-score-accent',
       ];
       props.forEach(name => root.style.removeProperty(name));
+      PageColors.apply();
       ThemeDecorLayer.render(null);
     }
   }
@@ -1176,6 +1248,9 @@ class GlobalNodCursor {
     // (1) Guard: bail out cleanly if loaded outside a browser (e.g. node tests).
     if (typeof window === 'undefined') return;
 
+    // A page's own colors need a tone even when no theme is saved.
+    PageColors.apply();
+
     // (2) Honor the dashboard's explicit "Reset to site defaults" action.
     //     Set by the preferences panel; presence overrides any saved theme.
     const wasReset = window.localStorage.getItem('preferencesReset') === 'true';
@@ -1212,6 +1287,9 @@ class GlobalNodCursor {
 
     // ── Read-only constants exposed for the dashboard's preset/lang menus ──
     PRESETS,    // Built-in named themes (Site Default, Midnight, Light, ...)
+    PAGE_COLORS, // The colors a page can bring as its own accent (the UI Builder's Color).
+    /** The colors of a theme ({bg, text, accent}) as CSS variables, to draw one element in it. */
+    themeColors: theme => ThemePreferencesEngine.colors(theme),
     LANGUAGES,  // Supported translation language codes for the dropdown.
 
     // ── Theme preview & emoji wallpaper (dashboard's AI theme) ─────────────

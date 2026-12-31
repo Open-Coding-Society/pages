@@ -142,6 +142,24 @@ Jarvis uses the same pattern in [`jarvis.scss`](../capstone/jarvis.scss):
 }
 ```
 
+### A color of its own
+
+Everybody picks their own theme, but a part of a page can still bring a color. `ocs__accent--<name>`
+changes only `--pref-accent-color` inside it, so every link, button, tint and frame in there follows:
+
+```html
+<section class="ocs__stack ocs__accent--gold">
+  <a class="ocs__btn accent fill" href="...">Try it</a>
+</section>
+```
+
+The names are `sky`, `teal`, `leaf`, `gold`, `coral`, `rose`, `violet` and `slate`, plus `theme` for the
+visitor's own accent inside one of the others. There is no hex in the Sass: `user-preferences.js`
+(`PageColors`) works out each color's tone for the theme the visitor has, so it keeps 4.5:1 on the page,
+on a panel and on its own tint in every preset (`tests/theme_contrast.test.mjs`). To add a color, add it
+to `PAGE_COLORS` there and to `$page-colors` in [`elements/accents`](elements/accents). Words on a tint
+stay in `--pref-text-color`. The UI Builder's Color uses this.
+
 Literal color is acceptable only when it is content itself, required by a
 third-party diagram syntax, or isolated to a custom visualization. Document
 that exception instead of making it the default styling pattern.
@@ -789,6 +807,18 @@ grid cell with its content at the top. Mark the current choice with
 `ocs__hub-card--selected` and `aria-pressed="true"`. Profile's persona groups
 use this.
 
+When the choice is a color, `ocs__hub-card--color` fills the card with its `ocs__accent`. Under a mouse,
+with the keyboard on it or picked, it lifts and its `<p>` says what the color is good for; a phone always
+shows the words:
+
+```html
+<button type="button" class="ocs__hub-card ocs__hub-card--color ocs__accent--gold" aria-pressed="false">
+  <i class="fa-solid fa-circle-check"></i>
+  <strong class="ocs__hub-card-title">Gold</strong>
+  <p>Lights on a stage.</p>
+</button>
+```
+
 ### Loading spinner
 
 ```html
@@ -952,11 +982,20 @@ section its own look. Add it to an element that already lays out its children (`
 - `ocs__band--tint`: a light wash of the accent (12% over the page background, not the panel,
   so links keep their contrast).
 - `ocs__band--outline`: the panel framed in the accent.
+- `ocs__band--fade`: the accent's tint at the top, gone at the bottom.
+- `ocs__band--bold`: filled with the accent, the words in the page color. The theme variables are
+  turned around inside it, so links and buttons still read. Keep boards, forms and code out of it.
 
 The colors are `color-mix()` over the theme variables, so a saved preset still recolors them.
 In every preset, text on every look stays above 6:1 and links above 4.5:1 (lowest: a link on
 Light's card, 4.6:1, the same as on any panel). The UI Builder's Section style writes these
 classes. See [`elements/bands`](elements/bands).
+
+### Backdrops
+
+`ocs__backdrop` on a page's outer element puts a soft pattern in the accent behind it, strongest at the
+top and gone further down: `ocs__backdrop--glow`, `ocs__backdrop--dots` or `ocs__backdrop--grid`. It
+doesn't print. See [`elements/backdrops`](elements/backdrops).
 
 ### Ticker
 
@@ -1692,6 +1731,10 @@ Hooks the call kit sets, styled once for every element:
 - `done`: the kit puts the new label ("Paired", "Posted") in an `ocs__flap-cell` with
   `data-changed`, so the word turns over once, and sets `data-state="done"` for 1.2s.
   `ocs__toasts` and `ocs__banner--toast`: see Toasts.
+
+`ocs__reveal` on an element made of parts makes each part after the first rise in as it scrolls into
+view, and its cards lift a little under a mouse. The browser's scroll timeline runs it, so there is no
+script, and a browser without one just shows the page.
 
 Keyframes (`elements/motion/keyframes.scss`): `ocs-flap-in`, `ocs-flap-out`, `ocs-rise-in`,
 `ocs-fade-in`, `ocs-fade-out`, `ocs-edge-grow`, `ocs-wipe-down`, `ocs-wipe-up`, `ocs-sweep-down`,

@@ -245,3 +245,35 @@ for (const [name, theme] of Object.entries(THEMES)) {
     atLeast(contrast(c.go, c.bg), 3, 'the right answer\'s ring on the page');
   });
 }
+
+// The colors a page can bring as its own (the ocs__accent elements and the UI Builder's Color).
+for (const [name, theme] of Object.entries(THEMES)) {
+  test(`${name}: every page color reads at 4.5:1 as a link, on its own tint, under page-colored words and on its picker card`, () => {
+    const c = applied(theme);
+    const engine = loadEngine();
+    engine.api.applyPreferences({ bg: theme.bg, text: theme.text, accent: theme.accent });
+    for (const color of Object.keys(engine.api.PAGE_COLORS)) {
+      const tone = engine.token(`--page-color-${color}`).toLowerCase();
+      atLeast(contrast(tone, c.bg), 4.5, `${color} on the page`);
+      atLeast(contrast(tone, c.panel), 4.5, `${color} on a panel`);
+      atLeast(contrast(tone, mix(tone, c.bg, 0.12)), 4.5, `${color} on its own tint`);
+      atLeast(contrast(c.text, mix(tone, c.bg, 0.12)), 4.5, `text on a ${color} tint`);
+      atLeast(contrast(c.bg, tone), 4.5, `page-colored words on a ${color} fill`);
+      // ocs__hub-card--color runs from the color to 78% of it over the text color.
+      atLeast(contrast(c.bg, mix(tone, c.text, 0.78)), 4.5, `the words at the far end of the ${color} card`);
+      // The UI Builder's Build with AI card is the panel with 9% of the color over it.
+      const wash = mix(tone, c.panel, 0.09);
+      atLeast(contrast(c.text, wash), 4.5, `text on a card washed in ${color}`);
+      atLeast(contrast(c.muted, wash), 4.5, `muted text on a card washed in ${color}`);
+      atLeast(contrast(tone, wash), 3, `a ${color} icon on a card washed in ${color}`);
+    }
+  });
+}
+
+test('themeColors gives one element the same colors the theme puts on the page', () => {
+  for (const theme of Object.values(THEMES)) {
+    const engine = loadEngine();
+    engine.api.applyPreferences({ bg: theme.bg, text: theme.text, accent: theme.accent });
+    for (const [name, value] of Object.entries(engine.api.themeColors(theme))) assert.equal(value, engine.token(name), name);
+  }
+});

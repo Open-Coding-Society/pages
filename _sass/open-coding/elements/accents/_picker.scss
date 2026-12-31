@@ -1,0 +1,113 @@
+// A picker card that is a color: an ocs__hub-card filled with its ocs__accent, its name at the bottom.
+// Under a mouse, with the keyboard on it or picked, it lifts and says what the color is for: the name
+// moves up to make room for the card's <p>. A phone has no mouse, so there the words always show.
+//
+//   <button type="button" class="ocs__hub-card ocs__hub-card--color ocs__accent--gold" aria-pressed="false">
+//     <i class="fa-solid fa-circle-check"></i>   shows on the picked one
+//     <strong class="ocs__hub-card-title">Gold</strong>
+//     <p>Lights on a stage.</p>
+//   </button>
+//
+// The fill runs from the color toward the text color, away from the page color the words are in, so
+// they read at least as well at the far end as on the color itself (4.5:1).
+$color-card-words: 2.9em; // two lines of the <p>
+$color-card-lift: -6px;
+
+@mixin color-card-says {
+  > .ocs__hub-card-title {
+    translate: 0;
+  }
+
+  > p {
+    opacity: 1;
+    translate: 0;
+  }
+}
+
+button.ocs__hub-card.ocs__hub-card--color {
+  position: relative;
+  justify-content: flex-end;
+  min-height: 8.5rem;
+  padding: 1rem 1.1rem;
+  border: 0;
+  background: linear-gradient(110deg, var(--pref-accent-color), color-mix(in srgb, var(--pref-accent-color) 78%, var(--pref-text-color)));
+  transition: translate $transition-slow $ease-out, scale $transition-slow $ease-out;
+
+  // The page color for every word: the theme sets text colors with !important, from these variables.
+  > * {
+    --pref-text-color: var(--pref-bg-color);
+    --text-muted: var(--pref-bg-color);
+    color: var(--pref-bg-color);
+    transition: translate $transition-slow $ease-out, opacity $transition-slow $ease-out, scale $transition-slow $ease-out;
+  }
+
+  > .ocs__hub-card-title {
+    margin: 0 0 0.25rem;
+    font-size: 1.25rem;
+    translate: 0 $color-card-words;
+  }
+
+  > p {
+    min-height: $color-card-words;
+    font-size: 0.875rem;
+    line-height: 1.4;
+    opacity: 0;
+    translate: 0 0.6rem;
+  }
+
+  > i {
+    position: absolute;
+    top: 0.9rem;
+    right: 0.9rem;
+    font-size: 1.25rem;
+    opacity: 0;
+    scale: 0.4;
+  }
+
+  @include motion-hover {
+    transform: none;
+    translate: 0 $color-card-lift;
+    scale: 1.02;
+    @include color-card-says;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--pref-text-color);
+    outline-offset: 3px;
+    @include color-card-says;
+  }
+
+  &:active {
+    scale: $motion-press-scale;
+  }
+
+  &.ocs__hub-card--selected {
+    outline: 3px solid var(--pref-text-color);
+    outline-offset: 3px;
+    @include color-card-says;
+
+    > i {
+      opacity: 1;
+      scale: 1;
+      transition-timing-function: $ease-out;
+      transition-timing-function: $ease-snap;
+    }
+  }
+
+  @media (hover: none) {
+    @include color-card-says;
+  }
+
+  @include motion-reduce {
+    translate: none;
+    scale: none;
+
+    &:active {
+      opacity: 0.85;
+    }
+
+    > * {
+      transition: opacity $transition-base ease;
+    }
+  }
+}

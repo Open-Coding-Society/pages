@@ -1,0 +1,55 @@
+// Backdrop element: a soft pattern in the accent color behind a whole page, strongest at the top and
+// gone before it reaches the reading further down. It stays put while the page scrolls.
+//
+// Public grammar, on the page's outer element:
+//   .ocs__backdrop          the layer behind the page
+//   .ocs__backdrop--glow    light from the top corners
+//   .ocs__backdrop--dots    a grid of dots
+//   .ocs__backdrop--grid    thin graph-paper lines
+//
+// Glow fills the space behind words, so it is no stronger than the tint band's 12%, which text and links
+// read on in every theme. Dots and lines are 1 to 2px, so they can be stronger.
+$backdrop-step: 28px;
+$backdrop-ink: unquote("color-mix(in srgb, var(--pref-accent-color) 12%, transparent)");
+$backdrop-line: unquote("color-mix(in srgb, var(--pref-accent-color) 26%, transparent)");
+
+$backdrop-patterns: (
+  glow: (
+    image: (radial-gradient(55rem 34rem at 12% -8%, $backdrop-ink, transparent 72%), radial-gradient(48rem 30rem at 92% 4%, $backdrop-ink, transparent 70%)),
+    size: auto,
+  ),
+  dots: (
+    image: radial-gradient($backdrop-line 1.5px, transparent 2px),
+    size: $backdrop-step $backdrop-step,
+  ),
+  grid: (
+    image: (linear-gradient($backdrop-line 1px, transparent 1px), linear-gradient(90deg, $backdrop-line 1px, transparent 1px)),
+    size: ($backdrop-step * 2) ($backdrop-step * 2),
+  ),
+);
+
+.ocs__backdrop {
+  isolation: isolate; // the layer goes behind this element's content, not behind the site's
+
+  &::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    mask-image: linear-gradient(black, transparent 85%);
+  }
+
+  @media print {
+    &::before {
+      content: none;
+    }
+  }
+}
+
+@each $name, $pattern in $backdrop-patterns {
+  .ocs__backdrop--#{$name}::before {
+    background-image: map-get($pattern, image);
+    background-size: map-get($pattern, size);
+  }
+}
