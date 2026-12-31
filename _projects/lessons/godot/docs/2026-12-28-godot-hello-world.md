@@ -11,7 +11,7 @@ toc: true
 
 At the end of this page, you've made your own project and you know when Godot runs your code.
 
-You only need Godot for this page, from [part 1 of the setup page]({{ site.baseurl }}/godot/#1-install-godot).
+The only thing you need is Godot. If you don't have it yet, do [part 1 of the setup page]({{ site.baseurl }}/godot/#1-install-godot) first.
 
 ## Make the project
 
@@ -29,7 +29,7 @@ mkdir -p ~/godot
 mkdir -p "/mnt/c/Users/YOUR_NAME/godot"
 ```
 
-1. Close the game's project with **Project > Quit to Project List**.
+1. Open Godot. If the game's project is open, close it with **Project > Quit to Project List**.
 2. In the Project Manager, click **Create**.
 3. Name it `Catch the Coins`, and choose your new `godot` folder for where to save it. On Windows that's `C:\Users\YOUR_NAME\godot`.
 4. For **Renderer**, choose **Compatibility**. It works on older computers too.

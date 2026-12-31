@@ -3,14 +3,14 @@ microblog: true
 toc: false
 layout: post
 title: OCS VR
-description: OCS VR turns AP CSP Unit 4 (Computer Systems and Networks) into hands-on VR training for the Meta Quest. Students build a computer and then a network, and each mission's score is saved to a Flask backend.
+description: OCS VR turns AP CSP Unit 4 (Computer Systems and Networks) into hands-on VR training for the Meta Quest. Students build a computer and then a network, and each level's score is saved to a Flask backend.
 permalink: /capstone/ocsvr/
 capstone_project:
   course: CSP
   school_year: "2026-2027"
   title: "OCS VR"
   image: "/images/capstone/ocsvr.png"
-  description: "Immersive AP CSP Unit 4 training built in Godot with OpenXR for the Meta Quest. Students assemble a computer and build a network step by step; the game checks and scores each mission and saves progress to the team's Flask backend."
+  description: "Immersive AP CSP Unit 4 training built in Godot with OpenXR for the Meta Quest. Students assemble a computer and build a network step by step; the game checks and scores each level and saves progress to the team's Flask backend."
   team: "Aryan M, Aaditya P, Chetan T, Ishaan S, Jake R, Kashyap T, Ryden B, Yash P"
   product_owner: "Yash Patil, Aryan, Ryden"
   scrum_master: "Aaditya, Ishaan"
@@ -41,13 +41,13 @@ capstone_project:
 
     <div class="ocs__grid-cell ocs__grid-cell--accent">
         <strong>AP CSP Unit 4 you can stand inside</strong>
-        <p>Students build a computer, then a network, with their hands in VR. The game checks every step, scores each mission and saves it to the student's own OCS account, so a teacher can follow progress.</p>
+        <p>Students build a computer, then a network, with their hands in VR. The game checks every step, scores each level and saves it to the student's own OCS account.</p>
         <p><strong>Experience:</strong> learn → build → test → save → return</p>
     </div>
 
     <div class="ocs__grid-cell">
         <img src="{{ '/images/capstone/ocsvr.png' | relative_url }}" alt="A PC tower connected to a small network of servers, from the OCS VR menu" loading="lazy">
-        <p><strong>Project focus:</strong> computer parts, networks and the cloud, practiced as hands-on missions on the Meta Quest or the laptop.</p>
+        <p><strong>Project focus:</strong> computer parts, networks and the cloud, practiced as hands-on levels on the Meta Quest or the laptop.</p>
     </div>
 </div>
 
@@ -109,7 +109,7 @@ capstone_project:
 
     <div class="ocs__grid-cell">
         <strong>Project direction</strong>
-        <p>Turn Unit 4 into missions students do with their hands: build the parts, wire the network and fix what breaks, with every attempt scored and saved for the student and the teacher.</p>
+        <p>Turn Unit 4 into levels students do with their hands: build the parts, wire the network and fix what breaks, with every attempt scored and saved for the student and the teacher.</p>
     </div>
 </div>
 
@@ -154,12 +154,12 @@ capstone_project:
 
     <div class="ocs__grid-cell ocs__grid-cell--accent">
         <strong>1 · Headset game</strong>
-        <p>Godot 4 with OpenXR runs the missions on the Meta Quest or the laptop, with 3D objects and panels in reach.</p>
+        <p>Godot 4 with OpenXR runs the levels on the Meta Quest or the laptop, with 3D objects and panels in reach.</p>
     </div>
 
     <div class="ocs__grid-cell">
         <strong>2 · Student actions</strong>
-        <p>Students sign in, pick a mode, build and wire the parts, and finish missions with a score, a time and a number of tries.</p>
+        <p>Students sign in, pick a mode, build and wire the parts, and finish levels with a score, a time and a number of tries.</p>
     </div>
 
     <div class="ocs__grid-cell">
@@ -169,7 +169,7 @@ capstone_project:
 
     <div class="ocs__grid-cell ocs__grid-cell--accent">
         <strong>4 · Classroom value</strong>
-        <p>Students see their progress and builds on the website, and teachers can follow each student's missions.</p>
+        <p>Students see their progress in the game. An OCS lesson can use its levels, and OCS does the questions, the submission and the grading.</p>
     </div>
 </div>
 
@@ -179,7 +179,7 @@ capstone_project:
 
 <div class="ocs__card">
 <h2 class="ocs__section-title">How scores are saved</h2>
-<div class="ocs__callout"><strong>Headset to Flask:</strong> when a mission ends, the game sends its score, attempts and time as JSON. The backend stores it per signed-in student.</div>
+<div class="ocs__callout"><strong>Headset to Flask:</strong> when a level ends, the game sends its score, attempts and time as JSON. The backend stores it per signed-in student.</div>
 <div class="ocs__grid ocs__grid--fit">
 {% for endpoint in data.Api %}<div class="ocs__grid-cell"><strong><code>{{ endpoint.route | escape }}</code></strong><br>{{ endpoint.use | escape }}</div>
 {% endfor %}</div>
@@ -278,6 +278,6 @@ capstone_project:
 <div class="ocs__links ocs__links--wide">
     <a class="ocs__btn large iridescent" href="https://github.com/Open-Coding-Society/vr-game" target="_blank" rel="noreferrer noopener">View Game Repository</a>
     <a class="ocs__btn large iridescent" href="https://github.com/Open-Coding-Society/vr-backend" target="_blank" rel="noreferrer noopener">View Backend Repository</a>
-    <a class="ocs__btn large iridescent" href="{{ '/capstone/ocsvr/progress/' | relative_url }}">View Training Progress</a>
+    <a class="ocs__btn large iridescent" href="{{ '/vrexperience/' | relative_url }}">Open the OCS VR Page</a>
 </div>
 <!-- markdownlint-restore -->
