@@ -85,7 +85,7 @@ class DerivativeStageTest < Minitest::Test
       refute config.key?("website_preview")
       projects = File.readlines(File.join(destination, "_projects/.makeprojects"), chomp: true)
                      .reject { |line| line.empty? || line.start_with?("#") }.map { |line| line.split(":").first }
-      assert_equal %w[games/gamify lessons/newbies systems/profile systems/login systems/microblog systems/topics systems/gamebuilder systems/ui-builder], projects
+      assert_equal %w[games/gamify lessons/newbies systems/profile systems/login systems/microblog systems/topics systems/gamebuilder systems/ui-builder systems/tour], projects
       _, publish_error, published = Open3.capture3("ruby", File.join(destination, "scripts/publish_project.rb"),
                                                     "publish", File.join(destination, "_projects/lessons/newbies"), destination)
       assert published.success?, publish_error
