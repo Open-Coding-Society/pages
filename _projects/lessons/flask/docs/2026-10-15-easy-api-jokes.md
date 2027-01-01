@@ -4,6 +4,7 @@ title: Easy API - Jokes
 description: Trace the Jokes API, then build your own survey on your team's Flask server and submit your work individually.
 permalink: /flask/api/easy
 categories: [Flask, APIs]
+courses: {'csp': {'week': 17}}
 lesson_group: Flask
 api_team_runner: votes
 breadcrumb: true
