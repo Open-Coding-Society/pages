@@ -935,7 +935,8 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
           try {
             ({ uid, personId } = await resolveCurrentUserBlog());
           } catch (err) {
-            showStatusBlog('error', 'Please log in to submit code.');
+            // fetch rejects with a TypeError when a server doesn't answer.
+            showStatusBlog('error', err instanceof TypeError ? "OCS isn't answering. Try again in a minute." : 'Please log in to submit code.');
             btn.disabled = false;
             return;
           }
