@@ -145,6 +145,33 @@ starters read `springEnabled`, and `login-page.js` and `navbar-login.js` ask
 `session.usesSpring` instead. The navbar's theme sync also uses the Spring backend the
 header passes it, which is `null` on a Flask-only site.
 
+## Shared computers
+
+Runners keep a student's work in the browser under their `data-storage-key`. The navbar notes
+whose it is (`<key>__owner`, by account number, because a user ID can change). When another
+student signs in, it puts the work aside (`<key>@id:<number>`), brings that student's own back
+and loads the page again. Runners and Submit Code don't have to know about it.
+
+- Work is moved, never deleted, and stays in this browser. It keeps students' answers apart,
+  but it is not a lock.
+- A copy is never written over: a second one gets a `+` after its name, and the newest comes
+  back first. An older one comes back only once the runner is empty, so in a multiple choice
+  runner, which can't be cleared, a question answered while signed out hides older answers.
+- When the browser's storage is full, work can't be put aside. The next student still sees it,
+  and can write over it, until there is room. What they save then counts as the last student's.
+- The same goes for the moment before Flask says who is signed in, and while it can't.
+- What somebody starts while signed out is theirs once they sign in. A signed-out visitor
+  still sees the last student's work, and what they change in it stays that student's.
+- After Flask gives its users new numbers (a restore into a new database), work can look like
+  another student's and be put aside.
+- Work from before this was added counts as the last student's whose theme the browser held.
+- A runner that saves under a new key ending has to be added to `savedWork` in
+  `js/navbar-login.js`.
+- Game results (`_includes/runners/activity.html`) are read from OCS on every visit, so only the
+  choice to submit them is kept.
+- Not covered: GameBuilder's workspace and the UI Builder's runner blocks, which have keys of
+  their own.
+
 ## Imports
 
 A page's starter script imports the shared helpers (`assets/js/api/config.js`,

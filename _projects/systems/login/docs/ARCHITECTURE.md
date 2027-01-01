@@ -82,7 +82,7 @@ parsed answer.
 | `signUp(account, type)` | `POST /api/user`; `needsApproval` in the result is `true` when Flask made the account inactive; rejects with Flask's message, or "Flask signup failed (status)" | then `POST /api/person/create`, unless the type has no Spring account (a guest). `spring` in the result is a promise of `{ created, error }` that never rejects, so the page shows Flask's result first |
 | `signIn(uid, password)` | `POST /api/authenticate`; resolves Flask's answer, which says whether the student must re-verify | `POST /authenticate`, then `GET /api/person/get`, at the same time as Flask; `spring` is `false` when only Spring refused, and `springLock` is `{ seconds }` when Spring refused with 429 because of too many wrong passwords (`seconds` is `null` from a Spring that sends no `retryAfterSeconds`); `springTries` is `{ left, lockMinutes }` when Spring refused with 401 and said how many wrong passwords are left before the lock (`null` from an older Spring that answers only text); a Flask refusal carries the same `springLock` and `springTries`. The page shows the tries left before the lock, then shows the lock and counts it down on the Login button. When both accept and Flask's answer has a `role_attestation`, `POST /api/person/mentor/confirm` hands it to Spring (a refusal is only logged) |
 | `signOut()` | `DELETE /api/authenticate` | then `POST /api/logout` |
-| `currentUser()` | `GET /api/id`; `null` when nobody is signed in | |
+| `currentUser()` | `GET /api/id`; `null` when nobody is signed in. `signedOut` is then `true` only when Flask itself said so (401) | |
 | `springSignedIn()` | | `GET /api/person/get`; `false` when Spring refuses, rejects when it can't be reached |
 | `createsSpringAccount(type)` | always `false` | what the type says: `true` except for a guest |
 
@@ -147,8 +147,8 @@ copies.
   Window and choosing.
 - `tests/navbar.test.mjs`: the navbar on a fake page: the account menu, the Spring sign-in
   warning (never on a Flask-only site, for a guest, or when Spring can't be reached), the
-  student's theme from Spring (with the dashboard's `FormatConverter`), the return path on
-  login links, and the Login link.
+  student's theme from Spring (with the dashboard's `FormatConverter`), each student's saved
+  work on a shared computer, the return path on login links, and the Login link.
 - `tests/imports.test.mjs`: every import (named, bare or dynamic) is a `./` path to a file
   published beside the importer, importing the navbar script starts nothing, logout waits
   for the session to sign out, and the navbar never reads `springEnabled`.
