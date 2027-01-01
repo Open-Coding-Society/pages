@@ -8,11 +8,15 @@
 #   asks_school           asks for a Student ID and high school (yes unless false)
 #   email_required        an email is required (yes unless false)
 #   spring_account        also creates a Spring account (yes unless false)
-#   google_step           verifies a school email with Google first (no unless true)
+#   google_step           verifies a school email with Google first (no unless true, and it needs google_domains)
+#   google_domains        the email domains the Google step takes, without the @
+#   google_prompt         what the Google step says
 #   requires_open_window  offered only while a Teacher or Admin has the Guest Window open (no unless true)
 - id: student
   label: I am a Student
   google_step: true
+  google_domains: [stu.powayusd.com, powayusd.com]
+  google_prompt: Please sign in with your school Google account to verify you're a Poway USD student or teacher.
 - id: mentor
   label: I am a Mentor
   asks_school: false

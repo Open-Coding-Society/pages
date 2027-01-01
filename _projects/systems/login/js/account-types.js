@@ -20,12 +20,29 @@ export class AccountTypes {
     return ids.map((id) => types.find((type) => type.id === id)).find(Boolean) ?? types[0];
   }
 
-  static #isUsable(type) {
-    return [type?.id, type?.label].every((text) => typeof text === 'string' && text.trim() !== '');
+  // Whether the type's Google step takes this email. The "@" keeps out one that only ends like a domain of
+  // the type, and capitals don't matter: the same rule as Flask's, which checks the email again.
+  static takesEmail(type, email) {
+    return type.googleDomains.some((domain) => email.toLowerCase().endsWith(`@${domain.toLowerCase()}`));
   }
 
-  // A field that is missing means what it means in Flask's account_types.json.
+  // What those emails end in, for a sentence: "@a.example or @b.example".
+  static emailEndings(type) {
+    return new Intl.ListFormat('en', { type: 'disjunction' }).format(type.googleDomains.map((domain) => `@${domain}`));
+  }
+
+  static #isText(value) {
+    return typeof value === 'string' && value.trim() !== '';
+  }
+
+  static #isUsable(type) {
+    return AccountTypes.#isText(type?.id) && AccountTypes.#isText(type?.label);
+  }
+
+  // A field that is missing means what it means in Flask's account_types.json. Without a domain to check
+  // there is no Google step.
   static #fromFlask(type) {
+    const googleDomains = Array.isArray(type.google_domains) ? type.google_domains.filter(AccountTypes.#isText) : [];
     return {
       id: type.id,
       label: type.label,
@@ -33,7 +50,9 @@ export class AccountTypes {
       asksSchool: type.asks_school !== false,
       emailRequired: type.email_required !== false,
       springAccount: type.spring_account !== false,
-      googleStep: type.google_step === true,
+      googleStep: type.google_step === true && googleDomains.length > 0,
+      googleDomains,
+      googlePrompt: AccountTypes.#isText(type.google_prompt) ? type.google_prompt : 'Please sign in with Google to verify your email.',
       needsWindow: type.requires_open_window === true,
     };
   }

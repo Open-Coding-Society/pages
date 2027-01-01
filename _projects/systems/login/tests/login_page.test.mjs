@@ -31,6 +31,10 @@ test('login page module has no Liquid, since published scripts are not rendered'
   assert.doesNotMatch(read('js/login-page.js'), /\{\{|\{%/);
 });
 
+test("the Google step names no school: the domains and the words are the account type's", () => {
+  for (const path of ['js/login-page.js', 'js/account-types.js', 'pages/login.md']) assert.doesNotMatch(read(path), /powayusd|Poway USD/i, path);
+});
+
 test('the login page never checks springEnabled', () => {
   assert.doesNotMatch(read('js/login-page.js'), /springEnabled/);
 });

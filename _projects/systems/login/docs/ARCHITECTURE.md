@@ -90,8 +90,8 @@ parsed answer.
 
 `AccountTypes` (`js/account-types.js`) turns Flask's list into the types the form uses, and leaves
 out an entry without an `id` or a `label`. It has static helpers only: `read` checks a list,
-`offered` leaves out the types that need a closed Guest Window, and `choose` picks the one to
-select. `login-page.js` never asks which type is chosen, only what the type says about itself, and
+`offered` leaves out the types that need a closed Guest Window, `choose` picks the one to
+select, and `takesEmail` and `emailEndings` check and name the email domains of the Google step. `login-page.js` never asks which type is chosen, only what the type says about itself, and
 passes the type to the session so `SpringSession` knows whether to make a Spring account.
 
 The starter passes `data/account_types.yml` as `builtInTypes`, and the page offers those until Flask
