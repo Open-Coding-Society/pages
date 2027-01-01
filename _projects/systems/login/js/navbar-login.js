@@ -19,6 +19,11 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
             session.currentUser()
                 .then(data => {
                     window.user = data;
+                    try {
+                        if (data || session.signedOut) keepSavedWorkApart(data); // before syncThemeOwner, because it reads whose theme this is
+                    } catch (error) {
+                        console.error('Saved work could not be kept apart:', error); // no room, or no storage at all
+                    }
                     if (data) syncThemeOwner(data.uid);
                     if (data) { // Update the login area based on the data
                         loginArea.innerHTML = `
@@ -151,6 +156,106 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
                 menu.prepend(check);
             })
             .catch(err => { if (err.status !== 404) console.warn("Sign-in activity check failed:", err.status); });
+    }
+
+    // Runners keep a student's work in the browser under their data-storage-key. On a shared computer that
+    // can be another student's. It is then put aside under that student's account number, this student's own
+    // comes back, and the page loads again, because the runners have already shown the other one's.
+    function keepSavedWorkApart(user) {
+        const found = [...document.querySelectorAll('[data-storage-key]')].map(({ dataset }) => dataset);
+        const runners = [...new Set(found.map(({ storageKey }) => storageKey))];
+        const ownerKey = storageKey => `${storageKey}__owner`;
+        // Game results are read from OCS on every visit, so they aren't work to keep.
+        const gameResults = new Set(found.filter(({ runnerKind }) => runnerKind === 'activity').map(({ storageKey }) => storageKey));
+        // The choice to submit goes with its student too, but doesn't count as work they started.
+        const hasWork = (storageKey, aside = '') => savedWork(storageKey, aside).some(key => !key.endsWith(`__submit${aside}`));
+        const me = user ? `id:${user.id}` : '';
+        const names = user ? [me, `uid:${user.uid}`] : [];
+        let moved = false;
+        // Work from before owners were noted counts as the last student's whose theme this browser held.
+        if (user && localStorage.getItem('savedWorkBefore') === null) {
+            const themeOwner = localStorage.getItem('sitePreferencesOwner') ?? user.uid;
+            localStorage.setItem('savedWorkBefore', themeOwner === user.uid ? me : `uid:${themeOwner}`);
+        }
+        // Their own comes back, unless it would replace work they started meanwhile.
+        const takeOver = key => {
+            localStorage.setItem(ownerKey(key), me);
+            const comeBack = name => {
+                const copy = lastCopy(key, name);
+                return !(hasWork(key) && hasWork(key, copy)) && moveWork(key, copy, '');
+            };
+            if (names.some(comeBack)) moved = true;
+        };
+        runners.forEach(key => {
+            // Signed out, the last student's work stays. What somebody starts then is theirs when they sign in.
+            if (!user && hasWork(key)) return;
+            try {
+                const owner = localStorage.getItem(ownerKey(key)) ?? localStorage.getItem('savedWorkBefore');
+                if (owner && !names.includes(owner)) {
+                    if (gameResults.has(key) && localStorage.getItem(key) !== null) {
+                        localStorage.removeItem(key);
+                        moved = true;
+                    }
+                    if (moveWork(key, '', freeCopy(key, owner))) moved = true;
+                }
+                takeOver(key);
+            } catch (error) {
+                console.error('Saved work could not be kept apart:', error); // full storage: it is tried again next time
+            }
+        });
+        if (moved) window.location.reload();
+        localStorage.setItem('savedWorkStudent', me); // '' too, so that the same student signing in again is noticed
+        if (!runners.length) return;
+        // This page can still be open, or come back with the Back button, after another student signed in.
+        window.addEventListener('storage', ({ key, newValue }) => {
+            if (key !== 'savedWorkStudent' || !newValue) return;
+            if (newValue !== me) window.location.reload();
+            // The same one again, after a visit signed out: what they do here is still theirs. No reload,
+            // because they may have typed something they haven't saved.
+            else runners.filter(runner => localStorage.getItem(ownerKey(runner)) === '').forEach(takeOver);
+        });
+        window.addEventListener('pageshow', ({ persisted }) => {
+            const changed = () => localStorage.getItem('savedWorkStudent') !== me
+                || (me && runners.some(key => localStorage.getItem(ownerKey(key)) !== me)); // another one was here in between
+            if (persisted && changed()) window.location.reload();
+        });
+    }
+
+    // Where to put a student's work aside: @<owner>, or with a + after it when an older copy is still there,
+    // because a copy is never written over. lastCopy is the newest one.
+    function freeCopy(storageKey, owner) {
+        let copy = `@${owner}`;
+        while (savedWork(storageKey, copy).length) copy += '+';
+        return copy;
+    }
+
+    function lastCopy(storageKey, owner) {
+        let copy = `@${owner}`;
+        while (savedWork(storageKey, `${copy}+`).length) copy += '+';
+        return copy;
+    }
+
+    // The keys one runner saved its work under, with `aside` at the end when it was put aside: answers, an
+    // MCQ's picks, drafts, the choice to submit, an API runner's requests and a lesson's language choice.
+    function savedWork(storageKey, aside = '') {
+        return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter(key => key.startsWith(storageKey)
+            && key.endsWith(aside)
+            && /^(_picks|_draft|__submit|_\w+_language|:[^@]*)?$/.test(key.slice(storageKey.length, key.length - aside.length)));
+    }
+
+    // Moves a runner's work from keys ending in `from` to the same keys ending in `to`: all of it, or with
+    // full storage none. Returns how many keys moved.
+    function moveWork(storageKey, from, to) {
+        const work = savedWork(storageKey, from).map(key => [key, key.slice(0, key.length - from.length) + to, localStorage.getItem(key)]);
+        work.forEach(([key]) => localStorage.removeItem(key)); // first, so that nearly full storage has room
+        try {
+            work.forEach(([, newKey, value]) => localStorage.setItem(newKey, value));
+        } catch (error) {
+            work.forEach(([, newKey]) => localStorage.removeItem(newKey));
+            work.forEach(([key, , value]) => localStorage.setItem(key, value));
+            throw error;
+        }
+        return work.length;
     }
 
     // The browser remembers whose theme it holds. When that isn't the signed-in student (a new
