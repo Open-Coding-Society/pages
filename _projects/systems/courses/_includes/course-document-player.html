@@ -1049,7 +1049,8 @@ course home, sprint, week and Blogs pages use reader/overview.html instead.
           // Before anything else, so we don't burn a Gist creation on a request that will fail anyway.
           user = await resolveCurrentUser();
         } catch (err) {
-          showStatus('error', 'Please log in to submit code.');
+          // fetch rejects with a TypeError when a server doesn't answer.
+          showStatus('error', err instanceof TypeError ? "OCS isn't answering. Try again in a minute." : 'Please log in to submit code.');
           submitBtn.disabled = false;
           return;
         }
