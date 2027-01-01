@@ -53,12 +53,15 @@ export class FlaskSession {
   }
 
   // The signed-in user, or null when nobody is signed in, Flask can't be reached, or the answer
-  // isn't a user (a proxy's error page, for example).
+  // isn't a user (a proxy's error page, for example). `signedOut` is true only when Flask itself said
+  // that nobody is signed in.
   async currentUser() {
+    this.signedOut = false;
     try {
       const user = await this.flask.request('/api/id');
       return isObject(user) ? user : null;
     } catch (error) {
+      this.signedOut = error.status === 401;
       if (error.status) console.warn('HTTP status code: ' + error.status);
       else console.error('Fetch error: ', error);
       return null;
