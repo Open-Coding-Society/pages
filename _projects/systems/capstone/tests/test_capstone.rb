@@ -161,6 +161,25 @@ class CapstoneTest < Minitest::Test
     assert_empty (wrap_anywhere + can_shrink).grep(/-keypoint|-tech-tag/).reject { |selector| selector.end_with?(" code") }
   end
 
+  def test_infograph_leaves_a_phone_enough_width_for_whole_words
+    source = File.read(File.expand_path("../sass/infograph.scss", __dir__))
+    css = Sass::Engine.new(source, syntax: :scss).render
+    phone = css.scan(/@media \(max-width: 768px\) \{(.*?\})\s*\}/m).flatten.join("\n")
+    side_padding = lambda do |selector|
+      # The last rule wins, and the phone rules come after the ones for every width.
+      value = (css.sub(phone, "") + phone).scan(/([^{}]+)\{([^{}]*)\}/)
+        .select { |list, _| list.split(",").map(&:strip).include?(selector) }
+        .filter_map { |_, body| body[/(?<!-)padding: ([^;]+);/, 1] }.last.split
+      (value[1] || value[0]).to_f * 16
+    end
+    text = '[class$="-infograph"] [class$="-content"]'
+    sides = ['[class$="-infograph"]', '[class$="-infograph"] [class$="-card"]', text].sum { |selector| side_padding.call(selector) }
+
+    # The site's own margins leave 326 of a 390px phone. Padding inside padding once left 114 of them for
+    # text, so most words longer than ten letters broke in half.
+    assert_operator 326 - 2 * sides, :>=, 250
+  end
+
   def test_comms_key_points_and_tags_keep_long_names_in_code
     data = YAML.load_file(File.expand_path("../data/communication_system_infograph.yml", __dir__))
     texts = data.fetch("Topics").flat_map { |topic| topic.fetch("keyPoints", []) + topic.fetch("tech", []) }

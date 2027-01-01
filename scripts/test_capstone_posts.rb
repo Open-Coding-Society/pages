@@ -143,22 +143,27 @@ class CapstonePostsTest < Minitest::Test
 
     refute_nil comparison
     refute_nil journey
-    assert_equal 4, comparison.css("tbody tr").size
     assert_equal 4, comparison.css(".ocskit-grid .ocskit-card").size
     assert_includes comparison.text, "Weeks 1–4"
     assert_includes comparison.text, "Stop or continue"
-    assert_includes comparison.text, "Weeks 5–16"
-    assert_includes comparison.text, "enterprise application assets"
-    assert_includes comparison.text, "Operate independently"
-    assert_includes comparison.text, "16 weeks/year"
-    assert_includes comparison.text, "$25/hour"
+    assert_includes comparison.text, "Weeks 5–12"
+    assert_includes comparison.text, "Weeks 13–16"
+    assert_includes comparison.text, "independent operation"
     assert comparison.at_css('a[href="/capstone/ocs-in-a-kit/business-path/"]')
-    assert comparison.at_css('a[href="https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits"]')
     assert_equal 4, journey.css(".ocskit-card").size
     assert_includes journey.text, "free incubation"
     assert_includes journey.text, "hosting"
     assert html.at_css('nav a[href="#business-comparison"]')
     assert html.at_css('nav a[href="#customer-journey"]')
+  end
+
+  def test_the_consulting_guide_has_the_details_the_kit_page_links_to
+    guide = File.read(File.join(ROOT, "_projects/systems/ocs-in-a-kit/pages/business-consulting.md"), encoding: "UTF-8")
+
+    assert_match %r{^permalink: /capstone/ocs-in-a-kit/business-path/$}, guide
+    assert_equal ["1–4", "5–8", "9–12", "13–16"], guide.scan(/^\| \*\*Weeks ([\d–]+):/).flatten
+    assert_includes guide, "Operate independently"
+    assert_includes guide, "https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits"
   end
 
   def test_ocs_kit_guide_links_work_under_a_baseurl
