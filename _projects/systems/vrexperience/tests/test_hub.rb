@@ -43,12 +43,8 @@ class VrExperiencePageTest < Minitest::Test
     assert_equal ["Play the game", "Build your own game", "The lesson"], html.css("section h2").map(&:text)
     assert_empty html.css("script, style, form, button, [style]")
     assert_equal ["OCS VR"], html.css("h1.ocs__section-title--page").map(&:text), "the site hides any other h1"
-    in_order = [GODOT.first, *GUIDES.map { |name| "/vrexperience/adventures/#{name}" }, GODOT.last]
+    in_order = [GODOT.first, *GUIDES.map { |name| "/vrexperience/adventures/#{name}" }, GODOT.last, "/csp/unit-4/build-a-pc"]
     assert_equal in_order.map { |url| "/preview#{url}" }, links(html), "the guides are in the order to play them"
-  end
-
-  def test_there_is_no_link_to_the_lesson_until_it_is_live
-    ["vrexperience", *GUIDES.map { |name| "vrexperience/adventures/#{name}" }].each { |address| refute_includes page(address).to_s, "unit-4/build-a-pc", address }
   end
 
   def test_old_addresses_still_lead_to_the_page

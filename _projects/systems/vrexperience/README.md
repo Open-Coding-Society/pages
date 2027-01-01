@@ -18,12 +18,6 @@ The guides keep their old addresses, `/vrexperience/adventures/<name>`, because 
 It is registered without a tag, so the small default `make dev` leaves it out. Use `make dev systems/vrexperience` or a full
 `make`.
 
-## When the lesson is live
-
-`Unit 4: Build a PC` is an ordinary OCS lesson in [lessons/vr](../../lessons/vr/README.md), not part of this project. Once
-`/csp/unit-4/build-a-pc` works, link to it in `pages/hub.md`, take out "isn't open yet", and change the test that keeps the
-link away.
-
 ## Test
 
 Run it by hand after a change, because the checks on a pull request don't run Ruby tests:

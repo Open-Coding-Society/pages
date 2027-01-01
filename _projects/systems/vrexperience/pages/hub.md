@@ -23,6 +23,7 @@ permalink: /vrexperience/
   </section>
   <section class="ocs__card ocs__stack">
     <h2 class="ocs__section-title">The lesson</h2>
-    <p class="ocs__text"><strong>Unit 4: Build a PC</strong> isn't open yet. It will be an OCS lesson where you read a short guide, play three levels of the game, answer questions and submit your work.</p>
+    <p class="ocs__text">In <strong>Unit 4: Build a PC</strong> you read a short guide, play three levels of the game, answer questions and submit your work.</p>
+    <div class="ocs__links"><a class="ocs__btn accent fill" href="{{ '/csp/unit-4/build-a-pc' | relative_url }}">Open the lesson</a></div>
   </section>
 </div>
