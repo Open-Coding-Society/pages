@@ -54,6 +54,7 @@ test('header routes guests and enrolled users directly without rewriting unrelat
       querySelector: () => trigger,
       querySelectorAll: () => [courseLink],
     },
+    localStorage: { getItem: () => null },
     savedCourse: () => selected,
     selectEntryCourse, courseEntryUrl, baseurl: '/preview',
     pythonURI: 'https://api.example.test', fetchOptions: {},
