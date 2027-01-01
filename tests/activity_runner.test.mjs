@@ -203,7 +203,7 @@ test("names stay text, on the page and in the submission", async () => {
 });
 
 test("the build a pc lesson lists the three levels the game sends, and the include passes on what the runner reads", () => {
-  const lessonPage = readFileSync(new URL("../_posts/CSP/big-ideas/big-idea-4/2026-12-31-build-a-pc.md", import.meta.url), "utf8");
+  const lessonPage = readFileSync(new URL("../_projects/lessons/vr/docs/2026-12-31-build-a-pc.md", import.meta.url), "utf8");
   const listed = [...lessonPage.split("\n---\n")[0].matchAll(/- activity_id: (\S+)\n\s+title: (.+)/g)].map(([, id, title]) => ({ activity_id: id, title }));
   assert.deepEqual(listed, LEVELS);
   assert.match(lessonPage, /^permalink: \/csp\/unit-4\/build-a-pc$/m, "the lesson's id in Flask");
