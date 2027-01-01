@@ -60,9 +60,6 @@ const EXTENSIONS = {
   pseudocode: 'txt',
 };
 
-/** First line of an activity runner's record: whose results they are. */
-export const ownerLine = (uid) => `OCS user ID: ${uid}`;
-
 /** The last reading each runner started from a server, as the promise of its end. */
 const reading = new WeakMap();
 
