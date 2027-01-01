@@ -5,17 +5,25 @@
  *   - mountSubmissionToggles(): the "Add to submission" button on each runner.
  *   - mountSubmissionSummary(): the submit panel's "N of M selected" count and list,
  *     where each runner can also be added or removed.
- * submissionError() is the check both submit handlers run before sending anything.
+ * submissionError() is the check both submit handlers run first, and readSubmission() gives them
+ * what to send once they know who is signed in.
  *
  * Both views re-render on SELECTION_CHANGE_EVENT, so changing one updates the other.
  */
 import {
+  ACTIVITY_KIND,
   SAVED_CHANGE_EVENT,
   SELECTION_CHANGE_EVENT,
+  fetchRunnerFiles,
   isRunnerSelected,
+  ownerLine,
   readRunner,
+  readRunnerKinds,
   runnerIdOf,
+  runnerReady,
+  runnerSelectionSummary,
   runnerTitle,
+  selectedRunners,
   setRunnerSelected,
   submissionStatus,
 } from './runner-io.js';
@@ -121,4 +129,33 @@ export function submissionError() {
     return `Save these selected runners first (💾 for code, 📤 for reflections, Check for MCQs, Check again for game levels), or remove them: ${names}.`;
   }
   return null;
+}
+
+/**
+ * What a code submission sends. Checking the login takes a while, and in that time the student can
+ * switch windows, or another one can sign in from a second tab. So this waits for a runner that is
+ * still reading, checks again, and takes the files and their list at one moment.
+ *
+ * @param {string} uid the student who submits
+ * @param {Function} [fetchImpl] replaces fetch, for tests
+ * @returns {Promise<{ files: Object, manifest: { kinds: Object, runners: Object } }>} kinds tells the
+ *          grader which files are written reflections rather than code; runners tells it which ones
+ *          were left out, so it can tell missing hacks from skipped practice
+ * @throws {Error} with the text to show, when something can't be sent
+ */
+export async function readSubmission(uid, fetchImpl) {
+  await Promise.all(selectedRunners().map(runnerReady));
+  const error = submissionError() ?? otherStudentError(uid);
+  if (error) throw new Error(error);
+  const manifest = { kinds: readRunnerKinds({ selectedOnly: true }), runners: runnerSelectionSummary() };
+  return { files: await fetchRunnerFiles({ selectedOnly: true }, fetchImpl), manifest };
+}
+
+/** Game results say whose they are, so another student's are never sent. */
+function otherStudentError(uid) {
+  const { runners, selected } = submissionStatus();
+  const other = selected.find((el) => el.dataset.runnerKind === ACTIVITY_KIND && readRunner(el).split('\n')[0] !== ownerLine(uid));
+  return other
+    ? `"${runnerTitle(other, runners.indexOf(other))}" holds another student's results. Check which account is logged in, click Check again there, then submit.`
+    : null;
 }

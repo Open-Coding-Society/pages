@@ -6,10 +6,12 @@
  * answer, so the lesson's Submit Code sends them in the Gist with everything else.
  *
  * The results are read again whenever the student comes back to the page, because they play in
- * another window. The saved ones go away before each reading: on a shared computer they can be
- * another student's, and runner-submission.js holds back a selected runner with nothing saved.
+ * another window. The last ones stay until the new answer is here, and Submit Code waits for it
+ * (readSubmission in runner-submission.js), so switching windows while submitting drops nothing.
+ * They go away when the page opens and when they can't be read, and the first line says whose they
+ * are, because on a shared computer they can be another student's.
  */
-import { SAVED_CHANGE_EVENT } from './runner-io.js';
+import { SAVED_CHANGE_EVENT, ownerLine, setRunnerReading } from './runner-io.js';
 import { formatDuration } from './submission-analytics.js';
 
 const TIME_LIMIT_MS = 10_000;
@@ -33,7 +35,7 @@ export function recordText({ uid, levels, now }) {
     ? [title, 'finished', shown(result.best_score), shown(result.mistakes), time(result), shown(result.first_completed_at)]
     : [title, 'not finished', NONE, NONE, NONE, NONE]));
   return [
-    `OCS user ID: ${uid}`,
+    ownerLine(uid),
     `Levels finished: ${finishedCount(levels)} of ${levels.length}`,
     '',
     '| Level | Result | Best score (of 100) | Mistakes | Time | First finished |',
@@ -91,6 +93,7 @@ export function mountActivityRunner(container, levels, { pythonURI, fetchOptions
   }
 
   function showProblem(...message) {
+    save(null);
     table.replaceChildren();
     status.replaceChildren(...message);
   }
@@ -101,10 +104,13 @@ export function mountActivityRunner(container, levels, { pythonURI, fetchOptions
     return { status: response.status, ok: response.ok, body: await response.json().catch(() => ({})) };
   }
 
-  async function read() {
+  function read() {
+    setRunnerReading(container, refresh());
+  }
+
+  async function refresh() {
     latest += 1;
     const mine = latest;
-    save(null);
     status.replaceChildren('Checking your levels...');
     try {
       const { ok, status: code, body } = await results();
@@ -137,5 +143,6 @@ export function mountActivityRunner(container, levels, { pythonURI, fetchOptions
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') read();
   });
+  save(null);
   read();
 }
