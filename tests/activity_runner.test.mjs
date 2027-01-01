@@ -15,7 +15,7 @@ globalThis.localStorage = {
 
 const { mountActivityRunner, readLevels, recordText } = await import("../assets/js/activity-runner.js");
 const { SAVED_CHANGE_EVENT, readRunners, readRunnerKinds, setRunnerSelected } = await import("../assets/js/runner-io.js");
-const { submissionError } = await import("../assets/js/runner-submission.js");
+const { readSubmission, submissionError } = await import("../assets/js/runner-submission.js");
 
 const LEVELS = [
   { activity_id: "build_computer.identify_components", title: "Identify the components" },
@@ -111,21 +111,88 @@ test("not logged in: a link to the login, and nothing of the last student stays"
   assert.deepEqual([page.saved(), page.rows()], [null, []]);
 });
 
-test("another student on the same computer: nothing of the last one can be sent, not even while Flask is asked", async () => {
-  const page = lesson(results([done(0), done(1), done(2)]));
+/** A lesson where ada finished two levels and added them, whose next answer from Flask has to be let in. */
+async function adaSubmits() {
+  const page = lesson(results([done(0), done(1)]));
   await settle();
   setRunnerSelected(page.container, true);
-  assert.match(page.saved(), /ada/);
-  let answerNow;
-  page.state.reply = () => new Promise((resolve) => { answerNow = resolve; });
-  await page.comeBack();
-  assert.equal(page.saved(), null);
-  assert.match(submissionError(), /Your game levels/, "the submit waits for the new answer");
-  answerNow(results([done(0)], "ben"));
-  await settle();
-  assert.equal(page.status(), "You finished 1 of 3 levels.");
-  assert.match(page.saved(), /OCS user ID: ben/);
+  const waiting = [];
+  page.state.reply = () => new Promise((resolve) => { waiting.push(resolve); });
+  return { ...page, answerNext: (reply) => waiting.shift()(reply) };
+}
+const levelsOf = ({ files }) => files["game-levels.md"].content;
+
+test("switching windows while submitting: the submit waits for the new results, and nothing drops out", async () => {
+  const page = await adaSubmits();
+  await page.comeBack(); // the click that brings the window back can be the one on Submit Code
   assert.equal(submissionError(), null);
+  let sent;
+  const submitting = readSubmission("ada").then((submission) => { sent = submission; });
+  await settle();
+  assert.equal(sent, undefined, "the third level may just be finished");
+  await page.comeBack(); // and once more, before the first answer
+  page.answerNext(results([done(0)]));
+  await settle();
+  assert.equal(sent, undefined, "the older answer doesn't count");
+  page.answerNext(results([done(0), done(1), done(2)]));
+  await submitting;
+  assert.match(levelsOf(sent), /Levels finished: 3 of 3/);
+  assert.deepEqual(sent.manifest, {
+    kinds: { "game-levels.md": "activity" },
+    runners: { total: 1, submitted: [{ id: "game-levels", title: "Your game levels" }], skipped: [] },
+  });
+});
+
+test("results that can't be read again while submitting stop it, and the student hears why", async (t) => {
+  t.mock.method(console, "error", () => {});
+  for (const reply of [answer(503, {}), answer(401, {}), answer(403, { message: "no" })]) {
+    const page = await adaSubmits();
+    await page.comeBack();
+    const submitting = assert.rejects(readSubmission("ada"), /Save these selected runners first .*Your game levels/);
+    await settle();
+    page.answerNext(reply);
+    await submitting;
+    assert.equal(page.saved(), null);
+  }
+});
+
+test("another student on the same computer never submits the last one's results", async () => {
+  const page = await adaSubmits();
+  await assert.rejects(readSubmission("ben"), /"Your game levels" holds another student's results\. Click Check again/);
+  await assert.rejects(readSubmission("ad"), /another student/, "a name that starts the same is another one too");
+  page.button().click();
+  const submitting = readSubmission("ben");
+  await settle();
+  page.answerNext(results([done(0)], "ben"));
+  const sent = levelsOf(await submitting);
+  assert.match(sent, /OCS user ID: ben\nLevels finished: 1 of 3/);
+  assert.doesNotMatch(sent, /ada/);
+  await assert.rejects(readSubmission("ada"), /another student/, "nor the other way round, from a tab that is still hers");
+});
+
+test("the files and their list are from one moment", async () => {
+  const page = await adaSubmits();
+  const link = document.createElement("div");
+  link.className = "code-runner-container";
+  Object.assign(link.dataset, { runnerId: "votes", fileName: "votes.py", fileSource: "github", storageKey: "votes" });
+  document.body.appendChild(link);
+  localStorage.setItem("votes", "https://github.com/team/site/blob/main/votes.py");
+  setRunnerSelected(link, true);
+  const sent = await readSubmission("ada", async () => {
+    localStorage.removeItem(KEY); // GitHub is slow, and meanwhile the page in another tab opens again
+    return new Response("votes = 1");
+  });
+  assert.deepEqual(Object.keys(sent.files), ["game-levels.md", "votes.py"]);
+  assert.deepEqual(Object.keys(sent.manifest.kinds), ["game-levels.md", "votes.py"]);
+  assert.deepEqual(sent.manifest.runners.skipped, []);
+});
+
+test("both submit forms send what readSubmission gives for the student who is signed in", () => {
+  const source = (path) => readFileSync(new URL(`../_projects/systems/${path}`, import.meta.url), "utf8");
+  for (const [path, call] of [["blogs/layouts/post.html", "await window.readSubmission(uid)"], ["courses/_includes/course-document-player.html", "await readSubmission(user.uid)"]]) {
+    assert.equal(source(path).split(call).length, 2, path);
+    assert.doesNotMatch(source(path), /fetchRunnerFiles|readRunnerKinds|runnerSelectionSummary/, path);
+  }
 });
 
 test("the results are read again when the page is shown, not when it is hidden", async () => {
@@ -187,7 +254,7 @@ test("the submit panel hears of every change, and only a 403 shows Flask's own w
   assert.doesNotMatch(page.status(), /sqlite/);
   page.state.reply = results([]);
   await page.comeBack();
-  assert.equal(heard, 2, "once when the old results go, once when the new ones are here");
+  assert.equal(heard, 1, "when the new results are here");
 });
 
 test("a level of another lesson, or one that isn't finished, doesn't count", () => {

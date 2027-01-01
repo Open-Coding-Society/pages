@@ -60,6 +60,26 @@ const EXTENSIONS = {
   pseudocode: 'txt',
 };
 
+/** First line of an activity runner's record: whose results they are. */
+export const ownerLine = (uid) => `OCS user ID: ${uid}`;
+
+/** Runners that are reading their work from a server right now, each with the promise of its end. */
+const reading = new WeakMap();
+
+/** A runner tells that it started to read its work. `work` never rejects. */
+export function setRunnerReading(el, work) {
+  reading.set(el, work);
+}
+
+/** Resolves once a runner has finished reading, also when it started again meanwhile. */
+export async function runnerReady(el) {
+  let work;
+  while (work !== reading.get(el)) {
+    work = reading.get(el);
+    await work;
+  }
+}
+
 /** Every runner on the page, in document order. */
 export function listRunners() {
   return [...document.querySelectorAll(RUNNER_SELECTOR)];
