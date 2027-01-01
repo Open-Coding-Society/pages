@@ -10,11 +10,11 @@ capstone_project:
   course: CSA
   school_year: "2026-2027"
   title: "OCS Communication Systems"
-  image: "/images/csa-chat/announcement-chat.png"
+  image: "/images/capstone/comms/messages.png"
   description: "Students are extending the OCS communication system with chat, announcements, assignment discussions, direct messaging, calendar integration, and reusable presentation components. The work includes maintaining the real-time WebSocket service and connecting these features to the existing course site, backend APIs, security, and data model. Students will also develop the OCS SASS grammar—a small, purpose-built styling system for consistent, responsive, reusable components across the OCS GitHub Pages ecosystem."
-  team: "Akhil, Syown, Leon, Perry, Skandan, Sathwik, Akshajh, Tarun, Samarth"
+  team: "Akhil, Aidan, Leon, Perry, Skandan, Sathwik, Akshaj, Tarun, Samarth"
   product_owner: "Akhil"
-  scrum_master: "Aiden"
+  scrum_master: "Aidan"
   team_group: "OCS Comm and Cap"
   links:
     frontend: "https://github.com/UGRC-CSA/Pages"
@@ -50,7 +50,7 @@ capstone_project:
         <a href="{{ topicHref }}" class="comms-image-link">
           <img src="{{ site.baseurl }}/images/{{ topic.image }}" alt="{{ topic.alt }}" class="comms-image">
           <div class="comms-overlay">
-            <span>View Screenshot</span>
+            <span>{{ topic.linkLabel | default: "Learn More" }}</span>
           </div>
         </a>
         {% if topic.caption %}
