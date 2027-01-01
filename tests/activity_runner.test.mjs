@@ -69,7 +69,7 @@ function lesson(reply, { saved = null } = {}) {
   };
 }
 
-const NOT_YET = ["Not finished", "–", "–", "–"];
+const NOT_YET = ["Not finished", "–", "–"];
 
 test("nothing finished: every level is listed, and the submission says so", async () => {
   const page = lesson(results([]));
@@ -81,10 +81,10 @@ test("nothing finished: every level is listed, and the submission says so", asyn
   assert.match(page.saved(), /Levels finished: 0 of 3/);
 });
 
-test("one level finished: its best score, time and mistakes show, and the others wait", async () => {
+test("one level finished: its best score and time show, and the others wait", async () => {
   const page = lesson(results([done(1)]));
   await settle();
-  assert.deepEqual(page.rows(), [["Identify the components", ...NOT_YET], ["Assemble the system", "Finished", "90", "6m", "1"], ["Build your own PC", ...NOT_YET]]);
+  assert.deepEqual(page.rows(), [["Identify the components", ...NOT_YET], ["Assemble the system", "Finished", "90", "6m"], ["Build your own PC", ...NOT_YET]]);
   assert.equal(page.status(), "You finished 1 of 3 levels.");
 });
 

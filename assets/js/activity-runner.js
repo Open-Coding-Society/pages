@@ -60,13 +60,12 @@ function heading(scope, name) {
 }
 
 function levelTable(levels) {
-  const head = element('tr', '', ...['Level', 'Status', 'Best score', 'Time', 'Mistakes'].map((name) => heading('col', name)));
+  const head = element('tr', '', ...['Level', 'Status', 'Best score', 'Time'].map((name) => heading('col', name)));
   const rows = levels.map(({ title, result }) => element('tr', '',
     heading('row', title),
     element('td', '', element('span', `ocs__status-pill ocs__status-pill--${result ? 'good' : 'neutral'}`, result ? 'Finished' : 'Not finished')),
     element('td', '', result ? shown(result.best_score) : NONE),
-    element('td', '', result ? time(result) : NONE),
-    element('td', '', result ? shown(result.mistakes) : NONE)));
+    element('td', '', result ? time(result) : NONE)));
   return element('div', 'ocs__table-wrap', element('table', 'ocs__table', element('thead', '', head), element('tbody', '', ...rows)));
 }
 
