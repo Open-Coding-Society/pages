@@ -1,5 +1,4 @@
 {
-  "standard": true,
   "files": [
     { "source": "docs", "destination": "_posts/projects/vr/docs" }
   ]

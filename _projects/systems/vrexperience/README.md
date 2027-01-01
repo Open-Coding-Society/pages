@@ -20,8 +20,9 @@ It is registered without a tag, so the small default `make dev` leaves it out. U
 
 ## When the lesson is live
 
-`Unit 4: Build a PC` is an ordinary OCS lesson in [lessons/vr](../../lessons/vr/README.md), not part of this project. Once `/csp/unit-4/build-a-pc` works, link to it in
-`pages/hub.md`, take out "isn't open yet", and change the test that keeps the link away.
+`Unit 4: Build a PC` is an ordinary OCS lesson in [lessons/vr](../../lessons/vr/README.md), not part of this project. Once
+`/csp/unit-4/build-a-pc` works, link to it in `pages/hub.md`, take out "isn't open yet", and change the test that keeps the
+link away.
 
 ## Test
 

@@ -14,16 +14,21 @@ Setting up and playing the game is in [lessons/godot](../godot/README.md), and t
 
 ## Add a lesson
 
-1. Put the post in `docs/` with its own `permalink`. **Never change a permalink later:** it's the lesson's id in Flask and in
-   the game, so the students' results would no longer be found.
-2. List the levels in the front matter under `activities`, each with the `activity_id` the game uses and a `title`.
-3. Show them with `{% include runners/activity.html runner_id="game-levels" title="Your game levels" %}`. It reads the
-   student's own results from Flask, and the normal Submit Code sends them.
-4. Ask for the lesson's permalink to be added beside the same levels in the game's `data/modules.json`.
+1. Copy `docs/2026-12-31-build-a-pc.md` to `docs/YYYY-MM-DD-name.md`. Change the title, description, permalink, author,
+   creators and text. Keep `assignment: true` and `assignment_submission_type: code`, or students can't submit.
+2. List the levels under `activities`. An `activity_id` is the game's module and level with a dot between them, such as
+   `build_computer.identify_components`. A wrong one gives no error: the level just stays "Not finished".
+3. Keep the `runners/activity.html` include where the results should show, and keep the step that tells students to click
+   **Add to submission**. Nothing is sent without it.
+4. In the game, give each of these levels in `data/modules.json` a `lesson_id`: the permalink, without a `/` at the end. A
+   level belongs to one lesson only. Students need a version of the game that has it.
+5. Add the lesson to the table above and its levels to `tests/activity_runner.test.mjs`.
+
+**Never change a lesson's permalink.** Flask keeps the results under it, so students would lose theirs.
 
 ## Build
 
-It has no tag, so a full `make` builds it and the small default `make dev` doesn't. For this project alone:
+It has no tag, so a full `make` builds it and the small default `make dev` doesn't. To add it to `make dev`:
 
 ```bash
 make dev lessons/vr
