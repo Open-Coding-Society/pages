@@ -188,6 +188,13 @@ capstone_project:
   align-items: stretch !important;
 }
 
+/* A phone has no room for a 520px column next to the text. */
+@media (max-width: 768px) {
+  .pv-card-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
 /* ── Visual column reset ─────────────────────────────────────── */
 .pv-infograph .pv-visual {
   padding: 0;

@@ -55,7 +55,7 @@ $infograph-overlay: color-mix(in srgb, var(--pref-bg-color, #000000) 50%, transp
 }
 
 [class$="-infograph"] [class$="-title"] {
-  font-size: 2.75rem;
+  font-size: clamp(1.75rem, 8vw, 2.75rem);
   font-weight: 800;
   margin: 0 0 1rem 0;
   letter-spacing: -0.02em;
@@ -221,7 +221,7 @@ $infograph-overlay: color-mix(in srgb, var(--pref-bg-color, #000000) 50%, transp
 }
 
 [class$="-infograph"] [class$="-project-title"] {
-  font-size: 1.75rem;
+  font-size: clamp(1.4rem, 6vw, 1.75rem);
   font-weight: 800;
   color: $infograph-foreground;
   margin: 0 0 0.25rem 0;
@@ -349,4 +349,28 @@ $infograph-overlay: color-mix(in srgb, var(--pref-bg-color, #000000) 50%, transp
   background: $infograph-btn-hover;
   border-color: var(--pref-accent-color, #3b82f6);
   transform: translateY(-1px);
+}
+
+// On a phone the page's own margins are enough. This padding adds up, one box inside another, and it left
+// 114px of a 390px screen for text, so words broke in half. These come last so they win over the rules above.
+@media (max-width: 768px) {
+  [class$="-infograph"] {
+    padding: 1rem 0;
+  }
+
+  [class$="-infograph"] [class$="-header"] {
+    padding: 1.5rem 1rem;
+  }
+
+  [class$="-infograph"] [class$="-card"] {
+    padding: 0.75rem;
+  }
+
+  [class$="-infograph"] [class$="-card-grid"] {
+    gap: 1rem;
+  }
+
+  [class$="-infograph"] [class$="-visual"] {
+    padding: 1rem;
+  }
 }
