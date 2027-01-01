@@ -10,31 +10,31 @@ lesson_group: "csa1"
 
 ## REST API Controller
 
-Use a REST controller only for the GitHub Pages path in [Java Spring Hacks]({{ site.baseurl }}/java/spring/hacks/).
+Both deployment options in [Java Spring Hacks]({{ site.baseurl }}/java/spring/hacks/) use a REST controller. The UI can call it from a separate GitHub Pages domain or from a Thymeleaf page on the Spring domain.
 
 - `@RestController` returns response data as JSON.
-- `@RequestMapping("/api/data")` gives this controller an `/api/*` prefix.
+- `@RequestMapping("/api/choices")` sets the base path for the survey.
 - `@GetMapping`, `@PostMapping`, `@PutMapping`, and `@DeleteMapping` define HTTP operations.
 - `ResponseEntity<T>` combines a typed response body with an HTTP status.
 
 ```java
 @RestController
-@RequestMapping("/api/data")
-public class DataApiController {
-    private final DataRepository repository;
+@RequestMapping("/api/choices")
+public class ChoiceApiController {
+    private final ChoiceJpaRepository repository;
 
-    public DataApiController(DataRepository repository) {
+    public ChoiceApiController(ChoiceJpaRepository repository) {
         this.repository = repository;
     }
 
     @GetMapping
-    public ResponseEntity<List<Data>> getAll() {
+    public ResponseEntity<List<Choice>> getAll() {
         return ResponseEntity.ok(repository.findAll());
     }
 }
 ```
 
-The `/api/*` filter chain is configured in `SecurityConfig.java` with `Order(1)`. It is stateless and must allow the GitHub Pages origin through CORS. For server-rendered HTML and forms, use the separate `/mvc/*` path instead.
+The `/api/*` filter chain is configured in `SecurityConfig.java` with `Order(1)`. Allow credentialed requests from the class API Runner and, for Option A, your GitHub Pages origin through CORS. In Option B, a separate `/mvc/*` controller serves the HTML.
 
 - [Spring REST guide](https://spring.io/guides/gs/rest-service/)
 - [Java Spring Hacks]({{ site.baseurl }}/java/spring/hacks/)

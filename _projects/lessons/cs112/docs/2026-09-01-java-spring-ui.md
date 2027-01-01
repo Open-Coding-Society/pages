@@ -9,26 +9,25 @@ lesson_group: "cs112"
 articulation: {"institution":"MiraCosta College","course":"CS112"}
 ---
 
-## Choose the UI That Matches Your Endpoints
+## Choose Where to Serve Your UI
 
-Your UI path follows the backend architecture selected in [Java Spring Hacks]({{ site.baseurl }}/java/spring/hacks/).
+Both options in [Java Spring Hacks]({{ site.baseurl }}/java/spring/hacks/) use the same Spring REST API.
 
-### GitHub Pages with `/api/*`
+### Option A: GitHub Pages and Spring on two domains
 
-A separate JavaScript frontend calls the REST API and renders its JSON response. Keep the backend URL in `config.js`.
+In your Pages project, set `javaURI` in `config.js` to your deployed Spring origin. Import `javaURI` and `fetchOptions` from that file to call the API and render its JSON response.
 
 ```javascript
-const response = await fetch(`${javaURI}/api/data`);
+const response = await fetch(`${javaURI}/api/choices`, { ...fetchOptions, method: 'GET' });
+if (!response.ok) throw new Error(`HTTP ${response.status}`);
 const data = await response.json();
 ```
 
 The `/api/*` endpoints use `SecurityConfig.java` with `Order(1)`. CORS must allow the GitHub Pages origin.
 
-### Thymeleaf with `/mvc/*`
+### Option B: Thymeleaf and Spring on one domain
 
-Thymeleaf templates are served by Spring and submit same-origin HTML forms to `/mvc/*`. The MVC filter chain is `MvcSecurityConfig.java` with `Order(2)` and uses session and CSRF protection.
-
-Do not combine the endpoint patterns for this assignment: fetch JSON from `/api/*`, or render templates and submit forms through `/mvc/*`.
+Serve a Thymeleaf template from `/mvc/choices` with `@Controller`. The page can call `/api/choices` with a relative URL because the REST controller is on the same host. The MVC filter chain (`MvcSecurityConfig.java`, `Order(2)`) handles the page and its forms, not the JSON API.
 
 - [MDN: Using Fetch](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)
 - [Thymeleaf documentation](https://www.thymeleaf.org/documentation.html)
