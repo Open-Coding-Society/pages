@@ -942,7 +942,7 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
           showStatusBlog('loading', 'Creating Gist and submitting...');
           try {
             await saveLessonFeedbackFirstBlog();
-            // GitHub file runners hold links; this reads the files they point at.
+            // Waits for game results, checks whose they are, and reads the files GitHub file runners point at.
             const { files, manifest: runnerManifest } = await window.readSubmission(uid);
             const assignmentId = await ensureAssignmentIdBlog();
             // The last school days of OCS Analytics go first in the gist, for context only (not graded).
@@ -995,7 +995,7 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
         status.innerHTML = `<i class="fa-solid fa-${icon}"></i> ${message}`;
         window.appendGistSettingsLink(status, error);
         status.style.display = 'block';
-        if (type !== 'loading' && !error?.settingsUrl) {
+        if (type === 'success') {
           setTimeout(() => {
             status.style.display = 'none';
           }, 5000);

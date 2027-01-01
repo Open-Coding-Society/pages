@@ -785,7 +785,7 @@ course home, sprint, week and Blogs pages use reader/overview.html instead.
     status.innerHTML = `<i class="fa-solid fa-${icon}"></i> ${message}`;
     appendGistSettingsLink(status, error);
     status.style.display = 'block';
-    if (type !== 'loading' && !error?.settingsUrl) {
+    if (type === 'success') {
       setTimeout(() => {
         status.style.display = 'none';
       }, STATUS_AUTO_HIDE_MS);
@@ -1056,7 +1056,7 @@ course home, sprint, week and Blogs pages use reader/overview.html instead.
         showStatus('loading', 'Creating Gist and submitting...');
         try {
           await saveLessonFeedbackFirst();
-          // GitHub file runners hold links; this reads the files they point at.
+          // Waits for game results, checks whose they are, and reads the files GitHub file runners point at.
           const submission = await readSubmission(user.uid);
           await submitCodeToBackend(submission, user, notes, selfAssessment);
           saveSubmissionLocally('code', { notes, selfAssessment });

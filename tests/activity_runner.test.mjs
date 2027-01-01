@@ -64,6 +64,7 @@ function lesson(reply, { saved = null } = {}) {
     rows: () => container.querySelectorAll("tr").slice(1).map((row) => [...row.children].map((cell) => cell.textContent)),
     button: () => container.querySelector("button"),
     saved: () => localStorage.getItem(KEY),
+    showAgain: async () => { document.visibilityState = "visible"; document.dispatchEvent(fakeEvent("visibilitychange")); await settle(); },
     comeBack: async () => { window.dispatchEvent(fakeEvent("focus")); await settle(); },
   };
 }
@@ -130,7 +131,7 @@ test("switching windows while submitting: the submit waits for the new results, 
   const submitting = readSubmission("ada").then((submission) => { sent = submission; });
   await settle();
   assert.equal(sent, undefined, "the third level may just be finished");
-  await page.comeBack(); // and once more, before the first answer
+  await page.showAgain(); // and once more, before the first answer
   page.answerNext(results([done(0)]));
   await settle();
   assert.equal(sent, undefined, "the older answer doesn't count");
@@ -158,7 +159,7 @@ test("results that can't be read again while submitting stop it, and the student
 
 test("another student on the same computer never submits the last one's results", async () => {
   const page = await adaSubmits();
-  await assert.rejects(readSubmission("ben"), /"Your game levels" holds another student's results\. Click Check again/);
+  await assert.rejects(readSubmission("ben"), /"Your game levels" holds another student's results\. Check which account is logged in/);
   await assert.rejects(readSubmission("ad"), /another student/, "a name that starts the same is another one too");
   page.button().click();
   const submitting = readSubmission("ben");
@@ -192,7 +193,15 @@ test("both submit forms send what readSubmission gives for the student who is si
   for (const [path, call] of [["blogs/layouts/post.html", "await window.readSubmission(uid)"], ["courses/_includes/course-document-player.html", "await readSubmission(user.uid)"]]) {
     assert.equal(source(path).split(call).length, 2, path);
     assert.doesNotMatch(source(path), /fetchRunnerFiles|readRunnerKinds|runnerSelectionSummary/, path);
+    assert.match(source(path), /import \{[^}]*\breadSubmission\b[^}]*\} from '[^']*\/runner-submission\.js'/, path);
+    assert.match(source(path), /withSubmissionAnalytics\(files, runnerManifest, analytics\)/, path);
+    assert.match(source(path), /if \(type === 'success'\) \{\s*setTimeout/, `${path}: an error stays until the student is back`);
   }
+  assert.match(source("blogs/layouts/post.html"), /window\.readSubmission = readSubmission;/);
+  const player = source("courses/_includes/course-document-player.html");
+  assert.match(player, /user = await resolveCurrentUser\(\);/);
+  const sending = player.slice(player.indexOf("async function submitCodeToBackend"), player.indexOf("async function submitFilesToBackend"));
+  assert.doesNotMatch(sending, /resolveCurrentUser/, "it stays the student whose results were checked");
 });
 
 test("the results are read again when the page is shown, not when it is hidden", async () => {

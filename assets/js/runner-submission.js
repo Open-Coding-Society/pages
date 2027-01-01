@@ -156,6 +156,6 @@ function otherStudentError(uid) {
   const { runners, selected } = submissionStatus();
   const other = selected.find((el) => el.dataset.runnerKind === ACTIVITY_KIND && readRunner(el).split('\n')[0] !== ownerLine(uid));
   return other
-    ? `"${runnerTitle(other, runners.indexOf(other))}" holds another student's results. Click Check again there, then submit.`
+    ? `"${runnerTitle(other, runners.indexOf(other))}" holds another student's results. Check which account is logged in, click Check again there, then submit.`
     : null;
 }

@@ -63,7 +63,7 @@ const EXTENSIONS = {
 /** First line of an activity runner's record: whose results they are. */
 export const ownerLine = (uid) => `OCS user ID: ${uid}`;
 
-/** Runners that are reading their work from a server right now, each with the promise of its end. */
+/** The last reading each runner started from a server, as the promise of its end. */
 const reading = new WeakMap();
 
 /** A runner tells that it started to read its work. `work` never rejects. */
