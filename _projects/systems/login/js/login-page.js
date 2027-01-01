@@ -296,6 +296,9 @@ export function startLoginPage({
         // Starting a signup drops any re-verification that was waiting on the same Google button
         reverifying = false;
         document.getElementById('reverify').style.display = 'none';
+        const endings = document.createElement('strong');
+        endings.textContent = `You must use an email ending in ${AccountTypes.emailEndings(submittedType)}`;
+        document.getElementById('google-prompt').replaceChildren(submittedType.googlePrompt, document.createElement('br'), endings);
         document.getElementById('signupForm').style.display = 'none';
         document.getElementById('oauth-verification').style.display = 'block';
     }
@@ -311,8 +314,10 @@ export function startLoginPage({
     }
 
     function showOAuthStatus(message, isError = false) {
-        const statusDiv = document.getElementById('oauth-status');
-        statusDiv.innerHTML = `<div class="${isError ? 'oauth-error' : 'oauth-success'}">${message}</div>`;
+        const status = document.createElement('div');
+        status.className = isError ? 'oauth-error' : 'oauth-success';
+        status.textContent = message;  // text, never markup
+        document.getElementById('oauth-status').replaceChildren(status);
     }
 
     // After login, a student whose verification has lapsed signs in with Google once more.
@@ -343,8 +348,8 @@ export function startLoginPage({
         try {
             const userInfo = parseJwt(response.credential);
             const email = userInfo.email;
-            if (!email.endsWith('@stu.powayusd.com') && !email.endsWith('@powayusd.com')) {
-                showOAuthStatus('❌ You must use your school email address ending with @stu.powayusd.com or @powayusd.com', true);
+            if (!AccountTypes.takesEmail(submittedType, email)) {
+                showOAuthStatus(`❌ You must use your school email address ending with ${AccountTypes.emailEndings(submittedType)}`, true);
                 return;
             }
             signupFormData.idToken = response.credential;

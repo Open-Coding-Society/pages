@@ -83,6 +83,8 @@ itself:
 | `asks_school` | asks for a student ID and high school (only on a site with courses) |
 | `email_required` | makes the email required, or optional |
 | `google_step` | sends the person to Google first (only with `school_verification_enabled`) |
+| `google_domains` | the email domains the Google step takes, and names on the page. Without one there is no Google step |
+| `google_prompt` | what the Google step says above the button |
 | `spring_account` | also creates a Spring account (only with `spring: true`) |
 | `note` | shown under the list when the type is chosen |
 | `requires_open_window` | offers the type only while the Guest Window is open, and says when it closes |
@@ -96,6 +98,10 @@ window is open.
 
 `data/account_types.yml` has the same fields for our student, mentor and guest. The form uses it
 until Flask answers, and keeps it when Flask can't be reached or sends no usable list.
+
+Another school's Education site puts its own email domains and prompt in Flask's file, and the same ones in
+`data/account_types.yml` for when Flask can't be reached. Flask checks the email again, so its list decides.
+The password reset on `/support` is checked by Spring, whose `STUDENT_EMAIL_DOMAIN` setting is its own.
 
 `/signup`, `/guestlogin` and the microblog's own small sign-up form don't read this list yet.
 

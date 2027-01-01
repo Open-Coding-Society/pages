@@ -289,15 +289,19 @@ test('a refused or failed sign-up says why, and never asks Spring', async () => 
   }
 });
 
+const googleToken = (email) => `header.${Buffer.from(JSON.stringify({ email })).toString('base64url')}.signature`;
+
 test('a student signs up only after Google confirms a school email', async () => {
-  const googleToken = (email) => `header.${Buffer.from(JSON.stringify({ email })).toString('base64url')}.signature`;
   const flask = fakeBackend({ 'POST /api/user': { uid: 'adalovelace' } });
   const page = startPage({ session: new FlaskSession({ flask }) });
   await page.signUp('student');
   assert.equal(page.element('oauth-verification').style.display, 'block');
   page.window.handleGoogleSignIn({ credential: googleToken('ada@gmail.com') });
   await page.settle();
-  assert.match(page.element('oauth-status').innerHTML, /You must use your school email address/);
+  assert.equal(page.element('google-prompt').textContent, "Please sign in with your school Google account to verify you're a Poway USD student or teacher."
+    + 'You must use an email ending in @stu.powayusd.com or @powayusd.com');
+  assert.equal(page.element('oauth-status').textContent, '❌ You must use your school email address ending with @stu.powayusd.com or @powayusd.com');
+  assert.equal(page.element('oauth-status').children[0].className, 'oauth-error');
   assert.deepEqual(flask.calls, []);
   const token = googleToken('ada@stu.powayusd.com');
   page.window.handleGoogleSignIn({ credential: token });
@@ -318,7 +322,7 @@ test('a guest sign-up on a Spring site creates only the Flask account', async ()
 });
 
 // An OCS kit: no Google check, and no student ID or high school without courses.
-const GOOGLE_IDS = ['reverify', 'reverify-status', 'oauth-verification', 'oauth-status'];
+const GOOGLE_IDS = ['reverify', 'reverify-status', 'oauth-verification', 'google-prompt', 'oauth-status'];
 const SCHOOL_IDS = ['signupSid', 'signupSchool'];
 const kit = { schoolVerification: false, coursesEnabled: false, missing: [...GOOGLE_IDS, ...SCHOOL_IDS] };
 
@@ -341,7 +345,7 @@ test('a kit with courses still asks for the student ID and high school, but not 
 
 // What Flask sends (GET /api/signup-options) for our own site on Dec 30, 2026.
 const type = (id, label, rules = {}) => ({ id, label, asks_school: true, email_required: true, spring_account: true, google_step: false, google_domains: [], google_prompt: null, requires_open_window: false, note: null, ...rules });
-const STUDENT = type('student', 'I am a Student', { google_step: true, google_domains: ['stu.powayusd.com', 'powayusd.com'] });
+const STUDENT = type('student', 'I am a Student', { google_step: true, google_domains: ['stu.powayusd.com', 'powayusd.com'], google_prompt: "Please sign in with your school Google account to verify you're a Poway USD student or teacher." });
 const MENTOR = type('mentor', 'I am a Mentor', { asks_school: false });
 const GUEST = type('guest', 'I am a guest', { asks_school: false, email_required: false, spring_account: false, requires_open_window: true, note: 'A guest can look around.' });
 const flaskSends = (account_types, { open = false, closes_at = '2026-12-30T23:45:00', ...options } = {}) => ({
@@ -397,6 +401,24 @@ test("a Business site's names and a type Flask adds need no change to the page",
   assert.match(page.element('overallStatus').textContent, /has to approve it/);
 });
 
+test("another school's Education site uses that school's email domains and words", async () => {
+  const flask = fakeBackend({ 'POST /api/user': { uid: 'adalovelace' } });
+  const student = type('student', 'I am a Student', { google_step: true, google_domains: ['students.example.org'], google_prompt: 'Use your Example High account.' });
+  const page = startPage({ session: new FlaskSession({ flask }), answers: flaskSends([student]) });
+  await page.settle();
+  await page.signUp('student');
+  assert.equal(page.element('google-prompt').textContent, 'Use your Example High account.You must use an email ending in @students.example.org');
+  for (const email of ['ada@stu.powayusd.com', 'ada@notstudents.example.org']) {
+    page.window.handleGoogleSignIn({ credential: googleToken(email) });
+    await page.settle();
+    assert.equal(page.element('oauth-status').textContent, '❌ You must use your school email address ending with @students.example.org', email);
+  }
+  assert.deepEqual(flask.calls, []);
+  page.window.handleGoogleSignIn({ credential: googleToken('ada@students.example.org') });
+  await page.settle();
+  assert.equal(page.element('overallStatus').textContent, '🎉 Account created! You can now login.');
+});
+
 test('a site that only has guests hides Sign Up until the window is open', async () => {
   const shown = async (settings) => (await formOf(flaskSends([GUEST], settings), kit)).signupShown();
   assert.equal(await shown({ open: false }), false);
@@ -442,6 +464,13 @@ test("the words Flask sends are shown as text", async () => {
   const page = await formOf(flaskSends([type('x', '<img src=x onerror=alert(1)>', { note: '<b>hi</b>' })]));
   assert.deepEqual(page.offered(), ['<img src=x onerror=alert(1)>']);
   assert.equal(page.element('signup-note').textContent, '<b>hi</b>');
+  const google = startPage({ session: new FlaskSession({ flask: signedIn() }), answers: flaskSends([type('x', 'X', { google_step: true, google_domains: ['<i>.example'], google_prompt: '<b>hi</b>' })]) });
+  await google.settle();
+  await google.signUp('x');
+  google.window.handleGoogleSignIn({ credential: googleToken('<u>@gmail.com') });
+  assert.match(google.element('google-prompt').textContent, /^<b>hi<\/b>.*@<i>\.example$/);
+  assert.match(google.element('oauth-status').textContent, /@<i>\.example$/);
+  for (const id of ['google-prompt', 'oauth-status']) assert.equal(google.element(id).innerHTML, '', `${id} got markup`);
 });
 
 test('sign-up says when an admin has to approve the account first', async () => {

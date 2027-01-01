@@ -52,10 +52,8 @@ show_reading_time: false
         <!-- Google OAuth Section (initially hidden) -->
         <div id="oauth-verification" style="display: none; text-align: center; margin-bottom: 2rem;">
             <h3 style="color: #6366f1; margin-bottom: 1rem;">🎓 School Email Verification</h3>
-            <p style="margin-bottom: 1.5rem; color: #d1d5db;">
-                Please sign in with your school Google account to verify you're a Poway USD student or teacher.
-                <br><strong>You must use an email ending in @stu.powayusd.com or @powayusd.com</strong>
-            </p>
+            <!-- The chosen account type's words and email domains (login-page.js) -->
+            <p id="google-prompt" style="margin-bottom: 1.5rem; color: #d1d5db;"></p>
             <div id="g_id_onload"
                  data-client_id="{{ site.google_client_id }}"
                  data-callback="handleGoogleSignIn"
