@@ -7,6 +7,17 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
 
     console.log("login.js loaded");
 
+    // Runners save under data-storage-key. The user ID in front keeps each student's work their own on a shared
+    // computer. Runners start before Flask answers, so this is the last ID it gave ('guest' after a logout).
+    const savesAs = localStorage.getItem('runnersSaveAs') ?? 'guest';
+    const runners = document.querySelectorAll('[data-storage-key]');
+    runners.forEach(({ dataset }) => { dataset.storageKey = `${savesAs}:${dataset.storageKey}`; });
+    // What a student did before signing in becomes theirs, but never replaces what they have.
+    if (savesAs !== 'guest') Object.keys(localStorage).filter(key => key.startsWith('guest:')).forEach(key => {
+        localStorage[savesAs + key.slice('guest'.length)] ??= localStorage[key];
+        localStorage.removeItem(key);
+    });
+
     // Delegation also covers login links inserted after the credentials check.
     document.addEventListener('click', (event) => {
         const link = event.target.closest('a[href]');
@@ -20,6 +31,10 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
                 .then(data => {
                     window.user = data;
                     if (data) syncThemeOwner(data.uid);
+                    if (data?.uid && data.uid !== savesAs) {
+                        localStorage.setItem('runnersSaveAs', data.uid);
+                        if (runners.length) window.location.reload(); // they show somebody else's work
+                    }
                     if (data) { // Update the login area based on the data
                         loginArea.innerHTML = `
                             <div class="dropdown">

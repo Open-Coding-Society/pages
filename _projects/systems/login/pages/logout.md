@@ -16,6 +16,7 @@ search_exclude: true
     await forgetPushOnSignOut().catch(() => {});
     // logout
     await handleLogout(createSession(createBackends({ pythonURI, javaURI, fetchOptions, springEnabled })));
+    localStorage.removeItem('runnersSaveAs'); // what runners save next is nobody's yet (navbar-login.js)
     // redirect to login page
     window.location.href = "{{site.baseurl}}/login";
 </script>

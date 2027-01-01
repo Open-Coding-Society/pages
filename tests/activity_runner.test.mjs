@@ -22,7 +22,7 @@ const LEVELS = [
   { activity_id: "build_computer.assemble_system", title: "Assemble the system" },
   { activity_id: "build_computer.build_your_own", title: "Build your own PC" },
 ];
-const KEY = "_csp_unit-4_build-a-pc_game-levels";
+const KEY = "ada:_csp_unit-4_build-a-pc_game-levels"; // the site header puts the user ID in front
 const NOW = new Date("2027-01-04T18:00:00Z");
 const done = (at, more = {}) => ({
   activity_id: LEVELS[at].activity_id, finished: true, first_completed_at: "2027-01-04T17:00:00Z",
@@ -159,25 +159,21 @@ test("results that can't be read again while submitting stop it, and the student
 
 test("another student on the same computer never submits the last one's results", async () => {
   const page = await adaSubmits();
-  await assert.rejects(readSubmission("ben"), /"Your game levels" holds another student's results\. Check which account is logged in/);
-  await assert.rejects(readSubmission("ad"), /another student/, "a name that starts the same is another one too");
-  page.button().click();
-  const submitting = readSubmission("ben");
-  await settle();
+  await assert.rejects(readSubmission("ben"), /"Your game levels" isn't saved under your account/);
+  await assert.rejects(readSubmission("ad"), /under your account/, "a name that starts the same is another one too");
+  page.button().click(); // ben is signed in, on the page that is still hers
   page.answerNext(results([done(0)], "ben"));
-  const sent = levelsOf(await submitting);
-  assert.match(sent, /OCS user ID: ben\nLevels finished: 1 of 3/);
-  assert.doesNotMatch(sent, /ada/);
-  await assert.rejects(readSubmission("ada"), /another student/, "nor the other way round, from a tab that is still hers");
+  await settle();
+  await assert.rejects(readSubmission("ben"), /under your account/);
 });
 
 test("the files and their list are from one moment", async () => {
   const page = await adaSubmits();
   const link = document.createElement("div");
   link.className = "code-runner-container";
-  Object.assign(link.dataset, { runnerId: "votes", fileName: "votes.py", fileSource: "github", storageKey: "votes" });
+  Object.assign(link.dataset, { runnerId: "votes", fileName: "votes.py", fileSource: "github", storageKey: "ada:votes" });
   document.body.appendChild(link);
-  localStorage.setItem("votes", "https://github.com/team/site/blob/main/votes.py");
+  localStorage.setItem("ada:votes", "https://github.com/team/site/blob/main/votes.py");
   setRunnerSelected(link, true);
   const sent = await readSubmission("ada", async () => {
     localStorage.removeItem(KEY); // GitHub is slow, and meanwhile the page in another tab opens again
@@ -186,6 +182,8 @@ test("the files and their list are from one moment", async () => {
   assert.deepEqual(Object.keys(sent.files), ["game-levels.md", "votes.py"]);
   assert.deepEqual(Object.keys(sent.manifest.kinds), ["game-levels.md", "votes.py"]);
   assert.deepEqual(sent.manifest.runners.skipped, []);
+  setRunnerSelected(page.container, false);
+  await assert.rejects(readSubmission("ad"), /under your account/, "every kind of runner, and by the whole user ID");
 });
 
 test("both submit forms send what readSubmission gives for the student who is signed in", () => {

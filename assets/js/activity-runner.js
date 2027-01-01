@@ -11,7 +11,7 @@
  * They go away when the page opens and when they can't be read, and the first line says whose they
  * are, because on a shared computer they can be another student's.
  */
-import { SAVED_CHANGE_EVENT, ownerLine, setRunnerReading } from './runner-io.js';
+import { SAVED_CHANGE_EVENT, setRunnerReading } from './runner-io.js';
 import { formatDuration } from './submission-analytics.js';
 
 const TIME_LIMIT_MS = 10_000;
@@ -35,7 +35,7 @@ export function recordText({ uid, levels, now }) {
     ? [title, 'finished', shown(result.best_score), shown(result.mistakes), time(result), shown(result.first_completed_at)]
     : [title, 'not finished', NONE, NONE, NONE, NONE]));
   return [
-    ownerLine(uid),
+    `OCS user ID: ${uid}`,
     `Levels finished: ${finishedCount(levels)} of ${levels.length}`,
     '',
     '| Level | Result | Best score (of 100) | Mistakes | Time | First finished |',

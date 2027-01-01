@@ -235,6 +235,7 @@ $('signin-form').onsubmit = async event => {
 
 $('review-logout').onclick = async () => {
   await fetch(`${pythonURI}/api/authenticate`, { ...fetchOptions, method: 'DELETE' }).catch(() => {});
+  localStorage.removeItem('runnersSaveAs'); // as /logout does
   user = null;
   render();
 };

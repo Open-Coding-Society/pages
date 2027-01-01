@@ -11,12 +11,10 @@
  * Both views re-render on SELECTION_CHANGE_EVENT, so changing one updates the other.
  */
 import {
-  ACTIVITY_KIND,
   SAVED_CHANGE_EVENT,
   SELECTION_CHANGE_EVENT,
   fetchRunnerFiles,
   isRunnerSelected,
-  ownerLine,
   readRunner,
   readRunnerKinds,
   runnerIdOf,
@@ -151,11 +149,11 @@ export async function readSubmission(uid, fetchImpl) {
   return { files: await fetchRunnerFiles({ selectedOnly: true }, fetchImpl), manifest };
 }
 
-/** Game results say whose they are, so another student's are never sent. */
+/** Saved work has its student's user ID in front of its key (navbar-login.js). */
 function otherStudentError(uid) {
   const { runners, selected } = submissionStatus();
-  const other = selected.find((el) => el.dataset.runnerKind === ACTIVITY_KIND && readRunner(el).split('\n')[0] !== ownerLine(uid));
+  const other = selected.find((el) => !el.dataset.storageKey.startsWith(`${uid}:`));
   return other
-    ? `"${runnerTitle(other, runners.indexOf(other))}" holds another student's results. Check which account is logged in, click Check again there, then submit.`
+    ? `"${runnerTitle(other, runners.indexOf(other))}" isn't saved under your account. If it's yours, copy it, reload the page and save it again.`
     : null;
 }

@@ -151,6 +151,22 @@ starters read `springEnabled`, and `login-page.js` and `navbar-login.js` ask
 `session.usesSpring` instead. The navbar's theme sync also uses the Spring backend the
 header passes it, which is `null` on a Flask-only site.
 
+## Shared computers
+
+The navbar puts the user ID in front of every runner's `data-storage-key`, so each student's
+saved work has its own keys: `<user ID>:<key>`, or `guest:<key>` after a logout. Submit Code
+refuses work saved under another ID.
+
+- Work saved without an ID, before this was added, stays in the browser, but no page shows it:
+  nobody can tell whose it is.
+- Guest work goes to the next student who signs in. Where they already have saved work, theirs
+  stays and the guest copy is deleted.
+- A login that ran out isn't a logout: the page still shows that student's work, and the next
+  person can change it until someone signs in.
+- A student who changes their user ID starts with empty runners.
+- The first page with a runner after a sign-in can load twice.
+- The UI Builder's own runner blocks have other keys and are still shared.
+
 ## Imports
 
 A page's starter script imports the shared helpers (`assets/js/api/config.js`,
