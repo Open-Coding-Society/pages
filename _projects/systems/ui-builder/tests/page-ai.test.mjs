@@ -121,6 +121,30 @@ test('Spring: every way it can fail has a reason', async () => {
   for (const [replies, reason] of cases) assert.equal(await reasonOf(spring(server(...replies).fetchImpl).ask('page', 'i', 't')), reason, reason);
 });
 
+test('Spring: when the AI gave no answer, the reason says whether one can come', async () => {
+  const failed = { status: 200, json: { id: 'a1', state: 'failed', reason: 'unavailable' } };
+  const cases = [
+    [{ status: 200, json: { ownKey: false, house: false } }, 'off'],
+    [{ status: 200, json: { ownKey: true, house: false } }, 'own_key'],
+    [{ status: 200, json: { ownKey: false, house: true } }, 'unavailable'],
+    [{ status: 200, json: { ownKey: true, house: true } }, 'unavailable'],
+    [new TypeError('offline'), 'unavailable'],
+  ];
+  for (const [writers, reason] of cases) assert.equal(await reasonOf(spring(server(writing, failed, writers).fetchImpl).ask('page', 'i', 't')), reason, reason);
+});
+
+test('Spring: Cancel also stops the question why there is no page', async () => {
+  const controller = new AbortController();
+  const failed = { ok: true, status: 200, text: async () => '{"id":"a1","state":"failed","reason":"unavailable"}' };
+  const ai = spring((url, { method, signal }) => {
+    if (method !== 'GET') return Promise.resolve(failed);
+    queueMicrotask(() => controller.abort());
+    return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+  });
+  const late = new Promise((resolve) => { setTimeout(resolve, 500, 'still waiting').unref(); });
+  assert.notEqual(await Promise.race([ai.ask('page', 'i', 't', { signal: controller.signal }).catch((error) => error), late]), 'still waiting');
+});
+
 test('Spring: a check that does not get through is tried again before the page is given up', async () => {
   const drop = () => new TypeError('Failed to fetch');
   const bad = { status: 502, html: '<html>Bad gateway</html>' };
@@ -160,7 +184,7 @@ test('Spring: says who would write the page, or nothing when it cannot', async (
   const words = async () => { const writers = await ai.writers(); return [writers.noteKey, writers.waitKey]; };
   assert.deepEqual(await words(), ['ai_by_house', 'ai_wait_house']);
   assert.deepEqual(await words(), ['ai_by_own_key', 'ai_wait_own_key'], 'their own key goes first');
-  assert.deepEqual(await words(), ['ai_by_nobody', 'ai_wait_house']);
+  assert.equal((await ai.writers()).nobody, true);
   assert.deepEqual([asked[0].method, asked[0].url], ['GET', 'http://localhost:8585/api/ui-builder/ai']);
   for (const reply of [{ status: 401, json: {} }, { status: 404, html: 'an older Spring' }, new TypeError('offline')]) assert.equal(await spring(server(reply).fetchImpl).writers(), null);
 });

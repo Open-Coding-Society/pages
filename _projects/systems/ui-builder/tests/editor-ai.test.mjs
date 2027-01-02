@@ -63,7 +63,8 @@ function composerWith(ai, more = {}) {
     groups: { available: true, list: async () => [{ id: 7, name: 'Creek Team' }] }, signInUrl: '/login',
     makeOptions: () => ({ capabilities: { spring: true, flask: true }, page: { ids: counterIds(), baseurl: '', pageOrigin: ORIGIN } }),
     onBuild: async (made) => { built.push(made); }, onChange: (values) => kept.push(values),
-    repo: { readProject: async () => { throw new Error('no project was linked'); }, listProjects: async () => [] }, ...more,
+    repo: { readProject: async () => { throw new Error('no project was linked'); }, listProjects: async () => [] },
+    renderRich: (holder, raw) => { holder.textContent = raw; }, ...more,
   });
   doc.body.appendChild(composer.element);
   return { composer, built, kept, doc };
@@ -519,9 +520,194 @@ test('the form says who writes the page and how long it takes, with a way to a f
   assert.equal(own.said, say('ai_by_own_key'));
   assert.equal(own.link, null);
   assert.ok(own.waiting.includes(say('ai_wait_own_key')));
-  assert.ok((await note(new AiWriters())).said.startsWith(say('ai_by_nobody')));
   assert.equal((await note(null)).said, '', 'Spring did not say');
   assert.equal((await note(new AiWriters({ house: true }), { signedIn: false })).said, '', 'nobody is asked about before signing in');
+});
+
+// ---- when nothing can write a page: no key of their own, and the school's AI is off
+
+function withWriters(writers, ...answers) {
+  const ai = new FakeAi(...answers);
+  ai.now = writers;
+  ai.writers = async () => ai.now;
+  return { ai, ...composerWith(ai, { keyUrl: '/profile#ai-connections' }) };
+}
+
+test('the first step says it when the school\'s AI is off, and what still works', needsRuby, async () => {
+  const { composer } = withWriters(new AiWriters());
+  assert.equal(composer.off.element.hidden, true, 'not before it is known');
+  await composer.ready;
+  assert.equal(step(composer), 'kind');
+  assert.equal(composer.off.element.hidden, false);
+  assert.ok(text(composer.off.element).includes(say('ai_off')) && text(composer.off.element).includes(say('ai_off_start')));
+  assert.equal(composer.off.element.querySelector('a').getAttribute('href'), '/profile#ai-connections');
+  composer.go(1);
+  assert.equal(composer.off.element.hidden, false);
+  assert.equal(composer.off.also.hidden, true, 'the rest is said once');
+  for (const writers of [new AiWriters({ house: true }), new AiWriters({ ownKey: true }), null]) {
+    const other = withWriters(writers);
+    await other.composer.ready;
+    assert.equal(other.composer.off.element.hidden, true);
+    assert.equal(text(other.composer.beside), say('ai_preview'));
+  }
+});
+
+test('with the AI off the steps end in their own page, and nothing is sent to an AI', needsRuby, async () => {
+  const { ai, composer, built } = withWriters(new AiWriters());
+  await composer.ready;
+  composer.choices.set({ kind: 'museum', title: 'Creek Watch', about: 'It texts neighbors', answers: { try: 'Tip water into the tray' }, tools: ['Java', 'SQLite'], repo: 'github.com/creek/watch', look: 'arcade', accent: 'teal', parts: ['try', 'team'], team: '7' });
+  composer.go(3);
+  assert.equal(text(composer.now), say('ai_open_now'));
+  assert.equal(text(composer.beside), say('ai_preview_off'));
+  assert.equal(composer.foot.hidden, true, 'no word about what is sent to an AI');
+  composer.go(4);
+  assert.equal(text(composer.next), say('ai_open'));
+  const beside = composer.preview.sheet;
+  assert.match(text(beside), /Tip water into the tray/, 'what opens is what stood there');
+  press(composer);
+  await settle();
+  assert.equal(ai.asked.length, 0);
+  const [{ page, notes, team }] = built;
+  assert.deepEqual([page.page.title, page.page.accent, notes, team], ['Creek Watch', 'teal', null, { id: 7, name: 'Creek Team' }]);
+  const words = JSON.stringify(page.sections);
+  for (const word of ['It texts neighbors', 'Tip water into the tray', 'Java, SQLite', 'github.com/creek/watch', 'Try it yourself', 'Who did what']) assert.ok(words.includes(word), word);
+});
+
+test('the AI goes off while they wait: it says so, keeps every word and opens the page without it', needsRuby, async () => {
+  const { ai, composer, built, kept } = withWriters(new AiWriters({ house: true }), () => { ai.now = new AiWriters(); return new AiError('off'); });
+  await composer.ready;
+  give(composer);
+  composer.go(4);
+  assert.match(text(composer.next), new RegExp(say('ai_build')));
+  await composer.build();
+  assert.equal(text(composer.problem), say('ai_failed_off'));
+  assert.equal(composer.off.element.hidden, false);
+  assert.deepEqual([composer.choices.values.about, kept.at(-1).about], ['Our flood app', 'Our flood app']);
+  assert.equal(composer.asIs.hidden, true, 'one button for it is enough');
+  press(composer);
+  await settle();
+  assert.equal(ai.asked.length, 1);
+  assert.equal(built.length, 1);
+  assert.equal(text(composer.problem), '');
+});
+
+test('the message that it went off is gone once the AI is back', needsRuby, async () => {
+  const { ai, composer, doc } = withWriters(new AiWriters({ house: true }), () => { ai.now = new AiWriters(); return new AiError('off'); });
+  await composer.ready;
+  give(composer);
+  composer.go(4);
+  await composer.build();
+  assert.equal(composer.problem.hidden, false);
+  ai.now = new AiWriters({ house: true });
+  fire(doc, 'visibilitychange');
+  await settle();
+  assert.equal(composer.problem.hidden, true);
+  assert.equal(composer.off.element.hidden, true);
+});
+
+test('any other failure offers the page without the AI next to another try', needsRuby, async () => {
+  const { ai, composer, built } = withWriters(new AiWriters({ house: true }), new AiError('unavailable'), new AiError('signed_out'));
+  await composer.ready;
+  give(composer);
+  composer.go(4);
+  assert.equal(composer.asIs.hidden, true);
+  await composer.build();
+  assert.match(text(composer.next), new RegExp(say('ai_build')));
+  assert.equal(composer.asIs.hidden, false);
+  composer.go(3);
+  assert.equal(composer.asIs.hidden, true, 'gone with its message');
+  composer.go(4);
+  await composer.build();
+  assert.equal(composer.asIs.hidden, true, 'signed out, nothing can be made here');
+  ai.answers.push(new AiError('busy'));
+  await composer.build();
+  composer.asIs.click();
+  await settle();
+  assert.equal(built.length, 1);
+});
+
+test('back from Profile with a key, the AI writes again', needsRuby, async () => {
+  const { ai, composer, doc } = withWriters(new AiWriters());
+  await composer.ready;
+  give(composer);
+  composer.go(4);
+  ai.now = new AiWriters({ ownKey: true });
+  fire(doc, 'visibilitychange');
+  await settle();
+  assert.equal(composer.off.element.hidden, true);
+  assert.match(text(composer.next), new RegExp(say('ai_build')));
+  assert.equal(text(composer.writer), say('ai_by_own_key'));
+  composer.destroy();
+  ai.now = new AiWriters();
+  fire(doc, 'visibilitychange');
+  await settle();
+  assert.equal(composer.off.element.hidden, true, 'a screen that was left asks nothing');
+});
+
+test('a slow answer about who can write never replaces a newer one', needsRuby, async () => {
+  const { ai, composer, doc } = withWriters(new AiWriters({ house: true }));
+  await composer.ready;
+  const waiting = [];
+  ai.writers = () => new Promise((resolve) => waiting.push(resolve));
+  fire(doc, 'visibilitychange');
+  fire(doc, 'visibilitychange');
+  waiting[1](new AiWriters({ ownKey: true }));
+  await settle();
+  waiting[0](new AiWriters());
+  await settle();
+  assert.equal(composer.off.element.hidden, true);
+});
+
+test('the page waits for what the site knows: who signs it, and whether an AI can write', needsRuby, async () => {
+  let arrive;
+  const late = { person: new Promise((resolve) => { arrive = resolve; }) };
+  const signed = withWriters(new AiWriters());
+  const unsigned = composerWith(signed.ai, late);
+  await settle();
+  give(unsigned.composer);
+  unsigned.composer.go(4);
+  press(unsigned.composer);
+  await settle();
+  assert.equal(unsigned.built.length, 0);
+  arrive(new AiPerson({ name: 'Maya' }));
+  await settle();
+  assert.equal(unsigned.built[0].page.page.byline, 'Maya');
+
+  const ai = new FakeAi();
+  let answer;
+  ai.writers = () => new Promise((resolve) => { answer = resolve; });
+  const { composer } = composerWith(ai);
+  give(composer);
+  composer.go(4);
+  press(composer);
+  await settle();
+  answer(new AiWriters());
+  await settle();
+  assert.equal(ai.asked.length, 0, 'nothing is sent when it turns out to be off');
+  assert.equal(text(composer.problem), say('ai_failed_off'));
+});
+
+test('Change with AI says it too, before anything is typed', needsRuby, async () => {
+  const change = async (writers) => {
+    const doc = createDocument();
+    const root = doc.createElement('div');
+    doc.body.appendChild(root);
+    const ai = new FakeAi();
+    ai.writers = async () => writers;
+    const dialogs = createDialogs({ root, doc, say, text: (key) => key });
+    const page = pageWith(['text', { body: 'Hello.' }]);
+    const asking = new AiChange({ doc, registry: editorRegistry(), say, dialogs, ai, keyUrl: '/profile#ai-connections', options: {} }).ask(page);
+    await settle();
+    const callout = root.querySelector('.ocs__callout');
+    button(root, say('cancel')).click();
+    await asking;
+    return callout;
+  };
+  const off = await change(new AiWriters());
+  assert.ok(text(off).includes(say('ai_off')));
+  assert.equal(off.querySelector('a').getAttribute('href'), '/profile#ai-connections');
+  assert.equal(off.hidden, false);
+  assert.equal((await change(new AiWriters({ ownKey: true }))).hidden, true);
 });
 
 test('the form comes back in this tab, but never for the next person', () => {

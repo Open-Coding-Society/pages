@@ -3,15 +3,16 @@
 // what was there.
 import { AiBrief } from './ai-brief.js';
 import { AiPage } from './ai-page.js';
+import { AiOffNote } from './editor-ai-off.js';
 import { AiProgress } from './editor-ai-progress.js';
 import { el } from './editor-fields.js';
 
 const IDEAS = ['shorter', 'questions', 'simpler', 'friendlier'];
 
 export class AiChange {
-  // dialogs: createDialogs. options: {capabilities, page} for PageAi.change.
-  constructor({ doc, registry, say, dialogs, ai, options }) {
-    Object.assign(this, { doc, registry, say, dialogs, ai, options });
+  // dialogs: createDialogs. options: {capabilities, page} for PageAi.change. keyUrl: where a person saves their own AI key.
+  constructor({ doc, registry, say, dialogs, ai, options, keyUrl }) {
+    Object.assign(this, { doc, registry, say, dialogs, ai, options, keyUrl });
   }
 
   // section: {id, label} of the selected section, or null. Resolves {page, notes}, or null when
@@ -20,14 +21,20 @@ export class AiChange {
     const { doc, say } = this;
     const controller = new AbortController();
     let wait = say('ai_wait_house');
-    this.ai.writers().then((writers) => { if (writers) wait = say(writers.waitKey); });
+    const off = new AiOffNote({ doc, say, keyUrl: this.keyUrl });
+    const showWriter = async () => {
+      const writers = await this.ai.writers();
+      if (writers) wait = say(writers.waitKey);
+      off.show(writers);
+    };
+    showWriter();
     const prompt = el(doc, 'textarea', { class: 'ocs__input', id: 'ui-ai-change', rows: 4, maxlength: this.registry.ai.limits.prompt_max, placeholder: say('ai_change_example'), 'aria-describedby': 'ui-ai-change-problem' });
     const problem = el(doc, 'small', { id: 'ui-ai-change-problem', role: 'alert' });
     const field = el(doc, 'div', { class: 'ocs__field' }, el(doc, 'label', { class: 'ocs__label', for: prompt.id }, say('ai_change_prompt')), prompt, problem);
     const scope = el(doc, 'select', { class: 'ocs__input', id: 'ui-ai-scope' }, el(doc, 'option', { value: '' }, say('ai_change_page')), section ? el(doc, 'option', { value: section.id }, say('ai_change_section', { label: section.label })) : null);
     if (section) scope.value = section.id;
     const ideas = el(doc, 'div', { class: 'ocs__links', role: 'group', 'aria-label': say('ai_change_ideas') }, IDEAS.map((key) => el(doc, 'button', { type: 'button', class: 'ocs__btn small pill', onclick: () => { prompt.value = say(`ai_ask_${key}_text`); prompt.focus(); } }, say(`ai_ask_${key}`))));
-    const form = el(doc, 'div', { class: 'ocs__stack' }, section ? el(doc, 'div', { class: 'ocs__field' }, el(doc, 'label', { class: 'ocs__label', for: scope.id }, say('ai_change_scope')), scope) : null, field, ideas);
+    const form = el(doc, 'div', { class: 'ocs__stack' }, off.element, section ? el(doc, 'div', { class: 'ocs__field' }, el(doc, 'label', { class: 'ocs__label', for: scope.id }, say('ai_change_scope')), scope) : null, field, ideas);
     const working = el(doc, 'div', { hidden: true });
     const show = (text) => { problem.textContent = text; if (text) field.setAttribute('data-state', 'failed'); else field.removeAttribute('data-state'); };
     prompt.addEventListener('input', () => show(''));
@@ -53,7 +60,9 @@ export class AiChange {
         if (!error || error.name !== 'AiError') console.error('UI Builder: the AI could not change the page', error);
         busy = false;
         showWorking(false);
-        show(say(`ai_failed_${error && error.name === 'AiError' ? error.reason : 'unavailable'}`));
+        const reason = error && error.name === 'AiError' ? error.reason : 'unavailable';
+        show(say(`ai_failed_${reason}`));
+        if (reason === 'off') showWriter();
         prompt.focus();
       }
     };

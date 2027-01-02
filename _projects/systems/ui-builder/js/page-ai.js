@@ -9,8 +9,9 @@ import { AiAnswerError, AiPage } from './ai-page.js';
 const TRIES = 2; // an answer that isn't a page is asked for once more
 const MAX_OUTLINE = 30000; // Spring takes 40,000 characters of notes; a page this long is changed by section
 
-// Why there is no page. reason: declined, unavailable, unreadable, limit, busy, still_writing, signed_out,
-// timeout, network or too_long; the editor has words for each (editor.ai.failed_<reason>).
+// Why there is no page. reason: declined, off (nothing can write one now), own_key (their key gave no answer and
+// the school's AI is off), unavailable, unreadable, limit, busy, still_writing, signed_out, timeout, network or
+// too_long; the editor has words for each (editor.ai_failed_<reason>).
 export class AiError extends Error {
   constructor(reason, cause) {
     super(`UI Builder AI: ${reason}`, cause ? { cause } : undefined);

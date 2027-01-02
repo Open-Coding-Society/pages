@@ -352,6 +352,8 @@ ai_continue: Continue
 ai_skip: Keep this one
 ai_build_now: Build it now
 ai_preview: Your page so far. The AI writes the real words.
+ai_preview_off: Your page so far. You write the rest in the editor.
+ai_own_words: In your words
 ai_themes: See it as
 ai_theme_mine: You
 ai_made_from: Made from
@@ -390,6 +392,9 @@ ai_sends_github: your GitHub name
 ai_sends_course: your class
 ai_sends_team: your team's name
 ai_build: Build my page
+ai_open: Open it in the editor
+ai_open_now: Open it now
+ai_open_without: Open it without the AI
 ai_sign_in: Sign in to build
 ai_step_reading: Reading your project
 ai_step_writing: Writing your page
@@ -400,10 +405,13 @@ ai_wait_own_key: Usually under a minute.
 ai_wait_house: The school's AI can take a few minutes for a whole page. Keep this tab open.
 ai_by_own_key: Your own AI key writes it, usually in under a minute.
 ai_by_house: The school's AI writes it, which can take a few minutes. Your own Gemini or Groq key is faster.
-ai_by_nobody: The school's AI isn't running right now. You can build with your own Gemini or Groq key.
+ai_off: The school's AI is off right now, and it may stay off for hours.
+ai_off_start: You can still make your page here and write the words yourself. If you have your own Gemini or Groq key, the AI can use that.
 ai_key_link: Add a key in your Profile
 ai_failed_declined: The AI won't write this one. Say what the page is for in a different way and try again.
-ai_failed_unavailable: The AI isn't answering right now. Nothing you typed is lost, so try again in a few minutes.
+ai_failed_unavailable: The AI couldn't finish this time. Nothing you typed is lost, so you can try again.
+ai_failed_off: The AI went off before it could write this. Nothing you typed is lost.
+ai_failed_own_key: Your own key didn't get an answer, and the school's AI is off. The key may be out of requests for now. Nothing you typed is lost.
 ai_failed_unreadable: The AI's answer didn't make a page. Try again, or say a little more about what you want.
 ai_failed_limit: You've built a lot in the last hour. Try again later, or start from a template.
 ai_failed_busy: Too many pages are being written right now. Try again in a few minutes.

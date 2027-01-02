@@ -24,7 +24,7 @@ const DYNAMIC = [
   ...['about', 'answers', 'repo', 'plenty'].map((next) => `ai_enough_${next}`),
   ...['name', 'github', 'course', 'team'].map((thing) => `ai_sends_${thing}`),
   ...['shorter', 'questions', 'simpler', 'friendlier'].flatMap((key) => [`ai_ask_${key}`, `ai_ask_${key}_text`]),
-  ...['declined', 'unavailable', 'unreadable', 'limit', 'busy', 'still_writing', 'signed_out', 'timeout', 'network', 'too_long'].map((reason) => `ai_failed_${reason}`),
+  ...['declined', 'unavailable', 'unreadable', 'limit', 'busy', 'still_writing', 'signed_out', 'timeout', 'network', 'too_long', 'off', 'own_key'].map((reason) => `ai_failed_${reason}`),
   'ai_idea_picture', 'ai_idea_link',
 ];
 

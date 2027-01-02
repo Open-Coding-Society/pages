@@ -87,6 +87,29 @@ test('the page has their own words, and says what kind it is', needsRuby, () => 
   assert.equal(page.page.byline, 'Ada');
 });
 
+test('a page opened without the AI has everything they wrote, and always saves', needsRuby, () => {
+  const registry = loadAiRegistry();
+  const { limits } = registry.ai;
+  const wordsOf = (page) => JSON.stringify(page.sections);
+  const ownOf = ({ kind, values }) => ({ heading: 'In your words', answers: kind.questions.map(({ key, label }) => ({ label, answer: values.answers[key] || '' })) });
+  for (const kind of registry.ai.kinds) {
+    const answers = Object.fromEntries(kind.questions.map(({ key }) => [key, 'a'.repeat(limits.answer_max)]));
+    const choices = new AiChoices(registry, { kind: kind.key, other: 'o'.repeat(60), title: 't'.repeat(120), about: 'b'.repeat(limits.prompt_max), answers, parts: registry.ai.parts.map(({ key }) => key) });
+    const page = AiSample.page(registry, choices, { ...everything, ids: counterIds(), own: ownOf(choices) });
+    assert.deepEqual(validatePage(page, registry, { baseurl: '', pageOrigin: 'https://pages.example.com' }), [], kind.key);
+    assert.ok(wordsOf(page).includes(choices.values.about), `${kind.key}: what it is, in full`);
+    for (const { label } of kind.questions) assert.ok(wordsOf(page).includes(label), `${kind.key}: ${label}`);
+  }
+  const short = new AiChoices(registry, { kind: 'museum', about: 'It texts <neighbors>.', answers: { try: 'Tip water in.\nWatch the map.', ask: '  ' } });
+  const given = { ...everything, ids: counterIds() };
+  const words = wordsOf(AiSample.page(registry, short, { ...given, own: ownOf(short) }));
+  assert.ok(words.includes('Tip water in.<br>Watch the map.') && !words.includes('What do you hope they ask you?'), 'only what was answered');
+  assert.equal(words.split('texts').length, 2, 'a short text is in the header, not twice');
+  const brief = new AiChoices(registry, { kind: 'museum', about: 'Short' });
+  assert.ok(!wordsOf(AiSample.page(registry, brief, { ...given, own: ownOf(brief) })).includes('In your words'), 'no heading over nothing');
+  assert.ok(!wordsOf(AiSample.page(registry, short, given)).includes('Tip water'), 'an AI would put them where they belong');
+});
+
 test('a peek shows and leaves without a trace; a look under the mouse shows in its own color', needsRuby, () => {
   const registry = loadAiRegistry();
   const choices = new AiChoices(registry, { kind: 'museum', accent: 'rose' });
