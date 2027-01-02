@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { GitHubFileLink } from "../assets/js/pages/runners/core/GitHubFileLink.js";
+import { GitHubFileLink } from "../_projects/systems/runners/js/core/GitHubFileLink.js";
 
 const PAGE = "https://github.com/team/survey-app/blob/main/hacks/candy/votes.py";
 const RAW = "https://raw.githubusercontent.com/team/survey-app/main/hacks/candy/votes.py";

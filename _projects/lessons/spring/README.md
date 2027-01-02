@@ -77,7 +77,7 @@ Imported documents get `layout: post`, `categories: [Spring]` and
 `topic_group: <group name>` (none for a document directly in `docs/`). In Topics, a group
 becomes a named card after the numbered units and before "More lessons".
 
-For editable JavaScript requests, use the [API Runner](../../../README.md#api-runner)
+For editable JavaScript requests, use the [API Runner](../../systems/runners/README.md#api-runner)
 in the Markdown body with `javaURI` and `...fetchOptions`. The same block works
 in Flask readings with `pythonURI`; neither needs a Liquid include.
 

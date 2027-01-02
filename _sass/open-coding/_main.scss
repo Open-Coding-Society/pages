@@ -12,11 +12,11 @@
 @import "projects/all";  // Auto-generated project imports
 @import "announcement-calendar";
 @import "chatbot";
-@import "forms/code-runner";
-@import "forms/reflection-runner";
-@import "forms/mcq-runner";
-@import "forms/ui-runner";
-@import "forms/game-runner";
+@import "projects/runners/code-runner";
+@import "projects/runners/reflection-runner";
+@import "projects/runners/mcq-runner";
+@import "projects/runners/ui-runner";
+@import "projects/runners/game-runner";
 @import "forms/container-panel";
 @import "forms/pause-modal";
 @import "forms/leaderboard";

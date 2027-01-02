@@ -150,7 +150,7 @@ const pythonURI = `https://${subdomain}.opencodingsociety.com`;
 const surveyURI = `${pythonURI}/api/${survey}`;
 // @end SurveyConfig
 {%- endcapture %}
-{% include runners/code.html runner_id="survey-config" language="javascript" code=survey_config height="160px" run="false" challenge="Dependency input: set your team's subdomain and your survey name, then Save. There is nothing to run here." %}
+{% include projects/runners/code.html runner_id="survey-config" language="javascript" code=survey_config height="160px" run="false" challenge="Dependency input: set your team's subdomain and your survey name, then Save. There is nothing to run here." %}
 
 ### Check Your Dependency
 
@@ -169,7 +169,7 @@ console.log('Survey is one name, not a path:', surveyOK);
 console.log('SurveyConfig is correct:', subdomainOK && surveyOK);
 console.log(`GET ${surveyURI}/count`);
 {%- endcapture %}
-{% include runners/code.html runner_id="survey-check" language="javascript" code=survey_check height="240px" challenge="Dependency check: click the update icon, then Run. Is SurveyConfig correct, true or false?" %}
+{% include projects/runners/code.html runner_id="survey-check" language="javascript" code=survey_check height="240px" challenge="Dependency check: click the update icon, then Run. Is SurveyConfig correct, true or false?" %}
 
 ### Connect the Five Requests
 
@@ -338,13 +338,13 @@ functions file on GitHub, paste its link and **Save**, then press
 Submit Code copies your files from GitHub, so push first. The repository must
 be public, and a new push can take about 5 minutes to show.
 
-{% include runners/github-file.html file="data_functions.py" title="Data functions" runner_id="hacks-votes-py" challenge="Init, read all, read one, count, vote up and vote down." %}
+{% include projects/runners/github-file.html file="data_functions.py" title="Data functions" runner_id="hacks-votes-py" challenge="Init, read all, read one, count, vote up and vote down." %}
 
 ## Hack #4 (Weight: 20%): Routes and Manual Checks
 
 Paste the GitHub link to your routes file and your `.http` file, **Save** each,
 then press **➕ Add to submission** on each.
 
-{% include runners/github-file.html file="routes.py" title="Routes" runner_id="hacks-vote-api-py" challenge="Five resources, PUT guarded by sign-in, 503 storage_down." %}
+{% include projects/runners/github-file.html file="routes.py" title="Routes" runner_id="hacks-vote-api-py" challenge="Five resources, PUT guarded by sign-in, 503 storage_down." %}
 
-{% include runners/github-file.html file="manual_checks.http" title="Manual checks" runner_id="hacks-vote-http" challenge="One request per route, each with its expected status and shape." %}
+{% include projects/runners/github-file.html file="manual_checks.http" title="Manual checks" runner_id="hacks-vote-http" challenge="One request per route, each with its expected status and shape." %}

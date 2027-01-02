@@ -106,12 +106,12 @@ GAME_RUNNER_PATTERN = r'^//\s*GAME_RUNNER:\s*(.+)$'
 PSEUDOCODE_RUNNER_PATTERN = r'^//\s*PSEUDOCODE_RUNNER:\s*(.+)$'
 
 # REFLECTION_RUNNER pattern: first line of a markdown cell, replaced by a written-answer box
-# (_includes/runners/reflection.html) whose answer is submitted with the code runners' Gist.
+# (_projects/systems/runners/includes/reflection.html) whose answer is submitted with the code runners' Gist.
 #   <!-- REFLECTION_RUNNER: Why did you use a loop here? | id: loops-why -->
 REFLECTION_RUNNER_PATTERN = r'^<!--\s*REFLECTION_RUNNER:\s*(.+?)\s*-->$'
 
 # MCQ_RUNNER pattern: first line of a markdown cell, followed by the questions as a JSON array in a
-# ```json fence. Replaced by _includes/runners/mcq.html, whose answers go in the same Gist.
+# ```json fence. Replaced by _projects/systems/runners/includes/mcq.html, whose answers go in the same Gist.
 #   <!-- MCQ_RUNNER: MCQ 1.09 | id: method-signatures-mcq -->
 MCQ_RUNNER_PATTERN = r'^<!--\s*MCQ_RUNNER:\s*(.+?)\s*-->$'
 MCQ_QUESTIONS_PATTERN = r'^```json\s*\n(.*?)\n```\s*(.*)$'
@@ -292,9 +292,9 @@ class CodeRunner:
 
     def liquid_lines(self, code_fence_lines: list[str], code_runner_count: int) -> list[str]:
         """Render Jekyll Liquid captures/includes for embedding the code runner widget."""
-        include = 'runners/code.html'
+        include = 'projects/runners/code.html'
         if self.language == 'html':
-            include = 'runners/html.html'
+            include = 'projects/runners/html.html'
             # The notebook's kernel language labels every fence; this cell is HTML.
             code_fence_lines = ['```html', *code_fence_lines[1:]]
 
@@ -621,7 +621,7 @@ class GameRunner:
             self.code,
             '{% endcapture %}',
             '',
-            '{% include runners/game.html',
+            '{% include projects/runners/game.html',
             '   runner_id="' + self.runner_id + '"',
             '   challenge=challenge' + str(code_runner_count),
             '   code=code' + str(code_runner_count),
@@ -758,7 +758,7 @@ class PseudocodeRunner:
             self.code,
             '{% endcapture %}',
             '',
-            '{% include code-runner.html',
+            '{% include projects/runners/code.html',
             '   runner_id="' + self.runner_id + '"',
             '   language="pseudocode"',
             '   challenge=challenge' + str(code_runner_count),
@@ -1424,7 +1424,7 @@ def reflection_runner_liquid(question: str, runner_id: str, number: int) -> str:
     """The Liquid that embeds one reflection runner, mirroring the code runner's capture/include."""
     return (
         '{% capture reflection' + str(number) + ' %}' + question + '{% endcapture %}\n'
-        '{% include runners/reflection.html runner_id="' + runner_id + '" question=reflection'
+        '{% include projects/runners/reflection.html runner_id="' + runner_id + '" question=reflection'
         + str(number) + ' reflection_number="' + str(number) + '" %}'
     )
 
@@ -1478,7 +1478,7 @@ def mcq_runner_liquid(title: str, questions: list, runner_id: str, number: int) 
     return (
         '{% capture mcq_title' + str(number) + ' %}' + title + '{% endcapture %}\n'
         '{% capture mcq_questions' + str(number) + ' %}{% raw %}' + questions_json + '{% endraw %}{% endcapture %}\n'
-        '{% include runners/mcq.html runner_id="' + runner_id + '" title=mcq_title' + str(number)
+        '{% include projects/runners/mcq.html runner_id="' + runner_id + '" title=mcq_title' + str(number)
         + ' questions=mcq_questions' + str(number) + ' %}'
     )
 

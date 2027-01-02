@@ -38,8 +38,8 @@ class CodeRunnerPlacementTest(unittest.TestCase):
         notebook = process_custom_cells(notebook, "/github/pages/about/")
         markdown, _ = MarkdownExporter().from_notebook_node(notebook)
         markdown = inject_code_runners(markdown, notebook, {"permalink": "/github/pages/about/"})
-        self.assertEqual(4, markdown.count("{% include runners/html.html"))
-        self.assertNotIn("{% include runners/ui.html", markdown)
+        self.assertEqual(4, markdown.count("{% include projects/runners/html.html"))
+        self.assertNotIn("{% include projects/runners/ui.html", markdown)
         self.assertIn("container.textContent = 'Flags load from ' + http_source + '\\n\\n'", markdown)
         for index in range(4):
             code = markdown.split(f"{{% capture code{index} %}}", 1)[1].split("{% endcapture %}", 1)[0]
@@ -72,8 +72,8 @@ class CodeRunnerPlacementTest(unittest.TestCase):
         notebook = process_custom_cells(notebook, "/github/pages/aboutcss/")
         markdown, _ = MarkdownExporter().from_notebook_node(notebook)
         markdown = inject_code_runners(markdown, notebook, {"permalink": "/github/pages/aboutcss/"})
-        self.assertEqual(4, markdown.count("{% include runners/html.html"))
-        self.assertNotIn("{% include runners/ui.html", markdown)
+        self.assertEqual(4, markdown.count("{% include projects/runners/html.html"))
+        self.assertNotIn("{% include projects/runners/ui.html", markdown)
         self.assertIn("container.style.gridTemplateColumns = 'repeat(auto-fill, minmax(200px, 1fr))'", markdown)
 
     def test_a_fence_in_a_markdown_cell_stays_a_snippet_and_takes_no_runner(self):

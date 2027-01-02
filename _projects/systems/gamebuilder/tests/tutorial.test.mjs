@@ -25,9 +25,9 @@ import {
 
 const pageMarkup = [
   readFileSync(new URL('../index.md', import.meta.url), 'utf8'),
-  readFileSync(new URL('../../../../_includes/runners/game.html', import.meta.url), 'utf8'),
-  readFileSync(new URL('../../../../_includes/runners/fragments/editor-container.html', import.meta.url), 'utf8'),
-  readFileSync(new URL('../../../../_includes/runners/fragments/workspace-actions.html', import.meta.url), 'utf8')
+  readFileSync(new URL('../../runners/includes/game.html', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../runners/includes/fragments/editor-container.html', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../runners/includes/fragments/workspace-actions.html', import.meta.url), 'utf8')
 ].join('\n');
 
 function memoryStorage(initial = {}) {

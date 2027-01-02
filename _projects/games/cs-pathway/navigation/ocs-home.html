@@ -46,7 +46,7 @@
       import { gameLevelClasses, GameControl } from '@assets/js/projects/cs-pathway/syllabus-game.js';
       export { gameLevelClasses, GameControl };
     {% endcapture %}
-    {% include runners/game.html runner_id="ocs-syllabus" code=syllabus_game_code hide_edit="true" hide_engine_select="true" hide_level_select="true" height="360px" %}
+    {% include projects/runners/game.html runner_id="ocs-syllabus" code=syllabus_game_code hide_edit="true" hide_engine_select="true" hide_level_select="true" height="360px" %}
     <p role="status" data-syllabus-status>Choose a syllabus below, or press Play to meet the course characters.</p>
     <div class="ocs__links" aria-label="Course syllabuses">
       {% assign course_keys = "csse,csp,csa,csh" | split: "," %}

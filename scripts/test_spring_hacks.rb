@@ -6,7 +6,7 @@ require "open3"
 require "tmpdir"
 require "fileutils"
 require_relative "publish_project"
-require_relative "../_projects/systems/blogs/plugins/api_runner"
+require_relative "../_projects/systems/runners/plugins/api_runner"
 require_relative "../_projects/systems/courses/reader/reader"
 
 class SpringHacksTest < Minitest::Test
@@ -55,9 +55,8 @@ class SpringHacksTest < Minitest::Test
   def render_lesson(lesson, slug)
     Dir.mktmpdir("spring-hacks-") do |directory|
       source = File.realpath(directory)
-      %w[courses blogs].each { |name| ProjectPublisher.run("publish", File.join(ROOT, "_projects/systems", name), source) }
+      %w[courses blogs runners].each { |name| ProjectPublisher.run("publish", File.join(ROOT, "_projects/systems", name), source) }
       File.write(File.join(source, "_layouts/opencs.html"), "<main>{{ content }}</main>")
-      FileUtils.cp_r(File.join(ROOT, "_includes/runners"), File.join(source, "_includes"))
       %w[toc.html reading_time.html submission_school_calendar.html].each do |name|
         FileUtils.cp(File.join(ROOT, "_includes", name), File.join(source, "_includes"))
       end

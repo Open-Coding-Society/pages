@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { HtmlExecutor } from '../assets/js/pages/runners/executors/HtmlExecutor.js';
+import { HtmlExecutor } from '../_projects/systems/runners/js/executors/HtmlExecutor.js';
 
 class Element {
   constructor(tagName, document) {
@@ -44,7 +44,7 @@ class Output {
 
 test('Step 1 keeps the notebook stylesheet inside its output', async () => {
   const notebook = JSON.parse(await readFile(
-    new URL('../_projects/lessons/about/notebooks/2026-12-02-about-builder-lesson.ipynb', import.meta.url)
+    new URL('../_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb', import.meta.url)
   ));
   const source = notebook.cells.find((cell) => cell.cell_type === 'code').source.join('');
   const scripts = [...source.matchAll(/<script>([\s\S]*?)<\/script>/g)];
@@ -81,7 +81,7 @@ test('Step 1 keeps the notebook stylesheet inside its output', async () => {
 
 test('Step 4 puts the complete grid inside the notebook shadow root', async () => {
   const notebook = JSON.parse(await readFile(
-    new URL('../_projects/lessons/about/notebooks/2026-12-02-about-builder-lesson.ipynb', import.meta.url)
+    new URL('../_projects/lessons/newbies/notebooks/2026-12-02-about-builder-lesson.ipynb', import.meta.url)
   ));
   const source = notebook.cells.filter((cell) => cell.cell_type === 'code')[3].source.join('');
   const scripts = [...source.matchAll(/<script>([\s\S]*?)<\/script>/g)];
@@ -113,7 +113,7 @@ test('Step 4 puts the complete grid inside the notebook shadow root', async () =
 });
 
 for (const [lesson, filename] of [
-  ['OCS', 'about/notebooks/2026-12-02-about-builder-lesson.ipynb'],
+  ['OCS', 'newbies/notebooks/2026-12-02-about-builder-lesson.ipynb'],
   ['CSS', 'newbies/notebooks/2025-12-30-aboutcss-builder-lesson.ipynb']
 ]) {
 test(`${lesson} About HTML challenges render and rerun their examples`, async () => {

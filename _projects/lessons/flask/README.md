@@ -35,7 +35,7 @@ front matter, not in lesson prose or map cards.
 
 ## API Learning Path
 
-Start with the [JavaScript API Runner](../../../README.md#api-runner) in Flask's
+Start with the [JavaScript API Runner](../../systems/runners/README.md#api-runner) in Flask's
 `docs/hacks/jokes-api.md`. Compare the four public reads in the browser's Network
 tab. Both PUT votes require a permitted, signed-in account and change real data.
 For the same manual checks in VS Code, use REST Client with the sibling backend's

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { parseDependencyBlocks, updateDependencies } from '../assets/js/pages/runners/core/DependencyBlocks.js';
+import { parseDependencyBlocks, updateDependencies } from '../_projects/systems/runners/js/core/DependencyBlocks.js';
 
 const provider = (name, body) => `/**\n * Description\n * @provides ${name}\n */\n${body}\n/** @end ${name} */`;
 const dependency = (name, body) => `/** @dependency ${name} */\n${body}\n/** @end ${name} */`;

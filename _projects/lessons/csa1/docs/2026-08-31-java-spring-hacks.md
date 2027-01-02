@@ -152,7 +152,7 @@ const javaURI = `https://${subdomain}.opencodingsociety.com`;
 const api = `${javaURI}/api/${resource}`;
 // @end SpringConfig
 {%- endcapture %}
-{% include runners/code.html runner_id="spring-config" language="javascript" code=spring_config height="210px" run="false" challenge="SpringConfig: save, but do not submit." %}
+{% include projects/runners/code.html runner_id="spring-config" language="javascript" code=spring_config height="210px" run="false" challenge="SpringConfig: save, but do not submit." %}
 
 For **each request**, click the update icon beside **SpringConfig**.
 Finish the TODOs and `Trace:` using `count` as a model. **Run**, compare
@@ -250,9 +250,9 @@ outputElement.textContent = JSON.stringify(response.data);
 Only for incompatible API contracts: paste your deployed code **instead of**
 the two runners above. Same grading, same live checks.
 
-{% include runners/file.html file="ApiClient.js" runner_id="spring-client" challenge="Hack #1 alternative: requests, checks and write trace." %}
+{% include projects/runners/file.html file="ApiClient.js" runner_id="spring-client" challenge="Hack #1 alternative: requests, checks and write trace." %}
 
-{% include runners/file.html file="FeatureView.html" runner_id="spring-view" challenge="Hack #2 alternative: UI actions, rendering and errors." %}
+{% include projects/runners/file.html file="FeatureView.html" runner_id="spring-view" challenge="Hack #2 alternative: UI actions, rendering and errors." %}
 
 ## Hack #3 (Weight: 20%): POJO and JPA Repository
 
@@ -269,9 +269,9 @@ For Hacks #3 and #4, **Submit Code** copies your files from public GitHub.
 Push first, paste each file's link and **Save**. Match extensions, not names.
 New pushes can take five minutes to appear.
 
-{% include runners/github-file.html file="Choice.java" runner_id="spring-entity" challenge="Your Java class with behavior and JPA mapping." %}
+{% include projects/runners/github-file.html file="Choice.java" runner_id="spring-entity" challenge="Your Java class with behavior and JPA mapping." %}
 
-{% include runners/github-file.html file="ChoiceJpaRepository.java" runner_id="spring-repository" challenge="Match the entity and ID types." %}
+{% include projects/runners/github-file.html file="ChoiceJpaRepository.java" runner_id="spring-repository" challenge="Match the entity and ID types." %}
 
 ## Hack #4 (Weight: 20%): REST Controller and Manual Checks
 
@@ -280,9 +280,9 @@ request with expected and actual status and JSON. Include the deployment
 option, live URLs, source links, your contribution and PR if applicable.
 Record a refusal and a successful change with before and after values for the same ID.
 
-{% include runners/github-file.html file="ChoiceApiController.java" runner_id="spring-controller" challenge="Read and write mappings and error responses." %}
+{% include projects/runners/github-file.html file="ChoiceApiController.java" runner_id="spring-controller" challenge="Read and write mappings and error responses." %}
 
-{% include runners/github-file.html file="choices.http" runner_id="spring-checks" challenge="Live checks with expected and observed results." %}
+{% include projects/runners/github-file.html file="choices.http" runner_id="spring-checks" challenge="Live checks with expected and observed results." %}
 
 ## Submit Your Work (1 Point)
 

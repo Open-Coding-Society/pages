@@ -33,17 +33,17 @@ class McqRunnerConversionTest(unittest.TestCase):
 
         self.assertIn('runner_id="collectables-apcsa-check"', markdown)
         self.assertNotIn("<!-- MCQ_RUNNER:", markdown)
-        self.assertLess(markdown.index("### MCQ Check"), markdown.index("include runners/mcq.html"))
-        self.assertLess(markdown.index("include runners/mcq.html"),
+        self.assertLess(markdown.index("### MCQ Check"), markdown.index("include projects/runners/mcq.html"))
+        self.assertLess(markdown.index("include projects/runners/mcq.html"),
                         markdown.index("### Popcorn Hack: Build an Expertise Catalog\n"))
         self.assertIn("### Homework Hack #3: Find the Remaining Mentor Gaps", markdown)
-        self.assertEqual(4, markdown.count("{% include runners/code.html"))
+        self.assertEqual(4, markdown.count("{% include projects/runners/code.html"))
 
     def test_a_marker_becomes_an_mcq_runner_with_its_title_id_and_questions(self):
         markdown = convert([marker_cell()])
 
         self.assertIn("{% capture mcq_title1 %}MCQ 1.09{% endcapture %}", markdown)
-        self.assertIn('{% include runners/mcq.html runner_id="loops-mcq" title=mcq_title1 questions=mcq_questions1 %}',
+        self.assertIn('{% include projects/runners/mcq.html runner_id="loops-mcq" title=mcq_title1 questions=mcq_questions1 %}',
                       markdown)
         self.assertNotIn("MCQ_RUNNER", markdown)
         self.assertNotIn("```json", markdown)

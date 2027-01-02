@@ -4,7 +4,7 @@ import { createActionFeedback } from '../js/action-feedback.mjs';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const buttonFeedbackSource = readFileSync(new URL('../../../../assets/js/pages/runners/core/ButtonFeedback.js', import.meta.url), 'utf8');
+const buttonFeedbackSource = readFileSync(new URL('../../runners/js/core/ButtonFeedback.js', import.meta.url), 'utf8');
 
 test('runner success retains explicit SVG icon markup while legacy labels still flash', () => {
   let done;

@@ -1,9 +1,10 @@
-// assets/js/activity-runner.js: what a lesson shows and submits for every answer Flask can give about its game levels.
+// _projects/systems/runners/js/activity-runner.js: what a lesson shows and submits for every answer Flask can give about its game levels.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { fakeEvent, installFakeDom } from "../_projects/systems/messages/tests/fake-dom.mjs";
+import { formatDuration } from "../assets/js/submission-analytics.js";
 
 const storage = new Map();
 globalThis.localStorage = {
@@ -13,9 +14,9 @@ globalThis.localStorage = {
   clear: () => storage.clear(),
 };
 
-const { mountActivityRunner, readLevels, recordText } = await import("../assets/js/activity-runner.js");
-const { SAVED_CHANGE_EVENT, readRunners, readRunnerKinds, setRunnerSelected } = await import("../assets/js/runner-io.js");
-const { readSubmission, submissionError } = await import("../assets/js/runner-submission.js");
+const { mountActivityRunner, readLevels, recordText } = await import("../_projects/systems/runners/js/activity-runner.js");
+const { SAVED_CHANGE_EVENT, readRunners, readRunnerKinds, setRunnerSelected } = await import("../_projects/systems/runners/js/runner-io.js");
+const { readSubmission, submissionError } = await import("../_projects/systems/runners/js/runner-submission.js");
 
 const LEVELS = [
   { activity_id: "build_computer.identify_components", title: "Identify the components" },
@@ -50,6 +51,7 @@ function lesson(reply, { saved = null } = {}) {
   document.body.replaceChildren(container);
   const state = { reply, asked: [] };
   mountActivityRunner(container, LEVELS, {
+    formatDuration,
     pythonURI: "http://flask.test", fetchOptions: { credentials: "include", headers: {} }, loginUrl: "/login", now: () => NOW,
     fetchImpl: async (url, options) => {
       state.asked.push({ url, options });
@@ -273,7 +275,7 @@ test("names stay text, on the page and in the submission", async () => {
   const page = lesson(results([done(0, { best_score: "<img src=x>" })], "<b>x</b>"));
   await settle();
   assert.equal(page.container.querySelector("img, b"), null);
-  assert.match(recordText({ uid: "a", levels: readLevels(LEVELS, [done(0, { duration_s: null, mistakes: null })]), now: NOW }), /\| finished \| 90 \| – \| – \|/);
+  assert.match(recordText({ uid: "a", levels: readLevels(LEVELS, [done(0, { duration_s: null, mistakes: null })]), now: NOW, formatDuration }), /\| finished \| 90 \| – \| – \|/);
 });
 
 test("the build a pc lesson lists the three levels the game sends, and the include passes on what the runner reads", () => {
@@ -281,6 +283,6 @@ test("the build a pc lesson lists the three levels the game sends, and the inclu
   const listed = [...lessonPage.split("\n---\n")[0].matchAll(/- activity_id: (\S+)\n\s+title: (.+)/g)].map(([, id, title]) => ({ activity_id: id, title }));
   assert.deepEqual(listed, LEVELS);
   assert.match(lessonPage, /^permalink: \/csp\/unit-4\/build-a-pc$/m, "the lesson's id in Flask");
-  const include = readFileSync(new URL("../_includes/runners/activity.html", import.meta.url), "utf8");
+  const include = readFileSync(new URL("../_projects/systems/runners/includes/activity.html", import.meta.url), "utf8");
   for (const part of ['data-lesson-id="{{ page.permalink }}"', 'data-runner-kind="activity"', "data-storage-key=", "data-activity-root", "{{ page.activities | jsonify }}"]) assert.ok(include.includes(part), part);
 });

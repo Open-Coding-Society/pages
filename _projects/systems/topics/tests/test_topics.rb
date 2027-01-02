@@ -28,7 +28,7 @@ class TopicsTest < Minitest::Test
       %w[reading_time.html submission_school_calendar.html].each do |name|
         FileUtils.cp(File.join(ROOT, "_includes", name), File.join(source, "_includes"))
       end
-      FileUtils.cp_r(File.join(ROOT, "_includes/runners"), File.join(source, "_includes"))
+      ProjectPublisher.run("publish", File.join(ROOT, "_projects/systems/runners"), source)
       File.write(File.join(source, "jokes.md"), <<~DOC)
         ---
         layout: post
@@ -98,7 +98,7 @@ class TopicsTest < Minitest::Test
       site = Jekyll::Site.new(Jekyll.configuration(
         "source" => source, "destination" => File.join(source, "_site"),
         "layouts_dir" => File.join(source, "_layouts"), "includes_dir" => File.join(source, "_includes"),
-        "config" => [], "plugins_dir" => File.join(source, "_plugins/projects/blogs"), "quiet" => true, "incremental" => false,
+        "config" => [], "plugins_dir" => File.join(source, "_plugins/projects/runners"), "quiet" => true, "incremental" => false,
         "baseurl" => "/preview", "disqus" => {}
       ))
       site.process
@@ -239,7 +239,7 @@ class TopicsTest < Minitest::Test
   end
 
   def test_registered_system_architectures_are_published_and_indexed
-    names = %w[blogs calendar capstone courses events grades login ocs-in-a-kit profile topics ui-builder]
+    names = %w[blogs calendar capstone courses events grades login ocs-in-a-kit profile runners topics ui-builder]
     Dir.mktmpdir("system-topics-") do |source|
       FileUtils.mkdir_p(File.join(source, "_projects/_template"))
       FileUtils.cp(File.join(ROOT, "Makefile"), source)

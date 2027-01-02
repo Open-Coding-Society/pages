@@ -94,7 +94,7 @@ permalink: /gamebuilder/v2/
     </section>
 
     <section class="ocs__gamebuilder-runner" aria-label="Game code and preview">
-      {% include runners/game.html runner_id="gamebuilder-v2" editor_height="24rem" output_height="28rem" hide_challenge="true" workspace_controls=true code="" %}
+      {% include projects/runners/game.html runner_id="gamebuilder-v2" editor_height="24rem" output_height="28rem" hide_challenge="true" workspace_controls=true code="" %}
     </section>
   </div>
 </div>

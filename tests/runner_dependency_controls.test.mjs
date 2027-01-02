@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mountRunnerDependencies } from '../assets/js/pages/runners/core/RunnerDependencies.js';
+import { mountRunnerDependencies } from '../_projects/systems/runners/js/core/RunnerDependencies.js';
 
 class Element {
   constructor(tag, ownerDocument) {

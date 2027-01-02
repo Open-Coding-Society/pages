@@ -141,7 +141,7 @@ implemented.
   `step_generate()` gathers configured background, player, NPC, and wall
   definitions. This is a useful starting point for a builder model and
   generator, rather than a reason to retain v1's custom runner.
-- `_includes/runners/game.html` already provides the GAME_RUNNER editor,
+- `_projects/systems/runners/includes/game.html` already provides the GAME_RUNNER editor,
   run/pause/stop/fullscreen and level controls, status, and game output. It
   uses `BaseRunner` and `GameExecutor`, and expects editable code to export
   `gameLevelClasses`.
@@ -356,7 +356,7 @@ compatible with the GAME_RUNNER contract (`gameLevelClasses` export and
 GameEngine imports); reuse/adapt v1's existing level-template logic where
 practical.
 
-Reuse `_includes/runners/game.html` with a unique `runner_id` for the GameBuilder
+Reuse `_projects/systems/runners/includes/game.html` with a unique `runner_id` for the GameBuilder
 instance. The include currently owns its `BaseRunner` and `GameExecutor` in a
 module-local closure, so a small explicit integration hook is needed to let the
 builder set code and invoke the runner without reaching into editor internals.
@@ -504,7 +504,7 @@ Keep source and distribution boundaries clear:
 - Resolve runtime paths from the site's base URL and the actual distribution
   destination; do not assume the source directory is directly served by
   Jekyll.
-- Reuse the shared `_includes/runners/game.html` as a platform interface.
+- Reuse the shared `_projects/systems/runners/includes/game.html` as a platform interface.
   Keep GameBuilder-specific orchestration in the system project rather than
   copying or forking GAME_RUNNER.
 

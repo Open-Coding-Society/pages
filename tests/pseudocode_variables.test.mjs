@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const path = '../assets/js/pages/runners/executors/Pseudosystem_Executors/PseudocodeExecutor.js';
+const path = '../_projects/systems/runners/js/executors/Pseudosystem_Executors/PseudocodeExecutor.js';
 const source = readFileSync(new URL(path, import.meta.url), 'utf8');
 const { PseudocodeExecutor } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
 

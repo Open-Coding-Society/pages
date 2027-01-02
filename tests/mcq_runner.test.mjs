@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { applyMcqPick, formatMcqAnswers, parseMcqPicks, scoreMcq } from "../assets/js/mcq-runner.js";
+import { applyMcqPick, formatMcqAnswers, parseMcqPicks, scoreMcq } from "../_projects/systems/runners/js/mcq-runner.js";
 
 const questions = [
   { q: "First?", code: "int x;", choices: ["One", "Two"], answer: 1 },

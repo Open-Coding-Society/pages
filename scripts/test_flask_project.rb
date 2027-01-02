@@ -6,7 +6,7 @@ require "jekyll"
 require "nokogiri"
 require_relative "publish_project"
 require_relative "test_support/repo_docs_helper"
-require_relative "../_projects/systems/blogs/plugins/api_runner"
+require_relative "../_projects/systems/runners/tests/runner_site"
 
 include RepoDocsHelper
 
@@ -113,17 +113,17 @@ assert(structure.at_css("#main-py").text.include?("from __init__ import app, db,
 %w[api/user.py model/user.py hacks/joke_api.py hacks/jokes.py api/microblog_api.py model/microblog.py].each do |path|
   assert(structure.at_css("[data-flask-path='#{path}']"), "Structure guide includes the teaching source: #{path}")
 end
-# Safe mode skips plugins and the remote theme, so includes render from _includes without a full build.
-include_site = Jekyll::Site.new(Jekyll.configuration("source" => ROOT, "config" => [], "quiet" => true, "safe" => true))
-lesson_documents = api_lessons.map do |route|
-  path, = documents.find { |_, data| data["permalink"] == route }
-  body = File.read(path).split(/^---\s*$/, 3).last
-  liquid = Liquid::Template.parse(body).render!({ "site" => { "baseurl" => "/preview" }, "page" => { "permalink" => route } },
-    registers: { site: include_site })
-  rendered = Nokogiri::HTML.fragment(markdown.convert(liquid))
-  assert(rendered.at_css('a[href="/preview/flask/api"]'), "Each API lesson links back to its hub: #{route}")
-  assert(rendered.text.include?("manual checks"), "API checks are not presented as automated tests: #{route}")
-  rendered
+lesson_documents = RunnerSite.with_includes do |include_site|
+  api_lessons.map do |route|
+    path, = documents.find { |_, data| data["permalink"] == route }
+    body = File.read(path).split(/^---\s*$/, 3).last
+    liquid = Liquid::Template.parse(body).render!({ "site" => { "baseurl" => "/preview" }, "page" => { "permalink" => route } },
+      registers: { site: include_site })
+    rendered = Nokogiri::HTML.fragment(markdown.convert(liquid))
+    assert(rendered.at_css('a[href="/preview/flask/api"]'), "Each API lesson links back to its hub: #{route}")
+    assert(rendered.text.include?("manual checks"), "API checks are not presented as automated tests: #{route}")
+    rendered
+  end
 end
 requests = lesson_documents.flat_map { |document| document.css("pre code").map(&:text) }.join("\n")
 [
@@ -197,6 +197,7 @@ Dir.mktmpdir("flask-publication-") do |directory|
       assert(lesson.at_css("a[href='/preview#{route}']"), "#{group} lesson links to #{route}")
     end
   end
+  ProjectPublisher.run("publish", File.join(ROOT, "_projects/systems/runners"), destination)
   if File.directory?(File.join(flask_checkout, "docs"))
     run_import(destination, flask_checkout, config: config)
     guides = Dir[File.join(config.staging_dir(destination), "**/*.md")].to_h do |path|
@@ -204,12 +205,11 @@ Dir.mktmpdir("flask-publication-") do |directory|
     end
     preview = write_files(File.join(destination, "preview"),
       "_layouts/post.html" => "{{ content }}", "guide.md" => File.read(guides.fetch(jokes_api)))
-    FileUtils.mkdir_p(File.join(preview, "_includes"))
-    FileUtils.cp_r(File.join(ROOT, "_includes/runners"), File.join(preview, "_includes"))
+    FileUtils.cp_r(File.join(destination, "_includes"), preview)
     site = Jekyll::Site.new(Jekyll.configuration(
       "source" => preview, "destination" => File.join(preview, "_site"), "quiet" => true,
       "layouts_dir" => File.join(preview, "_layouts"), "includes_dir" => File.join(preview, "_includes"),
-      "config" => [], "plugins_dir" => File.join(ROOT, "_projects/systems/blogs/plugins"), "incremental" => false
+      "config" => [], "plugins_dir" => File.join(destination, "_plugins/projects/runners"), "incremental" => false
     ))
     site.process
     api = Nokogiri::HTML.fragment(File.read(File.join(preview, "_site", jokes_api, "index.html")))
@@ -258,7 +258,6 @@ Dir.mktmpdir("flask-publication-") do |directory|
     "_includes/tailwind/infograph.html" => File.read(File.join(ROOT, "_includes/tailwind/infograph.html")),
     "_data/example.yml" => "Topics: [{link: /original}]",
     "example.md" => "---\ninfoGraph: example\n---\n{% include tailwind/infograph.html %}")
-  FileUtils.cp_r(File.join(ROOT, "_includes/runners"), File.join(destination, "_includes"))
   output_dir = File.join(destination, "_site")
   site = Dir.chdir(destination) do
     Jekyll::Site.new(Jekyll.configuration(
@@ -286,7 +285,7 @@ Dir.mktmpdir("flask-publication-") do |directory|
   verify_survey = <<~'JS'
     import assert from 'node:assert/strict';
     import { readFileSync } from 'node:fs';
-    import { updateDependencies } from './assets/js/pages/runners/core/DependencyBlocks.js';
+    import { updateDependencies } from './_projects/systems/runners/js/core/DependencyBlocks.js';
     const { config, check, examples } = JSON.parse(readFileSync(0, 'utf8'));
     function withSettings(code, subdomain, survey) {
       const source = config

@@ -10,9 +10,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createDefaultBuilderState, createNpcState } from '../js/builder-state.mjs';
 import { createWorkspaceStore, parseWorkspace, serializeWorkspace } from '../js/workspace-store.mjs';
-import { createGameRunnerController } from '../../../../assets/js/pages/runners/core/GameRunnerController.js';
-import { BaseRunner } from '../../../../assets/js/pages/runners/core/BaseRunner.js';
-import { EditorManager } from '../../../../assets/js/pages/runners/core/EditorManager.js';
+import { createGameRunnerController } from '../../runners/js/core/GameRunnerController.js';
+import { BaseRunner } from '../../runners/js/core/BaseRunner.js';
+import { EditorManager } from '../../runners/js/core/EditorManager.js';
 
 function workspace() {
   const builderState = createDefaultBuilderState('alien_planet', 'chill_guy');
@@ -301,8 +301,8 @@ test('ordinary runner Save retains its storage behavior without a workspace hand
 test('workspace actions extend the runner toolbar without duplicate save or startup generation', () => {
   const page = readFileSync(new URL('../index.md', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../js/app.mjs', import.meta.url), 'utf8');
-  const actions = readFileSync(new URL('../../../../_includes/runners/fragments/workspace-actions.html', import.meta.url), 'utf8');
-  const runner = readFileSync(new URL('../../../../_includes/runners/game.html', import.meta.url), 'utf8');
+  const actions = readFileSync(new URL('../../runners/includes/fragments/workspace-actions.html', import.meta.url), 'utf8');
+  const runner = readFileSync(new URL('../../runners/includes/game.html', import.meta.url), 'utf8');
   assert.match(page, /workspace_controls=true/);
   assert.doesNotMatch(page, /data-workspace-action|ocs__gamebuilder-save-controls/);
   assert.doesNotMatch(app, /generateButton\.click\(\)/);

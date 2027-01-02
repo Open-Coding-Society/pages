@@ -36,7 +36,7 @@ page_viewer:
   <div data-runner-shell hidden>
     {% capture onboarding_controls %}<button class="ocs__btn utility reset" type="button" title="Reset &amp; Replay" aria-label="Reset &amp; Replay" data-game-reset hidden></button><span class="onboarding__gate" data-gate hidden><span data-gate-count></span><span data-gate-instructions hidden></span><span role="alert" data-gate-error></span></span>{% endcapture %}
     {% capture onboarding_scores %}<div data-game-scores hidden></div>{% endcapture %}
-    {% include runners/game.html runner_id="onboarding" hide_edit="true" hide_level_select="true" hide_engine_select="true" extra_controls=onboarding_controls status_content=onboarding_scores %}
+    {% include projects/runners/game.html runner_id="onboarding" hide_edit="true" hide_level_select="true" hide_engine_select="true" extra_controls=onboarding_controls status_content=onboarding_scores %}
     <!-- Toasts and hints overlay the game area (onboarding-view.js moves this into .game-output) -->
     <div class="onboarding__overlay" data-game-overlay>
       <p role="status" aria-live="polite" data-game-message hidden></p>

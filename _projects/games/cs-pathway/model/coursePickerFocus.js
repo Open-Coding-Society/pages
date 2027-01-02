@@ -9,7 +9,7 @@
 // keepPickerToItsOwnRunner pauses the picker while the student plays another
 // game on the page, and resumes it when they click back on the picker.
 
-// Each GAME_RUNNER on a page is wrapped in this element (_includes/runners/game.html).
+// Each GAME_RUNNER on a page is wrapped in this element (_projects/systems/runners/includes/game.html).
 export const GAME_RUNNER_SELECTOR = '.game-runner-container';
 
 /**

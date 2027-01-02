@@ -3,23 +3,20 @@ require "jekyll"
 require "json"
 require "nokogiri"
 require "open3"
+require_relative "../_projects/systems/runners/tests/runner_site"
 
 class UiRunnerIncludeTest < Minitest::Test
-  ROOT = File.expand_path("..", __dir__)
-
   def run_runner(code, execute: false)
-    site = Jekyll::Site.new(Jekyll.configuration(
-      "source" => ROOT, "destination" => File.join(ROOT, "_site"),
-      "config" => [], "plugins_dir" => [], "quiet" => true
-    ))
-    page = { "permalink" => "/test/" }
-    payload = site.site_payload
-    payload["page"] = page
-    payload["test_code"] = code
-    html = Liquid::Template.parse(
-      '{% include runners/ui.html runner_id="test" code=test_code %}',
-      error_mode: :strict
-    ).render!(payload, registers: { site: site, page: page })
+    html = RunnerSite.with_includes do |site|
+      page = { "permalink" => "/test/" }
+      payload = site.site_payload
+      payload["page"] = page
+      payload["test_code"] = code
+      Liquid::Template.parse(
+        '{% include projects/runners/ui.html runner_id="test" code=test_code %}',
+        error_mode: :strict
+      ).render!(payload, registers: { site: site, page: page })
+    end
     fragment = Nokogiri::HTML.fragment(html)
     runner = fragment.at_css("#ui-runner-test")
     script = fragment.at_css('script[type="module"]').text

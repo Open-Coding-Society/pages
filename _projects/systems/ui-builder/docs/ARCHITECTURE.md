@@ -405,8 +405,8 @@ block limit, and Spring checks it like any other block.
   keep that text, so nothing runs in the editor.
 - **On a published page.** `viewer.js` starts `blocks-runner.js` `CodeRunnerBlock.mountAll`, which
   swaps each card's text for the runner that lessons use: `BaseRunner` and `CodeExecutor` from
-  `assets/js/pages/runners/index.js`, loaded by URL from the viewer's `modules.codeRunner`. Its
-  markup is `runners/code.html`'s, so the runner's existing site styles draw it and the builder
+  `assets/js/projects/runners/index.js`, loaded by URL from the viewer's `modules.codeRunner`. Its
+  markup is `projects/runners/code.html`'s, so the runner's existing site styles draw it and the builder
   adds no CSS. The viewer page sets `codemirror: true` for the editor.
 - **Nothing runs until Run.** Then `CodeExecutor` sends the code to Flask (`/run/python`) or Spring
   (`/run/java`) and shows the output. The language is the block's own, with no picker, so the

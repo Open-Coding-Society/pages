@@ -28,11 +28,11 @@ these milestones into a final implementation task set.
 
 ### Save is incomplete at the workspace boundary
 
-[`BaseRunner`](../../../../assets/js/pages/runners/core/BaseRunner.js) restores
+[`BaseRunner`](../../runners/js/core/BaseRunner.js) restores
 stored editor text and its Save button writes that text through
-[`StorageManager`](../../../../assets/js/pages/runners/core/StorageManager.js).
+[`StorageManager`](../../runners/js/core/StorageManager.js).
 The key comes from the page permalink and runner ID in
-[`game.html`](../../../../_includes/runners/game.html).
+[`game.html`](../../runners/includes/game.html).
 
 [`app.mjs`](../js/app.mjs) independently creates a default builder document on
 every load. It preserves existing runner code at initialization and asks

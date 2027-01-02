@@ -6,7 +6,7 @@
  * that knows about both.
  */
 import { javaURI } from './api/config.js';
-import { fetchRunnerFiles, unsavedRunners } from './runner-io.js';
+import { fetchRunnerFiles, unsavedRunners } from './projects/runners/runner-io.js';
 import { exportToGist } from './gist.js';
 import { appendGistSettingsLink } from './gist-connection-errors.js';
 

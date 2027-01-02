@@ -35,7 +35,7 @@ class LessonBuilderImportTest(unittest.TestCase):
         self.assertEqual("/lesson-builder/fixtures/imported-lesson/", self.front_matter["permalink"])
 
     def test_marked_fences_become_runners_in_their_languages(self):
-        self.assertEqual(2, self.markdown.count("{% include runners/code.html"))
+        self.assertEqual(2, self.markdown.count("{% include projects/runners/code.html"))
         self.assertEqual(1, self.markdown.count('language="javascript"'))
         self.assertEqual(1, self.markdown.count('language="python"'))
         self.assertEqual(1, self.markdown.count('<div class="ui-runner">'))

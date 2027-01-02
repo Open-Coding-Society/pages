@@ -34,8 +34,8 @@ function runner({ id, kind, lang = "python", title, declaredLanguage, fileName, 
   };
 }
 
-const io = await import("../assets/js/runner-io.js");
-const { submissionError } = await import("../assets/js/runner-submission.js");
+const io = await import("../_projects/systems/runners/js/runner-io.js");
+const { submissionError } = await import("../_projects/systems/runners/js/runner-submission.js");
 
 const ids = (els) => els.map((el) => el.dataset.runnerId);
 

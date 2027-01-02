@@ -1,22 +1,19 @@
 require "minitest/autorun"
 require "jekyll"
 require "nokogiri"
+require_relative "../_projects/systems/runners/tests/runner_site"
 
 class GameRunnerIncludeTest < Minitest::Test
-  ROOT = File.expand_path("..", __dir__)
-
   def render(options)
-    site = Jekyll::Site.new(Jekyll.configuration(
-      "source" => ROOT, "destination" => File.join(ROOT, "_site"),
-      "config" => [], "plugins_dir" => [], "quiet" => true, "baseurl" => "/preview"
-    ))
-    page = { "permalink" => "/test/" }
-    payload = site.site_payload
-    payload["page"] = page
-    markup = %({% include runners/game.html runner_id="test" code="" #{options} %})
-    html = Liquid::Template.parse(markup, error_mode: :strict)
-      .render!(payload, registers: { site: site, page: page })
-    Nokogiri::HTML.fragment(html)
+    RunnerSite.with_includes do |site|
+      page = { "permalink" => "/test/" }
+      payload = site.site_payload
+      payload["page"] = page
+      markup = %({% include projects/runners/game.html runner_id="test" code="" #{options} %})
+      html = Liquid::Template.parse(markup, error_mode: :strict)
+        .render!(payload, registers: { site: site, page: page })
+      Nokogiri::HTML.fragment(html)
+    end
   end
 
   def test_level_selector_can_be_omitted_in_both_runner_modes

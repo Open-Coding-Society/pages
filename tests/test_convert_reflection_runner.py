@@ -20,7 +20,7 @@ class ReflectionRunnerConversionTest(unittest.TestCase):
         ])
 
         self.assertIn("{% capture reflection1 %}Why use a loop here?{% endcapture %}", markdown)
-        self.assertIn('{% include runners/reflection.html runner_id="loops-why" question=reflection1 '
+        self.assertIn('{% include projects/runners/reflection.html runner_id="loops-why" question=reflection1 '
                       'reflection_number="1" %}', markdown)
         self.assertNotIn("REFLECTION_RUNNER", markdown)
 

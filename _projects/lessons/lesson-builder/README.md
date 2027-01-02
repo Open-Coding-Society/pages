@@ -52,7 +52,7 @@ only, no page stylesheet; nothing is uploaded (the draft is kept in `localStorag
 - `js/lesson-editor.js`: binds the page. Typing redraws only that cell's preview, so the box
   keeps its focus.
 - The page's script passes `runCode`, which uses the site's own `CodeExecutor` and
-  `HtmlExecutor` from `assets/js/pages/runners/`, so a runner runs here as it will on the page:
+  `HtmlExecutor` from `assets/js/projects/runners/`, so a runner runs here as it will on the page:
   Python and JavaScript through Flask, Java through Spring.
 
 ### Open and save on GitHub

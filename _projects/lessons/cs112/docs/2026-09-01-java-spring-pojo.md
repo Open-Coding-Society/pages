@@ -55,7 +55,7 @@ class Choice {
     }
 }
 {%- endcapture %}
-{% include runners/code.html runner_id="choice-pojo" language="java" code=choice_example challenge="Vote for one choice. Check both objects before and after." %}
+{% include projects/runners/code.html runner_id="choice-pojo" language="java" code=choice_example challenge="Vote for one choice. Check both objects before and after." %}
 
 The counts go from `0 / 0` to `1 / 0`. Each `new Choice(...)` creates a
 separate object. Only `mint` receives the call to `voteUp()`.

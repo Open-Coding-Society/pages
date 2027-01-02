@@ -66,7 +66,7 @@ class NotebookConversionTests(unittest.TestCase):
         baseline = output.read_bytes()
         self.convert([source])
         self.assertEqual(baseline, output.read_bytes())
-        self.assertIn(b"include runners/code.html", baseline)
+        self.assertIn(b"include projects/runners/code.html", baseline)
         self.assertEqual(original, source.read_bytes())
 
     def test_api_runner_markdown_reaches_jekyll_without_taking_the_next_code_cell(self):
@@ -85,7 +85,7 @@ class NotebookConversionTests(unittest.TestCase):
                 self.convert([source])
                 markdown = Path(converter.get_relative_output_path(source)).read_text(encoding="utf-8")
                 self.assertIn(block, markdown)
-                self.assertLess(markdown.index(block), markdown.index("include runners/code.html"))
+                self.assertLess(markdown.index(block), markdown.index("include projects/runners/code.html"))
 
     def test_index_navigation_and_legacy_paths_preserve_published_names(self):
         examples = {

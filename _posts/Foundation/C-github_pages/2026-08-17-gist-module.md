@@ -230,7 +230,7 @@ For features built around code runners. It imports nothing at all.
 ```js
 import {
   readRunners, readRunnerKinds, writeRunners, unsavedRunners, listRunners, readRunner
-} from '/assets/js/runner-io.js';
+} from '/assets/js/projects/runners/runner-io.js';
 ```
 
 | Function | Returns |
@@ -245,7 +245,7 @@ import {
 `readRunners()` prepends each challenge prompt so a bundle is readable away from
 the lesson. Pass `{ includeQuestion: false }` for bare code.
 
-Reflection runners (`_includes/runners/reflection.html`) are written-answer boxes that
+Reflection runners (`_projects/systems/runners/includes/reflection.html`) are written-answer boxes that
 share the `code-runner-container` class with `data-runner-kind="reflection"`. They are
 listed, checked and bundled like code runners; their answer becomes `<runner_id>.md`.
 
@@ -303,7 +303,7 @@ One stable string. It is how your bundles are recognised later.
 
 ```js
 // assets/js/portfolio.js
-import { readRunners } from '/assets/js/runner-io.js';
+import { readRunners } from '/assets/js/projects/runners/runner-io.js';
 import { exportToGist, importFromGist } from '/assets/js/gist.js';
 
 const TYPE = 'portfolio';

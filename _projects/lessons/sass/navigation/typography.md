@@ -113,7 +113,7 @@ outputElement.innerHTML = [
   '</ol>'
 ].join("");
 {% endcapture %}
-{% include runners/ui.html
+{% include projects/runners/ui.html
 runner_id="visual_intro"
 challenge=challenge_intro
 code=code_intro
@@ -141,7 +141,7 @@ outputElement.innerHTML = [
   '<p class="ocs_text">Whiskers spends 18 hours a day napping in sunbeams.</p>'
 ].join("");
 {% endcapture %}
-{% include runners/ui.html
+{% include projects/runners/ui.html
 runner_id="visual_a"
 challenge=challenge_a
 code=code_a
@@ -165,7 +165,7 @@ outputElement.innerHTML = [
   '</div>'
 ].join("");
 {% endcapture %}
-{% include runners/ui.html
+{% include projects/runners/ui.html
 runner_id="visual_b"
 challenge=challenge_b
 code=code_b
@@ -194,7 +194,7 @@ outputElement.innerHTML = [
   '</div>'
 ].join("");
 {% endcapture %}
-{% include runners/ui.html
+{% include projects/runners/ui.html
 runner_id="visual_c"
 challenge=challenge_c
 code=code_c
@@ -258,7 +258,7 @@ outputElement.innerHTML = [
   '<div class="normal">Cats usually purr when they feel safe, cozy, and ready for a nap.</div>'
 ].join("");
 {% endcapture %}
-{% include runners/ui.html
+{% include projects/runners/ui.html
 runner_id="visual_popcorn"
 challenge=challenge_popcorn
 code=code_popcorn

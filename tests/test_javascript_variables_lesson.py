@@ -34,7 +34,7 @@ class JavascriptVariablesLessonTest(unittest.TestCase):
         for index, (match, runner) in enumerate(zip(matches, runners)):
             end = matches[index + 1].start() if index + 1 < len(matches) else len(markdown)
             section = markdown[match.end():end]
-            self.assertIn(f"{{% include runners/{runner}.html", section)
+            self.assertIn(f"{{% include projects/runners/{runner}.html", section)
             instructions = re.sub(r"\s+", " ", section).strip()[:600]
             if index == 1:
                 self.assertIn("one other player value", instructions)

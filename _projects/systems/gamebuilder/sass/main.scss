@@ -476,7 +476,7 @@
 /// its source editor and game output usable within the workbench.
 /// Reuse: These rules adjust the existing runner include only when it is
 /// inside `.ocs__gamebuilder-runner`; they do not fork runner behavior.
-/// Usage: The right panel in `index.md` wraps `_includes/runners/game.html`.
+/// Usage: The right panel in `index.md` wraps `_projects/systems/runners/includes/game.html`.
 /// @group gamebuilder-runner
 .ocs__gamebuilder-runner {
   min-width: 0;

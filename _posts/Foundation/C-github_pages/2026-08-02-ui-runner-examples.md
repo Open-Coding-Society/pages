@@ -32,7 +32,7 @@ ctx.fillStyle = 'red';
 ctx.fillRect(100, 100, 200, 200);
 {% endcapture %}
 
-{% include runners/ui.html 
+{% include projects/runners/ui.html
    runner_id="visual1"
    challenge=challenge1
    code=code1
@@ -51,14 +51,14 @@ ctx.fillRect(100, 100, 200, 200);
 
 #### HTML Component
 
-- File: `_includes/runners/ui.html`
+- File: `_projects/systems/runners/includes/ui.html`
 - Reusable component for visual JavaScript output
 - Uses CodeMirror for syntax highlighting (JavaScript mode only)
 - Provides `outputElement` variable for DOM manipulation
 
 #### SCSS Styling
 
-- Main file: `_sass/open-coding/forms/ui-runner.scss`
+- Main file: `_projects/systems/runners/sass/ui-runner.scss`
 - Uses the same mixin architecture as code-runner:
   - `@mixin control-panel` - Top/bottom toolbars with buttons
   - `@mixin sub-container` - Groups editor/output sections
@@ -108,7 +108,7 @@ ctx.fillStyle = 'red';
 ctx.fillRect(100, 100, 200, 200);
 {% endcapture %}
 
-{% include runners/ui.html
+{% include projects/runners/ui.html
    runner_id="visual1"
    challenge=challenge1
    code=code1
@@ -184,7 +184,7 @@ draw();
 update();
 {% endcapture %}
 
-{% include runners/ui.html
+{% include projects/runners/ui.html
    runner_id="visual2"
    challenge=challenge2
    code=code2
@@ -231,7 +231,7 @@ button.addEventListener('click', () => {
 outputElement.appendChild(button);
 {% endcapture %}
 
-{% include runners/ui.html
+{% include projects/runners/ui.html
    runner_id="visual3"
    challenge=challenge3
    code=code3

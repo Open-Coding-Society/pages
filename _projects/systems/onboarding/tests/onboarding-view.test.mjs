@@ -208,7 +208,7 @@ test('a progress change in another tab restarts the running game with the right 
 
 test('viewer markup uses the shared runner without an iframe or level selector', () => {
   const page = readFileSync(new URL('../pages/onboarding-view.md', import.meta.url), 'utf8');
-  assert.match(page, /include runners\/game\.html/);
+  assert.match(page, /include projects\/runners\/game\.html/);
   assert.match(page, /hide_level_select="true"/);
   assert.match(page, /extra_controls=onboarding_controls status_content=onboarding_scores/);
   assert.doesNotMatch(page, /<iframe/i);

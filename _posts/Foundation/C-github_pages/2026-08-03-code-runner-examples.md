@@ -18,7 +18,7 @@ print("Hello, World!")
 for i in range(5):
     print(i)
 {% endcapture %}
-{% include runners/code.html runner_id="python-main" language="python" code=python_example%}
+{% include projects/runners/code.html runner_id="python-main" language="python" code=python_example%}
 
 The following code snippet demonstrates a simple Python code runner. You can run this code directly on the page to see the output.
 
@@ -34,7 +34,7 @@ public class Main {
     }
 }
 {% endcapture %}
-{% include runners/code.html runner_id="java-main" language="java" code=java_example %}
+{% include projects/runners/code.html runner_id="java-main" language="java" code=java_example %}
 
 The Java code runner allows you to execute Java code snippets. The example above prints "Hello, World!" and counts from 0 to 4.
 
@@ -46,7 +46,7 @@ for (let i = 0; i < 5; i++) {
     console.log(i);
 }
 {% endcapture %}
-{% include runners/code.html runner_id="js-main" language="javascript" code=js_example %}
+{% include projects/runners/code.html runner_id="js-main" language="javascript" code=js_example %}
 
 The JavaScript code runner lets you run JavaScript code snippets. The example provided logs "Hello, World!" and counts from 0 to 4 in the console.
 
@@ -100,7 +100,7 @@ ELSE
 
 DISPLAY("Result: "+ result)
 {% endcapture %}
-{% include runners/code.html runner_id="csp-main" language="pseudocode" code=csp_example %}
+{% include projects/runners/code.html runner_id="csp-main" language="pseudocode" code=csp_example %}
 
 The AP CSP Pseudocode runner allows you to execute pseudocode snippets. The example above is a simple calculator that takes two numbers and an operator as input and displays the result.
 
@@ -111,7 +111,7 @@ To embed code runners in your notebooks, you can use the following syntax:
 
 {% raw %}
 ```liquid
-{% include runners/code.html runner_id="your-runner-id" language="your-language" code=your_code_variable %}
+{% include projects/runners/code.html runner_id="your-runner-id" language="your-language" code=your_code_variable %}
 ```
 {% endraw %}
 
@@ -120,7 +120,7 @@ Example Embedding a Python Code Runner:
 {% raw %}
 
 ```liquid
-{% include runners/code.html runner_id="python-main" language="python" code=python_example %}
+{% include projects/runners/code.html runner_id="python-main" language="python" code=python_example %}
 ```
 
 {% endraw %}
@@ -178,7 +178,7 @@ ELSE
 
 DISPLAY("Result: "+ result)
 {% endcapture %}
-{% include runners/code.html runner_id="csp-main" language="pseudocode" code=csp_example %}
+{% include projects/runners/code.html runner_id="csp-main" language="pseudocode" code=csp_example %}
 ```
 
 {% endraw %}

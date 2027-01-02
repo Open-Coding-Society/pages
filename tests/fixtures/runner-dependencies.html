@@ -12,9 +12,9 @@
   <p>Uses the lesson's actual source and the shared runner editor, saving and execution APIs.</p>
   <main></main>
   <script type="module">
-    import { BaseRunner } from '/assets/js/pages/runners/core/BaseRunner.js';
-    import { CodeExecutor } from '/assets/js/pages/runners/executors/CodeExecutor.js';
-    import { readRunners, setRunnerSelected } from '/assets/js/runner-io.js';
+    import { BaseRunner } from '/assets/js/projects/runners/core/BaseRunner.js';
+    import { CodeExecutor } from '/assets/js/projects/runners/executors/CodeExecutor.js';
+    import { readRunners, setRunnerSelected } from '/assets/js/projects/runners/runner-io.js';
 
     const runners = new Map();
     function addRunner(id, source, language) {

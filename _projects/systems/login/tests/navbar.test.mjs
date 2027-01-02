@@ -10,7 +10,7 @@ import { fakeBackend, refuse, unreachable } from './fake-backend.mjs';
 // preferences module reads window as it loads.
 globalThis.window ??= {};
 const { FormatConverter, PreferencesStore } = await import('../../../../assets/js/pages/dashboard/preferences.js');
-const { StorageManager } = await import('../../../../assets/js/pages/runners/core/StorageManager.js');
+const { StorageManager } = await import('../../runners/js/core/StorageManager.js');
 
 // navbar-login.js imports nothing, so it runs in a vm whose globals are a fake page. A module is
 // strict, so the vm runs it in strict mode too: a write to an undeclared variable throws, as in the

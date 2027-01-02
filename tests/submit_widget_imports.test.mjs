@@ -8,7 +8,9 @@ test('the submit widget and everything it imports load from a site in a subfolde
   const visit = url => {
     if (seen.has(url.href)) return;
     seen.add(url.href);
-    const source = readFileSync(url, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    // Follow browser URLs, but read the project source even on a clean checkout.
+    const file = new URL(url.href.replace('/assets/js/projects/runners/', '/_projects/systems/runners/js/'));
+    const source = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     for (const [, specifier] of source.matchAll(/^(?:import|export)\b[^'"]*?from\s*['"]([^'"]+)['"]/gm)) {
       assert.match(specifier, /^\.\.?\//, `${url.pathname.split('/assets/')[1]} imports ${specifier}`);
       visit(new URL(specifier, url));

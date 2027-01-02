@@ -121,12 +121,12 @@ runners provide editing, execution and output; game runners provide interactive
 Shared runner I/O exposes saved code and runner state to document submission
 and export controls.
 
-The [API Runner](https://github.com/Open-Coding-Society/pages#api-runner) uses
-one editor for multiple JavaScript requests. A Blogs plugin reads the same
+The [API Runner](https://github.com/Open-Coding-Society/pages/blob/main/_projects/systems/runners/README.md#api-runner) uses
+one editor for multiple JavaScript requests. The [Runners]({{ site.baseurl }}/systems/runners/architecture/) plugin reads the same
 Markdown marker in posts, imported readings and converted notebooks. Each Run
 uses a fresh browser worker, so students can inspect the HTTP status and data
 alongside the browser's Network and Console tabs. Flask or Spring handles
-authorization. These examples are for practice, not submission.
+authorization. On code assignments students can select saved examples for submission.
 
 Runners are embedded capabilities of a document, not a separate copy of its
 content. Execution and persistence depend on the runner type and its runtime.

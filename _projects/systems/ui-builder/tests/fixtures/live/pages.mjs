@@ -99,7 +99,7 @@ export function fakeCalendarCard() {
 }
 
 // microblog.js: createPost records the post, or throws the error it is told to.
-// The site's runner module (assets/js/pages/runners/index.js): a BaseRunner and a CodeExecutor that
+// The site's runner module (assets/js/projects/runners/index.js): a BaseRunner and a CodeExecutor that
 // record what the code runner block asks of them. runs counts the presses of Run.
 export function fakeCodeRunner() {
   const fake = { runners: [], executors: [], runs: 0 };
@@ -164,7 +164,7 @@ export const MODULE_URLS = Object.freeze({
   calendarModel: '/assets/js/chat/calendar/calendar-model.js',
   microblog: '/assets/js/projects/microblog/microblog.js',
   microblogTopic: '/assets/js/projects/microblog/microblog-topic.js',
-  codeRunner: '/assets/js/pages/runners/index.js',
+  codeRunner: '/assets/js/projects/runners/index.js',
 });
 
 export function moduleLoader(fakes) {

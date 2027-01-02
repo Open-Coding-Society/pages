@@ -39,10 +39,10 @@ class LessonBuilderNotebookTest(unittest.TestCase):
         self.assertIs(False, self.front_matter["assignment"])
 
     def test_every_runner_becomes_its_include(self):
-        self.assertEqual(6, self.markdown.count("{% include runners/code.html"))
+        self.assertEqual(6, self.markdown.count("{% include projects/runners/code.html"))
         self.assertEqual(6, self.markdown.count('language="java"'))
-        self.assertEqual(5, self.markdown.count("{% include runners/reflection.html"))
-        self.assertEqual(1, self.markdown.count("{% include runners/mcq.html"))
+        self.assertEqual(5, self.markdown.count("{% include projects/runners/reflection.html"))
+        self.assertEqual(1, self.markdown.count("{% include projects/runners/mcq.html"))
         self.assertNotIn("<!-- REFLECTION_RUNNER:", self.markdown)
         self.assertNotIn("<!-- MCQ_RUNNER:", self.markdown)
 
@@ -63,7 +63,7 @@ class LessonBuilderNotebookTest(unittest.TestCase):
     def test_each_predict_question_comes_before_the_code_it_asks_about(self):
         predict = self.markdown.index('runner_id="anatomy-of-a-class-predict-first-predict-1"')
         example = self.markdown.index("### A. Fields and a constructor")
-        first_code = self.markdown.index("{% include runners/code.html")
+        first_code = self.markdown.index("{% include projects/runners/code.html")
         self.assertLess(example, predict)
         self.assertLess(predict, first_code)
 

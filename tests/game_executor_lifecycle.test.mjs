@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GameExecutor } from '../assets/js/pages/runners/executors/GameExecutor.js';
+import { GameExecutor } from '../_projects/systems/runners/js/executors/GameExecutor.js';
 
 function button() {
   const classes = new Set();

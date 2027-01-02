@@ -1,6 +1,6 @@
 // The code runner block on a published page. blocks-content.js codeRunner draws a card with the
 // code as text; CodeRunnerBlock swaps that text for the site's code runner: the same BaseRunner
-// and CodeExecutor (assets/js/pages/runners) that runners/code.html wires up in lessons, with the
+// and CodeExecutor (assets/js/projects/runners) that projects/runners/code.html wires up in lessons, with the
 // same markup, so the runner's existing .code-runner-container styles draw it and the page adds
 // no CSS. Nothing runs until a visitor presses Run; then CodeExecutor sends the code to Flask
 // (Python) or Spring (Java) and shows what it prints. The language is the block's own, with no
@@ -88,7 +88,7 @@ export class CodeRunnerBlock {
     }
   }
 
-  // runners/code.html's markup, without its language and font pickers.
+  // projects/runners/code.html's markup, without its language and font pickers.
   build({ BaseRunner, CodeExecutor }) {
     const doc = this.ctx.doc;
     const config = this.ctx.config || {};

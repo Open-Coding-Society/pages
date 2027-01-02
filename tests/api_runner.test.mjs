@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { installFakeDom } from '../_projects/systems/messages/tests/fake-dom.mjs';
-import { ApiRunner } from '../assets/js/pages/runners/core/ApiRunner.js';
-import { ApiUiRunner } from '../assets/js/pages/runners/core/ApiUiRunner.js';
+import { ApiRunner } from '../_projects/systems/runners/js/core/ApiRunner.js';
+import { ApiUiRunner } from '../_projects/systems/runners/js/core/ApiUiRunner.js';
 
 const read = { id: 'read', method: 'GET', label: 'Read items', local: false, code: 'await fetch(`${pythonURI}/api/items`, fetchOptions);' };
 const vote = {

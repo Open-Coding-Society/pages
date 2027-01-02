@@ -57,16 +57,10 @@ class DocumentReaderTest < Minitest::Test
   def test_real_shared_javascript_keeps_one_document_and_submission_identity
     ["", "/preview"].each do |base|
       Dir.mktmpdir("document-reader-") do |source|
-        %w[courses blogs topics].each do |project|
+        %w[courses blogs topics runners].each do |project|
           ProjectPublisher.run("publish", File.join(ROOT, "_projects/systems", project), source)
         end
         File.write(File.join(source, "_layouts/opencs.html"), "<main>{{ content }}</main>")
-        FileUtils.mkdir_p(File.join(source, "_includes/runners"))
-        File.write(File.join(source, "_includes/runners/code.html"), <<~HTML)
-          <div class="code-runner-container" data-storage-key="{{ page.permalink | replace: '/', '_' }}_{{ include.runner_id }}">
-            <textarea>{{ include.code | escape }}</textarea>
-          </div>
-        HTML
         FileUtils.cp(File.join(ROOT, "_includes/reading_time.html"), File.join(source, "_includes"))
         FileUtils.cp(File.join(ROOT, "_includes/submission_school_calendar.html"), File.join(source, "_includes"))
         FileUtils.mkdir_p(File.join(source, "_posts"))
@@ -153,6 +147,7 @@ class DocumentReaderTest < Minitest::Test
         assert_equal %w[a a], document.at_css("[data-reader-pager]").element_children.map(&:name)
         assert_equal 1, document.css("#code-form-blog").size
         assert_equal 3, document.css(".code-runner-container").size
+        assert_includes html, "#{base}/assets/js/projects/runners/index.js"
         assert_equal %w[csp csse topics].sort, document.css("[data-reader-context] option").map { |option| option["value"] }.sort
         assert_includes html, 'CURRENT_LESSON_ID_BLOG = "/javascript/intro"'
         assert_includes html, 'contentUrl: CURRENT_LESSON_ID_BLOG.replace'

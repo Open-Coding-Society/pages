@@ -4,6 +4,7 @@ require "nokogiri"
 require "tmpdir"
 require "fileutils"
 require "json"
+require_relative "../../../../scripts/publish_project"
 
 class OcsLandingTest < Minitest::Test
   ROOT = File.expand_path("../../../..", __dir__)
@@ -12,11 +13,11 @@ class OcsLandingTest < Minitest::Test
 
   def setup
     @source = Dir.mktmpdir("ocs-landing-")
+    ProjectPublisher.run("publish", File.join(ROOT, "_projects/systems/runners"), @source)
     files = {
       File.join(ROOT, "index.md") => "index.md",
       File.join(ROOT, "_projects/systems/onboarding/index.md") => "navigation/projects/onboarding/index.md",
       File.join(ROOT, "_includes/themes/minima/header.html") => "_includes/themes/minima/header.html",
-      File.join(ROOT, "_includes/runners/game.html") => "_includes/runners/game.html",
       File.join(PROJECT, "navigation/ocs-home.html") => "_includes/projects/cs-pathway/ocs-home.html"
     }
     %w[csse csp csa csh].each do |code|
@@ -57,7 +58,7 @@ class OcsLandingTest < Minitest::Test
     site = Jekyll::Site.new(Jekyll.configuration(
       "source" => @source, "destination" => File.join(@source, "_site"),
       "layouts_dir" => File.join(@source, "_layouts"),
-      "config" => [], "plugins" => [], "quiet" => true, "baseurl" => "/preview",
+      "config" => [], "plugins" => [], "plugins_dir" => [], "quiet" => true, "baseurl" => "/preview",
       "minima" => @config.fetch("minima"), "landing" => landing
     ))
     site.process

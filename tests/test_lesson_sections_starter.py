@@ -53,10 +53,10 @@ class LessonSectionsStarterTest(unittest.TestCase):
         ], sections)
 
     def test_every_runner_becomes_its_include(self):
-        self.assertEqual(3, self.markdown.count("{% include runners/code.html"))
+        self.assertEqual(3, self.markdown.count("{% include projects/runners/code.html"))
         self.assertEqual(3, self.markdown.count('language="javascript"'))
-        self.assertEqual(3, self.markdown.count("{% include runners/reflection.html"))
-        self.assertEqual(1, self.markdown.count("{% include runners/mcq.html"))
+        self.assertEqual(3, self.markdown.count("{% include projects/runners/reflection.html"))
+        self.assertEqual(1, self.markdown.count("{% include projects/runners/mcq.html"))
         self.assertNotIn("RUNNER:", self.markdown.replace("// CODE_RUNNER", ""))
 
     def test_runner_ids_are_unique(self):
@@ -75,7 +75,7 @@ class LessonSectionsStarterTest(unittest.TestCase):
     def test_the_opening_question_comes_first_and_the_predict_box_before_its_code(self):
         opening = self.markdown.index('runner_id="starter-opening"')
         predict = self.markdown.index('runner_id="starter-predict-1"')
-        first_code = self.markdown.index("{% include runners/code.html")
+        first_code = self.markdown.index("{% include projects/runners/code.html")
         self.assertLess(opening, self.markdown.index("## 2. Lesson Plan"))
         self.assertLess(predict, first_code)
 

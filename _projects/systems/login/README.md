@@ -154,7 +154,7 @@ header passes it, which is `null` on a Flask-only site.
 ## Shared computers
 
 Login keeps nothing in the browser itself. It tells the runners' `StorageManager`
-(`assets/js/pages/runners/core/StorageManager.js`) who signs in and out. That class puts the
+(`assets/js/projects/runners/core/StorageManager.js`) who signs in and out. That class puts the
 user ID in front of every runner's `data-storage-key`, so each student's saved work has its
 own keys: `<user ID>:<key>`, or `guest:<key>` after a logout. Submit Code refuses work saved
 under another ID.

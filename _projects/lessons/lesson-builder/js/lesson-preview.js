@@ -136,7 +136,7 @@ function drawRunner(target, { label, language, code }, runCode, note) {
   run.type = 'button';
   const controls = element('div', 'ocs__links');
   controls.append(run);
-  // The same output markup as the runner includes (_includes/runners/code.html and html.html), so
+  // The same output markup as the runner includes (_projects/systems/runners/includes/code.html and html.html), so
   // output wraps, scrolls and looks the way it will on the lesson page. Long lines wrap inside the
   // box instead of widening the cell.
   const box = element('div', language === 'html' ? 'code-runner-container ui-runner-container' : 'code-runner-container');

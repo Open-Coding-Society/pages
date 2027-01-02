@@ -10,7 +10,7 @@ search_exclude: true
     import { createBackends } from '{{site.baseurl}}/assets/js/login/backend.js';
     import { createSession } from '{{site.baseurl}}/assets/js/login/session.js';
     import { handleLogout } from '{{site.baseurl}}/assets/js/api/logout.js';
-    import { StorageManager } from '{{site.baseurl}}/assets/js/pages/runners/core/StorageManager.js';
+    import { StorageManager } from '{{site.baseurl}}/assets/js/projects/runners/core/StorageManager.js';
     import { forgetPushOnSignOut } from '{{site.baseurl}}/assets/js/api/push-notifications.js';
     // turn off this browser's direct-message notifications while Spring still knows who is
     // leaving (bounded, never blocks the sign-out)

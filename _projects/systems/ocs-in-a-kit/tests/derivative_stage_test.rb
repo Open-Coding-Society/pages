@@ -85,7 +85,7 @@ class DerivativeStageTest < Minitest::Test
       refute config.key?("website_preview")
       projects = File.readlines(File.join(destination, "_projects/.makeprojects"), chomp: true)
                      .reject { |line| line.empty? || line.start_with?("#") }.map { |line| line.split(":").first }
-      assert_equal %w[games/gamify lessons/newbies systems/profile systems/login systems/microblog systems/topics systems/gamebuilder systems/ui-builder systems/tour], projects
+      assert_equal %w[games/gamify lessons/newbies systems/profile systems/login systems/microblog systems/runners systems/topics systems/gamebuilder systems/ui-builder systems/tour], projects
       _, publish_error, published = Open3.capture3("ruby", File.join(destination, "scripts/publish_project.rb"),
                                                     "publish", File.join(destination, "_projects/lessons/newbies"), destination)
       assert published.success?, publish_error
@@ -135,7 +135,7 @@ class DerivativeStageTest < Minitest::Test
       assert_equal false, config.fetch("school_verification_enabled")
       assert_equal "https://ai.opencodingsociety.com", config.fetch("ocs_ai_url")
       assert_equal "/business", config.fetch("baseurl")
-      %w[calendar events microblog messages calls scraper gamebuilder ui-builder profile].each do |project|
+      %w[calendar events microblog messages calls scraper gamebuilder ui-builder profile runners].each do |project|
         assert Dir.exist?(File.join(destination, "_projects/systems", project)), project
       end
       refute Dir.exist?(File.join(destination, "_projects/systems/courses"))
@@ -176,7 +176,7 @@ class DerivativeStageTest < Minitest::Test
       assert_equal File.read(File.join(ROOT, "_projects/systems/ocs-in-a-kit/education/README.md")),
                    File.read(File.join(destination, "README.md"))
       %w[courses blogs grades class_manage help-desk lesson-feedback calendar events messages calls microblog
-         profile login topics gamebuilder ui-builder].each do |project|
+         profile login runners topics gamebuilder ui-builder].each do |project|
         assert Dir.exist?(File.join(destination, "_projects/systems", project)), project
       end
       %w[python flask java javascript lesson-builder].each do |lesson|

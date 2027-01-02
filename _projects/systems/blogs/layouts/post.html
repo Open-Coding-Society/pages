@@ -1024,8 +1024,8 @@ Sprint and blogs pages are not part of one week, so their current_week is null.
     import { exportToGist } from '{{ site.baseurl }}/assets/js/gist.js';
     import { buildSubmissionAnalytics, withSubmissionAnalytics } from '{{ site.baseurl }}/assets/js/submission-analytics.js';
     import { appendGistSettingsLink } from '{{ site.baseurl }}/assets/js/gist-connection-errors.js';
-    import { readRunners } from '{{ site.baseurl }}/assets/js/runner-io.js';
-    import { mountSubmissionSummary, readSubmission, submissionError } from '{{ site.baseurl }}/assets/js/runner-submission.js';
+    import { readRunners } from '{{ site.baseurl }}/assets/js/projects/runners/runner-io.js';
+    import { mountSubmissionSummary, readSubmission, submissionError } from '{{ site.baseurl }}/assets/js/projects/runners/runner-submission.js';
     window.pythonURI = pythonURI;
     window.javaURI = javaURI;
     window.fetchOptions = fetchOptions;

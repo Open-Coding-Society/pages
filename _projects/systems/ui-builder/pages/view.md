@@ -49,7 +49,7 @@ blocks copy. Pages are student-made, so search engines are asked not to index th
       calendarModel: '{{ site.baseurl }}/assets/js/chat/calendar/calendar-model.js',
       microblog: '{{ site.baseurl }}/assets/js/projects/microblog/microblog.js',
       microblogTopic: '{{ site.baseurl }}/assets/js/projects/microblog/microblog-topic.js',
-      codeRunner: '{{ site.baseurl }}/assets/js/pages/runners/index.js',
+      codeRunner: '{{ site.baseurl }}/assets/js/projects/runners/index.js',
     },
   });
 </script>

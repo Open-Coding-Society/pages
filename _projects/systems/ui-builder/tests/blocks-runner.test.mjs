@@ -36,7 +36,7 @@ test('a published code runner becomes the site runner with the block language, c
   const mount = part(ids[0], 'mount');
   const container = mount.querySelector('.code-runner-container');
   assert.equal(container.id, `ui-runner-${ids[0]}`);
-  // runners/code.html's tools and output, labeled from the registry, with no language picker.
+  // projects/runners/code.html's tools and output, labeled from the registry, with no language picker.
   for (const [hook, key] of [['run', 'runner_run'], ['copy', 'runner_copy'], ['save', 'runner_save'], ['clear', 'runner_reset'], ['copy-output', 'runner_copy_output']]) {
     const button = container.querySelector(`[data-hook="${hook}"]`);
     assert.equal(button.getAttribute('aria-label'), say(`blocks.${key}`), hook);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CodeExecutor } from '../assets/js/pages/runners/executors/CodeExecutor.js';
+import { CodeExecutor } from '../_projects/systems/runners/js/executors/CodeExecutor.js';
 
 test('a Flask-only runner refuses Java without calling Spring', async (t) => {
   const originalLocation = globalThis.location;

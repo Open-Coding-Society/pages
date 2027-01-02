@@ -37,7 +37,7 @@ The global include now points at the deployed Vercel engine, so production pages
 
 ## Game Variant
 
-The most advanced variant type. The LLM extracts key concepts → server assembles a verified `GameEnginev1.1` ES module with NPC characters → SDK imports `GameExecutor` from this site's own `/assets/js/pages/runners/index.js` and auto-runs the level.
+The most advanced variant type. The LLM extracts key concepts → server assembles a verified `GameEnginev1.1` ES module with NPC characters → SDK imports `GameExecutor` from this site's own `/assets/js/projects/runners/index.js` and auto-runs the level.
 
 WASD to walk, E to interact with NPCs and read concept dialogues.
 

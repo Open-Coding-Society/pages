@@ -24,7 +24,7 @@ function runner({ id, kind, lang, title, question }) {
   };
 }
 
-const { readRunners, readRunnerKinds, unsavedRunners, writeRunners } = await import("../assets/js/runner-io.js");
+const { readRunners, readRunnerKinds, unsavedRunners, writeRunners } = await import("../_projects/systems/runners/js/runner-io.js");
 
 test.beforeEach(() => {
   storage.clear();

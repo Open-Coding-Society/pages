@@ -416,8 +416,7 @@ class SystemProjectDistributionTest < Minitest::Test
       end
       onboarding = project_copy(workspace, "onboarding")
       ProjectPublisher.run("publish", onboarding, workspace)
-      FileUtils.mkdir_p(File.join(workspace, "_includes/runners"))
-      FileUtils.cp(File.join(ROOT, "_includes/runners/game.html"), File.join(workspace, "_includes/runners"))
+      ProjectPublisher.run("publish", project_copy(workspace, "runners"), workspace)
       site = Jekyll::Site.new(Jekyll.configuration(
         "source" => workspace, "destination" => File.join(workspace, "_site"), "config" => [],
         "plugins_dir" => [], "quiet" => true, "baseurl" => "/preview", "spring" => false,

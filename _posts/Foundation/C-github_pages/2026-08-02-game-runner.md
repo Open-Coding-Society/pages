@@ -16,7 +16,7 @@ Game Runner integrates your GameEngine framework for teaching game development. 
 
 #### HTML Component
 
-- File: `_includes/runners/game.html`
+- File: `_projects/systems/runners/includes/game.html`
 - Reusable component for GameEngine integration
 - Automatically creates gameContainer and gameCanvas
 - Provides game controls: Start, Pause/Resume, Stop, Reset
@@ -24,7 +24,7 @@ Game Runner integrates your GameEngine framework for teaching game development. 
 
 #### SCSS Styling
 
-- Main file: `_sass/open-coding/forms/game-runner.scss`
+- Main file: `_projects/systems/runners/sass/game-runner.scss`
 - Uses runner-base mixin for consistency
 - Game output constrained to 400-600px height for education
 - Canvas automatically sized and centered
@@ -123,7 +123,7 @@ export const gameLevelClasses = [CustomLevel];
 export { GameControl };
 {% endcapture %}
 
-{% include runners/game.html
+{% include projects/runners/game.html
    runner_id="game1"
    challenge=challenge1
    code=code1
@@ -144,7 +144,7 @@ export const gameLevelClasses = [GameLevelWater, GameLevelParallaxFish];
 export { GameControl };
 {% endcapture %}
 
-{% include runners/game.html
+{% include projects/runners/game.html
    runner_id="game2"
    challenge=challenge2
    code=code2

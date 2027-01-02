@@ -219,7 +219,7 @@ field.addEventListener('input', () => {
 });
 {% endcapture %}
 
-{% include runners/ui.html
+{% include projects/runners/ui.html
    runner_id="sass-input-value-demo"
    challenge=input_value_challenge
    code=input_value_code
@@ -258,7 +258,7 @@ info.textContent = 'Classes: ' + input.className;
 outputElement.append(label, document.createElement('br'), input, info);
 {% endcapture %}
 
-{% include runners/ui.html
+{% include projects/runners/ui.html
    runner_id="sass-input-style-demo"
    challenge=input_style_challenge
    code=input_style_code
@@ -295,7 +295,7 @@ button.addEventListener('click', () => {
 });
 {% endcapture %}
 
-{% include runners/ui.html
+{% include projects/runners/ui.html
    runner_id="sass-input-submit-demo"
    challenge=input_submit_challenge
    code=input_submit_code
@@ -324,7 +324,7 @@ console.log("Converted type:", typeof age);
 console.log("Next year:", age + 1);
 {% endcapture %}
 
-{% include runners/code.html
+{% include projects/runners/code.html
    runner_id="sass-input-string-demo"
    language="javascript"
    challenge=input_string_challenge
@@ -351,7 +351,7 @@ if (emailValue.trim() === "") {
 }
 {% endcapture %}
 
-{% include runners/code.html
+{% include projects/runners/code.html
    runner_id="sass-input-validation-demo"
    language="javascript"
    challenge=input_validation_challenge
@@ -367,7 +367,7 @@ resource ← INPUT("What PVO resource are you looking for?")
 DISPLAY("Searching PVO resources for: " + resource)
 {% endcapture %}
 
-{% include runners/code.html
+{% include projects/runners/code.html
    runner_id="sass-input-pseudocode-demo"
    language="pseudocode"
    code=input_pseudocode_example

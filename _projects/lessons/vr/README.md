@@ -18,7 +18,7 @@ Setting up and playing the game is in [lessons/godot](../godot/README.md), and t
    creators and text. Keep `assignment: true` and `assignment_submission_type: code`, or students can't submit.
 2. List the levels under `activities`. An `activity_id` is the game's module and level with a dot between them, such as
    `build_computer.identify_components`. A wrong one gives no error: the level just stays "Not finished".
-3. Keep the `runners/activity.html` include where the results should show, and keep the step that tells students to click
+3. Keep the `projects/runners/activity.html` include where the results should show, and keep the step that tells students to click
    **Add to submission**. Nothing is sent without it.
 4. In the game, give each of these levels in `data/modules.json` a `lesson_id`: the permalink, without a `/` at the end. A
    level belongs to one lesson only. Students need a version of the game that has it.
