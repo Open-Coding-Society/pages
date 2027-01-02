@@ -37,6 +37,23 @@ class PnecKanbanTests(unittest.TestCase):
         self.assertIn("first assignee", self.page.get_text())
         self.assertNotIn('Live cards, filters, and card metadata are unavailable', self.page.get_text())
 
+    def test_milestones_and_roles_remain_available_without_sign_in(self):
+        calendar = self.page.select_one('[data-team-calendar]').parent
+        self.assertEqual([date['datetime'] for date in calendar.select('time')],
+                         ['2027-01-12', '2027-02-23', '2027-04-30'])
+        leadership = self.page.select_one('#team-roles-title').parent.get_text()
+        self.assertIn('Product Owner: Samanvi', leadership)
+        self.assertIn('Scrum Master: Joan', leadership)
+
+    def test_release_examples_have_accessible_local_screenshots(self):
+        release = self.page.select_one('section[aria-labelledby="pnec-release"]')
+        self.assertEqual(len(release.select('h3 a')), 5)
+        images = release.select('details img')
+        self.assertEqual(len(images), 5)
+        for image in images:
+            self.assertTrue(image.get('alt', '').strip())
+            self.assertTrue((ROOT / '_site' / image['src'].lstrip('/')).is_file())
+
     def test_existing_microblog_and_capstone_sections_remain(self):
         self.assertEqual(len(self.page.select('#microblog-toggle-btn')), 1)
         self.assertEqual(len(self.page.select('#microblog-panel')), 1)

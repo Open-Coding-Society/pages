@@ -3,7 +3,7 @@ microblog: true
 toc: false
 layout: post
 title: Poway Neighborhood Emergency Corps 2026–2027
-description: CSP capstone continuing the PNEC project with proposed household preparedness, volunteer coordination, and community information tools.
+description: CSP capstone continuing the PNEC project with household preparedness, volunteer coordination, and community information tools.
 permalink: /capstone/powaynec-2026-2027/
 year: "2026-2027"
 capstone_project:
@@ -11,15 +11,15 @@ capstone_project:
   school_year: "2026-2027"
   title: "Poway Neighborhood Emergency Corps 2026–2027"
   image: "/images/capstone/powaynec-logo-white.png"
-  description: "Continuing the PNEC project with proposed household preparedness, volunteer coordination, and community information tools."
+  description: "Continuing the PNEC project with household preparedness, volunteer coordination, and community information tools."
   team: "Samanvi, Joan, Ainsley, Isha, Mateo"
   product_owner: "Samanvi"
   scrum_master: "Joan"
   team_group: "PNEC"
   links:
-    frontend: "https://github.com/samanviy17-crypto/pnec-frontend-review/tree/feature/mortenson-website-redesign-20261116"
+    frontend: "https://github.com/samanviy17-crypto/pnec-frontend-review"
     backend: "https://github.com/samanviy17-crypto/pnec-backend-review"
-    demo: "https://samanviy17-crypto.github.io/pnec-frontend-review/"
+    demo: "https://powaynec.opencodingsociety.com/"
 ---
 {% comment %}Keep the shared live calendar and chat. Add evidence only to this team's cards.{% endcomment %}
 {% assign issues = "https://github.com/samanviy17-crypto/team-portfolio/issues/" %}
@@ -28,6 +28,13 @@ capstone_project:
 {% assign live_calendar = '<div data-team-calendar role="status"></div>' %}
 {% capture calendar_with_log %}
   {{ live_calendar }}
+  <h3>Spring 2027 · Pacific time</h3>
+  <ul>
+    <li><time datetime="2027-01-12">January 12</time> · All five members complete Easy API Homework and link their results.</li>
+    <li><time datetime="2027-02-23">February 23</time> · Night at the Museum. Rehearse the household walkthrough with sample data.</li>
+    <li>Before <time datetime="2027-04-30">April 30</time> · Each student uploads their CPT and checks submission status. Target April 23 for review.</li>
+  </ul>
+  <p><a href="{{ issues }}68">January priorities and proposed assignments</a> · Instructor and customer meeting dates pending.</p>
   <h3>Fall 2026 milestones · Pacific time</h3>
   <ul>
     <li><strong>Oct 20 · Sprint 3.</strong> Samanvi linked the team’s API tests and individual assignments in the <a href="{{ issues }}44">Phase 1 checklist</a>. Teacher review was still open.</li>
@@ -35,22 +42,22 @@ capstone_project:
     <li><strong>Nov 17 · Redesign.</strong> Joan proposed <a href="{{ issues }}50">grouped navigation and theme settings under Profile</a>.</li>
     <li><strong>Nov 19–29 · Released.</strong> The team updated the homepage and added bilingual speech. Samanvi checked playback and VoiceOver for the <a href="{{ issues }}54">release</a> and merged the <a href="{{ frontend }}/pull/6">missing-voice warning fix</a>.</li>
     <li><strong>Dec 1–3 · Mentor review prep.</strong> Samanvi drafted a <a href="{{ issues }}55">demo agenda for Mr. Mortensen and Terri</a> and documented the <a href="{{ issues }}57">design</a> and <a href="{{ issues }}58">CPT review</a>.</li>
-    <li><strong>Dec 6 · Development and review.</strong> Samanvi added <a href="{{ frontend }}/commit/c5cfd07d">calendar regression checks</a>. The <a href="{{ frontend }}/pull/8">layout</a> and <a href="{{ frontend }}/pull/9">events and weekly tips</a> pull requests remain open for review.</li>
+    <li><strong>Dec 6 · Development and review.</strong> Samanvi added <a href="{{ frontend }}/commit/c5cfd07d">calendar regression checks</a>. The <a href="{{ frontend }}/pull/8">layout</a> and <a href="{{ frontend }}/pull/9">events and weekly tips</a> pull requests were later merged.</li>
     <li><strong>Dec 6 · CPT planning.</strong> Samanvi opened one issue per teammate. All five plans are in the <a href="https://github.com/users/samanviy17-crypto/projects/1">Kanban backlog</a>.</li>
-    <li><strong>Dec 14 · Testing.</strong> The team reported <a href="{{ issues }}59">76 requirements verified locally and 43 pending</a>. Deployment still needs a container rehearsal and operator approval.</li>
+    <li><strong>Dec 14 · Testing.</strong> The team reported <a href="{{ issues }}59">76 requirements verified locally and 43 pending</a>. See the December release below for subsequent checks.</li>
   </ul>
   <p><strong>Next · Date pending.</strong> The team plans to show the navigation to Terri and review the design with Mr. Mortensen. No demo date or release deadline is confirmed.</p>
 {% endcapture %}
 {% assign roles_heading = '<h2 id="team-roles-title">Project leadership</h2>' %}
 {% capture roles_with_work %}
   {{ roles_heading }}
-  <h3>Team responsibilities and individual CPT plans</h3>
+  <h3>January review leads and individual CPT plans</h3>
   <ul>
     <li><strong>Samanvi Yachareni</strong> organized the <a href="{{ issues }}44">sprint checklist</a>, prepared the <a href="{{ issues }}55">stakeholder walkthrough</a> and checked accessibility before <a href="{{ issues }}54">approving the frontend release</a>. The planned <a href="{{ issues }}60">CPT</a> would identify preparedness gaps and suggest next steps.</li>
     <li><strong>Joan Kim</strong> shared <a href="{{ issues }}45">PNEC feedback</a> and proposed the <a href="{{ issues }}50">navigation redesign</a>. The planned <a href="{{ issues }}61">CPT</a> would check volunteer eligibility and available shift slots.</li>
     <li><strong>Ainsley Albert</strong> is listed for proposed work on <a href="{{ issues }}33">hazard filtering</a> and <a href="{{ issues }}34">check-in permissions</a>. The planned <a href="{{ issues }}62">CPT</a> would use account roles to control access to hazard reports.</li>
-    <li><strong>Isha Chaturvedi</strong> owns the <a href="{{ issues }}63">events calendar and event selection plan</a>. The team still needs to agree on which event details to share.</li>
-    <li><strong>Mateo Durand</strong> owns the <a href="{{ issues }}64">Google Docs export plan</a>. The <a href="{{ issues }}59">proposed workflow</a> lets users copy selected event details into a document.</li>
+    <li><strong>Isha Chaturvedi</strong> owns the <a href="{{ issues }}63">events calendar and event selection plan</a>. Check that clearing saved events removes the selection.</li>
+    <li><strong>Mateo Durand</strong> owns the <a href="{{ issues }}64">Google Docs export plan</a>. Verify that the copied text matches the selected events.</li>
   </ul>
 {% endcapture %}
 {{ team_cards | replace_first: live_calendar, calendar_with_log | replace_first: roles_heading, roles_with_work }}
@@ -97,7 +104,7 @@ capstone_project:
   <header class="ocs__card">
     <p class="ocs__badge">CSP 2026–2027 · Community capstone</p>
     <h2>Prepared neighbors. A stronger Poway.</h2>
-    <p class="ocs__lead">Samanvi, Joan, Isha, Mateo and Ainsley are continuing the previous PNEC team's project. Our team proposes the features below to extend the inherited project, with scope and implementation to be reviewed with PNEC.</p>
+    <p class="ocs__lead">Samanvi, Joan, Isha, Mateo and Ainsley are continuing the previous PNEC team's project. Our goal is for a family to identify one missing supply, find a useful event and share it with a neighbor. Volunteers should be able to maintain that information without developer help.</p>
     <nav class="ocs__links" aria-label="PNEC project sections">
       <a class="ocs__btn accent fill" href="#team-kanban-board">Team Kanban Board</a>
       <a class="ocs__btn accent fill" href="#proposed-improvements">Nine proposed improvements</a>
@@ -106,13 +113,51 @@ capstone_project:
     </nav>
 
   </header>
+  <section class="ocs__card" aria-labelledby="pnec-release">
+    <h2 id="pnec-release">December 18 release · Five live tools</h2>
+    <p><a href="{{ issues }}65">Terri’s feedback</a> highlighted simpler navigation, language access and staff control of updates. The December 17 release added events and weekly content. The next day, <a href="{{ frontend }}/pull/10">frontend PR 10</a> added five tools to the <a href="https://powaynec.opencodingsociety.com/">live site</a>.</p>
+    <p><a href="{{ issues }}67">Release log and screenshot source</a> · <a href="{{ frontend }}/actions/runs/50346436003">Deployment run</a> · <a href="https://github.com/samanviy17-crypto/pnec-backend-review/pull/3">December 17 API</a></p>
+    <p>Codex wrote these reference implementations. Students own the proposals and must demonstrate their own work separately. Expand each example for a screenshot from an isolated test with synthetic data. Some live actions require sign-in.</p>
+    <h3><a href="https://powaynec.opencodingsociety.com/pages/checklist.html#household-actions">Preparedness Gap Analyzer</a></h3>
+    <p>Ranks next steps using saved checklist items and temporary household answers. <a href="https://github.com/samanviy17-crypto/pnec-frontend-review/blob/815f0b259d8cdc1a88ddb91c784fceddb50ff25c/assets/js/cpt/planner.js">View Preparedness Gap Analyzer code</a></p>
+    <details><summary>Preparedness Gap Analyzer screenshot</summary>
+      <a href="{{ '/images/projects/capstone/capstone/pnec/plan.png' | relative_url }}"><img loading="lazy" src="{{ '/images/projects/capstone/capstone/pnec/plan.png' | relative_url }}" alt="Prioritized household actions after a checklist update"></a>
+    </details>
+    <h3><a href="https://powaynec.opencodingsociety.com/pages/volunteer.html">Volunteer Eligibility and Capacity</a></h3>
+    <p>Explains eligibility and remaining slots. The server decides whether a reservation succeeds. <a href="https://github.com/samanviy17-crypto/pnec-frontend-review/blob/815f0b259d8cdc1a88ddb91c784fceddb50ff25c/assets/js/cpt/shifts.js">View Volunteer Eligibility and Capacity code</a></p>
+    <details><summary>Volunteer Eligibility and Capacity screenshot</summary>
+      <a href="{{ '/images/projects/capstone/capstone/pnec/shift.png' | relative_url }}"><img loading="lazy" src="{{ '/images/projects/capstone/capstone/pnec/shift.png' | relative_url }}" alt="Shift availability and signup decision"></a>
+    </details>
+    <h3><a href="https://powaynec.opencodingsociety.com/pages/checklist.html#hazard-reporting">Hazard Reporting and Filtering</a></h3>
+    <p>Residents can report hazards. Filters narrow the reports their role permits them to see. <a href="https://github.com/samanviy17-crypto/pnec-frontend-review/blob/815f0b259d8cdc1a88ddb91c784fceddb50ff25c/assets/js/cpt/hazards.js">View Hazard Reporting and Filtering code</a></p>
+    <details><summary>Hazard Reporting and Filtering screenshot</summary>
+      <a href="{{ '/images/projects/capstone/capstone/pnec/hazard.png' | relative_url }}"><img loading="lazy" src="{{ '/images/projects/capstone/capstone/pnec/hazard.png' | relative_url }}" alt="Filtered report list for an authorized account"></a>
+    </details>
+    <h3><a href="https://powaynec.opencodingsociety.com/pages/community-events-and-activities.html#event-picks">Calendar and Saved Events</a></h3>
+    <p>Browse by month and keep up to 20 public event IDs on this device. <a href="https://github.com/samanviy17-crypto/pnec-frontend-review/blob/815f0b259d8cdc1a88ddb91c784fceddb50ff25c/assets/js/cpt/picks.js">View Calendar and Saved Events code</a></p>
+    <details><summary>Calendar and Saved Events screenshot</summary>
+      <a href="{{ '/images/projects/capstone/capstone/pnec/selected.png' | relative_url }}"><img loading="lazy" src="{{ '/images/projects/capstone/capstone/pnec/selected.png' | relative_url }}" alt="An event saved to the device shortlist"></a>
+    </details>
+    <h3><a href="https://powaynec.opencodingsociety.com/pages/community-events-and-activities.html#event-picks">Document and Flyer Export</a></h3>
+    <p>Copy event text into a document or download a PNG flyer. Direct Google Docs creation remains outside this release. <a href="https://github.com/samanviy17-crypto/pnec-frontend-review/blob/815f0b259d8cdc1a88ddb91c784fceddb50ff25c/assets/js/cpt/export.js">View Document and Flyer Export code</a></p>
+    <details><summary>Document and Flyer Export screenshot</summary>
+      <a href="{{ '/images/projects/capstone/capstone/pnec/flyer.png' | relative_url }}"><img loading="lazy" src="{{ '/images/projects/capstone/capstone/pnec/flyer.png' | relative_url }}" alt="Printable flyer preview for selected events"></a>
+    </details>
+    <h3>How the tools connect</h3>
+    <figure><figcaption>Resident journey</figcaption><p>Household checklist → missing supplies → local workshop → saved event → shared flyer</p></figure>
+    <figure><figcaption>Data flow</figcaption><p>Jekyll and JavaScript ↔ Flask API on AWS ↔ PNEC database</p><p>Public event IDs → browser storage → local export</p></figure>
+    <h3>January review</h3>
+    <p>The <a href="{{ issues }}59">December tracker</a> recorded 78 of 119 checks complete. Ask Terri and Toby to try an uncoached mobile walkthrough, review translations and voice playback, and confirm who may edit weekly tips. Customer acceptance is pending.</p>
+    <p>Follow the <a href="{{ '/capstone/ocs-in-a-kit/business-path/' | relative_url }}">Business Path</a>. Discover where residents get stuck, model staff permissions, develop the highest priority fix and rehearse the transition with a named maintainer. Review issues with PNEC every four weeks and check in with Mr. Mortensen every two weeks.</p>
+  </section>
+
   
  <section class="ocs__card">
   <p class="ocs__badge">CSP 2026–2027 · Group Milestones</p>
   <h2>Goals That We Plan on Accomplishing</h2>
   <p class="ocs__lead">
     After meeting with the board, we received new recommendations for our website.
-    Below are the three milestones discussed during the meeting that we will focus on next.
+    These priorities guide our next customer review.
   </p>
 
   <div class="ocs__grid ocs__grid--col2">
@@ -198,7 +243,7 @@ capstone_project:
   <section class="ocs__card" aria-labelledby="proposed-improvements">
     <p class="ocs__badge">Proposed features and acceptance checks</p>
     <h2 id="proposed-improvements">Nine ways to support our community</h2>
-    <p>These are proposals for review, not claims of completed features. Each improvement includes an acceptance check to guide a future implementation.</p>
+    <p>Original backlog from the fall. Some items now overlap the December release. Use these broader checks to review the remaining work.</p>
     <div class="ocs__grid ocs__grid--col2">
     <section class="ocs__visual" aria-labelledby="pnec-feature-1">
       <span class="ocs__badge">Proposed improvement 01</span>
@@ -307,17 +352,17 @@ capstone_project:
       <div class="ocs__visual"><h3>Quick Issue</h3><p>Use for a small bug, revision, non-invasive prototype or minor improvement. Record the applicable problem, task, owner, acceptance checks, commits, PR and tests.</p><p>It may start in To Do or In Progress when understood and appropriately authorized. It does not bypass approval for our proposed backlog.</p></div>
       <div class="ocs__visual"><h3>Formal Issue</h3><p>Use for research, new features and substantial changes. Include user needs, stakeholder evidence, POV/HMW, alternatives, design, acceptance criteria, priority and owner.</p><p>Then link implementation tasks, unit/system tests, commits, PRs, presentation, review and final acceptance. Missing evidence stays pending.</p></div>
     </div>
-    <p class="ocs__callout">Both templates are prepared locally in the team repository's issue-template directory; publication is pending. No issues, assignments or Kanban statuses were changed.</p>
+    <p class="ocs__callout">Use the existing issue when updating a feature. Link the review and test results before changing its status.</p>
   </section>
 
   <section class="ocs__card" aria-labelledby="real-project-evidence">
     <h2 id="real-project-evidence">Connect the lifecycle to real PNEC work</h2>
     <div class="ocs__grid ocs__grid--col2">
       <div class="ocs__visual"><h3>Planning and research</h3><ul><li><a href="https://github.com/samanviy17-crypto/team-portfolio/issues/42">#42 · Product Backlog and API research</a>: 20 proposed scopes; Product Owner approval and priorities remain pending.</li><li><a href="https://github.com/samanviy17-crypto/team-portfolio/issues/14">#14 · Official weather alerts</a>: open proposal with research, dependencies and acceptance criteria; not an approved live integration.</li></ul></div>
-      <div class="ocs__visual"><h3>Implementation and testing evidence</h3><ul><li><a href="https://github.com/samanviy17-crypto/team-portfolio/issues/8">#8 · Authentication and recovery</a>: open issue describing existing local implementation and tests; production is unverified.</li><li><a href="https://github.com/samanviy17-crypto/team-portfolio/issues/11">#11 · Authentication testing</a> and <a href="https://github.com/samanviy17-crypto/team-portfolio/issues/10">#10 · Reliability tests</a>: closed historical issues; closure does not prove deployment or Product Owner acceptance.</li><li><a href="https://github.com/samanviy17-crypto/team-portfolio/issues/25">#25 · Coordination acceptance testing</a>: open proposed testing scope, awaiting approval.</li></ul></div>
+      <div class="ocs__visual"><h3>Implementation and testing evidence</h3><ul><li><a href="https://github.com/samanviy17-crypto/team-portfolio/issues/8">#8 · Authentication and recovery</a>: closed issue describing local implementation and tests; production is unverified.</li><li><a href="https://github.com/samanviy17-crypto/team-portfolio/issues/11">#11 · Authentication testing</a> and <a href="https://github.com/samanviy17-crypto/team-portfolio/issues/10">#10 · Reliability tests</a>: closed historical issues; closure does not prove deployment or Product Owner acceptance.</li><li><a href="https://github.com/samanviy17-crypto/team-portfolio/issues/25">#25 · Coordination acceptance testing</a>: open proposed testing scope, awaiting approval.</li></ul></div>
     </div>
     <p>Review the <a href="https://github.com/samanviy17-crypto/team-portfolio/issues/43">API and full-stack evidence #43</a> and <a href="https://github.com/samanviy17-crypto/team-portfolio/issues/44">Phase 1 assignment hub #44</a>. Issue states were inspected on October 21, 2026; they may change. Existing status inconsistencies are preserved rather than silently corrected.</p>
-    <p>Working accounts, saved preparedness data and owner analytics belong to the PNEC frontend and Flask database. This capstone page is informational. Local verification does not establish public API availability, production persistence or accepted delivery; production 404/CORS diagnosis and deployment still require the EC2 administrator.</p>
+    <p>Working accounts, saved preparedness data and owner analytics belong to the PNEC frontend and Flask database. This capstone page is informational. Local verification does not establish public API availability, production persistence or accepted delivery; route any production API failures to the EC2 administrator.</p>
   </section>
 
   <section class="ocs__card" aria-labelledby="microblog-updates">
@@ -329,7 +374,7 @@ capstone_project:
 
   <section class="ocs__card" aria-labelledby="next-iteration">
     <h2 id="next-iteration">Evidence for the next iteration</h2>
-    <p>This update organizes the capstone overview only. The nine improvements remain proposals; this page does not establish implementation or stakeholder validation. Subsequent updates should record the selected scope, each teammate's contributions, test results, and review feedback.</p>
+    <p>Record customer decisions, reproducible tests and each contributor’s work separately on the linked issues.</p>
     <p>The <a href="https://github.com/samanviy17-crypto/team-portfolio/issues/3" target="_blank" rel="noopener noreferrer">team feature plan</a> and Kanban board provide the next steps for review.</p>
     <p class="ocs__callout">Built with standard OCS components and shared Sass. Explore the <a href="https://github.com/samanviy17-crypto/pages/tree/main/_sass/open-coding/elements/buttons">OCS button styles</a> and <a href="https://github.com/samanviy17-crypto/pages/tree/main/_sass/open-coding/elements/grids">OCS grid styles</a>.</p>
   </section>
