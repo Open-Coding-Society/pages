@@ -7,6 +7,7 @@ import { AiBrief } from './ai-brief.js';
 import { AiChoices } from './ai-choices.js';
 import { AiKinds } from './ai-kinds.js';
 import { AiSample } from './ai-sample.js';
+import { AiWriters } from './ai-writers.js';
 import { AiAboutStep } from './editor-ai-about.js';
 import { AiColorStep } from './editor-ai-color.js';
 import { AiKindStep } from './editor-ai-kind.js';
@@ -271,7 +272,7 @@ export class AiComposer {
     if (this.#controller || !signedIn || !this.#hasWords()) return;
     if (this.#isOff) { await this.#openAsIs(); return; }
     this.#say('');
-    const told = Boolean(this.#writers && this.#writers.groq); // that it goes to Groq
+    const told = Boolean(this.#writers && this.#writers.groq); // they have read that it goes to Groq
     if (!(await this.#deps.mayBuild()) || this.#controller) return;
     const controller = new AbortController();
     this.#controller = controller;
@@ -286,10 +287,11 @@ export class AiComposer {
     try {
       await this.ready;
       if (this.#isOff) throw new AiError('off');
-      if (this.#writers && this.#writers.groq && !told) throw new AiError('groq');
+      const writers = this.#writers; // a newer answer may come while the project is read
+      if (writers && writers.groq && !told) throw new AiError('groq');
       const repo = await this.aboutStep.repo.read(signal).catch((error) => { badLink = true; throw error; });
       const brief = this.#brief(repo);
-      const made = await ai.build(brief, { ...makeOptions(), writers: this.#writers, signal, onStep: (step, page) => { progress.step(step); if (page) this.#arrive(page); } });
+      const made = await ai.build(brief, { ...makeOptions(), writers, signal, onStep: (step, page) => { progress.step(step); if (page) this.#arrive(page); } });
       progress.step('opening');
       await onBuild({ ...made, team: brief.team });
     } catch (error) {
@@ -298,7 +300,7 @@ export class AiComposer {
         if (!error || error.name !== 'AiError') console.error('UI Builder: the AI page could not be made', error);
       }
     }
-    if (failed === 'groq' || (failed === 'off' && !this.#isOff)) await this.#showWriter();
+    if (AiWriters.CHANGED.has(failed) && !this.#isOff) await this.#showWriter();
     this.#controller = null;
     this.#stage(null);
     if (badLink && !signal.aborted) { this.go(1); this.aboutStep.repo.input.focus(); return; }

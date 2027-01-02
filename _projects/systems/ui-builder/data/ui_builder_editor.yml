@@ -411,15 +411,15 @@ ai_by_house: The school's AI writes it, which can take a few minutes. Your own G
 ai_by_groq: The school's AI is off, so Groq writes it, usually in under a minute.
 ai_by_own_key_or_groq: Your own AI key writes it, usually in under a minute. If it can't, Groq does, because the school's AI is off.
 ai_off: The school's AI is off right now, and it may stay off for hours.
-ai_off_used_up: The school's AI is off, and Groq has written all the pages it can today.
-ai_off_busy: The school's AI is off, and Groq has no room for a page right now.
+ai_off_used_up: The school's AI is off, and there are no Groq pages left for today.
+ai_off_busy: The school's AI is off, and Groq can't write a page right now.
 ai_off_start: You can still make your page here and write the words yourself. If you have your own Gemini or Groq key, the AI can use that.
 ai_key_link: Add a key in your Profile
 ai_failed_declined: The AI won't write this one. Say what the page is for in a different way and try again.
 ai_failed_unavailable: The AI couldn't finish this time. Nothing you typed is lost, so you can try again.
 ai_failed_off: The AI went off before it could write this. Nothing you typed is lost.
 ai_failed_own_key: Your own key didn't get an answer, and the school's AI is off. The key may be out of requests for now. Nothing you typed is lost.
-ai_failed_groq: The school's AI just went off. Groq, an outside company, can write it instead if you try again.
+ai_failed_groq: The school's AI is off. Groq, an outside company, can write it instead if you try again.
 ai_failed_unreadable: The AI's answer didn't make a page. Try again, or say a little more about what you want.
 ai_failed_limit: You've built a lot in the last hour. Try again later, or start from a template.
 ai_failed_busy: Too many pages are being written right now. Try again in a few minutes.

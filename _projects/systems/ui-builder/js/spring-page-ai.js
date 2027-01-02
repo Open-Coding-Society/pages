@@ -9,7 +9,7 @@ const PATH = '/api/ui-builder/ai';
 const REFUSALS = { 401: 'signed_out', 409: 'still_writing', 429: 'limit', 503: 'busy' };
 const PATIENCE = 3; // checks in a row that may fail (a Wi-Fi drop, a restart) before giving up
 const EAGER_MS = 60000; // asked often for the first minute, then less: the school's AI takes several
-const REASONS = new Set(['declined', 'unavailable', 'unreadable', 'too_long']);
+const REASONS = new Set(['declined', 'unavailable', 'unreadable', 'too_long', 'busy']);
 
 const wait = (ms, signal) => new Promise((resolve, reject) => {
   const stop = () => { clearTimeout(timer); reject(signal.reason); };

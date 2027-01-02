@@ -761,12 +761,49 @@ test('pressing Build before the form knew it is Groq sends nothing either', need
   assert.equal(text(composer.problem), say('ai_failed_groq'));
 });
 
+test('what they read when they pressed Build holds, whatever arrives while their project is read', needsRuby, async () => {
+  const ai = new FakeAi(new AiError('groq'));
+  ai.writers = async () => new AiWriters({ house: true });
+  let read;
+  const readProject = () => new Promise((resolve, reject) => { read = () => reject(Object.assign(new Error('x'), { reason: 'busy' })); });
+  const { composer, doc } = composerWith(ai, { repo: { readProject, listProjects: async () => [] } });
+  await composer.ready;
+  give(composer);
+  composer.aboutStep.repo.input.value = 'https://github.com/creek/flood';
+  fire(composer.aboutStep.repo.input, 'input');
+  composer.go(4);
+  let answer;
+  ai.writers = () => new Promise((resolve) => { answer = resolve; });
+  fire(doc, 'visibilitychange'); // back in this tab, which asks again who writes
+  const building = composer.build();
+  await settle();
+  answer(GROQ);
+  await settle();
+  ai.writers = async () => GROQ;
+  read();
+  await building;
+  assert.deepEqual(ai.asked.map(({ groq }) => groq), [false]);
+  assert.equal(text(composer.problem), say('ai_failed_groq'));
+});
+
+test('once neither their key nor Groq can, the form stops naming Groq', needsRuby, async () => {
+  const both = new AiWriters({ ownKey: true, groq: 'ready' });
+  const { ai, composer } = withWriters(both, () => { ai.now = new AiWriters({ ownKey: true, groq: 'busy' }); return new AiError('own_key'); });
+  await composer.ready;
+  give(composer);
+  composer.go(4);
+  await composer.build();
+  assert.equal(text(composer.problem), say('ai_failed_own_key'));
+  assert.equal(text(composer.writer), say('ai_by_own_key'));
+  assert.ok(!text(composer.sends).includes('Groq'));
+});
+
 test('Change with AI says when the page goes to Groq, and asks it only then', needsRuby, async () => {
-  const ask = async (writers) => {
+  const ask = async (writers, then = writers) => {
     const doc = createDocument();
     const root = doc.createElement('div');
     doc.body.appendChild(root);
-    const ai = new FakeAi(new AiError('unavailable'));
+    const ai = new FakeAi(() => { ai.writers = async () => then; return new AiError(then === writers ? 'unavailable' : 'own_key'); });
     ai.writers = async () => writers;
     const options = { capabilities: { spring: true, flask: true }, page: { ids: counterIds(), baseurl: '', pageOrigin: ORIGIN } };
     const asking = new AiChange({ doc, registry: editorRegistry(), say, dialogs: createDialogs({ root, doc, say, text: (key) => key }), ai, keyUrl: '/profile', options }).ask(pageWith(['text', { body: 'Hello.' }]));
@@ -776,14 +813,17 @@ test('Change with AI says when the page goes to Groq, and asks it only then', ne
     root.querySelector('#ui-ai-change').value = 'Shorter';
     button(root, say('ai_change_go')).click();
     await settle();
+    const after = note.hidden ? '' : text(note);
     button(root, say('cancel')).click();
     await asking;
-    return [said, ai.asked[0].groq];
+    return then === writers ? [said, ai.asked[0].groq] : [said, after];
   };
   assert.deepEqual(await ask(GROQ), [say('ai_change_by_groq'), true]);
   assert.deepEqual(await ask(new AiWriters({ ownKey: true, groq: 'ready' })), [say('ai_change_by_own_key_or_groq'), true]);
   assert.deepEqual(await ask(new AiWriters({ house: true })), ['', false]);
   assert.deepEqual(await ask(null), ['', false]);
+  const both = new AiWriters({ ownKey: true, groq: 'ready' });
+  assert.deepEqual(await ask(both, new AiWriters({ ownKey: true, groq: 'busy' })), [say('ai_change_by_own_key_or_groq'), '']);
 });
 
 test('Change with AI says it too, before anything is typed', needsRuby, async () => {

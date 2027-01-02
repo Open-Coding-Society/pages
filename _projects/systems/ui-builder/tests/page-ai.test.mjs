@@ -187,8 +187,10 @@ test('Spring: when the AI gave no answer, the reason says whether one can come',
     [{ status: 200, json: { ownKey: true, house: false, groq: 'busy' } }, 'own_key', true],
   ];
   for (const [writers, reason, groq] of cases) assert.equal(await reasonOf(spring(server(writing, failed, writers).fetchImpl).ask('page', 'i', 't', { groq })), reason, `${reason} ${JSON.stringify(writers.json)}`);
-  const long = { status: 200, json: { id: 'a1', state: 'failed', reason: 'too_long' } };
-  assert.equal(await reasonOf(spring(server(writing, long).fetchImpl).ask('page', 'i', 't', { groq: true })), 'too_long');
+  for (const reason of ['too_long', 'busy']) {
+    const said = { status: 200, json: { id: 'a1', state: 'failed', reason } };
+    assert.equal(await reasonOf(spring(server(writing, said).fetchImpl).ask('page', 'i', 't', { groq: true })), reason);
+  }
 });
 
 test('Spring: hears that Groq may write it only when the person was told', async () => {

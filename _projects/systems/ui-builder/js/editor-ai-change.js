@@ -3,6 +3,7 @@
 // what was there.
 import { AiBrief } from './ai-brief.js';
 import { AiPage } from './ai-page.js';
+import { AiWriters } from './ai-writers.js';
 import { AiOffNote } from './editor-ai-off.js';
 import { AiProgress } from './editor-ai-progress.js';
 import { el } from './editor-fields.js';
@@ -68,7 +69,7 @@ export class AiChange {
         showWorking(false);
         const reason = error && error.name === 'AiError' ? error.reason : 'unavailable';
         show(say(`ai_failed_${reason}`));
-        if (reason === 'off' || reason === 'groq') showWriter();
+        if (AiWriters.CHANGED.has(reason)) showWriter();
         prompt.focus();
       }
     };
