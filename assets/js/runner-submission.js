@@ -149,7 +149,7 @@ export async function readSubmission(uid, fetchImpl) {
   return { files: await fetchRunnerFiles({ selectedOnly: true }, fetchImpl), manifest };
 }
 
-/** Saved work has its student's user ID in front of its key (navbar-login.js). */
+/** Saved work has its student's user ID in front of its key (StorageManager.js). */
 function otherStudentError(uid) {
   const { runners, selected } = submissionStatus();
   const other = selected.find((el) => !el.dataset.storageKey.startsWith(`${uid}:`));

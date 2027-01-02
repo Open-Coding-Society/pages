@@ -10,13 +10,14 @@ search_exclude: true
     import { createBackends } from '{{site.baseurl}}/assets/js/login/backend.js';
     import { createSession } from '{{site.baseurl}}/assets/js/login/session.js';
     import { handleLogout } from '{{site.baseurl}}/assets/js/api/logout.js';
+    import { StorageManager } from '{{site.baseurl}}/assets/js/pages/runners/core/StorageManager.js';
     import { forgetPushOnSignOut } from '{{site.baseurl}}/assets/js/api/push-notifications.js';
     // turn off this browser's direct-message notifications while Spring still knows who is
     // leaving (bounded, never blocks the sign-out)
     await forgetPushOnSignOut().catch(() => {});
     // logout
     await handleLogout(createSession(createBackends({ pythonURI, javaURI, fetchOptions, springEnabled })));
-    localStorage.removeItem('runnersSaveAs'); // what runners save next is nobody's yet (navbar-login.js)
+    StorageManager.signOut();
     // redirect to login page
     window.location.href = "{{site.baseurl}}/login";
 </script>

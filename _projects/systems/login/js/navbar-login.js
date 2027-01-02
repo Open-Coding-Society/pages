@@ -2,21 +2,13 @@
 // theme. `session` is a FlaskSession, or a SpringSession on a site that also runs Spring, and
 // `spring` is the Spring backend or null. It is published to assets/js/login/, so the site header's
 // starter passes these and every shared helper it needs.
-export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOptions, addLoginReturn, FormatConverter, courseEntry, profileEnabled = true }) {
+export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOptions, addLoginReturn, StorageManager, PreferencesStore, courseEntry, profileEnabled = true }) {
     const { updateNavigation, updateCourseEntry } = courseNavigation({ baseurl, pythonURI, fetchOptions, courseEntry });
 
     console.log("login.js loaded");
 
-    // Runners save under data-storage-key. The user ID in front keeps each student's work their own on a shared
-    // computer. Runners start before Flask answers, so this is the last ID it gave ('guest' after a logout).
-    const savesAs = localStorage.getItem('runnersSaveAs') ?? 'guest';
     const runners = document.querySelectorAll('[data-storage-key]');
-    runners.forEach(({ dataset }) => { dataset.storageKey = `${savesAs}:${dataset.storageKey}`; });
-    // What a student did before signing in becomes theirs, but never replaces what they have.
-    if (savesAs !== 'guest') Object.keys(localStorage).filter(key => key.startsWith('guest:')).forEach(key => {
-        localStorage[savesAs + key.slice('guest'.length)] ??= localStorage[key];
-        localStorage.removeItem(key);
-    });
+    StorageManager.startPage(runners);
 
     // Delegation also covers login links inserted after the credentials check.
     document.addEventListener('click', (event) => {
@@ -30,10 +22,9 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
             session.currentUser()
                 .then(data => {
                     window.user = data;
-                    if (data) syncThemeOwner(data.uid);
-                    if (data?.uid && data.uid !== savesAs) {
-                        localStorage.setItem('runnersSaveAs', data.uid);
-                        if (runners.length) window.location.reload(); // they show somebody else's work
+                    if (data?.uid) {
+                        if (spring) PreferencesStore.syncOwner(data.uid, spring);
+                        if (StorageManager.signIn(data.uid) && runners.length) window.location.reload();
                     }
                     if (data) { // Update the login area based on the data
                         loginArea.innerHTML = `
@@ -166,33 +157,6 @@ export function startNavbarLogin({ session, spring, baseurl, pythonURI, fetchOpt
                 menu.prepend(check);
             })
             .catch(err => { if (err.status !== 404) console.warn("Sign-in activity check failed:", err.status); });
-    }
-
-    // The browser remembers whose theme it holds. When that isn't the signed-in student (a new
-    // browser, or another student on a shared computer), load their theme from Spring so it shows
-    // on every page right away, not only after they open the dashboard.
-    async function syncThemeOwner(uid) {
-        const previousOwner = localStorage.getItem('sitePreferencesOwner');
-        if (!spring || !uid || previousOwner === uid) return;
-        try {
-            const response = await fetch(`${spring.baseUrl}/api/user/preferences`, spring.fetchOptions);
-            if (!response.ok) return;
-            const data = await response.json();
-            const prefs = data?.id ? FormatConverter.toFrontend(data) : null;
-            localStorage.setItem('sitePreferencesOwner', uid);
-            if (prefs) {
-                localStorage.setItem('sitePreferences', JSON.stringify(prefs));
-                window.SitePreferences?.applyPreferences(prefs);
-            } else if (previousOwner) {
-                // Nothing saved on this account: drop the previous student's theme (a theme this
-                // browser had before anyone's sign-in was synced is kept).
-                localStorage.removeItem('sitePreferences');
-                localStorage.removeItem('siteThemeDecor');
-                window.SitePreferences?.resetPreferences();
-            }
-        } catch (error) {
-            console.error('Theme sync error:', error);
-        }
     }
 
     updateCourseEntry(document.querySelectorAll('[data-course-entry]'));
