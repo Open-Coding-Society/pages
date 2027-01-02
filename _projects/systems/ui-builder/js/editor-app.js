@@ -195,12 +195,15 @@ export class UiBuilderEditor {
     return { capabilities: { spring: this.caps.cloud === true, flask: true }, page: { ids: this.ids, validators: this.validators, baseurl: this.baseurl, pageOrigin: this.pageOrigin } };
   }
 
+  // Where a person saves their own AI key.
+  get aiKeyUrl() { return `${this.baseurl}/profile#ai-connections`; }
+
   makeComposer() {
     if (!this.ai) return null;
     this.personPromise = this.personPromise || Promise.resolve(this.deps.readPerson());
     return new AiComposer({
       doc: this.doc, registry: this.registry, say: this.say, ai: this.ai, person: this.personPromise, groups: this.signedIn ? this.groups() : null,
-      given: () => this.aiMemory.form(this.personId), mayBuild: () => this.mayReplaceUnsaved(), signInUrl: `${this.baseurl}/login`, keyUrl: `${this.baseurl}/profile#ai-connections`, signedIn: this.signedIn, makeOptions: () => this.aiOptions(),
+      given: () => this.aiMemory.form(this.personId), mayBuild: () => this.mayReplaceUnsaved(), signInUrl: `${this.baseurl}/login`, keyUrl: this.aiKeyUrl, signedIn: this.signedIn, makeOptions: () => this.aiOptions(),
       onChange: (values) => this.aiMemory.keepForm(values, this.personId),
       renderRich: this.hooks.renderRich, repo: this.deps.repo, themes: this.deps.themes,
       onBuild: ({ page, notes, team }) => this.createFrom(page, { aiNotes: notes, team }),

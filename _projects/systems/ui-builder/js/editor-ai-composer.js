@@ -1,7 +1,8 @@
 // Build with AI on the start screen, a step at a time: what it is, what it's about, a look, a color and
 // the parts. The person's own page stands beside the steps, drawn with the real blocks and example
 // words, and changes with the name, the look, the color and the parts. What was picked and typed stays when something fails or is cancelled. onBuild gets the
-// finished page with its notes; opening it is the app's.
+// finished page with its notes; opening it is the app's. When nothing can write a page, the steps say so
+// from the first one on and end in that page beside them, with the person's answers in it.
 import { AiBrief } from './ai-brief.js';
 import { AiChoices } from './ai-choices.js';
 import { AiKinds } from './ai-kinds.js';
@@ -10,12 +11,14 @@ import { AiAboutStep } from './editor-ai-about.js';
 import { AiColorStep } from './editor-ai-color.js';
 import { AiKindStep } from './editor-ai-kind.js';
 import { AiLookStep } from './editor-ai-look.js';
+import { AiOffNote } from './editor-ai-off.js';
 import { AiPartsStep } from './editor-ai-parts.js';
 import { AiPreview } from './editor-ai-preview.js';
 import { AiProgress } from './editor-ai-progress.js';
 import { AiThemes } from './editor-ai-themes.js';
 import { AiWash } from './editor-ai-wash.js';
 import { el, icon } from './editor-fields.js';
+import { AiError } from './page-ai.js';
 import { PageLooks } from './page-looks.js';
 
 const SHORTEST = 3;
@@ -26,6 +29,9 @@ export class AiComposer {
   #controller = null;
   #at = 0;
   #sampleIds;
+  #writers = null;
+  #asked = 0;
+  #back = () => { if (!this.#deps.doc.hidden && !this.#controller) this.#showWriter(); };
 
   // ai: a PageAi. person: a promise of an AiPerson. groups: {available, list()} (editor-app.js).
   // given(): the choices kept from last time (choices.values), so going back keeps them; onChange gets them to
@@ -55,12 +61,13 @@ export class AiComposer {
     choices.on((changed) => { this.#show(changed); if (!changed.has('peek')) onChange(choices.values); });
     this.go(0, { focus: false });
     this.ready = Promise.all([this.#showPerson(person), this.#showTeams(groups), this.#showWriter()]);
+    doc.addEventListener('visibilitychange', this.#back); // they may have saved a key in another tab
   }
 
   // ---- the frame around the steps
 
   #build() {
-    const { doc, say, signInUrl, signedIn } = this.#deps;
+    const { doc, say, signInUrl, signedIn, keyUrl } = this.#deps;
     this.back = el(doc, 'button', { type: 'button', class: 'ocs__btn ocs__btn--icon small', 'aria-label': say('ai_back'), title: say('ai_back'), onclick: () => this.go(this.#at - 1) }, icon(doc, 'fa-arrow-left'));
     this.progress = el(doc, 'progress', { class: 'ocs__progress', max: this.steps.length, 'aria-label': say('ai_progress') });
     this.count = el(doc, 'small', { class: 'ui-builder-note' });
@@ -72,6 +79,8 @@ export class AiComposer {
       ? el(doc, 'button', { type: 'button', class: 'ocs__btn ocs__btn--press', onclick: () => this.build() }, say('ai_build_now'))
       : el(doc, 'a', { class: 'ocs__btn', href: signInUrl }, say('ai_sign_in'));
     this.signIn = el(doc, 'a', { class: 'ocs__btn ocs__btn--icon accent fill', href: signInUrl }, icon(doc, 'fa-right-to-bracket'), say('ai_sign_in'));
+    this.asIs = el(doc, 'button', { type: 'button', class: 'ocs__btn', hidden: true, onclick: () => this.#openAsIs() }, say('ai_open_without'));
+    this.off = new AiOffNote({ doc, say, keyUrl, also: say('ai_off_start') });
     // Under every step that has a button to build: what is sent, and who writes the page.
     this.sends = el(doc, 'small', { class: 'ui-builder-note' });
     this.writer = el(doc, 'small', { class: 'ui-builder-note' });
@@ -87,15 +96,19 @@ export class AiComposer {
       if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.defaultPrevented) { event.preventDefault(); this.forward(); }
     });
     this.working = el(doc, 'div', { class: 'ui-builder-ai-step', hidden: true });
-    this.aside = el(doc, 'div', { class: 'ui-builder-ai-aside' }, el(doc, 'small', { class: 'ui-builder-note' }, say('ai_preview')), this.preview.element, this.themes.element, this.aboutStep.beside);
-    this.goes = el(doc, 'div', { class: 'ocs__links' }, this.now, this.next, this.signIn);
+    this.beside = el(doc, 'small', { class: 'ui-builder-note' }, say('ai_preview'));
+    this.aside = el(doc, 'div', { class: 'ui-builder-ai-aside' }, this.beside, this.preview.element, this.themes.element, this.aboutStep.beside);
+    this.goes = el(doc, 'div', { class: 'ocs__links' }, this.now, this.asIs, this.next, this.signIn);
     this.top = el(doc, 'div', { class: 'ui-builder-ai-top' }, el(doc, 'div', null, this.heading, this.help), this.goes);
     this.element = el(doc, 'section', { class: 'ocs__card ui-builder-ai', 'aria-labelledby': 'ui-ai-title' });
     this.wash = new AiWash(doc, this.element);
-    this.element.append(this.wash.element, el(doc, 'div', { class: 'ui-builder-ai-head-bar' }, this.bar, this.top, this.problem), el(doc, 'div', { class: 'ui-builder-ai-body' }, el(doc, 'div', { class: 'ui-builder-ai-main' }, this.form, this.working), this.aside), this.foot);
+    this.element.append(this.wash.element, el(doc, 'div', { class: 'ui-builder-ai-head-bar' }, this.bar, this.top, this.problem), this.off.element, el(doc, 'div', { class: 'ui-builder-ai-body' }, el(doc, 'div', { class: 'ui-builder-ai-main' }, this.form, this.working), this.aside), this.foot);
   }
 
   get step() { return this.steps[this.#at]; }
+
+  // Nothing can write a page now, so the buttons that build open the one beside the steps.
+  get #isOff() { return Boolean(this.#writers && this.#writers.nobody); }
 
   // To a step; each keeps what was picked and typed in it.
   go(at, { focus = true } = {}) {
@@ -120,7 +133,7 @@ export class AiComposer {
     this.now.hidden = at < BUILDS_FROM || last;
     this.next.hidden = at === 0 || (last && !signedIn);
     this.signIn.hidden = !last || signedIn;
-    this.foot.hidden = at < BUILDS_FROM;
+    this.off.also.hidden = at > 0; // said once
     this.#say('');
     this.#label();
     this.step.shown();
@@ -143,7 +156,10 @@ export class AiComposer {
     const { values } = this.choices;
     const last = this.#at === this.steps.length - 1;
     const skips = (this.step === this.lookStep && !values.look) || (this.step === this.colorStep && !values.accent);
-    this.next.replaceChildren(...(last ? [icon(doc, 'fa-wand-magic-sparkles'), say('ai_build')] : [say(skips ? 'ai_skip' : 'ai_continue'), icon(doc, 'fa-arrow-right')]));
+    const makes = this.#isOff ? [say('ai_open'), icon(doc, 'fa-arrow-right')] : [icon(doc, 'fa-wand-magic-sparkles'), say('ai_build')];
+    this.next.replaceChildren(...(last ? makes : [say(skips ? 'ai_skip' : 'ai_continue'), icon(doc, 'fa-arrow-right')]));
+    if (this.#deps.signedIn) this.now.textContent = say(this.#isOff ? 'ai_open_now' : 'ai_build_now');
+    this.foot.hidden = this.#at < BUILDS_FROM || this.#isOff || Boolean(this.#controller);
   }
 
   #hasWords() {
@@ -154,18 +170,23 @@ export class AiComposer {
     return false;
   }
 
-  #say(text) {
+  // reason: why there is no page, which decides whether the one beside the steps is offered instead.
+  #say(text, reason = '') {
     this.problem.textContent = text;
     this.problem.hidden = !text;
+    this.asIs.hidden = !text || this.#isOff || reason === 'signed_out';
   }
 
   // ---- the page beside the steps
 
-  #sample(choices) {
-    const { registry, makeOptions } = this.#deps;
+  // own: with their answers on it, as it opens when no AI writes one.
+  #sample(choices, own = this.#isOff) {
+    const { registry, makeOptions, say } = this.#deps;
+    const { values, kind } = this.choices;
     const team = this.partsStep.pickedTeam;
-    const signature = team ? team.name : (this.choices.values.name && this.person ? this.person.name : '');
-    return AiSample.page(registry, choices, { capabilities: makeOptions().capabilities, signature, ids: this.#sampleIds });
+    const signature = team ? team.name : (values.name && this.person ? this.person.name : '');
+    const answers = [...kind.questions.map(({ key, label }) => ({ label, answer: values.answers[key] || '' })), { label: say('ai_tools'), answer: values.tools.join(', ') }, { label: say('ai_repo'), answer: values.repo }];
+    return AiSample.page(registry, choices, { capabilities: makeOptions().capabilities, signature, ids: this.#sampleIds, own: own ? { heading: say('ai_own_words'), answers } : null });
   }
 
   #show(changed) {
@@ -209,13 +230,20 @@ export class AiComposer {
   }
 
   // Who writes the page and how long that takes, before Build is pressed. Without a key of their
-  // own, a link to where they can save one.
+  // own, a link to where they can save one. When nobody can, that is said on every step.
   async #showWriter() {
     const { doc, say, ai, keyUrl, signedIn } = this.#deps;
+    const asked = ++this.#asked;
     const writers = signedIn ? await ai.writers() : null;
-    if (!writers) return;
+    if (!writers || asked !== this.#asked) return; // or a newer answer is coming
+    if (this.#isOff && !writers.nobody) this.#say(''); // it is back
+    this.#writers = writers;
     this.wait = say(writers.waitKey);
     this.writer.replaceChildren(say(writers.noteKey), ...(writers.ownKey ? [] : [' ', el(doc, 'a', { href: keyUrl }, say('ai_key_link'))]));
+    this.off.show(writers);
+    this.beside.textContent = say(writers.nobody ? 'ai_preview_off' : 'ai_preview');
+    this.#label();
+    if (!this.#controller) this.#show(new Set());
   }
 
   // ---- building
@@ -240,6 +268,7 @@ export class AiComposer {
   async build() {
     const { doc, say, ai, makeOptions, onBuild, signInUrl, signedIn } = this.#deps;
     if (this.#controller || !signedIn || !this.#hasWords()) return;
+    if (this.#isOff) { await this.#openAsIs(); return; }
     this.#say('');
     if (!(await this.#deps.mayBuild()) || this.#controller) return;
     const controller = new AbortController();
@@ -251,10 +280,10 @@ export class AiComposer {
     ] });
     this.#stage(progress);
     let failed = '';
-    let signIn = false;
     let badLink = false;
     try {
       await this.ready;
+      if (this.#isOff) throw new AiError('off');
       const repo = await this.aboutStep.repo.read(signal).catch((error) => { badLink = true; throw error; });
       const brief = this.#brief(repo);
       const made = await ai.build(brief, { ...makeOptions(), signal, onStep: (step, page) => { progress.step(step); if (page) this.#arrive(page); } });
@@ -262,18 +291,32 @@ export class AiComposer {
       await onBuild({ ...made, team: brief.team });
     } catch (error) {
       if (!signal.aborted && !badLink) {
-        const reason = error && error.name === 'AiError' ? error.reason : 'unavailable';
-        failed = say(`ai_failed_${reason}`);
-        signIn = reason === 'signed_out';
+        failed = error && error.name === 'AiError' ? error.reason : 'unavailable';
         if (!error || error.name !== 'AiError') console.error('UI Builder: the AI page could not be made', error);
       }
     }
+    if (failed === 'off' && !this.#isOff) await this.#showWriter();
     this.#controller = null;
     this.#stage(null);
     if (badLink && !signal.aborted) { this.go(1); this.aboutStep.repo.input.focus(); return; }
-    this.#say(failed);
-    if (signIn) this.problem.append(' ', el(doc, 'a', { href: signInUrl }, say('ai_sign_in')));
+    this.#say(failed && say(`ai_failed_${failed}`), failed);
+    if (failed === 'signed_out') this.problem.append(' ', el(doc, 'a', { href: signInUrl }, say('ai_sign_in')));
     if (doc.contains(this.element)) (this.next.hidden ? this.heading : this.next).focus();
+  }
+
+  // The page beside the steps, opened in the editor without an AI: nothing is sent to one, and the rest is
+  // theirs to write. What they typed stays in the form too.
+  async #openAsIs() {
+    const { onBuild, say } = this.#deps;
+    if (!this.#hasWords()) return;
+    this.#say('');
+    try {
+      await this.ready; // who signs it
+      await onBuild({ page: this.#sample(this.choices, true), notes: null, team: this.partsStep.pickedTeam || null });
+    } catch (error) {
+      console.error('UI Builder: the page could not be opened', error);
+      this.#say(say('ai_failed_unavailable'), 'unavailable');
+    }
   }
 
   // While the AI writes, the steps make room for what it is doing, and the page beside it waits for words.
@@ -285,7 +328,7 @@ export class AiComposer {
     this.element.toggleAttribute('data-writing', Boolean(progress));
     this.element.toggleAttribute('data-arrived', false);
     this.goes.hidden = Boolean(progress);
-    this.foot.hidden = Boolean(progress) || this.#at < BUILDS_FROM;
+    this.#label();
     this.heading.textContent = say(progress ? 'ai_writing' : `ai_${this.step.key}`);
     this.help.textContent = say(progress ? 'ai_writing_help' : `ai_${this.step.key}_help`);
     this.preview.look();
@@ -315,6 +358,7 @@ export class AiComposer {
 
   // Leaving the start screen stops what nobody will see.
   destroy() {
+    this.#deps.doc.removeEventListener('visibilitychange', this.#back);
     if (this.#controller) this.#controller.abort();
     this.preview.destroy();
     this.lookStep.destroy();

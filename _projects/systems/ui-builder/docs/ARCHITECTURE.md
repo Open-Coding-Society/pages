@@ -230,6 +230,15 @@ flowchart LR
   Intelligence, the house model). The school's Gemini and Groq keys are never used, because somebody
   pays for them. The form says which it will be and how long that takes (`ai-writers.js`): under a
   minute with a key, a few minutes without.
+- **When nobody can write it.** The school's AI can be off for hours: when its models don't answer,
+  Spring takes it out of service and looks again after 10 minutes, then less often, up to every 4
+  hours. `AiWriters.nobody` (no key and no school AI) makes the form say so from the first step
+  (`editor-ai-off.js`), and its buttons open the page beside the steps in the editor instead, with
+  the person's answers on it (`AiSample.page`'s `own`). Nothing is sent. Coming back to the tab asks
+  Spring again, so a key saved in Profile counts at once. Any other failure keeps **Build my page**
+  for another try and adds **Open it without the AI**. Spring answers `unavailable` either way, so
+  `SpringPageAi` asks who can write now and tells `off` and `own_key` apart from it. Don't promise
+  when the AI will be back: the page can't know.
 - **Spring only.** Spring writes in the background, and `SpringPageAi` asks how it is going. The keys
   stay there. A Flask-only site has no saved keys and no house model, so `pages/editor.md` gives the
   editor no AI and Build with AI isn't shown.

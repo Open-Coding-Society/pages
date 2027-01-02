@@ -41,9 +41,9 @@ export class SpringPageAi extends PageAi {
   }
 
   // What would write a page now, or null when Spring doesn't say.
-  async writers() {
+  async writers({ signal } = {}) {
     try {
-      return new AiWriters(await this.#request('GET', ''));
+      return new AiWriters(await this.#request('GET', '', { signal }));
     } catch (_) {
       return null;
     }
@@ -66,7 +66,15 @@ export class SpringPageAi extends PageAi {
       throw error;
     }
     if (answer.state === 'ready') return answer.answer;
-    throw new AiError(REASONS.has(answer.reason) ? answer.reason : 'unavailable');
+    const reason = REASONS.has(answer.reason) ? answer.reason : 'unavailable';
+    throw new AiError(reason === 'unavailable' ? await this.#whyNot(signal) : reason);
+  }
+
+  // Spring says "unavailable" whether another try could work or not; what can write now tells them apart.
+  async #whyNot(signal) {
+    const writers = await this.writers({ signal });
+    if (!writers || writers.house) return 'unavailable';
+    return writers.nobody ? 'off' : 'own_key';
   }
 
   // How it is going now, or `answer` as it was when this check didn't get through.

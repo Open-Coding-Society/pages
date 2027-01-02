@@ -67,7 +67,7 @@ export const aiActions = {
     const before = this.page;
     const loc = findNode(before, this.state.selectedId);
     const section = loc ? (loc.kind === 'section' ? loc.node : loc.section) : null;
-    const change = new AiChange({ doc: this.doc, registry: this.registry, say: this.say, dialogs: this.app.dialogs, ai: this.app.ai, options: this.app.aiOptions() });
+    const change = new AiChange({ doc: this.doc, registry: this.registry, say: this.say, dialogs: this.app.dialogs, ai: this.app.ai, options: this.app.aiOptions(), keyUrl: this.app.aiKeyUrl });
     const made = await change.ask(before, section && { id: section.id, label: this.sectionName(section) });
     if (!made || this.closed) return;
     // Somebody took over, or another version was loaded behind the dialog: don't write over it.

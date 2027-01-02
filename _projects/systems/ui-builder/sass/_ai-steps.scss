@@ -424,9 +424,13 @@ $ai-page-phone: 9.5rem;
   small:empty {
     display: none;
   }
+}
 
-  // A link in the page's color on the card's tint of it reads under 4.5:1 in the Green and Sepia themes.
-  a {
+// A link in the page's color on a tint of it reads under 4.5:1 in some themes. A saved theme colors
+// every link with !important, so this has to be more specific than `.user-theme-active a:hover`.
+.ui-builder .ui-builder-ai-foot,
+.ui-builder .ui-builder-ai-off {
+  a:any-link {
     color: var(--pref-text-color) !important;
     text-decoration: underline;
   }

@@ -1,9 +1,12 @@
 // The page beside the steps of Build with AI, before the AI has written a word: the person's own
 // title and sentence, and an example of every part they picked, in the look and color they picked.
-// It is a real page document, so the real renderer draws it. Pure and DOM-free.
+// It is a real page document, so the real renderer draws it, and it can open in the editor when no AI
+// can write one. Pure and DOM-free.
 import { AiKinds } from './ai-kinds.js';
+import { AiText } from './ai-text.js';
 import { PageLooks } from './page-looks.js';
 import { normalizePage, updatePageSettings } from './page-model.js';
+import { defOf } from './registry.js';
 
 const HEAD = 's-aihead';
 // An id the page model keeps: a letter, then 6 to 12 small letters.
@@ -14,7 +17,8 @@ export class AiSample {
   static blockOf(key) { return idOf('b', key); }
 
   // choices: an AiChoices. signature: who signs it. ids: only for what the sample itself leaves out.
-  static page(registry, choices, { capabilities = {}, signature = '', ids } = {}) {
+  // own: {heading, answers: [{label, answer}]} puts what they answered on the page too, for when no AI will.
+  static page(registry, choices, { capabilities = {}, signature = '', ids, own = null } = {}) {
     const { title, about } = choices.values;
     const { kind } = choices;
     const known = new Map(AiKinds.parts(registry, { capabilities }).map((part) => [part.key, part]));
@@ -24,12 +28,29 @@ export class AiSample {
       kind: 'ocs-ui-page',
       page: { title: title.trim() || kind.title, byline: signature },
       sections: [
-        AiSample.#section(HEAD, [[{ id: 'b-aihero', type: 'hero', settings: { badge: choices.kindLabel, title: title.trim() || kind.title, lead: about.trim() || kind.lead } }]]),
+        AiSample.#section(HEAD, [[{ id: 'b-aihero', type: 'hero', settings: { badge: AiSample.#fit(registry, 'badge', choices.kindLabel), title: title.trim() || kind.title, lead: AiSample.#fit(registry, 'lead', about.trim() || kind.lead) } }]]),
+        ...(own ? AiSample.#own(registry, about.trim(), own) : []),
         ...AiSample.#rows(parts),
       ],
     };
     const page = PageLooks.apply(normalizePage(document, registry, { ids }), registry, choices.look);
     return updatePageSettings(page, registry, { accent: choices.accent });
+  }
+
+  // The header's boxes hold less than the form's.
+  static #fit(registry, id, text) {
+    return AiText.clip(text, defOf(registry, 'block', 'hero').fields.find((field) => field.id === id).max);
+  }
+
+  // Everything they said that the header has no room for, in their own words.
+  static #own(registry, about, { heading, answers }) {
+    const said = [
+      ...(AiSample.#fit(registry, 'lead', about) === about ? [] : [AiText.asRich(about)]),
+      ...answers.filter(({ answer }) => answer.trim()).map(({ label, answer }) => `<b>${AiText.asRich(label)}</b><br>${AiText.asRich(answer.trim())}`),
+    ];
+    if (!said.length) return [];
+    const texts = said.map((body, index) => ({ id: idOf('b', `own${index}`), type: 'text', settings: { body } }));
+    return [AiSample.#section('s-aiownwords', [[{ id: 'b-aiownwords', type: 'heading', settings: { text: heading } }, ...texts]])];
   }
 
   // Two small parts in a row share one.
