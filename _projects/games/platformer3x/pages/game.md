@@ -3,6 +3,7 @@ layout: opencs
 title: Platformer
 description: Incorporate student lessons. Gameplay includes enemies, platforms, parallax backgrounds, settings with local storage, etc.  This revision introduces Settings, Leaderboard and Multiplayer.
 image: /images/platformer/backgrounds/home.png
+permalink: /navigation/game.html
 ---
 
 <!-- Syle is now located, as of Jan 2024 v2.0, in _sass/minima/dracula/platformer-styles.scss -->
@@ -83,15 +84,15 @@ image: /images/platformer/backgrounds/home.png
 
   <script type="module">
       // Imports to drive game
-      import GameSetup from '{{site.baseurl}}/assets/js/platformer3x/GameSetup.js';
-      import GameControl from '{{site.baseurl}}/assets/js/platformer3x/GameControl.js';
-      import SettingsControl from '{{site.baseurl}}/assets/js/platformer3x/SettingsControl.js';
-      import GameEnv from '{{site.baseurl}}/assets/js/platformer3x/GameEnv.js';
-      import Leaderboard from '{{site.baseurl}}/assets/js/platformer3x/Leaderboard.js';
-      import startCutstory from '{{site.baseurl}}/assets/js/platformer3x/Cutstory.js';;
+      import GameSetup from '{{site.baseurl}}/assets/js/projects/platformer3x/GameSetup.js';
+      import GameControl from '{{site.baseurl}}/assets/js/projects/platformer3x/GameControl.js';
+      import SettingsControl from '{{site.baseurl}}/assets/js/projects/platformer3x/SettingsControl.js';
+      import GameEnv from '{{site.baseurl}}/assets/js/projects/platformer3x/GameEnv.js';
+      import Leaderboard from '{{site.baseurl}}/assets/js/projects/platformer3x/Leaderboard.js';
+      import startCutstory from '{{site.baseurl}}/assets/js/projects/platformer3x/Cutstory.js';;
   
 
-      import RandomEvent from '{{site.baseurl}}/assets/js/platformer3x/RandomEvent.js';
+      import RandomEvent from '{{site.baseurl}}/assets/js/projects/platformer3x/RandomEvent.js';
       /* 
        * ==========================================
        * ========== Game Setup ====================

@@ -46,6 +46,7 @@ class DerivativeStageTest < Minitest::Test
       end
       refute Dir.exist?(File.join(destination, "_projects/games/cs-pathway"))
       refute Dir.exist?(File.join(destination, "_projects/games/racing-game"))
+      refute Dir.exist?(File.join(destination, "_projects/games/platformer3x"))
       assert File.file?(File.join(destination, "_projects/systems/gamebuilder/images/bg/desert.png"))
       %w[deerMaleCalciumtrice.png tux.png narwhal_boss.png santa.png].each do |name|
         assert File.file?(File.join(destination, "_projects/systems/gamebuilder/images/templates/platform/sprites", name)), name
@@ -141,6 +142,7 @@ class DerivativeStageTest < Minitest::Test
       refute Dir.exist?(File.join(destination, "_projects/systems/courses"))
       refute Dir.exist?(File.join(destination, "_projects/lessons/newbies"))
       refute Dir.exist?(File.join(destination, "_projects/lessons/flask"))
+      refute Dir.exist?(File.join(destination, "_projects/games/platformer3x"))
       assert File.file?(File.join(destination, "_projects/systems/scraper/distribution.json"))
       _, publish_error, published = Open3.capture3("ruby", File.join(destination, "scripts/publish_project.rb"),
                                                     "publish", File.join(destination, "_projects/systems/scraper"), destination)
@@ -193,6 +195,9 @@ class DerivativeStageTest < Minitest::Test
       assert File.file?(File.join(flask, "_includes/nav.html"))
       assert File.file?(File.join(flask, "plugins/legacy_routes.rb"))
       assert Dir.exist?(File.join(destination, "_projects/games/gamify"))
+      %w[pages/game.md js/GameControl.js notebooks/2025-01-07-CSSE-platform.ipynb].each do |path|
+        assert File.file?(File.join(destination, "_projects/games/platformer3x", path)), path
+      end
       %w[onboarding scraper capstone ocs-in-a-kit].each do |project|
         refute Dir.exist?(File.join(destination, "_projects/systems", project)), project
       end

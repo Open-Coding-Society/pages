@@ -3,9 +3,9 @@
 This site is assembled from Pages projects tagged `education` for a computer
 science classroom. It uses Flask and Spring, including Courses, Lessons, Grades,
 Lesson Feedback, Help Desk, Classroom Management, Profile, Messages, Calls,
-Calendar, Events, Topics, GameBuilder and UI Builder. AI grading and the AI
-chatbot work only when the backends are configured with an AI key. CS Pathway
-and Onboarding are not included.
+Calendar, Events, Topics, GameBuilder, UI Builder and the Platformer3x lessons.
+AI grading and the AI chatbot work only when the backends are configured with
+an AI key. CS Pathway and Onboarding are not included.
 
 Video calls start from a group's or direct message's Call link in Messages, or
 from a matched Help Desk request. A call holds up to 8 people. The browsers send
