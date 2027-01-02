@@ -180,7 +180,7 @@ model are unchanged.
 ```mermaid
 flowchart LR
   Form["Five steps on the start screen"] -->|"AiBrief"| Notes["Instructions and notes"]
-  Notes -->|"SpringPageAi"| Ai["Your own Gemini or Groq key, the school's AI, or Groq while that is off"]
+  Notes -->|"SpringPageAi"| Ai["Your own Gemini or Groq key, OCS Intelligence, or Groq while that is off"]
   Ai -->|"JSON answer"| Page["AiPage and AiCraft"]
   Page -->|"validatePage"| Doc["Page document"]
   Doc -->|"second question"| Check["Which lines did nobody tell you?"]
@@ -226,21 +226,21 @@ flowchart LR
 - **Saying no.** The AI declines a page that isn't right for school with `{"declined": "why"}`, and
   the form says to describe it another way. It has to give a reason, because an AI that may answer
   `{}` does that for ordinary pages with short notes too.
-- **Who writes it.** The person's own key (Profile > AI connections), or the school's AI (OCS
-  Intelligence, the house model). Only while that AI is off, a small daily share of the school's Groq key
+- **Who writes it.** The person's own key (Profile > AI connections), or OCS Intelligence (the
+  house model). Only while that AI is off, a small daily share of the school's Groq key
   writes. The school's Gemini key is never used, because somebody pays for it. The form says which it
   will be, how long that takes and where the words go (`ai-writers.js`): under a minute with a key or
-  with Groq, a few minutes with the school's AI.
+  with Groq, a few minutes with OCS Intelligence.
 - **Groq has to be said first.** Groq is an outside company, so the form and the Change with AI dialog name
   it before anybody presses the button, and only then does the request carry `groq: true`. Spring
-  never uses Groq without it. If the school's AI goes off while a page is being written, the answer is
+  never uses Groq without it. If OCS Intelligence goes off while a page is being written, the answer is
   the reason `groq`: the form now names Groq, and the person decides by pressing again.
 - **What fits in Groq.** Groq's base limit is 8,000 tokens a minute, and a request counts as its prompt plus
   the longest answer it allows. A real page is about 3,000 tokens in and 700 to 1,600 out, its
   check about 1,000, and a change to a whole page about 3,500 in. So when only Groq can write,
   `AiBrief.within` keeps the instructions and notes under `limits.groq_max` characters: the README is cut
   first, and words somebody typed are never cut (`too_much`, or `too_long` for a page to change).
-- **When nobody can write it.** The school's AI can be off for hours: when its models don't answer,
+- **When nobody can write it.** OCS Intelligence can be off for hours: when its models don't answer,
   Spring takes it out of service and looks again after 10 minutes, then less often, up to every 4
   hours. Without a key of their own, and with Groq not set up, used up for the day or out of room,
   `AiWriters.nobody` makes the form say so and why from the first step (`editor-ai-off.js`), and its buttons open the page beside the steps in the editor instead, with

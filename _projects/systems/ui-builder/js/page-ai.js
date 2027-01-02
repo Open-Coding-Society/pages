@@ -1,7 +1,7 @@
 // Build with AI, one page from start to finish: ask for it, turn the answer into a page
 // (ai-page.js), then ask which of its lines the notes don't back up. PageAi knows the steps;
 // SpringPageAi knows how to ask. A site without Spring has no PageAi, and so no Build with AI:
-// people save their own key in Spring, and the school's AI answers there.
+// people save their own key in Spring, and OCS Intelligence answers there.
 import { AiJson } from './ai-json.js';
 import { AiNotes } from './ai-notes.js';
 import { AiAnswerError, AiPage } from './ai-page.js';
@@ -10,7 +10,7 @@ const TRIES = 2; // an answer that isn't a page is asked for once more
 const MAX_OUTLINE = 30000; // Spring takes 40,000 characters of notes; a page this long is changed by section
 
 // Why there is no page. reason: declined, off (nothing can write one now), own_key (their key gave no answer and
-// the school's AI is off), groq (Groq could write it, but the person wasn't told yet), unavailable, unreadable,
+// OCS Intelligence is off), groq (Groq could write it, but the person wasn't told yet), unavailable, unreadable,
 // limit, busy, still_writing, signed_out, timeout, network, too_long (a page to change) or too_much (words for
 // a new one); the editor has words for each (editor.ai_failed_<reason>).
 export class AiError extends Error {

@@ -524,7 +524,7 @@ test('the form says who writes the page and how long it takes, with a way to a f
   assert.equal((await note(new AiWriters({ house: true }), { signedIn: false })).said, '', 'nobody is asked about before signing in');
 });
 
-// ---- when nothing can write a page: no key of their own, and the school's AI is off
+// ---- when nothing can write a page: no key of their own, and OCS Intelligence is off
 
 function withWriters(writers, ...answers) {
   const ai = new FakeAi(...answers);
@@ -687,7 +687,7 @@ test('the page waits for what the site knows: who signs it, and whether an AI ca
   assert.equal(text(composer.problem), say('ai_failed_off'));
 });
 
-// ---- when the school's AI is off and its Groq key writes
+// ---- when OCS Intelligence is off and the server's Groq key writes
 
 const GROQ = new AiWriters({ groq: 'ready' });
 

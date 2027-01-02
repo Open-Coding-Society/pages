@@ -1,7 +1,7 @@
-// What can write a page for this person: a Gemini or Groq key they saved in their Profile, the
-// school's own AI, the school's Groq key, or nothing. Their own key goes first and is quick; the
-// school's AI takes minutes for a whole page. That one can be off for hours (Spring looks whether it is
-// back after 10 minutes, then less and less often), and only then a small daily share of the school's
+// What can write a page for this person: a Gemini or Groq key they saved in their Profile, OCS
+// Intelligence, the server's Groq key, or nothing. Their own key goes first and is quick; OCS
+// Intelligence takes minutes for a whole page. That one can be off for hours (Spring looks whether it is
+// back after 10 minutes, then less and less often), and only then a small daily share of the server's
 // Groq key writes. Groq is an outside company, so the form says so before anybody presses Build.
 export class AiWriters {
   // The reasons an answer didn't come (AiError) after which something else may write the next one.

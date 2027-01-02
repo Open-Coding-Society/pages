@@ -8,7 +8,7 @@ import { AiError, PageAi } from './page-ai.js';
 const PATH = '/api/ui-builder/ai';
 const REFUSALS = { 401: 'signed_out', 409: 'still_writing', 429: 'limit', 503: 'busy' };
 const PATIENCE = 3; // checks in a row that may fail (a Wi-Fi drop, a restart) before giving up
-const EAGER_MS = 60000; // asked often for the first minute, then less: the school's AI takes several
+const EAGER_MS = 60000; // asked often for the first minute, then less: OCS Intelligence takes several
 const REASONS = new Set(['declined', 'unavailable', 'unreadable', 'too_long', 'busy']);
 
 const wait = (ms, signal) => new Promise((resolve, reject) => {
@@ -26,7 +26,7 @@ export class SpringPageAi extends PageAi {
   #checkMs;
   #requestMs;
 
-  // longestMs: a page in the school's AI, with a turn in its queue. checkMs: less for the check of a
+  // longestMs: a page in OCS Intelligence, with a turn in its queue. checkMs: less for the check of a
   // page that is already written, which opens without its list of lines when the check is late.
   // requestMs: how long one request may take. Each is short, so a longer one is a stalled connection.
   constructor({ javaURI, fetchOptions, fetchImpl = (...args) => globalThis.fetch(...args), everyMs = 1000, longestMs = 15 * 60000, checkMs = 90000, requestMs = 15000 }) {
