@@ -100,13 +100,14 @@ Open the game in Godot again and wait for the import to finish.
 2. Type the same user ID and password as on this website, and click **Sign in**. **Choose how to play** opens.
 3. Click **Start** beside "New here? Start with Story Mode, IRL, Act 1." You set up your first PC there.
 
-![Choose how to play, with a Start button for Story Mode, IRL, Act 1 and three cards]({{ site.baseurl }}/images/projects/godot/choose-how-to-play.jpg)
+![Choose how to play, with a Start button for Story Mode, IRL, Act 1 and four cards]({{ site.baseurl }}/images/projects/godot/choose-how-to-play.jpg)
 
 | Card | What it's for |
 | --- | --- |
 | **Free Play** | Pick any level you like, in any order |
 | **Story Mode** | The levels in order, one after another. **Start here** |
 | **Open World** | No level at all. You get a desk and every part, and build what you want |
+| **Troubleshoot** | Something is secretly broken. Find it and fix it against the clock |
 
 **How to play with a mouse:**
 
