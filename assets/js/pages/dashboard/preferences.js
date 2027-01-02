@@ -12,7 +12,7 @@
  *   PreferencesConfig    – Shared constants & defaults
  *   FormatConverter      – frontend ↔ backend format conversion (toBackend / toFrontend)
  *   PreferencesAPI       – Backend fetch: get(), set(), delete(), checkLogin()
- *   PreferencesStore     – Cache layer: get(), set(), getThemes(), setThemes(), apply()
+ *   PreferencesStore     – Cache layer: get(), set(), syncOwner(), getThemes(), setThemes(), apply()
  *   FormManager          – HTML form: get() reads inputs, set() populates inputs
  *   ThemeRenderer        – Preset/custom buttons: setPresets(), setCustom(), set(name)
  *   TTSPanel             – Voice list: set() populates, test() speaks sample
@@ -246,6 +246,35 @@ export class PreferencesStore {
         } catch (e) {
             console.error('loadPreferences error', e);
             return null;
+        }
+    }
+
+    /**
+     * The browser remembers whose theme it holds. When that isn't the signed-in student (a new
+     * browser, or another student on a shared computer), load their theme from Spring so it shows
+     * on every page right away, not only after they open the dashboard.
+     */
+    static async syncOwner(uid, spring) {
+        const previousOwner = localStorage.getItem('sitePreferencesOwner');
+        if (previousOwner === uid) return;
+        try {
+            const response = await fetch(`${spring.baseUrl}/api/user/preferences`, spring.fetchOptions);
+            if (!response.ok) return;
+            const data = await response.json();
+            const prefs = data?.id ? FormatConverter.toFrontend(data) : null;
+            localStorage.setItem('sitePreferencesOwner', uid);
+            if (prefs) {
+                localStorage.setItem(PreferencesConfig.LOCAL_STORAGE_KEY, JSON.stringify(prefs));
+                PreferencesStore.apply(prefs);
+            } else if (previousOwner) {
+                // Nothing saved on this account: drop the previous student's theme (a theme this
+                // browser had before anyone's sign-in was synced is kept).
+                localStorage.removeItem(PreferencesConfig.LOCAL_STORAGE_KEY);
+                localStorage.removeItem('siteThemeDecor');
+                window.SitePreferences?.resetPreferences();
+            }
+        } catch (error) {
+            console.error('Theme sync error:', error);
         }
     }
 

@@ -104,6 +104,7 @@ Helpers and their tests: assets/js/projects/microblog/microblog-review.js, tests
 <script type="module">
 import { pythonURI, fetchOptions, baseurl } from '{{ site.baseurl }}/assets/js/api/config.js';
 import { fetchPosts, createPost, fetchCurrentUser } from '{{ site.baseurl }}/assets/js/projects/microblog/microblog.js';
+import { StorageManager } from '{{ site.baseurl }}/assets/js/pages/runners/core/StorageManager.js';
 import { topicFromSearch, titleForTopic, buildReviewUrl, remainingChars, guestCredentials } from '{{ site.baseurl }}/assets/js/projects/microblog/microblog-review.js';
 
 // permalink -> title for every post that has a microblog, so the heading names the project
@@ -235,7 +236,7 @@ $('signin-form').onsubmit = async event => {
 
 $('review-logout').onclick = async () => {
   await fetch(`${pythonURI}/api/authenticate`, { ...fetchOptions, method: 'DELETE' }).catch(() => {});
-  localStorage.removeItem('runnersSaveAs'); // as /logout does
+  StorageManager.signOut();
   user = null;
   render();
 };

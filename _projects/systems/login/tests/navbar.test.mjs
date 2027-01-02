@@ -6,10 +6,11 @@ import vm from 'node:vm';
 import { FlaskSession, SpringSession } from '../js/session.js';
 import { fakeBackend, refuse, unreachable } from './fake-backend.mjs';
 
-// The header passes the dashboard's FormatConverter, which turns Spring's saved preferences into the
-// theme engine's shape (null when no colors are saved). Its module reads window as it loads.
+// The header passes the two classes that keep a student's theme and runner work in the browser. The
+// preferences module reads window as it loads.
 globalThis.window ??= {};
-const { FormatConverter } = await import('../../../../assets/js/pages/dashboard/preferences.js');
+const { FormatConverter, PreferencesStore } = await import('../../../../assets/js/pages/dashboard/preferences.js');
+const { StorageManager } = await import('../../../../assets/js/pages/runners/core/StorageManager.js');
 
 // navbar-login.js imports nothing, so it runs in a vm whose globals are a fake page. A module is
 // strict, so the vm runs it in strict mode too: a write to an undeclared variable throws, as in the
@@ -64,23 +65,25 @@ async function startNavbar({ session, spring = null, preferences, saved = {}, cl
   const returns = [];
   const printed = [];
   const print = (...args) => printed.push(args.map((arg) => (typeof arg === 'string' ? arg : inspect(arg, { depth: null }))).join(' '));
+  const fetch = async (url, options) => {
+    fetched.push({ url, options });
+    if (url.endsWith('/api/user/class')) return { ok: true, json: async () => ({ class: classes }) };
+    if (url.endsWith('/api/user/preferences') && preferences) return { ok: true, json: async () => preferences };
+    return { ok: false, status: 404 };
+  };
+  // The navbar itself gets no localStorage: only the two classes may use it.
   const context = vm.createContext({
-    document: page.document, window, console: { log: print, info: print, debug: print, warn: print, error: print }, setTimeout,
-    localStorage,
-    fetch: async (url, options) => {
-      fetched.push({ url, options });
-      if (url.endsWith('/api/user/class')) return { ok: true, json: async () => ({ class: classes }) };
-      if (url.endsWith('/api/user/preferences') && preferences) return { ok: true, json: async () => preferences };
-      return { ok: false, status: 404 };
-    },
+    document: page.document, window, console: { log: print, info: print, debug: print, warn: print, error: print }, setTimeout, fetch,
   });
+  Object.assign(globalThis, { window, fetch });
+  Object.defineProperty(globalThis, 'localStorage', { value: localStorage, configurable: true });
   const realConsole = { log: console.log, info: console.info, debug: console.debug, warn: console.warn, error: console.error };
   Object.assign(console, { log: print, info: print, debug: print, warn: print, error: print });
   try {
     vm.runInContext(source, context);
     context.startNavbarLogin({
       session, spring, baseurl: '/preview', pythonURI: 'http://flask.test', fetchOptions: {},
-      addLoginReturn: (...args) => returns.push(args), FormatConverter,
+      addLoginReturn: (...args) => returns.push(args), StorageManager, PreferencesStore,
       courseEntry: courseEnabled ? { savedCourse: () => null, selectEntryCourse: (classes, saved, fallback) => fallback, courseEntryUrl: (base, course) => `${base}/navigation/courses/${course}/` } : null,
       profileEnabled,
     });
@@ -216,6 +219,12 @@ test('each student saves under their own user ID, and a page that shows somebody
   assert.equal(second.storage.get('adalovelace:_lesson_questions'), 'A');
 });
 
+test('a page that opened as a guest starts again, also when another tab was first to note who signed in', async () => {
+  await lesson(NOBODY, new Map());
+  localStorage.setItem('runnersSaveAs', 'adalovelace');
+  assert.equal(StorageManager.signIn('adalovelace'), true);
+});
+
 test('what a student did before signing in becomes theirs, but never replaces what they have', async () => {
   const guest = await lesson(NOBODY, new Map([['grace:_lesson_code', 'hers'], ['guest:_lesson_code', 'new']]));
   assert.deepEqual([guest.key, guest.reloads], ['guest:_lesson_questions', 0]);
@@ -227,7 +236,14 @@ test('what a student did before signing in becomes theirs, but never replaces wh
 test('a strange answer about who is signed in changes nothing, and a logout ends with no ID', async () => {
   const { storage, reloads } = await lesson({ message: 'odd' }, new Map());
   assert.deepEqual([storage.size, reloads], [0, 0]);
-  assert.match(readFileSync(new URL('../pages/logout.md', import.meta.url), 'utf8'), /localStorage\.removeItem\('runnersSaveAs'\)/);
+  const signedIn = await lesson(ada, new Map());
+  StorageManager.signOut();
+  assert.equal((await lesson(NOBODY, signedIn.storage)).key, 'guest:_lesson_questions');
+  for (const page of ['../pages/logout.md', '../../microblog/pages/review.md']) {
+    const text = readFileSync(new URL(page, import.meta.url), 'utf8');
+    assert.match(text, /import \{ StorageManager \}[^]*StorageManager\.signOut\(\)/, page);
+    assert.doesNotMatch(text, /localStorage/, page);
+  }
 });
 
 test('the navbar adds the return path to a login link when it is clicked', async () => {

@@ -39,7 +39,7 @@ test('header routes guests and enrolled users directly without rewriting unrelat
   // in strict mode too, as the browser does.
   const routing = `'use strict';\n${source.replace(/^export /gm, '')}
     const courseEntry = { savedCourse, selectEntryCourse, courseEntryUrl };
-    startNavbarLogin({ session: { currentUser: () => new Promise(() => {}) }, spring: null, baseurl, pythonURI, fetchOptions, addLoginReturn() {}, courseEntry });
+    startNavbarLogin({ session: { currentUser: () => new Promise(() => {}) }, spring: null, baseurl, pythonURI, fetchOptions, addLoginReturn() {}, StorageManager: { startPage() {} }, courseEntry });
     const { updateNavigation } = courseNavigation({ baseurl, pythonURI, fetchOptions, courseEntry });`;
   const courseLink = { dataset: { defaultCourse: 'csse' }, href: '', textContent: '' };
   const trigger = { querySelectorAll: selector => {
@@ -54,7 +54,6 @@ test('header routes guests and enrolled users directly without rewriting unrelat
       querySelector: () => trigger,
       querySelectorAll: () => [courseLink],
     },
-    localStorage: { getItem: () => null },
     savedCourse: () => selected,
     selectEntryCourse, courseEntryUrl, baseurl: '/preview',
     pythonURI: 'https://api.example.test', fetchOptions: {},
