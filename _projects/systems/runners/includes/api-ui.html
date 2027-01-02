@@ -11,7 +11,7 @@
   data-runner-language="javascript"
   data-sections="{{ api_ui.sections | jsonify | escape }}"
   data-storage-key="{{ page.permalink | default: page.url | escape }}:api-ui-{{ include.runner_id }}">
-  {% include runners/fragments/challenge-box.html title="API UI" challenge=api_ui_prompt submission_toggle=true %}
+  {% include projects/runners/fragments/challenge-box.html title="API UI" challenge=api_ui_prompt submission_toggle=true %}
 
   {% capture api_ui_controls %}
     <button type="button" class="ocs__btn utility run" data-hook="run" title="Draw the last response again" aria-label="Draw the last response again"></button>
@@ -24,9 +24,9 @@
     <button type="button" class="ocs__btn utility clear" data-hook="clear" title="Reset this section" aria-label="Reset this section"></button>
   {% endcapture %}
   {% capture api_ui_stats %}
-    {% include runners/fragments/editor-stats.html extra_controls=api_ui_actions %}
+    {% include projects/runners/fragments/editor-stats.html extra_controls=api_ui_actions %}
   {% endcapture %}
-  {% include runners/fragments/editor-container.html top_controls=api_ui_controls bottom_controls=api_ui_stats %}
+  {% include projects/runners/fragments/editor-container.html top_controls=api_ui_controls bottom_controls=api_ui_stats %}
 
   <div class="output-container">
     <div class="control-panel" role="status">
@@ -40,7 +40,7 @@
 </div>
 
 <script type="module">
-  import { ApiUiRunner } from '{{ site.baseurl }}/assets/js/pages/runners/core/ApiUiRunner.js';
+  import { ApiUiRunner } from '{{ site.baseurl }}/assets/js/projects/runners/core/ApiUiRunner.js';
 
   new ApiUiRunner(document.getElementById('api-ui-{{ include.runner_id }}'));
 </script>

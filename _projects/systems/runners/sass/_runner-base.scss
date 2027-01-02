@@ -3,9 +3,9 @@
  * Shared styles for code-runner and ui-runner
  */
 
-@import "../mixins/buttons";
-@import "../mixins/panel";
-@import "../mixins/container";
+@import "open-coding/mixins/buttons";
+@import "open-coding/mixins/panel";
+@import "open-coding/mixins/container";
 
 @mixin runner-base {
   @include main-container;

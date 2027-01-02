@@ -5,7 +5,7 @@
   data-runner-id="{{ include.runner_id }}"
   data-default-code="{{ include.code | jsonify | escape }}"
   data-storage-key="{{ page.permalink | replace: '/', '_' }}_{{ include.runner_id }}">
-  {% include runners/fragments/challenge-box.html title="HTML Runner Challenge" challenge=include.challenge submission_toggle=true %}
+  {% include projects/runners/fragments/challenge-box.html title="HTML Runner Challenge" challenge=include.challenge submission_toggle=true %}
 
   {% if include.source %}
   <details>
@@ -28,9 +28,9 @@
       </select>
   {% endcapture %}
   {% capture html_runner_bottom_controls %}
-    {% include runners/fragments/editor-stats.html %}
+    {% include projects/runners/fragments/editor-stats.html %}
   {% endcapture %}
-  {% include runners/fragments/editor-container.html
+  {% include projects/runners/fragments/editor-container.html
      top_controls=html_runner_top_controls
      bottom_controls=html_runner_bottom_controls
   %}
@@ -53,7 +53,7 @@
 {% endunless %}
 
 <script type="module">
-import { BaseRunner, HtmlExecutor } from '{{ site.baseurl }}/assets/js/pages/runners/index.js';
+import { BaseRunner, HtmlExecutor } from '{{ site.baseurl }}/assets/js/projects/runners/index.js';
 
 (function() {
   const container = document.getElementById('html-runner-{{ include.runner_id }}');

@@ -5,7 +5,7 @@
   Gist under its own name (data-file-name). Only public repositories can be read, and a new push can
   take about 5 minutes to show on GitHub's raw file server. File names must be unique on the page.
 
-  Usage: include runners/github-file.html file="hacks/votes.py" challenge="Paste the link to your data functions."
+  Usage: include projects/runners/github-file.html file="hacks/votes.py" challenge="Paste the link to your data functions."
     file      - the file's path in the student's repository; the link must open a file of the same type (.py, .http)
     challenge - what the file must contain
     runner_id - optional; defaults to the file path
@@ -18,7 +18,7 @@
   data-file-name="{{ file_name | escape }}"
   data-file-source="github"
   data-storage-key="{{ page.permalink | replace: '/', '_' }}_{{ github_file_runner_id }}">
-  {% include runners/fragments/challenge-box.html title=include.file challenge=include.challenge submission_toggle=true %}
+  {% include projects/runners/fragments/challenge-box.html title=include.file challenge=include.challenge submission_toggle=true %}
 
   <form class="editor-container ocs__field" data-hook="link-form" novalidate>
     <label class="ocs__label" for="runner-{{ github_file_runner_id }}-link">GitHub link to {{ file_name | escape }}</label>
@@ -32,8 +32,8 @@
 </div>
 
 <script type="module">
-import { GitHubFileLink } from '{{site.baseurl}}/assets/js/pages/runners/core/GitHubFileLink.js';
-import { SAVED_CHANGE_EVENT } from '{{site.baseurl}}/assets/js/runner-io.js';
+import { GitHubFileLink } from '{{site.baseurl}}/assets/js/projects/runners/core/GitHubFileLink.js';
+import { SAVED_CHANGE_EVENT } from '{{site.baseurl}}/assets/js/projects/runners/runner-io.js';
 
 (function() {
   const container = document.getElementById('runner-{{ github_file_runner_id }}');

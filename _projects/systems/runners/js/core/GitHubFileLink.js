@@ -1,6 +1,6 @@
 /**
  * A link to one file in a GitHub repository, for runners that submit a file the student pushed
- * (_includes/runners/github-file.html). The page saves only the link; a code submission fetches
+ * (includes/github-file.html). The page saves only the link; a code submission fetches
  * the file through it, so the Gist holds the pushed file and localStorage holds a short string.
  *
  * The browser reads raw.githubusercontent.com, which allows any origin. A github.com/.../raw/...

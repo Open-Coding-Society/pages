@@ -7,7 +7,7 @@
   data-default-code="{{ include.code | jsonify | escape }}"
   data-storage-key="{{ page.permalink | replace: '/', '_' }}_{{ include.runner_id }}">
   {% capture code_runner_title %}Code Runner Challenge {% if include.challenge_number %}#{{ include.challenge_number }}{% endif %}{% endcapture %}
-  {% include runners/fragments/challenge-box.html title=code_runner_title challenge=include.challenge submission_toggle=true %}
+  {% include projects/runners/fragments/challenge-box.html title=code_runner_title challenge=include.challenge submission_toggle=true %}
 
   {% if include.source %}
   <details>
@@ -39,9 +39,9 @@
       </select>
   {% endcapture %}
   {% capture code_runner_bottom_controls %}
-    {% include runners/fragments/editor-stats.html %}
+    {% include projects/runners/fragments/editor-stats.html %}
   {% endcapture %}
-  {% include runners/fragments/editor-container.html
+  {% include projects/runners/fragments/editor-container.html
      top_controls=code_runner_top_controls
      bottom_controls=code_runner_bottom_controls
   %}
@@ -118,13 +118,13 @@ if (typeof CodeMirror !== 'undefined' && !CodeMirror.modes['pseudocode']) {
 </script>
 
 <script type="module">
-import { BaseRunner, CodeExecutor, PseudocodeExecutor, RobotExecutor } from '{{site.baseurl}}/assets/js/pages/runners/index.js';
+import { BaseRunner, CodeExecutor, PseudocodeExecutor, RobotExecutor } from '{{site.baseurl}}/assets/js/projects/runners/index.js';
 import { pythonURI, javaURI, fetchOptions, springEnabled } from '{{site.baseurl}}/assets/js/api/config.js';
 
 (function() {
   const container = document.getElementById('runner-{{ include.runner_id }}');
   if (!container) return;
-  
+
   const initialLang = "{{ include.language }}";
   const runs = {{ code_runner_runs | jsonify }};
   const autostart = runs && "{{ include.autostart | default: 'false' }}" === "true";

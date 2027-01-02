@@ -3,7 +3,7 @@
   code-runner-container lets runner-io.js list, check and bundle it with the code runners, so the
   lesson's Submit Code sends the answer in the same Gist; data-runner-kind marks it as prose.
 
-  Usage: include runners/reflection.html runner_id="loops-why" question="Why use a loop here?"
+  Usage: include projects/runners/reflection.html runner_id="loops-why" question="Why use a loop here?"
     runner_id         - unique on the page; becomes the answer's file name in the Gist
     question          - the reflection question shown above the box
     reflection_number - optional number for the "Reflection #N" title
@@ -18,7 +18,7 @@
   data-bundled="{{ reflection_bundled }}"
   data-storage-key="{{ page.permalink | replace: '/', '_' }}_{{ include.runner_id }}">
   {% capture reflection_title %}Reflection {% if include.reflection_number %}#{{ include.reflection_number }}{% endif %}{% endcapture %}
-  {% include runners/fragments/challenge-box.html title=reflection_title challenge=include.question submission_toggle=true %}
+  {% include projects/runners/fragments/challenge-box.html title=reflection_title challenge=include.question submission_toggle=true %}
 
   {% capture reflection_top_controls %}
       <button type="button" class="ocs__btn utility submit" data-hook="submit" title="Submit Answer" aria-label="Submit Answer"></button>
@@ -30,14 +30,14 @@
       <span class="charCount">Characters: 0</span>
       <span class="status-text" role="status" aria-live="polite"></span>
   {% endcapture %}
-  {% include runners/fragments/editor-container.html
+  {% include projects/runners/fragments/editor-container.html
      top_controls=reflection_top_controls
      bottom_controls=reflection_bottom_controls
   %}
 </div>
 
 <script type="module">
-import { BaseRunner } from '{{site.baseurl}}/assets/js/pages/runners/index.js';
+import { BaseRunner } from '{{site.baseurl}}/assets/js/projects/runners/index.js';
 
 (function() {
   const container = document.getElementById('runner-{{ include.runner_id }}');

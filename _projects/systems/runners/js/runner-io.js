@@ -6,7 +6,7 @@
  * is what lets the same reader feed a gist, an AI grader, or a Slack message
  * without dragging any of them along.
  *
- *   import { readRunners } from '/assets/js/runner-io.js';
+ *   import { readRunners } from '/assets/js/projects/runners/runner-io.js';
  *   const files = readRunners();
  *
  * Students choose which runners go into a code submission ("Add to submission"), because
@@ -17,21 +17,21 @@
  * Reading a runner's source is still reading, not transport, so it belongs here.
  */
 
-import { GitHubFileLink } from './pages/runners/core/GitHubFileLink.js';
+import { GitHubFileLink } from './core/GitHubFileLink.js';
 
 const RUNNER_SELECTOR = '.code-runner-container';
 
 /**
- * Reflection runners (_includes/runners/reflection.html) share the container class so they
+ * Reflection runners (includes/reflection.html) share the container class so they
  * are saved, listed and bundled with the code runners; they mark themselves with
  * `data-runner-kind="reflection"` and their written answer travels as Markdown.
  */
 export const REFLECTION_KIND = 'reflection';
 
-/** MCQ runners (_includes/runners/mcq.html) do the same; their stored answers are readable text. */
+/** MCQ runners (includes/mcq.html) do the same; their stored answers are readable text. */
 export const MCQ_KIND = 'mcq';
 
-/** Activity runners (_includes/runners/activity.html) too: a record of finished levels, not prose to grade. */
+/** Activity runners (includes/activity.html) too: a record of finished levels, not prose to grade. */
 export const ACTIVITY_KIND = 'activity';
 
 const ANSWER_EXTENSION = 'md';
@@ -48,7 +48,7 @@ export const SELECTION_CHANGE_EVENT = 'runner-selection-change';
  */
 export const SAVED_CHANGE_EVENT = 'runner-saved-change';
 
-/** `data-file-source` of file runners that save a GitHub link (_includes/runners/github-file.html). */
+/** `data-file-source` of file runners that save a GitHub link (includes/github-file.html). */
 export const GITHUB_FILE_SOURCE = 'github';
 
 /** Runner language -> file extension. Unknown languages fall back to .txt */
@@ -256,7 +256,7 @@ export function runnerTitle(container, index) {
 function runnerFile(container, index) {
   const runnerId = runnerIdOf(container, index);
   const { runnerKind, fileName } = container.dataset;
-  // File runners (_includes/runners/file.html) hold a file the student wrote elsewhere; it keeps its name.
+  // File runners (includes/file.html) hold a file the student wrote elsewhere; it keeps its name.
   if (fileName) {
     return { runnerId, name: fileName.replace(/[^A-Za-z0-9_.-]/g, '_'), kind: 'code' };
   }

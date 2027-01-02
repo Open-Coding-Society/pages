@@ -1,0 +1,7 @@
+{
+  "standard": true,
+  "files": [
+    { "source": "includes", "destination": "_includes/projects/runners" },
+    { "source": "plugins", "destination": "_plugins/projects/runners" }
+  ]
+}

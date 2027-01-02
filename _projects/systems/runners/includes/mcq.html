@@ -3,7 +3,7 @@
   code-runner-container lets runner-io.js list, check and bundle it with the code runners, so the
   lesson's Submit Code sends the last saved answers in the same Gist; data-runner-kind marks it.
 
-  Usage: include runners/mcq.html runner_id="loops-mcq" title="MCQ 1.09" questions=mcq_json
+  Usage: include projects/runners/mcq.html runner_id="loops-mcq" title="MCQ 1.09" questions=mcq_json
     runner_id - unique on the page; becomes the answers' file name in the Gist
     title     - heading above the questions
     questions - JSON array of { q, code?, choices, answer (index), why?, ref? }. Students can read
@@ -18,13 +18,13 @@
   data-runner-kind="mcq"
   data-bundled="{{ mcq_bundled }}"
   data-storage-key="{{ page.permalink | replace: '/', '_' }}_{{ include.runner_id }}">
-  {% include runners/fragments/challenge-box.html title=include.title challenge="Check each answer as many times as you need. Your last saved answers are the ones submitted." submission_toggle=true %}
+  {% include projects/runners/fragments/challenge-box.html title=include.title challenge="Check each answer as many times as you need. Your last saved answers are the ones submitted." submission_toggle=true %}
   <section class="ocs__dnd" data-mcq-root></section>
   <script type="application/json" data-mcq-questions>{{ include.questions }}</script>
 </div>
 
 <script type="module">
-import { mountMcqRunner } from '{{site.baseurl}}/assets/js/mcq-runner.js';
+import { mountMcqRunner } from '{{site.baseurl}}/assets/js/projects/runners/mcq-runner.js';
 
 const container = document.getElementById('runner-{{ include.runner_id }}');
 const questions = JSON.parse(container.querySelector('[data-mcq-questions]').textContent);

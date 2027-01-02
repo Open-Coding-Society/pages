@@ -6,7 +6,7 @@
   {% endif %}>
   {% if include.hide_edit != 'true' %}
   {% if include.hide_challenge != 'true' %}
-  {% include runners/fragments/challenge-box.html challenge=include.challenge %}
+  {% include projects/runners/fragments/challenge-box.html challenge=include.challenge %}
   {% endif %}
 
   {% capture game_runner_top_controls %}
@@ -27,13 +27,13 @@
       <button type="button" class="ocs__btn utility save" data-hook="save" title="Save Code" aria-label="Save Code"></button>
       <button type="button" class="ocs__btn utility clear" data-hook="clear" title="Clear Storage" aria-label="Clear Storage"></button>
       {% if include.workspace_controls %}
-      {% include runners/fragments/workspace-actions.html %}
+      {% include projects/runners/fragments/workspace-actions.html %}
       {% endif %}
   {% endcapture %}
   {% capture game_runner_bottom_controls %}
-    {% include runners/fragments/editor-stats.html extra_controls=game_runner_bottom_actions %}
+    {% include projects/runners/fragments/editor-stats.html extra_controls=game_runner_bottom_actions %}
   {% endcapture %}
-  {% include runners/fragments/editor-container.html
+  {% include projects/runners/fragments/editor-container.html
      top_controls=game_runner_top_controls
      bottom_controls=game_runner_bottom_controls
   %}
@@ -61,11 +61,11 @@
 
   <div class="output-container">
     <div class="control-panel">
-      <span class="game-status">Game Status: 
-        <span class="status-text">Not Started</span> 
+      <span class="game-status">Game Status:
+        <span class="status-text">Not Started</span>
       </span>
       {{ include.status_content }}
-      <span class="game-status"> 
+      <span class="game-status">
         <span id="{{ include.runner_id }}-metric"></span>
       </span>
     </div>
@@ -78,13 +78,13 @@
 </div>
 
 <script type="module">
-import { BaseRunner, GameExecutor } from '{{ site.baseurl }}/assets/js/pages/runners/index.js';
-import { createGameRunnerController } from '{{ site.baseurl }}/assets/js/pages/runners/core/GameRunnerController.js';
+import { BaseRunner, GameExecutor } from '{{ site.baseurl }}/assets/js/projects/runners/index.js';
+import { createGameRunnerController } from '{{ site.baseurl }}/assets/js/projects/runners/core/GameRunnerController.js';
 
 (function() {
   const container = document.getElementById('game-runner-{{ include.runner_id }}');
   if (!container) return;
-  
+
   const hideEdit = "{{ include.hide_edit | default: 'false' }}" === "true";
   const defaultCode = `{{ include.code }}`.trim();
   const editorHeight = "{{ include.editor_height }}";

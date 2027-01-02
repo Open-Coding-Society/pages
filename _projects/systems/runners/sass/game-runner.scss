@@ -4,7 +4,7 @@
  */
 
 @import "runner-base";
-@import "../mixins/panel";
+@import "open-coding/mixins/panel";
 
 .game-runner-container {
   @include runner-base;

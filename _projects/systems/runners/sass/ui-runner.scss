@@ -4,7 +4,7 @@
  */
 
 @import "runner-base";
-@import "../mixins/panel"; // For $panel-* variables
+@import "open-coding/mixins/panel"; // For $panel-* variables
 
 .ui-runner--sized {
   height: var(--runner-output-height, auto);

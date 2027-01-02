@@ -68,7 +68,7 @@ module ApiRunner
         requests << { "id" => key, "method" => method, "local" => !local.nil?, "label" => label, "code" => code }
       end
       @runners[id] = { "title" => title, "requests" => requests }
-      %({% include runners/api.html runner_id="#{id}" %})
+      %({% include projects/runners/api.html runner_id="#{id}" %})
     end
 
     # The paired UI must follow its runner and format every request, in the runner's order.
@@ -97,7 +97,7 @@ module ApiRunner
           request.slice("id", "method", "label").merge("code" => codes.fetch(request["id"]))
         end
       }
-      %({% include runners/api-ui.html runner_id="#{id}" %})
+      %({% include projects/runners/api-ui.html runner_id="#{id}" %})
     end
 
     # Reads the JavaScript fence after a marker, yielding each // @request header match and its code.

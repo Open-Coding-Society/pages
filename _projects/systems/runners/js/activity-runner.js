@@ -1,5 +1,5 @@
 /**
- * activity-runner.js — the game part of a lesson (_includes/runners/activity.html).
+ * activity-runner.js — the game part of a lesson (includes/activity.html).
  *
  * A lesson lists levels of a game in its front matter. Flask knows which of them the signed-in
  * student finished (GET /api/activities/results). This shows them and saves them as the runner's
@@ -12,14 +12,13 @@
  * are, because on a shared computer they can be another student's.
  */
 import { SAVED_CHANGE_EVENT, setRunnerReading } from './runner-io.js';
-import { formatDuration } from './submission-analytics.js';
 
 const TIME_LIMIT_MS = 10_000;
 const NONE = '–';
 const CANT_READ = "Your levels can't be read right now. Click Check again in a minute, and submit when they show.";
 
 const shown = (value) => (value === null || value === undefined ? NONE : String(value));
-const time = ({ duration_s: seconds }) => (Number.isFinite(seconds) ? formatDuration(seconds) : NONE);
+const time = ({ duration_s: seconds }, formatDuration) => (Number.isFinite(seconds) ? formatDuration(seconds) : NONE);
 
 /** Each level of the lesson with its result from Flask, or null while it isn't finished. */
 export function readLevels(levels, activities) {
@@ -30,9 +29,9 @@ export function readLevels(levels, activities) {
 const finishedCount = (levels) => levels.filter(({ result }) => result).length;
 
 /** The results as Markdown, for the teacher and the grader reading the Gist. */
-export function recordText({ uid, levels, now }) {
+export function recordText({ uid, levels, now, formatDuration }) {
   const rows = levels.map(({ title, result }) => (result
-    ? [title, 'finished', shown(result.best_score), shown(result.mistakes), time(result), shown(result.first_completed_at)]
+    ? [title, 'finished', shown(result.best_score), shown(result.mistakes), time(result, formatDuration), shown(result.first_completed_at)]
     : [title, 'not finished', NONE, NONE, NONE, NONE]));
   return [
     `OCS user ID: ${uid}`,
@@ -59,22 +58,22 @@ function heading(scope, name) {
   return cell;
 }
 
-function levelTable(levels) {
+function levelTable(levels, formatDuration) {
   const head = element('tr', '', ...['Level', 'Status', 'Best score', 'Time'].map((name) => heading('col', name)));
   const rows = levels.map(({ title, result }) => element('tr', '',
     heading('row', title),
     element('td', '', element('span', `ocs__status-pill ocs__status-pill--${result ? 'good' : 'neutral'}`, result ? 'Finished' : 'Not finished')),
     element('td', '', result ? shown(result.best_score) : NONE),
-    element('td', '', result ? time(result) : NONE)));
+    element('td', '', result ? time(result, formatDuration) : NONE)));
   return element('div', 'ocs__table-wrap', element('table', 'ocs__table', element('thead', '', head), element('tbody', '', ...rows)));
 }
 
 /**
- * @param {HTMLElement} container the .code-runner-container from _includes/runners/activity.html
+ * @param {HTMLElement} container the .code-runner-container from includes/activity.html
  * @param {{ activity_id: string, title: string }[]} levels the page's front matter
- * @param {{ pythonURI: string, fetchOptions: Object, loginUrl: string, fetchImpl?: Function, now?: () => Date }} options
+ * @param {{ pythonURI: string, fetchOptions: Object, loginUrl: string, formatDuration: Function, fetchImpl?: Function, now?: () => Date }} options
  */
-export function mountActivityRunner(container, levels, { pythonURI, fetchOptions, loginUrl, fetchImpl = fetch, now = () => new Date() }) {
+export function mountActivityRunner(container, levels, { pythonURI, fetchOptions, loginUrl, formatDuration, fetchImpl = fetch, now = () => new Date() }) {
   const { storageKey, lessonId } = container.dataset;
   const status = element('p', 'ocs__text');
   status.setAttribute('role', 'status');
@@ -126,8 +125,8 @@ export function mountActivityRunner(container, levels, { pythonURI, fetchOptions
       }
       if (!ok) throw new Error(`Flask answered ${code}`);
       const played = readLevels(levels, body.activities);
-      save(recordText({ uid: body.uid, levels: played, now: now() }));
-      table.replaceChildren(levelTable(played));
+      save(recordText({ uid: body.uid, levels: played, now: now(), formatDuration }));
+      table.replaceChildren(levelTable(played, formatDuration));
       const count = finishedCount(played);
       status.replaceChildren(count === levels.length ? `You finished all ${count} levels.` : `You finished ${count} of ${levels.length} levels.`);
     } catch (error) {

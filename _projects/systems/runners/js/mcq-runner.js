@@ -1,5 +1,5 @@
 /**
- * mcq-runner.js — the multiple-choice runner (_includes/runners/mcq.html).
+ * mcq-runner.js — the multiple-choice runner (includes/mcq.html).
  *
  * Students move between questions with tabs and may check an answer as often as they like.
  * Each check saves that answer, so the last saved answers are what Submit Code sends.
