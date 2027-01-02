@@ -4,8 +4,8 @@
 // back after 10 minutes, then less and less often), and only then a small daily share of the school's
 // Groq key writes. Groq is an outside company, so the form says so before anybody presses Build.
 export class AiWriters {
-  // The reasons an answer didn't come (AiError) that say something else can write now.
-  static CHANGED = new Set(['off', 'own_key', 'groq']);
+  // The reasons an answer didn't come (AiError) after which something else may write the next one.
+  static CHANGED = new Set(['off', 'own_key', 'groq', 'unavailable']);
 
   // groq: 'ready', 'used_up' for today or 'busy', as Spring says; missing while it isn't offered.
   constructor({ ownKey = false, house = false, groq = '' } = {}) {

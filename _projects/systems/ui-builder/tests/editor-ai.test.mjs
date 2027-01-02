@@ -798,6 +798,17 @@ test('once neither their key nor Groq can, the form stops naming Groq', needsRub
   assert.ok(!text(composer.sends).includes('Groq'));
 });
 
+test('the school\'s AI is back while they waited for Groq: the form says who writes the next try', needsRuby, async () => {
+  const { ai, composer } = withWriters(GROQ, () => { ai.now = new AiWriters({ house: true }); return new AiError('unavailable'); });
+  await composer.ready;
+  give(composer);
+  composer.go(4);
+  await composer.build();
+  assert.equal(text(composer.problem), say('ai_failed_unavailable'));
+  assert.ok(text(composer.writer).startsWith(say('ai_by_house')));
+  assert.ok(!text(composer.sends).includes('Groq'));
+});
+
 test('Change with AI says when the page goes to Groq, and asks it only then', needsRuby, async () => {
   const ask = async (writers, then = writers) => {
     const doc = createDocument();
