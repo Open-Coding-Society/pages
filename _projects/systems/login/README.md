@@ -153,9 +153,11 @@ header passes it, which is `null` on a Flask-only site.
 
 ## Shared computers
 
-The navbar puts the user ID in front of every runner's `data-storage-key`, so each student's
-saved work has its own keys: `<user ID>:<key>`, or `guest:<key>` after a logout. Submit Code
-refuses work saved under another ID.
+Login keeps nothing in the browser itself. It tells the runners' `StorageManager`
+(`assets/js/pages/runners/core/StorageManager.js`) who signs in and out. That class puts the
+user ID in front of every runner's `data-storage-key`, so each student's saved work has its
+own keys: `<user ID>:<key>`, or `guest:<key>` after a logout. Submit Code refuses work saved
+under another ID.
 
 - Work saved without an ID, before this was added, stays in the browser, but no page shows it:
   nobody can tell whose it is.
@@ -170,9 +172,9 @@ refuses work saved under another ID.
 ## Imports
 
 A page's starter script imports the shared helpers (`assets/js/api/config.js`,
-`login-return.js`, and for the navbar Courses' `course-entry.js` and the dashboard's
-`FormatConverter`) with `{{ site.baseurl }}`, builds the session, and passes them in: the
-site header to `startNavbarLogin`, `/login` to `startLoginPage`, and `/logout` to
+`login-return.js`, and for the navbar Courses' `course-entry.js`, the dashboard's
+`PreferencesStore` and the runners' `StorageManager`) with `{{ site.baseurl }}`, builds the
+session, and passes them in: the site header to `startNavbarLogin`, `/login` to `startLoginPage`, and `/logout` to
 `handleLogout(session)`. The modules never import `config.js` or use `../` paths.
 They're published into two folders, `assets/js/api/` and `assets/js/login/`, so a
 module may import only a file this system publishes beside it;

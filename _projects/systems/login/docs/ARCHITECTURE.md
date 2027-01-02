@@ -47,8 +47,8 @@ and passes them to the module's start function.
 | Where | Starter imports | Calls |
 |---|---|---|
 | `/login` (`pages/login.md`) | `config.js`, `login-return.js`, `reverify.js`, `passwordRules.js`, `account-types.js`, `backend.js`, `session.js`, `login-page.js` | `startLoginPage({ session, ..., baseurl })` |
-| every page, from the site header (`_includes/themes/minima/header.html`) | `config.js`, `login-return.js`, `course-entry.js`, the dashboard's `preferences.js`, `backend.js`, `session.js`, `navbar-login.js` | `startNavbarLogin({ session, spring, ..., courseEntry })` |
-| `/logout` (`pages/logout.md`) | `config.js`, `backend.js`, `session.js`, `logout.js` | `handleLogout(session)` |
+| every page, from the site header (`_includes/themes/minima/header.html`) | `config.js`, `login-return.js`, `course-entry.js`, the dashboard's `preferences.js`, the runners' `StorageManager.js`, `backend.js`, `session.js`, `navbar-login.js` | `startNavbarLogin({ session, spring, ..., courseEntry })` |
+| `/logout` (`pages/logout.md`) | `config.js`, `backend.js`, `session.js`, `logout.js`, `push-notifications.js`, the runners' `StorageManager.js` | `handleLogout(session)` |
 
 Each starter builds the session with `createSession(createBackends({ pythonURI, javaURI,
 fetchOptions, springEnabled }))`. That gives a `FlaskSession` on a Flask-only site and a
@@ -147,7 +147,7 @@ copies.
   Window and choosing.
 - `tests/navbar.test.mjs`: the navbar on a fake page: the account menu, the Spring sign-in
   warning (never on a Flask-only site, for a guest, or when Spring can't be reached), the
-  student's theme from Spring (with the dashboard's `FormatConverter`), the return path on
+  student's theme from Spring (with the dashboard's `PreferencesStore`), the return path on
   login links, and the Login link.
 - `tests/imports.test.mjs`: every import (named, bare or dynamic) is a `./` path to a file
   published beside the importer, importing the navbar script starts nothing, logout waits
