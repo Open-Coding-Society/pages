@@ -132,7 +132,7 @@ Topics:
       - "Pages are built from OCS blocks, so they match the site and its themes"
       - "Edit text right on the page, and change a section's style"
       - "Describe the page and Build with AI writes a first version"
-      - "Build with AI uses your own key, or the school's AI when it is running"
+      - "Build with AI uses your own key, or OCS Intelligence when it is running"
     tech:
       - "Spring Boot"
       - "JavaScript modules"

@@ -384,9 +384,12 @@ ai_repo_read_no_readme: "Found {name}. It has no README, so only its name, descr
 ai_repo_bad: That isn't a link to a GitHub project. It looks like github.com/team/project.
 ai_repo_missing: GitHub can't find that project. Check the link, and that the project is public.
 ai_repo_busy: GitHub isn't answering right now, so only the link is used.
-ai_sends: What you type and link is sent to the AI. The site never adds your email or student ID.
-ai_sends_with: "What you type and link is sent to the AI, with {things}. The site never adds your email or student ID."
-ai_sends_early: "What you type and link is sent to the AI, with {things} (you can turn those off in step {step}). The site never adds your email or student ID."
+ai_sends: "What you type and link is sent to {to}. The site never adds your email or student ID."
+ai_sends_with: "What you type and link is sent to {to}, with {things}. The site never adds your email or student ID."
+ai_sends_early: "What you type and link is sent to {to}, with {things} (you can turn those off in step {step}). The site never adds your email or student ID."
+ai_sent_to: the AI
+ai_sent_to_groq: Groq, an outside company
+ai_sent_to_own_key_or_groq: the AI (to Groq, an outside company, if your own key can't answer)
 ai_sends_name: your first name
 ai_sends_github: your GitHub name
 ai_sends_course: your class
@@ -402,16 +405,21 @@ ai_step_changing: Changing your page
 ai_step_checking: Checking it against what you said
 ai_step_opening: Opening it in the editor
 ai_wait_own_key: Usually under a minute.
-ai_wait_house: The school's AI can take a few minutes for a whole page. Keep this tab open.
+ai_wait_house: OCS Intelligence can take a few minutes for a whole page. Keep this tab open.
 ai_by_own_key: Your own AI key writes it, usually in under a minute.
-ai_by_house: The school's AI writes it, which can take a few minutes. Your own Gemini or Groq key is faster.
-ai_off: The school's AI is off right now, and it may stay off for hours.
+ai_by_house: OCS Intelligence, the AI that OCS runs, writes it. That can take a few minutes. Your own Gemini or Groq key is faster.
+ai_by_groq: OCS Intelligence is off, so Groq writes it, usually in under a minute.
+ai_by_own_key_or_groq: Your own AI key writes it, usually in under a minute. If it can't, Groq does, because OCS Intelligence is off.
+ai_off: OCS Intelligence, the AI that OCS runs, is off right now. It may stay off for hours.
+ai_off_used_up: OCS Intelligence is off, and there are no Groq pages left for today.
+ai_off_busy: OCS Intelligence is off, and Groq can't write a page right now.
 ai_off_start: You can still make your page here and write the words yourself. If you have your own Gemini or Groq key, the AI can use that.
 ai_key_link: Add a key in your Profile
 ai_failed_declined: The AI won't write this one. Say what the page is for in a different way and try again.
 ai_failed_unavailable: The AI couldn't finish this time. Nothing you typed is lost, so you can try again.
 ai_failed_off: The AI went off before it could write this. Nothing you typed is lost.
-ai_failed_own_key: Your own key didn't get an answer, and the school's AI is off. The key may be out of requests for now. Nothing you typed is lost.
+ai_failed_own_key: Your own key didn't get an answer, and OCS Intelligence is off. The key may be out of requests for now. Nothing you typed is lost.
+ai_failed_groq: OCS Intelligence is off. Groq, an outside company, can write it instead if you try again.
 ai_failed_unreadable: The AI's answer didn't make a page. Try again, or say a little more about what you want.
 ai_failed_limit: You've built a lot in the last hour. Try again later, or start from a template.
 ai_failed_busy: Too many pages are being written right now. Try again in a few minutes.
@@ -420,6 +428,7 @@ ai_failed_signed_out: Sign in first. Nothing you typed is lost.
 ai_failed_timeout: This is taking too long, so it was stopped. Try again.
 ai_failed_network: The connection dropped. Check your internet and try again.
 ai_failed_too_long: This page is too long to change in one go. Select a section, then change just that one.
+ai_failed_too_much: That's more than the AI can take at once. Shorten what you typed or pasted, then try again.
 # ---- Finish your page: the list over the settings of a page AI wrote (editor-ai-finish.js)
 ai_finish: Finish your page
 ai_finish_hide: Hide this list
@@ -458,6 +467,8 @@ ai_change_scope: Change
 ai_change_page: The whole page
 ai_change_section: "Only this section: {label}"
 ai_change_go: Change it
+ai_change_by_groq: OCS Intelligence is off, so Groq writes this. The page and what you ask for are sent to Groq, an outside company.
+ai_change_by_own_key_or_groq: Your own AI key writes this. If it can't, the page and what you ask for are sent to Groq, an outside company.
 ai_changed: Changed. Undo brings back what was there.
 ai_changed_less: "Changed. Blocks taken off the page: {count}. Undo brings back what was there."
 ai_change_same: The AI didn't change anything. Try saying it another way.

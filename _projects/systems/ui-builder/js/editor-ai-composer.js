@@ -7,6 +7,7 @@ import { AiBrief } from './ai-brief.js';
 import { AiChoices } from './ai-choices.js';
 import { AiKinds } from './ai-kinds.js';
 import { AiSample } from './ai-sample.js';
+import { AiWriters } from './ai-writers.js';
 import { AiAboutStep } from './editor-ai-about.js';
 import { AiColorStep } from './editor-ai-color.js';
 import { AiKindStep } from './editor-ai-kind.js';
@@ -203,10 +204,11 @@ export class AiComposer {
     const { say } = this.#deps;
     const { values } = this.choices;
     const { name = '', github = '' } = this.person || {};
+    const to = say(this.#writers ? this.#writers.sentToKey : 'ai_sent_to');
     const known = { name: values.name && name, github: values.github && github, course: values.course, team: this.partsStep.pickedTeam };
     const things = Object.keys(known).filter((key) => known[key]).map((key) => say(`ai_sends_${key}`));
-    if (!things.length) return say('ai_sends');
-    return say(this.step === this.partsStep ? 'ai_sends_with' : 'ai_sends_early', { things: new Intl.ListFormat('en').format(things), step: this.steps.length });
+    if (!things.length) return say('ai_sends', { to });
+    return say(this.step === this.partsStep ? 'ai_sends_with' : 'ai_sends_early', { to, things: new Intl.ListFormat('en').format(things), step: this.steps.length });
   }
 
   // ---- what the site knows
@@ -270,6 +272,7 @@ export class AiComposer {
     if (this.#controller || !signedIn || !this.#hasWords()) return;
     if (this.#isOff) { await this.#openAsIs(); return; }
     this.#say('');
+    const told = Boolean(this.#writers && this.#writers.groq); // they have read that it goes to Groq
     if (!(await this.#deps.mayBuild()) || this.#controller) return;
     const controller = new AbortController();
     this.#controller = controller;
@@ -284,9 +287,11 @@ export class AiComposer {
     try {
       await this.ready;
       if (this.#isOff) throw new AiError('off');
+      const writers = this.#writers; // a newer answer may come while the project is read
+      if (writers && writers.groq && !told) throw new AiError('groq');
       const repo = await this.aboutStep.repo.read(signal).catch((error) => { badLink = true; throw error; });
       const brief = this.#brief(repo);
-      const made = await ai.build(brief, { ...makeOptions(), signal, onStep: (step, page) => { progress.step(step); if (page) this.#arrive(page); } });
+      const made = await ai.build(brief, { ...makeOptions(), writers, signal, onStep: (step, page) => { progress.step(step); if (page) this.#arrive(page); } });
       progress.step('opening');
       await onBuild({ ...made, team: brief.team });
     } catch (error) {
@@ -295,7 +300,7 @@ export class AiComposer {
         if (!error || error.name !== 'AiError') console.error('UI Builder: the AI page could not be made', error);
       }
     }
-    if (failed === 'off' && !this.#isOff) await this.#showWriter();
+    if (AiWriters.CHANGED.has(failed) && !this.#isOff) await this.#showWriter();
     this.#controller = null;
     this.#stage(null);
     if (badLink && !signal.aborted) { this.go(1); this.aboutStep.repo.input.focus(); return; }

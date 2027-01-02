@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { AiBrief } from '../js/ai-brief.js';
 import { AiPage } from '../js/ai-page.js';
 import { AiPerson } from '../js/ai-person.js';
+import { AiWriters } from '../js/ai-writers.js';
 import { AiError, PageAi } from '../js/page-ai.js';
 import { SpringPageAi } from '../js/spring-page-ai.js';
 import { counterIds, loadAiRegistry, needsRuby } from './helpers.mjs';
@@ -15,8 +16,8 @@ const reasonOf = async (promise) => { try { await promise; return 'none'; } catc
 
 class FakeAi extends PageAi {
   constructor(...answers) { super(); this.answers = answers; this.asked = []; }
-  async ask(kind, instructions, text) {
-    this.asked.push({ kind, instructions, text });
+  async ask(kind, instructions, text, { groq } = {}) {
+    this.asked.push({ kind, instructions, text, groq });
     const answer = this.answers.shift();
     if (answer instanceof Error) throw answer;
     return answer;
@@ -83,6 +84,56 @@ test('a page too long to send says so before asking', needsRuby, async () => {
   assert.equal(ai.asked.length, 0);
 });
 
+// ---- Groq, which takes less at once than the other two
+
+const GROQ = new AiWriters({ groq: 'ready' });
+const README = 'The sensor reads the creek every five minutes.\n'.repeat(100);
+const projectBrief = (registry, more = {}) => new AiBrief(registry, { prompt: 'Our flood app', repo: { name: 'flood', url: 'https://github.com/a/flood', about: '', site: '', languages: [], pictures: [], readme: README }, ...more });
+
+test('Groq is asked only after the page told the person, for the page and for its check', needsRuby, async () => {
+  const { brief, options } = setup();
+  for (const [writers, groq] of [[GROQ, true], [new AiWriters({ ownKey: true, groq: 'ready' }), true], [new AiWriters({ house: true }), false], [null, false]]) {
+    const ai = new FakeAi(FLOOD, '{"made_up":[]}');
+    await ai.build(brief, { ...options, writers });
+    assert.deepEqual(ai.asked.map((one) => one.groq), [groq, groq]);
+  }
+});
+
+test('what goes to Groq fits in one of its minutes: the README gives way, never what somebody typed', needsRuby, async () => {
+  const { brief: { registry }, options } = setup();
+  const most = registry.ai.limits.groq_max;
+  const sent = async (brief, writers) => {
+    const ai = new FakeAi(FLOOD, '{}');
+    await ai.build(brief, { ...options, writers });
+    return ai.asked[0];
+  };
+  const typed = 'My own words. '.repeat(140).trim();
+  const long = projectBrief(registry, { notes: typed });
+  const groq = await sent(long, GROQ);
+  assert.ok(groq.instructions.length + groq.text.length <= most);
+  assert.ok(groq.text.includes(typed));
+  assert.match(groq.text, /README:\nThe sensor reads/);
+  const whole = await sent(long, new AiWriters({ ownKey: true, groq: 'ready' }));
+  assert.ok(whole.text.includes(README.trim()), 'their own key gets all of it');
+  const short = new AiBrief(registry, { prompt: 'Our flood app' });
+  assert.equal((await sent(short, GROQ)).text, short.text());
+});
+
+test('more than Groq takes at once is said before anything is sent', needsRuby, async () => {
+  const { brief: { registry }, options } = setup();
+  const ai = new FakeAi();
+  assert.equal(await reasonOf(ai.build(projectBrief(registry, { prompt: 'What I want. '.repeat(150), notes: 'My own words. '.repeat(425) }), { ...options, writers: GROQ })), 'too_much');
+  const { page } = await new FakeAi(FLOOD, '{}').build(new AiBrief(registry, { prompt: 'Our flood app' }), options);
+  const change = new AiBrief(registry, { prompt: 'x', outline: { sections: ['x'.repeat(8000)] } });
+  assert.equal(await reasonOf(ai.change(page, change, { ...options, writers: GROQ })), 'too_long');
+  assert.equal(ai.asked.length, 0);
+});
+
+test('a new page Spring finds too long has words of its own: it has no section to pick', needsRuby, async () => {
+  const { brief, options } = setup();
+  assert.equal(await reasonOf(new FakeAi(new AiError('too_long')).build(brief, options)), 'too_much');
+});
+
 // ---- Spring
 
 function server(...replies) {
@@ -129,8 +180,24 @@ test('Spring: when the AI gave no answer, the reason says whether one can come',
     [{ status: 200, json: { ownKey: false, house: true } }, 'unavailable'],
     [{ status: 200, json: { ownKey: true, house: true } }, 'unavailable'],
     [new TypeError('offline'), 'unavailable'],
+    [{ status: 200, json: { ownKey: false, house: false, groq: 'ready' } }, 'groq'],
+    [{ status: 200, json: { ownKey: true, house: false, groq: 'ready' } }, 'groq'],
+    [{ status: 200, json: { ownKey: false, house: false, groq: 'ready' } }, 'unavailable', true],
+    [{ status: 200, json: { ownKey: false, house: false, groq: 'used_up' } }, 'off', true],
+    [{ status: 200, json: { ownKey: true, house: false, groq: 'busy' } }, 'own_key', true],
   ];
-  for (const [writers, reason] of cases) assert.equal(await reasonOf(spring(server(writing, failed, writers).fetchImpl).ask('page', 'i', 't')), reason, reason);
+  for (const [writers, reason, groq] of cases) assert.equal(await reasonOf(spring(server(writing, failed, writers).fetchImpl).ask('page', 'i', 't', { groq })), reason, `${reason} ${JSON.stringify(writers.json)}`);
+  for (const reason of ['too_long', 'busy']) {
+    const said = { status: 200, json: { id: 'a1', state: 'failed', reason } };
+    assert.equal(await reasonOf(spring(server(writing, said).fetchImpl).ask('page', 'i', 't', { groq: true })), reason);
+  }
+});
+
+test('Spring: hears that Groq may write it only when the person was told', async () => {
+  const ready = { status: 200, json: { id: 'a1', state: 'ready', answer: 'ok' } };
+  const told = server(ready);
+  await spring(told.fetchImpl).ask('page', 'i', 't', { groq: true });
+  assert.deepEqual(told.asked[0].body, { kind: 'page', instructions: 'i', text: 't', groq: true });
 });
 
 test('Spring: Cancel also stops the question why there is no page', async () => {
@@ -184,9 +251,20 @@ test('Spring: says who would write the page, or nothing when it cannot', async (
   const words = async () => { const writers = await ai.writers(); return [writers.noteKey, writers.waitKey]; };
   assert.deepEqual(await words(), ['ai_by_house', 'ai_wait_house']);
   assert.deepEqual(await words(), ['ai_by_own_key', 'ai_wait_own_key'], 'their own key goes first');
-  assert.equal((await ai.writers()).nobody, true);
+  assert.equal((await ai.writers()).nobody, true, 'an older Spring says nothing about Groq');
   assert.deepEqual([asked[0].method, asked[0].url], ['GET', 'http://localhost:8585/api/ui-builder/ai']);
   for (const reply of [{ status: 401, json: {} }, { status: 404, html: 'an older Spring' }, new TypeError('offline')]) assert.equal(await spring(server(reply).fetchImpl).writers(), null);
+});
+
+test('who writes it, where the words go and how long it takes, for each answer Spring has', () => {
+  const words = (answer) => { const writers = new AiWriters(answer); return [writers.noteKey, writers.sentToKey, writers.waitKey, writers.changeKey, writers.nobody]; };
+  assert.deepEqual(words({ house: true }), ['ai_by_house', 'ai_sent_to', 'ai_wait_house', '', false]);
+  assert.deepEqual(words({ ownKey: true }), ['ai_by_own_key', 'ai_sent_to', 'ai_wait_own_key', '', false]);
+  assert.deepEqual(words({ groq: 'ready' }), ['ai_by_groq', 'ai_sent_to_groq', 'ai_wait_own_key', 'ai_change_by_groq', false]);
+  assert.deepEqual(words({ ownKey: true, groq: 'ready' }), ['ai_by_own_key_or_groq', 'ai_sent_to_own_key_or_groq', 'ai_wait_own_key', 'ai_change_by_own_key_or_groq', false]);
+  assert.deepEqual(words({ ownKey: true, groq: 'used_up' }), words({ ownKey: true }));
+  assert.deepEqual(words({ house: true, groq: 'ready' }), words({ house: true }), 'Groq waits for the school\'s AI to be off');
+  assert.deepEqual([{}, { groq: 'used_up' }, { groq: 'busy' }, { groq: 'something new' }].map((answer) => { const { nobody, offKey } = new AiWriters(answer); return [nobody, offKey]; }), [[true, 'ai_off'], [true, 'ai_off_used_up'], [true, 'ai_off_busy'], [true, 'ai_off']]);
 });
 
 test('Spring: a check that is late costs the list, never the page', async () => {

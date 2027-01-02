@@ -44,7 +44,8 @@ pages retain the block data and display an unavailable notice instead of loading
    **Test connection** in "Data from your API", then **Publish**.
 4. On the start screen, pick what you're making under **Build with AI**, go through the steps and press
    **Build my page**. It needs your own Gemini or Groq key (**Profile > AI connections**) or `AI_HOUSE_API_KEY` in Spring's
-   `.env` for the school's AI. The school's `GEMINI_API_KEY` and `GROQ_API_KEY` are never used for it.
+   `.env` for OCS Intelligence. While that AI is off, a small daily share of the school's `GROQ_API_KEY` writes. Its
+   `GEMINI_API_KEY` is never used for it.
    With neither, the steps say the AI is off and open the page in the editor for you to write.
    A Flask-only site doesn't show it.
 5. Press **Code** in the editor's bar to see the page's HTML, block by block, and **Preview** to
@@ -74,7 +75,7 @@ The modules, by job:
 | `canvas.js`, `canvas-bridge.js`, `canvas-text-edit.js` | the preview inside the editor: the page drawn in its iframe, the editor's side of the connection, and text edited in place by double-clicking it |
 | `editor-code.js`, `pretty-html.js` | the code view in the preview's place: the page-file HTML block by block, indented and colored like lesson code, with what each block's markup does and the `ocs__` classes it uses |
 | `editor-ai*.js` | Build with AI on screen: `editor-ai-composer.js` is the frame around the steps (`-kind`, `-about`, `-look`, `-color`, `-parts`), `-preview` the page beside them, `-themes` that page in other themes, `-wash` the color that spreads over the card; then the progress while it writes, `-off` the note when no AI can write, the "Finish your page" list and the Change with AI dialog |
-| `page-ai.js`, `spring-page-ai.js`, `ai-writers.js` | asking for a page: `PageAi` knows the steps, `SpringPageAi` how to ask Spring, and `AiWriters` whether the person's own key or the school's AI writes it |
+| `page-ai.js`, `spring-page-ai.js`, `ai-writers.js` | asking for a page: `PageAi` knows the steps, `SpringPageAi` how to ask Spring, and `AiWriters` whether the person's own key or OCS Intelligence writes it |
 | `ai-choices.js`, `ai-kinds.js`, `ai-sample.js` | what was picked and typed so far, the kinds and parts there are, and the page made from them before the AI has written a word, which is also the one that opens when no AI can write |
 | `page-looks.js`, `section-style.js`, `editor-style.js` | a page's look: its color, backdrop, motion and section styles in one click, in the steps and in Page settings |
 | `ai-*.js`, `github-project.js` | what the AI is told, and turning its answer into a page that is checked like an imported one |
