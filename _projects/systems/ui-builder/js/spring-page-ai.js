@@ -9,7 +9,7 @@ const PATH = '/api/ui-builder/ai';
 const REFUSALS = { 401: 'signed_out', 409: 'still_writing', 429: 'limit', 503: 'busy' };
 const PATIENCE = 3; // checks in a row that may fail (a Wi-Fi drop, a restart) before giving up
 const EAGER_MS = 60000; // asked often for the first minute, then less: the school's AI takes several
-const REASONS = new Set(['declined', 'unavailable', 'unreadable']);
+const REASONS = new Set(['declined', 'unavailable', 'unreadable', 'too_long']);
 
 const wait = (ms, signal) => new Promise((resolve, reject) => {
   const stop = () => { clearTimeout(timer); reject(signal.reason); };
@@ -49,10 +49,10 @@ export class SpringPageAi extends PageAi {
     }
   }
 
-  async ask(kind, instructions, text, { signal } = {}) {
+  async ask(kind, instructions, text, { signal, groq = false } = {}) {
     const started = Date.now();
     const longest = kind === 'check' ? this.#checkMs : this.#longestMs;
-    let answer = await this.#request('POST', '/answers', { signal, body: { kind, instructions, text } });
+    let answer = await this.#request('POST', '/answers', { signal, body: { kind, instructions, text, ...(groq ? { groq } : {}) } });
     try {
       while (answer.state === 'writing') {
         const waited = Date.now() - started;
@@ -67,13 +67,15 @@ export class SpringPageAi extends PageAi {
     }
     if (answer.state === 'ready') return answer.answer;
     const reason = REASONS.has(answer.reason) ? answer.reason : 'unavailable';
-    throw new AiError(reason === 'unavailable' ? await this.#whyNot(signal) : reason);
+    throw new AiError(reason === 'unavailable' ? await this.#whyNot(signal, groq) : reason);
   }
 
   // Spring says "unavailable" whether another try could work or not; what can write now tells them apart.
-  async #whyNot(signal) {
+  // groq: it was asked too, so offering it again won't help.
+  async #whyNot(signal, groq) {
     const writers = await this.writers({ signal });
     if (!writers || writers.house) return 'unavailable';
+    if (writers.groq) return groq ? 'unavailable' : 'groq';
     return writers.nobody ? 'off' : 'own_key';
   }
 

@@ -44,7 +44,8 @@ pages retain the block data and display an unavailable notice instead of loading
    **Test connection** in "Data from your API", then **Publish**.
 4. On the start screen, pick what you're making under **Build with AI**, go through the steps and press
    **Build my page**. It needs your own Gemini or Groq key (**Profile > AI connections**) or `AI_HOUSE_API_KEY` in Spring's
-   `.env` for the school's AI. The school's `GEMINI_API_KEY` and `GROQ_API_KEY` are never used for it.
+   `.env` for the school's AI. While that AI is off, a small daily share of the school's `GROQ_API_KEY` writes. Its
+   `GEMINI_API_KEY` is never used for it.
    With neither, the steps say the AI is off and open the page in the editor for you to write.
    A Flask-only site doesn't show it.
 5. Press **Code** in the editor's bar to see the page's HTML, block by block, and **Preview** to

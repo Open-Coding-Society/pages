@@ -11,6 +11,9 @@ limits:
   notes_max: 6000       # anything pasted in
   readme_max: 5000      # how much of a project's README is sent
   pictures_max: 6
+  # The instructions and all of the above together, when only Groq can write: Groq takes 8,000 tokens a
+  # minute, and Spring (GroqPageShare) counts 3.6 characters to one and keeps 2,800 for the answer.
+  groq_max: 16500
 
 # Blocks the AI never uses: its answer can't know how an API's reply is laid out.
 never: [api_data]

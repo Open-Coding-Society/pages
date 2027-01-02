@@ -18,11 +18,15 @@ export function clipText(value, max) {
 }
 
 export class AiBrief {
+  #given;
+
   // name: a first name. course: {value, label}. team: {id, name}. repo: a GitHubProject.
   // outline: the page as it is now (AiPage.outline), when this is a change to it.
   // For a new page also what the steps picked (editor-ai-composer.js): kind, parts (ui_builder_kinds.yml),
   // title, answers [{label, answer}], tools, and the look and accent the page gets.
-  constructor(registry, { kind = null, kindLabel = '', parts = [], title = '', answers = [], tools = [], look = '', accent = '', prompt = '', name = '', course = null, team = null, github = '', repo = null, notes = '', outline = null } = {}) {
+  constructor(registry, given = {}) {
+    const { kind = null, kindLabel = '', parts = [], title = '', answers = [], tools = [], look = '', accent = '', prompt = '', name = '', course = null, team = null, github = '', repo = null, notes = '', outline = null } = given;
+    this.#given = given;
     const limits = (registry.ai && registry.ai.limits) || {};
     this.registry = registry;
     this.prompt = clipText(prompt, limits.prompt_max || 2000);
@@ -48,6 +52,16 @@ export class AiBrief {
     this.readme = repo ? clipText(repo.readme, limits.readme_max || 5000) : '';
     this.pictures = (repo ? repo.pictures : []).slice(0, limits.pictures_max || 6);
     this.facts = new AiFacts(this.text(), { links: [this.github, repo && repo.url, repo && repo.boardUrl, repo && repo.site].filter(Boolean) });
+  }
+
+  // This brief for an AI that takes only `most` characters at once: the README gives way, and what
+  // somebody typed never does. Null when that isn't enough.
+  within(most, capabilities) {
+    const over = this.instructions(capabilities).length + this.text().length - most;
+    if (over <= 0) return this;
+    if (over > this.readme.length) return null;
+    const readme = clipText(this.readme, this.readme.length - over);
+    return new AiBrief(this.registry, { ...this.#given, repo: { ...this.repo, readme } });
   }
 
   // What the AI reads. Every line is something the person typed or left switched on.
